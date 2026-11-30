@@ -197,6 +197,10 @@ catalog and queue a song.
 
 - [KaraokeMachine Video Tools](https://github.com/rrgmc/km-video-tools)
 
+### Sample music packs
+
+* [karaokemachine.cc](https://karaokemachine.cc/)
+
 ### Sites with downloadable karaoke files
 
 You may use the command-line app "km-site-pack" to make a package out of these sites.
