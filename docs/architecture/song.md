@@ -50,6 +50,12 @@ whole and the display shrinks the face. The reasoning and what set each number i
 
 Both marker conventions occur, leading and trailing, so the parser inspects both ends of a payload.
 
+**`Lyric` events on several tracks are one stream, unless the tracks copy each other.**
+`once_per_singer` in `collect_raws` reads each track on its own first. Where a quarter of the later
+tracks' syllables repeat an earlier track tick for tick, it keeps the fullest track whole and adds
+other tracks' lines only where nothing kept is sung. The decision is
+[`Words written once for each singer are drawn once`](../decisions/songs.md#words-written-once-for-each-singer-are-drawn-once).
+
 **A fourth thing real files carry is the underscore**, and `km_song::spacing` reads it in
 `collect_raws` once the break markers are off. It is markup about a space, with two meanings that
 position separates. One is an elided space between two words on one note; the other is a cancelled
