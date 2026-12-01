@@ -1508,6 +1508,9 @@ fn draw_performance<T: RenderTarget, C>(
         if dialect.harmonica_tabs {
             marks.push('h');
         }
+        if dialect.words_per_singer {
+            marks.push('p');
+        }
     }
     let lyrics = if marks.is_empty() {
         flavor.into_owned()

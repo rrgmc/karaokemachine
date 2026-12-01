@@ -66,6 +66,26 @@ fn a_file_written_in_chords_parses_to_its_words_alone() {
 }
 
 #[test]
+fn words_written_once_per_singer_are_drawn_once() {
+    let song = parse(&testing::words_once_per_singer());
+
+    assert_eq!(song.flavor, KaraokeFlavor::LyricEvents);
+    assert!(song.dialect.words_per_singer);
+    let lines: Vec<String> = song.lyrics.lines.iter().map(|l| l.text()).collect();
+    assert_eq!(
+        lines,
+        [
+            "Show me the way",
+            "Ain't nothing but a heartache",
+            "Tell me wh",
+            "y",
+            "So long",
+        ],
+        "every line once, each in one singer's spelling"
+    );
+}
+
+#[test]
 fn a_file_written_with_harmonica_tabs_parses_to_its_words_alone() {
     let song = parse(&testing::harmonica_tablature());
 

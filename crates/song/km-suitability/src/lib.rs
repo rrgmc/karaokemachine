@@ -54,7 +54,7 @@ pub use crate::thresholds::Thresholds;
 /// does not.
 ///
 /// **A bump adds an entry to [`REVISIONS`] saying which rows it can change.**
-pub const ANALYSIS_REVISION: u32 = 12;
+pub const ANALYSIS_REVISION: u32 = 13;
 
 /// Which stored rows one revision of the analysis can answer differently.
 ///
@@ -164,6 +164,12 @@ pub const REVISIONS: &[Revision] = &[
     Revision {
         number: 12,
         reach: Reach::SyllablesAtLeast(1),
+    },
+    // Words written once for each singer are drawn once. Only a file whose later tracks repeat an
+    // earlier one is read differently, and that takes two syllables at the least.
+    Revision {
+        number: 13,
+        reach: Reach::SyllablesAtLeast(2),
     },
 ];
 
@@ -304,7 +310,7 @@ mod tests {
         }
 
         assert_eq!(
-            digest, 18_146_095_506_973_595_849,
+            digest, 7_862_683_804_463_660_539,
             "the analysis of the fixtures has changed, so a corpus scanned by an older build no \
              longer agrees with this one. Bump km_suitability::ANALYSIS_REVISION and put the new \
              digest here; a scan then re-reads what that build decided and nothing else."
