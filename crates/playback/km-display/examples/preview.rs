@@ -675,6 +675,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                         angle_starts_lines: true,
                         annotations_are_marked: true,
                         harmonica_tabs: false,
+                        words_per_singer: false,
                     }),
                     tracks: 9,
                     truncated_tracks: 0,

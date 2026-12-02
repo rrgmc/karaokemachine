@@ -1315,6 +1315,39 @@ the file placed. The file the rule answers:
 A curated corpus therefore wants a reanalysis, and packages built from an affected file keep their
 tabs until they are rebuilt.
 
+## Words written once for each singer are drawn once
+
+**A vocal-group arrangement can write the words once for each singer, a track apiece**, every track
+holding its own `Lyric` events. A line sung alone sits on one track. A line sung together sits on all
+of them, mostly at the same ticks. Read as one stream, the chorus came out
+`nonononothing thing thing thing`, at up to four times the length.
+
+**Which files: a quarter of what the later tracks sing repeats an earlier track exactly**, the same
+letters starting on the same tick. A part copied from one singer to the next does that wherever they
+sing together. A duet answering itself, an echo between the lead's words, or a verse on a track of
+its own does not, and every such file reads exactly as before.
+
+**In such a file, one singer's words, and the others' only where that singer is silent.** The track
+with the most words is kept whole. Each other track, fullest first, adds only the lines it sings
+while every line kept so far is silent. A track's lines are its own: the breaks it wrote.
+
+**Whole lines, because nothing finer survived the real file.** The tracks do not split their words
+alike: three write `wh`, a bare break and `y ` where the fourth writes `why `. In places they also
+drift apart by a beat. Matching syllables across tracks left `whwhy` and `sasayy` on screen, and so
+did matching lines by their shared words. Keeping whole lines leaves no fragment, at a price: a
+backing line sung under the lead's, and now and then a few words only another singer has, are not
+drawn.
+
+**The suitability does not mark these files down.** A file like this is a careful transcription, and
+once it is read this way its words are right. The habit is recorded on the song as
+`Dialect::words_per_singer`, and the song panel shows it as `p` beside the flavor.
+
+**This moves stored analysis.** Of 41,204 files sampled from the local corpus, 25 read
+differently, every one of them better: the file that exposed it went from 174 lines to 49, and
+`We We fired fired our our guns guns` reads `We fired our guns`. A curated corpus wants a reanalysis,
+which revision 13 of the analysis asks for. Packages built from an affected file keep their doubled
+words until they are rebuilt.
+
 ## A key signature before the first word is not a word
 
 **One sequencer opens its lyrics with the song's key, and that annotation is dropped.** It is written

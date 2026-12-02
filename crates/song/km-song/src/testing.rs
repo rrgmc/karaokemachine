@@ -1367,6 +1367,64 @@ pub fn two_lyric_tracks_disagreeing() -> Vec<u8> {
     smf(tracks)
 }
 
+/// The words written once for each of three singers, a track apiece, as a vocal-group arrangement
+/// writes them.
+///
+/// The first singer has the opening line alone and the third the closing one. All three sing the
+/// chorus at the same ticks. The next line is sung by all three too, but the third writes `why`
+/// where the first two write `wh`, a bare break and `y`, so no two tracks split it alike. Read as one
+/// stream, the chorus comes out `nonono thing thing thing`.
+pub fn words_once_per_singer() -> Vec<u8> {
+    let mut conductor = TrackWriter::new();
+    conductor.track_name(0, b"Three Voices").tempo(0, TEMPO_120);
+
+    fn chorus(track: &mut TrackWriter, first_delta: u32) {
+        track
+            .lyric(first_delta, b"Ain't ")
+            .lyric(480, b"no")
+            .lyric(240, b"thing ")
+            .lyric(240, b"but ")
+            .lyric(480, b"a ")
+            .lyric(480, b"heart")
+            .lyric(240, b"ache/")
+            .lyric(1680, b"Tell ")
+            .lyric(480, b"me ");
+    }
+    fn split_why(track: &mut TrackWriter) {
+        track.lyric(480, b"wh").lyric(240, b"\r").lyric(240, b"y/");
+    }
+
+    let mut first = TrackWriter::new();
+    first
+        .track_name(0, b"Singer 1")
+        .lyric(0, b"Show ")
+        .lyric(480, b"me ")
+        .lyric(480, b"the ")
+        .lyric(480, b"way/");
+    chorus(&mut first, 2400);
+    split_why(&mut first);
+
+    let mut second = TrackWriter::new();
+    second.track_name(0, b"Singer 2");
+    chorus(&mut second, 3840);
+    split_why(&mut second);
+
+    let mut third = TrackWriter::new();
+    third.track_name(0, b"Singer 3");
+    chorus(&mut third, 3840);
+    third
+        .lyric(480, b"why/")
+        .lyric(2880, b"So ")
+        .lyric(480, b"long/");
+
+    smf(vec![
+        conductor.finish(),
+        first.finish(),
+        second.finish(),
+        third.finish(),
+    ])
+}
+
 /// Lyrics whose timing points all sit at tick 0: present, but useless for highlighting.
 ///
 /// 16 files in the local corpus look like this. It is a hard defect, not a low suitability.
@@ -2240,6 +2298,7 @@ pub const FIXTURES: &[Fixture] = &[
         named_melody_silent_under_the_words,
     ),
     ("lyric_events.mid", lyric_events),
+    ("words_once_per_singer.mid", words_once_per_singer),
     ("named_text_track.mid", named_text_track),
     (
         "named_text_track_credit_in_the_name.mid",

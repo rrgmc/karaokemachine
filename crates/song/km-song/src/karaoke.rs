@@ -1244,6 +1244,9 @@ pub struct Dialect {
     /// Harmonica tabs are written among the words, stacked over a syllable or on a track of their
     /// own, and no tab is any part of the words.
     pub harmonica_tabs: bool,
+    /// The words are written once for each singer, a track apiece, and a line two of them sing
+    /// together is drawn once.
+    pub words_per_singer: bool,
 }
 
 impl Dialect {
@@ -1302,6 +1305,8 @@ impl Dialect {
             annotations_are_marked: angle_starts_lines
                 && marked * 100 / judged >= ANNOTATION_SHARE_PERCENT,
             harmonica_tabs: tabbed * 100 / judged >= TAB_SHARE_PERCENT,
+            // Measured from the lines, not the text, by `collect_raws`.
+            words_per_singer: false,
         }
     }
 }
@@ -1317,13 +1322,162 @@ fn collect_raws(
     // **Accepted once, into a list.** The closure is asked about each event exactly one time, and
     // the dialect below is measured over the events *this flavor* reads rather than over every text
     // event in the file -- a Soft Karaoke header is not evidence about how the words are written.
-    let taken: Vec<(u32, &str)> = decoded
+    let taken: Vec<(usize, u32, &str)> = decoded
         .iter()
         .filter(|(track, _, kind, text)| accept(track, kind, text))
-        .map(|(_, tick, _, text)| (*tick, text.as_str()))
+        .map(|(track, tick, _, text)| (*track, *tick, text.as_str()))
         .collect();
-    let dialect = Dialect::of(taken.iter().map(|(_, text)| *text));
+    let mut dialect = Dialect::of(taken.iter().map(|(_, _, text)| *text));
 
+    if let Some(raws) = once_per_singer(&taken, dialect) {
+        dialect.words_per_singer = true;
+        return (raws, dialect);
+    }
+    let raws = raws_of(taken.iter().map(|(_, tick, text)| (*tick, *text)), dialect);
+    (raws, dialect)
+}
+
+/// How much of what the later tracks sing must repeat an earlier track, tick for tick and letter for
+/// letter, before a file is read as written once for each singer.
+const DOUBLED_SHARE_PERCENT: usize = 25;
+
+/// A file's syllables, read from a file that writes its words once for each singer, a track apiece,
+/// with what they sing together drawn once. `None` for any other file, which is read as one stream.
+///
+/// **Which files: a quarter of what the later tracks sing repeats an earlier track exactly**, the
+/// same letters starting on the same tick. A part copied from one singer to the next does that
+/// wherever they sing together. A duet answering itself, an echo sung between the lead's words, or
+/// a second verse on a track of its own does not, and is read as before.
+///
+/// **One singer's words, and the others' only where that singer is silent.** The track with the
+/// most words is kept whole. Each other track, fullest first, adds the lines it sings while every
+/// line kept so far is silent, and nothing else. Two things the copies do rule out anything finer:
+/// they do not split their words alike -- one writes `why ` where three write `wh`, a bare break and
+/// `y ` -- and they drift apart by up to a beat in places. Matching syllables across tracks left
+/// `whwhy` and `sasay` on screen; whole lines leave nothing. A harmony sung under the lead's line, in
+/// other words, is the price, and the singer is following the lead's.
+fn once_per_singer(taken: &[(usize, u32, &str)], dialect: Dialect) -> Option<Vec<RawSyllable>> {
+    let mut tracks: Vec<usize> = taken.iter().map(|(track, _, _)| *track).collect();
+    tracks.sort_unstable();
+    tracks.dedup();
+    if tracks.len() < 2 {
+        return None;
+    }
+
+    let mut parts: Vec<Vec<RawSyllable>> = tracks
+        .iter()
+        .map(|&track| {
+            raws_of(
+                taken
+                    .iter()
+                    .filter(|(t, _, _)| *t == track)
+                    .map(|(_, tick, text)| (*tick, *text)),
+                dialect,
+            )
+        })
+        .filter(|part| part.iter().any(|raw| !letters_of(&raw.text).is_empty()))
+        .collect();
+    if parts.len() < 2 || !sung_twice(&parts) {
+        return None;
+    }
+
+    // Fullest first; the sort is stable, so the earlier track wins a tie.
+    parts.sort_by_key(|part| {
+        std::cmp::Reverse(
+            part.iter()
+                .map(|raw| letters_of(&raw.text).len())
+                .sum::<usize>(),
+        )
+    });
+    // A track's first line opens with no break, and in a file that marks its lines it needs one, or
+    // it runs on from whatever line was kept before it. A file that marks none is left to inference.
+    let marked = parts
+        .iter()
+        .flatten()
+        .any(|raw| raw.break_before != LineBreak::None);
+    let mut spans: Vec<(u32, u32)> = Vec::new();
+    let mut kept: Vec<RawSyllable> = Vec::new();
+    for part in parts {
+        let mut added_spans = Vec::new();
+        for mut line in lines_of(part) {
+            if marked {
+                line[0].break_before = stronger(line[0].break_before, LineBreak::Line);
+            }
+            let start = line[0].tick;
+            let end = line
+                .iter()
+                .map(|raw| raw.end_tick.unwrap_or(raw.tick).max(raw.tick))
+                .max()
+                .unwrap_or(start);
+            if spans.iter().any(|&(from, to)| start <= to && from <= end) {
+                continue;
+            }
+            added_spans.push((start, end));
+            kept.extend(line);
+        }
+        spans.extend(added_spans);
+    }
+    kept.sort_by_key(|raw| raw.tick);
+    Some(kept)
+}
+
+/// Cuts one track's syllables into its lines. A break written on its own goes to the syllable after
+/// it, so every line but a track's first opens with one.
+fn lines_of(part: Vec<RawSyllable>) -> Vec<Vec<RawSyllable>> {
+    let mut lines: Vec<Vec<RawSyllable>> = Vec::new();
+    let mut carried = LineBreak::None;
+    for mut raw in part {
+        if raw.text.is_empty() {
+            carried = stronger(carried, raw.break_before);
+            continue;
+        }
+        raw.break_before = stronger(carried, raw.break_before);
+        carried = LineBreak::None;
+        match lines.last_mut() {
+            Some(line) if raw.break_before == LineBreak::None => line.push(raw),
+            _ => lines.push(vec![raw]),
+        }
+    }
+    lines
+}
+
+/// Whether [`DOUBLED_SHARE_PERCENT`] of the syllables after the first track repeat an earlier track
+/// exactly: the same letters, from the same tick.
+fn sung_twice(parts: &[Vec<RawSyllable>]) -> bool {
+    let mut later = 0usize;
+    let mut repeated = 0usize;
+    for (n, part) in parts.iter().enumerate().skip(1) {
+        for raw in part {
+            let letters = letters_of(&raw.text);
+            if letters.is_empty() {
+                continue;
+            }
+            later += 1;
+            if parts[..n].iter().any(|earlier| {
+                earlier
+                    .iter()
+                    .any(|other| other.tick == raw.tick && letters_of(&other.text) == letters)
+            }) {
+                repeated += 1;
+            }
+        }
+    }
+    later > 0 && repeated * 100 >= later * DOUBLED_SHARE_PERCENT
+}
+
+/// Lower case, letters and digits only, so `re.` and `re,` are one word.
+fn letters_of(text: &str) -> String {
+    text.chars()
+        .filter(|ch| ch.is_alphanumeric())
+        .flat_map(char::to_lowercase)
+        .collect()
+}
+
+/// Reads one stream of accepted events into raw syllables, under the habits measured for the file.
+fn raws_of<'a>(
+    taken: impl IntoIterator<Item = (u32, &'a str)>,
+    dialect: Dialect,
+) -> Vec<RawSyllable> {
     let mut raws: Vec<RawSyllable> = Vec::new();
     let mut pending = LineBreak::None;
     let mut after_key_annotation = false;
@@ -1406,7 +1560,7 @@ fn collect_raws(
             end_tick: None,
         });
     }
-    (raws, dialect)
+    raws
 }
 
 /// Separates a payload into the break it requests before itself, its text, and any break its
@@ -1723,6 +1877,59 @@ mod tests {
     }
 
     #[test]
+    fn a_duet_answering_itself_keeps_both_singers() {
+        // Two singers overlap, sharing `I` and `you`, the second answering between the first's words.
+        let events = [
+            ev(1, 0, MetaTextKind::Lyric, b"I "),
+            ev(2, 120, MetaTextKind::Lyric, b"and "),
+            ev(1, 240, MetaTextKind::Lyric, b"love "),
+            ev(2, 360, MetaTextKind::Lyric, b"I "),
+            ev(1, 480, MetaTextKind::Lyric, b"you/"),
+            ev(2, 600, MetaTextKind::Lyric, b"need "),
+            ev(2, 840, MetaTextKind::Lyric, b"you/"),
+        ];
+        let source = run(&events);
+        assert!(!source.dialect.words_per_singer);
+        assert_eq!(source.timeline.syllable_count(), 7);
+    }
+
+    #[test]
+    fn a_line_one_singer_splits_in_two_is_still_a_repeat() {
+        let whole: [&[u8]; 5] = [b"Ain't ", b"nothing ", b"but ", b"a ", b"heartache/"];
+        let split: [&[u8]; 5] = [b"Ain't ", b"nothing/", b"but ", b"a ", b"heartache/"];
+        let mut events = Vec::new();
+        for (i, (one, two)) in whole.iter().zip(split.iter()).enumerate() {
+            let tick = 480 * i as u32;
+            events.push(ev(1, tick, MetaTextKind::Lyric, one));
+            events.push(ev(2, tick, MetaTextKind::Lyric, two));
+        }
+        let source = run(&events);
+        assert!(source.dialect.words_per_singer);
+        assert_eq!(
+            source.timeline.plain_text(),
+            "Ain't nothing but a heartache"
+        );
+    }
+
+    #[test]
+    fn the_track_with_more_words_is_the_one_kept() {
+        let events = [
+            ev(1, 0, MetaTextKind::Lyric, b"Am "),
+            ev(2, 0, MetaTextKind::Lyric, b"Am "),
+            ev(1, 240, MetaTextKind::Lyric, b"I "),
+            ev(2, 240, MetaTextKind::Lyric, b"I "),
+            ev(2, 360, MetaTextKind::Lyric, b"(am I) "),
+            ev(1, 480, MetaTextKind::Lyric, b"your "),
+            ev(2, 480, MetaTextKind::Lyric, b"your "),
+            ev(1, 720, MetaTextKind::Lyric, b"fire."),
+            ev(2, 720, MetaTextKind::Lyric, b"fire,"),
+        ];
+        let source = run(&events);
+        assert!(source.dialect.words_per_singer);
+        assert_eq!(source.timeline.plain_text(), "Am I (am I) your fire,");
+    }
+
+    #[test]
     fn an_elided_space_reaches_the_line_as_a_space() {
         let events = [
             ev(1, 0, MetaTextKind::Lyric, b"Se_a"),
@@ -1912,6 +2119,7 @@ mod tests {
                 angle_starts_lines: true,
                 annotations_are_marked: true,
                 harmonica_tabs: false,
+                words_per_singer: false,
             }
         );
     }
@@ -1963,6 +2171,7 @@ mod tests {
             angle_starts_lines: true,
             annotations_are_marked: true,
             harmonica_tabs: false,
+            words_per_singer: false,
         };
         assert_eq!(
             split_break_markers("<a line", reading),
