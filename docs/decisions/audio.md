@@ -612,6 +612,12 @@ The fork's 1.4.0 implements the modulators; its 1.5.0 drops the bad record inste
 wholly unplayable file still fails, which is the part that must not change — the check exists to stop
 the synthesizer panicking later.
 
+**A kit the bank lacks falls back to the same kit before the standard one.** A drum note whose
+bank and program the bank does not hold tries bank 128 at that program, then 128:0. XG files pick
+their kits under bank select 127, so their Power, Jazz and TR-808 kits played as Standard even in a
+bank that has them. The fork also lets any channel be a drum part (`set_percussion_channel`), which
+this machine does not call: see the GS drum tune below.
+
 **The pitch path reaches this machine too.** `km-audio`'s sink forwards *every* controller. So an RPN
 or NRPN sequence in a karaoke file arrives as four ordinary control changes, and the synthesizer acts
 on it:
