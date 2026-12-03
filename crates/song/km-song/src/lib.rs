@@ -13,6 +13,7 @@
 //!
 //! See `docs/ARCHITECTURE.md` for the wider design.
 
+pub mod drums;
 pub mod encoding;
 pub mod kar_write;
 pub mod karaoke;
@@ -33,6 +34,9 @@ use midly::{MetaMessage, MidiMessage, Smf, Timing, TrackEvent, TrackEventKind};
 use rayon::prelude::*;
 use serde::Serialize;
 
+pub use crate::drums::{
+    DRUM_CHANNEL, DrumPartChange, GM_DRUM_CHANNELS, drum_part_change, is_drums,
+};
 pub use crate::encoding::{EncodingSource, TextDecoder};
 pub use crate::karaoke::{
     Dialect, KaraokeFlavor, KaraokeMeta, abbreviates_file_name, clean_meta_name, clean_meta_text,
@@ -117,6 +121,15 @@ pub enum EventKind {
         /// Pressure.
         value: u8,
     },
+    /// A channel becoming a drum part, or a melodic one: Roland GS's "Use for Rhythm Part" SysEx,
+    /// or a GS Reset or GM System On putting the parts back. Only changes are kept; see
+    /// [`drums`].
+    DrumPart {
+        /// MIDI channel, 0-based.
+        channel: u8,
+        /// Whether it is now a drum part.
+        drums: bool,
+    },
 }
 
 impl EventKind {
@@ -129,7 +142,8 @@ impl EventKind {
             | Self::ProgramChange { channel, .. }
             | Self::PitchBend { channel, .. }
             | Self::PolyAftertouch { channel, .. }
-            | Self::ChannelAftertouch { channel, .. } => channel,
+            | Self::ChannelAftertouch { channel, .. }
+            | Self::DrumPart { channel, .. } => channel,
         }
     }
 }
@@ -376,6 +390,17 @@ impl Song {
                             kind,
                         });
                     }
+                    // The one SysEx a song keeps. An `F7` escape packet is a continuation or raw bytes
+                    // for a wire, and none of the messages read here is ever split across one.
+                    TrackEventKind::SysEx(data) => {
+                        if let Some(change) = drums::drum_part_change(data) {
+                            events.extend(drums::events_of(change).map(|kind| TimedEvent {
+                                tick,
+                                track: u16::try_from(track_index).unwrap_or(u16::MAX),
+                                kind,
+                            }));
+                        }
+                    }
                     TrackEventKind::Meta(meta) => {
                         let kind = match meta {
                             MetaMessage::Tempo(us) => {
@@ -427,6 +452,7 @@ impl Song {
         // Stable sort: events at the same tick keep source order, so earlier tracks win ties the
         // way a sequencer replaying the file would.
         events.sort_by_key(|e| e.tick);
+        drums::keep_changes(&mut events);
         texts.sort_by_key(|t| t.tick);
 
         let tempo_map = TempoMap::new(timebase, tempo_changes);
@@ -515,6 +541,19 @@ impl Song {
             }
         }
         (0u8..16).filter(|&c| seen[usize::from(c)]).collect()
+    }
+
+    /// The channels that are drum parts, one bit per channel ([`is_drums`]): [`DRUM_CHANNEL`]
+    /// unless an [`EventKind::DrumPart`] makes it melodic, and any other channel one makes drums.
+    /// A channel that changes during the song is what it is for most of its notes. Worked out from
+    /// the events at each call, and [`GM_DRUM_CHANNELS`] at once for a song with no such event.
+    pub fn drum_channels(&self) -> u16 {
+        drums::drum_channels(&self.events)
+    }
+
+    /// Whether `channel` is a drum part ([`Self::drum_channels`]).
+    pub fn is_drums(&self, channel: u8) -> bool {
+        is_drums(self.drum_channels(), channel)
     }
 
     /// Total number of note-ons in the file.

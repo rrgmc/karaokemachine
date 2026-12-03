@@ -673,3 +673,31 @@ fn every_note_is_turned_off(song: &Song) -> bool {
     }
     down.is_empty()
 }
+
+#[test]
+fn a_gs_rhythm_part_is_kept_and_a_reset_that_moves_nothing_is_not() {
+    let song = parse(&testing::gs_drum_part());
+
+    let parts: Vec<EventKind> = song
+        .events
+        .iter()
+        .map(|event| event.kind)
+        .filter(|kind| matches!(kind, EventKind::DrumPart { .. }))
+        .collect();
+    assert_eq!(
+        parts,
+        [EventKind::DrumPart {
+            channel: 1,
+            drums: true
+        }]
+    );
+    assert_eq!(song.drum_channels(), 1 << 1 | 1 << 9);
+    assert!(song.is_drums(1));
+    assert!(!song.is_drums(0));
+}
+
+#[test]
+fn a_song_without_the_sysex_has_channel_ten_alone_for_drums() {
+    let song = parse(&testing::drums_and_lyrics());
+    assert_eq!(song.drum_channels(), km_song::GM_DRUM_CHANNELS);
+}

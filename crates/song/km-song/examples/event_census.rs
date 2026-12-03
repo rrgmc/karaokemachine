@@ -47,6 +47,7 @@ struct Census {
     pitch_bend: Count,
     poly_aftertouch: Count,
     channel_aftertouch: Count,
+    drum_part: Count,
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -97,7 +98,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 continue;
             };
 
-            let mut per_file = [0u64; 7];
+            let mut per_file = [0u64; 8];
             for event in &song.events {
                 let slot = match event.kind {
                     EventKind::NoteOn { .. } => 0,
@@ -107,6 +108,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     EventKind::PitchBend { .. } => 4,
                     EventKind::PolyAftertouch { .. } => 5,
                     EventKind::ChannelAftertouch { .. } => 6,
+                    EventKind::DrumPart { .. } => 7,
                 };
                 per_file[slot] += 1;
             }
@@ -117,6 +119,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             census.pitch_bend.add(per_file[4]);
             census.poly_aftertouch.add(per_file[5]);
             census.channel_aftertouch.add(per_file[6]);
+            census.drum_part.add(per_file[7]);
         }
     }
 
@@ -133,6 +136,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         ("pitch bend", &census.pitch_bend),
         ("channel aftertouch", &census.channel_aftertouch),
         ("poly aftertouch", &census.poly_aftertouch),
+        ("drum part change", &census.drum_part),
     ] {
         let share = if readable == 0 {
             0.0

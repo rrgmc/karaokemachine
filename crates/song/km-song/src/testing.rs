@@ -181,6 +181,15 @@ impl TrackWriter {
         self
     }
 
+    /// A SysEx event (`0xF0`): `body` is everything after the `F0`, its closing `F7` included.
+    fn sysex(&mut self, delta: u32, body: &[u8]) -> &mut Self {
+        self.push_varlen(delta);
+        self.data.push(0xF0);
+        self.push_varlen(body.len() as u32);
+        self.data.extend_from_slice(body);
+        self
+    }
+
     /// Bytes written into the track exactly as given, with no delta and no framing.
     ///
     /// Every other method here encodes something well-formed, which is precisely why the fixtures
@@ -2072,6 +2081,51 @@ pub fn pitch_bend_range() -> Vec<u8> {
     smf(vec![track.finish()])
 }
 
+/// GS Reset, then Roland GS's "Use for Rhythm Part" making channel 2 (zero-based 1) a drum kit, and
+/// lyrics over that kit alone.
+///
+/// The kit plays congas and bongos, keys 60 to 64, one to a syllable: monophonic, in a singer's
+/// range and under every word. Read as General MIDI reads it, channel 2 is the best melody the file
+/// has; read as the file asks, it is a drum part and the file has none.
+pub fn gs_drum_part() -> Vec<u8> {
+    let mut conductor = TrackWriter::new();
+    conductor
+        .track_name(0, b"Rhythm Part")
+        .tempo(0, TEMPO_120)
+        // GS Reset, then part block 2 (channel 2) to drum map 1. Checksums as a module computes
+        // them, though nothing here reads them.
+        .sysex(
+            0,
+            &[0x41, 0x10, 0x42, 0x12, 0x40, 0x00, 0x7F, 0x00, 0x41, 0xF7],
+        )
+        .sysex(
+            0,
+            &[0x41, 0x10, 0x42, 0x12, 0x40, 0x12, 0x15, 0x01, 0x18, 0xF7],
+        )
+        .program_change(0, 1, 0);
+
+    let mut words = TrackWriter::new();
+    words.track_name(0, b"Words");
+    let mut kit = TrackWriter::new();
+    kit.track_name(0, b"Congas");
+    let syllables = [
+        "hand ", "drums ", "on ", "two, ", "not ", "a ", "tune ", "at ", "all",
+    ];
+    for (i, syllable) in syllables.into_iter().enumerate() {
+        // A beat apart, each hit half a beat long.
+        let (word_delta, hit_delta) = if i == 0 {
+            (0, 0)
+        } else {
+            (TPQN as u32, TPQN as u32 / 2)
+        };
+        words.lyric(word_delta, syllable.as_bytes());
+        // Low conga, high conga and a bongo, which General MIDI would play as C, D and E.
+        kit.note(hit_delta, 1, [60, 62, 64][i % 3], 100, TPQN as u32 / 2);
+    }
+
+    smf(vec![conductor.finish(), words.finish(), kit.finish()])
+}
+
 /// A drum kit with two keys retuned by Roland GS non-registered parameter 18H.
 ///
 /// The parameter's LSB is a key number rather than half a parameter id, so one channel carries one
@@ -2319,6 +2373,7 @@ pub const FIXTURES: &[Fixture] = &[
     ("channel_pressure.mid", channel_pressure),
     ("pitch_bend_range.mid", pitch_bend_range),
     ("drum_key_tune.mid", drum_key_tune),
+    ("gs_drum_part.mid", gs_drum_part),
     (
         "kit_bank_on_a_melodic_channel.mid",
         kit_bank_on_a_melodic_channel,
