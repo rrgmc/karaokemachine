@@ -298,6 +298,12 @@ impl MidiSink for SoundFontSource {
             .process_midi_message(i32::from(channel), CHANNEL_PRESSURE, i32::from(value), 0);
     }
 
+    fn drum_part(&mut self, channel: u8, drums: bool) {
+        // Keeps the bank select and the program, moving the bank to or from the kits: the fork's
+        // own, and what a GS module does.
+        self.synth.set_percussion_channel(i32::from(channel), drums);
+    }
+
     fn all_notes_off(&mut self) {
         // Immediate, not released: a seek or a skip must not leave the previous song audible.
         self.synth.note_off_all(true);
@@ -410,6 +416,7 @@ impl MidiSink for TestToneSource {
     fn program_change(&mut self, _channel: u8, _program: u8) {}
     fn pitch_bend(&mut self, _channel: u8, _value: u16) {}
     fn channel_aftertouch(&mut self, _channel: u8, _value: u8) {}
+    fn drum_part(&mut self, _channel: u8, _drums: bool) {}
 
     fn all_notes_off(&mut self) {
         for voice in &mut self.voices {

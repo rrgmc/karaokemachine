@@ -15,7 +15,7 @@ use std::sync::Arc;
 use km_fixes::ChannelFixes;
 use km_fixes::recentre_bend::{BEND_CENTRE, stranded_from};
 use km_queue::limits::{MAX_TEMPO_RATIO, MAX_TRANSPOSE, MIN_TEMPO_RATIO};
-use km_song::{EventKind, Song};
+use km_song::{EventKind, GM_DRUM_CHANNELS, Song, is_drums};
 
 /// Somewhere MIDI messages can be sent.
 ///
@@ -33,6 +33,9 @@ pub trait MidiSink {
     fn pitch_bend(&mut self, channel: u8, value: u16);
     /// Whole-channel pressure, which behaves like a controller rather than like a note.
     fn channel_aftertouch(&mut self, channel: u8, value: u8);
+    /// Makes a channel a drum part, or a melodic one: Roland GS's "Use for Rhythm Part". A
+    /// [`MidiSink::reset`] puts channel 10 back as the only drum part.
+    fn drum_part(&mut self, channel: u8, drums: bool);
     /// Silence everything immediately.
     fn all_notes_off(&mut self);
     /// Silence everything *and* return every channel to its General MIDI defaults.
@@ -44,12 +47,9 @@ pub trait MidiSink {
     fn reset(&mut self);
 }
 
-/// The drum channel, where note numbers select instruments rather than pitches.
-///
-/// Stays here where the two playback limits below it went to [`km_queue::limits`]: this one is a
-/// fact about General MIDI that only something emitting MIDI messages has any use for, and nothing
-/// outside this crate has ever asked for it.
-pub const DRUM_CHANNEL: u8 = 9;
+/// The General MIDI drum channel. A song may make others drum parts, and this one melodic, with
+/// [`EventKind::DrumPart`]; the sequencer follows those events, not this.
+pub use km_song::DRUM_CHANNEL;
 
 /// How the song should sound.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -275,6 +275,9 @@ pub struct Sequencer {
     /// sequencer inline in an enum beside a video song's much smaller track, and boxing it would
     /// allocate in the audio callback.
     stranded_from: [u32; 16],
+    /// The channels that are drum parts now, one bit per channel, as the song's
+    /// [`EventKind::DrumPart`] events have left them. Never transposed.
+    drums: u16,
     /// The index one past the last note-on, so `next_index` reaching it means no note is left to
     /// start. Read once at load, because the audio callback asks on every block.
     notes_end_index: usize,
@@ -296,6 +299,7 @@ impl Sequencer {
             position_us: 0.0,
             sounding: Vec::with_capacity(crate::source::MAX_POLYPHONY),
             stranded_from: [NEVER_STRANDED; 16],
+            drums: GM_DRUM_CHANNELS,
             notes_end_index,
             words_end_tick,
             finished: false,
@@ -426,6 +430,10 @@ impl Sequencer {
             EventKind::ChannelAftertouch { channel, value } => {
                 sink.channel_aftertouch(channel, value);
             }
+            EventKind::DrumPart { channel, drums } => {
+                self.drums = km_song::DrumPartChange::Part { channel, drums }.apply(self.drums);
+                sink.drum_part(channel, drums);
+            }
             // **Poly aftertouch is still dropped, and the reason is the key rather than the rarity.**
             // It addresses a *note*, and this sequencer transposes notes -- so forwarding it means
             // mapping its key through `sounding` exactly as note-off does, and getting that wrong
@@ -485,7 +493,7 @@ impl Sequencer {
     fn transposed(&self, channel: u8, key: u8) -> u8 {
         // Never transpose drums: a note number there picks an instrument, so shifting it turns a
         // kick drum into a cowbell.
-        if channel == DRUM_CHANNEL || self.settings.transpose == 0 {
+        if is_drums(self.drums, channel) || self.settings.transpose == 0 {
             return key;
         }
         i16::from(key)
@@ -578,12 +586,12 @@ impl Sequencer {
         let mut stranded: [u32; 16] = [NEVER_STRANDED; 16];
         let mut pressures: [Option<u8>; 16] = [None; 16];
         let mut parameters = [Parameters::default(); 16];
-        // GS 18H, and for the drum channel alone. Each key there is a separate instrument, so the
-        // tune is per key and a channel-wide one cannot express it — 128 slots for one channel
-        // against 4 KiB for sixteen. One channel is enough because the GS message that moves the
-        // rhythm part elsewhere is SysEx, and `km_song::Song` carries no SysEx, so channel 9 is the
-        // only kit the synthesizer can hold.
-        let mut drum_key_tune = [None::<u8>; 128];
+        // GS 18H, on whichever channels are drum parts when it arrives. Each key there is a
+        // separate instrument, so the tune is per key and a channel-wide one cannot express it:
+        // 128 slots a channel, 4 KiB for sixteen. Sixteen because a GS file can make any channel a
+        // kit ([`EventKind::DrumPart`]), and a tune sent while a channel is melodic names no key.
+        let mut drum_key_tune = [[None::<u8>; 128]; 16];
+        let mut drums = GM_DRUM_CHANNELS;
 
         let mut index = 0;
         while let Some(event) = self.song.events.get(index) {
@@ -598,7 +606,9 @@ impl Sequencer {
                 } => {
                     if PARAMETER_CONTROLLERS.contains(&controller) {
                         if let Some(slot) = parameters.get_mut(usize::from(channel)) {
-                            let keys = (channel == DRUM_CHANNEL).then_some(&mut drum_key_tune);
+                            let keys = is_drums(drums, channel)
+                                .then(|| drum_key_tune.get_mut(usize::from(channel)))
+                                .flatten();
                             slot.apply(controller, value, keys);
                         }
                     }
@@ -631,11 +641,24 @@ impl Sequencer {
                         *slot = Some(value);
                     }
                 }
+                EventKind::DrumPart { channel, drums: on } => {
+                    drums = km_song::DrumPartChange::Part { channel, drums: on }.apply(drums);
+                }
                 _ => {}
             }
             index += 1;
         }
         self.next_index = index;
+
+        // The drum parts first, as the reset above left channel 10 alone: a kit is chosen by
+        // program as an instrument is, so the bank and program replayed below land on a channel
+        // that is already what the file had made it.
+        self.drums = drums;
+        for channel in 0..16u8 {
+            if is_drums(drums, channel) != is_drums(GM_DRUM_CHANNELS, channel) {
+                sink.drum_part(channel, is_drums(drums, channel));
+            }
+        }
 
         // Channel-major, controller ascending. Last value wins, so the order within a channel says
         // nothing except for the six parameter controllers, which carry no value of their own and
@@ -682,8 +705,8 @@ impl Sequencer {
             state_registered((0, 1), params.fine_tune);
             state_registered((0, 2), (params.coarse_tune, None));
 
-            if channel == DRUM_CHANNEL {
-                for (key, value) in drum_key_tune.iter().enumerate() {
+            if let Some(keys) = drum_key_tune.get(usize::from(channel)) {
+                for (key, value) in keys.iter().enumerate() {
                     if let Some(value) = value {
                         sink.control_change(channel, CC_NRPN_MSB, NRPN_DRUM_PITCH_COARSE);
                         sink.control_change(channel, CC_NRPN_LSB, key as u8);
@@ -748,6 +771,7 @@ impl Sequencer {
         sink.reset();
         self.sounding.clear();
         self.stranded_from = [NEVER_STRANDED; 16];
+        self.drums = GM_DRUM_CHANNELS;
         self.next_index = 0;
         self.position_us = 0.0;
         self.finished = false;
@@ -785,6 +809,7 @@ mod tests {
         Program(u8, u8),
         Bend(u8, u16),
         Pressure(u8, u8),
+        DrumPart(u8, bool),
         AllNotesOff,
         Reset,
     }
@@ -808,6 +833,9 @@ mod tests {
         }
         fn channel_aftertouch(&mut self, channel: u8, value: u8) {
             self.messages.push(Message::Pressure(channel, value));
+        }
+        fn drum_part(&mut self, channel: u8, drums: bool) {
+            self.messages.push(Message::DrumPart(channel, drums));
         }
         fn all_notes_off(&mut self) {
             self.messages.push(Message::AllNotesOff);
@@ -1369,6 +1397,55 @@ mod tests {
                 (98, 127),
             ]
         );
+    }
+
+    #[test]
+    fn a_gs_drum_part_is_sent_and_never_transposed() {
+        let mut sink = Recorder::default();
+        let mut sequencer = Sequencer::new(
+            song(&testing::gs_drum_part()),
+            PlaybackSettings {
+                transpose: 5,
+                ..Default::default()
+            },
+            ChannelFixes::default(),
+        );
+
+        play_all(&mut sequencer, &mut sink, 10);
+
+        assert!(sink.messages.contains(&Message::DrumPart(1, true)));
+        let keys: Vec<u8> = sink.note_ons().iter().map(|&(_, key)| key).collect();
+        assert_eq!(keys, [60, 62, 64, 60, 62, 64, 60, 62, 64]);
+    }
+
+    #[test]
+    fn a_seek_makes_the_drum_part_again_before_its_program() {
+        let mut sink = Recorder::default();
+        let mut sequencer = Sequencer::new(
+            song(&testing::gs_drum_part()),
+            Default::default(),
+            ChannelFixes::default(),
+        );
+
+        sequencer.seek_ms(2_000, &mut sink);
+
+        let part = sink
+            .messages
+            .iter()
+            .position(|m| *m == Message::DrumPart(1, true));
+        let program = sink
+            .messages
+            .iter()
+            .position(|m| *m == Message::Program(1, 0));
+        assert_eq!(sink.messages.first(), Some(&Message::Reset));
+        assert!(part.is_some() && part < program, "{:?}", sink.messages);
+
+        // And a restart leaves channel 10 the only kit again, until the song says otherwise.
+        sequencer.restart(&mut sink);
+        sequencer.set_transpose(2);
+        sink.messages.clear();
+        play_all(&mut sequencer, &mut sink, 1);
+        assert_eq!(sink.note_ons().first(), Some(&(1, 60)));
     }
 
     /// A seek leaves a channel holding exactly what a straight play to the same point would.
