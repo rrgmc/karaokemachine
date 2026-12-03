@@ -456,6 +456,7 @@ it are the same entry. How the thing is built is [`ARCHITECTURE.md`](../ARCHITEC
 - [Every program says which build it is](interface.md#every-program-says-which-build-it-is)
 - [The window title says what is playing](interface.md#the-window-title-says-what-is-playing)
 - [The machine can be shut down from in front of it and from a phone](interface.md#the-machine-can-be-shut-down-from-in-front-of-it-and-from-a-phone)
+- [The click that brings the machine's window to the front also acts](interface.md#the-click-that-brings-the-machines-window-to-the-front-also-acts)
 
 ## [Distribution](distribution.md)
 

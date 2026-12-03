@@ -1741,6 +1741,10 @@ pub fn run(
         sdl3::hint::names::ORIENTATIONS,
         "LandscapeLeft LandscapeRight",
     );
+    // The click that brings the window to the front also acts. SDL drops it by default on every
+    // desktop (Windows, macOS, X11 and Wayland), so the Menu clicked while another window was in
+    // front did nothing the first time. Not in the sync editor, whose clicks time words.
+    sdl3::hint::set("SDL_MOUSE_FOCUS_CLICKTHROUGH", "1");
 
     // The television's SDL draws on the host's Wayland connection, which it must be told of before
     // its video subsystem starts.
