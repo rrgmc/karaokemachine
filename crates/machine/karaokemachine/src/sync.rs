@@ -744,6 +744,10 @@ impl Sound {
 
     /// Drops a stream that reported an error. Answers whether one was dropped.
     fn drop_failed(&mut self) -> bool {
+        if let Some(stream) = &mut self.stream {
+            // A new system default ends a stream following it, as a lost device does.
+            stream.check_default();
+        }
         if self.stream.is_none() || !self.shared.stream_failed() {
             return false;
         }
