@@ -12,7 +12,8 @@ position reporting, transpose, tempo scaling, seek, melody muting and queue-driv
   event due in the block, render, interleave into the cpal buffer. That is far tighter than any
   perceptual threshold for *when* a message lands. But a controller that changes and changes back
   inside one block is a change the synthesizer can only see if it counts. The hold pedal counts.
-- **Tone adjustment** is a semitone transpose, ±6, applied to note keys and **skipping channel 9**.
+- **Tone adjustment** is a semitone transpose, ±6, applied to note keys and **skipping every drum
+  part**: channel 9, and any channel a GS rhythm part SysEx made a kit.
   Transposing drums changes which drum plays. The sequencer keeps a per-channel map of the
   transposition applied to each sounding key. So a `NoteOff` matches even if the transpose changes
   mid-note.
