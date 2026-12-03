@@ -405,7 +405,18 @@ pub struct OutputStream {
     sample_rate: u32,
     channels: u16,
     chosen: Chosen,
+    /// The id of the system default this stream was opened on by id, so that a new default ends
+    /// it. See [`device`]'s module docs and [`OutputStream::check_default`].
+    #[cfg(not(feature = "tizen"))]
+    follows: Option<String>,
+    /// When [`OutputStream::check_default`] next reads the system default.
+    #[cfg(not(feature = "tizen"))]
+    next_default_check: std::time::Instant,
 }
+
+/// How often a stream following the system default checks whether the default changed.
+#[cfg(not(feature = "tizen"))]
+const DEFAULT_WATCH: Duration = Duration::from_millis(500);
 
 /// Commands that can be queued before the audio thread drains them.
 const COMMAND_CAPACITY: usize = 64;
@@ -475,7 +486,7 @@ impl OutputStream {
         F: FnOnce(u32) -> Result<S, SourceError>,
         S: AudioSource + Send + 'static,
     {
-        let (device, chosen) = device::resolve(want)?;
+        let (device, chosen, follows) = device::resolve_watched(want)?;
         let supported = device
             .default_output_config()
             .map_err(|e| AudioError::Config(e.to_string()))?;
@@ -606,7 +617,37 @@ impl OutputStream {
             sample_rate,
             channels,
             chosen,
+            follows,
+            next_default_check: std::time::Instant::now() + DEFAULT_WATCH,
         })
+    }
+
+    /// Ends a stream on the system default once the system default is another device, and answers
+    /// whether it did.
+    ///
+    /// On Windows the system default is opened by its id (see [`device`]'s module docs), so nothing
+    /// in cpal notices a new default: headphones connected would go on playing through the speakers.
+    /// This sets the same flag a device that went away sets, so whoever holds the stream drops it
+    /// and opens the new default, as it does for a lost device. Call it from the thread that holds
+    /// the stream, as often as it likes: it reads the default at most every [`DEFAULT_WATCH`], and
+    /// reading the default's id registers nothing.
+    #[cfg(not(feature = "tizen"))]
+    pub fn check_default(&mut self) -> bool {
+        let Some(follows) = self.follows.as_deref() else {
+            return false;
+        };
+        let now_instant = std::time::Instant::now();
+        if now_instant < self.next_default_check || self.shared.stream_failed() {
+            return false;
+        }
+        self.next_default_check = now_instant + DEFAULT_WATCH;
+        let now = device::default_id(&cpal::default_host());
+        if !device::default_moved(follows, now.as_deref()) {
+            return false;
+        }
+        tracing::info!(from = follows, to = ?now, "the system's default output device changed");
+        self.shared.stream_failed.store(true, Ordering::Release);
+        true
     }
 
     /// Whether Tizen's `audio_io` is there, and what it is asked for. The set has one output, so
@@ -671,6 +712,12 @@ impl OutputStream {
             channels,
             chosen: audioio_chosen(),
         })
+    }
+
+    /// The set has one output, so there is never another default to move to.
+    #[cfg(feature = "tizen")]
+    pub fn check_default(&mut self) -> bool {
+        false
     }
 
     /// Queues a command for the audio thread.

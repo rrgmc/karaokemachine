@@ -324,6 +324,11 @@ one, and the claim outlived the intention. Adding a shaper means turning `no-sdl
 also means fixing the MSVC debug-CRT link failure that flag exists to avoid, not swapping an
 implementation.
 
+**Kerning is off on every face.** SDL3_ttf 3.2.2 without HarfBuzz moves the second glyph of a kerned
+pair but not the pen, so the glyph after the pair keeps its unkerned place: DejaVu Sans drew "Type" as
+"Ty pe". Unkerned, each glyph takes its own advance. `unkerned` in `km-display`'s `text.rs` does it
+for the lyric faces and their CJK fallbacks alike.
+
 **Coverage chooses which faces go behind, not list position.** Each candidate file carries a mask of
 the scripts it answers for: Kana, Simplified, Traditional, Hangul. `pick_fallbacks` takes one only
 when it answers for something nothing already taken does. Two slots therefore hold two scripts, and a

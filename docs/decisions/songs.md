@@ -1400,6 +1400,33 @@ documentation offered `cp949` as an example of a valid label.
 
 **A package already in service is unaffected.** At playback the machine honors a known label, and
 detection decodes an unknown one. What building adds is that it says so.
+## A guessed Latin encoding needs the file's letters or its language behind it
+
+*Decided 2026-12-03.*
+
+**`chardetng`'s guess is taken where it changes the script, and a Latin-script encoding other than
+Windows-1252 only on evidence.** Every MIDI file is read unhinted, and unhinted `chardetng` read
+nearly two files in a hundred of a sample of the local corpus, Portuguese and French ones, as
+Central European, Turkish or Baltic: `você` and `não` showed as `vocę` and `năo`. It also read
+Korean files that hold a syllable to an event as Cyrillic.
+
+- **Another script stands**: Cyrillic, Greek, Hebrew, Arabic, Thai, Chinese, Japanese, Korean, and
+  Vietnamese in Windows-1258, which is Latin script but writes letters and tone marks nothing else
+  does. A double-byte guess stands on its CJK letters and marks, so a title of `「」` and an
+  ideographic space stays Japanese. A run of one character is an ornament and no evidence.
+- **A Central European, Turkish or Baltic encoding** is taken when the file's language names it
+  (an UltraStar `#LANGUAGE`), or when one language's letters read the whole file with almost no
+  error and Windows-1252 errs by a clear margin. A Portuguese file reads clean in Windows-1252, so
+  nothing beats it. Hungarian is the case left over: its `ő` and `ű` are Windows-1252's `õ` and
+  `û`, so it needs a declared `lyric_encoding`.
+- **A file whose bytes decode cleanly to Hangul or kana** is EUC-KR or Shift-JIS, whatever the guess.
+- **Anything else is Windows-1252**, reported as the fallback it is.
+
+Over the sample about one file in fifty changed. All were fixes or text that reads wrongly either
+way (Japanese typed into an 8-bit file, `©` read as GBK), but one: a four-letter Russian name, too
+short to stand on as Cyrillic. The code is `km-song`'s `encoding.rs`; analysis revision 14 reads
+every song again.
+
 ## A name made of marks is not a name
 
 **A detected title or artist is kept only where two letters or digits are in it.** A corpus writes

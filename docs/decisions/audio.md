@@ -767,7 +767,7 @@ song without one is a General MIDI song, and `Song::drum_channels` answers Gener
   it strands no pitch.
 - **The loudness estimate** gives a drum part's note the fixed length a channel 10 note has.
 
-**`ANALYSIS_REVISION` 14 reaches every song.** No stored column says which files carry the message,
+**`ANALYSIS_REVISION` 15 reaches every song.** No stored column says which files carry the message,
 so a scan reads them all again.
 
 ## Choosing a bank

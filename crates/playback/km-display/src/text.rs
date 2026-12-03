@@ -4,7 +4,8 @@
 //!
 //! **Syllable positions are measured, not divided.** To wipe the highlight across a line, the
 //! renderer needs the x position of each syllable boundary. Those come from measuring the *prefix* of
-//! the line up to each boundary, which accounts for kerning between syllables. Dividing the line
+//! the line up to each boundary, which accounts for whatever the face does between syllables
+//! (kerning is off on every face, see [`unkerned`]). Dividing the line
 //! width by the syllable count — or measuring syllables individually and summing — puts the boundary
 //! in the wrong place and the highlight visibly drifts off the words.
 //!
@@ -97,6 +98,8 @@ const CANDIDATES: &[&str] = &[
     "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
     "/usr/share/fonts/TTF/DejaVuSans.ttf",
     "/usr/share/fonts/dejavu/DejaVuSans.ttf",
+    // Fedora's `dejavu-sans-fonts`.
+    "/usr/share/fonts/dejavu-sans-fonts/DejaVuSans.ttf",
     // Android, including Android TV
     "/system/fonts/Roboto-Regular.ttf",
     "/system/fonts/NotoSans-Regular.ttf",
@@ -290,6 +293,18 @@ pub fn find_font(configured: Option<&Path>, bundled: Option<&Path>) -> Option<Pa
 /// has already drawn `.notdef` for a codepoint goes on drawing it. `TTF_AddFallbackFont` then
 /// returns true having changed nothing. This is therefore called at load, before the face has
 /// rendered a single string, and a face that is already in use is rebuilt rather than amended.
+/// `face` with its kerning off.
+///
+/// **SDL3_ttf 3.2.2 kerns wrongly without HarfBuzz**, which is off here (the workspace's
+/// `sdl3-ttf-sys` line): it moves the second glyph of a kerned pair by the kerning but leaves the
+/// pen where it was, so the glyph after the pair keeps its unkerned place. DejaVu Sans drew "Type"
+/// as "Ty pe", a gap after every pair the face kerns. Unkerned, each glyph takes its own advance,
+/// and a line measures as it draws, which the wipe's prefix measurements rely on.
+fn unkerned(mut face: Font<'static>) -> Font<'static> {
+    face.set_kerning(false);
+    face
+}
+
 #[expect(
     unsafe_code,
     reason = "TTF_AddFallbackFont has no safe wrapper in sdl3 0.18.4; the borrow it takes is what \
@@ -324,6 +339,7 @@ impl Fonts {
     ) -> Result<Self, TextError> {
         let open = |size: u16| {
             ttf.load_font(path, f32::from(size))
+                .map(unkerned)
                 .map_err(|e| TextError::Load {
                     path: path.display().to_string(),
                     message: e.to_string(),
@@ -335,7 +351,7 @@ impl Fonts {
             cjk.iter()
                 .filter_map(
                     |candidate| match ttf.load_font(candidate, f32::from(size)) {
-                        Ok(face) => Some(face),
+                        Ok(face) => Some(unkerned(face)),
                         Err(error) => {
                             tracing::warn!(
                                 path = %candidate.display(), %error,
