@@ -2984,3 +2984,16 @@ can do from that page.
 **What is deliberately not offered: rebooting the box.** *Restart* means the application, which is
 the thing an owner actually needs after changing a setting that is only read when the machine starts.
 A box that needs rebooting needs somebody at it, and that person has a power button.
+
+## The click that brings the machine's window to the front also acts
+
+*Decided 2026-12-03.*
+
+**A click on the machine's window while another window is in front acts on what it lands on, as well
+as bringing the window forward.** SDL drops that click by default on every desktop it runs on
+(Windows, macOS, X11 and Wayland). So after switching from the package builder, the Menu had to be
+clicked twice, and the first click looked broken. Nothing on the machine's screen does harm on one
+stray click that a second click would not do, so the click goes through.
+
+**The sync editor keeps SDL's default.** A click there times a word, and a click meant only to bring
+the window forward must not.

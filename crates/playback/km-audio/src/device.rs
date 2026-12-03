@@ -46,6 +46,14 @@
 //!   is configuration over one of them — and [`preferred`] marks one row per device, choosing
 //!   between the two spellings with the same [`rank`] the USB preference uses. Nothing is dropped;
 //!   see [`OutputDevice::preferred`] for why the rest stay listed.
+//!
+//! **On Windows the system default is opened by its id, never as cpal's default device.** For that
+//! one cpal 0.18 registers for device notifications, and their callbacks join Windows' own
+//! thread-pool threads to the single-threaded apartment. Activating the device later runs on those
+//! threads and fails with `RPC_E_CHANGED_MODE` for the rest of the process (RustAudio/cpal#1402),
+//! so switching to Bluetooth headphones could leave the machine silent until a restart. A device
+//! found by id is activated directly and registers nothing. What the notifications did, noticing a
+//! new default, [`crate::audio::OutputStream::check_default`] does instead.
 
 use std::collections::{HashMap, HashSet};
 
@@ -400,6 +408,15 @@ fn preference_key(id: &str) -> (u8, &str) {
 /// with the stream — cpal's WASAPI backend caches an uninitialized `IAudioClient` on a device, so one
 /// held for the life of the session is the same mistake the lazy opening exists to undo.
 pub fn resolve(want: Option<&str>) -> Result<(cpal::Device, Chosen), AudioError> {
+    resolve_watched(want).map(|(device, chosen, _)| (device, chosen))
+}
+
+/// [`resolve`], with the id of the system default when that is what was opened by id and so has
+/// to be watched for a new default (see the module docs). `None` for a named device, and off
+/// Windows, where cpal's own default device is opened.
+pub(crate) fn resolve_watched(
+    want: Option<&str>,
+) -> Result<(cpal::Device, Chosen, Option<String>), AudioError> {
     let host = cpal::default_host();
     let listed = list_outputs(want)?;
     let outcome = decide(want, &listed, cfg!(target_os = "linux"));
@@ -420,6 +437,7 @@ pub fn resolve(want: Option<&str>) -> Result<(cpal::Device, Chosen), AudioError>
                         name,
                         fell_back,
                     },
+                    None,
                 )),
                 // decide() said it was in the list, so this is the device disappearing between the
                 // enumeration and the open. Rare, and the answer is the same as never having had it.
@@ -435,8 +453,8 @@ fn system_default(
     host: &cpal::Host,
     want: Option<&str>,
     fell_back: bool,
-) -> Result<(cpal::Device, Chosen), AudioError> {
-    let device = host.default_output_device().ok_or(AudioError::NoDevice)?;
+) -> Result<(cpal::Device, Chosen, Option<String>), AudioError> {
+    let (device, watched) = default_by_id(host)?;
     let name = device
         .description()
         .map(|d| d.name().to_owned())
@@ -458,7 +476,39 @@ fn system_default(
             name,
             fell_back,
         },
+        watched,
     ))
+}
+
+/// The system default to open: on Windows the device found by the default's id, with that id;
+/// elsewhere cpal's default device as it is, with no id to watch. See the module docs.
+fn default_by_id(host: &cpal::Host) -> Result<(cpal::Device, Option<String>), AudioError> {
+    let default = host.default_output_device().ok_or(AudioError::NoDevice)?;
+    if !cfg!(target_os = "windows") {
+        return Ok((default, None));
+    }
+    // Reading the id registers nothing: only a stream built on the default device does.
+    let id = default
+        .id()
+        .map_err(|e| AudioError::Config(e.to_string()))?;
+    let device = host.device_by_id(&id).ok_or_else(|| {
+        AudioError::Config(format!("the default output device {id} is not listed"))
+    })?;
+    Ok((device, Some(id.to_string())))
+}
+
+/// The current system default's id, if there is one. Registers nothing.
+#[cfg(not(feature = "tizen"))]
+pub(crate) fn default_id(host: &cpal::Host) -> Option<String> {
+    let device = host.default_output_device()?;
+    device.id().ok().map(|id| id.to_string())
+}
+
+/// Whether the system default is now a device other than the stream's. A moment with no default
+/// moves nothing: the stream reports its device gone by itself.
+#[cfg(not(feature = "tizen"))]
+pub(crate) fn default_moved(stream_device: &str, default_now: Option<&str>) -> bool {
+    default_now.is_some_and(|now| now != stream_device)
 }
 
 /// The whole selection policy, over a list rather than over hardware.
@@ -691,6 +741,20 @@ fn cards_from_proc(text: &str) -> Cards {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(not(feature = "tizen"))]
+    #[test]
+    fn only_another_default_device_moves_a_stream_on_the_default() {
+        assert!(!default_moved("speakers", Some("speakers")));
+        assert!(
+            default_moved("speakers", Some("headphones")),
+            "headphones connected"
+        );
+        assert!(
+            !default_moved("headphones", None),
+            "no default for a moment: the stream reports the device gone itself"
+        );
+    }
 
     /// `/proc/asound/cards` for an appliance with a USB interface and on-board HDA audio, on a boot
     /// where the USB card came up first.

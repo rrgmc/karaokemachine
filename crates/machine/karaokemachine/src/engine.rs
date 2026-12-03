@@ -1216,6 +1216,9 @@ fn run(
         // it hands the Arc back through a second queue and this thread drops it.
         if let Some(stream) = &mut held.stream {
             stream.collect_retired();
+            // A stream following the system default ends when the default moves, by the same flag
+            // a lost device sets, so the new default is opened as a lost device's replacement is.
+            stream.check_default();
         }
         // The flag stays set until something opens a stream again, so the test is "is there still a
         // stream to drop?" rather than the flag alone.

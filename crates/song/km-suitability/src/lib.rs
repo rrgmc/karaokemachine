@@ -54,7 +54,7 @@ pub use crate::thresholds::Thresholds;
 /// does not.
 ///
 /// **A bump adds an entry to [`REVISIONS`] saying which rows it can change.**
-pub const ANALYSIS_REVISION: u32 = 13;
+pub const ANALYSIS_REVISION: u32 = 14;
 
 /// Which stored rows one revision of the analysis can answer differently.
 ///
@@ -170,6 +170,14 @@ pub const REVISIONS: &[Revision] = &[
     Revision {
         number: 13,
         reach: Reach::SyllablesAtLeast(2),
+    },
+    // A file's text is read in a Latin-script encoding other than Windows-1252 only on the
+    // evidence of its letters or its language, and a Korean or Japanese file that decodes cleanly
+    // is read as such. A title is decoded as the words are, so a song with no lyric line can read
+    // differently too.
+    Revision {
+        number: 14,
+        reach: Reach::EverySong,
     },
 ];
 

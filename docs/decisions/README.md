@@ -98,6 +98,7 @@ it are the same entry. How the thing is built is [`ARCHITECTURE.md`](../ARCHITEC
 - [A file is trusted for the lines it marks, and not for the verse it says nothing about](songs.md#a-file-is-trusted-for-the-lines-it-marks-and-not-for-the-verse-it-says-nothing-about)
 - [A half-read file plays, and says which track was lost](songs.md#a-half-read-file-plays-and-says-which-track-was-lost)
 - [A declared lyric encoding must name a real one, and packaging is where that is said](songs.md#a-declared-lyric-encoding-must-name-a-real-one-and-packaging-is-where-that-is-said)
+- [A guessed Latin encoding needs the file's letters or its language behind it](songs.md#a-guessed-latin-encoding-needs-the-files-letters-or-its-language-behind-it)
 - [A name made of marks is not a name](songs.md#a-name-made-of-marks-is-not-a-name)
 - [A title squeezed out of the file's own name is not a name](songs.md#a-title-squeezed-out-of-the-files-own-name-is-not-a-name)
 - [A track named for a part names no song](songs.md#a-track-named-for-a-part-names-no-song)
@@ -455,6 +456,7 @@ it are the same entry. How the thing is built is [`ARCHITECTURE.md`](../ARCHITEC
 - [Every program says which build it is](interface.md#every-program-says-which-build-it-is)
 - [The window title says what is playing](interface.md#the-window-title-says-what-is-playing)
 - [The machine can be shut down from in front of it and from a phone](interface.md#the-machine-can-be-shut-down-from-in-front-of-it-and-from-a-phone)
+- [The click that brings the machine's window to the front also acts](interface.md#the-click-that-brings-the-machines-window-to-the-front-also-acts)
 
 ## [Distribution](distribution.md)
 

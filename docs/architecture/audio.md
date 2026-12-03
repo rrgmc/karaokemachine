@@ -395,6 +395,16 @@ it and rebinds nothing. Its worker then waits on an endpoint that never asks for
 stream exists and plays nothing. `ends_the_stream` in `km-audio` names the two kinds, and every other
 kind is one the backend recovers from.
 
+**On Windows "follow the system default" opens the default device by its id, and a new default ends
+the stream as a lost device does.** cpal 0.18's own default device registers for device
+notifications, whose callbacks join Windows' thread-pool threads to the single-threaded apartment.
+Activating it later runs on those threads and fails with `RPC_E_CHANGED_MODE` until the process
+restarts (RustAudio/cpal#1402), so connecting Bluetooth headphones could silence the machine for
+the evening. A device found by id registers nothing. `OutputStream::check_default` does what the
+notifications did: whoever holds the stream calls it, it reads the default's id at most every
+500 ms, and when that id is another device it sets the same failed flag, so the rebuild below opens
+the new default.
+
 **The player lives inside the stream, so the loaded song goes with it.** The audio thread drops the
 failed stream and then counts the loss in `SharedState::streams_lost`. The machine's `poll` compares
 that count with its own, exactly as it does for `songs_ended`.
