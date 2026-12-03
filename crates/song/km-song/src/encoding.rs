@@ -324,8 +324,10 @@ fn reads_as_vietnamese(bytes: &[u8]) -> bool {
     for ch in text.chars() {
         if matches!(ch, 'đ' | 'Đ' | 'ơ' | 'Ơ' | 'ư' | 'Ư') {
             marks += 1;
-        } else if matches!(ch, '\u{300}' | '\u{301}' | '\u{303}' | '\u{309}' | '\u{323}')
-            && before.is_some_and(char::is_alphabetic)
+        } else if matches!(
+            ch,
+            '\u{300}' | '\u{301}' | '\u{303}' | '\u{309}' | '\u{323}'
+        ) && before.is_some_and(char::is_alphabetic)
         {
             marks += 1;
             tones += 1;
