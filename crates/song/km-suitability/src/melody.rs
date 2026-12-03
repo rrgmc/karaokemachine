@@ -11,7 +11,7 @@
 use km_song::Song;
 use serde::Serialize;
 
-use crate::channel::{ChannelStats, DRUM_CHANNEL};
+use crate::channel::ChannelStats;
 use crate::thresholds::Thresholds;
 
 /// A signal that supported a channel being the melody.
@@ -187,7 +187,7 @@ fn decide(
 ) -> MelodyOutcome {
     let eligible: Vec<&ChannelStats> = channels
         .iter()
-        .filter(|stats| stats.channel != DRUM_CHANNEL && stats.note_count > 0)
+        .filter(|stats| !stats.is_drums() && stats.note_count > 0)
         .collect();
 
     if eligible.is_empty() {
@@ -315,7 +315,7 @@ pub fn rank(
 
     let mut ranked: Vec<MelodyEvidence> = channels
         .iter()
-        .filter(|stats| stats.channel != DRUM_CHANNEL && stats.note_count > 0)
+        .filter(|stats| !stats.is_drums() && stats.note_count > 0)
         .map(|stats| {
             let candidate = score(song, stats, &sung_ms, thresholds);
             let gated = plays_one_line(song, stats, &sung_ms, thresholds)
@@ -677,7 +677,7 @@ mod tests {
         let ranked = ranked(&testing::soft_karaoke_real_layout());
         assert!(!ranked.is_empty());
         assert!(ranked.iter().any(|row| !row.eligible));
-        assert!(ranked.iter().all(|row| row.channel != DRUM_CHANNEL));
+        assert!(ranked.iter().all(|row| row.channel != crate::DRUM_CHANNEL));
     }
 
     #[test]

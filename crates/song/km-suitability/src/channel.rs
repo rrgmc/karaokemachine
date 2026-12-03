@@ -8,15 +8,18 @@ use serde::Serialize;
 
 use crate::thresholds::Thresholds;
 
-/// The drum channel, 0-based. Note numbers select instruments here rather than pitches, so it is
-/// excluded from anything that reasons about melody or range.
-pub const DRUM_CHANNEL: u8 = 9;
+/// The General MIDI drum channel, 0-based. Note numbers select instruments on a drum part rather
+/// than pitches, so one is excluded from anything that reasons about melody or range. A GS file can
+/// make another channel a drum part, or this one melodic: [`ChannelStats::drums`] is what to ask.
+pub use km_song::DRUM_CHANNEL;
 
 /// What one channel does over the course of a song.
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
 pub struct ChannelStats {
     /// The channel, 0-based.
     pub channel: u8,
+    /// Whether the channel is a drum part, as [`Song::drum_channels`] says.
+    pub drums: bool,
     /// Number of note-ons.
     pub note_count: u32,
     /// Note-on ticks, ascending.
@@ -45,9 +48,9 @@ pub struct ChannelStats {
 }
 
 impl ChannelStats {
-    /// Whether this is the drum channel.
+    /// Whether this is a drum part ([`Self::drums`]).
     pub fn is_drums(&self) -> bool {
-        self.channel == DRUM_CHANNEL
+        self.drums
     }
 }
 
@@ -55,6 +58,7 @@ impl ChannelStats {
 ///
 /// Returns one entry per sounding channel, ordered by channel number.
 pub fn measure(song: &Song, thresholds: &Thresholds) -> Vec<ChannelStats> {
+    let drums = song.drum_channels();
     let mut per_channel: Vec<ChannelBuilder> = (0..16).map(ChannelBuilder::new).collect();
 
     for event in &song.events {
@@ -72,7 +76,7 @@ pub fn measure(song: &Song, thresholds: &Thresholds) -> Vec<ChannelStats> {
 
     per_channel
         .into_iter()
-        .filter_map(|builder| builder.finish(song, thresholds))
+        .filter_map(|builder| builder.finish(song, drums, thresholds))
         .collect()
 }
 
@@ -140,7 +144,7 @@ impl ChannelBuilder {
         }
     }
 
-    fn finish(mut self, song: &Song, thresholds: &Thresholds) -> Option<ChannelStats> {
+    fn finish(mut self, song: &Song, drums: u16, thresholds: &Thresholds) -> Option<ChannelStats> {
         if self.keys.is_empty() {
             return None;
         }
@@ -172,6 +176,7 @@ impl ChannelBuilder {
 
         Some(ChannelStats {
             channel: self.channel,
+            drums: km_song::is_drums(drums, self.channel),
             note_count: u32::try_from(self.keys.len()).unwrap_or(u32::MAX),
             onset_ticks: self.onset_ticks,
             min_key: *sorted.first().unwrap_or(&0),

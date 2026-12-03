@@ -20,7 +20,7 @@
 //! The reasoning, the corpus figures behind every constant, and what each was measured against are in
 //! `docs/research/midi-loudness.md`.
 
-use crate::{EventKind, Song};
+use crate::{EventKind, Song, is_drums};
 
 /// The estimate's sub-block, in milliseconds. Four of these make one R128 gating block.
 const SUB_BLOCK_MS: u32 = 100;
@@ -58,9 +58,6 @@ const DRUM_MS: u32 = 150;
 /// Number of milliseconds below which there is not enough song to integrate.
 const MIN_MEASURABLE_MS: u32 = 400;
 
-/// General MIDI's percussion channel, where a note number selects an instrument rather than a pitch.
-const DRUM_CHANNEL: usize = 9;
-
 /// A note that is currently sounding.
 struct Sounding {
     key: u8,
@@ -95,6 +92,9 @@ impl Song {
         let mut cc7 = [DEFAULT_CC7; 16];
         let mut cc11 = [DEFAULT_CC11; 16];
         let mut sounding: Vec<Vec<Sounding>> = (0..16).map(|_| Vec::new()).collect();
+        // Where a note number selects an instrument rather than a pitch: channel 10, and any channel
+        // a GS file made a drum part.
+        let drums = self.drum_channels();
 
         // Controller state is sampled at each onset rather than read at the end, so the walk is in
         // tick order and a note is laid into the array when its note-off arrives.
@@ -123,7 +123,13 @@ impl Song {
                     let channel = usize::from(channel.min(15));
                     if let Some(index) = sounding[channel].iter().position(|n| n.key == key) {
                         let note = sounding[channel].remove(index);
-                        lay(&mut power, &note, channel, at_ms, sub_blocks);
+                        lay(
+                            &mut power,
+                            &note,
+                            is_drums(drums, channel as u8),
+                            at_ms,
+                            sub_blocks,
+                        );
                     }
                 }
                 EventKind::Controller {
@@ -145,7 +151,13 @@ impl Song {
         // most of these, and one that reaches here is a file that ended mid-note.
         for (channel, left) in sounding.iter().enumerate() {
             for note in left {
-                lay(&mut power, note, channel, duration_ms, sub_blocks);
+                lay(
+                    &mut power,
+                    note,
+                    is_drums(drums, channel as u8),
+                    duration_ms,
+                    sub_blocks,
+                );
             }
         }
 
@@ -154,11 +166,11 @@ impl Song {
 }
 
 /// Adds one note's power to every sub-block it sounds through.
-fn lay(power: &mut [f64], note: &Sounding, channel: usize, ends_ms: u32, sub_blocks: usize) {
+fn lay(power: &mut [f64], note: &Sounding, drum: bool, ends_ms: u32, sub_blocks: usize) {
     // A drum note's own length is ignored in both directions: a sample plays out whether the file
     // releases the note after a sixteenth or after a bar, and a kick written 30 ms long is not a
     // quieter kick. Taking the shorter of the two would make it one.
-    let ends_ms = if channel == DRUM_CHANNEL {
+    let ends_ms = if drum {
         note.started_ms.saturating_add(DRUM_MS)
     } else {
         ends_ms

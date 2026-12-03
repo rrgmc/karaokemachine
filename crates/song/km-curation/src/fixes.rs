@@ -324,7 +324,9 @@ pub fn channel_rows(
                 .channels
                 .iter()
                 .find(|stats| stats.channel == channel);
-            let drums = channel == km_fixes::DRUM_CHANNEL;
+            // The analysis says, because a GS file can make any channel its kit. A channel it never
+            // measured sounds nothing, and General MIDI's answer is the one left.
+            let drums = stats.map_or(channel == km_fixes::DRUM_CHANNEL, |stats| stats.is_drums());
             let evidence = analysis.melody.iter().find(|row| row.channel == channel);
             let bank = Fix::IgnoreBankSelect { channel };
             let offer_bank = analysis.detected.contains(&bank) || in_force.contains(&bank);
@@ -396,7 +398,7 @@ fn instrument_of(analysis: &Analysis, channel: u8) -> String {
     else {
         return String::new();
     };
-    if stats.channel == km_fixes::DRUM_CHANNEL {
+    if stats.is_drums() {
         return "a drum kit".to_owned();
     }
     match stats.programs.split_first() {

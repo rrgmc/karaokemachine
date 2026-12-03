@@ -53,6 +53,7 @@ it are the same entry. How the thing is built is [`ARCHITECTURE.md`](../ARCHITEC
 - [The synthesizer is a fork](audio.md#the-synthesizer-is-a-fork)
 - [A partly loaded bank plays, and says so](audio.md#a-partly-loaded-bank-plays-and-says-so)
 - [Aftertouch: channel pressure yes, per-note pressure no](audio.md#aftertouch-channel-pressure-yes-per-note-pressure-no)
+- [A GS rhythm part is a drum part](audio.md#a-gs-rhythm-part-is-a-drum-part)
 - [Choosing a bank](audio.md#choosing-a-bank)
 - [Which banks the machine offers](repository.md#which-banks-the-machine-offers)
 - [Where a bank may be fetched from](repository.md#where-a-bank-may-be-fetched-from)

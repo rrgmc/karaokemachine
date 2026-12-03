@@ -581,8 +581,9 @@ otherwise apply itself.
 question the package already answered. The first thing it would throw away is the channel mute
 somebody set by hand.
 
-**What `km_song::EventKind` can express bounds the list.** `Song` carries no SysEx, so no GM, GS or
-XG reset can be detected or corrected. Nothing here touches lyrics, sync or missing notes. Those stay
+**What `km_song::EventKind` can express bounds the list.** `Song` carries one SysEx, the GS rhythm
+part, and a reset only as what it does to the drum parts. So no other GM, GS or XG setting can be
+detected or corrected. Nothing here touches lyrics, sync or missing notes. Those stay
 problems with a file rather than things a machine quietly works around.
 
 Measured over every twenty-fourth file of the corpus (2026-09-11): of those that
@@ -616,7 +617,7 @@ the synthesizer panicking later.
 bank and program the bank does not hold tries bank 128 at that program, then 128:0. XG files pick
 their kits under bank select 127, so their Power, Jazz and TR-808 kits played as Standard even in a
 bank that has them. The fork also lets any channel be a drum part (`set_percussion_channel`), which
-this machine does not call: see the GS drum tune below.
+is how a GS rhythm part plays: see [`A GS rhythm part is a drum part`](#a-gs-rhythm-part-is-a-drum-part).
 
 **The pitch path reaches this machine too.** `km-audio`'s sink forwards *every* controller. So an RPN
 or NRPN sequence in a karaoke file arrives as four ordinary control changes, and the synthesizer acts
@@ -641,10 +642,10 @@ on it:
   and is discarded in silence. A file asking for a twelve-semitone bend range would play every bend
   at two. That is a part out of tune rather than a part missing, for the rest of the song and in
   every key.
-- **The GS drum tune is tracked for the drum channel alone** across a seek, at one slot per key. The
-  message that moves a kit to another channel is SysEx, which `km_song::Song` does not carry. So
-  channel 9 is the only kit the synthesizer can hold. 128 slots for one channel avoids the 4 KiB that
-  sixteen would cost on a thread that may not allocate.
+- **The GS drum tune is tracked for every drum part** across a seek, at one slot per key: channel 10,
+  and any channel a GS file made a kit ([`A GS rhythm part is a drum part`](#a-gs-rhythm-part-is-a-drum-part)).
+  Sixteen channels of 128 slots is 4 KiB of stack, on a thread that may not allocate. A tune sent
+  while a channel is melodic names no key and is not kept.
 
 **The hold pedal reaches it too, and is the one of these that costs a whole part.** CC64 defers every
 note-off on its channel until the pedal is observed up. The observation happens once per render
@@ -735,6 +736,39 @@ Revisit it with the transposition, not without.
 channel *state* that persists until something changes it. A jump past the point where a file leant on
 it would otherwise play the remainder unpressed. That is the same defect as seeking past a program
 change and landing on a piano.
+
+## A GS rhythm part is a drum part
+
+**A channel Roland GS's "Use for Rhythm Part" SysEx makes a kit plays as a kit**, and channel 10
+plays as an instrument where the message says so. A GS Reset or a GM System On puts channel 10 back
+as the only drum part. The message is `F0 41 dev 42 12 40 1x 15 vv sum F7`: part `x`, drum map 1 or
+2 when `vv` is 1 or 2, melodic when it is 0. Any device ID is read, and the checksum is not checked.
+
+**Measured before it was built** (2026-12-03, every twentieth file of the corpus, 30,897 that
+parsed). A rhythm part message is in 1.44% of files, and 1.32% move a part off General MIDI's. In
+**0.78% the moved channel plays notes**, so General MIDI's reading sounds the kit as an instrument: a
+pitched note for every hit, in the key the hits happen to spell. Channel 10 made melodic is 0.04%. A
+GS Reset or GM System On is in 27.6% of files, and changes nothing on its own.
+
+**`km_song::Song` carries the change as `EventKind::DrumPart`, and only a change.** A reset becomes
+the events for the channels it moves, and a file naming channel 10 drums again leaves none. So a
+song without one is a General MIDI song, and `Song::drum_channels` answers General MIDI's channel
+10 without reading further. No other SysEx is kept.
+
+**Everything that asked whether a channel was 10 asks the song now.**
+
+- **The sequencer** sends the change to the synthesizer, the fork's `set_percussion_channel`, which
+  keeps the bank select and the program. It never transposes a drum part. A seek sends the drum parts
+  the file had made by then right after its reset, before the banks and programs it replays.
+- **Suitability and melody detection** never claim a drum part. Congas on channel 2 under every word
+  are in range, monophonic and aligned, and are still not a tune. A channel that changes mid-song is
+  what it is for most of its notes.
+- **The fixes** skip a drum part: a kit bank select there is how a kit is chosen, and a bend left on
+  it strands no pitch.
+- **The loudness estimate** gives a drum part's note the fixed length a channel 10 note has.
+
+**`ANALYSIS_REVISION` 15 reaches every song.** No stored column says which files carry the message,
+so a scan reads them all again.
 
 ## Choosing a bank
 
