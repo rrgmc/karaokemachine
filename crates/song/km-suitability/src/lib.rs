@@ -54,7 +54,7 @@ pub use crate::thresholds::Thresholds;
 /// does not.
 ///
 /// **A bump adds an entry to [`REVISIONS`] saying which rows it can change.**
-pub const ANALYSIS_REVISION: u32 = 13;
+pub const ANALYSIS_REVISION: u32 = 14;
 
 /// Which stored rows one revision of the analysis can answer differently.
 ///
@@ -171,6 +171,12 @@ pub const REVISIONS: &[Revision] = &[
         number: 13,
         reach: Reach::SyllablesAtLeast(2),
     },
+    // A channel GS's "Use for Rhythm Part" makes a kit is a drum part, and never the melody. Any
+    // MIDI song can carry the SysEx, and no stored column says which does.
+    Revision {
+        number: 14,
+        reach: Reach::EverySong,
+    },
 ];
 
 /// Everything the analysis found about one file.
@@ -246,12 +252,29 @@ mod tests {
                 "{name}: the channel component and its warning disagree"
             );
             // Drums are never the melody.
-            assert_ne!(
-                analysis.melody_channel(),
-                Some(DRUM_CHANNEL),
-                "{name}: the drum channel was claimed as the melody"
+            assert!(
+                analysis
+                    .melody_channel()
+                    .is_none_or(|channel| !song.is_drums(channel)),
+                "{name}: a drum part was claimed as the melody"
             );
         }
+    }
+
+    /// A kit a GS file moved off channel 10 is still a kit: in range, monophonic and under every
+    /// word, and never the melody.
+    #[test]
+    fn a_gs_drum_part_is_never_the_melody() {
+        let song = testing::parse(&testing::gs_drum_part());
+        let analysis = Analysis::of(&song);
+
+        assert!(
+            analysis
+                .channels
+                .iter()
+                .any(|stats| stats.channel == 1 && stats.is_drums())
+        );
+        assert_eq!(analysis.melody_channel(), None);
     }
 
     /// What [`ANALYSIS_REVISION`] is for, and what stops it being left behind.
@@ -310,7 +333,7 @@ mod tests {
         }
 
         assert_eq!(
-            digest, 7_862_683_804_463_660_539,
+            digest, 8_124_733_407_239_099_825,
             "the analysis of the fixtures has changed, so a corpus scanned by an older build no \
              longer agrees with this one. Bump km_suitability::ANALYSIS_REVISION and put the new \
              digest here; a scan then re-reads what that build decided and nothing else."

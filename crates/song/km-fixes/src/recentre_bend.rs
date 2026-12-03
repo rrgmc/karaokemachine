@@ -27,7 +27,7 @@
 
 use km_song::{EventKind, Song};
 
-use crate::{CHANNELS, DRUM_CHANNEL, Fix};
+use crate::{CHANNELS, Fix};
 
 /// The centre of a 14-bit pitch bend, where a note plays at its written pitch.
 pub const BEND_CENTRE: u16 = 8192;
@@ -156,6 +156,7 @@ pub fn stranded(song: &Song, min_cents: f32) -> Vec<Stranded> {
     let mut channels = [Channel::default(); CHANNELS];
     let mut found = Vec::new();
     let beat = u32::from(song.ticks_per_quarter);
+    let drums = song.drum_channels();
     for event in &song.events {
         let Some(state) = channels.get_mut(usize::from(event.kind.channel())) else {
             continue;
@@ -201,7 +202,7 @@ pub fn stranded(song: &Song, min_cents: f32) -> Vec<Stranded> {
             },
             EventKind::NoteOn {
                 channel, velocity, ..
-            } if velocity > 0 && channel != DRUM_CHANNEL => {
+            } if velocity > 0 && !km_song::is_drums(drums, channel) => {
                 if let Some(last_bend_tick) = state.last_bend_tick
                     && state.ended_return
                     && state.last_onset != Some(event.tick)

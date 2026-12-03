@@ -20,7 +20,7 @@
 
 use km_song::{EventKind, Song};
 
-use crate::{CHANNELS, DRUM_CHANNEL, Fix};
+use crate::{CHANNELS, Fix};
 
 /// Bank Select, coarse.
 pub const CC_BANK_SELECT_MSB: u8 = 0;
@@ -44,13 +44,16 @@ pub const FIRST_KIT_BANK: u8 = 126;
 pub fn detect(song: &Song) -> Vec<Fix> {
     let mut flagged = [false; CHANNELS];
     let mut sounds = [false; CHANNELS];
+    // A drum part selects its kit by program, so a kit bank there is no defect: channel 10, and
+    // any channel the file made a drum part with GS's "Use for Rhythm Part".
+    let drums = song.drum_channels();
     for event in &song.events {
         match event.kind {
             EventKind::Controller {
                 channel,
                 controller: CC_BANK_SELECT_MSB,
                 value,
-            } if channel != DRUM_CHANNEL && value >= FIRST_KIT_BANK => {
+            } if !km_song::is_drums(drums, channel) && value >= FIRST_KIT_BANK => {
                 flagged[usize::from(channel)] = true;
             }
             EventKind::NoteOn {

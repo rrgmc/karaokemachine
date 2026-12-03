@@ -642,7 +642,7 @@ fn melody_choices(song: &Song) -> Vec<MelodyChoice> {
     let notes = notes_by_channel(song);
     let mut choices: Vec<MelodyChoice> = km_suitability::channel::measure(song, &thresholds)
         .into_iter()
-        .filter(|s| s.note_count > 0 && s.channel != km_suitability::DRUM_CHANNEL)
+        .filter(|s| s.note_count > 0 && !s.is_drums())
         .map(|s| MelodyChoice {
             phrases: notes
                 .get(usize::from(s.channel))
