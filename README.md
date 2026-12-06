@@ -195,6 +195,10 @@ catalog and queue a song.
 
 ## Related projects
 
+- [PianoMachine](https://github.com/rrgmc/pianomachine): learn to play songs from MIDI and KAR files,
+  on any instrument.
+- [TickTapDrum](https://github.com/rrgmc/ticktapdrum): make drum beats by tapping boxes in a grid,
+  with no music knowledge needed.
 - [KaraokeMachine Video Tools](https://github.com/rrgmc/km-video-tools)
 
 ### Sample music packs
