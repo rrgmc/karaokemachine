@@ -11,6 +11,7 @@
 //!   arbitrary buffer size and the synthesizer's fixed render block.
 //! * [`offline`] renders to memory or a WAV file with no device at all.
 //! * [`device`] decides which output device to play through, and remembers it.
+//! * [`latency`] measures how far behind the reported position the room hears it.
 //! * [`audio`] runs a [`player::Player`] on a real output stream.
 //! * [`apartment`] puts the thread that opens one in COM's multithreaded apartment on Windows.
 //!
@@ -29,6 +30,7 @@
 pub mod apartment;
 pub mod audio;
 pub mod device;
+pub mod latency;
 pub mod level;
 pub mod offline;
 pub mod player;

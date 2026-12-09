@@ -29,6 +29,8 @@ use km_queue::Transport;
 use km_song::Song;
 
 use crate::device::{self, Chosen};
+#[cfg(not(feature = "tizen"))]
+use crate::latency::{self, LatencyMeter};
 use crate::player::{Player, PlayerEvent, Retired};
 use crate::source::{AudioSource, SourceError};
 use crate::track::TrackPlayer;
@@ -209,6 +211,13 @@ pub struct SharedState {
     /// Learned from the first callback rather than the config, because `BufferSize::Default` means
     /// the backend decides and only the callback knows what it decided.
     period_ms: AtomicU32,
+    /// How far behind `position_ms` the room hears the sound, in milliseconds of the wall clock.
+    ///
+    /// The device's own output latency, measured on every callback and smoothed by
+    /// [`LatencyMeter`](crate::latency::LatencyMeter). **0 wherever it is not applied** -- on ALSA
+    /// by decision (see [`APPLIED`](crate::latency::APPLIED)), on Tizen and with no device because
+    /// nothing reports one -- so a reader can subtract it unconditionally and change nothing there.
+    heard_lag_ms: AtomicU32,
     /// How long the song has been silent for want of samples, in milliseconds; 0 on a healthy song.
     ///
     /// Milliseconds rather than the output frames [`Player::starved_ms`](crate::player::Player::starved_ms) counts, for two
@@ -370,6 +379,15 @@ impl SharedState {
         self.period_ms.load(Ordering::Relaxed)
     }
 
+    /// How far behind [`SharedState::position_ms`] the sound is heard, in wall-clock milliseconds.
+    ///
+    /// What a display subtracts to draw what the room is hearing rather than what has been
+    /// rendered. 0 where the platform reports nothing or it is not applied; never above
+    /// [`MAX_OUTPUT_LATENCY_MS`](crate::latency::MAX_OUTPUT_LATENCY_MS).
+    pub fn heard_lag_ms(&self) -> u32 {
+        self.heard_lag_ms.load(Ordering::Relaxed)
+    }
+
     /// Whether the open stream has reported an error and should be dropped.
     pub fn stream_failed(&self) -> bool {
         self.stream_failed.load(Ordering::Acquire)
@@ -507,30 +525,49 @@ impl OutputStream {
         let audio_shared = Arc::clone(&shared);
 
         let channel_count = usize::from(channels);
-        // Reported once per stream rather than per block: it does not change while a stream is open,
-        // and a real-time callback is the wrong place to log from sixty times a second.
+        // A new device has its own latency, and until its first callback nothing is known about it.
+        shared.heard_lag_ms.store(0, Ordering::Relaxed);
+        // Reported once per stream rather than per block: a real-time callback is the wrong place to
+        // log from sixty times a second.
         let mut measured = false;
+        let mut meter = LatencyMeter::new();
+        // Frames left before the latency is logged. A second in, not on the first callback: ALSA
+        // calls that one while the stream is still `PREPARED`, so it reports a delay of 0 that the
+        // running stream does not have, and every other backend's figure has settled by then too.
+        let mut unsettled = u64::from(sample_rate);
         let mut gate = Gate::default();
         let mut process = move |out: &mut [f32], info: &cpal::OutputCallbackInfo| {
+            let frames = (out.len() / channel_count.max(1)) as u32;
             if !measured {
                 measured = true;
-                let frames = (out.len() / channel_count.max(1)) as u32;
-                let stamps = info.timestamp();
-                // How long until the *first* sample of this block is actually heard. cpal gets this
-                // from the backend, so it is the device's real output latency rather than a guess
-                // from the buffer size -- and the two differ, because a running ALSA stream normally
-                // has a period already queued ahead of the one being filled.
-                // Saturates to zero rather than returning an Option: a backend that cannot answer
-                // reports no latency, which is the right conservative default here.
-                let latency = stamps.playback.duration_since(stamps.callback);
                 let period_ms = frames * 1000 / sample_rate.max(1);
                 audio_shared.period_ms.store(period_ms, Ordering::Relaxed);
                 tracing::info!(
                     period_frames = frames,
                     period_ms,
-                    latency_ms = latency.as_millis() as u64,
-                    "the output stream's timing"
+                    "the output stream's period"
                 );
+            }
+            // How long until the *first* sample of this block is actually heard. cpal gets this
+            // from the backend, so it is the device's real output latency rather than a guess from
+            // the buffer size. Saturates to zero rather than returning an Option: a backend that
+            // cannot answer reports no latency, and a lag of 0 draws the position as it stands.
+            let stamps = info.timestamp();
+            let latency_ms = meter.observe(stamps.playback.duration_since(stamps.callback));
+            let heard_lag_ms = if latency::APPLIED { latency_ms } else { 0 };
+            audio_shared
+                .heard_lag_ms
+                .store(heard_lag_ms, Ordering::Relaxed);
+            if unsettled > 0 {
+                unsettled = unsettled.saturating_sub(u64::from(frames));
+                if unsettled == 0 {
+                    tracing::info!(
+                        latency_ms,
+                        heard_lag_ms,
+                        applied = latency::APPLIED,
+                        "the output stream's latency"
+                    );
+                }
             }
 
             admit_fill_and_publish(
