@@ -17,6 +17,7 @@
 //! device, and at what rate?" without opening anything, so the no-device case is still known at
 //! startup.
 
+use std::collections::VecDeque;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU32, Ordering};
 #[cfg(not(feature = "tizen"))]
@@ -509,6 +510,7 @@ impl OutputStream {
         // Reported once per stream rather than per block: it does not change while a stream is open,
         // and a real-time callback is the wrong place to log from sixty times a second.
         let mut measured = false;
+        let mut gate = Gate::default();
         let mut process = move |out: &mut [f32], info: &cpal::OutputCallbackInfo| {
             if !measured {
                 measured = true;
@@ -531,11 +533,15 @@ impl OutputStream {
                 );
             }
 
-            while let Ok(command) = command_consumer.pop() {
-                apply(&mut player, command, &mut retired_producer);
-            }
-
-            fill_and_publish(&mut player, &audio_shared, out, channel_count);
+            admit_fill_and_publish(
+                &mut player,
+                &mut gate,
+                || command_consumer.pop().ok(),
+                &mut retired_producer,
+                &audio_shared,
+                out,
+                channel_count,
+            );
         };
 
         // Flagged as well as logged. A stream whose device has gone away keeps existing and stops
@@ -691,11 +697,17 @@ impl OutputStream {
         let channel_count = usize::from(channels);
         // The position published here is the one the words are drawn from. The blocking write
         // paces the renders, so it advances with the frames the device takes.
+        let mut gate = Gate::default();
         let render = move |out: &mut [f32]| {
-            while let Ok(command) = command_consumer.pop() {
-                apply(&mut player, command, &mut retired_producer);
-            }
-            fill_and_publish(&mut player, &audio_shared, out, channel_count);
+            admit_fill_and_publish(
+                &mut player,
+                &mut gate,
+                || command_consumer.pop().ok(),
+                &mut retired_producer,
+                &audio_shared,
+                out,
+                channel_count,
+            );
         };
         let failed_shared = Arc::clone(&shared);
         let failed = move || failed_shared.stream_failed.store(true, Ordering::Release);
@@ -790,20 +802,107 @@ impl OutputStream {
     }
 }
 
-/// Applies one command on the audio thread.
-/// Renders one block and publishes what it did.
+/// Whether a command cuts what is sounding, and so waits for it to fade out.
+///
+/// Each of these silences the synthesizer in one sample — `note_off_all(true)` for a pause, a
+/// `reset` for the rest — or swaps a decoded track for another. A cut that lands mid-waveform is a
+/// step, and a speaker plays a step as a click.
+fn cuts(command: &Command) -> bool {
+    matches!(
+        command,
+        Command::Load(_)
+            | Command::Unload
+            | Command::Pause
+            | Command::Stop
+            | Command::Restart
+            | Command::SeekMs(_)
+    )
+}
+
+/// The command a fade-out is running ahead of, held back until the fade reaches silence.
+///
+/// **Everything behind it waits too**: the commands after it stay in their queue. A pause followed
+/// by a play is then still applied in that order, where holding only the pause would apply the play
+/// first and leave the song paused. The wait is [`crate::player::FADE_MS`] at most, and holding a
+/// command already moved out of the queue allocates nothing.
+#[derive(Debug, Default)]
+struct Gate {
+    held: Option<Command>,
+}
+
+impl Gate {
+    /// Applies every command `next` has that can be applied now.
+    ///
+    /// Stops at a command that cuts what is sounding, starts the player's fade-out, and keeps the
+    /// command until the fade has ended. Then applies it and fades back in.
+    fn admit<S: AudioSource>(
+        &mut self,
+        player: &mut Player<S>,
+        mut next: impl FnMut() -> Option<Command>,
+        retired: &mut rtrb::Producer<Retired>,
+    ) {
+        loop {
+            let command = match self.held.take() {
+                Some(command) if player.is_fading_out() => {
+                    self.held = Some(command);
+                    return;
+                }
+                Some(command) => {
+                    apply(player, command, retired);
+                    player.fade_in();
+                    continue;
+                }
+                None => match next() {
+                    Some(command) => command,
+                    None => return,
+                },
+            };
+            if cuts(&command) && player.fade_out() {
+                self.held = Some(command);
+                return;
+            }
+            apply(player, command, retired);
+        }
+    }
+
+    /// Whether a command is waiting on a fade.
+    fn is_holding(&self) -> bool {
+        self.held.is_some()
+    }
+}
+
+/// Applies what has been asked, renders one block and publishes what it did.
 ///
 /// **The two things that can drive a player share this**, so a stream feeding a sound card and one
 /// feeding an encoder cannot come to disagree about what a block means. Everything a reader outside
 /// sees — the position the screen draws from, the transport the queue watches, the count of songs
 /// that ended — is written here and nowhere else.
-fn fill_and_publish<S: AudioSource>(
+///
+/// A fade that ends part of the way through `out` lets the command it held through, and the rest of
+/// `out` is filled from what that command left: a seek's new position starts in the same buffer.
+fn admit_fill_and_publish<S: AudioSource>(
     player: &mut Player<S>,
+    gate: &mut Gate,
+    mut next: impl FnMut() -> Option<Command>,
+    retired: &mut rtrb::Producer<Retired>,
     shared: &SharedState,
     out: &mut [f32],
     channels: usize,
 ) {
-    let event = player.fill(out, channels);
+    let mut written = 0;
+    let mut event = None;
+    loop {
+        gate.admit(player, &mut next, retired);
+        let (filled, block_event) = player.fill_until_faded(&mut out[written..], channels);
+        written += filled;
+        event = event.or(block_event);
+        // A fill stops short only where a fade ended, and then the gate holds what the fade was
+        // for; the next pass applies it. Without a held command there is nothing to wait for.
+        if written >= out.len() || !gate.is_holding() {
+            break;
+        }
+    }
+    out[written..].fill(0.0);
     // Every format, once, here -- rather than in the two branches that happen to scale and the one
     // that does not. See [`limit`] for what a bank can otherwise send to a PA.
     limit(out);
@@ -847,6 +946,13 @@ pub struct Renderer<S: AudioSource> {
     /// is emptied in place.
     retired_producer: rtrb::Producer<Retired>,
     retired_consumer: rtrb::Consumer<Retired>,
+    /// Commands not yet applied, in the order they came.
+    ///
+    /// **Queued rather than applied on arrival, for the fade.** A command that cuts what is
+    /// sounding waits for [`Gate`] to fade it out, and everything after it waits with it, exactly
+    /// as the device path leaves them in its ring. A `VecDeque` is fine here: nothing is real-time.
+    queue: VecDeque<Command>,
+    gate: Gate,
 }
 
 impl<S: AudioSource> Renderer<S> {
@@ -861,20 +967,34 @@ impl<S: AudioSource> Renderer<S> {
             channels,
             retired_producer,
             retired_consumer,
+            queue: VecDeque::new(),
+            gate: Gate::default(),
         }
     }
 
-    /// Does what one command says.
+    /// Does what one command says, at the next [`Renderer::render`].
+    ///
+    /// One that cuts what is sounding takes effect after a fade of [`crate::player::FADE_MS`], and
+    /// so does everything after it, as on the device path.
     pub fn apply(&mut self, command: Command) {
-        apply(&mut self.player, command, &mut self.retired_producer);
-        // Emptied here rather than left for a housekeeping pass: nothing about this path is
-        // real-time, so the thread that displaced a song is the right one to free it.
-        while self.retired_consumer.pop().is_ok() {}
+        self.queue.push_back(command);
     }
 
     /// Fills `out` with interleaved samples and publishes what the block did.
     pub fn render(&mut self, out: &mut [f32]) {
-        fill_and_publish(&mut self.player, &self.shared, out, self.channels);
+        let queue = &mut self.queue;
+        admit_fill_and_publish(
+            &mut self.player,
+            &mut self.gate,
+            || queue.pop_front(),
+            &mut self.retired_producer,
+            &self.shared,
+            out,
+            self.channels,
+        );
+        // Emptied here rather than left for a housekeeping pass: nothing about this path is
+        // real-time, so the thread that displaced a song is the right one to free it.
+        while self.retired_consumer.pop().is_ok() {}
     }
 
     /// The rate this was built for.
@@ -895,13 +1015,16 @@ impl<S: AudioSource> Renderer<S> {
         &self.shared
     }
 
-    /// Whether anything is loaded.
+    /// Whether anything is loaded, or waiting to be applied.
     ///
     /// What a caller asks before replacing the source: a bank swapped under a playing song would
-    /// take the song with it.
+    /// take the song with it. A queued command counts, because it may be the load of one.
     #[must_use]
     pub fn is_idle(&self) -> bool {
-        self.player.song().is_none() && !self.player.is_track()
+        self.queue.is_empty()
+            && !self.gate.is_holding()
+            && self.player.song().is_none()
+            && !self.player.is_track()
     }
 
     /// Plays through a different source from now on, keeping the settings the old one had.
@@ -919,6 +1042,7 @@ impl<S: AudioSource> Renderer<S> {
     }
 }
 
+/// Applies one command to the player, at once. [`Gate`] decides when.
 fn apply<S: AudioSource>(
     player: &mut Player<S>,
     command: Command,
@@ -1177,6 +1301,156 @@ mod tests {
         // What ALSA's `dmix` reports while it primes, and what cpal repairs itself.
         assert!(!ends_the_stream(cpal::ErrorKind::Xrun));
         assert!(!ends_the_stream(cpal::ErrorKind::BackendError));
+    }
+
+    mod fades {
+        use km_fixes::ChannelFixes;
+        use km_song::testing;
+
+        use super::*;
+        use crate::source::TestToneSource;
+
+        const RATE: u32 = 44_100;
+
+        fn load(bytes: &[u8]) -> Command {
+            Command::Load(Load::Midi {
+                song: Arc::new(testing::parse(bytes)),
+                melody_channel: None,
+                fixes: ChannelFixes::default(),
+            })
+        }
+
+        /// A renderer playing the soft-karaoke fixture, 0.30 s in.
+        ///
+        /// Its notes are a quarter note long and back to back, 250 ms each, so 0.30 s to 0.50 s is
+        /// one held sine with no note of the song's own starting or stopping in it. The test
+        /// source has no envelope: a note-off is a step, so the window has to be clear of them.
+        fn playing() -> Renderer<TestToneSource> {
+            let mut renderer = Renderer::new(
+                TestToneSource::new(RATE),
+                Arc::new(SharedState::default()),
+                RATE,
+                2,
+            );
+            renderer.apply(load(&testing::soft_karaoke()));
+            renderer.apply(Command::Play);
+            render(&mut renderer, 0.30);
+            renderer
+        }
+
+        /// Renders in 512-frame device buffers, as a sound card asks for them.
+        fn render(renderer: &mut Renderer<TestToneSource>, seconds: f32) -> Vec<f32> {
+            let mut out = vec![0.0f32; (seconds * RATE as f32) as usize * 2];
+            for chunk in out.chunks_mut(512 * 2) {
+                renderer.render(chunk);
+            }
+            out
+        }
+
+        fn peak(samples: &[f32]) -> f32 {
+            samples.iter().fold(0.0, |peak, s| peak.max(s.abs()))
+        }
+
+        /// The largest change from one sample to the next on the left channel: a click is a step.
+        fn largest_step(interleaved: &[f32]) -> f32 {
+            let left: Vec<f32> = interleaved.iter().step_by(2).copied().collect();
+            left.windows(2)
+                .fold(0.0, |step, pair| step.max((pair[1] - pair[0]).abs()))
+        }
+
+        /// What a held middle C steps by between samples at its own peak, with room for the fade's
+        /// slope on top. A cut in one sample steps by as much as the whole peak.
+        const SMOOTH: f32 = 0.15;
+
+        /// Every command that cuts what is sounding fades it out first, so the cut makes no step.
+        #[test]
+        fn a_cut_fades_out_rather_than_stepping() {
+            type Cut = (&'static str, fn() -> Command);
+            let cuts: [Cut; 6] = [
+                ("pause", || Command::Pause),
+                ("stop", || Command::Stop),
+                ("restart", || Command::Restart),
+                ("seek", || Command::SeekMs(2_000)),
+                ("unload", || Command::Unload),
+                ("load", || load(&testing::melody_and_accompaniment())),
+            ];
+            for (name, command) in cuts {
+                let mut renderer = playing();
+                let before = render(&mut renderer, 0.05);
+                let level = peak(&before);
+                assert!(
+                    level > 0.0,
+                    "{name}: the fixture is sounding when the cut comes"
+                );
+
+                renderer.apply(command());
+                let after = render(&mut renderer, 0.1);
+
+                let joined: Vec<f32> = before.iter().chain(after.iter()).copied().collect();
+                assert!(
+                    largest_step(&joined) < SMOOTH * level,
+                    "{name}: a step of {} against a level of {level}",
+                    largest_step(&joined)
+                );
+                // And the fade is over in its 20 ms, not stretched across the window. A seek and a
+                // restart go on playing, so only the four that leave silence are held to it.
+                let settled = &after[(0.03 * RATE as f32) as usize * 2..];
+                if matches!(name, "pause" | "stop" | "unload" | "load") {
+                    assert_eq!(peak(settled), 0.0, "{name}: silent once the fade is done");
+                }
+            }
+        }
+
+        /// The control for the test above: the same pause made at once does step.
+        ///
+        /// Without it the test above could pass on a cut that happened to fall on a zero crossing.
+        #[test]
+        fn a_pause_made_at_once_steps() {
+            let mut player = Player::new(TestToneSource::new(RATE));
+            let Command::Load(Load::Midi { song, .. }) = load(&testing::soft_karaoke()) else {
+                unreachable!()
+            };
+            player.load(song, None, ChannelFixes::default());
+            player.play();
+            let mut out = vec![0.0f32; (0.35 * RATE as f32) as usize * 2];
+            player.fill(&mut out, 2);
+            let before = out[out.len() - 2 * 2_048..].to_vec();
+            player.pause();
+            let mut after = vec![0.0f32; 2 * 2_048];
+            player.fill(&mut after, 2);
+
+            let joined: Vec<f32> = before.iter().chain(after.iter()).copied().collect();
+            assert!(largest_step(&joined) > SMOOTH * peak(&before));
+        }
+
+        /// A play sent straight after a pause waits behind it, rather than being applied first.
+        #[test]
+        fn commands_behind_a_fade_keep_their_order() {
+            let mut renderer = playing();
+            let position = renderer.state().position_ms();
+            renderer.apply(Command::Pause);
+            renderer.apply(Command::Play);
+            render(&mut renderer, 0.2);
+
+            assert_eq!(renderer.state().transport(), Transport::Playing);
+            assert!(renderer.state().position_ms() > position + 150);
+        }
+
+        /// With nothing sounding there is nothing to fade, so the cut is immediate.
+        #[test]
+        fn a_cut_over_silence_waits_for_nothing() {
+            let mut renderer = Renderer::new(
+                TestToneSource::new(RATE),
+                Arc::new(SharedState::default()),
+                RATE,
+                2,
+            );
+            renderer.apply(load(&testing::soft_karaoke()));
+            renderer.apply(Command::SeekMs(2_000));
+            let mut out = vec![0.0f32; 2];
+            renderer.render(&mut out);
+            assert!((1_990..=2_010).contains(&renderer.state().position_ms()));
+        }
     }
 
     // Opening a real device is not tested: CI has no audio hardware. The behavior that matters --

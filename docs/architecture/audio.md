@@ -60,6 +60,16 @@ position reporting, transpose, tempo scaling, seek, melody muting and queue-driv
 
   `reset` also mutes the reverb and chorus. So neither a pause nor the end of a song may use it: both
   let the tail render so it does not click.
+- **A cut waits for a 20 ms fade-out, in the callback.** `Gate` in `audio.rs` stops draining the
+  command ring at a pause, stop, restart, seek, load or unload, holds that command and starts
+  `Player::fade_out`. `Player::fill_until_faded` ramps the output down and stops where it reaches
+  silence; the gate then applies the command, calls `Player::fade_in`, and the rest of the buffer is
+  filled from the new state. The commands behind it stay in the ring, so order holds. Holding one
+  `Command` allocates nothing. `Renderer` queues its commands in a `VecDeque` for the same gate. The
+  rule is [`A cut fades out first`](../decisions/audio.md#a-cut-fades-out-first).
+- **Gain changes ramp across one render block.** `Player::follow_gain` notices a new
+  `music_volume × song_gain` and ramps to it over `block_size` frames, or takes it at once when the
+  last block was silent. `limit` still runs after, on the ramped output.
 - **The end of a song silences what is still sounding**, and does not move the transport out of
   `Playing`. A note with no note-off would otherwise sound for the life of the process. The sequencer
   early-returns for ever once it is finished. A bare `Player` (`offline.rs`, `render_wav`) has no

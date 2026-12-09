@@ -66,6 +66,7 @@ it are the same entry. How the thing is built is [`ARCHITECTURE.md`](../ARCHITEC
 - [A machine that is not making sound with a real bank says so on the screen](audio.md#a-machine-that-is-not-making-sound-with-a-real-bank-says-so-on-the-screen)
 - [Switching the bank while it plays](audio.md#switching-the-bank-while-it-plays)
 - [Nothing is left sounding](audio.md#nothing-is-left-sounding)
+- [A cut fades out first](audio.md#a-cut-fades-out-first)
 - [A song ends when its tail is silent](audio.md#a-song-ends-when-its-tail-is-silent)
 - [A recorded song changes key and tempo](audio.md#a-recorded-song-changes-key-and-tempo)
 - [A key and a tempo belong to one song](audio.md#a-key-and-a-tempo-belong-to-one-song)
