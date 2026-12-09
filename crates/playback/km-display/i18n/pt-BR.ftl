@@ -44,9 +44,11 @@ transport-melody = MELODIA
 idle-prompt = Digite o número da música
 catalog-empty = Nenhuma música instalada
 catalog-summary = { $songs ->
+    [0] { $songs_display } músicas
     [one] { $songs_display } música
    *[other] { $songs_display } músicas
  } · { $packages ->
+    [0] { $packages_display } pacotes
     [one] { $packages_display } pacote
    *[other] { $packages_display } pacotes
  }
@@ -54,6 +56,7 @@ catalog-summary = { $songs ->
 ## Um problema permanente
 
 notice-faults = { $count ->
+    [0] { $count } problemas
     [one] { $count } problema
    *[other] { $count } problemas
  }: { $areas }
@@ -69,10 +72,12 @@ developer-console = CONSOLE DEV ATIVADO
 
 queue-heading = Fila
 queue-waiting = { $count ->
+    [0] { $count } músicas esperando
     [one] { $count } música esperando
    *[other] { $count } músicas esperando
  }
 queue-requests = { $count ->
+    [0] mais { $count } pedidas
     [one] mais { $count } pedida
    *[other] mais { $count } pedidas
  }
@@ -150,6 +155,7 @@ connect-unavailable = Controle remoto indisponível
 connect-no-address = Nenhum endereço utilizável foi encontrado.
 connect-factory-pin = · PIN { $pin }
 connect-other-addresses = { $count ->
+    [0] mais { $count } endereços
     [one] mais { $count } endereço
    *[other] mais { $count } endereços
  }

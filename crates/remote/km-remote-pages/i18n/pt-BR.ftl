@@ -239,6 +239,7 @@ banner-retrying = tentando
 
 machine-songs-copied =
     { $count ->
+        [0] { $count } músicas nesta cópia
         [one] { $count } música nesta cópia
        *[other] { $count } músicas nesta cópia
     }
@@ -247,6 +248,7 @@ machine-songs-copied =
 
 count-songs =
     { $count ->
+        [0] { $count } músicas
         [one] { $count } música
        *[other] { $count } músicas
     }
@@ -289,6 +291,7 @@ machine-scan-kept = Continuando na mesma máquina.
 
 machine-more-answered =
     { $count ->
+        [0] Mais { $count } responderam.
         [one] Mais uma respondeu.
        *[other] Mais { $count } responderam.
     }
@@ -437,36 +440,43 @@ share-scan-another = Ler outro código
 
 favorites-added =
     { $added ->
+        [0] { $added } músicas adicionadas
         [one] { $added } música adicionada
        *[other] { $added } músicas adicionadas
     }
 favorites-already-here =
     { $count ->
+        [0] { $count } já estavam aqui
         [one] { $count } já estava aqui
        *[other] { $count } já estavam aqui
     }
 favorites-left-out =
     { $count ->
+        [0] { $count } músicas não estão na lista deste aparelho, então elas ficaram de fora.
         [one] Uma música não está na lista deste aparelho, então ela ficou de fora.
        *[other] { $count } músicas não estão na lista deste aparelho, então elas ficaram de fora.
     }
 favorites-not-here =
     { $count ->
+        [0] { $count } músicas desta pasta não estão nesta máquina.
         [one] Uma música desta pasta não está nesta máquina.
        *[other] { $count } músicas desta pasta não estão nesta máquina.
     }
 favorites-missing-package =
     { $count ->
+        [0] { $count } músicas vêm de pacotes que este aparelho não tem: { $codes }.
         [one] Uma música vem de um pacote que este aparelho não tem: { $codes }.
        *[other] { $count } músicas vêm de pacotes que este aparelho não tem: { $codes }.
     }
 favorites-missing-recording =
     { $count ->
+        [0] { $count } músicas não estão em nenhum pacote daqui: { $codes }.
         [one] Uma música não está em nenhum pacote daqui: { $codes }.
        *[other] { $count } músicas não estão em nenhum pacote daqui: { $codes }.
     }
 count-folders =
     { $count ->
+        [0] { $count } pastas
         [one] { $count } pasta
        *[other] { $count } pastas
     }
@@ -497,11 +507,13 @@ backup-restore-button = Restaurar
 backup-read-from = { $read } lidas de { $folders }
 backup-folders-created =
     { $count ->
+        [0] { $count } pastas criadas
         [one] { $count } pasta criada
        *[other] { $count } pastas criadas
     }
 backup-unreadable =
     { $count ->
+        [0] { $count } linhas do arquivo não eram números de música, então elas foram ignoradas.
         [one] Uma linha do arquivo não era um número de música, então ela foi ignorada.
        *[other] { $count } linhas do arquivo não eram números de música, então elas foram ignoradas.
     }
@@ -513,11 +525,13 @@ backup-open-favorites = Abrir favoritas
 machine-now-using = Usando { $url } agora.
 machine-copy-current =
     { $count ->
+        [0] Já está em dia — { $count } músicas.
         [one] Já está em dia — { $count } música.
        *[other] Já está em dia — { $count } músicas.
     }
 machine-copy-imported =
     { $count ->
+        [0] { $count } músicas copiadas da máquina.
         [one] { $count } música copiada da máquina.
        *[other] { $count } músicas copiadas da máquina.
     }

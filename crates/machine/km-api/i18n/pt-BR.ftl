@@ -38,6 +38,7 @@ book-unclassified = Idioma não informado
 # O plural do português tem as mesmas duas formas do inglês, mas a palavra muda por inteiro em vez
 # de ganhar um `s` — que é exatamente o que a regra escrita à mão em Rust não conseguia dizer.
 book-song-count = { $count ->
+    [0] { $count } músicas
     [one] { $count } música
    *[other] { $count } músicas
  }
