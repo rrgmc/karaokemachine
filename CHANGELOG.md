@@ -15,6 +15,13 @@ What the next release gives is one file per change in [`changelog.d/`](changelog
 pull requests never edit the same lines here. A release gathers them into a section below; see
 [`RELEASE.md`](RELEASE.md). `bash tools/dist/changelog.sh preview` prints that section now.
 
+## [1.29.1] - 2026-12-09
+
+### Fixed
+
+- **1.29.0 was never published.** Its Samsung television package could not be built, so its download
+  page never appeared, and everything listed under 1.29.0 is released here.
+
 ## [1.29.0] - 2026-12-09
 
 ### Changed
