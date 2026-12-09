@@ -2647,6 +2647,13 @@ fn run_with(
                         menu_until = Some(Instant::now() + MENU_LINGER);
                     }
                 }
+                // A pointer that has left the window is over nothing in it, so the Menu's hover goes
+                // out with it. No motion event says so: the last one was inside. Being an event, it
+                // also draws the next frame.
+                SdlEvent::Window {
+                    win_event: sdl3::event::WindowEvent::MouseLeave,
+                    ..
+                } => pointer = None,
                 SdlEvent::MouseButtonDown { x, y, which, .. } if which != TOUCH_MOUSEID => {
                     let (x, y) = window_to_pixels(x, y, density);
                     // The Menu takes the click first, because it is drawn over everything else.
