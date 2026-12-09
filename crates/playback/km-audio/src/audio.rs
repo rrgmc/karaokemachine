@@ -214,7 +214,7 @@ pub struct SharedState {
     /// How far behind `position_ms` the room hears the sound, in milliseconds of the wall clock.
     ///
     /// The device's own output latency, measured on every callback and smoothed by
-    /// [`LatencyMeter`](crate::latency::LatencyMeter). **0 wherever it is not applied** -- on ALSA
+    /// [`LatencyMeter`](crate::latency::LatencyMeter). **0 wherever it is not applied** -- on ALSA and Android
     /// by decision (see [`APPLIED`](crate::latency::APPLIED)), on Tizen and with no device because
     /// nothing reports one -- so a reader can subtract it unconditionally and change nothing there.
     heard_lag_ms: AtomicU32,

@@ -216,6 +216,10 @@ uncorrected, so applying it would move a calibrated room. The machine logs it as
 stream's latency`. Applying it on ALSA changes this entry and means judging the appliance's offset
 again.
 
+**Not on Android yet.** AAudio reports real timestamps, so applying them would move the timing on the
+TV streamer and on phones, and nobody has judged that against the sound. It is logged there too.
+Applying it changes this entry, once somebody has watched the words on a streamer with it on.
+
 **The API is untouched.** `position_ms`, the `lyric_line` event and a remote's bar keep the rendered
 position. A phone across the room has a latency of its own.
 

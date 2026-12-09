@@ -28,7 +28,12 @@ pub const MAX_OUTPUT_LATENCY_MS: u32 = 500;
 ///
 /// cpal's only host on Linux and the BSDs is ALSA: neither its `pulseaudio` nor its `pipewire`
 /// feature is built. Tizen's `audio_io` path reports no latency at all.
+///
+/// **Not on Android either, for now.** AAudio reports real timestamps, so applying them would move
+/// the timing on the TV streamer and on phones, which nobody has judged against the sound yet. It
+/// is measured and logged there too, ready for that.
 pub const APPLIED: bool = !cfg!(any(
+    target_os = "android",
     target_os = "linux",
     target_os = "dragonfly",
     target_os = "freebsd",

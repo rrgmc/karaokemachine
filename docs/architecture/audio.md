@@ -224,7 +224,7 @@ The display draws that far behind; see
 - **Logged a second in, not on the first callback.** cpal calls ALSA's first callback while the stream
   is still `PREPARED`, so it reports a delay of 0 that the running stream does not have. Logging that
   first figure is what made ALSA look as if it never answered.
-- **Published as 0 on ALSA** (`latency::APPLIED`), by decision, and on Tizen because `audio_io`
+- **Published as 0 on ALSA and Android** (`latency::APPLIED`), by decision, and on Tizen because `audio_io`
   reports nothing. A reader subtracts it unconditionally and changes nothing there.
 
 ### The instrumentation this needed, and why it stays

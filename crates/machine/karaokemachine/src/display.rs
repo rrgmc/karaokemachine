@@ -845,7 +845,7 @@ pub(crate) struct FontSizes {
 /// rendering. This type stays about the staircase alone: the reports it measures its step from
 /// are the engine's, untouched, so a lag that settles over a few callbacks cannot read as a seek.
 ///
-/// On ALSA that lag is 0 by decision: the appliance's timing was judged by ear with ALSA's delay
+/// On ALSA and Android that lag is 0 by decision. The appliance's timing was judged by ear with ALSA's delay
 /// uncorrected, and what this preserves is that judgement. See `km_audio::latency::APPLIED`.
 pub(crate) struct StepSmoother {
     /// The last value the engine reported, and when this loop first saw it.
