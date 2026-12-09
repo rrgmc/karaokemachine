@@ -161,6 +161,7 @@ action-search = Procurar, medir e montar
 
 review-heading = No que deu
 review-verdict = { $chosen } de { $looked_at } { $looked_at ->
+        [0] imagens passaram
         [one] imagem passou
        *[other] imagens passaram
     } pelo critério.

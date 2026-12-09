@@ -127,10 +127,12 @@ saved-replace-it = Sim, substituir
 ## As páginas da lista -----------------------------------------------------------
 
 songs-range = página { $page } de { $pages } ({ $total ->
+    [0] { $total } músicas
     [one] { $total } música
    *[other] { $total } músicas
   })
 songs-range-scanning = página { $page } de cerca de { $pages } (cerca de { $total ->
+    [0] { $total } músicas
     [one] { $total } música
    *[other] { $total } músicas
   })
@@ -183,6 +185,7 @@ raw-text = Texto
 pager-previous = anteriores
 pager-next = próximas
 hits-range = página { $page } de { $pages } ({ $total ->
+    [0] { $total } músicas
     [one] { $total } música
    *[other] { $total } músicas
   }), as mais parecidas primeiro
@@ -340,6 +343,7 @@ open-open = Abrir
 open-nothing-found = nada encontrado
 open-no-folder-called-that = nenhuma pasta aqui se chama assim
 folders-range = página { $page } de { $pages } ({ $total ->
+    [0] { $total } pastas
     [one] { $total } pasta
    *[other] { $total } pastas
   })

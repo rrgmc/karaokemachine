@@ -41,6 +41,7 @@ machine-name = Nome da máquina
 machine-where = Onde encontrá-la
 machine-unreachable = Máquina não está acessível na rede.
 machine-open-hint = { $addresses ->
+    [0] Abra um destes num celular para procurar e escolher músicas.
     [one] Abra este endereço num celular para procurar e escolher músicas.
    *[other] Abra um destes num celular para procurar e escolher músicas.
  }
@@ -123,6 +124,7 @@ picture-showing = Mostrando agora
 picture-next = Próxima
 picture-changes-every = Muda a cada
 picture-interval = { $seconds ->
+    [0] { $seconds } segundos
     [one] { $seconds } segundo
    *[other] { $seconds } segundos
  }
@@ -230,6 +232,7 @@ farewell-shutdown = A máquina está desligando. Aperte o botão de força dela 
 confirm-remove-heading = Remover “{ $name }”?
 confirm-remove-button = Remover
 confirm-remove-package = { $songs ->
+    [0] Suas { $songs } músicas saem
     [one] Uma música sai
    *[other] Suas { $songs } músicas saem
  } desta máquina, e o arquivo do pacote é apagado.
@@ -255,9 +258,11 @@ picture-kinds-hint = Um zip de imagens. JPEG, PNG e WebP dentro dele.
 picture-showing-nothing = nenhuma ainda
 songs-add-hint = Um pacote é um arquivo só, com as músicas, os números, os títulos e os artistas dentro. Crie um com o Package Builder e mande para cá.
 songs-count = { $songs ->
+    [0] { $songs } músicas
     [one] { $songs } música
    *[other] { $songs } músicas
  } em { $packages ->
+    [0] { $packages } pacotes
     [one] { $packages } pacote
    *[other] { $packages } pacotes
  }.
