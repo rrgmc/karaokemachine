@@ -415,13 +415,12 @@ mod platform {
 #[cfg(target_os = "windows")]
 mod platform {
     use super::OutputLevel;
+    use crate::apartment::Mta;
     use crate::audio::AudioError;
 
     use windows::Win32::Media::Audio::Endpoints::IAudioEndpointVolume;
     use windows::Win32::Media::Audio::{IMMDeviceEnumerator, MMDeviceEnumerator};
-    use windows::Win32::System::Com::{
-        CLSCTX_ALL, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx, CoUninitialize,
-    };
+    use windows::Win32::System::Com::{CLSCTX_ALL, CoCreateInstance};
     use windows::core::HSTRING;
 
     /// WASAPI's endpoint volume is a scalar, and the dB range is reported separately.
@@ -463,36 +462,10 @@ mod platform {
     ///
     /// Initialised per call rather than once for the process: this is reached from a blocking pool
     /// whose threads are not this crate's to set up, and `RPC_E_CHANGED_MODE` on a thread somebody
-    /// else already initialised is not an error worth failing over.
-    struct Com(bool);
-
-    impl Com {
-        #[expect(
-            unsafe_code,
-            reason = "CoInitializeEx has no safe wrapper and must run on the calling thread"
-        )]
-        fn enter() -> Self {
-            // SAFETY: takes no pointer this code owns. A thread somebody else already initialised
-            // answers RPC_E_CHANGED_MODE, which is why the result decides whether to uninitialise
-            // rather than being unwrapped: this pairs its own call and no other.
-            let result = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
-            Self(result.is_ok())
-        }
-    }
-
-    impl Drop for Com {
-        #[expect(
-            unsafe_code,
-            reason = "CoUninitialize balances the CoInitializeEx above and has no safe wrapper"
-        )]
-        fn drop(&mut self) {
-            if self.0 {
-                // SAFETY: reached only when this guard's own `CoInitializeEx` succeeded, on the
-                // thread that made it, and every interface obtained through it has been dropped by
-                // now because none outlives the call that took the guard.
-                unsafe { CoUninitialize() };
-            }
-        }
+    /// else already initialised is not an error worth failing over. Every interface the call
+    /// obtains is dropped before it returns, and so before the guard.
+    fn com() -> Mta {
+        Mta::enter()
     }
 
     #[expect(
@@ -520,7 +493,7 @@ mod platform {
     }
 
     pub(super) fn read(id: &str) -> Result<Option<OutputLevel>, AudioError> {
-        let _com = Com::enter();
+        let _com = com();
         let Some(volume) = endpoint(id)? else {
             return Ok(None);
         };
@@ -532,7 +505,7 @@ mod platform {
         reason = "IAudioEndpointVolume::SetMasterVolumeLevel has no safe wrapper"
     )]
     pub(super) fn set(id: &str, db: f32) -> Result<Option<OutputLevel>, AudioError> {
-        let _com = Com::enter();
+        let _com = com();
         let Some(volume) = endpoint(id)? else {
             return Ok(None);
         };

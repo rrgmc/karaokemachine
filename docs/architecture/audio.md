@@ -424,6 +424,14 @@ notifications did: whoever holds the stream calls it, it reads the default's id 
 500 ms, and when that id is another device it sets the same failed flag, so the rebuild below opens
 the new default.
 
+**The thread that opens the streams is in COM's multithreaded apartment.** cpal joins a thread it
+first touches to the single-threaded one, which is for threads that pump messages, and the
+`km-audio` thread never does. PianoMachine, on the same cpal, failed to reopen after Bluetooth
+headphones left with that same `RPC_E_CHANGED_MODE`. `engine.rs` holds a `km_audio::apartment::Mta`
+for the thread's life, so cpal finds the multithreaded apartment already joined and keeps it.
+`level.rs` holds the same guard per call. The lyric sync editor opens its stream on the main
+thread, which SDL owns, and is left as it was.
+
 **The player lives inside the stream, so the loaded song goes with it.** The audio thread drops the
 failed stream and then counts the loss in `SharedState::streams_lost`. The machine's `poll` compares
 that count with its own, exactly as it does for `songs_ended`.

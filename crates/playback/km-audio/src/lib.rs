@@ -12,6 +12,7 @@
 //! * [`offline`] renders to memory or a WAV file with no device at all.
 //! * [`device`] decides which output device to play through, and remembers it.
 //! * [`audio`] runs a [`player::Player`] on a real output stream.
+//! * [`apartment`] puts the thread that opens one in COM's multithreaded apartment on Windows.
 //!
 //! **What is deliberately no longer here.** The queue, the microphone registry, the transport enum
 //! and the two playback limits are [`km_queue`] and were this crate's `queue`, `mics`,
@@ -25,6 +26,7 @@
 //! locking and parsing. Songs are parsed elsewhere and handed over as `Arc<Song>`; scratch buffers
 //! are sized once at construction. See `docs/ARCHITECTURE.md`.
 
+pub mod apartment;
 pub mod audio;
 pub mod device;
 pub mod level;
