@@ -1609,9 +1609,12 @@ stops touching a folder leaves its label in place, because a pull request did to
 still holds a tracked file. A folder renamed without its row is the fault this catches. Without it,
 every later pull request there quietly arrives with no label.
 
-**The workflow runs on `pull_request_target`, and it runs nothing from the pull request.** That
-trigger gives a pull request from a fork a token that can label it. The checkout takes the base
-branch, so the script that runs is `master`'s. The pull request reaches it only as a list of paths.
+**The workflow runs on `pull_request`, for a branch of this repository only.** It ran on
+`pull_request_target` so that a pull request from a fork got a token that could label it. GitHub now
+blocks that trigger on a public repository by default, and it failed to start on every pull request
+from December 2026. Allowing it back is an Actions policy that hands a write token to code a fork
+can reach, which a label is not worth. A pull request from a fork is skipped, and labelled by hand
+with `tools/dev/pr-labels.sh` if it ever matters.
 It is not a required check and carries no path filter, so
 [`master` takes pull requests, and CI is one required check](#master-takes-pull-requests-and-ci-is-one-required-check)
 stands unchanged.
