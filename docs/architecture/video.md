@@ -422,6 +422,13 @@ remotes**: `Waker` subscribes to `km_api::events`, skips `state` (a 4 Hz heartbe
 and pushes one SDL user event, never more than one queued. A queued song therefore shows on the next
 frame, and only an unpublished deadline waits for the next look.
 
+**The wallpaper's crossfade is the one ramp that starts on a timer**, so the wait is also cut to
+`Schedule::until_next_change`, and to a frame while the next image decodes (`pacing::quiet_wait`).
+The fade's clock starts on the frame the loop takes the image, and that frame's tick carries the
+wait before it: a 250 ms wait showed the new picture a fifth of the way into a 1.2 s fade. The
+announcement card also ramps, but it begins with a song, which is published, and its opacity is read
+off the clock.
+
 **SDL's wait sleeps only on `windows`, `cocoa`, `x11`, `wayland` and `android`.** Elsewhere, kmsdrm on
 the appliance and UIKit among them, SDL polls every millisecond. There the loop polls every 16 ms
 itself, which is what drawing every frame did. Tizen is untouched: Ecore paces it and it draws every

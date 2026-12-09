@@ -2687,8 +2687,10 @@ or field needs nothing added to stay correct. A list would be correct on the day
 
 **Nothing that matters waits for the next look.** An input event ends the wait at once, and so does
 anything the machine publishes to its remotes: a song queued from a phone shows as fast as before.
-The rest, such as a deadline expiring, is seen within a quarter of a second. An unchanged screen is
-still drawn once a second, against a compositor or a television that drops a frame without saying so.
+The wallpaper's crossfade starts on a timer, so the wait also ends when it is due, and the fade
+begins from nothing. The rest, such as a deadline expiring, is seen within a quarter of a second. An
+unchanged screen is still drawn once a second, against a compositor or a television that drops a
+frame without saying so.
 
 The television's own loop is left alone: Tizen paces with Ecore, and draws every frame as before.
 See [`docs/architecture/video.md`](../architecture/video.md#an-unchanged-screen-is-not-drawn-again).

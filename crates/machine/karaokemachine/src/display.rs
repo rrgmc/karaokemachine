@@ -3405,7 +3405,10 @@ fn run_with(
             // The meter measures frames, so a machine being measured draws every one.
             || frames.is_some();
         if !pacing.draw(Instant::now(), busy, shown) {
-            waited = wait_for_event(&mut event_pump, crate::pacing::LOOK_EVERY, native_wait);
+            // Up to the next look, or to the wallpaper's next change if that is sooner: a crossfade
+            // starts on its timer, with no event to end the wait.
+            let wait = crate::pacing::quiet_wait(walls.schedule.until_next_change());
+            waited = wait_for_event(&mut event_pump, wait, native_wait);
             continue 'running;
         }
 

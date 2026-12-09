@@ -23,6 +23,21 @@ pub(crate) const LINGER: Duration = Duration::from_secs(1);
 /// machine publishes (see `Waker` in `display.rs`). Looking costs a snapshot, not a draw.
 pub(crate) const LOOK_EVERY: Duration = Duration::from_millis(250);
 
+/// The shortest quiet wait: about a frame, so something due now is looked at on the next frame
+/// rather than in a loop that never sleeps.
+pub(crate) const SOONEST: Duration = Duration::from_millis(16);
+
+/// How long a quiet loop waits, given how long until the wallpaper may next start to change.
+///
+/// **Everything else that ramps begins with an event, and the wallpaper's crossfade begins with a
+/// timer.** Its fade is timed from the frame the loop takes the decoded image, and that frame's tick
+/// carries the whole wait before it. So a wait that ran past the change would show the new picture
+/// already a fifth of the way in rather than fading from nothing. The announcement card ramps too,
+/// but it begins with a song, which the machine publishes, and its opacity is read off the clock.
+pub(crate) fn quiet_wait(wallpaper_change: Duration) -> Duration {
+    wallpaper_change.clamp(SOONEST, LOOK_EVERY)
+}
+
 /// The longest an unchanged screen goes without being drawn.
 ///
 /// The fingerprint covers everything `draw` reads, so this should never be what shows a change. It is
@@ -125,6 +140,22 @@ mod tests {
         assert!(pacing.draw(at(start, 1_300), true, 1));
         assert!(pacing.draw(at(start, 2_290), false, 1));
         assert!(!pacing.draw(at(start, 2_310), false, 1));
+    }
+
+    #[test]
+    fn a_quiet_wait_ends_when_the_wallpaper_is_due_and_never_spins() {
+        let ms = Duration::from_millis;
+        assert_eq!(
+            quiet_wait(ms(30_000)),
+            LOOK_EVERY,
+            "far off: the usual look"
+        );
+        assert_eq!(quiet_wait(ms(90)), ms(90), "due before the next look");
+        assert_eq!(
+            quiet_wait(Duration::ZERO),
+            SOONEST,
+            "under way: every frame, not a spin"
+        );
     }
 
     #[test]
