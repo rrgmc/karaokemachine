@@ -410,6 +410,19 @@ five per cent has a mode that stops it doing so. A machine second-guessing the t
 shrink its own picture on every set that behaves. What the inset buys is that nothing the machine says
 is in the strip a set is entitled to take.
 
+## Nothing is drawn under a phone's notch
+
+**Words and controls stay inside the part of the screen the phone says is clear**: away from a
+notch, a Dynamic Island, rounded corners and the home indicator. The wallpaper and a song's own
+picture still reach every edge, so the phone looks like a screen and not a letterbox.
+
+**The system's answer, not a margin of our own.** Android and iOS both say where the clear part is,
+and it moves when the phone turns over. The five per cent inset above still applies inside it, so a
+phone gets both, which costs a little width on its side and nothing a singer needs.
+
+**A computer and a television are untouched.** They report the whole window, and that is what they
+draw in.
+
 ## What the machine draws over a song that brought its own words
 
 **A video or MP3+G song's words are pixels in its own picture, so everything the machine draws for

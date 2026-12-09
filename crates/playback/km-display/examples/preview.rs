@@ -24,12 +24,21 @@ use km_display::lyrics::LyricView;
 use km_display::numbers::{NumberEntry, SongPreview};
 use km_display::text::Fonts;
 use km_display::theme::Theme;
-use km_display::{Backdrop, render_to_image};
+use km_display::{Backdrop, Room, render_to_image};
 use km_queue::QueueEntry;
 use km_song::{LyricLine, LyricTimeline, ParseOptions, Song, Syllable, WordEnds, testing};
 
 const WIDTH: u32 = 1280;
 const HEIGHT: u32 = 720;
+
+/// A phone on its side, as its safe area leaves it: an island at one end, the same clearance at the
+/// other, and the home indicator along the bottom.
+const PHONE_ROOM: Room = Room {
+    x: 80,
+    y: 0,
+    w: 1120,
+    h: 690,
+};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut args = std::env::args().skip(1);
@@ -151,6 +160,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let transport = Keypad::playing(WIDTH as f32, HEIGHT as f32, true, true, strip_reserve);
     let transport_no_melody =
         Keypad::playing(WIDTH as f32, HEIGHT as f32, false, true, strip_reserve);
+    // Laid out in the phone's room rather than the window, as the machine lays it out there.
+    let (room_w, room_h) = (PHONE_ROOM.w as f32, PHONE_ROOM.h as f32);
+    let phone_transport = Keypad::playing(room_w, room_h, true, true, position_reserve(room_h));
 
     // A plausible queue: a named singer, an anonymous entry, and a title long enough to need cutting
     // — all three of which look different and all three of which happen at a party.
@@ -814,6 +826,34 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 ..playing(&info, &song.lyrics, &view, mid_first, &empty_entry, &song)
             },
         ),
+        (
+            // The safe area: the words, the badges, the flash and the strip stay inside the room,
+            // and the wallpaper goes on to every edge. Judged by whether anything reads as cut off
+            // at the room's edge rather than as kept clear of something.
+            "30-playing-safe-area",
+            Frame {
+                melody: Some(true),
+                keypad: Some(&phone_transport),
+                show_position: true,
+                flash: Some(Flash {
+                    text: "installed \"brasil-vol2\" \u{b7} 240 songs",
+                    kind: FlashKind::Done,
+                }),
+                room: Some(PHONE_ROOM),
+                ..playing(&info, &song.lyrics, &view, mid_second, &empty_entry, &song)
+            },
+        ),
+        (
+            // A scrim fills the window, not the room: stopped at the room's edge, it would leave
+            // two bright strips beside a dimmed middle.
+            "30a-queue-safe-area",
+            Frame {
+                queue: &waiting,
+                show_queue_overlay: true,
+                room: Some(PHONE_ROOM),
+                ..playing(&info, &song.lyrics, &view, mid_second, &empty_entry, &song)
+            },
+        ),
     ];
 
     // The build number goes on every idle frame, here rather than on each one above. What the
@@ -1180,6 +1220,7 @@ fn playing<'a>(
         // A playing screen never draws it.
         version: None,
         menu: None,
+        room: None,
     }
 }
 

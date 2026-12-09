@@ -750,6 +750,35 @@ instant this one ends.
 then stops fitting beside the line. Any rewording is measured against that before it is judged on
 how it reads.
 
+## The safe area, and the room inside it
+
+**A phone draws under its notch, its Dynamic Island and its home indicator.** SDL's Android activity
+asks for the cutout, and an iPhone's window is the whole glass. `Window::safe_area()` says which part
+is clear, in window points, and `km_display::Room` is that part in backbuffer pixels. A computer and
+a television report the whole window, so their room is the whole window and nothing changes there.
+
+| What | Where it goes |
+|---|---|
+| wallpaper, a song's picture, the queue's and the card's scrims | the whole window |
+| everything else `draw` draws: lyrics, badges, flash, panels, keypad, Menu | `Frame::room`, through SDL's viewport |
+| fonts, keypad and Menu layout | sized from the room, not the window |
+| a click or a touch | moved into the room by `Room::to_room` before it is hit-tested |
+
+**One rect, and the screens do not know it is there.** The viewport moves the origin to the room's
+corner and clips there, so every screen lays itself out from its own top left as before. The two
+scrims step outside it with `fill_canvas`, because a scrim that stopped at the room would leave
+bright strips beside a dimmed middle.
+
+**Read every frame, not on an event.** A phone turned the other way up keeps its size and moves the
+notch to the other side. SDL's safe-area event reaches `sdl3` 0.23 as `WindowEvent::None`, and the
+read is a rect copied out of the window. The font check runs at the same point, so a room whose
+height moved rebuilds the fonts however it moved.
+
+**Scaled by pixels per window point, not by the display's scale.** The two agree on an iPhone, but
+on Android a window point is a pixel while the display scale is the screen's density.
+
+The preview's frames `30-playing-safe-area` and `30a-queue-safe-area` show a phone's room at 1280x720.
+
 ## The safe inset, and the two things that rest on it
 
 `keypad::margin_x` and `margin_y` are the safe inset in pixels, `MARGIN_FRACTION` of each axis. They

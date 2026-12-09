@@ -101,6 +101,22 @@ pub(crate) const DEMO_LABEL: &str = "DEMO · QUEUE to sing next";
 #[cfg(not(feature = "tizen"))]
 const MIN_FRAME: Duration = Duration::from_millis(8);
 
+/// The room the window's safe area leaves in a `width` by `height` backbuffer.
+///
+/// What SDL reports is a phone's notch, island and home indicator; on a computer and a television it
+/// is the whole window, and so is a failure to say. See `km_display::Room`.
+fn safe_room(canvas: &Canvas<Window>, width: u32, height: u32) -> km_display::Room {
+    let window = canvas.window();
+    match window.safe_area() {
+        Ok(safe) => km_display::Room::from_safe_area(
+            (safe.x(), safe.y(), safe.width(), safe.height()),
+            window.size(),
+            (width, height),
+        ),
+        Err(_) => km_display::Room::whole(width, height),
+    }
+}
+
 /// Asks the renderer to present on the display's refresh, and reports whether it agreed.
 ///
 /// **`sdl3` 0.23 wraps no vsync setting for a renderer**, which is why this is FFI rather than a
@@ -1965,6 +1981,10 @@ fn run_with(
     // Window coordinates to backbuffer pixels. Everything laid out below is in pixels; a mouse
     // event is not, on a display where these differ.
     let mut density = pixel_density(canvas.window().pixel_density());
+    // The part of the window text and controls are laid out in, clear of a phone's notch and home
+    // indicator, in pixels; the whole window everywhere else. Read again every frame, because a
+    // rotation moves it without resizing anything. See `km_display::Room`.
+    let mut room = safe_room(&canvas, width, height);
 
     let theme = Theme::default();
     // **Without CJK faces to start with**, whatever this machine's catalog holds. Opening them is
@@ -1979,14 +1999,14 @@ fn run_with(
         config.font_cjk.as_deref(),
         with_cjk,
         &theme,
-        height,
+        room.h,
     )
     .map_err(|error| {
         anyhow::anyhow!("no usable font: {error}. Set display.font in settings.json")
     })?;
-    // What `fonts` was built for. Compared on a resize so the common case — a drag that moves the
-    // height without moving any rounded point size — does no work.
-    let mut font_sizes = font_sizes_for(&theme, height);
+    // What `fonts` was built for, in the room's height. Compared once a frame so the common case — a
+    // drag that moves the height without moving any rounded point size — does no work.
+    let mut font_sizes = font_sizes_for(&theme, room.h);
 
     let mut walls = Walls::start(&config.wallpaper);
     // **Which folder the wallpapers come from is not fixed for the run.**
@@ -2188,38 +2208,7 @@ fn run_with(
                     density = pixel_density(canvas.window().pixel_density());
                     // The images on screen were downscaled for the old size, so ask again.
                     walls.request(width, height);
-                    // Rebuilding opens font files, which this thread is otherwise careful never to
-                    // do — but a resize is rare, and the guard means a drag does it once rather
-                    // than per frame. The alternative is visible: leaving fullscreen would draw
-                    // glyphs sized for the big screen into the small one.
-                    let wanted = font_sizes_for(&theme, height);
-                    if wanted != font_sizes {
-                        match Fonts::discover(
-                            &ttf,
-                            config.font.as_deref(),
-                            config.bundled_font.as_deref(),
-                            config.font_cjk.as_deref(),
-                            with_cjk,
-                            &theme,
-                            height,
-                        ) {
-                            Ok(rebuilt) => {
-                                fonts = rebuilt;
-                                font_sizes = wanted;
-                                // **The one thing the cache cannot work out for itself.** Its keys
-                                // carry the address of the font that drew each string, and dropping
-                                // the old faces frees addresses that the new ones can be handed
-                                // straight back — so without this the next frame would draw the old
-                                // size's glyphs from a stale entry and look almost right. See
-                                // `TextCache`'s `Key`.
-                                text_cache.clear();
-                            }
-                            // Keep the old fonts. Wrongly sized text beats ending the singing.
-                            Err(error) => {
-                                tracing::warn!(%error, height, "could not resize the fonts");
-                            }
-                        }
-                    }
+                    // The fonts follow at the next frame, from the room that frame reads.
                 }
                 SdlEvent::KeyDown {
                     keycode: Some(key),
@@ -2521,18 +2510,22 @@ fn run_with(
                 SdlEvent::MouseMotion { x, y, which, .. }
                     if WINDOW_MENU && which != TOUCH_MOUSEID =>
                 {
-                    pointer = Some(window_to_pixels(x, y, density));
+                    let (x, y) = window_to_pixels(x, y, density);
+                    pointer = Some(room.to_room(x, y));
                     if machine.window_menu() {
                         menu_until = Some(Instant::now() + MENU_LINGER);
                     }
                 }
                 SdlEvent::MouseButtonDown { x, y, which, .. } if which != TOUCH_MOUSEID => {
+                    // ...and then into the room, which is where the pad and the Menu were laid out
+                    // and is the whole window everywhere but a phone.
                     let (x, y) = window_to_pixels(x, y, density);
+                    let (x, y) = room.to_room(x, y);
                     // The Menu takes the click first, because it is drawn over everything else.
                     if menu_shown(menu_open, menu_until, Instant::now()) {
                         let menu = km_display::WindowMenu::new(
-                            width as f32,
-                            height as f32,
+                            room.w as f32,
+                            room.h as f32,
                             menu_open,
                             config.remote_served,
                             None,
@@ -2593,20 +2586,19 @@ fn run_with(
                     keypad_cache.clear_focus();
                     // The mouse arm's reasoning, one input over.
                     position_until = Some(Instant::now() + POSITION_LINGER);
-                    if let Some(action) = press(
-                        keypad_cache.keypad(),
-                        x * width as f32,
-                        y * height as f32,
-                        &mut strip_until,
-                        config.keypad,
-                    ) && handle(
-                        &machine,
-                        &mut entry,
-                        &mut walls,
-                        &mut show_connect,
-                        &mut show_queue,
-                        action,
-                    ) {
+                    // Into the room, as the mouse's press is, after the scale to pixels.
+                    let (x, y) = room.to_room(x * width as f32, y * height as f32);
+                    if let Some(action) =
+                        press(keypad_cache.keypad(), x, y, &mut strip_until, config.keypad)
+                        && handle(
+                            &machine,
+                            &mut entry,
+                            &mut walls,
+                            &mut show_connect,
+                            &mut show_queue,
+                            action,
+                        )
+                    {
                         break 'running;
                     }
                 }
@@ -3006,10 +2998,50 @@ fn run_with(
         // Only while idle, because that is the only screen it is drawn on: during a song this is a
         // library read per frame for something nobody can see.
         let catalog = (!playing).then(|| summary_cache.get(&machine)).flatten();
+
+        // Asked every frame, because nothing else says when it moved: a phone turned the other way
+        // up keeps its size and moves the notch to the other side, and SDL's own event for that
+        // reaches this binding as nothing. It is a rect copied out of the window, so it costs no
+        // more than reading the size.
+        room = safe_room(&canvas, width, height);
+        // Rebuilding opens font files, which this thread is otherwise careful never to do — but the
+        // room's height moves only on a resize or a rotation, and the guard means a drag does it
+        // once rather than per frame. The alternative is visible: leaving fullscreen would draw
+        // glyphs sized for the big screen into the small one.
+        let wanted = font_sizes_for(&theme, room.h);
+        if wanted != font_sizes {
+            match Fonts::discover(
+                &ttf,
+                config.font.as_deref(),
+                config.bundled_font.as_deref(),
+                config.font_cjk.as_deref(),
+                with_cjk,
+                &theme,
+                room.h,
+            ) {
+                Ok(rebuilt) => {
+                    fonts = rebuilt;
+                    font_sizes = wanted;
+                    // **The one thing the cache cannot work out for itself.** Its keys carry the
+                    // address of the font that drew each string, and dropping the old faces frees
+                    // addresses that the new ones can be handed straight back — so without this the
+                    // next frame would draw the old size's glyphs from a stale entry and look almost
+                    // right. See `TextCache`'s `Key`.
+                    text_cache.clear();
+                }
+                // Keep the old fonts. Wrongly sized text beats ending the singing. Said once per
+                // size rather than once per frame: the sizes it failed for are taken as built.
+                Err(error) => {
+                    font_sizes = wanted;
+                    tracing::warn!(%error, height = room.h, "could not resize the fonts");
+                }
+            }
+        }
+
         let keypad = keypad_cache.get(
             &theme,
-            width,
-            height,
+            room.w,
+            room.h,
             playing,
             melody_available,
             keypad_visible(config.keypad, config.number_pad, playing, strip_visible),
@@ -3028,8 +3060,8 @@ fn run_with(
         let window_menu =
             (WINDOW_MENU && menu_shown(menu_open, menu_until, deadline_now)).then(|| {
                 km_display::WindowMenu::new(
-                    width as f32,
-                    height as f32,
+                    room.w as f32,
+                    room.h as f32,
                     menu_open,
                     config.remote_served,
                     pointer,
@@ -3125,6 +3157,7 @@ fn run_with(
             // the only one that draws it.
             version: Some(VERSION),
             menu: window_menu.as_ref(),
+            room: Some(room),
         };
 
         // -- picture -----------------------------------------------------------------------------
@@ -3298,7 +3331,7 @@ fn run_with(
                 config.font_cjk.as_deref(),
                 with_cjk,
                 &theme,
-                height,
+                room.h,
             ) {
                 Ok(rebuilt) => {
                     let found = rebuilt.has_cjk();

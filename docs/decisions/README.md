@@ -397,6 +397,7 @@ it are the same entry. How the thing is built is [`ARCHITECTURE.md`](../ARCHITEC
 - [The transport strip names its keys](interface.md#the-transport-strip-names-its-keys)
 - [A remote's media keys drive the transport](interface.md#a-remotes-media-keys-drive-the-transport)
 - [Nothing is drawn where a television will not show it](interface.md#nothing-is-drawn-where-a-television-will-not-show-it)
+- [Nothing is drawn under a phone's notch](interface.md#nothing-is-drawn-under-a-phones-notch)
 - [What the machine draws over a song that brought its own words](interface.md#what-the-machine-draws-over-a-song-that-brought-its-own-words)
 - [The position bar answers the person in the room](interface.md#the-position-bar-answers-the-person-in-the-room)
 - [Installing a package by dropping it on the window](interface.md#installing-a-package-by-dropping-it-on-the-window)

@@ -28,6 +28,7 @@ pub mod menu;
 pub mod numbers;
 pub mod offscreen;
 pub mod performance;
+pub mod safe_area;
 pub mod song_stats;
 pub mod text;
 pub mod theme;
@@ -53,6 +54,7 @@ pub use crate::offscreen::{Backdrop, Offscreen, OffscreenError, render_to_image}
 // both take one, so a caller that draws over a photograph would otherwise have to declare `image`
 // itself to say what it is handing over -- a dependency added to name a type, not to use a crate.
 pub use crate::performance::FrameStats;
+pub use crate::safe_area::Room;
 pub use crate::song_stats::{GainSource, SongMedia, SongStats};
 pub use crate::text::{
     Align, Fonts, LineMetrics, TextError, TextStyle, WipeStyle, WipedLine, find_font, measure_line,
