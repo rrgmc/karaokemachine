@@ -55,6 +55,7 @@
 // workspace build that never asked for video should pay.
 #![cfg(feature = "ffmpeg")]
 
+use std::collections::VecDeque;
 use std::io::{Read, Seek};
 use std::path::Path;
 use std::sync::Arc;
@@ -672,15 +673,15 @@ impl VideoCounters {
 /// decoder.
 #[derive(Debug)]
 pub struct FrameReader {
-    /// The receiver, and a frame taken from it before its time.
+    /// The receiver, and the frames taken from it before their time.
     ///
     /// Behind a mutex because this is reachable from the machine, which is shared across the
     /// control, API and display threads and must be `Sync` — a bare `Receiver` is not. In practice
     /// only the display thread ever takes it, once per drawn frame, and it is never held across
     /// anything slow, so there is nothing here to contend for.
     ///
-    /// The held frame exists because a channel cannot be un-read and the decoder runs ahead on
-    /// purpose: the first picture whose time has not come has to wait somewhere.
+    /// The waiting frames exist because a channel cannot be un-read and the decoder runs ahead on
+    /// purpose: a picture whose time has not come has to wait somewhere.
     inner: std::sync::Mutex<Pending>,
     recycle: SyncSender<Frame>,
     counters: Arc<VideoCounters>,
@@ -689,7 +690,36 @@ pub struct FrameReader {
 #[derive(Debug)]
 struct Pending {
     frames: Receiver<Frame>,
-    held: Option<Frame>,
+    /// Taken off the channel, in the order decoded, and not yet due.
+    ///
+    /// **Here rather than in the channel so the display can draw behind the audio.** The channel holds
+    /// a lookahead of pictures ahead of the *reported* position, which is all the decoder ever runs
+    /// ahead of; a display drawing what the room hears asks for pictures up to the device's output
+    /// latency older than that, so between the reported position and the drawn one the pictures
+    /// would overflow a channel sized for the lookahead alone and be dropped. Emptied into this on
+    /// every drawn frame, the channel stays near empty and this holds exactly the time in between --
+    /// no more frames, and no more memory, than a display drawing at the reported position needed.
+    waiting: VecDeque<Frame>,
+    /// The most `waiting` holds: [`WAITING_FACTOR`] channels' worth.
+    limit: usize,
+}
+
+/// How many picture queues' worth of frames a reader keeps waiting, at most.
+///
+/// A channel holds at least [`LOOKAHEAD_MS`], so four hold a second: the lookahead, plus the longest
+/// output latency `km-audio` believes (500 ms) at the fastest tempo (1.25x), with room to spare. Only
+/// a ceiling -- the decoder is paced by the audio ring, so `waiting` holds what the time in between
+/// takes and no more. Past it the channel fills and drops pictures, as it always has.
+const WAITING_FACTOR: usize = 4;
+
+impl Pending {
+    fn new(frames: Receiver<Frame>, queue: usize) -> Self {
+        Self {
+            frames,
+            waiting: VecDeque::with_capacity(queue),
+            limit: queue.saturating_mul(WAITING_FACTOR),
+        }
+    }
 }
 
 impl FrameReader {
@@ -708,20 +738,24 @@ impl FrameReader {
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
 
-        loop {
-            let frame = match pending.held.take() {
-                Some(frame) => frame,
-                None => match pending.frames.try_recv() {
-                    Ok(frame) => frame,
-                    Err(_) => break,
-                },
-            };
-
-            if frame.pts_ms > position_ms {
-                // Not due. Keep it for a later call rather than showing it early or losing it.
-                pending.held = Some(frame);
-                break;
+        // Everything decoded so far comes off the channel first, so the decoder finds room however
+        // far behind the reported position this is drawing. See [`Pending::waiting`].
+        while pending.waiting.len() < pending.limit {
+            match pending.frames.try_recv() {
+                Ok(frame) => pending.waiting.push_back(frame),
+                Err(_) => break,
             }
+        }
+
+        // Not due is kept for a later call rather than shown early or lost.
+        while pending
+            .waiting
+            .front()
+            .is_some_and(|frame| frame.pts_ms <= position_ms)
+        {
+            let Some(frame) = pending.waiting.pop_front() else {
+                break;
+            };
 
             if let Some(previous) = best.replace(frame) {
                 // Only counted here, in the branch that replaces one due picture with a newer due
@@ -868,10 +902,7 @@ fn start(
         },
         feed,
         FrameReader {
-            inner: std::sync::Mutex::new(Pending {
-                frames: frame_rx,
-                held: None,
-            }),
+            inner: std::sync::Mutex::new(Pending::new(frame_rx, queue)),
             recycle: recycle_tx,
             counters,
         },
@@ -1484,10 +1515,7 @@ mod counter_tests {
         (
             frame_tx,
             FrameReader {
-                inner: std::sync::Mutex::new(Pending {
-                    frames: frame_rx,
-                    held: None,
-                }),
+                inner: std::sync::Mutex::new(Pending::new(frame_rx, depth)),
                 recycle: recycle_tx,
                 counters: Arc::new(VideoCounters::default()),
             },
@@ -1542,8 +1570,8 @@ mod counter_tests {
 
     /// A frame that arrived early is handed out when it comes due, not thrown away.
     ///
-    /// The three tests above all assert `held` from the *outside* — that an early frame is not
-    /// returned yet — and every one of them would still pass if the held branch dropped the frame
+    /// The three tests above all assert the waiting from the *outside* — that an early frame is not
+    /// returned yet — and every one of them would still pass if the reader dropped the frame
     /// instead of keeping it. That failure is a video that plays at the decoder's mercy: any frame
     /// arriving before its time disappears, which at a normal lookahead is most of them.
     #[test]
@@ -1557,6 +1585,28 @@ mod counter_tests {
         assert_eq!(reader.counters().skipped(), 0);
     }
 
+    /// A display drawing behind the reported position still leaves the decoder room.
+    ///
+    /// It draws what the room hears, up to the device's output latency behind what the decoder is
+    /// paced against, so more time sits between the two than the channel was sized for. Every frame
+    /// asked for takes what the channel holds into the reader, and the decoder's next picture fits.
+    #[test]
+    fn drawing_behind_the_audio_keeps_the_channel_empty() {
+        let (tx, reader) = reader(2);
+        tx.try_send(frame_at(100)).unwrap();
+        tx.try_send(frame_at(133)).unwrap();
+
+        // Nothing is due yet, but both leave the channel.
+        assert!(reader.take_frame_for(50).is_none());
+        tx.try_send(frame_at(166))
+            .expect("room for the next picture");
+        tx.try_send(frame_at(200)).expect("and the one after");
+
+        assert_eq!(reader.take_frame_for(150).map(|f| f.pts_ms), Some(133));
+        assert_eq!(reader.take_frame_for(500).map(|f| f.pts_ms), Some(200));
+        assert_eq!(reader.counters().skipped(), 2);
+    }
+
     /// A skipped picture's buffers go back to the decoder rather than being freed.
     ///
     /// The pool is the reason `Frame` is refilled rather than allocated, and a skip is the one place
@@ -1568,10 +1618,7 @@ mod counter_tests {
         let (frame_tx, frame_rx) = std::sync::mpsc::sync_channel(8);
         let (recycle_tx, recycle_rx) = std::sync::mpsc::sync_channel(8);
         let reader = FrameReader {
-            inner: std::sync::Mutex::new(Pending {
-                frames: frame_rx,
-                held: None,
-            }),
+            inner: std::sync::Mutex::new(Pending::new(frame_rx, 8)),
             recycle: recycle_tx,
             counters: Arc::new(VideoCounters::default()),
         };

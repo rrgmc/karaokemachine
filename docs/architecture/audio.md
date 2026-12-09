@@ -209,10 +209,23 @@ The first version let a 3,830-unit jump through as a step. Backwards is always a
 period is 11 ms against the appliance's 170. The staircase is about a third of one frame tall. A
 period that rounds to zero takes the early return and shows the raw report.
 
-Worth knowing: **cpal reports this ALSA backend's true output latency as zero**, so there is nothing
-to correct timing *with*. That is a property of ALSA here rather than of cpal. CoreAudio answers
-honestly (194 ms beside an 11 ms period). So on such a platform there would be a real number, and
-nobody would have to judge the offset by eye at all.
+### The heard lag
+
+**The callback measures the device's output latency on every block** — cpal's `playback - callback`
+for the block's first sample — and publishes it beside the position as `SharedState::heard_lag_ms`.
+The display draws that far behind; see
+[`The words follow the sound the room hears`](../decisions/audio.md#the-words-follow-the-sound-the-room-hears).
+
+- **Smoothed, because the report jitters.** WASAPI's is the audio still buffered plus a fixed stream
+  latency, and the buffered part moves by up to a period between callbacks. `LatencyMeter` is an
+  integer exponential average at 1/16, seeded with the first report rather than ramped from zero.
+- **A report over 500 ms is ignored, not clamped.** A stalled timestamp says nothing about the device.
+- **Zeroed at every open**, since a new device has its own latency.
+- **Logged a second in, not on the first callback.** cpal calls ALSA's first callback while the stream
+  is still `PREPARED`, so it reports a delay of 0 that the running stream does not have. Logging that
+  first figure is what made ALSA look as if it never answered.
+- **Published as 0 on ALSA and Android** (`latency::APPLIED`), by decision, and on Tizen because `audio_io`
+  reports nothing. A reader subtracts it unconditionally and changes nothing there.
 
 ### The instrumentation this needed, and why it stays
 

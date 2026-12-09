@@ -42,6 +42,7 @@ it are the same entry. How the thing is built is [`ARCHITECTURE.md`](../ARCHITEC
 - [Every song plays at the level its bank renders the corpus at](audio.md#every-song-plays-at-the-level-its-bank-renders-the-corpus-at)
 - [Video and MP3+G play at the MIDI reference level](audio.md#video-and-mp3g-play-at-the-midi-reference-level)
 - [Lyric timing offset](audio.md#lyric-timing-offset)
+- [The words follow the sound the room hears](audio.md#the-words-follow-the-sound-the-room-hears)
 - [Guide melody default](audio.md#guide-melody-default)
 - [Holding the audio device](audio.md#holding-the-audio-device)
 - [A song follows the output device](audio.md#a-song-follows-the-output-device)

@@ -35,6 +35,10 @@ tempo, and `take_frame_for` compares it with each frame's own time. The decoder 
 so a faster tempo pulls frames faster. At tempo 1.25 it decodes 25% more frames each second, and
 nothing has measured that on the television.
 
+**The picture is drawn behind that position by the device's output latency**, as the words are, and
+`FrameReader` holds the pictures waiting in between. See `The lyric timing offset` in
+[`display.md`](display.md#the-lyric-timing-offset).
+
 Five things worth knowing before changing any of it:
 
 - **The device's sample rate never reaches the decoder.** The decoder pushes samples at the *file's*

@@ -201,6 +201,28 @@ nothing else.
 unusable here.** The microphones are mixed in hardware, so the singers' own voices are in the signal
 it would delay. Lip-sync would put the room's own singing behind the music.
 
+## The words follow the sound the room hears
+
+**The television draws behind the reported position by the output latency the device reports.** The
+position the audio thread publishes is where rendering has reached, and the device plays that audio
+later: 194 ms on CoreAudio, more over Bluetooth. The words, a video's picture, an MP3+G disc's
+picture and the position bar all follow the sound rather than the rendering. The lyric offset is
+applied on top and keeps its meaning: it calibrates the picture's lag, not the sound's.
+
+**Not on ALSA.** ALSA reports a real delay once a stream runs, a period or two. Its first callback
+says 0 because cpal calls it while the stream is still `PREPARED`, and that is where the belief that
+ALSA answers 0 came from. The appliance's timing was judged by ear at an offset of 0 with that delay
+uncorrected, so applying it would move a calibrated room. The machine logs it as `the output
+stream's latency`. Applying it on ALSA changes this entry and means judging the appliance's offset
+again.
+
+**Not on Android yet.** AAudio reports real timestamps, so applying them would move the timing on the
+TV streamer and on phones, and nobody has judged that against the sound. It is logged there too.
+Applying it changes this entry, once somebody has watched the words on a streamer with it on.
+
+**The API is untouched.** `position_ms`, the `lyric_line` event and a remote's bar keep the rendered
+position. A phone across the room has a latency of its own.
+
 ## Guide melody default
 
 **On.** The people this machine is for are singing songs they half know. The guide melody is what

@@ -36,7 +36,7 @@ use sdl3::pixels::Color;
 use sdl3::render::{BlendMode, Canvas, FRect, RenderTarget};
 use sdl3::ttf::Sdl3TtfContext;
 
-use crate::display::StepSmoother;
+use crate::display::{StepSmoother, lyric_shift_ms};
 use crate::settings::{Paths, Settings};
 
 /// The window's size. The editor is a desk tool and is never the fullscreen show.
@@ -1110,9 +1110,14 @@ pub(crate) fn run(paths: &Paths, settings: &Settings, request: &Request) -> anyh
         let now = Instant::now();
         let playing = state.transport() == Transport::Playing;
         let reported = smoother.smooth(state.position_ticks(), state.period_ms(), playing, now);
-        // The tick a person is hearing, which is behind the tick the engine has rendered by what
-        // the room's lyric offset measures.
-        let tick = shift_ticks(&song.tempo_map, reported, offset_ms, tempo_ratio);
+        // The tick a person is hearing, which is behind the tick the engine has rendered by the
+        // device's output latency and by what the room's lyric offset measures.
+        let tick = shift_ticks(
+            &song.tempo_map,
+            reported,
+            lyric_shift_ms(offset_ms, state.heard_lag_ms()),
+            tempo_ratio,
+        );
         let phase = session.phase();
 
         let mut say = |text: String| message = Some((text, now));

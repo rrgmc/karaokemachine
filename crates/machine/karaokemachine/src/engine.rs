@@ -565,6 +565,14 @@ impl Engine {
         self.shared.period_ms()
     }
 
+    /// How far behind [`Engine::position_ms`] the room hears the sound, in wall-clock milliseconds.
+    ///
+    /// The device's output latency, smoothed; 0 where nothing reports one and on ALSA, where it is
+    /// deliberately not applied. The display draws this far behind the position.
+    pub fn heard_lag_ms(&self) -> u32 {
+        self.shared.heard_lag_ms()
+    }
+
     /// How long the loaded song has been silent for want of samples; 0 on a healthy song.
     ///
     /// Cumulative for the song and reset by the next one, so the frame meter differences it. The

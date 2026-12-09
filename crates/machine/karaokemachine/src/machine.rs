@@ -4673,6 +4673,13 @@ impl Machine {
         self.engine.period_ms()
     }
 
+    /// How far behind the reported position the room hears the sound; off [`Snapshot`] for
+    /// [`Self::period_ms`]'s reason. A phone across the room has a latency of its own, so the
+    /// position the API publishes stays the one the audio has reached.
+    pub fn heard_lag_ms(&self) -> u32 {
+        self.engine.heard_lag_ms()
+    }
+
     /// How long the loaded song has been silent for want of samples; 0 on a healthy song.
     ///
     /// Off [`Snapshot`] for the same reason as `period_ms` above, and one more: a remote showing
