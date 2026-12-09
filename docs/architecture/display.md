@@ -335,12 +335,12 @@ when it answers for something nothing already taken does. Two slots therefore ho
 face that answers all four ends the search alone. Both platform lists were wrong before this rule
 existed, in opposite ways, and the decision entry says how.
 
-**CJK arrives through `TTF_AddFallbackFont`, and three details make it work.**
+**CJK arrives through `Font::add_fallback_font`, and three details make it work.**
 
 - `Fonts` opens one fallback face *per size* per file, because a `TTF_Font` is bound to its point
   size.
-- It holds them in a `fallbacks` field declared **last**. Field order is drop order, and SDL3_ttf
-  keeps a borrowed pointer to each.
+- It holds them in a `fallbacks` field. SDL3_ttf detaches a closed fallback from every face it
+  stood behind, so a dropped one is not a dangling pointer but a CJK line drawn as boxes.
 - The attachment happens at load, before the face has rendered anything, because **SDL3_ttf caches
   rasterized glyphs per face**. Attach to a face that has already drawn `.notdef`, and the call
   returns true having changed nothing.

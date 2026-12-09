@@ -25,11 +25,9 @@ Categories=AudioVideo;Audio;Player;
 # the second, a desktop has no idea what a .kmpkg is and never consults the first.
 MimeType=application/x-km-package;
 Keywords=karaoke;midi;lyrics;singing;
-# What ties the running window back to this entry, and so to the icon and the name. SDL takes the
-# window's X11 class from the executable's own name, which is what this has to match. On Wayland the
-# equivalent is the surface's app_id, which SDL sets from its application metadata rather than from
-# argv -- so a Wayland session may show the window with a generic icon even though this file is
-# correct. Recorded as a known gap in docs/ARCHITECTURE.md.
+# What ties the running window back to this entry, and so to the icon and the name. The machine
+# gives SDL `karaokemachine` as its application identifier, and SDL makes that both the window's
+# X11 class and its Wayland app_id, so this line and the file's own name are what both match.
 StartupWMClass=karaokemachine
 StartupNotify=false
 # A second way to start the same program, offered on the launcher's own menu -- a right-click in most

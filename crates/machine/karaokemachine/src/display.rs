@@ -1704,6 +1704,23 @@ pub enum DisplayError {
     Failed(#[from] anyhow::Error),
 }
 
+/// Tells SDL what this program is called, before `SDL_Init`, which is where SDL asks for it.
+///
+/// **The identifier is `karaokemachine` and not a reverse-domain id**, because on Linux it *is* the
+/// window's Wayland `app_id` and its X11 class, and both have to name `karaokemachine.desktop` for a
+/// desktop to find the icon and the name. Unset, SDL fell back to the executable's own name, which
+/// matched only while nobody renamed the file. The name is the one a person reads: macOS titles its
+/// application menu with it when no bundle does.
+pub(crate) fn set_app_metadata() {
+    if let Err(error) = sdl3::set_app_metadata(
+        Some("KaraokeMachine"),
+        Some(env!("CARGO_PKG_VERSION")),
+        Some(crate::settings::APP_NAME),
+    ) {
+        tracing::debug!(%error, "SDL would not take the application metadata");
+    }
+}
+
 /// Runs the display until the user quits or `shutdown` is set.
 ///
 /// Setting `shutdown` on the way out is deliberate: closing the window is how somebody stops the
@@ -1745,6 +1762,7 @@ pub fn run(
     // desktop (Windows, macOS, X11 and Wayland), so the Menu clicked while another window was in
     // front did nothing the first time. Not in the sync editor, whose clicks time words.
     sdl3::hint::set("SDL_MOUSE_FOCUS_CLICKTHROUGH", "1");
+    set_app_metadata();
 
     // The television's SDL draws on the host's Wayland connection, which it must be told of before
     // its video subsystem starts.

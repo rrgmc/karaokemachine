@@ -49,13 +49,10 @@ pub struct Fonts {
     pub small: Font<'static>,
     /// CJK faces standing behind each of the above, one per size per font, or empty.
     ///
-    /// **Last, because the field order is the drop order and SDL_ttf holds these by pointer.**
-    /// `TTF_AddFallbackFont` borrows: a fallback closed before the face that names it leaves that
-    /// face with a dangling pointer. Rust drops fields in declaration order, so every primary above
-    /// is closed before anything here is.
-    ///
-    /// Nothing reads this. It exists to own the faces for exactly as long as the primaries that
-    /// were pointed at them.
+    /// **Held, because a fallback closed is a fallback gone.** SDL_ttf 3.2 detaches a closed face
+    /// from every face it stood behind, so dropping one is safe but silently takes CJK away from
+    /// the primaries above. Nothing reads this; it owns the faces for as long as the primaries that
+    /// were pointed at them. Last, so the primaries close first and nothing is detached twice.
     fallbacks: Vec<Font<'static>>,
 }
 
@@ -286,13 +283,6 @@ pub fn find_font(configured: Option<&Path>, bundled: Option<&Path>) -> Option<Pa
         .map(Path::to_path_buf)
 }
 
-/// Points `face` at each of `behind` for the glyphs it does not have.
-///
-/// **The order matters and so does the timing.** SDL_ttf consults fallbacks in the order they were
-/// added, and — the part that is not obvious — it caches rasterized glyphs per font, so a face that
-/// has already drawn `.notdef` for a codepoint goes on drawing it. `TTF_AddFallbackFont` then
-/// returns true having changed nothing. This is therefore called at load, before the face has
-/// rendered a single string, and a face that is already in use is rebuilt rather than amended.
 /// `face` with its kerning off.
 ///
 /// **SDL3_ttf 3.2.2 kerns wrongly without HarfBuzz**, which is off here (the workspace's
@@ -305,21 +295,19 @@ fn unkerned(mut face: Font<'static>) -> Font<'static> {
     face
 }
 
-#[expect(
-    unsafe_code,
-    reason = "TTF_AddFallbackFont has no safe wrapper in sdl3 0.18.4; the borrow it takes is what \
-              `Fonts::fallbacks` is declared last to outlive"
-)]
-fn attach_fallbacks(face: &Font<'static>, behind: &[Font<'static>]) {
+/// Points `face` at each of `behind` for the glyphs it does not have.
+///
+/// **The order matters and so does the timing.** SDL_ttf consults fallbacks in the order they were
+/// added, and — the part that is not obvious — it caches rasterized glyphs per font, so a face that
+/// has already drawn `.notdef` for a codepoint goes on drawing it. Adding a fallback then succeeds
+/// having changed nothing. This is therefore called at load, before the face has rendered a single
+/// string, and a face that is already in use is rebuilt rather than amended.
+fn attach_fallbacks(face: &mut Font<'static>, behind: &[Font<'static>]) {
     for fallback in behind {
-        // SAFETY: both faces live in the same `Fonts`, which drops `fallbacks` after every primary,
-        // so the pointer SDL_ttf keeps here outlives the face that holds it. Neither raw handle
-        // escapes this loop.
-        let ok = unsafe { sdl3_ttf_sys::ttf::TTF_AddFallbackFont(face.raw(), fallback.raw()) };
-        if !ok {
+        if let Err(error) = face.add_fallback_font(fallback) {
             // Not fatal, and not worth a frame: the face still draws everything it has glyphs for,
             // which is every screen this product shows in the languages it ships.
-            tracing::warn!(error = %sdl3::get_error(), "could not attach a CJK fallback font");
+            tracing::warn!(%error, "could not attach a CJK fallback font");
         }
     }
 }
@@ -366,9 +354,9 @@ impl Fonts {
 
         let mut fallbacks = Vec::new();
         let mut with_fallbacks = |size: u16| -> Result<Font<'static>, TextError> {
-            let face = open(size)?;
+            let mut face = open(size)?;
             let behind = open_fallbacks(size);
-            attach_fallbacks(&face, &behind);
+            attach_fallbacks(&mut face, &behind);
             fallbacks.extend(behind);
             Ok(face)
         };
