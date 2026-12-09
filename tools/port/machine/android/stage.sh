@@ -54,6 +54,77 @@ KNOWN_ABIS=("arm64-v8a" "armeabi-v7a")
 DEST="ports/machine/android/app/src/main/jniLibs"
 TARGET_DIR="$(dist_target_dir)"
 
+# -- the checks ----------------------------------------------------------------------------------
+#
+# **What is staged is read back, and a library that would not load fails here** rather than at
+# launch, where each of these is an `UnsatisfiedLinkError` or a black screen that names nothing. With
+# the NDK's `llvm-readelf`, never a readelf on PATH, which on Windows is often MinGW's and cannot
+# read an ARM object. Per ABI:
+#
+#   - `libkm_app.so` defines `JNI_OnLoad`, `SDL_main` and every `native` the shell's Java and
+#     `external` its Kotlin declare: the loader, SDL and the JVM look each up by name;
+#   - its `DT_NEEDED` has `libc.so` (without it a static bionic was linked, which crashes at `dlopen`)
+#     and `libSDL3.so` (without it SDL was linked statically after all, and SDL's Java finds no
+#     natives -- the split `docs/architecture/android.md` describes);
+#   - every library a staged one needs is staged beside it or is the system's: a stub in the NDK's
+#     sysroot for API `$ANDROID_PLATFORM`.
+#
+# `Java_org_libsdl_app_*` not exported from anything is correct: `libSDL3.so` registers them from its
+# own `JNI_OnLoad`. See `A false alarm that looks exactly like the real one` in android.md.
+READELF="$NDK_BIN/llvm-readelf"
+[ -x "$READELF" ] || READELF="$READELF.exe"
+if [ ! -x "$READELF" ]; then
+  echo "error: no llvm-readelf in $NDK_BIN" >&2
+  exit 1
+fi
+
+fail() {
+  echo "  error: $*" >&2
+  exit 1
+}
+
+# The `DT_NEEDED` names of a library, one a line.
+needed() {
+  "$READELF" -d "$1" | sed -n 's/.*(NEEDED).*\[\(.*\)\].*/\1/p'
+}
+
+# Fails unless the library defines `symbol` in its dynamic symbol table.
+check_exported() { # <library> <symbol>
+  "$READELF" --dyn-syms -W "$1" | awk -v s="$2" '$8 == s && $7 != "UND" { found = 1 } END { exit !found }' ||
+    fail "$(basename "$1") does not export $2"
+}
+
+# The JNI names of every native method the shell declares, read from its sources rather than listed
+# here, so a new native cannot be added without being checked. SDL's own Java is skipped: its natives
+# live in libSDL3.so. A method is taken to belong to the top-level class its file is named for, which
+# every native here does; JNI's escape for `_` in a name (`_1`) is applied.
+shell_natives() {
+  local file pkg class method
+  while IFS= read -r file; do
+    pkg="$(sed -n 's/^package \([A-Za-z0-9_.]*\).*/\1/p' "$file" | head -1)"
+    class="$(basename "$file")"
+    class="${class%.*}"
+    {
+      sed -n 's/.*[[:space:]]native[[:space:]][^(]*[[:space:]]\([A-Za-z0-9_]*\)[[:space:]]*(.*/\1/p' "$file"
+      sed -n 's/.*external[[:space:]]\{1,\}fun[[:space:]]\{1,\}\([A-Za-z0-9_]*\)[[:space:]]*(.*/\1/p' "$file"
+    } | while IFS= read -r method; do
+      [ -n "$method" ] || continue
+      printf 'Java_%s_%s_%s\n' "$(printf '%s' "$pkg" | sed 's/_/_1/g; s/\./_/g')" \
+        "$(printf '%s' "$class" | sed 's/_/_1/g')" "$(printf '%s' "$method" | sed 's/_/_1/g')"
+    done
+  done < <(find ports/machine/android/app/src \( -name '*.java' -o -name '*.kt' \) -not -path '*/org/libsdl/*' -not -path '*/build/*' | sort)
+}
+NATIVES="$(shell_natives | sort -u)"
+[ -n "$NATIVES" ] || fail "no native method found in the shell's sources; the scan above is broken"
+
+# The sysroot's library folder for an ABI, which for 32-bit ARM is not the Rust triple.
+sysroot_libs() {
+  case "$1" in
+    armeabi-v7a) echo "$NDK_SYSROOT/usr/lib/arm-linux-androideabi" ;;
+    *) echo "$NDK_SYSROOT/usr/lib/$(ndk_triple "$1")" ;;
+  esac
+}
+
 staged=0
 staged_abis=()
 for pair in "${PAIRS[@]}"; do
@@ -117,6 +188,40 @@ for pair in "${PAIRS[@]}"; do
     # from the APK silently -- the same rule that makes a versioned soname vanish. It is copied into
     # the assets tree by tools/port/machine/android/assets.sh instead, which is packaged wholesale.
   fi
+
+  # -- the checks, described at the top --
+  app="$DEST/$abi/libkm_app.so"
+  check_exported "$app" JNI_OnLoad
+  check_exported "$app" SDL_main
+  while IFS= read -r symbol; do
+    check_exported "$app" "$symbol"
+  done <<<"$NATIVES"
+  app_needed="$(needed "$app")"
+  for want in libc.so libSDL3.so; do
+    grep -qx "$want" <<<"$app_needed" || fail "libkm_app.so does not need $want (DT_NEEDED: $(echo $app_needed))"
+  done
+
+  # The C++ runtime, only if something staged needs it shared. Removed first, as ffmpeg's are.
+  libs="$(sysroot_libs "$abi")"
+  rm -f "$DEST/$abi/libc++_shared.so"
+  all_needed="$(for lib in "$DEST/$abi"/*.so; do needed "$lib"; done)"
+  if grep -qx 'libc++_shared.so' <<<"$all_needed"; then
+    cp "$libs/libc++_shared.so" "$DEST/$abi/"
+    printf '  %-16s %s\n' "libc++_shared.so" "$(du -h "$DEST/$abi/libc++_shared.so" | cut -f1)"
+  fi
+
+  # Nothing may be missing at `dlopen`.
+  stubs="$libs/$ANDROID_PLATFORM"
+  [ -d "$stubs" ] || fail "no API $ANDROID_PLATFORM stubs at $stubs"
+  for lib in "$DEST/$abi"/*.so; do
+    while IFS= read -r dep; do
+      [ -n "$dep" ] || continue
+      [ -f "$DEST/$abi/$dep" ] || [ -f "$stubs/$dep" ] ||
+        fail "$(basename "$lib") needs $dep, which is neither staged nor the system's"
+    done < <(needed "$lib")
+  done
+  printf '  %-16s %s\n' "checked" "exports JNI_OnLoad, SDL_main and $(wc -l <<<"$NATIVES" | tr -d ' ') shell natives; needs $(echo $app_needed)"
+
   staged=$((staged + 1))
   staged_abis+=("$abi")
 done
