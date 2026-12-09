@@ -987,6 +987,24 @@ corpus defers 28,248 note-offs at once.
 ([`A half-read file plays, and says which track was lost`](songs.md#a-half-read-file-plays-and-says-which-track-was-lost)).
 These two are the backstop for a song that arrived another way.
 
+## A cut fades out first
+
+**A pause, stop, restart, seek, load or unload fades the output to silence over 20 ms before it
+takes effect, and the output fades back in over 20 ms after.** Each of them silences the synthesizer
+in one sample, or swaps one decoded track for another. A cut mid-waveform is a step the size of the
+waveform, and a speaker plays a step as a click. Twenty milliseconds is short enough to read as
+instant and long enough not to click; TickTapDrum fades its stop the same way.
+
+**The command and everything sent after it wait for the fade**, so their order holds. A pause
+followed by a play is applied in that order. A cut with nothing audible waits for nothing.
+
+**A pause still kills the voices and keeps the reverb tail**, as
+[`Nothing is left sounding`](#nothing-is-left-sounding) has it. The fade back in brings the tail up
+on a ramp rather than with a jump.
+
+**A change of volume or song gain ramps across one render block**, about 1.5 ms, for the same
+reason. Over silence it is taken at once.
+
 ## A song ends when its tail is silent
 
 **The player ends a song that has fallen silent with nothing left to play.** A file may end long

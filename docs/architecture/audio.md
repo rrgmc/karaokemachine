@@ -26,6 +26,14 @@ position reporting, transpose, tempo scaling, seek, melody muting and queue-driv
   not wrong after a jump. It replays only what the file states *before* the target. That is why the
   reset below is what makes it whole. The replay cannot see a hold pedal pressed before the point
   being seeked away from and never mentioned again.
+- **Reset All Controllers is applied during the scan and never replayed.** Replayed by number it
+  followed the values it resets, so a seek put modulation, expression and the hold pedal back to
+  their defaults for the rest of the song. The scan forgets what `rustysynth`'s
+  `reset_all_controllers` resets instead: CC 1, 33, 11, 43 and 64, pressure, bend and the parameter
+  selection. 120 and 123 to 125 only end notes and are not replayed; 126 and 127 are one mode, last
+  wins. Only the last bank is sent, because the fork resolves bank and program at the note.
+  `every_fixture_seeks_to_the_channel_state_it_plays_to` compares the two through a model of the
+  fork's channel.
 - **A registered or non-registered parameter is replayed as a parameter, not as six controllers.**
   Those six carry no value one at a time. A data entry means whatever the selectors in front of it
   last chose. So the scan tracks what each one *meant*. The replay states the parameter, the value,
@@ -52,6 +60,16 @@ position reporting, transpose, tempo scaling, seek, melody muting and queue-driv
 
   `reset` also mutes the reverb and chorus. So neither a pause nor the end of a song may use it: both
   let the tail render so it does not click.
+- **A cut waits for a 20 ms fade-out, in the callback.** `Gate` in `audio.rs` stops draining the
+  command ring at a pause, stop, restart, seek, load or unload, holds that command and starts
+  `Player::fade_out`. `Player::fill_until_faded` ramps the output down and stops where it reaches
+  silence; the gate then applies the command, calls `Player::fade_in`, and the rest of the buffer is
+  filled from the new state. The commands behind it stay in the ring, so order holds. Holding one
+  `Command` allocates nothing. `Renderer` queues its commands in a `VecDeque` for the same gate. The
+  rule is [`A cut fades out first`](../decisions/audio.md#a-cut-fades-out-first).
+- **Gain changes ramp across one render block.** `Player::follow_gain` notices a new
+  `music_volume × song_gain` and ramps to it over `block_size` frames, or takes it at once when the
+  last block was silent. `limit` still runs after, on the ramped output.
 - **The end of a song silences what is still sounding**, and does not move the transport out of
   `Playing`. A note with no note-off would otherwise sound for the life of the process. The sequencer
   early-returns for ever once it is finished. A bare `Player` (`offline.rs`, `render_wav`) has no
@@ -405,6 +423,14 @@ the evening. A device found by id registers nothing. `OutputStream::check_defaul
 notifications did: whoever holds the stream calls it, it reads the default's id at most every
 500 ms, and when that id is another device it sets the same failed flag, so the rebuild below opens
 the new default.
+
+**The thread that opens the streams is in COM's multithreaded apartment.** cpal joins a thread it
+first touches to the single-threaded one, which is for threads that pump messages, and the
+`km-audio` thread never does. PianoMachine, on the same cpal, failed to reopen after Bluetooth
+headphones left with that same `RPC_E_CHANGED_MODE`. `engine.rs` holds a `km_audio::apartment::Mta`
+for the thread's life, so cpal finds the multithreaded apartment already joined and keeps it.
+`level.rs` holds the same guard per call. The lyric sync editor opens its stream on the main
+thread, which SDL owns, and is left as it was.
 
 **The player lives inside the stream, so the loaded song goes with it.** The audio thread drops the
 failed stream and then counts the loss in `SharedState::streams_lost`. The machine's `poll` compares

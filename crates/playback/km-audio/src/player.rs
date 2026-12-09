@@ -91,6 +91,25 @@ const MIDI_QUIET_MS: u32 = 1_000;
 /// cannot rule out.
 const TRACK_QUIET_MS: u32 = 5_000;
 
+/// How long what is sounding takes to fade out before a pause, stop, seek or song change cuts it,
+/// and to come back after.
+///
+/// Short enough to feel instant, long enough not to click: a cut in one sample is a step the size
+/// of the waveform, and a speaker plays a step as a click. The figure is TickTapDrum's, which fades
+/// a stop the same way.
+pub const FADE_MS: u32 = 20;
+
+/// Where a fade is going.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Fade {
+    /// At full level.
+    Steady,
+    /// Falling to silence, and holding there once it arrives.
+    Out,
+    /// Rising back to full level.
+    In,
+}
+
 /// Drives a song into an audio buffer.
 pub struct Player<S: AudioSource> {
     source: S,
@@ -128,6 +147,24 @@ pub struct Player<S: AudioSource> {
     end_on_silence: bool,
     /// Consecutive silent blocks counted toward ending the song.
     quiet_blocks: u32,
+    /// Whether the last block rendered had any sound in it, so a cut with nothing to fade happens
+    /// at once and a gain change over silence takes no ramp.
+    sounding: bool,
+
+    /// The two gains as the output last had them, moving toward [`Self::gain_to`].
+    gain_now: f32,
+    /// Where the ramp in progress started.
+    gain_from: f32,
+    /// Where it is going: `music_volume * song_gain` when it was last looked at.
+    gain_to: f32,
+    /// Frames left of the ramp, which lasts one render block.
+    ramp_left: u32,
+    ramp_frames: u32,
+
+    fade: Fade,
+    /// Frames into the fade from silence: [`Self::fade_frames`] is full level, 0 is silence.
+    fade_level: u32,
+    fade_frames: u32,
 }
 
 impl<S: AudioSource> Player<S> {
@@ -135,6 +172,11 @@ impl<S: AudioSource> Player<S> {
     pub fn new(source: S) -> Self {
         let block_size = source.block_size().max(1);
         let block_us = block_size as f64 * 1_000_000.0 / f64::from(source.sample_rate().max(1));
+        let fade_frames =
+            u32::try_from(u64::from(source.sample_rate()) * u64::from(FADE_MS) / 1_000)
+                .unwrap_or(u32::MAX)
+                .max(1);
+        let ramp_frames = u32::try_from(block_size).unwrap_or(u32::MAX);
         Self {
             source,
             program: None,
@@ -151,6 +193,15 @@ impl<S: AudioSource> Player<S> {
             ended_reported: false,
             end_on_silence: false,
             quiet_blocks: 0,
+            sounding: false,
+            gain_now: 1.0,
+            gain_from: 1.0,
+            gain_to: 1.0,
+            ramp_left: 0,
+            ramp_frames,
+            fade: Fade::Steady,
+            fade_level: fade_frames,
+            fade_frames,
         }
     }
 
@@ -288,8 +339,11 @@ impl<S: AudioSource> Player<S> {
 
     /// Stops advancing and silences held notes.
     ///
-    /// Notes are cut rather than sustained, as on a commercial machine; the reverb tail is still
-    /// rendered, so pausing does not click.
+    /// Notes are cut rather than sustained, as on a commercial machine, and the reverb tail is still
+    /// rendered. The cut itself is a step, so the audio thread fades the output out over
+    /// [`FADE_MS`] before it calls this and back in after ([`Player::fade_out`]): the tail returns
+    /// on that ramp rather than with a jump. Called bare, as a test or an offline render does, it
+    /// cuts at once.
     pub fn pause(&mut self) {
         if self.transport == Transport::Playing {
             self.transport = Transport::Paused;
@@ -447,16 +501,38 @@ impl<S: AudioSource> Player<S> {
     /// frequencies only. Front left and right with silence behind is what every other player does,
     /// and what a receiver's own upmix expects to be handed.
     pub fn fill(&mut self, out: &mut [f32], channels: usize) -> Option<PlayerEvent> {
+        let (written, event) = self.fill_until_faded(out, channels);
+        out[written..].fill(0.0);
+        event
+    }
+
+    /// [`Player::fill`], stopping where a fade-out reaches silence.
+    ///
+    /// Returns how much of `out` it wrote, which is all of it unless a fade ended part of the way
+    /// through. The audio thread then makes the cut the fade was for and fills the rest, so the
+    /// song after a seek starts in the same buffer rather than one buffer of silence later.
+    pub(crate) fn fill_until_faded(
+        &mut self,
+        out: &mut [f32],
+        channels: usize,
+    ) -> (usize, Option<PlayerEvent>) {
         let channels = channels.max(1);
         let mut event = None;
 
         if self.program.is_none() {
+            // Nothing to fade back in, so the next song starts at full level.
+            if self.fade == Fade::In {
+                self.fade = Fade::Steady;
+                self.fade_level = self.fade_frames;
+            }
+            self.sounding = false;
             out.fill(0.0);
-            return None;
+            return (out.len(), None);
         }
+        self.follow_gain();
 
         let mut written = 0;
-        while written < out.len() {
+        while written < out.len() && !self.is_faded_out() {
             if self.spill_read >= self.spill.len()
                 && let Some(new_event) = self.render_block()
             {
@@ -470,13 +546,11 @@ impl<S: AudioSource> Player<S> {
             if frames == 0 {
                 // Not a whole frame's worth of room left; pad the remainder rather than looping.
                 out[written..].fill(0.0);
-                break;
+                return (out.len(), event);
             }
 
-            // One multiplier for the two gains, computed per block rather than per sample: the
-            // owner's level and this song's levelling are independent settings and one product.
-            let gain = self.music_volume * self.song_gain;
             for _ in 0..frames {
+                let gain = self.next_gain();
                 let l = self.spill[self.spill_read] * gain;
                 let r = self.spill[self.spill_read + 1] * gain;
                 self.spill_read += 2;
@@ -494,9 +568,93 @@ impl<S: AudioSource> Player<S> {
                         written += channels;
                     }
                 }
+                if self.is_faded_out() {
+                    break;
+                }
             }
         }
-        event
+        (written, event)
+    }
+
+    /// Starts fading out what is sounding, ahead of a cut.
+    ///
+    /// Returns whether there is a fade to wait for. `false` means nothing is audible — the last
+    /// block was silent, or a fade already reached silence — and the cut may happen at once. The
+    /// caller then waits until [`Player::is_fading_out`] says the fade has ended, makes the cut, and
+    /// calls [`Player::fade_in`].
+    pub fn fade_out(&mut self) -> bool {
+        match self.fade {
+            Fade::Out => self.fade_level > 0,
+            Fade::Steady | Fade::In if self.sounding && self.fade_level > 0 => {
+                self.fade = Fade::Out;
+                true
+            }
+            Fade::Steady | Fade::In => false,
+        }
+    }
+
+    /// Whether a fade-out is still on its way to silence.
+    pub fn is_fading_out(&self) -> bool {
+        self.fade == Fade::Out && self.fade_level > 0
+    }
+
+    /// Brings the output back up from where a fade left it, over [`FADE_MS`].
+    ///
+    /// After a cut that resets the synthesizer this ramps silence and costs nothing. After a pause
+    /// it is what brings the reverb tail back without a step.
+    pub fn fade_in(&mut self) {
+        if self.fade_level >= self.fade_frames {
+            self.fade = Fade::Steady;
+        } else {
+            self.fade = Fade::In;
+        }
+    }
+
+    /// Whether a fade-out has reached silence and is holding it until the cut.
+    fn is_faded_out(&self) -> bool {
+        self.fade == Fade::Out && self.fade_level == 0
+    }
+
+    /// Notices a change of either gain, and ramps to it over one render block.
+    ///
+    /// **A ramp rather than a step, because a step in gain is a step in the waveform.** A volume
+    /// moved on a remote reached the output at the next device buffer as a jump, which over a loud
+    /// passage is a click. Over silence the new gain is taken at once: there is nothing to step.
+    fn follow_gain(&mut self) {
+        // The owner's level and this song's levelling are independent settings and one product.
+        let target = self.music_volume * self.song_gain;
+        if target == self.gain_to {
+            return;
+        }
+        if self.sounding {
+            self.gain_from = self.gain_now;
+            self.ramp_left = self.ramp_frames;
+        } else {
+            self.gain_now = target;
+            self.ramp_left = 0;
+        }
+        self.gain_to = target;
+    }
+
+    /// The multiplier for the next frame: the two gains, on their ramp, times the fade.
+    fn next_gain(&mut self) -> f32 {
+        if self.ramp_left > 0 {
+            self.ramp_left -= 1;
+            let left = self.ramp_left as f32 / self.ramp_frames as f32;
+            self.gain_now = self.gain_to + (self.gain_from - self.gain_to) * left;
+        }
+        match self.fade {
+            Fade::Steady => {}
+            Fade::Out => self.fade_level = self.fade_level.saturating_sub(1),
+            Fade::In => {
+                self.fade_level += 1;
+                if self.fade_level >= self.fade_frames {
+                    self.fade_level = self.fade_frames;
+                    self.fade = Fade::Steady;
+                }
+            }
+        }
+        self.gain_now * (self.fade_level as f32 / self.fade_frames as f32)
     }
 
     /// Advances time by one block and renders it into the spill buffer.
@@ -539,6 +697,11 @@ impl<S: AudioSource> Player<S> {
         if self.tail_is_silent(tail) {
             ended = true;
         }
+        self.sounding = self
+            .left
+            .iter()
+            .chain(self.right.iter())
+            .any(|sample| *sample != 0.0);
 
         if ended && !self.ended_reported {
             self.ended_reported = true;
@@ -848,6 +1011,69 @@ mod tests {
         render(&mut player, 0.5);
         player.seek_ms(3_000);
         assert!((2_990..=3_010).contains(&player.position_ms()));
+    }
+
+    /// The largest change from one sample to the next on the left channel: a click is a step.
+    fn largest_step(interleaved: &[f32]) -> f32 {
+        let left: Vec<f32> = interleaved.iter().step_by(2).copied().collect();
+        left.windows(2)
+            .fold(0.0, |step, pair| step.max((pair[1] - pair[0]).abs()))
+    }
+
+    /// A change of volume mid-note ramps across a render block instead of stepping.
+    ///
+    /// 0.30 s to 0.50 s of the fixture is one held note, so the only step in the window is the one
+    /// the volume makes. Taken to zero at once it is as large as the waveform; over a 64-frame ramp
+    /// it is a sixty-fourth of it, on top of the sine's own slope.
+    #[test]
+    fn a_volume_change_ramps_rather_than_steps() {
+        for (volume, gain) in [(0.0, 1.0), (1.0, 0.0), (0.2, 1.0), (1.0, MAX_SONG_GAIN)] {
+            let mut player = player();
+            player.load(
+                song(&testing::soft_karaoke()),
+                None,
+                ChannelFixes::default(),
+            );
+            player.play();
+            render(&mut player, 0.30);
+            let (before, _) = render(&mut player, 0.05);
+            player.set_music_volume(volume);
+            player.set_song_gain(gain);
+            let (after, _) = render(&mut player, 0.05);
+
+            let level = peak(&before).max(peak(&after));
+            let joined: Vec<f32> = before.iter().chain(after.iter()).copied().collect();
+            assert!(
+                largest_step(&joined) < 0.15 * level,
+                "volume {volume}, gain {gain}: a step of {} against {level}",
+                largest_step(&joined)
+            );
+        }
+    }
+
+    /// Over silence the new gain is taken at once: a song that starts quiet starts quiet.
+    #[test]
+    fn a_volume_set_over_silence_takes_no_ramp() {
+        let mut player = player();
+        player.load(
+            song(&testing::soft_karaoke()),
+            None,
+            ChannelFixes::default(),
+        );
+        let (_, _) = render(&mut player, 0.01);
+        player.set_music_volume(0.5);
+        player.play();
+        let (half, _) = render(&mut player, 0.2);
+
+        let mut full = self::player();
+        full.load(
+            song(&testing::soft_karaoke()),
+            None,
+            ChannelFixes::default(),
+        );
+        full.play();
+        let (whole, _) = render(&mut full, 0.2);
+        assert!((peak(&half) - 0.5 * peak(&whole)).abs() < 1e-6);
     }
 
     #[test]

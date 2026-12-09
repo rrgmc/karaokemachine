@@ -282,6 +282,16 @@ impl Engine {
         let spawned = std::thread::Builder::new()
             .name("km-audio".to_owned())
             .spawn(move || {
+                // Every stream this thread opens is opened under COM's multithreaded apartment, held
+                // for the thread's life. cpal would otherwise join it to the single-threaded one,
+                // and reopening after a Bluetooth device went away then fails with
+                // RPC_E_CHANGED_MODE. A no-op away from Windows.
+                let apartment = km_audio::apartment::Mta::enter();
+                if apartment.refused() {
+                    tracing::warn!(
+                        "the audio thread is already in COM's single-threaded apartment"
+                    );
+                }
                 run(
                     chosen,
                     music_volume,
