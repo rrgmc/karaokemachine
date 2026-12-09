@@ -3,6 +3,7 @@ package com.rrgmc.karaokemachine
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.AudioManager
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -96,6 +97,8 @@ class ImmersiveActivity : AppSystemActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         Mode.started(this, Mode.IMMERSIVE)
         super.onCreate(savedInstanceState)
+        // The machine on the panel plays the music; the volume keys here should move it.
+        volumeControlStream = AudioManager.STREAM_MUSIC
         controls.queueAvailable = queueAddress != null
         if (!sceneAllowed()) {
             requestPermissions(arrayOf(USE_SCENE), SCENE_REQUEST)
