@@ -22,10 +22,21 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
 # No armel package that needs libc6-dev:armel: the archive's armel and amd64 halves of it are often
 # at different versions, and apt then refuses. crossbuild-essential-armel brings its own libc.
-RUN dpkg --add-architecture armel && apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends \
+#
+# The armel libraries below still need libc6:armel, which is Multi-Arch: same, so it must be the
+# version libc6 is on amd64. Security updates reach amd64 first and armel days later or never, so
+# libc6 on both halves is put at armel's version and held there before the upgrade can move it.
+# Installing libc6:armel in that first step matters: left to the big install, apt gives up on it.
+# --allow-downgrades is for a base image already built with the newer amd64 one.
+RUN dpkg --add-architecture armel && apt-get update \
+ && libc="$(apt-cache policy libc6:armel | awk '/Candidate:/ { print $2 }')" \
+ && apt-get install -y --allow-downgrades --no-install-recommends \
+      libc6="$libc" libc-bin="$libc" libc6:armel="$libc" \
+ && apt-mark hold libc6 libc-bin libc6:armel \
+ && apt-get upgrade -y && apt-get install -y --no-install-recommends \
       ca-certificates curl xz-utils patch file \
       crossbuild-essential-armel cmake ninja-build pkg-config make \
-      gcc libc6-dev libclang-dev clang libwayland-bin \
+      gcc libc6-dev="$libc" libc-dev-bin="$libc" libclang-dev clang libwayland-bin \
       libwayland-dev:armel libxkbcommon-dev:armel libasound2-dev:armel \
  && rm -rf /var/lib/apt/lists/*
 
