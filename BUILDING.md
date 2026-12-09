@@ -108,7 +108,7 @@ with a sentence beside each. Neither a cargo alias file nor a directory of scrip
 | `task test` | `cargo km-test`, video included; `task test:no-video` declines it |
 | `task lint` | `cargo km-lint` — clippy over every target, warnings denied, video included |
 | `task fmt` | formats both workspaces: this one's members, and the excluded `tools/cmd/assets` |
-| `task check` | `lint:local`, `lint:pin`, `lint:version`, `lint:modes`, `lint:mdns`, `lint:cargo`, `lint:labels`, `lint:ci`, `fmt:check`, `lint`, then `test` — the pass before a push |
+| `task check` | `lint:local`, `lint:pin`, `lint:version`, `lint:sdl`, `lint:modes`, `lint:mdns`, `lint:cargo`, `lint:labels`, `lint:ci`, `fmt:check`, `lint`, then `test` — the pass before a push |
 | `task lint:local` | asserts no tracked file names a local path, address or person |
 | `task lint:cargo` | asserts every value in `.cargo/config.toml` is a string, which is what a worktree can inherit without doubling it |
 | `task lint:labels` | asserts every platform and program the bug form offers has a label in `tools/dev/labels.sh` |

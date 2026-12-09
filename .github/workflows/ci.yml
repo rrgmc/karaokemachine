@@ -156,6 +156,7 @@ jobs:
           bash tools/dev/check-no-local-refs.sh
           bash tools/dev/check-toolchain-pin.sh
           bash tools/dev/check-version-pin.sh
+          bash tools/dev/check-sdl-java.sh
           bash tools/dev/check-script-modes.sh
           bash tools/dev/check-mdns.sh
           bash tools/dev/check-cargo-config.sh

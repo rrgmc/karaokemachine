@@ -271,6 +271,14 @@ tasks:
     cmds:
       - '"{{.SH}}" tools/dev/check-version-pin.sh'
 
+  # The Android shell vendors SDL's own Java, and SDL refuses to start when that Java and the native
+  # library built from `sdl3-src` disagree. CI builds no APK, so this is the only check that would see
+  # an `sdl3` bump leave the Java behind. Reads two files and says one line.
+  lint:sdl:
+    desc: 'Check that the Android shell''s SDL Java is the SDL Cargo.lock builds'
+    cmds:
+      - '"{{.SH}}" tools/dev/check-sdl-java.sh'
+
   # A script that opens with a shebang is a program, and Linux starts one only when its mode allows
   # it. Windows cannot show the fault, so a script written there reaches a Linux build with mode 644.
   # This asserts every such file has mode 755 in git. The standing decision is `A script that opens
@@ -338,11 +346,12 @@ tasks:
   # `task build:no-video` is how you confirm the video-less tree still compiles. CI's `linux` job runs
   # the same build; its Windows and macOS jobs run the `-no-video` twins.
   check:
-    desc: 'The pass before a push -- local refs, the two pins, script modes, the daemon, cargo config, issue labels, the CI paths, the changelog entries, formatting, clippy, then the tests'
+    desc: 'The pass before a push -- local refs, the two pins, the SDL Java, script modes, the daemon, cargo config, issue labels, the CI paths, the changelog entries, formatting, clippy, then the tests'
     cmds:
       - task: lint:local
       - task: lint:pin
       - task: lint:version
+      - task: lint:sdl
       - task: lint:modes
       - task: lint:mdns
       - task: lint:cargo

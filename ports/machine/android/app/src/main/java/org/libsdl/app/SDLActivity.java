@@ -61,7 +61,7 @@ public class SDLActivity extends Activity implements View.OnSystemUiVisibilityCh
     private static final String TAG = "SDL";
     private static final int SDL_MAJOR_VERSION = 3;
     private static final int SDL_MINOR_VERSION = 4;
-    private static final int SDL_MICRO_VERSION = 14;
+    private static final int SDL_MICRO_VERSION = 22;
 /*
     // Display InputType.SOURCE/CLASS of events and devices
     //
@@ -767,7 +767,7 @@ public class SDLActivity extends Activity implements View.OnSystemUiVisibilityCh
                     filelist = new String[]{singleFileUri.toString()};
                 }
             } else {
-                /* User canceled the request. */
+                /* User cancelled the request. */
                 filelist = new String[0];
             }
 
