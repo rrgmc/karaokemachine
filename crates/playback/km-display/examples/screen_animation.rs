@@ -170,6 +170,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             developer_mode: None,
             version: None,
             menu: None,
+            room: None,
         };
         let image = render_to_image(
             WIDTH,

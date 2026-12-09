@@ -5,7 +5,7 @@
 
 ## `km-display` — SDL3
 
-`sdl3` 0.18 with the `ttf` and `build-from-source-static` features.
+`sdl3` 0.23 with the `ttf` and `build-from-source-static` features.
 
 **Wallpapers.** Full-screen stills cycle behind everything. A **loader thread** decodes the next
 image with the pure-Rust `image` crate. It downscales the image to display resolution before it hands
@@ -335,12 +335,12 @@ when it answers for something nothing already taken does. Two slots therefore ho
 face that answers all four ends the search alone. Both platform lists were wrong before this rule
 existed, in opposite ways, and the decision entry says how.
 
-**CJK arrives through `TTF_AddFallbackFont`, and three details make it work.**
+**CJK arrives through `Font::add_fallback_font`, and three details make it work.**
 
 - `Fonts` opens one fallback face *per size* per file, because a `TTF_Font` is bound to its point
   size.
-- It holds them in a `fallbacks` field declared **last**. Field order is drop order, and SDL3_ttf
-  keeps a borrowed pointer to each.
+- It holds them in a `fallbacks` field. SDL3_ttf detaches a closed fallback from every face it
+  stood behind, so a dropped one is not a dangling pointer but a CJK line drawn as boxes.
 - The attachment happens at load, before the face has rendered anything, because **SDL3_ttf caches
   rasterized glyphs per face**. Attach to a face that has already drawn `.notdef`, and the call
   returns true having changed nothing.
@@ -749,6 +749,35 @@ instant this one ends.
 (27) reads better and spends three of them. It spends them on the one screen where the connect panel
 then stops fitting beside the line. Any rewording is measured against that before it is judged on
 how it reads.
+
+## The safe area, and the room inside it
+
+**A phone draws under its notch, its Dynamic Island and its home indicator.** SDL's Android activity
+asks for the cutout, and an iPhone's window is the whole glass. `Window::safe_area()` says which part
+is clear, in window points, and `km_display::Room` is that part in backbuffer pixels. A computer and
+a television report the whole window, so their room is the whole window and nothing changes there.
+
+| What | Where it goes |
+|---|---|
+| wallpaper, a song's picture, the queue's and the card's scrims | the whole window |
+| everything else `draw` draws: lyrics, badges, flash, panels, keypad, Menu | `Frame::room`, through SDL's viewport |
+| fonts, keypad and Menu layout | sized from the room, not the window |
+| a click or a touch | moved into the room by `Room::to_room` before it is hit-tested |
+
+**One rect, and the screens do not know it is there.** The viewport moves the origin to the room's
+corner and clips there, so every screen lays itself out from its own top left as before. The two
+scrims step outside it with `fill_canvas`, because a scrim that stopped at the room would leave
+bright strips beside a dimmed middle.
+
+**Read every frame, not on an event.** A phone turned the other way up keeps its size and moves the
+notch to the other side. SDL's safe-area event reaches `sdl3` 0.23 as `WindowEvent::None`, and the
+read is a rect copied out of the window. The font check runs at the same point, so a room whose
+height moved rebuilds the fonts however it moved.
+
+**Scaled by pixels per window point, not by the display's scale.** The two agree on an iPhone, but
+on Android a window point is a pixel while the display scale is the screen's density.
+
+The preview's frames `30-playing-safe-area` and `30a-queue-safe-area` show a phone's room at 1280x720.
 
 ## The safe inset, and the two things that rest on it
 

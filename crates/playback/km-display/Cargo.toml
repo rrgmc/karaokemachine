@@ -54,7 +54,7 @@ sdl3 = { workspace = true }
 # The Tizen television's softfp triple links the patched SDL3 and SDL3_ttf prebuilt at `/opt/sdl3`
 # in the `km-tizen` image. The reasoning is beside the same split in the machine's Cargo.toml.
 [target.'cfg(all(target_os = "linux", target_arch = "arm", target_abi = "eabi"))'.dependencies]
-sdl3 = { version = "0.18.4", default-features = false, features = [
+sdl3 = { version = "0.23.0", default-features = false, features = [
     "ttf",
     "static-link",
     "use-pkg-config",
@@ -78,7 +78,7 @@ sdl3-ttf-sys = { workspace = true, features = ["link-static"] }
 # If SDL is ever built static on Android, a C++ runtime becomes necessary again — link the archive by
 # absolute path with `rustc-link-arg`, never by adding that directory to the search path.
 [target.'cfg(target_os = "android")'.dependencies]
-sdl3 = { version = "0.18.4", default-features = false, features = [
+sdl3 = { version = "0.23.0", default-features = false, features = [
     "ttf",
     "build-from-source",
     "unsafe_textures",

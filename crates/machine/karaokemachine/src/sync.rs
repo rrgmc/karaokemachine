@@ -1023,6 +1023,7 @@ pub(crate) fn run(paths: &Paths, settings: &Settings, request: &Request) -> anyh
     let state = Arc::clone(&sound.shared);
     load_song(&mut sound, &song, None, 0, false, 1.0);
 
+    crate::display::set_app_metadata();
     let sdl = sdl3::init().map_err(|error| anyhow::anyhow!("SDL would not start: {error}"))?;
     let video = sdl
         .video()

@@ -410,6 +410,19 @@ five per cent has a mode that stops it doing so. A machine second-guessing the t
 shrink its own picture on every set that behaves. What the inset buys is that nothing the machine says
 is in the strip a set is entitled to take.
 
+## Nothing is drawn under a phone's notch
+
+**Words and controls stay inside the part of the screen the phone says is clear**: away from a
+notch, a Dynamic Island, rounded corners and the home indicator. The wallpaper and a song's own
+picture still reach every edge, so the phone looks like a screen and not a letterbox.
+
+**The system's answer, not a margin of our own.** Android and iOS both say where the clear part is,
+and it moves when the phone turns over. The five per cent inset above still applies inside it, so a
+phone gets both, which costs a little width on its side and nothing a singer needs.
+
+**A computer and a television are untouched.** They report the whole window, and that is what they
+draw in.
+
 ## What the machine draws over a song that brought its own words
 
 **A video or MP3+G song's words are pixels in its own picture, so everything the machine draws for
@@ -2649,7 +2662,7 @@ diagnosing it is looking.
 ## The display draws at the screen's rate, not as fast as it can
 
 **Vsync is requested, and a driver that refuses it is not an error.** SDL3 dropped SDL2's
-`SDL_RENDERER_PRESENTVSYNC` creation flag, and `sdl3` 0.18.4 wraps no replacement. So this is one FFI
+`SDL_RENDERER_PRESENTVSYNC` creation flag, and `sdl3` 0.23 wraps no replacement. So this is one FFI
 call to `SDL_SetRenderVSync`, whose answer is logged beside the renderer's name. Both say the same kind
 of thing — what the machine actually got, rather than what it asked for — and "why is this choppy?"
 needs both.

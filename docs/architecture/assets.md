@@ -235,9 +235,11 @@ type-tagged chunks. Each is less code than the dependency would be.
 `gtk-update-icon-cache` needs `-qtf` where the other refresh commands need no flags. A per-user theme
 has no `index.theme`, and the command refuses the directory outright without `-f`.
 
-**One known gap: Wayland may show a generic icon.** X11 matches a `.desktop` file to a window by its
-`WM_CLASS`, which `StartupWMClass=` covers. Wayland matches on the surface's `app_id`, which SDL sets
-from `SDL_SetAppMetadata`, and `sdl3-rs` 0.18 exposes no wrapper for it.
+**Wayland finds the icon by the same name X11 does.** X11 matches a `.desktop` file to a window by
+its `WM_CLASS`, which `StartupWMClass=` covers, and Wayland by the surface's `app_id`. SDL derives both
+from the application identifier, which `display::set_app_metadata` sets to `karaokemachine` before
+`SDL_Init`. Left unset, SDL fell back to the executable's file name, which matched only by
+coincidence.
 
 ## Default wallpapers
 

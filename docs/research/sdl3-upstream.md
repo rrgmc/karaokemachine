@@ -8,7 +8,7 @@ upstream fix would be. Kept current as ports find more. The ports' own notes are
 sent as a patch from this repository. Each entry is written so a person can file it as an issue with
 the evidence attached, or write the change themselves.
 
-All entries are against SDL 3.4.14, the version `Cargo.lock` pins.
+All entries were written against SDL 3.4.14. Entries 1 to 3 still hold on 3.4.22, the version `Cargo.lock` pins now: 3.4.22 renamed the field entry 1 guards, and the guard moved with it.
 
 | # | Platform | What breaks | Carried here as | Upstream fix | Likely reception |
 |---|---|---|---|---|---|

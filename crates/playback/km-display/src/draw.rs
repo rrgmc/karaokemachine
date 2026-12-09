@@ -26,6 +26,7 @@ use crate::lyrics::{LyricFrame, ROWS};
 use crate::menu::{MenuHit, WindowMenu};
 use crate::numbers::NumberEntry;
 use crate::performance::FrameStats;
+use crate::safe_area::Room;
 use crate::song_stats::{GainSource, SongMedia, SongStats};
 use crate::text::{
     Align, Fonts, LineMetrics, TextCache, TextStyle, WipeStyle, WipedLine, draw_text,
@@ -444,6 +445,13 @@ pub struct Frame<'a> {
     /// `None` draws nothing, which is every other platform and a mouse left still. Drawn over
     /// everything, the keypad included: it is what the mouse is reaching for this instant.
     pub menu: Option<&'a WindowMenu>,
+    /// The part of the canvas the system leaves clear of a notch, an island and a home indicator,
+    /// which everything but the background is laid out in. See [`Room`].
+    ///
+    /// `None` is the whole canvas, which is a computer's, a television's and every picture drawn
+    /// off screen. A caller that passes one lays its keypad and Menu out in the room's size too,
+    /// and moves a press into it with [`Room::to_room`].
+    pub room: Option<Room>,
 }
 
 impl<'a> Frame<'a> {
@@ -498,6 +506,7 @@ impl<'a> Frame<'a> {
             song_stats: None,
             version: None,
             menu: None,
+            room: None,
         }
     }
 
@@ -567,9 +576,42 @@ struct Layout {
     w: f32,
     h: f32,
     margin: f32,
+    /// The viewport this layout is drawn through, or `None` for the whole canvas.
+    viewport: Option<sdl3::rect::Rect>,
+}
+
+impl Layout {
+    /// The layout of `room` of a canvas `width` by `height`.
+    fn of(theme: &Theme, room: Room, width: u32, height: u32) -> Self {
+        Self {
+            w: room.w as f32,
+            h: room.h as f32,
+            margin: theme.margin_px(room.w),
+            viewport: (!room.is_whole(width, height)).then(|| room.viewport()),
+        }
+    }
+}
+
+/// Fills the whole canvas in the draw color, past the room's edges.
+///
+/// For a scrim, which has to dim the strips beside a notch as well as the room: one that stopped
+/// at the room would leave the wallpaper bright around a dimmed middle.
+fn fill_canvas<T: RenderTarget>(canvas: &mut Canvas<T>, layout: Layout) {
+    if layout.viewport.is_some() {
+        canvas.set_viewport(None);
+    }
+    let _ = canvas.fill_rect(None);
+    if layout.viewport.is_some() {
+        canvas.set_viewport(layout.viewport);
+    }
 }
 
 /// Draws a whole frame.
+///
+/// **The background fills the canvas and everything else is drawn in [`Frame::room`]**, through
+/// SDL's viewport, which moves the origin to the room's corner and clips there. So every screen
+/// lays itself out from its own top left exactly as it does on a computer, and none of them knows
+/// there is a notch.
 pub fn draw<T: RenderTarget, C>(
     canvas: &mut Canvas<T>,
     cache: &mut TextCache<C>,
@@ -579,14 +621,35 @@ pub fn draw<T: RenderTarget, C>(
     background: Background<'_>,
 ) {
     let (width, height) = canvas.output_size().unwrap_or((1920, 1080));
-    let layout = Layout {
-        w: width as f32,
-        h: height as f32,
-        margin: theme.margin_px(width),
-    };
+    let whole = Room::whole(width, height);
+    draw_background(
+        canvas,
+        theme,
+        Layout::of(theme, whole, width, height),
+        background,
+    );
 
-    draw_background(canvas, theme, layout, background);
+    let layout = Layout::of(theme, frame.room.unwrap_or(whole), width, height);
+    // Set and cleared only when there is a room to draw in, so a whole canvas draws exactly as it
+    // did before there was one.
+    if layout.viewport.is_some() {
+        canvas.set_viewport(layout.viewport);
+    }
+    draw_in_room(canvas, cache, fonts, theme, frame, layout);
+    if layout.viewport.is_some() {
+        canvas.set_viewport(None);
+    }
+}
 
+/// Everything [`draw`] draws over the background, in `layout`'s room.
+fn draw_in_room<T: RenderTarget, C>(
+    canvas: &mut Canvas<T>,
+    cache: &mut TextCache<C>,
+    fonts: &Fonts,
+    theme: &Theme,
+    frame: &Frame<'_>,
+    layout: Layout,
+) {
     match frame.screen {
         Screen::Idle => draw_idle(canvas, cache, fonts, theme, frame, layout),
         Screen::Playing => draw_playing(canvas, cache, fonts, theme, frame, layout),
@@ -1651,7 +1714,7 @@ fn draw_queue_overlay<T: RenderTarget, C>(
     // still legible enough to compete with the queue, because lyrics are drawn large and outlined.
     // Outside the panel the song stays visible but clearly behind, which is the intent.
     canvas.set_draw_color(Color::RGBA(0, 0, 0, 210));
-    let _ = canvas.fill_rect(FRect::new(0.0, 0.0, layout.w, layout.h));
+    fill_canvas(canvas, layout);
     panel(canvas, theme, FRect::new(x, y, panel_w, panel_h));
     panel(canvas, theme, FRect::new(x, y, panel_w, panel_h));
 
@@ -1966,7 +2029,7 @@ fn draw_announcement<T: RenderTarget, C>(
 
     canvas.set_blend_mode(BlendMode::Blend);
     canvas.set_draw_color(Color::RGBA(0, 0, 0, (ANNOUNCE_SCRIM * alpha).round() as u8));
-    let _ = canvas.fill_rect(FRect::new(0.0, 0.0, layout.w, layout.h));
+    fill_canvas(canvas, layout);
 
     let (title_font, metrics, step) = fonts.fit_announce(announcement.title, available);
     let title_size = announce_title_size(theme, step);
@@ -4104,6 +4167,7 @@ mod tests {
             w: width,
             h: height,
             margin: theme.margin_px(width as u32),
+            viewport: None,
         }
     }
 
