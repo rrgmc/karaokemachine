@@ -7,8 +7,9 @@
 //! A song has thousands of syllables; pushing one message each would mean a thousand-fold increase
 //! in traffic to tell a remote something it can work out itself. Instead the position rides on the
 //! periodic `state` event at [`STATE_INTERVAL`], and a remote that wants to follow the words fetches
-//! `/songs/{number}/lyrics` once and interpolates locally against its own clock. The display does
-//! not use this channel at all — it reads the engine's atomics directly, every frame.
+//! `/songs/{number}/lyrics` once and interpolates locally against its own clock. The display reads
+//! nothing from this channel — it reads the engine's atomics directly. It subscribes only to be
+//! woken when something changes while it is not drawing.
 //!
 //! `lyric_line` is sent, at line granularity, because a remote showing "now singing" needs a cue it
 //! cannot derive when the song was paused, seeked or skipped.

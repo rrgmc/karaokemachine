@@ -64,6 +64,7 @@ mod handed;
 mod machine;
 mod notify;
 pub mod opened;
+mod pacing;
 mod power;
 mod register;
 mod remote;

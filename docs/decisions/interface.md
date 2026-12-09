@@ -2672,6 +2672,26 @@ mistake this for having addressed it. The **idle** screen costs 95.9% of one cor
 playing a video does. A frame takes ~15 ms to build there, against ~5.5 ms during a song. Vsync
 trims idle by a ninth and no more, since idle was never the case running away with the frame rate. See
 [`docs/architecture/video.md`](../architecture/video.md#the-display-draws-at-the-screens-rate-and-idle-costs-more-than-video).
+The next entry is what addressed it.
+
+## A screen that has not changed is not drawn again
+
+**The display draws every frame while something on it moves, and otherwise only when what it would
+draw has changed.** Moving means a song playing, a wallpaper crossfading, a card fading, an input
+event in the last second, or the frame meter running. The idle screen changes a few times a minute,
+and drawing it sixty times a second was the largest steady cost the machine had.
+
+**Changed is decided from what `draw` is given, not from a list of things that can change.** `draw`
+reads no clock and keeps no state, so a hash of its inputs is a complete answer, and a new deadline
+or field needs nothing added to stay correct. A list would be correct on the day it was written.
+
+**Nothing that matters waits for the next look.** An input event ends the wait at once, and so does
+anything the machine publishes to its remotes: a song queued from a phone shows as fast as before.
+The rest, such as a deadline expiring, is seen within a quarter of a second. An unchanged screen is
+still drawn once a second, against a compositor or a television that drops a frame without saying so.
+
+The television's own loop is left alone: Tizen paces with Ecore, and draws every frame as before.
+See [`docs/architecture/video.md`](../architecture/video.md#an-unchanged-screen-is-not-drawn-again).
 
 ## Rendered text is kept, and the cache is bounded because the alternative already crashed
 
