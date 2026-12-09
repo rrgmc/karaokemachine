@@ -45,7 +45,8 @@ build will work.
 
 **`JAVA_HOME` must name a JDK 17 or 21**, exactly as for the machine. Gradle 8.12 fails on JDK 25
 with `Unsupported class file major version 69`, and Android Studio's bundled JBR *is* 25.
-`ANDROID_HOME` must point at the SDK, or `local.properties` must set `sdk.dir`.
+The SDK is found as for the machine, by `tools/port/gradle.sh`, or named by `sdk.dir` in
+`local.properties`.
 
 `app/build.gradle` fails the build with a readable message if the libraries have not been staged. The
 alternative is an APK that installs and then dies at launch with `UnsatisfiedLinkError`, which says

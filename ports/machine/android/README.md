@@ -64,8 +64,9 @@ major version 69`, and Android Studio's bundled JBR *is* 25. The JDK already on 
 therefore the wrong one. `winget install Microsoft.OpenJDK.21`. A Gradle toolchain does not help:
 what fails is the JVM compiling the build script, not the one compiling the app.
 
-`ANDROID_HOME` must point at the SDK, or `local.properties` must set `sdk.dir` (it is not committed,
-being machine-specific).
+The Taskfile runs Gradle through `tools/port/gradle.sh`, which checks that JDK by its version and
+finds the SDK: `ANDROID_HOME`, `ANDROID_SDK_ROOT`, or Android Studio's default folder. A
+`local.properties` setting `sdk.dir` (not committed, being machine-specific) is still honoured.
 
 `app/build.gradle` fails the build with a readable message if the libraries have not been staged. The
 alternative is an APK that installs and then dies at launch with `UnsatisfiedLinkError`, which says
