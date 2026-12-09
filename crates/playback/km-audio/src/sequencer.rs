@@ -101,6 +101,33 @@ const NEVER_STRANDED: u32 = u32::MAX;
 /// Reset All Controllers, which returns a channel's bend to centre.
 const CC_RESET_ALL_CONTROLLERS: u8 = 121;
 
+/// The controllers Reset All Controllers puts back, as the synthesizer reads it: modulation and
+/// expression with their fine halves, and the hold pedal.
+///
+/// **Exactly `rustysynth`'s `Channel::reset_all_controllers`, and not the General MIDI list.** The
+/// fork resets the two 14-bit values and the hold pedal, and keeps volume, pan, the sends, the other
+/// three pedals and the raw value of every controller it has no field for. A seek that forgot more
+/// than that would leave a channel somewhere playing straight through never reaches. The fine
+/// halves are on the list because the 14-bit value they are half of goes back to its default.
+/// Pressure, bend and the parameter selection go too, and are forgotten beside this list.
+const RESET_BY_121: [u8; 5] = [1, 33, 11, 43, 64];
+
+/// Mono Mode On and Poly Mode On: one channel mode, so the later of the pair is the mode.
+const CC_MONO_ON: u8 = 126;
+const CC_POLY_ON: u8 = 127;
+
+/// Whether a seek replays a controller's last value at all.
+///
+/// The channel-mode messages are commands rather than values. All Sound Off (120), All Notes Off
+/// (123) and Omni Off and On (124, 125) only end notes, and a seek has none sounding. Reset All
+/// Controllers (121) is applied while the scan runs instead, because replayed after the values it
+/// resets it took them away again: modulation, expression back to 127, the hold pedal. Mono and
+/// Poly (126, 127) are kept, as a pair, because the mode survives a 121 and the reset a seek starts
+/// with does not.
+fn replays_last_value(controller: u8) -> bool {
+    !matches!(controller, 120 | 121 | 123 | 124 | 125)
+}
+
 /// Which pair of selector controllers a data entry belongs to.
 ///
 /// The four selectors share the two data entries between them, and the pair touched most recently
@@ -237,8 +264,21 @@ impl Parameters {
                 (0, 1) => self.fine_tune.1 = Some(value),
                 _ => {}
             },
+            CC_RESET_ALL_CONTROLLERS => self.forget_selection(),
             _ => {}
         }
+    }
+
+    /// What Reset All Controllers does to the parameters: both selectors back to null, so a data
+    /// entry goes nowhere until a selector is sent again.
+    ///
+    /// The values survive it — a bend range, a tune, a drum key's pitch — because the synthesizer
+    /// keeps them. The `touched` flags survive too, so the replay still puts the null selectors
+    /// back after stating those values, rather than leaving the last one it stated selected.
+    fn forget_selection(&mut self) {
+        self.registered = PARAMETER_NULL;
+        self.non_registered = PARAMETER_NULL;
+        self.selected = Selected::Neither;
     }
 
     /// Whether the file said anything this channel would need replaying.
@@ -604,22 +644,54 @@ impl Sequencer {
                     controller,
                     value,
                 } => {
+                    let at = usize::from(channel);
                     if PARAMETER_CONTROLLERS.contains(&controller) {
-                        if let Some(slot) = parameters.get_mut(usize::from(channel)) {
+                        if let Some(slot) = parameters.get_mut(at) {
                             let keys = is_drums(drums, channel)
-                                .then(|| drum_key_tune.get_mut(usize::from(channel)))
+                                .then(|| drum_key_tune.get_mut(at))
                                 .flatten();
                             slot.apply(controller, value, keys);
+                        }
+                    }
+                    // Applied here, in file order, and never replayed. Sent after the values it
+                    // resets, as the ascending replay below used to, it took them away again:
+                    // modulation, expression back to 127 and the hold pedal, for the rest of the
+                    // song. What it resets is forgotten instead, so the reset the seek starts with
+                    // supplies the default and anything the file sets afterwards is kept.
+                    else if controller == CC_RESET_ALL_CONTROLLERS {
+                        if let Some(values) = controllers.get_mut(at) {
+                            for reset in RESET_BY_121 {
+                                values[usize::from(reset)] = None;
+                            }
+                        }
+                        if let Some(slot) = parameters.get_mut(at) {
+                            slot.apply(controller, value, None);
+                        }
+                        if let Some(slot) = bends.get_mut(at) {
+                            *slot = None;
+                        }
+                        if let Some(slot) = stranded.get_mut(at) {
+                            *slot = NEVER_STRANDED;
+                        }
+                        if let Some(slot) = pressures.get_mut(at) {
+                            *slot = None;
                         }
                     }
                     // Indexed rather than searched, and bounds-checked rather than masked: a
                     // channel or controller outside the standard's range comes from a malformed
                     // file, and dropping it is what the linear scan effectively did too.
-                    else if let Some(slot) = controllers
-                        .get_mut(usize::from(channel))
-                        .and_then(|channel| channel.get_mut(usize::from(controller)))
+                    else if replays_last_value(controller)
+                        && let Some(values) = controllers.get_mut(at)
+                        && let Some(slot) = values.get_mut(usize::from(controller))
                     {
                         *slot = Some(value);
+                        // One mode, two messages: replayed by number, Poly would always follow
+                        // Mono and win, whichever the file sent last.
+                        match controller {
+                            CC_MONO_ON => values[usize::from(CC_POLY_ON)] = None,
+                            CC_POLY_ON => values[usize::from(CC_MONO_ON)] = None,
+                            _ => {}
+                        }
                     }
                 }
                 EventKind::ProgramChange { channel, program } => {
@@ -662,8 +734,14 @@ impl Sequencer {
 
         // Channel-major, controller ascending. Last value wins, so the order within a channel says
         // nothing except for the six parameter controllers, which carry no value of their own and
-        // are replayed as parameters below instead. Bank Select still lands before its Program
-        // Change, because programs are emitted after this.
+        // are replayed as parameters below instead, and the channel-mode messages, which the scan
+        // above has already dealt with. Bank Select still lands before its Program Change, because
+        // programs are emitted after this.
+        //
+        // **Only the last bank is sent, and not the bank each program was chosen under.** A
+        // synthesizer that resolves the bank at the program change needs both; `rustysynth` reads
+        // the bank and the program when a note starts, so the last of each is the whole state and
+        // is what playing straight through leaves. The only sink is that synthesizer.
         //
         // **The fixes are applied a second time here, and that is not a duplication to remove.**
         // This path emits into the sink directly rather than through `dispatch`, so a suppression
@@ -1506,14 +1584,16 @@ mod tests {
     /// Two full sweeps of the standard's whole space, so every slot is written and then overwritten:
     /// 4,096 events before the seek point, where the old shape did ~8.4 million comparisons and a
     /// run of reallocations. What is asserted is the *result*: sixteen channels by the hundred and
-    /// twenty-two controllers that carry a value of their own, each replayed exactly once and each
+    /// sixteen controllers that carry a value of their own, each replayed exactly once and each
     /// carrying the second sweep's value. Channel 15 and controller 127 are in there, which is the
     /// indexing boundary.
     ///
-    /// The other six are the parameter controllers, and a sweep is exactly the stream that proves
+    /// Six of the rest are the parameter controllers, and a sweep is exactly the stream that proves
     /// they cannot be replayed this way: the two data entries arrive ahead of every selector, so
     /// they name no parameter and mean nothing. They are dropped, and the four selectors come back
-    /// as the state the sweep left.
+    /// as the state the sweep left. The channel-mode commands 120, 123, 124 and 125 are never
+    /// replayed, and Mono (126) gives way to the Poly (127) sent after it. Reset All Controllers is
+    /// left out of the sweep, because it would reset half of it; it has tests of its own.
     #[test]
     fn seeking_over_a_dense_controller_stream_replays_the_last_value_once_per_slot() {
         let mut base = Song::parse(&testing::soft_karaoke(), &ParseOptions::default())
@@ -1522,7 +1602,7 @@ mod tests {
         let mut events = Vec::new();
         for pass in 1..=2u8 {
             for channel in 0..16u8 {
-                for controller in 0..128u8 {
+                for controller in (0..128u8).filter(|c| *c != CC_RESET_ALL_CONTROLLERS) {
                     events.push(km_song::TimedEvent {
                         tick: u32::from(pass),
                         track: 0,
@@ -1553,10 +1633,10 @@ mod tests {
                 _ => None,
             })
             .collect();
-        // 122 controllers carrying their own value, plus the four selectors put back.
+        // 116 controllers carrying their own value, plus the four selectors put back.
         assert_eq!(
             replayed.len(),
-            16 * (122 + 4),
+            16 * (116 + 4),
             "every slot replayed exactly once, and no slot twice"
         );
         assert!(
@@ -1574,13 +1654,348 @@ mod tests {
         replayed.dedup();
         assert_eq!(
             replayed.len(),
-            16 * (122 + 4),
+            16 * (116 + 4),
             "every (channel, controller) pair must be distinct"
         );
         assert!(
             replayed.contains(&(15, 127, 2)),
             "the last channel and the last controller are the indexing boundary"
         );
+    }
+
+    /// One channel of the synthesizer as `rustysynth` keeps it, rebuilt from the messages sent.
+    ///
+    /// What a seek has to reproduce is the channel's *state*, and the message streams of a straight
+    /// play and a seek are bound to differ. So both are run through this and the results compared.
+    /// It mirrors the fork's `Channel`: `reset` sets the defaults, a controller lands in the raw
+    /// table and in the field it has, and 121 does what `reset_all_controllers` does.
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    struct ChannelModel {
+        raw: [u8; 128],
+        modulation: (u8, u8),
+        volume: (u8, u8),
+        pan: (u8, u8),
+        expression: (u8, u8),
+        hold: bool,
+        mono: bool,
+        program: u8,
+        bend: u16,
+        pressure: u8,
+        parameters: Parameters,
+        key_tune: [Option<u8>; 128],
+    }
+
+    impl Default for ChannelModel {
+        fn default() -> Self {
+            let mut raw = [0; 128];
+            raw[7] = 100;
+            raw[10] = 64;
+            raw[11] = 127;
+            raw[91] = 40;
+            Self {
+                raw,
+                modulation: (0, 0),
+                volume: (100, 0),
+                pan: (64, 0),
+                expression: (127, 0),
+                hold: false,
+                mono: false,
+                program: 0,
+                bend: BEND_CENTRE,
+                pressure: 0,
+                parameters: Parameters::default(),
+                key_tune: [None; 128],
+            }
+        }
+    }
+
+    impl ChannelModel {
+        /// Runs every message one channel was sent through the model.
+        fn after(sink: &Recorder, channel: u8) -> Self {
+            let mut model = Self::default();
+            for message in &sink.messages {
+                match *message {
+                    Message::Reset => model = Self::default(),
+                    Message::Control(at, controller, value) if at == channel => {
+                        model.control(controller, value);
+                    }
+                    Message::Program(at, program) if at == channel => model.program = program,
+                    Message::Bend(at, value) if at == channel => model.bend = value,
+                    Message::Pressure(at, value) if at == channel => model.pressure = value,
+                    _ => {}
+                }
+            }
+            model
+        }
+
+        fn control(&mut self, controller: u8, value: u8) {
+            self.raw[usize::from(controller)] = value;
+            match controller {
+                1 => self.modulation.0 = value,
+                33 => self.modulation.1 = value,
+                7 => self.volume.0 = value,
+                39 => self.volume.1 = value,
+                10 => self.pan.0 = value,
+                42 => self.pan.1 = value,
+                11 => self.expression.0 = value,
+                43 => self.expression.1 = value,
+                64 => self.hold = value >= 64,
+                CC_RESET_ALL_CONTROLLERS => {
+                    self.modulation = (0, 0);
+                    self.expression = (127, 0);
+                    self.hold = false;
+                    self.raw[1] = 0;
+                    self.raw[11] = 127;
+                    self.raw[64] = 0;
+                    self.pressure = 0;
+                    self.bend = BEND_CENTRE;
+                }
+                CC_MONO_ON => self.mono = true,
+                CC_POLY_ON => self.mono = false,
+                _ => {}
+            }
+            self.parameters
+                .apply(controller, value, Some(&mut self.key_tune));
+        }
+
+        /// The state a synthesizer acts on, which is what has to match.
+        ///
+        /// The raw table's channel-mode entries and parameter controllers are left out: nothing
+        /// reads them, and a seek states a parameter in more messages than the file did. So are the
+        /// raw fine halves of modulation and expression, which 121 leaves in the fork's raw table
+        /// while resetting the value they are half of. And the parameters are compared by where a
+        /// data entry would land, which is what a later one in the song depends on.
+        fn audible(&self) -> impl PartialEq + std::fmt::Debug + use<> {
+            let mut raw = self.raw;
+            for controller in PARAMETER_CONTROLLERS
+                .into_iter()
+                .chain([33, 43])
+                .chain(120..=127)
+            {
+                raw[usize::from(controller)] = 0;
+            }
+            let params = self.parameters;
+            let destination = match params.selected {
+                Selected::Registered if matches!(params.registered, (0, 0..=2)) => {
+                    Some((false, params.registered))
+                }
+                Selected::NonRegistered if params.non_registered.0 == NRPN_DRUM_PITCH_COARSE => {
+                    Some((true, params.non_registered))
+                }
+                _ => None,
+            };
+            (
+                raw.to_vec(),
+                (self.modulation, self.volume, self.pan, self.expression),
+                (self.hold, self.mono, self.program, self.bend, self.pressure),
+                (params.bend_range, params.fine_tune, params.coarse_tune),
+                destination,
+                self.key_tune.to_vec(),
+            )
+        }
+    }
+
+    /// A song of nothing but these events, open until a late note.
+    fn song_of(events: &[(u32, EventKind)]) -> Arc<Song> {
+        let mut song = Song::parse(&testing::soft_karaoke(), &ParseOptions::default())
+            .expect("fixture parses");
+        song.events = events
+            .iter()
+            .map(|&(tick, kind)| km_song::TimedEvent {
+                tick,
+                track: 0,
+                kind,
+            })
+            .collect();
+        song.duration_ticks = 4_000;
+        Arc::new(song)
+    }
+
+    fn cc(tick: u32, channel: u8, controller: u8, value: u8) -> (u32, EventKind) {
+        (
+            tick,
+            EventKind::Controller {
+                channel,
+                controller,
+                value,
+            },
+        )
+    }
+
+    /// A file that sends Reset All Controllers between its setup and its playing.
+    ///
+    /// Channel 0 sets modulation, expression, the hold pedal, a bend, pressure and a bend range,
+    /// sends 121, and then sets expression again and switches to poly and back to mono. Channel 1
+    /// sets the same and never resets. Channel 2 resets first and selects a drum key's tune after,
+    /// with no data entry, so the selection is all it leaves.
+    fn reset_between_setup_and_playing() -> Arc<Song> {
+        let mut events = vec![
+            cc(0, 0, 1, 100),
+            cc(0, 0, 33, 5),
+            cc(0, 0, 11, 80),
+            cc(0, 0, 43, 3),
+            cc(0, 0, 64, 127),
+            cc(0, 0, 66, 127),
+            cc(0, 0, 7, 90),
+            cc(0, 0, 101, 0),
+            cc(0, 0, 100, 0),
+            cc(0, 0, 6, 12),
+            cc(0, 0, CC_MONO_ON, 1),
+            (
+                0,
+                EventKind::PitchBend {
+                    channel: 0,
+                    value: 10_000,
+                },
+            ),
+            (
+                0,
+                EventKind::ChannelAftertouch {
+                    channel: 0,
+                    value: 90,
+                },
+            ),
+            (
+                0,
+                EventKind::ProgramChange {
+                    channel: 0,
+                    program: 24,
+                },
+            ),
+            cc(100, 0, CC_RESET_ALL_CONTROLLERS, 0),
+            cc(200, 0, 11, 50),
+            // After the reset nothing is selected, so this lands nowhere either way.
+            cc(200, 0, 6, 7),
+            cc(300, 0, CC_POLY_ON, 0),
+            cc(400, 0, CC_MONO_ON, 1),
+            cc(0, 1, 1, 64),
+            cc(0, 1, 64, 127),
+            (
+                0,
+                EventKind::PitchBend {
+                    channel: 1,
+                    value: 9_000,
+                },
+            ),
+            cc(500, 1, 120, 0),
+            cc(500, 1, 123, 0),
+            cc(0, 2, CC_RESET_ALL_CONTROLLERS, 0),
+            cc(10, 2, 99, NRPN_DRUM_PITCH_COARSE),
+            cc(10, 2, 98, 36),
+            (
+                3_000,
+                EventKind::NoteOn {
+                    channel: 0,
+                    key: 60,
+                    velocity: 100,
+                },
+            ),
+        ];
+        events.sort_by_key(|&(tick, _)| tick);
+        song_of(&events)
+    }
+
+    /// A seek past Reset All Controllers leaves every channel where playing there would.
+    ///
+    /// **The defect this exists for replayed 121 after the values it resets.** Controllers went out
+    /// in ascending number, so 121 followed modulation, expression and the hold pedal and put all
+    /// three back to their defaults; the expression of 50 the file set after its reset became 127
+    /// for the rest of the song. A bend and a pressure from before the reset came back with them,
+    /// and so did a parameter selection the reset had cleared. Poly followed Mono by number, too,
+    /// whichever the file sent last.
+    #[test]
+    fn a_seek_past_reset_all_controllers_leaves_the_state_playing_there_does() {
+        let song = reset_between_setup_and_playing();
+
+        let mut played = Recorder::default();
+        let mut sequencer = Sequencer::new(
+            Arc::clone(&song),
+            Default::default(),
+            ChannelFixes::default(),
+        );
+        // Two seconds is 1,920 ticks: past everything but the closing note.
+        play_all(&mut sequencer, &mut played, 2);
+
+        let mut seeked = Recorder::default();
+        let mut sequencer = Sequencer::new(song, Default::default(), ChannelFixes::default());
+        sequencer.seek_ticks(1_500, &mut seeked);
+
+        for channel in 0..16u8 {
+            assert_eq!(
+                ChannelModel::after(&played, channel).audible(),
+                ChannelModel::after(&seeked, channel).audible(),
+                "channel {channel}"
+            );
+        }
+        // And the point of it, spelled out on the channel that was wrong.
+        let model = ChannelModel::after(&seeked, 0);
+        assert_eq!(model.expression, (50, 0));
+        assert_eq!((model.modulation, model.hold), ((0, 0), false));
+        assert_eq!((model.bend, model.pressure), (BEND_CENTRE, 0));
+        assert!(model.mono, "Mono came last, so the channel is mono");
+        assert_eq!(model.raw[66], 127, "121 leaves the sostenuto pedal alone");
+        assert_eq!(model.parameters.bend_range, (Some(12), None));
+    }
+
+    /// The channel-mode commands are never replayed: they act on notes, and a seek has none.
+    #[test]
+    fn a_seek_replays_no_channel_mode_command() {
+        let mut seeked = Recorder::default();
+        let mut sequencer = Sequencer::new(
+            reset_between_setup_and_playing(),
+            Default::default(),
+            ChannelFixes::default(),
+        );
+        sequencer.seek_ticks(1_500, &mut seeked);
+
+        for channel in 0..16u8 {
+            let sent: Vec<u8> = seeked
+                .controls_on(channel)
+                .into_iter()
+                .map(|(controller, _)| controller)
+                .filter(|controller| (120..=125).contains(controller))
+                .collect();
+            assert!(sent.is_empty(), "channel {channel} was sent {sent:?}");
+        }
+    }
+
+    /// Every fixture, and the reset fixture, seek to the state they play to, at several points.
+    #[test]
+    fn every_fixture_seeks_to_the_channel_state_it_plays_to() {
+        let mut songs: Vec<(&str, Arc<Song>)> = testing::FIXTURES
+            .iter()
+            .map(|(name, fixture)| (*name, song(&fixture())))
+            .collect();
+        songs.push(("reset", reset_between_setup_and_playing()));
+        for (name, song) in songs {
+            for seconds in [1u32, 2, 3] {
+                let mut played = Recorder::default();
+                let mut sequencer = Sequencer::new(
+                    Arc::clone(&song),
+                    Default::default(),
+                    ChannelFixes::default(),
+                );
+                play_all(&mut sequencer, &mut played, seconds);
+                // Where the straight play stopped, so both cover exactly the same events.
+                let target = sequencer.position_ticks();
+
+                let mut seeked = Recorder::default();
+                let mut sequencer = Sequencer::new(
+                    Arc::clone(&song),
+                    Default::default(),
+                    ChannelFixes::default(),
+                );
+                sequencer.seek_ticks(target + 1, &mut seeked);
+
+                for channel in 0..16u8 {
+                    assert_eq!(
+                        ChannelModel::after(&played, channel).audible(),
+                        ChannelModel::after(&seeked, channel).audible(),
+                        "{name} at {seconds} s, channel {channel}"
+                    );
+                }
+            }
+        }
     }
 
     #[test]
