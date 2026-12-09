@@ -5,7 +5,7 @@
 
 ## `km-display` — SDL3
 
-`sdl3` 0.18 with the `ttf` and `build-from-source-static` features.
+`sdl3` 0.23 with the `ttf` and `build-from-source-static` features.
 
 **Wallpapers.** Full-screen stills cycle behind everything. A **loader thread** decodes the next
 image with the pure-Rust `image` crate. It downscales the image to display resolution before it hands

@@ -231,7 +231,7 @@ sdl3 = { workspace = true }
 # target, `armv7-unknown-linux-gnueabi`, because a feature cannot take `build-from-source-static`
 # away again. No other carrier builds for that softfp triple. Split in `km-display` too.
 [target.'cfg(all(target_os = "linux", target_arch = "arm", target_abi = "eabi"))'.dependencies]
-sdl3 = { version = "0.18.4", default-features = false, features = [
+sdl3 = { version = "0.23.0", default-features = false, features = [
     "ttf",
     "static-link",
     "use-pkg-config",
@@ -244,7 +244,7 @@ sdl3 = { version = "0.18.4", default-features = false, features = [
 # left untested by this being narrow. It was `src/androidlog.rs` until the offline remote's Android
 # shell needed the identical thing under a different tag.
 km-androidlog = { workspace = true }
-sdl3 = { version = "0.18.4", default-features = false, features = [
+sdl3 = { version = "0.23.0", default-features = false, features = [
     "ttf",
     "build-from-source",
     "unsafe_textures",

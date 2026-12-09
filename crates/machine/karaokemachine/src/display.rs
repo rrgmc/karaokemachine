@@ -103,7 +103,7 @@ const MIN_FRAME: Duration = Duration::from_millis(8);
 
 /// Asks the renderer to present on the display's refresh, and reports whether it agreed.
 ///
-/// **`sdl3` 0.18.4 wraps no vsync setting for a renderer**, which is why this is FFI rather than a
+/// **`sdl3` 0.23 wraps no vsync setting for a renderer**, which is why this is FFI rather than a
 /// method call. `SwapInterval` in that crate is `SDL_GL_SetSwapInterval` and governs a GL context
 /// this code does not own; SDL3 dropped SDL2's `SDL_RENDERER_PRESENTVSYNC` creation flag, and the
 /// replacement is either this call or renderer-creation properties the crate does not expose either.

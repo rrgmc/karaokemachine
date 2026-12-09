@@ -70,7 +70,7 @@ hardcoded queue numbers, and packaging tools. Explicitly **no scoring of singers
 ## Why SDL3
 
 SDL3 is the right tool for a full-screen, game-loop, GPU-accelerated karaoke display, and it has the
-best first-class Android support of the candidates. `sdl3-rs` (0.18.x) is actively maintained.
+best first-class Android support of the candidates. `sdl3-rs` (0.23.x) is actively maintained.
 It exposes `ttf`, `image` and `build-from-source-static` features, so SDL3 itself can be vendored
 and statically linked, with no system SDL install on any platform.
 

@@ -2649,7 +2649,7 @@ diagnosing it is looking.
 ## The display draws at the screen's rate, not as fast as it can
 
 **Vsync is requested, and a driver that refuses it is not an error.** SDL3 dropped SDL2's
-`SDL_RENDERER_PRESENTVSYNC` creation flag, and `sdl3` 0.18.4 wraps no replacement. So this is one FFI
+`SDL_RENDERER_PRESENTVSYNC` creation flag, and `sdl3` 0.23 wraps no replacement. So this is one FFI
 call to `SDL_SetRenderVSync`, whose answer is logged beside the renderer's name. Both say the same kind
 of thing — what the machine actually got, rather than what it asked for — and "why is this choppy?"
 needs both.

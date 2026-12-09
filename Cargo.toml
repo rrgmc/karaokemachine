@@ -416,7 +416,7 @@ ffmpeg-next = { version = "9.0.0", default-features = false, features = [
 # rendered lyric lines next to the canvas that created them is a self-referential borrow. The safety
 # obligation is that textures must not outlive their creator, which holds here because one struct
 # owns both and drops them together.
-sdl3 = { version = "0.18.4", features = [
+sdl3 = { version = "0.23.0", features = [
     "ttf",
     "build-from-source-static",
     "unsafe_textures",
@@ -426,7 +426,7 @@ sdl3 = { version = "0.18.4", features = [
 # only so the feature can be turned off on the transitive dependency.
 # plutosvg (SVG glyphs inside fonts) is off for the same reasons: unused here, and another vendored
 # C library compiled against the wrong CRT.
-sdl3-ttf-sys = { version = "0.6.1", features = [
+sdl3-ttf-sys = { version = "0.7.2", features = [
     "no-sdlttf-harfbuzz",
     "no-sdlttf-plutosvg",
 ] }

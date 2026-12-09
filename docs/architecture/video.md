@@ -263,7 +263,7 @@ something says otherwise. **A claim that vsync is on is easy to believe and wron
 costs about 15 ms on the appliance, and the loop settles near 65 fps by itself. So the claim matches
 the observation everywhere except where it matters.
 
-`display.rs` asks, in `request_vsync`. `sdl3` 0.18.4 wraps no vsync setting for a renderer, so it is
+`display.rs` asks, in `request_vsync`. `sdl3` 0.23 wraps no vsync setting for a renderer, so it is
 one FFI call to `SDL_SetRenderVSync(renderer, 1)`. The log reports its result beside the backend name:
 
 ```
