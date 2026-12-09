@@ -15,6 +15,65 @@ What the next release gives is one file per change in [`changelog.d/`](changelog
 pull requests never edit the same lines here. A release gathers them into a section below; see
 [`RELEASE.md`](RELEASE.md). `bash tools/dist/changelog.sh preview` prints that section now.
 
+## [1.29.0] - 2026-12-09
+
+### Changed
+
+- **The idle screen no longer redraws itself sixty times a second.** It is drawn when something on it
+  changes and every frame while something moves, so a machine waiting between songs uses a fraction
+  of the processor it did. A song, a fade, a key press and a song queued from a phone all show as
+  quickly as before.
+- **Pausing, stopping, skipping and moving within a song no longer click.** The music fades out over
+  20 ms before it stops, and changing the volume ramps rather than jumps.
+
+### Fixed
+
+- **A song written with one lyric track per singer shows its words once.** Lines that several singers
+  sing together used to show up to four times, as `nonononothing thing thing thing`. Songs whose
+  packages were built before this keep the doubled words until the package is rebuilt.
+- **A lyric line arriving costs the frame it arrives on less than it did.** The dark ring around the
+  words is composed a pixel at a time whenever the line changes, and on a slower tablet that took
+  long enough to miss the frame the new line belonged to, so the words stepped instead of gliding.
+  The composition now skips the rows and the layers it was reading for nothing, which takes about a
+  third off it. The ring looks exactly as it did.
+- **Switching Windows to other speakers or headphones no longer silences the machine until a
+  restart.** When the output follows the system default, the song moves to the new device and plays
+  on.
+- **XG songs play the drum kit they choose.** Power, Jazz and TR-808 kits no longer play as the
+  standard kit when the SoundFont has them.
+- **Portuguese words no longer show Central European letters.** `você` and `não` read as `vocę`
+  and `năo` in some files; a Central European, Turkish or Baltic encoding is now taken only where
+  the file's letters or its language say so.
+- **Korean songs written a syllable at a time show Korean** rather than Cyrillic nonsense.
+- **No gap opens in the middle of a word.** Some fonts drew "Type" as "Ty pe" after every pair of
+  letters they kern; the DejaVu Sans that Linux and iOS use was one.
+- **On Fedora the machine finds DejaVu Sans** where `dejavu-sans-fonts` installs it.
+- **One click works on the machine's window when another window is in front.** The click that brings
+  it forward also opens the Menu or picks what it lands on, instead of doing nothing.
+- **A song that moves its drums off channel 10 plays them as drums.** Files written for Roland GS
+  can make another channel the drum kit. That kit played as an instrument, a pitched note for every
+  hit, and changed key with the singer. It is never offered as the melody either.
+- **On Android, a package opened from a file manager while the machine was closed is no longer
+  lost.** A file that is not a package is now refused on screen in that case too, as it is when the
+  machine is already running.
+- **On Android and the headset, the volume keys set the music's volume** even when no song is
+  playing, rather than the ringer's.
+- **Moving within a song keeps its expression, modulation and sustain pedal.** A song that resets its
+  controllers before it plays came back from a jump with those parts at full expression, no
+  modulation and the pedal up.
+- **The window's Menu stops highlighting what the mouse was over once it leaves the window.** The
+  highlight used to stay on whatever the pointer last crossed until the Menu went away.
+- **Portuguese counts zero in the plural.** A count of none read "0 música" or "Uma música" in
+  places — the Package Builder's page ranges, the remote's favorites and backup messages, the
+  settings page — and now reads "0 músicas".
+- **On a phone, the words and the keys stay clear of the notch**, the camera island and the home
+  indicator, either way up the phone is held. The wallpaper still fills the whole screen.
+- **The words and a video's picture keep time with the sound wherever the system reports its
+  output latency**: a Mac, Windows and Bluetooth headphones. They were drawn early by that latency,
+  about a fifth of a second on a Mac and more over Bluetooth. Linux and Android draw as they did.
+- **The machine starts on Android again.** The previous build stopped at launch with "SDL C/Java
+  version mismatch".
+
 ## [1.28.0] - 2026-11-27
 
 ### Changed
