@@ -839,14 +839,14 @@ pub(crate) struct FontSizes {
 /// is `reported + step`, whose starting value is `reported + step/2` — the same number. No seam at
 /// the step it exists to hide.
 ///
-/// The device's true output latency would be better than assuming the timing was already right, but
-/// cpal reports it as zero on this backend (`latency_ms=0` beside `period_ms=170` in the log), so
-/// there is nothing to use. Hence preserving the timing that was actually judged good.
+/// **The device's output latency is applied after this, not inside it.** [`heard_position_ms`] and
+/// [`lyric_shift_ms`] move the smoothed value back by what the device reports — CoreAudio's 194 ms
+/// beside an 11 ms period, WASAPI's, Bluetooth's — so the wipe follows the sound rather than the
+/// rendering. This type stays about the staircase alone: the reports it measures its step from
+/// are the engine's, untouched, so a lag that settles over a few callbacks cannot read as a seek.
 ///
-/// That zero is ALSA's answer, not cpal's limitation: CoreAudio reports `latency_ms=194` beside
-/// `period_ms=11`. Nothing here uses it — the offset this would inform is a *display* offset judged
-/// by eye against a real television, and it is the appliance that has one — but the sentence above
-/// reads as though no backend ever answers, and one does.
+/// On ALSA that lag is 0 by decision: the appliance's timing was judged by ear with ALSA's delay
+/// uncorrected, and what this preserves is that judgement. See `km_audio::latency::APPLIED`.
 pub(crate) struct StepSmoother {
     /// The last value the engine reported, and when this loop first saw it.
     anchor: Option<(u32, Instant)>,
@@ -928,6 +928,40 @@ impl StepSmoother {
     /// whatever it is -- there is nothing to compare it against, and the cost of being wrong is one
     /// period of slightly wrong position that the next report corrects.
     const SEEK_FACTOR: u32 = 4;
+}
+
+/// The song position the room is hearing, from the one the engine reports.
+///
+/// `heard_lag_ms` is wall time and the position is song time, so the tempo the song plays at is the
+/// exchange rate, as it is for the lyric offset: at 1.25x, 200 ms of latency is 250 ms of song.
+/// **At a lag of 0 this is the position bit for bit**, which is what keeps every machine whose
+/// device reports nothing — and every ALSA one — drawing exactly as it did.
+///
+/// Applied while paused as well as while playing. Paused, the wipe stops a lag short of where the
+/// sound stopped. Applied only while playing, it would jump forward by the lag at every pause and
+/// back at every resume; applied throughout, a resumed wipe reaches the pause point as the sound
+/// starts.
+pub(crate) fn heard_position_ms(position_ms: u32, heard_lag_ms: u32, tempo_ratio: f32) -> u32 {
+    if heard_lag_ms == 0 {
+        return position_ms;
+    }
+    let lag = heard_lag_ms.min(km_audio::latency::MAX_OUTPUT_LATENCY_MS);
+    // Bounded as `shift_ticks` bounds it: a hand-edited settings file can hold any ratio, and a NaN
+    // falls through `clamp` to a cast that makes it 0.
+    let ratio = tempo_ratio.clamp(0.0, km_queue::MAX_TEMPO_RATIO);
+    let behind = (f64::from(lag) * f64::from(ratio)).round() as u32;
+    position_ms.saturating_sub(behind)
+}
+
+/// What [`km_display::lyrics::shift_ticks`] moves a MIDI song's tick by: the room's lyric offset,
+/// less the output latency.
+///
+/// Folded into one shift because a MIDI song's words ride the engine's tick, not the position
+/// [`heard_position_ms`] moves, and one tick → µs → tick round trip is better than two. 0 and 0 is 0,
+/// which `shift_ticks` returns early on.
+pub(crate) fn lyric_shift_ms(lyric_offset_ms: i16, heard_lag_ms: u32) -> i32 {
+    let lag = heard_lag_ms.min(km_audio::latency::MAX_OUTPUT_LATENCY_MS);
+    i32::from(lyric_offset_ms) - lag as i32
 }
 
 /// Rolling frame statistics, reported once a second when they were asked for.
@@ -2800,16 +2834,32 @@ fn run_with(
         // Smoothed here and nowhere else: the engine, the API and the `lyric_line` events go on
         // reporting exactly what the audio has really reached. Same division as the lyric offset.
         let period_ms = machine.period_ms();
+        let heard_lag_ms = machine.heard_lag_ms();
         let advancing = snapshot.transport == Transport::Playing;
         // Kept as reported, because the smoothed figure moves on its own between two reports.
         let reported_ms = snapshot.position_ms;
-        snapshot.position_ms = ms_clock.smooth(snapshot.position_ms, period_ms, advancing, now);
         let song = machine.current_lyric_song();
         let now_kind = snapshot.now_playing.as_ref().map(|now| now.kind);
         let adjustable = snapshot
             .now_playing
             .as_ref()
             .is_none_or(|now| now.adjustable);
+        let is_midi = now_kind.is_some_and(|kind| kind.is_midi());
+        // The tempo the song's clock runs at, which turns the wall-clock lag and offset into song
+        // time. A recorded song with no stretcher runs at its own whatever the settings hold.
+        let clock_ratio = if is_midi {
+            snapshot.settings.tempo_ratio
+        } else {
+            drawn_adjustments(adjustable, &snapshot.settings).1
+        };
+        // Then moved back to what the room is hearing, so the words, a video's picture, an MP3+G
+        // disc's picture and the bar all follow the sound rather than the rendering. At a lag of 0
+        // -- ALSA, Tizen, a backend that reports nothing -- this is the smoothed position unchanged.
+        snapshot.position_ms = heard_position_ms(
+            ms_clock.smooth(snapshot.position_ms, period_ms, advancing, now),
+            heard_lag_ms,
+            clock_ratio,
+        );
 
         // **The window says what is playing**, which is the one thing about this machine an
         // operating system will draw for a program that is behind another window. Pushed from here
@@ -2908,29 +2958,29 @@ fn run_with(
                 // published tick unchanged.
                 // Smoothed for the same reason and by the same means as `position_ms` above: this
                 // is the counter the wipe actually rides on, and it steps once per audio callback.
-                // An UltraStar song's clock is the audio's, already smoothed, which its millisecond
-                // tempo map turns into ticks. That clock runs at the song's tempo, so the offset is
-                // scaled by the tempo the song is playing at.
-                let (ticks, tempo_ratio) = if now_kind.is_some_and(|kind| kind.is_midi()) {
+                // An UltraStar song's clock is the audio's, already smoothed and already moved back
+                // by the heard lag, which its millisecond tempo map turns into ticks. That clock runs
+                // at the song's tempo, so the offset is scaled by the tempo the song is playing at.
+                // A MIDI song's tick is the engine's own, so the lag is folded into its shift.
+                let (ticks, shift_ms) = if is_midi {
                     let ticks = tick_clock.smooth(
                         machine.engine().position_ticks(),
                         period_ms,
                         advancing,
                         now,
                     );
-                    (ticks, snapshot.settings.tempo_ratio)
+                    (
+                        ticks,
+                        lyric_shift_ms(snapshot.settings.lyric_offset_ms, heard_lag_ms),
+                    )
                 } else {
                     (
                         song.tempo_map.ms_to_tick(snapshot.position_ms),
-                        drawn_adjustments(adjustable, &snapshot.settings).1,
+                        i32::from(snapshot.settings.lyric_offset_ms),
                     )
                 };
-                let tick = km_display::lyrics::shift_ticks(
-                    &song.tempo_map,
-                    ticks,
-                    snapshot.settings.lyric_offset_ms,
-                    tempo_ratio,
-                );
+                let tick =
+                    km_display::lyrics::shift_ticks(&song.tempo_map, ticks, shift_ms, clock_ratio);
                 view.frame(&song.lyrics, tick)
             }
             _ => Default::default(),
@@ -5017,5 +5067,61 @@ mod tests {
             c.smooth(1_000, 0, true, t + Duration::from_millis(500)),
             1_000
         );
+    }
+
+    // -- the heard lag ----------------------------------------------------------------------------
+
+    #[test]
+    fn no_lag_draws_the_position_and_the_offset_exactly_as_before() {
+        // Every ALSA machine, Tizen, and any backend that reports nothing: bit for bit, at any
+        // tempo, including the nonsense a hand-edited settings file can hold.
+        for position in [0, 1, 999, 61_234, u32::MAX] {
+            for ratio in [0.0, 0.75, 1.0, 1.25, f32::NAN, f32::MAX] {
+                assert_eq!(heard_position_ms(position, 0, ratio), position);
+            }
+        }
+        for offset in [
+            -km_display::lyrics::MAX_LYRIC_OFFSET_MS,
+            -40,
+            0,
+            60,
+            km_display::lyrics::MAX_LYRIC_OFFSET_MS,
+        ] {
+            assert_eq!(lyric_shift_ms(offset, 0), i32::from(offset));
+        }
+    }
+
+    #[test]
+    fn the_position_drawn_is_behind_by_the_lag_in_song_time() {
+        assert_eq!(heard_position_ms(10_000, 194, 1.0), 9_806);
+        // Faster playback covers more song in the same wall-clock lag.
+        assert_eq!(heard_position_ms(10_000, 200, 1.25), 9_750);
+        assert_eq!(heard_position_ms(10_000, 200, 0.75), 9_850);
+        // The start of a song is the start, not the end of a wrapped u32.
+        assert_eq!(heard_position_ms(100, 194, 1.0), 0);
+        // A tempo out of range is held to the engine's ceiling, and a lag to km-audio's.
+        assert_eq!(
+            heard_position_ms(10_000, 200, 99.0),
+            heard_position_ms(10_000, 200, km_queue::MAX_TEMPO_RATIO)
+        );
+        assert_eq!(
+            heard_position_ms(10_000, 9_000, 1.0),
+            10_000 - km_audio::latency::MAX_OUTPUT_LATENCY_MS
+        );
+    }
+
+    #[test]
+    fn a_midi_songs_shift_folds_the_lag_into_the_rooms_offset() {
+        assert_eq!(lyric_shift_ms(0, 194), -194);
+        assert_eq!(lyric_shift_ms(60, 194), -134);
+        // The widest the two can reach together is still inside what `shift_ticks` accepts, so the
+        // lag is never clipped off a room that also set the most negative offset.
+        let widest = lyric_shift_ms(-km_display::lyrics::MAX_LYRIC_OFFSET_MS, u32::MAX);
+        assert_eq!(
+            widest,
+            -i32::from(km_display::lyrics::MAX_LYRIC_OFFSET_MS)
+                - km_audio::latency::MAX_OUTPUT_LATENCY_MS as i32
+        );
+        assert!(widest.abs() <= km_display::lyrics::MAX_SHIFT_MS);
     }
 }

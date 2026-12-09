@@ -224,7 +224,7 @@ pub(crate) fn run(
                 let tick = km_display::lyrics::shift_ticks(
                     &song.tempo_map,
                     ticks,
-                    snapshot.settings.lyric_offset_ms,
+                    i32::from(snapshot.settings.lyric_offset_ms),
                     tempo_ratio,
                 );
                 view.frame(&song.lyrics, tick)

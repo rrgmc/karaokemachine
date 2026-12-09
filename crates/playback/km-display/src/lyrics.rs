@@ -29,6 +29,13 @@ pub const ROWS: usize = 2;
 /// hand-edited settings file can hold anything and must still boot.
 pub const MAX_LYRIC_OFFSET_MS: i16 = 500;
 
+/// How far [`shift_ticks`] moves a tick, either way, in milliseconds.
+///
+/// The offset's own range plus the longest output latency `km-audio` believes, because the machine
+/// draws a MIDI song's words behind the engine's tick by that latency and folds it into the same
+/// shift. Only a bound on the inputs before they are multiplied; the settings keep their own clamp.
+pub const MAX_SHIFT_MS: i32 = 1_000;
+
 /// A line placed on screen.
 #[derive(Debug, Clone, PartialEq)]
 pub struct VisibleLine {
@@ -406,7 +413,7 @@ impl LyricView {
 ///
 /// This is a *display* correction and nothing else. The audio is already right, and the tick the
 /// API publishes is left alone -- see "The lyric timing offset" in `docs/ARCHITECTURE.md`.
-pub fn shift_ticks(tempo_map: &TempoMap, tick: u32, offset_ms: i16, tempo_ratio: f32) -> u32 {
+pub fn shift_ticks(tempo_map: &TempoMap, tick: u32, offset_ms: i32, tempo_ratio: f32) -> u32 {
     // Load-bearing rather than an optimization: at the shipped default of 0 the drawn tick is the
     // published tick bit for bit, so a machine that never sets this cannot be moved by a rounding
     // difference in the tick -> us -> tick round trip.
@@ -418,14 +425,14 @@ pub fn shift_ticks(tempo_map: &TempoMap, tick: u32, offset_ms: i16, tempo_ratio:
     // `delta_us` `i64::MAX`; the addition below then overflows, and even if it did not,
     // `TempoMap::us_to_tick` multiplies what it is given by the ticks-per-quarter and overflows
     // there instead. A debug build panics, and that would take the display thread out over a number
-    // in a settings file. Both bounds are the real ones: the offset's own range, and the ceiling the
-    // engine already holds the tempo control to.
+    // in a settings file. Both bounds are the real ones: the offset's range with the output latency
+    // folded in, and the ceiling the engine already holds the tempo control to.
     //
     // The floor is 0 rather than `km_queue::MIN_TEMPO_RATIO`, deliberately. Clamping *up* to the
     // engine's minimum would invent movement where a caller said there was none; a ratio of zero
     // means song time is not advancing, and no amount of real latency is any amount of song time.
     // A NaN ratio falls through the same way -- `clamp` keeps it and the cast turns it into 0.
-    let offset_ms = offset_ms.clamp(-MAX_LYRIC_OFFSET_MS, MAX_LYRIC_OFFSET_MS);
+    let offset_ms = offset_ms.clamp(-MAX_SHIFT_MS, MAX_SHIFT_MS);
     let tempo_ratio = tempo_ratio.clamp(0.0, km_queue::MAX_TEMPO_RATIO);
     let delta_us = (f64::from(offset_ms) * 1_000.0 * f64::from(tempo_ratio)) as i64;
     let us = (tempo_map.tick_to_us(tick) as i64).saturating_add(delta_us);
@@ -674,7 +681,7 @@ mod tests {
     fn an_offset_moves_the_tick_by_its_song_time() {
         let map = steady();
         let tick = 4 * u32::from(testing::TPQN);
-        let cases: [(&str, u32, i16, f32, u32); 7] = [
+        let cases: [(&str, u32, i32, f32, u32); 7] = [
             ("a positive offset advances", tick, 100, 1.0, tick + 96),
             ("a negative offset retreats", tick, -100, 1.0, tick - 96),
             // Faster playback covers more song time per second, so a fixed real latency is more
@@ -755,10 +762,11 @@ mod tests {
         let map = steady();
         let tick = 4 * u32::from(testing::TPQN);
         for offset in [
-            i16::MIN,
-            i16::MAX,
-            -MAX_LYRIC_OFFSET_MS,
-            MAX_LYRIC_OFFSET_MS,
+            i32::MIN,
+            i32::MAX,
+            -MAX_SHIFT_MS,
+            MAX_SHIFT_MS,
+            i32::from(MAX_LYRIC_OFFSET_MS),
         ] {
             for ratio in [0.0, 1.0, f32::MAX] {
                 let _ = shift_ticks(&map, tick, offset, ratio);

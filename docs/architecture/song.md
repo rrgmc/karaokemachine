@@ -605,7 +605,7 @@ device and `StepSmoother`.
 
 | Piece | Where it comes from |
 |---|---|
-| The tick of a tap | `SharedState::position_ticks`, smoothed, then moved by `display.lyric_offset_ms` |
+| The tick of a tap | `SharedState::position_ticks`, smoothed, then moved by `display.lyric_offset_ms` less the heard lag |
 | The review screen | `write_soft_karaoke` in memory, parsed, drawn by `km_display::draw` |
 | The channels a person steps through | `km_suitability::channel::measure`, in channel order |
 | The vocal line | `vocal_line_under`, from the taps |

@@ -601,6 +601,23 @@ judged how the wipe looked, not whether it agreed with anything. The 0 is a real
 skipped step: this room and this path need no compensation. It also gives the AV chain a baseline to
 measure against once a receiver is in between.
 
+**The device's output latency comes off before the offset goes on.** The display reads
+`heard_lag_ms` each frame and draws what the room is hearing. `heard_position_ms` moves the smoothed
+millisecond position back by the lag in song time, so an UltraStar or LRC song's words, a video's
+picture, an MP3+G disc's picture and the bar all follow it. A MIDI song's words ride the engine's
+tick instead, so `lyric_shift_ms` folds the lag into the one `shift_ticks` call: offset less lag,
+bounded by `MAX_SHIFT_MS`. **At a lag of 0 both return their input unchanged**, and every ALSA
+machine sits there. The lag is applied while paused too: the wipe then stops a lag short of where
+the sound stopped, rather than jumping at every pause and resume. `StepSmoother` is unchanged
+beneath it and still measures its step from the engine's untouched reports. The `--sync` editor
+applies the same shift to a tap, and the streamed picture does not, because it renders its own sound.
+
+**A video's picture drawn behind needs room to wait.** The decoder runs a lookahead ahead of the
+*reported* position, and the picture channel is sized for that. `FrameReader` empties the channel
+into a queue of its own on every drawn frame, so the time between the reported and the drawn
+position waits there. It holds no more frames than that time takes, at most four channels' worth.
+A headless run takes no pictures and drops them as before.
+
 ## The queue overlay
 
 **An overlay, not a screen.** A queue *screen* would have to replace the lyrics in order to show them.
