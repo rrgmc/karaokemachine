@@ -5,19 +5,21 @@ name: Pull request labels
 # the folder-to-label table and `task lint:labels` asserts that every row still names a label and a
 # folder.
 #
-# **`pull_request_target`, so a pull request from a fork gets a token that can label it.** That
-# trigger runs with write access, which is safe only because nothing from the pull request runs.
-# The checkout below takes no `ref`, so it is the base branch, and the script is master's. The pull
-# request reaches the script only as a list of paths on standard input, which it compares as strings.
+# **`pull_request`, and only for a branch of this repository.** GitHub blocks `pull_request_target`
+# on a public repository by default, and allowing it back is an Actions policy that hands a write
+# token to code a fork can reach. A pull request from a branch here gets a token that can label it
+# from `pull_request` itself. One from a fork would get a read-only token, so the job is skipped for
+# it rather than left to fail; label such a pull request by hand with `tools/dev/pr-labels.sh`.
 #
 # **This is not a required check**, and it carries no path filter. `CI ok` in `ci.yml` stays the one
-# check `master` requires.
+# check `master` requires. Adding a label does not start CI again: `ci.yml` takes `pull_request`'s
+# default events, which leave out `labeled`.
 #
 # **It only adds.** A label put on by hand stays, and a push that stops touching a folder does not
 # take its label away.
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, reopened, synchronize]
 
 # The pull request's labels are all this touches.
@@ -32,10 +34,9 @@ concurrency:
 
 jobs:
   label:
+    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
-      # No `ref`: the base branch. Checking out the pull request's head here would run its code with a
-      # write token.
       - uses: actions/checkout@v7
 
       # Through `bash`, as the other guards are: a script's executable bit does not survive a commit
