@@ -157,7 +157,7 @@ Each of these has cost real time. The reasoning is in `BUILDING.md`; these are t
   line under it names the commands that did.
 - **A change no compiler or test reads may leave clippy and the tests to CI** — prose under `docs/`,
   a `README.md`, a skill. A cold compile in a worktree costs about 10 GB. The checks that compile
-  nothing still run: `task lint:local lint:pin lint:version lint:modes lint:mdns lint:cargo
+  nothing still run: `task lint:local lint:pin lint:version lint:sdl lint:modes lint:mdns lint:cargo
   lint:labels lint:ci fmt:check`. A script, the Taskfile, a workflow, a manifest or Rust code runs
   the whole of `task check`.
 - **`gh pr merge` takes no `--delete-branch` here.** The repository deletes a head branch on merge

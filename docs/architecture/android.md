@@ -77,7 +77,11 @@ Rust and one owns the APK, rather than Gradle driving CMake driving cargo. Stagi
 libraries into `jniLibs/`, and the build fails with a readable message if they are not there. The
 alternative is an APK that installs and dies at launch.
 
-SDL's Java is copied verbatim from the vendored template and is not to be edited.
+SDL's Java is copied verbatim from the vendored template and is not to be edited. **It moves with
+`sdl3-src` in `Cargo.lock`, in the same change.** `SDLActivity` compares its version constants with
+the native library's and refuses to start on any difference, even a patch release: SDL 3.4.22's
+library under 3.4.14's Java showed "SDL C/Java version mismatch" and nothing else. CI builds no APK,
+so `tools/dev/check-sdl-java.sh` (`task lint:sdl`, and the guards job) is what catches it.
 
 **Two APKs come out of the one project, and `src/main/` is what they share.** The `flat` flavour is
 the phone and the television. The `headset` flavour is Meta Horizon OS, where a Kotlin

@@ -15,6 +15,7 @@ task check          # local-refs, the two pins, fmt, clippy, tests — cheapest 
 tools/dev/check-no-local-refs.sh     # or: task lint:local  — runs first, cheapest failure to read
 tools/dev/check-toolchain-pin.sh     # or: task lint:pin
 tools/dev/check-version-pin.sh       # or: task lint:version
+tools/dev/check-sdl-java.sh          # or: task lint:sdl
 tools/dev/check-script-modes.sh      # or: task lint:modes  — a script with a shebang is executable
 bash tools/dev/check-cargo-config.sh      # or: task lint:cargo  — every value a worktree can inherit
 bash tools/dev/labels.sh check            # or: task lint:labels — a label for every platform, program and path row
