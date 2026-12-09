@@ -107,9 +107,10 @@ Also needed, and each fails in a way that does not name itself:
 
 - **The Android NDK**, at the version `ndkVersion` names in `ports/machine/android/app/build.gradle`.
   `sdkmanager "ndk;<version>"` installs it, and so does Android Studio's SDK Manager. The build
-  scripts take that version from the SDK, or the NDK that `ANDROID_NDK_HOME` names.
-- **`ANDROID_HOME`** pointing at the SDK, or `sdk.dir` in `ports/machine/android/local.properties`
-  (not committed, being machine-specific).
+  scripts take that version from the SDK, or the NDK that `ANDROID_NDK_HOME` or `ANDROID_NDK_ROOT`
+  names.
+- **The Android SDK**, found at `ANDROID_HOME`, `ANDROID_SDK_ROOT` or Android Studio's default
+  folder, or named by `sdk.dir` in `ports/machine/android/local.properties` (not committed).
 - **`JAVA_HOME` naming a JDK 17 or 21.** Gradle 8.12 rejects JDK 25 with `Unsupported class file
   major version 69`, and 25 is exactly what Android Studio bundles. *The JDK already on the machine
   is the wrong one.* A Gradle toolchain does not help: what fails is the JVM compiling the build

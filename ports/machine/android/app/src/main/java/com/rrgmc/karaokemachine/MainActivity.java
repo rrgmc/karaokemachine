@@ -3,6 +3,7 @@ package com.rrgmc.karaokemachine;
 import android.content.ClipData;
 import android.content.Intent;
 import android.database.Cursor;
+import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.OpenableColumns;
@@ -110,6 +111,8 @@ public class MainActivity extends SDLActivity {
         Intent opened = getIntent();
         setIntent(new Intent(Intent.ACTION_MAIN));
         super.onCreate(savedInstanceState);
+        // The volume keys move the music, not the ringer, whether or not a song is playing.
+        setVolumeControlStream(AudioManager.STREAM_MUSIC);
         // After the libraries are loaded, because the listener it builds calls a native.
         focus = new AudioFocus(this);
         // After SDL has built its layout, because the controls go over it.
@@ -252,11 +255,13 @@ public class MainActivity extends SDLActivity {
     }
 
     /**
-     * Copies opened documents somewhere the machine can read, then hands each over as a drop.
+     * Copies opened documents somewhere the machine can read, then hands each over.
      *
-     * <p>A drop is the route every platform's documents already take, so nothing in the Rust side
-     * is specific to this one: it copies the file into the packages folder under the name its
-     * manifest implies, installs it, and says so on the screen.
+     * <p>Through {@link #nativeOpen}, not SDL's drop event: SDL discards a drop sent before
+     * {@code SDL_Init}, and on a cold start from a file manager this runs while the machine is still
+     * starting. The Rust side queues the path and its display loop takes it the way it takes a
+     * dropped file: copied into the packages folder under the name its manifest implies, installed,
+     * and said on the screen.
      *
      * <p>The folder is swept once for the whole choice. A sweep before each file would delete the
      * copy before it, which the machine's installer may not have reached yet.
@@ -273,7 +278,7 @@ public class MainActivity extends SDLActivity {
         }
     }
 
-    /** Copies one document into the swept staging folder and hands it over as a drop. */
+    /** Copies one document into the swept staging folder and hands it over. */
     private void stageOne(File dir, Uri uri) {
         String name = displayName(uri);
         File staged = new File(dir, name);
@@ -288,7 +293,7 @@ public class MainActivity extends SDLActivity {
         // gigabyte to find out is the thing worth not doing. The path handed over does not exist,
         // and needs not: the refusal is on the extension and never opens it.
         if (!name.toLowerCase().endsWith(PACKAGE_EXTENSION)) {
-            SDLActivity.onNativeDropFile(staged.getAbsolutePath());
+            handOver(staged);
             return;
         }
 
@@ -314,8 +319,25 @@ public class MainActivity extends SDLActivity {
             part.delete();
             return;
         }
-        SDLActivity.onNativeDropFile(staged.getAbsolutePath());
+        handOver(staged);
     }
+
+    /**
+     * Gives the machine a staged path, on any thread.
+     *
+     * <p>A library that failed to load leaves SDL showing its own error, and the native is then
+     * missing; that is logged rather than allowed to take the staging thread down with the app.
+     */
+    private static void handOver(File staged) {
+        try {
+            nativeOpen(staged.getAbsolutePath());
+        } catch (UnsatisfiedLinkError error) {
+            Log.e(TAG, "the machine's library is not loaded; " + staged + " was not handed over", error);
+        }
+    }
+
+    /** Queues a path for the machine's display loop. In {@code libkm_app.so}, {@code opened.rs}. */
+    private static native void nativeOpen(String path);
 
     /**
      * Empties the staging folder.

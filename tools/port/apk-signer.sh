@@ -17,6 +17,9 @@
 
 set -euo pipefail
 
+# For `android_sdk`, the one place the SDK is looked for.
+. "$(dirname "$0")/ndk.sh"
+
 CN_ONLY=0
 APK=""
 while [ $# -gt 0 ]; do
@@ -35,7 +38,7 @@ done
 find_apksigner() {
   local sdk dir
   if command -v apksigner >/dev/null 2>&1; then command -v apksigner; return 0; fi
-  sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-${LOCALAPPDATA:-$HOME}/Android/Sdk}}"
+  sdk="$(android_sdk)"
   [ -d "$sdk/build-tools" ] || return 1
   while read -r dir; do
     for name in apksigner.bat apksigner; do

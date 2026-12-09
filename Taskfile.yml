@@ -469,8 +469,7 @@ tasks:
   build:android:gradle:
     internal: true
     cmds:
-      - task: _java-home
-      - '"{{.SH}}" ports/machine/android/gradlew -p ports/machine/android assemble{{if .QUEST}}Headset{{else}}Flat{{end}}{{if .RELEASE}}Release{{else}}Debug{{end}} {{.CLI_ARGS}}'
+      - '"{{.SH}}" tools/port/gradle.sh ports/machine/android assemble{{if .QUEST}}Headset{{else}}Flat{{end}}{{if .RELEASE}}Release{{else}}Debug{{end}} {{.CLI_ARGS}}'
       - '{{if .RELEASE}}"{{.SH}}" tools/port/apk-signer.sh ports/machine/android/app/build/outputs/apk/{{if .QUEST}}headset{{else}}flat{{end}}/release/app-{{if .QUEST}}headset{{else}}flat{{end}}-release.apk{{else}}true{{end}}'
 
   # -- the offline remote's APK ----------------------------------------------------------------------
@@ -514,8 +513,7 @@ tasks:
   build:android:remote:gradle:
     internal: true
     cmds:
-      - task: _java-home
-      - '"{{.SH}}" ports/remote/android/gradlew -p ports/remote/android {{if .RELEASE}}assembleRelease{{else}}assembleDebug{{end}} {{.CLI_ARGS}}'
+      - '"{{.SH}}" tools/port/gradle.sh ports/remote/android {{if .RELEASE}}assembleRelease{{else}}assembleDebug{{end}} {{.CLI_ARGS}}'
       - '{{if .RELEASE}}"{{.SH}}" tools/port/apk-signer.sh ports/remote/android/app/build/outputs/apk/release/app-release.apk{{else}}true{{end}}'
 
   # **One task where Android has three, and `platforms: [darwin]` where Android has none.**
@@ -565,15 +563,15 @@ tasks:
       - 'cargo build -p km-remote-ios --lib --target aarch64-apple-ios {{if .RELEASE}}--release{{end}}'
       - 'cargo build -p km-remote-ios --lib --target aarch64-apple-ios-sim {{if .RELEASE}}--release{{end}}'
 
-  # The guard is its own task because three callers want it: `build:android` up front, and each of
-  # the two gradle tasks, for anybody who reaches the Gradle half directly. It exists because the
-  # failure it replaces is genuinely misleading -- the JDK already on a machine with Android Studio
-  # on it is the bundled JBR, which is **25**, and Gradle 8.12 rejects 25 with `Unsupported class
-  # file major version 69`: a message about class files that is really a message about which of
-  # several JDKs was picked.
+  # The guard is its own task because three callers want it up front -- `build:android`, its headset
+  # twin and the remote's -- so a wrong JDK fails before the cross-compile rather than after it. It
+  # exists because the failure it replaces is genuinely misleading -- the JDK already on a machine
+  # with Android Studio on it is the bundled JBR, which is **25**, and Gradle rejects 25 with
+  # `Unsupported class file major version 69`: a message about class files that is really a message
+  # about which of several JDKs was picked.
   #
-  # Only the unset case is caught. A wrong *version* is left to Gradle, whose own error names it
-  # exactly, and reading a version here would want a `grep` this file may not assume.
+  # **The check is `java_require` in `tools/port/ndk.sh`**, which reads the version rather than only
+  # the variable. `tools/port/gradle.sh` runs it again before every Gradle call, and finds the SDK.
   #
   # **Do not replace this with a glob that discovers a JDK.** `%ProgramFiles%` expands with
   # backslashes, and a backslash inside a POSIX glob is an escape rather than a separator -- so the
@@ -582,14 +580,7 @@ tasks:
   _java-home:
     internal: true
     cmds:
-      - cmd: |
-          if [ -z "${JAVA_HOME:-}" ]; then
-            echo "task: JAVA_HOME is unset, and Gradle needs a JDK 17 or 21." >&2
-            echo "      JDK 25 -- which is what Android Studio bundles -- fails with" >&2
-            echo "      'Unsupported class file major version 69'. See ports/machine/android/README.md." >&2
-            echo "      'task build:android:native' does the cargo half without any of this." >&2
-            exit 1
-          fi
+      - '"{{.SH}}" tools/port/gradle.sh --check-java'
 
   # -- once per machine -------------------------------------------------------------------------------
   #

@@ -15,7 +15,10 @@
 # and the same "is this really an NDK?" check, and a second copy of that would be a second thing to
 # fix when the layout changes. The discovery below is `build.sh`'s, moved rather than rewritten.
 #
-# What it sets, on success:
+# Beside the NDK it finds the SDK (`android_sdk`, `sdk_require`), the SDK's `adb` (`sdk_adb`), and
+# checks the JDK Gradle will run on (`java_require`), which `tools/port/gradle.sh` uses.
+#
+# What `ndk_require` sets, on success:
 #
 #   ANDROID_NDK_HOME   the NDK root (also exported as ANDROID_NDK_ROOT; some tooling reads only one)
 #   NDK_HOST           the prebuilt host tag -- `windows-x86_64`, `linux-x86_64`, `darwin-x86_64`
@@ -32,14 +35,84 @@
 # the code that loads it, so it reads the same variable.
 ANDROID_PLATFORM="${ANDROID_PLATFORM:-26}"
 
+# The Android SDK's folder, as a POSIX path: `ANDROID_HOME`, `ANDROID_SDK_ROOT`, or the platform's
+# default location (Android Studio's). Printed whether or not it exists; callers check.
+android_sdk() {
+  local sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+  if [ -z "$sdk" ]; then
+    case "$(uname -s)" in
+      Darwin) sdk="$HOME/Library/Android/sdk" ;;
+      Linux) sdk="$HOME/Android/Sdk" ;;
+      *) sdk="${LOCALAPPDATA:-$HOME}/Android/Sdk" ;;
+    esac
+  fi
+  command -v cygpath >/dev/null 2>&1 && sdk="$(cygpath -u "$sdk")"
+  printf '%s\n' "$sdk"
+}
+
+# Finds the SDK for Gradle and exports it as `ANDROID_HOME`, so Gradle needs no `local.properties`;
+# or explains what to install and returns 1.
+sdk_require() {
+  ANDROID_HOME="$(android_sdk)"
+  if [ ! -d "$ANDROID_HOME/platforms" ]; then
+    echo "error: no Android SDK at $ANDROID_HOME. Install one with Android Studio's SDK Manager," >&2
+    echo "       or set ANDROID_HOME to it." >&2
+    return 1
+  fi
+  # Gradle is a Windows program on Windows, and reads `/c/...` as no path at all.
+  command -v cygpath >/dev/null 2>&1 && ANDROID_HOME="$(cygpath -m "$ANDROID_HOME")"
+  export ANDROID_HOME
+}
+
+# Returns 1, saying why, unless `JAVA_HOME` names a JDK 17 or 21, the ones this Gradle runs on.
+#
+# **The version is read, not assumed.** The JDK Android Studio bundles is 25, and Gradle's error for
+# it is `Unsupported class file major version 69`, which names neither the JDK nor the fix. A JDK on
+# `PATH` is not looked for: which of several is meant is the person's choice.
+java_require() {
+  if [ -z "${JAVA_HOME:-}" ]; then
+    echo "error: JAVA_HOME is unset, and Gradle needs a JDK 17 or 21 there." >&2
+    echo "       'task build:android:native' does the cargo half without one." >&2
+    return 1
+  fi
+  local java major
+  java="$JAVA_HOME/bin/java"
+  command -v cygpath >/dev/null 2>&1 && java="$(cygpath -u "$java")"
+  major="$("$java" -version 2>&1 | sed -n 's/.*version "\([0-9]*\).*/\1/p' | head -1)"
+  case "$major" in
+    17 | 21) ;;
+    "")
+      echo "error: JAVA_HOME ($JAVA_HOME) holds no java that runs; Gradle needs a JDK 17 or 21." >&2
+      return 1
+      ;;
+    *)
+      echo "error: JAVA_HOME ($JAVA_HOME) is a JDK $major, and Gradle needs a 17 or 21." >&2
+      echo "       See ports/machine/android/README.md." >&2
+      return 1
+      ;;
+  esac
+}
+
+# The SDK's adb, or else the one on PATH; empty when there is none.
+sdk_adb() {
+  local adb
+  adb="$(android_sdk)/platform-tools/adb"
+  [ -x "$adb" ] || [ -x "$adb.exe" ] || adb="$(command -v adb || true)"
+  printf '%s\n' "$adb"
+}
+
 # Locates the NDK and everything inside it, or explains what to install and returns 1.
 #
 # A function rather than top-level code so that sourcing this file is free of side effects and a
-# caller decides when -- and whether -- it needs an NDK at all.
+# caller decides when -- and whether -- it needs an NDK at all. `ANDROID_NDK_HOME` or
+# `ANDROID_NDK_ROOT` if set, otherwise the SDK `android_sdk` names.
 ndk_require() {
   pin=""
+  if [ -z "${ANDROID_NDK_HOME:-}" ] && [ -n "${ANDROID_NDK_ROOT:-}" ]; then
+    ANDROID_NDK_HOME="$ANDROID_NDK_ROOT"
+  fi
   if [ -z "${ANDROID_NDK_HOME:-}" ]; then
-    sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-${LOCALAPPDATA:-$HOME}/Android/Sdk}}"
+    sdk="$(android_sdk)"
     # **The version `build.gradle` pins comes first.** Gradle strips and packages with that NDK, so
     # the Rust half must compile with the same one. An SDK can hold several NDKs side by side, and
     # another project sharing the SDK can install a newer one at any time.
@@ -58,7 +131,7 @@ ndk_require() {
   if [ -z "${ANDROID_NDK_HOME:-}" ] || [ ! -d "$ANDROID_NDK_HOME" ]; then
     echo "error: no Android NDK found. Install the version build.gradle pins, with" >&2
     echo "       sdkmanager \"ndk;${pin:-<version>}\" or Android Studio's SDK Manager," >&2
-    echo "       or set ANDROID_NDK_HOME." >&2
+    echo "       or set ANDROID_NDK_HOME (or ANDROID_HOME)." >&2
     return 1
   fi
 

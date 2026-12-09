@@ -586,9 +586,15 @@ So the folder above takes an `adb push` and nothing a person has to hand. Openin
 therefore the route in for a device with no cable, and the decision is
 [`On Android the document is a stream`](../decisions/interface.md#on-android-the-document-is-a-stream-and-it-is-the-only-route-in-without-a-cable).
 
-**Nothing in the Rust side is specific to this.** The shell hands the machine a path through
-`SDLActivity.onNativeDropFile`, which is the drop event `display.rs` already handles. So the package
-travels the route `dropped::adopt` defines for every platform. It is opened for its manifest, copied
+**Almost nothing in the Rust side is specific to this.** The shell hands the machine a path through
+its own native, `MainActivity.nativeOpen`, which pushes it onto the queue in `opened.rs` that iOS's
+shell and the desktop's file dialog already fill. The display loop drains it into the installer a
+drop reaches, so the package travels the route `dropped::adopt` defines for every platform.
+
+**Not `SDLActivity.onNativeDropFile`, which it used to be.** SDL discards a drop event sent before
+`SDL_Init`, and on a cold start from a file manager the shell stages while the machine is still
+starting: a refusal, sent at once, was always lost, and a small package could be. The queue holds a
+path until the loop runs. `stage.sh` fails unless `libkm_app.so` exports the native. It is opened for its manifest, copied
 into `packages_write_dir()` under the name that manifest implies, installed, and reported in a band.
 `DRAG_AND_DROP` stays false, and `ios.md` argues the same split. The constant governs whether the
 empty-catalog message *offers* dragging a file onto a window, and nothing on a phone does that.
