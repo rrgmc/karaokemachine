@@ -337,7 +337,7 @@ Filename: "{tmp}\MicrosoftEdgeWebview2Setup.exe"; Parameters: "/silent /install"
   Check: WebView2WasFetched; StatusMsg: "Installing the Microsoft WebView2 runtime..."; Flags: runhidden
 
 Filename: "{app}\karaokemachine.exe"; Description: "Start KaraokeMachine now"; \
-  Components: machine; Flags: nowait postinstall skipifsilent unchecked
+  Components: machine; Flags: nowait postinstall skipifsilent
 
 [UninstallRun]
 Filename: "{app}\km-package-builder.exe"; Parameters: "--unregister"; Tasks: assoc; \
