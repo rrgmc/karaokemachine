@@ -122,6 +122,16 @@ impl Locale {
             .parse()
             .expect("every tag here is a valid BCP 47")
     }
+
+    /// Whether Fluent picks a plural's `[one]` for zero in this language.
+    ///
+    /// CLDR's rule for Portuguese is `one: i = 0..1`, so `0` lands on `[one]` and reads as "0
+    /// música" or "Uma música" for none. English takes zero as `other`. [`check_catalogs`] asks a
+    /// catalog in such a language for a `[0]` beside every `[one]`.
+    #[must_use]
+    pub fn reads_zero_as_one(self) -> bool {
+        matches!(self, Locale::BrazilianPortuguese)
+    }
 }
 
 impl Default for Locale {
@@ -269,6 +279,9 @@ pub struct Catalog {
     /// past — which is the only chance — and kept for [`Catalog::missing_from`], the test that stops
     /// an untranslated key reaching a screen.
     keys: BTreeSet<String>,
+    /// The messages with a plural that has `[one]` and no `[0]`, read off the resource the way the
+    /// keys are. A fault only in a language that [reads zero as one](Locale::reads_zero_as_one).
+    one_without_zero: BTreeSet<String>,
 }
 
 /// Checks that every locale's catalog parses to exactly the keys the English one holds.
@@ -298,6 +311,12 @@ pub fn check_catalogs(messages: impl Fn(Locale) -> &'static Catalog) -> Result<(
         if !missing.is_empty() || !extra.is_empty() {
             faults.push(format!(
                 "{locale} lacks {missing:?} and has {extra:?}, which English does not"
+            ));
+        }
+        if catalog.locale().reads_zero_as_one() && !catalog.one_without_zero.is_empty() {
+            faults.push(format!(
+                "{locale} says zero with [one] in {:?}: add a [0] beside it",
+                catalog.one_without_zero
             ));
         }
     }
@@ -396,6 +415,21 @@ impl Catalog {
                 _ => None,
             })
             .collect();
+        let one_without_zero = resource
+            .entries()
+            .filter_map(|entry| match entry {
+                Entry::Message(message)
+                    if message
+                        .value
+                        .iter()
+                        .chain(message.attributes.iter().map(|attribute| &attribute.value))
+                        .any(plural::has_one_without_zero) =>
+                {
+                    Some(message.id.name.to_owned())
+                }
+                _ => None,
+            })
+            .collect();
         let mut bundle = FluentBundle::new_concurrent(vec![locale.langid()]);
         bundle.set_use_isolating(false);
         bundle
@@ -405,6 +439,7 @@ impl Catalog {
             locale,
             bundle,
             keys,
+            one_without_zero,
         })
     }
 
@@ -485,9 +520,90 @@ impl fmt::Debug for Catalog {
     }
 }
 
+/// Finding a plural that says zero with its `[one]`, for [`check_catalogs`].
+mod plural {
+    use fluent_syntax::ast::{Expression, InlineExpression, Pattern, PatternElement, VariantKey};
+
+    /// Whether `pattern` holds a select, at any depth, with an `[one]` variant and no `[0]`.
+    pub(super) fn has_one_without_zero(pattern: &Pattern<&str>) -> bool {
+        pattern.elements.iter().any(|element| match element {
+            PatternElement::Placeable { expression } => expression_has(expression),
+            PatternElement::TextElement { .. } => false,
+        })
+    }
+
+    fn expression_has(expression: &Expression<&str>) -> bool {
+        match expression {
+            Expression::Select { selector, variants } => {
+                let named = |wanted: &str| {
+                    variants.iter().any(|variant| match &variant.key {
+                        VariantKey::Identifier { name } => *name == wanted,
+                        VariantKey::NumberLiteral { value } => *value == wanted,
+                    })
+                };
+                (named("one") && !named("0"))
+                    || inline_has(selector)
+                    || variants
+                        .iter()
+                        .any(|variant| has_one_without_zero(&variant.value))
+            }
+            Expression::Inline(inline) => inline_has(inline),
+        }
+    }
+
+    fn inline_has(inline: &InlineExpression<&str>) -> bool {
+        match inline {
+            InlineExpression::Placeable { expression } => expression_has(expression),
+            _ => false,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A plural with `[one]` and no `[0]` is a fault in Portuguese, which takes zero as `one`, and
+    /// not in English, which takes it as `other`.
+    #[test]
+    fn a_plural_that_says_zero_with_one_is_named_where_zero_is_one() {
+        fn leaked(locale: Locale, source: &str) -> &'static Catalog {
+            Box::leak(Box::new(Catalog::new(locale, source).expect("parses")))
+        }
+        let source = "songs = { $count ->\n    [one] { $count } song\n   *[other] { $count } songs\n }\n\
+             nested = Left { $n ->\n    [0] none\n   *[other] { $m ->\n        [one] one\n       *[other] many\n    }\n }\n";
+        let english = leaked(Locale::English, source);
+        let portuguese = leaked(Locale::BrazilianPortuguese, source);
+        let fault = check_catalogs(|locale| {
+            if locale == Locale::English {
+                english
+            } else {
+                portuguese
+            }
+        })
+        .expect_err("a [one] without a [0] says zero wrongly in Portuguese");
+        assert!(fault.contains("\"songs\""), "{fault}");
+        assert!(fault.contains("\"nested\""), "{fault}");
+        assert!(
+            check_catalogs(|_| english).is_ok(),
+            "English takes zero as other"
+        );
+
+        let fixed = "songs = { $count ->\n    [0] { $count } songs\n    [one] { $count } song\n   *[other] { $count } songs\n }\n\
+             nested = Left\n";
+        let english = leaked(Locale::English, fixed);
+        let portuguese = leaked(Locale::BrazilianPortuguese, fixed);
+        assert!(
+            check_catalogs(|locale| {
+                if locale == Locale::English {
+                    english
+                } else {
+                    portuguese
+                }
+            })
+            .is_ok()
+        );
+    }
 
     /// The parity check names a locale that lacks a key and a key only a translation has.
     #[test]
