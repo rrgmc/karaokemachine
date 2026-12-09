@@ -56,7 +56,7 @@ struct Lookup {
 }
 
 /// A message on the keypad line, and how much of its time is left.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 struct Message {
     text: String,
     /// Counted down by [`NumberEntry::tick`] rather than compared against a clock, which is what
@@ -76,6 +76,16 @@ impl Message {
             text: text.into(),
             remaining: MESSAGE_LINGER,
         }
+    }
+}
+
+/// The text without the time left. **[`crate::Frame::fingerprint`] hashes this**, and the time left
+/// is not drawn: a countdown in it would make an unchanged screen look changed every frame.
+impl std::fmt::Debug for Message {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Message")
+            .field("text", &self.text)
+            .finish_non_exhaustive()
     }
 }
 

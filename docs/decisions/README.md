@@ -452,6 +452,7 @@ it are the same entry. How the thing is built is [`ARCHITECTURE.md`](../ARCHITEC
 - [Demo mode has a key on the machine's own keyboard](interface.md#demo-mode-has-a-key-on-the-machines-own-keyboard)
 - [The address stands in the corner while the machine sings to itself](interface.md#the-address-stands-in-the-corner-while-the-machine-sings-to-itself)
 - [The display draws at the screen's rate, not as fast as it can](interface.md#the-display-draws-at-the-screens-rate-not-as-fast-as-it-can)
+- [A screen that has not changed is not drawn again](interface.md#a-screen-that-has-not-changed-is-not-drawn-again)
 - [Rendered text is kept, and the cache is bounded because the alternative already crashed](interface.md#rendered-text-is-kept-and-the-cache-is-bounded-because-the-alternative-already-crashed)
 - [What language the television speaks is a machine setting](interface.md#what-language-the-television-speaks-is-a-machine-setting)
 - [Every program says which build it is](interface.md#every-program-says-which-build-it-is)

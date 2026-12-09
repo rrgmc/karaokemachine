@@ -2,8 +2,9 @@
 //!
 //! Deferred out of M4 so the drawing could be built and reviewed headlessly first. What is here is
 //! only the parts that genuinely need a screen: creating the window, turning decoded images into
-//! textures, pumping SDL events, and calling [`km_display::draw::draw`] once per frame. Every
-//! decision about *what* to show was settled in `km-display` and is unit-tested there.
+//! textures, pumping SDL events, and calling [`km_display::draw::draw`] for each frame that
+//! [`crate::pacing`] says to draw. Every decision about *what* to show was settled in `km-display`
+//! and is unit-tested there.
 //!
 //! Three rules the loop obeys:
 //!
@@ -134,6 +135,122 @@ pub(crate) fn request_vsync(canvas: &Canvas<Window>) -> bool {
         );
     }
     granted
+}
+
+/// Whether the loop skips the frames that would draw what is already on the screen.
+///
+/// **Not on the television**, whose frames are Ecore's to pace (see `tizen::window`): that loop
+/// waits on Ecore rather than on SDL, so an SDL wait there would stall the host's UI thread.
+const PACED: bool = !cfg!(feature = "tizen");
+
+/// How often a quiet loop polls for input where SDL cannot wait for it.
+///
+/// About a frame, which is how often the loop polled when it drew every frame.
+const POLL_EVERY: Duration = Duration::from_millis(16);
+
+/// What another thread pushes to end a quiet loop's wait. It carries nothing: the loop looks at the
+/// machine itself, as on every other frame.
+struct Wake;
+
+/// Ends a quiet loop's wait whenever the machine publishes a change to its remotes.
+///
+/// **This is how a song queued from a phone reaches a screen that is not drawing.** Whatever the
+/// machine tells the remotes — the queue, a song starting or ending, the settings, the wallpaper — is
+/// also a change on this screen, and without this the loop would see it only at its next look.
+///
+/// A thread rather than a poll, because a broadcast receiver blocks and an SDL wait cannot also wait
+/// on it. At most one [`Wake`] is ever queued: the flag stays up until the loop takes it, so a burst
+/// of changes is one wake rather than a queue of them.
+struct Waker {
+    /// Whether a [`Wake`] is in the queue that the loop has not taken.
+    queued: Arc<AtomicBool>,
+    /// Cleared when the loop ends, so the thread leaves at the next change rather than waking a
+    /// display that has gone.
+    open: Arc<AtomicBool>,
+}
+
+impl Waker {
+    fn start(events: &km_api::events::Events, sender: sdl3::event::EventSender) -> Self {
+        use km_api::events::Event;
+        use tokio::sync::broadcast::error::RecvError;
+
+        let queued = Arc::new(AtomicBool::new(false));
+        let open = Arc::new(AtomicBool::new(true));
+        let mut changes = events.subscribe();
+        let (thread_queued, thread_open) = (Arc::clone(&queued), Arc::clone(&open));
+        let started = std::thread::Builder::new()
+            .name("display-wake".to_owned())
+            .spawn(move || {
+                loop {
+                    match changes.blocking_recv() {
+                        // The heartbeat goes out four times a second whatever happens, and a lyric
+                        // line only while a song plays, when every frame is drawn anyway.
+                        Ok(Event::State { .. } | Event::LyricLine { .. }) => continue,
+                        Ok(_) | Err(RecvError::Lagged(_)) => {}
+                        Err(RecvError::Closed) => return,
+                    }
+                    if !thread_open.load(Ordering::Acquire) {
+                        return;
+                    }
+                    if thread_queued.swap(true, Ordering::AcqRel) {
+                        continue;
+                    }
+                    // Fails once SDL has shut down, which is the display gone.
+                    if sender.push_custom_event(Wake).is_err() {
+                        return;
+                    }
+                }
+            });
+        if let Err(error) = started {
+            // The loop still looks every `LOOK_EVERY`, so a change is late rather than lost.
+            tracing::warn!(%error, "no thread to wake the display on a change");
+        }
+        Self { queued, open }
+    }
+
+    /// The loop has taken the [`Wake`], so the next change may queue another.
+    fn taken(&self) {
+        self.queued.store(false, Ordering::Release);
+    }
+}
+
+impl Drop for Waker {
+    fn drop(&mut self) {
+        self.open.store(false, Ordering::Release);
+    }
+}
+
+/// The next event, or `None` once `timeout` has passed without one.
+///
+/// **`native` is whether SDL's video driver can sleep until an event arrives.** Where it cannot —
+/// kmsdrm on the appliance, UIKit — SDL's own wait polls every millisecond, so this polls every
+/// [`POLL_EVERY`] instead, which is what drawing every frame did.
+fn wait_for_event(
+    event_pump: &mut sdl3::EventPump,
+    timeout: Duration,
+    native: bool,
+) -> Option<SdlEvent> {
+    if native {
+        return event_pump.wait_event_timeout(timeout);
+    }
+    let until = Instant::now() + timeout;
+    loop {
+        if let Some(event) = event_pump.poll_event() {
+            return Some(event);
+        }
+        let left = until.saturating_duration_since(Instant::now());
+        if left.is_zero() {
+            return None;
+        }
+        std::thread::sleep(left.min(POLL_EVERY));
+    }
+}
+
+/// Whether SDL's video driver sleeps until an event arrives rather than polling for one.
+///
+/// The drivers SDL 3.4 gives a `WaitEventTimeout`, and Android, which SDL waits on with the looper.
+fn waits_natively(driver: &str) -> bool {
+    matches!(driver, "windows" | "cocoa" | "x11" | "wayland" | "android")
 }
 
 /// How long the transport strip stays on screen after being touched.
@@ -1915,9 +2032,13 @@ fn run_with(
     let vsync = request_vsync(&canvas);
     #[cfg(feature = "tizen")]
     let vsync = false;
+    // Asked here because `video` is about to be shadowed by the video song's texture.
+    let native_wait = waits_natively(video.current_video_driver());
     tracing::info!(
         renderer = %canvas.renderer_name,
         vsync,
+        driver = video.current_video_driver(),
+        native_wait,
         "the SDL renderer backend"
     );
     // After the canvas, because creating the renderer replaces the view the controls would sit on.
@@ -2018,6 +2139,12 @@ fn run_with(
             _ => {}
         })
     };
+    // Registered once a process: a display opened again after one closed is told the type is known
+    // already, and SDL never gives the number it was given then to anything else.
+    if let Err(error) = event_subsystem.register_custom_event::<Wake>() {
+        tracing::debug!(%error, "the display's wake event");
+    }
+    let waker = Waker::start(api.events(), event_subsystem.event_sender());
 
     let mut entry = NumberEntry::new();
     let mut view = LyricView::for_ticks_per_quarter(480);
@@ -2087,6 +2214,9 @@ fn run_with(
     // the life of the loop rather than one per press because a `Receiver` has to outlive the frame
     // the press happened in.
     let (opened_tx, opened_rx) = std::sync::mpsc::channel::<String>();
+    // Whether this frame is drawn, and the event a quiet wait ended on, handled first next time.
+    let mut pacing = crate::pacing::Pacing::default();
+    let mut waited: Option<SdlEvent> = None;
 
     // `width`/`height` are backbuffer pixels, so on a high-density screen they are larger than the
     // window: 1280x720 at density 2 logs 2560x1440. Worth printing, because a click landing in the
@@ -2133,7 +2263,16 @@ fn run_with(
             frames = None;
         }
 
-        for event in event_pump.poll_iter() {
+        // Whether anything arrived from the person in front of the machine, or from the window.
+        let mut had_events = false;
+        for event in waited.take().into_iter().chain(event_pump.poll_iter()) {
+            // A change the machine published. Not an event in the sense above: whether it changed
+            // anything on this screen is the fingerprint's to say.
+            if event.is_user_event() {
+                waker.taken();
+                continue;
+            }
+            had_events = true;
             // The webOS remote's Back arrives as a key SDL has no name for. See `webos::remap_event`.
             #[cfg(feature = "webos")]
             let event = crate::webos::remap_event(event);
@@ -2508,6 +2647,13 @@ fn run_with(
                         menu_until = Some(Instant::now() + MENU_LINGER);
                     }
                 }
+                // A pointer that has left the window is over nothing in it, so the Menu's hover goes
+                // out with it. No motion event says so: the last one was inside. Being an event, it
+                // also draws the next frame.
+                SdlEvent::Window {
+                    win_event: sdl3::event::WindowEvent::MouseLeave,
+                    ..
+                } => pointer = None,
                 SdlEvent::MouseButtonDown { x, y, which, .. } if which != TOUCH_MOUSEID => {
                     let (x, y) = window_to_pixels(x, y, density);
                     // The Menu takes the click first, because it is drawn over everything else.
@@ -3114,11 +3260,16 @@ fn run_with(
         // belongs at the position the *audio* has reached, and upload it. Nothing here waits: when
         // no new picture is ready the last one stays on screen, which is the ordinary case because
         // the display draws faster than a video's frame rate or a disc's redraws.
+        //
+        // Whether a new picture went up this frame, which the fingerprint cannot see: the texture is
+        // the same one with new pixels in it.
+        let mut new_picture = false;
         #[cfg(feature = "video")]
         {
             if let Some(song) = machine.current_video() {
                 let frames = song.frames();
                 if let Some(picture) = frames.take_frame_for(snapshot.position_ms) {
+                    new_picture = true;
                     // A texture per song, remade only if the picture's size changes — which within
                     // one file it does not.
                     if video.as_ref().is_none_or(|held| {
@@ -3170,6 +3321,7 @@ fn run_with(
         if let Some(song) = machine.current_cdg() {
             let frames = song.frames();
             if let Some(picture) = frames.take_frame_for(snapshot.position_ms) {
+                new_picture = true;
                 if cdg.as_ref().is_none_or(|held| {
                     held.width != picture.width() || held.height != picture.height()
                 }) {
@@ -3222,6 +3374,43 @@ fn run_with(
             cdg.as_mut()
                 .map(|held| (&mut held.texture, km_cdg::DISPLAY_ASPECT))
         });
+
+        // -- whether to draw it ------------------------------------------------------------------
+        //
+        // **What `draw` would put on the screen, hashed: the frame and the background.** `draw` reads
+        // nothing else that changes, so an unchanged hash is an unchanged picture, and nothing below
+        // needs to list the deadlines and timers that move it.
+        let shown = {
+            use std::hash::{Hash as _, Hasher as _};
+            let mut hasher = std::collections::hash_map::DefaultHasher::new();
+            frame.fingerprint().hash(&mut hasher);
+            (width, height, picture_layer.is_some()).hash(&mut hasher);
+            walls
+                .current
+                .as_ref()
+                .map(|wall| &wall.name)
+                .hash(&mut hasher);
+            walls.outgoing.is_some().hash(&mut hasher);
+            presentation.fade_in.to_bits().hash(&mut hasher);
+            walls.dim.to_bits().hash(&mut hasher);
+            hasher.finish()
+        };
+        // Moving, or just touched: drawn every frame. The rest is drawn when `shown` changes.
+        let busy = !PACED
+            || had_events
+            || advancing
+            || new_picture
+            || presentation.crossfading
+            || announced.is_some()
+            // The meter measures frames, so a machine being measured draws every one.
+            || frames.is_some();
+        if !pacing.draw(Instant::now(), busy, shown) {
+            // Up to the next look, or to the wallpaper's next change if that is sooner: a crossfade
+            // starts on its timer, with no event to end the wait.
+            let wait = crate::pacing::quiet_wait(walls.schedule.until_next_change());
+            waited = wait_for_event(&mut event_pump, wait, native_wait);
+            continue 'running;
+        }
 
         text_cache.begin_frame();
         draw(
@@ -3288,6 +3477,9 @@ fn run_with(
                     // The same obligation the resize rebuild has, for the same reason: the cache's
                     // keys carry the address of the font that drew each string.
                     text_cache.clear();
+                    // The same words in new faces, which the fingerprint cannot see, and the frame
+                    // on the screen is the one with the boxes.
+                    pacing.redraw();
                     if found {
                         tracing::info!(
                             "a song wants CJK glyphs; the fonts now stand on a CJK face"

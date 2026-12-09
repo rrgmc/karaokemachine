@@ -236,6 +236,9 @@ impl Faults {
 }
 
 /// Everything needed to draw one frame.
+///
+/// `Debug` because [`Frame::fingerprint`] hashes it, so a new field has to be `Debug` to compile.
+#[derive(Debug)]
 pub struct Frame<'a> {
     /// What language this screen speaks.
     ///
@@ -502,6 +505,32 @@ impl<'a> Frame<'a> {
     #[must_use]
     pub fn words(&self) -> &'static km_locale::Catalog {
         crate::words::messages(self.locale)
+    }
+
+    /// A hash of everything this frame draws, so a loop can tell an unchanged screen from a changed
+    /// one without drawing it.
+    ///
+    /// **[`draw`] is a function of the frame, the background and the fonts alone**: this module reads
+    /// no clock and keeps no state. So two frames with one fingerprint draw one picture over the same
+    /// background, and a field added
+    /// later is in the hash without anybody remembering to put it there. It hashes the `Debug` form,
+    /// written straight into the hasher rather than into a string.
+    #[must_use]
+    pub fn fingerprint(&self) -> u64 {
+        use std::fmt::Write as _;
+        use std::hash::Hasher as _;
+
+        struct Hashing(std::collections::hash_map::DefaultHasher);
+        impl std::fmt::Write for Hashing {
+            fn write_str(&mut self, s: &str) -> std::fmt::Result {
+                self.0.write(s.as_bytes());
+                Ok(())
+            }
+        }
+        let mut hashing = Hashing(std::collections::hash_map::DefaultHasher::new());
+        // `Hashing` never fails, so neither does this.
+        let _ = write!(hashing, "{self:?}");
+        hashing.0.finish()
     }
 }
 
@@ -3992,6 +4021,36 @@ mod tests {
 
     use super::*;
     use crate::connect::ConnectProblem;
+
+    #[test]
+    fn a_frame_that_draws_alike_fingerprints_alike() {
+        let entry = NumberEntry::new();
+        let still = Frame::idle(&entry).fingerprint();
+        assert_eq!(Frame::idle(&entry).fingerprint(), still);
+
+        let mut changed = Frame::idle(&entry);
+        changed.show_connect_overlay = true;
+        assert_ne!(
+            changed.fingerprint(),
+            still,
+            "a field that is drawn moves it"
+        );
+    }
+
+    #[test]
+    fn a_message_counting_down_is_not_a_change_and_its_end_is() {
+        let mut entry = NumberEntry::new();
+        entry.show_message("no song 7");
+        let shown = Frame::idle(&entry).fingerprint();
+        entry.tick(std::time::Duration::from_secs(1));
+        assert_eq!(
+            Frame::idle(&entry).fingerprint(),
+            shown,
+            "the time left is not drawn"
+        );
+        entry.tick(crate::numbers::MESSAGE_LINGER);
+        assert_ne!(Frame::idle(&entry).fingerprint(), shown, "the message went");
+    }
 
     #[test]
     fn a_code_is_encoded_once_while_its_address_stays_the_same() {

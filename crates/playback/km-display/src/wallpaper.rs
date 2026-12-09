@@ -615,6 +615,20 @@ impl Schedule {
         self.elapsed = Duration::ZERO;
     }
 
+    /// How long until the picture may next begin to change, for a caller that sleeps between
+    /// frames.
+    ///
+    /// **Zero while a change is under way**: the next image has been asked for and may arrive at any
+    /// moment, or a crossfade is running. Otherwise the rest of the interval. A crossfade starts on
+    /// this timer rather than on an event, so a caller that slept past it would show the fade's first
+    /// frame part of the way in.
+    pub fn until_next_change(&self) -> Duration {
+        if self.awaiting || self.fading.is_some() {
+            return Duration::ZERO;
+        }
+        self.interval.saturating_sub(self.elapsed)
+    }
+
     /// What to draw this frame.
     pub fn presentation(&self) -> Presentation {
         match self.fading {
@@ -1218,6 +1232,30 @@ mod tests {
         assert!(
             schedule.tick(Duration::from_secs(1)),
             "the interval has elapsed, so it is time to change"
+        );
+    }
+
+    #[test]
+    fn the_next_change_is_the_rest_of_the_interval_and_now_while_one_is_under_way() {
+        let mut schedule = Schedule::new(Duration::from_secs(30), Duration::from_millis(1_200));
+        assert_eq!(schedule.until_next_change(), Duration::from_secs(30));
+        schedule.tick(Duration::from_secs(29));
+        assert_eq!(schedule.until_next_change(), Duration::from_secs(1));
+
+        assert!(schedule.tick(Duration::from_secs(1)));
+        assert_eq!(
+            schedule.until_next_change(),
+            Duration::ZERO,
+            "asked for, and the image may arrive at any moment"
+        );
+        schedule.start_crossfade();
+        assert_eq!(schedule.until_next_change(), Duration::ZERO, "fading");
+
+        schedule.tick(Duration::from_millis(1_200));
+        assert_eq!(
+            schedule.until_next_change(),
+            Duration::from_secs(30),
+            "the next interval starts when the fade ends"
         );
     }
 

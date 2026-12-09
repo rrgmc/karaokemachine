@@ -366,8 +366,8 @@ wipe was the worst of it.** It draws the line twice, once pending and once sung.
 whole second rasterisation and upload every frame. It is a clip over a cached texture now, so the
 highlight crossing a line costs nothing at all.
 
-Idle keeps 29% because it **crossfades a wallpaper** every frame, which no text cache touches. That is
-now the largest single display cost, and unlike the text it is real drawing rather than waste.
+Idle kept 29% because it **drew the wallpaper** every frame, which no text cache touches.
+[Not drawing an unchanged screen](#an-unchanged-screen-is-not-drawn-again) is what took it.
 
 The effect on the audio is the point of the whole exercise. The display was **four times the
 synthesiser's cost** (88% against 20.7%). On this box the synthesiser has about 1.2× headroom inside
@@ -394,6 +394,55 @@ exercises often. Borrowing `&Fonts` would make that unrepresentable, but it is i
 the display owns its fonts by value and reassigns them. **So the guard is a call, not a type**:
 `TextCache::clear` at the rebuild site, said at both ends. It is the first thing to check if this code
 is ever moved or reused.
+
+## An unchanged screen is not drawn again
+
+The loop draws every frame while something moves, and otherwise only when what it would draw has
+changed (`pacing.rs` in the `karaokemachine` crate). The decision is
+[`A screen that has not changed is not drawn again`](../decisions/interface.md#a-screen-that-has-not-changed-is-not-drawn-again).
+
+| | drawn |
+|---|---|
+| a song playing, a new video or CD+G picture, a crossfade, the announcement card, the frame meter | every frame |
+| any SDL event but a wake, for `LINGER` (1 s) after it | every frame |
+| what would be drawn has changed | that frame, then every frame for `LINGER` |
+| nothing | once every `REFRESH` (1 s) |
+
+**Changed is a hash of `draw`'s inputs, not a list of what can change.** `Frame::fingerprint` hashes
+the frame's `Debug` form, and the loop adds the background: the wallpaper's name, the fade, the dim,
+the picture layer and the size. `draw` reads no clock and keeps no state, so that is complete. The
+strip's six seconds, the Menu's three, the position bar, a flash, the greeting and a request expiring
+are all fields of the frame. The one field that counts down without being drawn, the keypad message's
+time left, is left out of `Debug` for that reason. The CJK font rebuild draws the same words in new
+faces, so it forces the next frame.
+
+**A quiet loop waits in SDL**, up to `LOOK_EVERY` (250 ms), then builds the frame without drawing it
+and compares. An input event ends the wait at once. **So does anything the machine publishes to its
+remotes**: `Waker` subscribes to `km_api::events`, skips `state` (a 4 Hz heartbeat) and `lyric_line`,
+and pushes one SDL user event, never more than one queued. A queued song therefore shows on the next
+frame, and only an unpublished deadline waits for the next look.
+
+**The wallpaper's crossfade is the one ramp that starts on a timer**, so the wait is also cut to
+`Schedule::until_next_change`, and to a frame while the next image decodes (`pacing::quiet_wait`).
+The fade's clock starts on the frame the loop takes the image, and that frame's tick carries the
+wait before it: a 250 ms wait showed the new picture a fifth of the way into a 1.2 s fade. The
+announcement card also ramps, but it begins with a song, which is published, and its opacity is read
+off the clock.
+
+**SDL's wait sleeps only on `windows`, `cocoa`, `x11`, `wayland` and `android`.** Elsewhere, kmsdrm on
+the appliance and UIKit among them, SDL polls every millisecond. There the loop polls every 16 ms
+itself, which is what drawing every frame did. Tizen is untouched: Ecore paces it and it draws every
+frame.
+
+Measured on a Windows desktop, `direct3d11` with vsync, a debug build on the idle screen, 60 s each
+with the wallpaper changing twice:
+
+| | process | display thread |
+|---|---|---|
+| every frame | 21.5% of one core | 14.9% |
+| only on change | **4.6%** | **1.6%** |
+
+The appliance has not been measured since.
 
 ## The profile is checked before it is enforced
 
