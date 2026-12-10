@@ -24,9 +24,10 @@ km-queue = { workspace = true }
 # The screen's own words. No `askama` feature — nothing here renders markup; this crate puts pixels
 # on a screen and wants a catalog, not a template engine.
 sm-locale = { workspace = true }
+sm-qr = { workspace = true }
+sm-text = { workspace = true }
 sdl3-ttf-sys = { workspace = true }
 image = { workspace = true }
-qrcode = { workspace = true }
 # `Fit` and `WallpaperConfig` are configuration: they are what `settings.json` holds, so they carry
 # their own serde derives rather than being mirrored in `km-app` by a type that can drift.
 serde = { workspace = true }

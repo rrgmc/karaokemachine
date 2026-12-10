@@ -177,11 +177,13 @@ km-curation = { path = "crates/song/km-curation" }
 # GUI-subsystem on Windows take it: `km-app` and `km-package-builder`. See the `Unsafe code, once`
 # decision in docs/decisions/.
 km-console = { path = "crates/platform/km-console" }
-# Shared platform crates from `songmachine-lib`, pinned to a release tag.
-sm-androidlog = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.1.0" }
-sm-locale = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.1.0" }
-sm-osopen = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.1.0" }
-sm-register = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.1.0" }
+# Shared platform and screen crates from `songmachine-lib`, pinned to a release tag.
+sm-androidlog = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.2.0" }
+sm-locale = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.2.0" }
+sm-osopen = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.2.0" }
+sm-qr = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.2.0" }
+sm-register = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.2.0" }
+sm-text = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.2.0" }
 # Putting that same stream into a file, for the runs nobody is watching a console for. Shared by all
 # three programs here that can be started by their icon — the machine, the package builder and the
 # offline remote — which is the same three `km-console` serves and for a related reason: a
