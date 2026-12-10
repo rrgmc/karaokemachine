@@ -1426,6 +1426,15 @@ Over the sample about one file in fifty changed. All were fixes or text that rea
 way (Japanese typed into an 8-bit file, `©` read as GBK), but one: a four-letter Russian name, too
 short to stand on as Cyrillic. Analysis revision 14 reads every song again.
 
+**The whole local corpus was checked on 2026-12-10**, against the resolver before this rule. About
+one file in fifty changed. Every Latin guess it overruled with eight or more letters to go on was
+Western text or a symbol, and Korean and Japanese read as Cyrillic came back. What it costs:
+
+- Text with fewer than eight Central European, Turkish or Cyrillic letters reads as Windows-1252.
+  Mostly that is a title, a credit or a track name, such as `čovjek` or `Дорожка`.
+- Japanese titles are lost in two shapes: arrows that outnumber the kana and kanji (`↓VIB`), and a
+  single byte anywhere in the file that is not valid Shift-JIS.
+
 The code is `sm-lyrics`' `encoding.rs` since the move to `songmachine-lib`, and `km-song` re-exports
 it. `km-song`'s `tests/encoding.rs` holds it to this entry, with a sentence of each language in its
 legacy encoding, so a dependency bump that changes an answer fails here.
