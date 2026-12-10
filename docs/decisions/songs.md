@@ -1424,8 +1424,11 @@ Korean files that hold a syllable to an event as Cyrillic.
 
 Over the sample about one file in fifty changed. All were fixes or text that reads wrongly either
 way (Japanese typed into an 8-bit file, `©` read as GBK), but one: a four-letter Russian name, too
-short to stand on as Cyrillic. The code is `km-song`'s `encoding.rs`; analysis revision 14 reads
-every song again.
+short to stand on as Cyrillic. Analysis revision 14 reads every song again.
+
+The code is `sm-lyrics`' `encoding.rs` since the move to `songmachine-lib`, and `km-song` re-exports
+it. `km-song`'s `tests/encoding.rs` holds it to this entry, with a sentence of each language in its
+legacy encoding, so a dependency bump that changes an answer fails here.
 
 ## A name made of marks is not a name
 
