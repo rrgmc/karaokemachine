@@ -1,6 +1,9 @@
 plugins {
-    id 'com.android.application'
+    alias(libs.plugins.android.application)
 }
+
+// `appVersionName` and `appVersionCode`: the repository's version, never one of this project's own.
+apply from: new File(rootDir, '../../../tools/port/android-version.gradle')
 
 // `KM_ANDROID_KEYSTORE` names the release key, and absent it the debug key signs the release build.
 // The machine's project carries the same four lines and the same one key signs both applications:
@@ -33,11 +36,9 @@ android {
         // anything here requires it.
         minSdk = 26
         targetSdk = 36
-        // Must increase for every build that might be installed over an earlier one; Android refuses
-        // a downgrade or an equal versionCode outright. Not the same number as versionName and not
-        // meant to be.
-        versionCode = 34
-        versionName = '1.30.1'
+        // Both from the repository's version: tools/port/android-version.gradle says how.
+        versionCode = appVersionCode
+        versionName = appVersionName
         // Only what cargo actually builds. Adding an ABI here without building it produces an APK
         // that installs on a device and then cannot find its own library.
         //

@@ -1,0 +1,7 @@
+# Every version this Gradle project pins. Pinned on purpose: raise one in a change of its own.
+
+[versions]
+agp = "8.7.3"
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }

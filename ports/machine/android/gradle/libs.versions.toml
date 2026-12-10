@@ -1,0 +1,26 @@
+# Every version this Gradle project pins. Pinned on purpose: raise one in a change of its own.
+
+[versions]
+agp = "8.7.3"
+kotlin = "2.1.0"
+# The Spatial SDK line is pre-1.0 and moves, so its version is named once.
+metaSpatialSdk = "0.14.0"
+# What `meta-spatial-sdk-uiset` at that version declares for Compose. It moves with the SDK.
+compose = "1.7.8"
+
+[libraries]
+spatial-sdk = { module = "com.meta.spatial:meta-spatial-sdk", version.ref = "metaSpatialSdk" }
+spatial-toolkit = { module = "com.meta.spatial:meta-spatial-sdk-toolkit", version.ref = "metaSpatialSdk" }
+spatial-vr = { module = "com.meta.spatial:meta-spatial-sdk-vr", version.ref = "metaSpatialSdk" }
+spatial-isdk = { module = "com.meta.spatial:meta-spatial-sdk-isdk", version.ref = "metaSpatialSdk" }
+spatial-mruk = { module = "com.meta.spatial:meta-spatial-sdk-mruk", version.ref = "metaSpatialSdk" }
+spatial-compose = { module = "com.meta.spatial:meta-spatial-sdk-compose", version.ref = "metaSpatialSdk" }
+spatial-uiset = { module = "com.meta.spatial:meta-spatial-sdk-uiset", version.ref = "metaSpatialSdk" }
+spatial-ovrmetrics = { module = "com.meta.spatial:meta-spatial-sdk-ovrmetrics", version.ref = "metaSpatialSdk" }
+compose-ui = { module = "androidx.compose.ui:ui", version.ref = "compose" }
+compose-foundation = { module = "androidx.compose.foundation:foundation", version.ref = "compose" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
+kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }

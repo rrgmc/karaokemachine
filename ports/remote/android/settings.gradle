@@ -6,5 +6,13 @@
 // it would mean every build of this small application first built that one. They share no source,
 // no applicationId and no dependency; what they share is conventions, and conventions travel by
 // being written down rather than by living in one settings file.
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+
 rootProject.name = 'karaokemachine-remote'
 include ':app'

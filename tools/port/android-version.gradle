@@ -1,0 +1,32 @@
+// **Both APKs take the repository's version, and neither has one of its own.** Applied from each
+// project's `app/build.gradle`, which reads `appVersionName` and `appVersionCode` off `ext`.
+//
+// The version is `-PappVersion=X.Y.Z` when a build names one, and otherwise the workspace version in
+// the root `Cargo.toml`. A release's tag is checked against that manifest before anything is built,
+// so the two agree wherever it matters, and a build from Android Studio gets the right number too.
+//
+// **`versionCode` is derived: `major * 10000 + minor * 100 + patch`.** Android refuses an install over
+// an equal or higher code, so it has to rise with every release, and a number computed from the
+// version rises by itself. It holds while minor and patch stay under 100, which is checked. A
+// pre-release part (`-rc.1`) does not count, so an rc and its release share a code.
+def cargoManifest = new File(rootDir, '../../../Cargo.toml')
+
+def appVersion = findProperty('appVersion') ?: {
+    def match = cargoManifest.text =~ /(?ms)^\[workspace\.package\]\s.*?^version\s*=\s*"([^"]+)"/
+    if (!match.find()) {
+        throw new GradleException("no [workspace.package] version in ${cargoManifest}")
+    }
+    match.group(1)
+}()
+
+def numbers = appVersion.takeWhile { it != '-' && it != '+' }.tokenize('.')
+if (numbers.size() != 3 || !numbers.every { it.isInteger() }) {
+    throw new GradleException("appVersion is not X.Y.Z: ${appVersion}")
+}
+def (major, minor, patch) = numbers.collect { it as int }
+if (minor > 99 || patch > 99) {
+    throw new GradleException("versionCode cannot hold ${appVersion}: minor and patch must stay under 100")
+}
+
+ext.appVersionName = appVersion
+ext.appVersionCode = major * 10000 + minor * 100 + patch
