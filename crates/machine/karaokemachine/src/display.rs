@@ -2,7 +2,7 @@
 //!
 //! Deferred out of M4 so the drawing could be built and reviewed headlessly first. What is here is
 //! only the parts that genuinely need a screen: creating the window, turning decoded images into
-//! textures, pumping SDL events, and calling [`km_display::draw::draw`] for each frame that
+//! textures, pumping SDL events, and calling [`km_display::draw::draw_live`] for each frame that
 //! [`crate::pacing`] says to draw. Every decision about *what* to show was settled in `km-display`
 //! and is unit-tested there.
 //!
@@ -22,7 +22,7 @@ use std::time::{Duration, Instant};
 
 use km_api::ApiState;
 use km_catalog::search::SearchQuery;
-use km_display::draw::{Background, Frame, Screen, SongInfo, draw};
+use km_display::draw::{Background, Frame, Screen, SongInfo, draw_live};
 use km_display::lyrics::LyricView;
 use km_display::numbers::{NumberAction, NumberEntry};
 use km_display::text::Fonts;
@@ -3512,7 +3512,7 @@ fn run_with(
         }
 
         text_cache.begin_frame();
-        draw(
+        let held_back = draw_live(
             &mut canvas,
             &mut text_cache,
             &fonts,
@@ -3540,6 +3540,11 @@ fn run_with(
                 },
             },
         );
+        // Text still being built was left off this frame. The fingerprint cannot see that, so the
+        // next frame is drawn whatever it shows, and draws the text once it is built.
+        if held_back {
+            pacing.redraw();
+        }
         // **The clock stops here, before `present`, and that split is the whole point.** With vsync
         // granted `present` blocks until the next refresh, so a frame that took two milliseconds to
         // build and one that took twelve both come out of it at the same moment. Timed together they

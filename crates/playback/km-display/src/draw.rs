@@ -526,6 +526,9 @@ impl<'a> Frame<'a> {
     /// background, and a field added
     /// later is in the hash without anybody remembering to put it there. It hashes the `Debug` form,
     /// written straight into the hasher rather than into a string.
+    ///
+    /// [`draw_live`] is the one exception: it may leave text still being built off a frame. It
+    /// returns `true` when it did, and the caller draws the next frame whatever its fingerprint.
     #[must_use]
     pub fn fingerprint(&self) -> u64 {
         use std::fmt::Write as _;
@@ -622,6 +625,61 @@ pub fn draw<T: RenderTarget, C>(
     frame: &Frame<'_>,
     background: Background<'_>,
 ) {
+    draw_with(
+        canvas,
+        cache,
+        fonts,
+        theme,
+        frame,
+        background,
+        &mut Preparing::new(false),
+    );
+}
+
+/// Draws a whole frame for a screen that draws the next one too, holding back text not yet built.
+///
+/// **What [`draw`] would build whole on this frame, this may leave for a later one.** That is the
+/// announcement card's words, and a lyric row whose line has not started. They are built a slice at
+/// a time within the frame's budget of 4 ms, and drawn once built. A song starting used to build
+/// all of them on its first frame, which cost an A10 iPad a 34 ms frame.
+///
+/// Returns `true` when something was held back. The picture is then not yet what the frame
+/// describes, so the caller must draw again even when the next frame's
+/// [`Frame::fingerprint`] is unchanged.
+///
+/// Only for a screen that draws every frame. A picture rendered once, such as a screenshot, uses
+/// [`draw`], which leaves nothing out.
+pub fn draw_live<T: RenderTarget, C>(
+    canvas: &mut Canvas<T>,
+    cache: &mut TextCache<C>,
+    fonts: &Fonts,
+    theme: &Theme,
+    frame: &Frame<'_>,
+    background: Background<'_>,
+) -> bool {
+    let mut preparing = Preparing::new(true);
+    draw_with(
+        canvas,
+        cache,
+        fonts,
+        theme,
+        frame,
+        background,
+        &mut preparing,
+    );
+    preparing.held_back
+}
+
+/// [`draw`] and [`draw_live`], which differ only in whether `preparing` may hold text back.
+fn draw_with<T: RenderTarget, C>(
+    canvas: &mut Canvas<T>,
+    cache: &mut TextCache<C>,
+    fonts: &Fonts,
+    theme: &Theme,
+    frame: &Frame<'_>,
+    background: Background<'_>,
+    preparing: &mut Preparing,
+) {
     let (width, height) = canvas.output_size().unwrap_or((1920, 1080));
     let whole = Room::whole(width, height);
     draw_background(
@@ -637,11 +695,78 @@ pub fn draw<T: RenderTarget, C>(
     if layout.viewport.is_some() {
         canvas.set_viewport(layout.viewport);
     }
-    draw_in_room(canvas, cache, fonts, theme, frame, layout);
+    draw_in_room(canvas, cache, fonts, theme, frame, layout, preparing);
     if layout.viewport.is_some() {
         canvas.set_viewport(None);
     }
-    prepare_lyrics(cache, fonts, theme, frame, layout);
+    prepare_lyrics(cache, fonts, theme, frame, layout, preparing);
+}
+
+/// How long one frame may spend building text before it is needed.
+///
+/// A quarter of a 60 Hz frame. The work is cut into stages, and only the composite of the ring
+/// stops part way, so a frame can overrun this by one stage. On a desktop the longest is reading a
+/// wide glyph run back, at about 1.3 ms.
+///
+/// **One budget for the whole frame**, shared by the text [`draw_live`] holds back and the lyric
+/// lines [`prepare_lyrics`] builds ahead, so the two together cannot take more than this.
+const PREPARE_BUDGET: Duration = Duration::from_millis(4);
+
+/// One frame's share of building text ahead of the frame that draws it.
+///
+/// **The cache builds one string at a time**, and asking it for another abandons the one in
+/// progress. So once a build is left unfinished, nothing else is asked for until the next frame,
+/// which asks in the same order and so carries the same build on. Asking for a second string in the
+/// same frame would throw the first one's stages away, every frame, and neither would ever finish.
+struct Preparing {
+    /// Whether a string not yet built may be left out of this frame. [`draw_live`] only.
+    defer: bool,
+    /// What is left of [`PREPARE_BUDGET`].
+    left: Duration,
+    /// Whether a build was left unfinished this frame.
+    stalled: bool,
+    /// Whether a string was left out of this frame.
+    held_back: bool,
+}
+
+impl Preparing {
+    fn new(defer: bool) -> Self {
+        Self {
+            defer,
+            left: PREPARE_BUDGET,
+            stalled: false,
+            held_back: false,
+        }
+    }
+
+    /// Runs `build` against what is left of the budget, and says whether it finished.
+    ///
+    /// `build` is handed its deadline. Once one build has not finished, this asks for nothing more.
+    /// The budget is the time spent building, not the time since the frame began, so a string the
+    /// cache already holds costs it nothing.
+    fn build(&mut self, build: impl FnOnce(Instant) -> bool) -> bool {
+        if self.stalled {
+            return false;
+        }
+        let started = Instant::now();
+        let built = build(started + self.left);
+        self.left = self.left.saturating_sub(started.elapsed());
+        self.stalled = !built;
+        built
+    }
+
+    /// Whether a string may be drawn on this frame. `build` prepares exactly what drawing it reads.
+    ///
+    /// Always, for [`draw`], which asks nothing of the cache here and leaves drawing to build what
+    /// it needs. For [`draw_live`], once `build` has finished; until then the string is left out.
+    fn drawable(&mut self, build: impl FnOnce(Instant) -> bool) -> bool {
+        if !self.defer {
+            return true;
+        }
+        let built = self.build(build);
+        self.held_back |= !built;
+        built
+    }
 }
 
 /// Everything [`draw`] draws over the background, in `layout`'s room.
@@ -652,10 +777,22 @@ fn draw_in_room<T: RenderTarget, C>(
     theme: &Theme,
     frame: &Frame<'_>,
     layout: Layout,
+    preparing: &mut Preparing,
 ) {
+    // **The card's words are asked for before the screen's**, because for its few seconds the card
+    // is what the room reads, and its scrim all but hides the lyric rows under it.
+    let card = frame
+        .announcement
+        .filter(|announcement| announcement.alpha > 0.0)
+        .map(|announcement| {
+            let card = AnnounceCard::lay_out(fonts, theme, announcement, layout, frame.words());
+            let ready = card.drawable(cache, preparing);
+            (card, ready)
+        });
+
     match frame.screen {
         Screen::Idle => draw_idle(canvas, cache, fonts, theme, frame, layout),
-        Screen::Playing => draw_playing(canvas, cache, fonts, theme, frame, layout),
+        Screen::Playing => draw_playing(canvas, cache, fonts, theme, frame, layout, preparing),
     }
 
     // Here rather than inside either screen, for the reason the bank label below is: how many are
@@ -692,16 +829,8 @@ fn draw_in_room<T: RenderTarget, C>(
     // Over both screens and every standing label, because for its few seconds the card is the
     // screen. Under the queue, the flash and the keypad: each of those is something a person asked
     // for or needs to read this instant, and the card must not cost them it.
-    if let Some(announcement) = frame.announcement {
-        draw_announcement(
-            canvas,
-            cache,
-            fonts,
-            theme,
-            announcement,
-            layout,
-            frame.words(),
-        );
+    if let Some((card, ready)) = card {
+        card.draw(canvas, cache, layout, ready);
     }
 
     // Over the screen, under the keypad: the queue answers a question, and the keypad has to stay
@@ -2008,7 +2137,7 @@ fn announce_rows(
     }
 }
 
-/// Draws the card that names a song before it starts.
+/// The card that names a song before it starts, laid out for one frame.
 ///
 /// **The title's size gives way first and its shape second**, as the keypad line's does in
 /// [`fit_prompt`]. A title too wide for the narrowest face wraps onto two lines of that face, and
@@ -2016,92 +2145,148 @@ fn announce_rows(
 ///
 /// **The singer's row outranks the artist's.** The artist is a fact about the file. The singer's
 /// name is why the card exists: it tells one person in the room to stand up.
-fn draw_announcement<T: RenderTarget, C>(
-    canvas: &mut Canvas<T>,
-    cache: &mut TextCache<C>,
-    fonts: &Fonts,
-    theme: &Theme,
-    announcement: Announcement<'_>,
-    layout: Layout,
-    words: &sm_locale::Catalog,
-) {
-    let alpha = announcement.alpha.clamp(0.0, 1.0);
-    if alpha <= 0.0 {
-        return;
-    }
-    let available = announce_width(layout);
-    let height = layout.h as u32;
-    let center = layout.w / 2.0;
+struct AnnounceCard<'f> {
+    /// How strongly the card is drawn, 0.0 to 1.0.
+    alpha: f32,
+    /// Its words in the order they are drawn: the title's lines, the artist, the singer.
+    rows: Vec<CardRow<'f>>,
+}
 
-    canvas.set_blend_mode(BlendMode::Blend);
-    canvas.set_draw_color(Color::RGBA(0, 0, 0, (ANNOUNCE_SCRIM * alpha).round() as u8));
-    fill_canvas(canvas, layout);
+/// One string of an [`AnnounceCard`], and how it is drawn at full strength.
+struct CardRow<'f> {
+    font: &'f Font<'static>,
+    text: String,
+    at: (f32, f32),
+    style: TextStyle,
+}
 
-    let (title_font, metrics, step) = fonts.fit_announce(announcement.title, available);
-    let title_size = announce_title_size(theme, step);
-    let lines = if metrics.width <= available {
-        vec![announcement.title.to_owned()]
-    } else {
-        // Only the narrowest face reaches here, so its size is what a column is counted in.
-        let px = f32::from(theme.announce_fallback_px(height)[2]);
-        wrap_capped(
-            announcement.title,
-            fit_chars(available, px),
-            ANNOUNCE_TITLE_MAX_LINES,
-        )
-    };
+impl<'f> AnnounceCard<'f> {
+    /// Lays the card out: which face, which lines, and where each goes.
+    ///
+    /// Split from the drawing so [`draw_in_room`] can ask for the card's words to be built before
+    /// it draws the screen under them.
+    fn lay_out(
+        fonts: &'f Fonts,
+        theme: &Theme,
+        announcement: Announcement<'_>,
+        layout: Layout,
+        words: &sm_locale::Catalog,
+    ) -> Self {
+        let available = announce_width(layout);
+        let height = layout.h as u32;
+        let center = layout.w / 2.0;
 
-    let rows = announce_rows(
-        theme,
-        layout,
-        title_size,
-        lines.len(),
-        announcement.artist.is_some(),
-        announcement.singer.is_some(),
-    );
-
-    for (index, line) in lines.iter().enumerate() {
-        draw_text(
-            canvas,
-            cache,
-            title_font,
-            line,
-            (center, rows.title_top + rows.title_line * index as f32),
-            // The amber a sung word takes, which is the brightest color the screen has. White is
-            // what every standing row is drawn in, and the title must not read as one of them.
-            &crate::text::outlined(theme.lyric_sung, theme, Align::Center).faded(alpha),
-        );
-    }
-
-    if let (Some(artist), Some(top)) = (announcement.artist, rows.artist_top) {
-        let chars = fit_chars(available, f32::from(theme.text_px(height)));
-        draw_text(
-            canvas,
-            cache,
-            &fonts.text,
-            &ellipsize(artist, chars),
-            (center, top),
-            &crate::text::outlined(theme.text_dim, theme, Align::Center).faded(alpha),
-        );
-    }
-
-    if let (Some(singer), Some(top)) = (announcement.singer, rows.singer_top) {
-        let line = words.msg_with(crate::words::ANNOUNCE_SINGER, &[("singer", singer.into())]);
-        let (font, metrics) = fonts.fit_lyric(&[&line], available);
-        let line = if metrics.width <= available {
-            line.into_owned()
+        let (title_font, metrics, step) = fonts.fit_announce(announcement.title, available);
+        let title_size = announce_title_size(theme, step);
+        let lines = if metrics.width <= available {
+            vec![announcement.title.to_owned()]
         } else {
-            let px = f32::from(theme.lyric_fallback_px(height)[2]);
-            ellipsize(&line, fit_chars(available, px))
+            // Only the narrowest face reaches here, so its size is what a column is counted in.
+            let px = f32::from(theme.announce_fallback_px(height)[2]);
+            wrap_capped(
+                announcement.title,
+                fit_chars(available, px),
+                ANNOUNCE_TITLE_MAX_LINES,
+            )
         };
-        draw_text(
-            canvas,
-            cache,
-            font,
-            &line,
-            (center, top),
-            &crate::text::outlined(theme.accent, theme, Align::Center).faded(alpha),
+
+        let places = announce_rows(
+            theme,
+            layout,
+            title_size,
+            lines.len(),
+            announcement.artist.is_some(),
+            announcement.singer.is_some(),
         );
+
+        let mut rows = Vec::with_capacity(lines.len() + 2);
+        for (index, line) in lines.into_iter().enumerate() {
+            rows.push(CardRow {
+                font: title_font,
+                text: line,
+                at: (center, places.title_top + places.title_line * index as f32),
+                // The amber a sung word takes, which is the brightest color the screen has. White
+                // is what every standing row is drawn in, and the title must not read as one of
+                // them.
+                style: crate::text::outlined(theme.lyric_sung, theme, Align::Center),
+            });
+        }
+
+        if let (Some(artist), Some(top)) = (announcement.artist, places.artist_top) {
+            let chars = fit_chars(available, f32::from(theme.text_px(height)));
+            rows.push(CardRow {
+                font: &fonts.text,
+                text: ellipsize(artist, chars),
+                at: (center, top),
+                style: crate::text::outlined(theme.text_dim, theme, Align::Center),
+            });
+        }
+
+        if let (Some(singer), Some(top)) = (announcement.singer, places.singer_top) {
+            let line = words.msg_with(crate::words::ANNOUNCE_SINGER, &[("singer", singer.into())]);
+            let (font, metrics) = fonts.fit_lyric(&[&line], available);
+            let line = if metrics.width <= available {
+                line.into_owned()
+            } else {
+                let px = f32::from(theme.lyric_fallback_px(height)[2]);
+                ellipsize(&line, fit_chars(available, px))
+            };
+            rows.push(CardRow {
+                font,
+                text: line,
+                at: (center, top),
+                style: crate::text::outlined(theme.accent, theme, Align::Center),
+            });
+        }
+
+        Self {
+            alpha: announcement.alpha.clamp(0.0, 1.0),
+            rows,
+        }
+    }
+
+    /// How many of the card's rows may be drawn on this frame, counted from the first.
+    ///
+    /// **Every row has a ring, and the singer's is in the lyric face**, so each is a composite of
+    /// the kind a lyric line is. A card going up used to build all of them on its first frame.
+    /// The card fades in over a quarter of a second, so a row held back for a few of its frames
+    /// arrives while the card is still faint.
+    fn drawable<C>(&self, cache: &mut TextCache<C>, preparing: &mut Preparing) -> usize {
+        self.rows
+            .iter()
+            .take_while(|row| {
+                preparing.drawable(|until| cache.prepare(row.font, &row.text, &row.style, until))
+            })
+            .count()
+    }
+
+    /// Draws the scrim and the first `ready` rows.
+    fn draw<T: RenderTarget, C>(
+        &self,
+        canvas: &mut Canvas<T>,
+        cache: &mut TextCache<C>,
+        layout: Layout,
+        ready: usize,
+    ) {
+        canvas.set_blend_mode(BlendMode::Blend);
+        canvas.set_draw_color(Color::RGBA(
+            0,
+            0,
+            0,
+            (ANNOUNCE_SCRIM * self.alpha).round() as u8,
+        ));
+        fill_canvas(canvas, layout);
+
+        for row in self.rows.iter().take(ready) {
+            draw_text(
+                canvas,
+                cache,
+                row.font,
+                &row.text,
+                row.at,
+                &row.style.faded(self.alpha),
+            );
+        }
     }
 }
 
@@ -3057,12 +3242,16 @@ fn upcoming_lyric_layers(theme: &Theme, visible: &VisibleLine) -> (TextStyle, Op
     (base, over)
 }
 
-/// How long one frame may spend building lyric textures before they are needed.
+/// Whether a lyric row may be left off a frame while its texture is built.
 ///
-/// A quarter of a 60 Hz frame. The work is cut into stages, and only the composite of the ring
-/// stops part way, so a frame can overrun this by one stage. On a desktop the longest is reading a
-/// wide glyph run back, at about 1.3 ms.
-const LYRIC_PREPARE_BUDGET: Duration = Duration::from_millis(4);
+/// **While none of it is sung.** That is a row waiting below the current one, and the current line
+/// before its first syllable, which is how a song's opening line spends the introduction. A row
+/// drawn a few frames late there costs nobody a word, so [`draw_live`] builds it a slice a frame
+/// rather than whole. Once the highlight has started the row is drawn on every frame, built whole
+/// if it must be, because a singer is reading it.
+fn may_wait(visible: &VisibleLine) -> bool {
+    !visible.is_current || visible.syllable.is_none()
+}
 
 /// Builds, a slice per frame, the lyric textures the screen is about to need.
 ///
@@ -3075,7 +3264,9 @@ const LYRIC_PREPARE_BUDGET: Duration = Duration::from_millis(4);
 ///
 /// Last in the frame, after everything drawn, so it spends what the frame has left rather than
 /// delaying anything on screen. Asked in order — what is showing, then what comes next — and
-/// stopping at the first texture not yet finished, because the cache builds one at a time.
+/// stopping at the first texture not yet finished, because the cache builds one at a time. It
+/// spends the same [`Preparing`] budget as the text [`draw_live`] held back. A frame that left that
+/// text half built asks for nothing here, so the next frame carries the same build on.
 ///
 /// The face is fitted to the whole line rather than syllable by syllable as the current line's
 /// drawing does: the two measure the same string and so pick the same face, and this way costs one
@@ -3087,6 +3278,7 @@ fn prepare_lyrics<C>(
     theme: &Theme,
     frame: &Frame<'_>,
     layout: Layout,
+    preparing: &mut Preparing,
 ) {
     if frame.screen != Screen::Playing || !draws_lyric_rows(frame) {
         return;
@@ -3094,7 +3286,6 @@ fn prepare_lyrics<C>(
     let Some(timeline) = frame.timeline else {
         return;
     };
-    let until = Instant::now() + LYRIC_PREPARE_BUDGET;
     let available = layout.w - layout.margin * 2.0;
     for visible in frame.lyrics.lines.iter().chain(&frame.lyrics.ahead) {
         let Some(line) = timeline.lines.get(visible.index) else {
@@ -3105,13 +3296,15 @@ fn prepare_lyrics<C>(
             continue;
         }
         let (font, _) = fonts.fit_lyric(&[text.as_str()], available);
-        let ready = if visible.is_current {
-            cache.prepare_wiped_line(font, &text, &current_lyric_style(theme, visible), until)
-        } else {
-            let (base, over) = upcoming_lyric_layers(theme, visible);
-            cache.prepare(font, &text, &base, until)
-                && over.is_none_or(|over| cache.prepare(font, &text, &over, until))
-        };
+        let ready = preparing.build(|until| {
+            if visible.is_current {
+                cache.prepare_wiped_line(font, &text, &current_lyric_style(theme, visible), until)
+            } else {
+                let (base, over) = upcoming_lyric_layers(theme, visible);
+                cache.prepare(font, &text, &base, until)
+                    && over.is_none_or(|over| cache.prepare(font, &text, &over, until))
+            }
+        });
         if !ready {
             break;
         }
@@ -3161,6 +3354,7 @@ fn draw_playing<T: RenderTarget, C>(
     theme: &Theme,
     frame: &Frame<'_>,
     layout: Layout,
+    preparing: &mut Preparing,
 ) {
     // **One style for every piece of furniture this screen draws for itself**, because these three
     // closures are what it all goes through and a title that read differently from the `next:` under
@@ -3344,19 +3538,20 @@ fn draw_playing<T: RenderTarget, C>(
                 // The same face has to measure and draw, or `wipe_x` -- an offset into these
                 // metrics -- would land somewhere in the middle of the wrong glyph.
                 let (font, metrics) = fonts.fit_lyric(&syllables, available);
+                let style = current_lyric_style(theme, visible);
+                // Nothing of it is sung yet, so only the pending texture is drawn.
+                if may_wait(visible)
+                    && !preparing
+                        .drawable(|until| cache.prepare(font, &text, &style.pending, until))
+                {
+                    continue;
+                }
                 let wiped = WipedLine {
                     text: &text,
                     metrics: &metrics,
                     wipe_x: metrics.wipe_x(visible.syllable, visible.syllable_progress),
                 };
-                draw_wiped_line(
-                    canvas,
-                    cache,
-                    font,
-                    &wiped,
-                    (layout.w / 2.0, y),
-                    &current_lyric_style(theme, visible),
-                );
+                draw_wiped_line(canvas, cache, font, &wiped, (layout.w / 2.0, y), &style);
                 if let Some(cue) = visible.cue {
                     draw_lead_in_cue(canvas, theme, &metrics, (layout.w / 2.0, y), cue);
                 }
@@ -3366,6 +3561,12 @@ fn draw_playing<T: RenderTarget, C>(
                 // rendered surface how wide it came out and so could never have noticed.
                 let (font, metrics) = fonts.fit_lyric(&[text.as_str()], available);
                 let (base, over) = upcoming_lyric_layers(theme, visible);
+                if !preparing.drawable(|until| {
+                    cache.prepare(font, &text, &base, until)
+                        && over.is_none_or(|over| cache.prepare(font, &text, &over, until))
+                }) {
+                    continue;
+                }
                 for style in std::iter::once(base).chain(over) {
                     draw_text(canvas, cache, font, &text, (layout.w / 2.0, y), &style);
                 }
@@ -4145,6 +4346,105 @@ mod tests {
     /// What the cache keys a style's texture by: everything but the opacity.
     fn texture_key(style: &TextStyle) -> (Color, Color, u32) {
         (style.color, style.outline, style.outline_scale.to_bits())
+    }
+
+    /// **A one-shot picture leaves nothing out**, and asks the cache for nothing to decide so.
+    #[test]
+    fn a_picture_drawn_once_draws_every_string() {
+        let mut preparing = Preparing::new(false);
+        let mut asked = 0;
+        for _ in 0..3 {
+            assert!(preparing.drawable(|_| {
+                asked += 1;
+                false
+            }));
+        }
+        assert_eq!(asked, 0, "drawing builds what it needs, as it always did");
+        assert!(!preparing.held_back);
+        assert!(
+            preparing.build(|_| true),
+            "and lyric lines are still built ahead"
+        );
+    }
+
+    /// **Once a build is left unfinished, nothing else is asked for that frame.** Asking for a
+    /// second string would abandon the first one's stages, and on every frame after.
+    #[test]
+    fn an_unfinished_build_holds_back_everything_after_it() {
+        let mut preparing = Preparing::new(true);
+        let mut asked = Vec::new();
+        let mut ask = |preparing: &mut Preparing, name: &'static str, finishes: bool| {
+            preparing.drawable(|_| {
+                asked.push(name);
+                finishes
+            })
+        };
+        assert!(ask(&mut preparing, "the title", true));
+        assert!(!ask(&mut preparing, "the artist", false));
+        assert!(!ask(&mut preparing, "the singer", true));
+        assert!(
+            !preparing.build(|_| { unreachable!("the lyric lines ahead wait for the next frame") })
+        );
+        assert_eq!(asked, ["the title", "the artist"]);
+        assert!(preparing.held_back, "the caller is told to draw again");
+    }
+
+    /// **The budget is the time spent building**, and it is shared by every build in a frame.
+    #[test]
+    fn every_build_in_a_frame_shares_one_budget() {
+        let mut preparing = Preparing::new(true);
+        let before = Instant::now();
+        let mut first = None;
+        assert!(preparing.drawable(|until| {
+            first = Some(until);
+            std::thread::sleep(Duration::from_millis(2));
+            true
+        }));
+        let first = first.expect("asked");
+        assert!(first >= before + PREPARE_BUDGET);
+
+        let mut second = None;
+        assert!(preparing.build(|until| {
+            second = Some(until);
+            true
+        }));
+        let second = second.expect("asked");
+        assert!(
+            second.saturating_duration_since(Instant::now()) < PREPARE_BUDGET,
+            "the second build gets what the first left, not a budget of its own"
+        );
+    }
+
+    /// **A row waits for its texture only while none of it is sung.** That is the opening line
+    /// through the introduction and the row below the current one; once the highlight starts, the
+    /// line is drawn on every frame.
+    #[test]
+    fn a_row_waits_for_its_texture_only_while_none_of_it_is_sung() {
+        let view = LyricView::for_beat_us(500_000);
+        for (name, source) in [
+            (
+                "line-timed",
+                b"[00:10.00]First line\n[00:13.00]Second line\n".as_slice(),
+            ),
+            (
+                "syllable-timed",
+                b"[00:10.00]<00:10.00>First <00:11.00>line\n[00:13.00]<00:13.00>Second <00:14.00>line\n"
+                    .as_slice(),
+            ),
+        ] {
+            let lyrics = km_song::lrc::parse(source).expect("parses").timeline;
+
+            let intro = view.frame(&lyrics, 0);
+            let opening = intro.current().expect("the opening line shows from the start");
+            assert!(may_wait(opening), "{name}: the opening line, before it starts");
+
+            let started = view.frame(&lyrics, 10_500_000);
+            let current = started.current().expect("a line is current");
+            assert!(!may_wait(current), "{name}: a line being sung");
+            for upcoming in started.lines.iter().filter(|line| !line.is_current) {
+                assert!(may_wait(upcoming), "{name}: the row below it");
+            }
+        }
     }
 
     /// **A brightening line asks the cache for the two textures it needs anyway, and no others.**
