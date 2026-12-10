@@ -995,11 +995,37 @@ current; and when the line after it appears, if that is later. The third matters
 The line after next can only appear once the next is current, and its lead-in can fall a frame after
 that. Left until then, it was built whole on the frame that showed it. The rows come from the same
 function that places them now, so the cue, the brightening and the opacity are the ones that will be
-drawn, not a guess. `prepare_lyrics` runs last in `draw`, with
-a budget of 4 ms a frame. It asks for what is showing first, then for what comes next, and stops at
+drawn, not a guess. `prepare_lyrics` runs last in `draw`, within
+the frame's 4 ms budget. It asks for what is showing first, then for what comes next, and stops at
 the first texture not yet built, because the cache builds one at a time. The styles come from
 `current_lyric_style` and `upcoming_lyric_layers`, which drawing calls too, so the two cannot key
 different textures.
+
+**A song's first frame has nothing ahead of it, so what it needs waits instead.** Until a song
+loads, nothing knows its words. Its first frame then needed the announcement card's rows and the
+opening line, all built whole. On an A10 iPad that was a 34 ms frame at every song start. The
+television's loop calls `draw_live`, which may leave a string off a frame while `TextCache::prepare`
+builds it, and draws it once it is built. Three kinds of string may wait:
+
+- the card's rows (its title, artist and singer), because the card fades in over 250 ms;
+- a lyric row below the current one;
+- the current line before its first syllable, which is the opening line during the introduction.
+
+A line whose highlight has started is drawn on every frame, built whole if it must be. `draw_live`
+returns whether it held anything back, and the loop then calls `Pacing::redraw`, because a held-back
+string is a change the frame's fingerprint cannot see. `draw` itself holds nothing back. Screenshots
+and previews render a frame once and must be complete. The streamed screen and the sync editor still
+call it, and so still build a song's first strings whole.
+
+**One budget and one build per frame.** `Preparing` carries the frame's 4 ms. It counts time spent
+building, so a cache hit costs nothing. The card's rows are asked for first, then the lyric rows,
+then `prepare_lyrics`. The first build left unfinished stops every later request in that frame. The
+cache builds one string at a time, so a second request would abandon the first one's stages, and
+both would start over on every frame.
+
+**Stopping a song still builds the idle screen's strings whole**, about 27 ms on the same iPad, with
+no frame measured as dropped. During a song the cache's LRU evicts them for lyric lines. Keeping them
+would need the cache to pin entries, which is a change to `sm-text`.
 
 **A stage is the smallest piece a frame can overrun by.** Only the composite stops inside itself,
 within one scanline of the deadline. The rest are whole. On a desktop the longest is reading a wide
