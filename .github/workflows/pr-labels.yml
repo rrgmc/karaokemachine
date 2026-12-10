@@ -12,8 +12,8 @@ name: Pull request labels
 # it rather than left to fail; label such a pull request by hand with `tools/dev/pr-labels.sh`.
 #
 # **This is not a required check**, and it carries no path filter. `CI ok` in `ci.yml` stays the one
-# check `master` requires. Adding a label does not start CI again: `ci.yml` takes `pull_request`'s
-# default events, which leave out `labeled`.
+# check `master` requires. The labels it adds do not start CI again: `ci.yml` does run on `labeled`,
+# for `ci:full`, but GitHub starts no run from an event made with a workflow's own token.
 #
 # **It only adds.** A label put on by hand stays, and a push that stops touching a folder does not
 # take its label away.
