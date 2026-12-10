@@ -1413,13 +1413,17 @@ Korean files that hold a syllable to an event as Cyrillic.
 - **Another script stands**: Cyrillic, Greek, Hebrew, Arabic, Thai, Chinese, Japanese, Korean, and
   Vietnamese in Windows-1258, which is Latin script but writes letters and tone marks nothing else
   does. A double-byte guess stands on its CJK letters and marks, so a title of `「」` and an
-  ideographic space stays Japanese. A run of one character is an ornament and no evidence.
+  ideographic space stays Japanese. A run of one character is an ornament and no evidence. In
+  Shift-JIS, the symbols behind lead byte 0x81 (arrows, stars, punctuation) count for neither side,
+  since Latin text never writes that byte, and one stray byte in fifty decoded characters is
+  forgiven, as in EUC-KR.
 - **A Central European, Turkish or Baltic encoding** is taken when the file's language names it
   (an UltraStar `#LANGUAGE`), or when one language's letters read the whole file with almost no
   error and Windows-1252 errs by a clear margin. A Portuguese file reads clean in Windows-1252, so
   nothing beats it. Hungarian is the case left over: its `ő` and `ű` are Windows-1252's `õ` and
   `û`, so it needs a declared `lyric_encoding`.
-- **A file whose bytes decode cleanly to Hangul or kana** is EUC-KR or Shift-JIS, whatever the guess.
+- **A file whose bytes decode to Hangul or kana**, with no more than one stray byte in fifty, is
+  EUC-KR or Shift-JIS, whatever the guess.
 - **Anything else is Windows-1252**, reported as the fallback it is.
 
 Over the sample about one file in fifty changed. All were fixes or text that reads wrongly either
@@ -1432,8 +1436,9 @@ Western text or a symbol, and Korean and Japanese read as Cyrillic came back. Wh
 
 - Text with fewer than eight Central European, Turkish or Cyrillic letters reads as Windows-1252.
   Mostly that is a title, a credit or a track name, such as `čovjek` or `Дорожка`.
-- Japanese titles are lost in two shapes: arrows that outnumber the kana and kanji (`↓VIB`), and a
-  single byte anywhere in the file that is not valid Shift-JIS.
+- Japanese titles were lost in two shapes: arrows that outnumber the kana and kanji (`↓VIB`), and a
+  single byte anywhere in the file that is not valid Shift-JIS. `songmachine-lib` v0.7.1 reads both
+  as Shift-JIS, and analysis revision 16 reads every song again.
 
 The code is `sm-lyrics`' `encoding.rs` since the move to `songmachine-lib`, and `km-song` re-exports
 it. `km-song`'s `tests/encoding.rs` holds it to this entry, with a sentence of each language in its

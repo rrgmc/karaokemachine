@@ -295,6 +295,34 @@ fn a_short_japanese_title_stays_shift_jis() {
     assert_eq!(resolved(&[b"Copyright\xa9MEL SIBAYAN"]), "windows-1252");
 }
 
+/// Arrows, stars and other symbols outnumbering the kana and kanji do not make a file Latin:
+/// `夢の続き` beside `↓VIB`, `→ベース ←ドラム` and `★☆★☆`.
+#[test]
+fn japanese_beside_more_symbols_than_letters_stays_shift_jis() {
+    let samples: [&[u8]; 6] = [
+        b"\x96\xb2\x82\xcc\x91\xb1\x82\xab",
+        b"\x81\xabVIB \x81\xabVIB \x81\xabVIB",
+        b"\x81\xaaVIB \x81\xaaVIB \x81\xaaVIB",
+        b"\x81\xa8\x83x\x81[\x83X \x81\xa9\x83h\x83\x89\x83\x80",
+        b"\x81\xabVIB \x81\xaaVIB \x81\xabVIB \x81\xaaVIB",
+        b"\x81\x9a\x81\x99\x81\x9a\x81\x99",
+    ];
+    let decoder = TextDecoder::resolve(&samples, None);
+    assert_eq!(decoder.name(), "Shift_JIS");
+    assert_eq!(decoder.decode(samples[0]), "夢の続き");
+}
+
+/// One byte that is not valid Shift-JIS, in a file of clean Japanese, does not throw the file out.
+#[test]
+fn japanese_with_one_stray_byte_stays_shift_jis() {
+    let mut samples: Vec<&[u8]> = JAPANESE_SHIFT_JIS.to_vec();
+    samples.push(b"\xa0 ");
+    samples.extend_from_slice(&JAPANESE_SHIFT_JIS);
+    let decoder = TextDecoder::resolve(&samples, None);
+    assert_eq!(decoder.name(), "Shift_JIS");
+    assert_eq!(decode_all(&decoder, &JAPANESE_SHIFT_JIS), JAPANESE_TEXT);
+}
+
 /// Vietnamese in Windows-1258 is Latin script, but it stays Vietnamese:
 /// `NHẠC HOA: HỒ SỨ ANH`, `PHƯƠNG UYÊN`, `BẠCH HẢI ĐƯỜNG`.
 #[test]

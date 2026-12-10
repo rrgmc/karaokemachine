@@ -54,7 +54,7 @@ pub use crate::thresholds::Thresholds;
 /// does not.
 ///
 /// **A bump adds an entry to [`REVISIONS`] saying which rows it can change.**
-pub const ANALYSIS_REVISION: u32 = 15;
+pub const ANALYSIS_REVISION: u32 = 16;
 
 /// Which stored rows one revision of the analysis can answer differently.
 ///
@@ -183,6 +183,13 @@ pub const REVISIONS: &[Revision] = &[
     // MIDI song can carry the SysEx, and no stored column says which does.
     Revision {
         number: 15,
+        reach: Reach::EverySong,
+    },
+    // A Shift-JIS file stays Japanese when arrows and other symbols outnumber its kana and kanji,
+    // or when one byte in it is not valid Shift-JIS. A title is decoded as the words are, so a
+    // song with no lyric line can read differently too.
+    Revision {
+        number: 16,
         reach: Reach::EverySong,
     },
 ];
