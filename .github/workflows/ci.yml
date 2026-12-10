@@ -19,12 +19,15 @@ run-name: >-
 # | guards    | ubuntu                          | every text check `task check` runs, shellcheck, fmt |
 # | linux     | debian:13, the appliance's base | `cargo km-lint`, `cargo km-test`: the video build   |
 # | desktop   | windows, macos                  | the `-no-video` twins                               |
+# | android   | ubuntu, the NDK                 | the machine's and the remote's native halves, arm64 |
 # | assets    | ubuntu                          | `tools/cmd/assets`, the second workspace            |
 # | supply-chain | ubuntu                       | `cargo deny` over both lockfiles                    |
 #
 # Linux carries the video build because Debian 13 is the ffmpeg the appliance links, and the other
 # two platforms find ffmpeg through a download that `tools/setup/fetch-ffmpeg.sh` owns and that
-# finds nothing the Linux job does not. Android and iOS are built by `release.yml`, from a tag.
+# finds nothing the Linux job does not. Android's native halves are built on `master` and on a pull
+# request that touches Android's own files or what every platform reads; its APKs, and iOS, are
+# built by `release.yml`, from a tag.
 
 on:
   push:
@@ -80,6 +83,7 @@ jobs:
       code: ${{ github.event_name != 'pull_request' || (steps.filter.outputs.code == 'true' || steps.filter.outputs.read == 'true') && steps.bump.outputs.only != 'true' }}
       assets: ${{ github.event_name != 'pull_request' || steps.filter.outputs.assets == 'true' && steps.bump.outputs.only != 'true' }}
       deps: ${{ github.event_name != 'pull_request' || steps.filter.outputs.deps == 'true' && steps.bump.outputs.only != 'true' }}
+      android: ${{ github.event_name != 'pull_request' || steps.filter.outputs.android == 'true' && steps.bump.outputs.only != 'true' }}
     steps:
       # Two commits: on a pull request HEAD is the merge into the base, and `HEAD^1` is the base.
       - uses: actions/checkout@v7
@@ -116,11 +120,13 @@ jobs:
               - '!tools/setup/**'
               - '!Taskfile.yml'
             read:
-              - '{tools/dev/ci-version-bump.sh,tools/dev/km-*/**,tools/dev/remote/**,tools/dist/portable-settings.example.json,tools/platform/linux/apt-deps.sh,tools/platform/linux/grub-appliance-edit.sh}'
+              - '{tools/dev/ci-version-bump.sh,tools/dev/km-*/**,tools/port/ndk.sh,tools/port/machine/android/build.sh,tools/port/machine/android/ffmpeg.sh,tools/port/remote/android/build.sh,tools/setup/ffmpeg-pin.sh,tools/dev/remote/**,tools/dist/portable-settings.example.json,tools/platform/linux/apt-deps.sh,tools/platform/linux/grub-appliance-edit.sh}'
             deps:
               - '{**/Cargo.toml,**/Cargo.lock,deny.toml,.cargo/**,rust-toolchain.toml,.github/workflows/ci.yml}'
             assets:
               - '{tools/cmd/assets/**,rust-toolchain.toml,.github/workflows/ci.yml}'
+            android:
+              - '{crates/**/*android*,crates/**/android/**,ports/*/android/app/build.gradle,tools/port/ndk.sh,tools/port/*/android/build.sh,tools/port/machine/android/ffmpeg.sh,tools/setup/ffmpeg-pin.sh,**/Cargo.toml,**/Cargo.lock,rust-toolchain.toml,.github/workflows/ci.yml}'
 
       # Skipped when `read` moved: a change to this script, or to anything a build reads from a
       # skipped area, builds whatever else it carries. The file list is JSON, never interpolated.
@@ -242,6 +248,56 @@ jobs:
   # workspace means excluded from every other job here. Pure Rust with none of the main workspace's
   # C dependencies, so Ubuntu and no apt step. Its tests drive the providers against `wiremock`
   # and never touch the network. Formatting is in `guards`.
+  # **Android's native halves, for arm64, in debug.** Code only Android compiles hides behind
+  # `cfg(target_os = "android")`, so no other job sees it, and a dependency it alone names can go
+  # missing unnoticed: 1.30.0's release build was the first to find `jni` gone. The APKs are left to
+  # `release.yml`, because Gradle needs the staged assets, and the Java side has its own guard.
+  #
+  # On a pull request it runs when Android's own files move, or what every platform reads: a
+  # manifest, a lockfile, the toolchain or this workflow. `master` builds it on every push.
+  android:
+    needs: changes
+    if: needs.changes.outputs.android == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+
+      # The version both `build.gradle` files pin, named in `ANDROID_NDK_HOME` because the runner
+      # exports its own default there and `tools/port/ndk.sh` reads that first.
+      - name: NDK
+        run: |
+          ndk="$(sed -n "s/.*ndkVersion = '\([^']*\)'.*/\1/p" ports/machine/android/app/build.gradle)"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$ndk" > /dev/null
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$ndk" >> "$GITHUB_ENV"
+
+      # ffmpeg-sys-next runs bindgen, which needs the host's libclang; the NDK ships none.
+      - name: Host tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ninja-build libclang-dev
+          echo "LIBCLANG_PATH=$(dirname "$(find /usr/lib/llvm-* -name 'libclang.so' | sort -V | tail -1)")" >> "$GITHUB_ENV"
+
+      - name: Rust
+        run: |
+          rustup toolchain install --no-self-update
+          rustup target add aarch64-linux-android
+          cargo install cargo-ndk --locked
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: android
+          save-if: ${{ github.ref == 'refs/heads/master' }}
+
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/karaokemachine/assets
+          key: ffmpeg-android-arm64-${{ hashFiles('tools/setup/ffmpeg-pin.sh', 'tools/port/machine/android/ffmpeg.sh') }}
+      - run: bash tools/port/machine/android/ffmpeg.sh arm64-v8a
+
+      - run: bash tools/port/machine/android/build.sh --arm64-only
+      - run: bash tools/port/remote/android/build.sh --arm64-only
+
   assets:
     needs: changes
     if: needs.changes.outputs.assets == 'true'
@@ -292,7 +348,7 @@ jobs:
   ci-ok:
     name: CI ok
     if: always()
-    needs: [changes, guards, linux, desktop, assets, supply-chain]
+    needs: [changes, guards, linux, desktop, android, assets, supply-chain]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

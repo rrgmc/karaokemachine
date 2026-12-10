@@ -1509,10 +1509,16 @@ see. The run on `master` follows each merge by minutes and builds whatever the r
 repository's standard runners cost nothing. A fault found on the pull request is cheaper than one
 found in a release.
 **The video build runs on Linux, in `debian:13-slim`**, the base the appliance and the `.deb` are
-built on. So it compiles against the ffmpeg they link. Android and iOS are not built on a pull
-request. The release workflow builds them from a tag, as
+built on. So it compiles against the ffmpeg they link.
+
+**Android's native halves are built on `master`, and on a pull request that touches Android's own
+files or what every platform reads**: a manifest, a lockfile, the toolchain or the workflow. They are
+the machine's and the remote's libraries, for arm64, in debug. Code only Android compiles sits behind
+`cfg(target_os = "android")`, where no desktop job looks, so a dependency only it names can vanish
+unseen. Moving the mobile glue to songmachine-lib dropped the machine's `jni`, and 1.30.0's release
+build was the first thing to notice (2026-12-10). The APKs and iOS are still built only from a tag, as
 [`CI builds every release carrier, and a Mac can add the macOS packages`](distribution.md#ci-builds-every-release-carrier-and-a-mac-can-add-the-macos-packages)
-says.
+says: Gradle needs the staged assets, and the Java side has `check-sdl-java.sh`.
 
 ## A vulnerability is reported privately, through GitHub
 
