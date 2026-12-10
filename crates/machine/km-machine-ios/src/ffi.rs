@@ -30,45 +30,9 @@
 //! shape of that fault: the freed bytes read back as a *plausible* path, so the failure presents as
 //! the wrong directory rather than as a crash.
 
-use std::ffi::{CStr, c_char, c_int};
+use std::ffi::{c_char, c_int};
 
-/// Runs a body, returning `fallback` if it panics.
-///
-/// The payload is dropped rather than formatted: the panic hook
-/// `km_app::install_logging` puts in place has already written the message and a backtrace,
-/// which is more than the payload carries.
-fn guard<T>(what: &str, fallback: T, body: impl FnOnce() -> T) -> T {
-    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(body)) {
-        Ok(value) => value,
-        Err(_) => {
-            tracing::error!("{what} panicked; see the panic report above");
-            fallback
-        }
-    }
-}
-
-/// Reads a C string, treating `NULL` and blank as "not given".
-///
-/// **The `String` is owned before this returns**, which is the whole point: see the module header.
-///
-/// # Safety
-///
-/// `value` must be `NULL` or a valid NUL-terminated string that stays alive for this call.
-#[expect(
-    unsafe_code,
-    reason = "reading the two paths the shell passes; the only pointer dereference in this crate"
-)]
-unsafe fn read(value: *const c_char) -> Option<String> {
-    if value.is_null() {
-        return None;
-    }
-    // Lossy rather than strict: a container path that is not UTF-8 should reach the log as something
-    // a person can read, not vanish into an error branch that says nothing.
-    let text = unsafe { CStr::from_ptr(value) }
-        .to_string_lossy()
-        .into_owned();
-    (!text.trim().is_empty()).then_some(text)
-}
+use sm_ios::{guard, read_c_str as read};
 
 /// Records the two directories the application container gives us.
 ///

@@ -35,6 +35,7 @@ video = ["karaokemachine/video"]
 # The machine itself, which is what links SDL3 and SDL3_ttf. Everything that thinks is in there; what
 # belongs here is a paths handoff, a `catch_unwind` and a call.
 karaokemachine = { workspace = true }
+sm-ios = { workspace = true }
 # For the two lines this crate says itself: what the container named, and which export swallowed a
 # panic. The subscriber they reach is installed by the crate above, not here.
 tracing = { workspace = true }
