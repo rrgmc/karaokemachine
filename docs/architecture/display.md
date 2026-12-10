@@ -998,7 +998,7 @@ function that places them now, so the cue, the brightening and the opacity are t
 drawn, not a guess. `prepare_lyrics` runs last in `draw`, with
 a budget of 4 ms a frame. It asks for what is showing first, then for what comes next, and stops at
 the first texture not yet built, because the cache builds one at a time. The styles come from
-`current_lyric_style` and `upcoming_lyric_style`, which drawing calls too, so the two cannot key
+`current_lyric_style` and `upcoming_lyric_layers`, which drawing calls too, so the two cannot key
 different textures.
 
 **A stage is the smallest piece a frame can overrun by.** Only the composite stops inside itself,
@@ -1011,6 +1011,18 @@ both. But the ring is composed into the pending texture. Separating it costs a r
 still needs the same composite. Drawn as two layers, a faded line would also show its ring through
 its fill, which composing at full strength exists to prevent. All that would save is one render and
 one upload, and those are already spread across frames.
+
+**A brightening line is two layers, because a color is part of the key and an opacity is not.**
+A line-timed song's next line brightens over two beats. Mixing its color per frame keyed a new
+ringed texture on every one of those frames, each built whole on the frame that showed it, and no
+frame ahead could know the shade the next would ask for. `upcoming_lyric_layers` draws the line in
+the upcoming color and the pending-color line over it, faded to the share it has brightened. The
+pending texture is the one the line is sung over once current, which `ahead` already prepares, so
+the brightening costs no build at all. The two are one glyph run with one ring, so inside the glyphs
+the layer gives the mixed color. Only the ring's antialiased outer edge is covered twice, which
+makes it at most a quarter firmer at the end of the brightening. That is a sub-pixel change,
+invisible from across a room. Stepping the shade in a few steps instead would have cost a build
+per step per line. At eight steps that is a second or more of 4 ms slices per line on an A10.
 
 **The wallpaper's crossfade is a separate stall.** It lands every 30 seconds, from `wallpaper.rs`,
 and nothing here touches it.
@@ -1060,7 +1072,8 @@ The cost is one pass over the lines per frame, which is small beside drawing the
 
 **Three fields on `VisibleLine` carry the rest, and two stay neutral for a syllable-timed song.**
 `opacity` fades the current line once its singing is over, before a long gap. `brightened` moves the
-upcoming row from the upcoming color to the pending one, through `draw::mix`. Those two are the
+upcoming row from the upcoming color to the pending one, as a pending-color layer drawn over it at
+that strength (see `A brightening line is two layers` above). Those two are the
 neutral ones. `cue` is the fill of the lead-in bar over a line that starts after a long gap, and
 every timeline gets it. `draw_lead_in_cue` draws that bar above the words, inside the row, so it
 stays in the band the wallpaper pack measures.

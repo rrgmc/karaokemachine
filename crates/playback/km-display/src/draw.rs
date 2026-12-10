@@ -3030,20 +3030,31 @@ fn current_lyric_style(theme: &Theme, visible: &VisibleLine) -> WipeStyle {
     }
 }
 
-/// How the line waiting in the other row is drawn; see [`current_lyric_style`].
-fn upcoming_lyric_style(theme: &Theme, visible: &VisibleLine) -> TextStyle {
+/// How the line waiting in the other row is drawn: a base, and a layer over it while it brightens.
+/// See [`current_lyric_style`] for why drawing and preparing share it.
+///
+/// **A brightening line is two cached textures, never a texture per shade.** A color is part of a
+/// texture's key and opacity is not. Mixing the color per frame built a whole new ringed texture on
+/// every frame of the two beats before a line-timed line starts. So the base stays in the upcoming
+/// color and the pending-color line is drawn over it, at the share it has brightened. The pending
+/// texture is the one the line is drawn with once it is current, so the brightening asks for nothing
+/// [`LyricFrame::ahead`](crate::lyrics::LyricFrame::ahead) has not already had built.
+///
+/// The two are the same glyph run with the same ring, so inside the glyphs the layer over the base
+/// gives the mixed color. Only the soft outer edge of the ring is drawn twice, and so is a little
+/// firmer while the line brightens.
+fn upcoming_lyric_layers(theme: &Theme, visible: &VisibleLine) -> (TextStyle, Option<TextStyle>) {
+    let pending = crate::text::outlined(theme.lyric_pending, theme, Align::Center);
     // **A cued line is drawn as a line about to be sung**, in the pending color: the cue says it is
     // next, and a dim line under a filling cue would say two things.
-    let color = if visible.cue.is_some() {
-        theme.lyric_pending
-    } else {
-        mix(
-            theme.lyric_upcoming,
-            theme.lyric_pending,
-            visible.brightened,
-        )
-    };
-    crate::text::outlined(color, theme, Align::Center).faded(visible.opacity)
+    if visible.cue.is_some() {
+        return (pending.faded(visible.opacity), None);
+    }
+    let base =
+        crate::text::outlined(theme.lyric_upcoming, theme, Align::Center).faded(visible.opacity);
+    let over = (visible.brightened > 0.0)
+        .then(|| pending.faded(visible.opacity * visible.brightened.min(1.0)));
+    (base, over)
 }
 
 /// How long one frame may spend building lyric textures before they are needed.
@@ -3097,25 +3108,14 @@ fn prepare_lyrics<C>(
         let ready = if visible.is_current {
             cache.prepare_wiped_line(font, &text, &current_lyric_style(theme, visible), until)
         } else {
-            cache.prepare(font, &text, &upcoming_lyric_style(theme, visible), until)
+            let (base, over) = upcoming_lyric_layers(theme, visible);
+            cache.prepare(font, &text, &base, until)
+                && over.is_none_or(|over| cache.prepare(font, &text, &over, until))
         };
         if !ready {
             break;
         }
     }
-}
-
-/// A color part of the way from `from` to `to`, alpha included.
-fn mix(from: Color, to: Color, share: f32) -> Color {
-    let share = share.clamp(0.0, 1.0);
-    let channel =
-        |a: u8, b: u8| (f32::from(a) + (f32::from(b) - f32::from(a)) * share).round() as u8;
-    Color::RGBA(
-        channel(from.r, to.r),
-        channel(from.g, to.g),
-        channel(from.b, to.b),
-        channel(from.a, to.a),
-    )
 }
 
 /// How tall the lead-in cue is, as a share of the line it sits above.
@@ -3365,14 +3365,10 @@ fn draw_playing<T: RenderTarget, C>(
                 // for the first time here: it used to go straight to `draw_text`, which asks the
                 // rendered surface how wide it came out and so could never have noticed.
                 let (font, metrics) = fonts.fit_lyric(&[text.as_str()], available);
-                draw_text(
-                    canvas,
-                    cache,
-                    font,
-                    &text,
-                    (layout.w / 2.0, y),
-                    &upcoming_lyric_style(theme, visible),
-                );
+                let (base, over) = upcoming_lyric_layers(theme, visible);
+                for style in std::iter::once(base).chain(over) {
+                    draw_text(canvas, cache, font, &text, (layout.w / 2.0, y), &style);
+                }
                 if let Some(cue) = visible.cue {
                     draw_lead_in_cue(canvas, theme, &metrics, (layout.w / 2.0, y), cue);
                 }
@@ -4144,6 +4140,101 @@ mod tests {
 
     use super::*;
     use crate::connect::ConnectProblem;
+    use crate::lyrics::LyricView;
+
+    /// What the cache keys a style's texture by: everything but the opacity.
+    fn texture_key(style: &TextStyle) -> (Color, Color, u32) {
+        (style.color, style.outline, style.outline_scale.to_bits())
+    }
+
+    /// **A brightening line asks the cache for the two textures it needs anyway, and no others.**
+    ///
+    /// Walked a frame at a time through a line-timed song's lines sung back to back, which is where
+    /// the next line brightens. Mixing its color instead keyed a new ringed texture on every frame of
+    /// the brightening, each built whole on the frame that showed it.
+    #[test]
+    fn a_brightening_line_asks_for_no_texture_its_line_does_not_already_need() {
+        let theme = Theme::default();
+        let lyrics = km_song::lrc::parse(
+            b"[00:10.00]First line\n[00:13.00]Second line\n[00:16.00]Third line\n",
+        )
+        .expect("parses")
+        .timeline;
+        let view = LyricView::for_beat_us(500_000);
+
+        let mut asked = Vec::new();
+        let mut partway = 0;
+        for now_us in (10_000_000..16_000_000).step_by(16_667) {
+            let frame = view.frame(&lyrics, now_us);
+            for visible in frame.lines.iter().filter(|line| !line.is_current) {
+                if visible.brightened > 0.0 && visible.brightened < 1.0 {
+                    partway += 1;
+                }
+                let (base, over) = upcoming_lyric_layers(&theme, visible);
+                for style in std::iter::once(base).chain(over) {
+                    let key = texture_key(&style);
+                    if !asked.contains(&key) {
+                        asked.push(key);
+                    }
+                }
+            }
+        }
+        assert!(
+            partway > 30,
+            "the walk saw lines brightening: {partway} frames"
+        );
+
+        let upcoming = crate::text::outlined(theme.lyric_upcoming, &theme, Align::Center);
+        let lit = view.frame(&lyrics, 13_000_000);
+        let current = lit.current().expect("a line is current");
+        let pending = current_lyric_style(&theme, current).pending;
+        assert_eq!(
+            asked,
+            vec![texture_key(&upcoming), texture_key(&pending)],
+            "the upcoming color, and the texture the line is sung over once current"
+        );
+    }
+
+    /// The layer over the base is as strong as the line has brightened, and there is none before.
+    #[test]
+    fn the_pending_layer_is_as_strong_as_the_line_has_brightened() {
+        let theme = Theme::default();
+        let lyrics = km_song::lrc::parse(b"[00:10.00]First line\n[00:13.00]Second line\n")
+            .expect("parses")
+            .timeline;
+        let view = LyricView::for_beat_us(500_000);
+
+        let early = view.frame(&lyrics, 13_000_000 - view.brighten_us - 1);
+        let (_, over) = upcoming_lyric_layers(&theme, &early.lines[1]);
+        assert_eq!(over, None, "nothing over a line not yet brightening");
+
+        let halfway = view.frame(&lyrics, 13_000_000 - view.brighten_us / 2);
+        let (base, over) = upcoming_lyric_layers(&theme, &halfway.lines[1]);
+        let over = over.expect("a layer while it brightens");
+        assert_eq!(base.color, theme.lyric_upcoming);
+        assert_eq!(base.alpha, 1.0);
+        assert_eq!(over.color, theme.lyric_pending);
+        assert!((over.alpha - 0.5).abs() < 0.01, "{}", over.alpha);
+    }
+
+    /// A cued line is one texture in the pending color, with nothing over it.
+    #[test]
+    fn a_cued_line_is_drawn_once_in_the_pending_color() {
+        let theme = Theme::default();
+        let lyrics = km_song::lrc::parse(b"[00:10.00]Before the solo\n[00:40.00]After the solo\n")
+            .expect("parses")
+            .timeline;
+        let view = LyricView::for_beat_us(500_000);
+        let frame = view.frame(&lyrics, 40_000_000 - view.brighten_us / 2);
+        let next = frame
+            .lines
+            .iter()
+            .find(|line| !line.is_current)
+            .expect("the line after the solo is showing");
+        assert!(next.cue.is_some(), "a line after a long gap is cued");
+        let (base, over) = upcoming_lyric_layers(&theme, next);
+        assert_eq!((base.color, over), (theme.lyric_pending, None));
+    }
 
     #[test]
     fn a_frame_that_draws_alike_fingerprints_alike() {
