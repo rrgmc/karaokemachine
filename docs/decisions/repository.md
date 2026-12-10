@@ -1656,7 +1656,11 @@ earlier.
 
 **The carriers assume it.** `tools/platform/windows/installer.iss` takes one `/DVersion=`, and the
 macOS `distribution.xml` puts one `@VERSION@` on all seven `pkg-ref`s. Both read it out of the
-machine's binary.
+machine's binary. Both APKs read it out of the root `Cargo.toml`, or out of `-PappVersion` when a
+build names one, through `tools/port/android-version.gradle`. Their `versionCode` is derived from it as
+`major * 10000 + minor * 100 + patch`, so it rises with every release without being kept by hand.
+Before 1.30.1 each APK kept a counter of its own, which stopped at 39 and 34; 13001 is above both,
+so an installed copy still takes the next release as an update.
 
 **The number is written down twice and cannot be written down once.** `tools/cmd/assets` is
 `exclude`d from the root workspace, and nothing is inherited across that boundary: not a workspace

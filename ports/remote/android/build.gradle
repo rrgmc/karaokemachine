@@ -1,14 +1,9 @@
-// Top-level build file. The same AGP as `ports/machine/android/`, deliberately: two Android projects in
-// one repository disagreeing about the plugin version is two sets of build failures to diagnose,
-// and there is no reason for them to differ.
-buildscript {
-    repositories {
-        mavenCentral()
-        google()
-    }
-    dependencies {
-        classpath 'com.android.tools.build:gradle:8.7.3'
-    }
+// Top-level build file. The versions are in gradle/libs.versions.toml, and the AGP there is the same
+// as `ports/machine/android/`'s, deliberately: two Android projects in one repository disagreeing
+// about the plugin version is two sets of build failures to diagnose, and there is no reason for
+// them to differ.
+plugins {
+    alias(libs.plugins.android.application) apply false
 }
 
 allprojects {
