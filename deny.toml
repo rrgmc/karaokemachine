@@ -55,6 +55,7 @@ unknown-git = "deny"
 # reasons sit beside each in the root `Cargo.toml`.
 allow-git = [
     "https://github.com/rrgmc/rustysynth",
+    "https://github.com/rrgmc/songmachine-lib",
     "https://github.com/rrgmc/timestretch-rs",
     "https://github.com/RangelReale/ecapplog-rust",
 ]
