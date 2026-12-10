@@ -34,7 +34,7 @@ required-features = ["desktop"]
 video = ["km-pack/video"]
 # A window of its own on Windows and macOS. Off in cargo, on when staging, never on Linux: `wry`
 # links libwebkit2gtk. See `The package builder's window` in docs/decisions/curation.md.
-desktop = ["dep:wry", "dep:tao", "dep:km-tray", "dep:km-webshell"]
+desktop = ["dep:wry", "dep:tao", "dep:km-tray", "dep:sm-webshell"]
 
 [dependencies]
 km-kmpkg = { workspace = true }
@@ -42,7 +42,9 @@ km-pack = { workspace = true }
 km-songcode = { workspace = true }
 km-console = { workspace = true }
 sm-osopen = { workspace = true }
-km-folders = { workspace = true }
+sm-folders = { workspace = true }
+sm-web-guard = { workspace = true }
+sm-web-static = { workspace = true }
 km-logfile = { workspace = true }
 sm-locale = { workspace = true, features = ["askama"] }
 askama = { workspace = true }
@@ -59,7 +61,7 @@ tracing-subscriber = { workspace = true }
 
 wry = { workspace = true, optional = true }
 tao = { workspace = true, optional = true }
-km-webshell = { workspace = true, optional = true }
+sm-webshell = { workspace = true, optional = true }
 km-tray = { workspace = true, optional = true }
 
 [target.'cfg(windows)'.build-dependencies]

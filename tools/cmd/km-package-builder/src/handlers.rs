@@ -197,7 +197,7 @@ pub async fn open_list(AxumState(state): AxumState<State>, query: Query<OpenQuer
         offset: query.offset.unwrap_or(0),
     };
     let folders_only = query.rows.is_some();
-    let read = move || (crate::browse::list(&ask), km_folders::places());
+    let read = move || (crate::browse::list(&ask), sm_folders::places());
     match tokio::task::spawn_blocking(read).await {
         Ok((mut listing, _)) if folders_only => {
             listing.say_range(state.locale());

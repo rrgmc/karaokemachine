@@ -336,7 +336,7 @@ pub struct FoldersFragment {
     /// Why the listing is short, when it is.
     pub error: Option<String>,
     /// The shortcuts: home, and the cloud folders a walk does not find.
-    pub places: Vec<km_folders::Folder>,
+    pub places: Vec<sm_folders::Folder>,
     /// The folders and their pager.
     pub rows: FolderRows,
 }
@@ -348,7 +348,7 @@ pub struct FolderRows {
     /// The box a choice fills.
     pub target: &'static str,
     /// The folders on this page.
-    pub folders: Vec<km_folders::Folder>,
+    pub folders: Vec<sm_folders::Folder>,
     /// What is being narrowed by.
     pub filter: String,
     /// `Folders 1 to 100 of 130`, or empty when there are none.
@@ -360,15 +360,15 @@ pub struct FolderRows {
 }
 
 /// The shortcuts under the names the page shows them by.
-fn named(places: &[km_folders::Place], words: &Catalog) -> Vec<km_folders::Folder> {
+fn named(places: &[sm_folders::Place], words: &Catalog) -> Vec<sm_folders::Folder> {
     places
         .iter()
-        .map(|place| km_folders::Folder {
+        .map(|place| sm_folders::Folder {
             name: match &place.name {
-                km_folders::PlaceName::Home => words.msg("browse-place-home").into_owned(),
-                km_folders::PlaceName::ICloudDrive => words.msg("browse-place-icloud").into_owned(),
+                sm_folders::PlaceName::Home => words.msg("browse-place-home").into_owned(),
+                sm_folders::PlaceName::ICloudDrive => words.msg("browse-place-icloud").into_owned(),
                 // Data, not words: a provider's folder carries the name its provider gave it.
-                km_folders::PlaceName::Named(name) => name.clone(),
+                sm_folders::PlaceName::Named(name) => name.clone(),
             },
             path: place.path.clone(),
         })
@@ -378,8 +378,8 @@ fn named(places: &[km_folders::Place], words: &Catalog) -> Vec<km_folders::Folde
 /// The folder picker drawn from a listing.
 #[must_use]
 pub fn folders(
-    listing: km_folders::Listing,
-    places: &[km_folders::Place],
+    listing: sm_folders::Listing,
+    places: &[sm_folders::Place],
     target: PickFor,
     words: &Catalog,
 ) -> FoldersFragment {
@@ -395,7 +395,7 @@ pub fn folders(
 
 /// The page of folders and its pager, drawn from a listing.
 #[must_use]
-pub fn folder_rows(listing: km_folders::Listing, target: PickFor, words: &Catalog) -> FolderRows {
+pub fn folder_rows(listing: sm_folders::Listing, target: PickFor, words: &Catalog) -> FolderRows {
     let range = if listing.total == 0 {
         String::new()
     } else {

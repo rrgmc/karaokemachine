@@ -43,7 +43,7 @@ required-features = ["desktop"]
 # without it, and `--browser` cannot rescue that because the failure is in the dynamic loader before
 # `main`. The tray rides on the same feature and does not get one of its own: `tray-icon`'s Linux
 # backend links `libayatana-appindicator`, which is the dependency this feature already refuses.
-desktop = ["dep:wry", "dep:tao", "dep:km-tray", "dep:km-webshell"]
+desktop = ["dep:wry", "dep:tao", "dep:km-tray", "dep:sm-webshell"]
 
 [dependencies]
 # The pipeline. This crate is a page over `km-wallpaper-pack`'s three phases rather than a second
@@ -109,7 +109,7 @@ tao = { workspace = true, optional = true }
 # The icon in the bar, behind the same feature. It takes no `tao` of its own -- the event loop stays
 # this crate's.
 km-tray = { workspace = true, optional = true }
-km-webshell = { workspace = true, optional = true }
+sm-webshell = { workspace = true, optional = true }
 
 [dev-dependencies]
 km-testkit = { workspace = true, features = ["http"] }

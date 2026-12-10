@@ -146,13 +146,13 @@ fn open_window(
     event_loop: &EventLoop<Wake>,
     url: &str,
 ) -> Option<(tao::window::Window, wry::WebView)> {
-    let (size, position) = km_webshell::opening_geometry(event_loop, WANTED);
+    let (size, position) = sm_webshell::opening_geometry(event_loop, WANTED);
     let mut builder = WindowBuilder::new().with_title(TITLE).with_inner_size(size);
     if let Some(position) = position {
         builder = builder.with_position(position);
     }
 
-    let window = match km_webshell::with_icons(builder).build(event_loop) {
+    let window = match sm_webshell::with_icons(builder).build(event_loop) {
         Ok(window) => window,
         Err(error) => return fall_back(url, format!("could not open a window: {error}")),
     };

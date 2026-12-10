@@ -34,12 +34,10 @@ members = [
     # What the operating system asks for, rather than what karaoke does.
     "crates/platform/km-console",
     "crates/platform/km-tray",
-    "crates/platform/km-folders",
     "crates/platform/km-logfile",
     "crates/platform/km-logtap",
     "crates/platform/km-ecapplog",
     "crates/platform/km-logsettings",
-    "crates/platform/km-webshell",
     "crates/platform/km-passwords",
     "crates/platform/km-dirs",
     # The packager's commands. `tools/cmd/` for the same reason `crates/` has five folders: the
@@ -168,17 +166,21 @@ km-curation = { path = "crates/song/km-curation" }
 # GUI-subsystem on Windows take it: `km-app` and `km-package-builder`. See the `Unsafe code, once`
 # decision in docs/decisions/.
 km-console = { path = "crates/platform/km-console" }
-# Shared platform, audio, and screen crates from `songmachine-lib`, pinned to a release tag.
-sm-android = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.4.0" }
-sm-androidlog = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.4.0" }
-sm-audio-out = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.4.0" }
-sm-bank = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.4.0" }
-sm-ios = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.4.0" }
-sm-locale = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.4.0" }
-sm-osopen = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.4.0" }
-sm-qr = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.4.0" }
-sm-register = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.4.0" }
-sm-text = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.4.0" }
+# Shared platform, audio, screen, and web crates from `songmachine-lib`, pinned to a release tag.
+sm-android = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.5.0" }
+sm-androidlog = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.5.0" }
+sm-audio-out = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.5.0" }
+sm-bank = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.5.0" }
+sm-folders = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.5.0" }
+sm-ios = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.5.0" }
+sm-locale = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.5.0" }
+sm-osopen = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.5.0" }
+sm-qr = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.5.0" }
+sm-register = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.5.0" }
+sm-text = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.5.0" }
+sm-web-guard = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.5.0" }
+sm-web-static = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.5.0" }
+sm-webshell = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.5.0" }
 # Putting that same stream into a file, for the runs nobody is watching a console for. Shared by all
 # three programs here that can be started by their icon — the machine, the package builder and the
 # offline remote — which is the same three `km-console` serves and for a related reason: a
@@ -206,20 +208,12 @@ km-ecapplog = { path = "crates/platform/km-ecapplog" }
 # `logging.level` accepts. The `-v` ladder stays duplicated, because its rungs name a different
 # crate in every program.
 km-logsettings = { path = "crates/platform/km-logsettings" }
-# What the three tao/wry desktop shells agree about -- where a window opens, and where its webview
-# keeps its profile. Taken by `km-remote` and `km-package-builder` here, and by `km-admin` across the
-# `tools/cmd/assets` workspace boundary by path, which is safe for the reason the `exclude` note at
-# the top of this file gives: it takes no HTTP client.
-km-webshell = { path = "crates/platform/km-webshell" }
 # The icon in the OS icon bar, for the two programs here that run a web server and then get out of
 # the way. Shared for the same reason `km-console` is: two shells need the identical thing, and the
 # part that is easy to get wrong -- which resource ordinal the picture is under, what a left click
 # means on which platform -- is worth having in one place. It takes no `tao`, so the seam between
 # the tray and the window library stays open.
 km-tray = { path = "crates/platform/km-tray" }
-# One page of the folders under a folder, for the folder pickers both package builders draw inside
-# their pages. The listing only: each tool says its own thing beside a row.
-km-folders = { path = "crates/platform/km-folders" }
 # The machine passwords a computer was told to remember. **Shared with `km-admin` across the
 # `tools/cmd/assets/` workspace boundary**, which is safe on the rule that boundary keeps: it takes no
 # HTTP client, so nothing it carries can unify with the `reqwest` over there. Where the file goes is

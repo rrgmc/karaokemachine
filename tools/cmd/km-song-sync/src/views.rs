@@ -175,7 +175,7 @@ pub struct BrowserFragment {
     /// Why the listing is short, when it is.
     pub error: Option<String>,
     /// The shortcuts: home, and the cloud folders a walk does not find.
-    pub places: Vec<km_folders::Folder>,
+    pub places: Vec<sm_folders::Folder>,
     /// The folders, the songs and their pager.
     pub rows: RowsFragment,
 }
@@ -188,7 +188,7 @@ pub struct RowsFragment {
     /// The query string that draws this same page again, for when the editor closes.
     pub again: String,
     /// The folders on this page.
-    pub folders: Vec<km_folders::Folder>,
+    pub folders: Vec<sm_folders::Folder>,
     /// The songs on this page.
     pub songs: Vec<SongView>,
     /// What is being narrowed by.
@@ -268,15 +268,15 @@ fn song(row: Row, words: &Catalog) -> SongView {
 }
 
 /// The shortcuts under the names the page shows them by.
-fn named(places: &[km_folders::Place], words: &Catalog) -> Vec<km_folders::Folder> {
+fn named(places: &[sm_folders::Place], words: &Catalog) -> Vec<sm_folders::Folder> {
     places
         .iter()
-        .map(|place| km_folders::Folder {
+        .map(|place| sm_folders::Folder {
             name: match &place.name {
-                km_folders::PlaceName::Home => words.msg("browse-place-home").into_owned(),
-                km_folders::PlaceName::ICloudDrive => words.msg("browse-place-icloud").into_owned(),
+                sm_folders::PlaceName::Home => words.msg("browse-place-home").into_owned(),
+                sm_folders::PlaceName::ICloudDrive => words.msg("browse-place-icloud").into_owned(),
                 // Data, not words: a provider's folder carries the name its provider gave it.
-                km_folders::PlaceName::Named(name) => name.clone(),
+                sm_folders::PlaceName::Named(name) => name.clone(),
             },
             path: place.path.clone(),
         })
@@ -286,9 +286,9 @@ fn named(places: &[km_folders::Place], words: &Catalog) -> Vec<km_folders::Folde
 /// The browser drawn from a listing and what was read about its songs.
 #[must_use]
 pub fn browser(
-    listing: km_folders::Listing,
+    listing: sm_folders::Listing,
     rows: Vec<Row>,
-    places: &[km_folders::Place],
+    places: &[sm_folders::Place],
     machine: bool,
     words: &Catalog,
 ) -> BrowserFragment {
@@ -304,7 +304,7 @@ pub fn browser(
 /// The page of rows and its pager, drawn from a listing and what was read about its songs.
 #[must_use]
 pub fn browser_rows(
-    listing: km_folders::Listing,
+    listing: sm_folders::Listing,
     rows: Vec<Row>,
     machine: bool,
     words: &Catalog,

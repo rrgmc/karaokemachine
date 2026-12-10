@@ -2643,23 +2643,23 @@ pub struct OpenListing {
     /// Where we are and what is under it.
     pub listing: crate::browse::Listing,
     /// The shortcuts: home, and the cloud folders a walk does not find.
-    pub places: Vec<km_folders::Folder>,
+    pub places: Vec<sm_folders::Folder>,
 }
 
 /// The picker's shortcuts under the names the page shows them by.
 pub fn named_places(
-    places: &[km_folders::Place],
+    places: &[sm_folders::Place],
     locale: sm_locale::Locale,
-) -> Vec<km_folders::Folder> {
+) -> Vec<sm_folders::Folder> {
     let words = crate::words::messages(locale);
     places
         .iter()
-        .map(|place| km_folders::Folder {
+        .map(|place| sm_folders::Folder {
             name: match &place.name {
-                km_folders::PlaceName::Home => words.msg("open-place-home").into_owned(),
-                km_folders::PlaceName::ICloudDrive => words.msg("open-place-icloud").into_owned(),
+                sm_folders::PlaceName::Home => words.msg("open-place-home").into_owned(),
+                sm_folders::PlaceName::ICloudDrive => words.msg("open-place-icloud").into_owned(),
                 // Data, not words: a provider's folder carries the name its provider gave it.
-                km_folders::PlaceName::Named(name) => name.clone(),
+                sm_folders::PlaceName::Named(name) => name.clone(),
             },
             path: place.path.clone(),
         })
@@ -3839,7 +3839,7 @@ mod tests {
 
         // The stylesheet holds up the half the markup cannot state: the box has the border, and the
         // form inside it has given its own up.
-        let css = include_str!("../static/style.css");
+        let css = sm_web_static::STYLE_CSS;
         assert!(
             css.contains(".filter-box {") && css.contains(".filter-box > form.filters.banded {"),
             "the box carries no chrome, or the form inside it still carries its own"
@@ -4170,7 +4170,7 @@ mod tests {
     #[test]
     fn every_package_tab_has_a_radio_a_label_a_pane_and_a_rule() {
         let html = package_page(&[(1, "Bossa nova".to_owned(), false)]);
-        let css = include_str!("../static/style.css");
+        let css = sm_web_static::STYLE_CSS;
         for tab in ["songs", "sources", "build"] {
             assert!(
                 html.contains(&format!(r#"id="package-tab-{tab}""#)),
@@ -4509,7 +4509,7 @@ mod tests {
     #[test]
     fn every_curation_tab_has_a_radio_a_label_a_panel_and_a_rule() {
         let html = songs_page(Vec::new(), Vec::new());
-        let css = include_str!("../static/style.css");
+        let css = sm_web_static::STYLE_CSS;
         for tab in [
             "language",
             "tags",
@@ -6781,7 +6781,7 @@ mod tests {
                 total: 1,
                 ..Default::default()
             },
-            places: vec![km_folders::Folder {
+            places: vec![sm_folders::Folder {
                 name: "Dropbox".to_owned(),
                 path: r"D:\tunes\Dropbox".to_owned(),
             }],
@@ -6930,7 +6930,7 @@ mod tests {
         // And the stylesheet holds up its half. Asserted against the shipped file rather than
         // trusted, because the two names are written three times between them and nothing else
         // would notice a rename.
-        let css = include_str!("../static/style.css");
+        let css = sm_web_static::STYLE_CSS;
         assert!(
             css.contains("main.open:has(#opening .opening-now) .chooser"),
             "the rule that hides the chooser is not in the stylesheet"
@@ -6946,7 +6946,7 @@ mod tests {
     /// brings that blink back, and a render test reading only one of them sees neither.
     #[test]
     fn a_panel_that_polls_for_itself_is_not_dimmed_as_though_it_were_pressed() {
-        let css = include_str!("../static/style.css");
+        let css = sm_web_static::STYLE_CSS;
         assert!(
             css.contains(".polling.htmx-request { opacity: 1; }"),
             "the exemption is gone from the stylesheet, so every progress panel blinks again"
@@ -7160,7 +7160,7 @@ mod tests {
         // worst state it can be in. The reduced-motion block is asserted for the opposite reason —
         // the usual way to honor that setting is `animation: none` on everything, and here the bar
         // itself has to stay.
-        let css = include_str!("../static/style.css");
+        let css = sm_web_static::STYLE_CSS;
         assert!(
             css.contains(".bar.working > span { width: 100%; opacity: 0.8;"),
             "the indeterminate bar has no resting opacity, so a throttled tab shows it faded out"
