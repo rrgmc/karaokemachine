@@ -425,7 +425,7 @@ in a stock build, so reading a long `Path` back truncates it.
 4. Install `remote` alone, and assert it carries neither the assets nor the DLLs. Without that half,
    the component wiring could quietly stop saving the 140 MB it claims to.
 
-Four details learned by getting them wrong:
+Five details learned by getting them wrong:
 
 - **A round trip that fails between the install and the uninstall leaves a registration behind.** An
   `EXIT` trap removes the scratch tree. A per-user install also writes itself under
@@ -438,6 +438,13 @@ Four details learned by getting them wrong:
   `unins000.exe` it finds and waits for it, bounded, before removing anything. It lives in
   `tools/platform/windows/inno.sh` with the rest of the harness, so a second driver inherits the
   lesson rather than re-earning it.
+- **The scratch install shares its AppId with the developer's own install**, because the setup it
+  tests is the one that ships. To Inno it is an upgrade: it takes over the one registration key and
+  writes over the Start menu group, and its uninstall deletes both. The real install was left with no
+  row in Installed apps and no Start menu entries. So `inno_keep_install` exports the key and copies
+  the group first, and the trap puts both back after the scratch uninstall. Nothing else is shared:
+  `/DIR=` keeps the files apart, `/TASKS=""` touches no association, and the PATH edit removes the
+  scratch folder only.
 - **Inno's `Setup.exe` can hand the work to a second process**, so its exit is not the end of the
   install. The loop waits for `unins000.exe`, which is written last. The uninstaller relaunches itself
   from a temp copy, so its assertion is on the directory disappearing, polled.

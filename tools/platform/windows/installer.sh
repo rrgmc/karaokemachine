@@ -313,8 +313,14 @@ dist_step "round trip"
 # The three helpers are in tools/platform/windows/inno.sh, shared with the remote's setup program --
 # the reason they are not copied is written there, and it is the orphaned uninstall registration this
 # trap exists to prevent.
+#
+# An install already on this account shares the AppId, so its registration and Start menu group are
+# kept aside and put back once the scratch installs are gone -- inno.sh says why. After the cleanup,
+# never before: the scratch uninstall is what takes them.
 scratch_root="$(mktemp -d)"
-trap 'inno_cleanup_scratch "$scratch_root"' EXIT
+keep_root="$(mktemp -d)"
+trap 'inno_cleanup_scratch "$scratch_root"; inno_put_back_install "$keep_root" && rm -rf "$keep_root"' EXIT
+inno_keep_install "$ISS" "$keep_root" || exit 1
 
 install_to()     { inno_install_to "$SETUP" "$@"; }
 uninstall_from() { inno_uninstall_from "$@"; }

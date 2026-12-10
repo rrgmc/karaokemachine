@@ -219,8 +219,12 @@ fi
 echo
 dist_step "round trip"
 
+# An install of the remote already on this account shares the AppId, so its registration and Start
+# menu group are kept aside and put back once the scratch install is gone -- inno.sh says why.
 scratch_root="$(mktemp -d)"
-trap 'inno_cleanup_scratch "$scratch_root"' EXIT
+keep_root="$(mktemp -d)"
+trap 'inno_cleanup_scratch "$scratch_root"; inno_put_back_install "$keep_root" && rm -rf "$keep_root"' EXIT
+inno_keep_install "$ISS" "$keep_root" || exit 1
 
 fail() { echo "installer-remote: $*" >&2; exit 1; }
 

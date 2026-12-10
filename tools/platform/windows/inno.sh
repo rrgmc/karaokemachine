@@ -222,3 +222,73 @@ inno_cleanup_scratch() { # <scratch root>
   done
   rm -rf "$root" 2>/dev/null || true
 }
+
+# -- an install already on this account -----------------------------------------------------------
+#
+# **The round trip shares its AppId with the developer's own install**, and it has to: the setup it
+# tests is the one that ships. So to Inno the scratch install is an upgrade of the real one. It
+# rewrites the one `HKCU\...\Uninstall\<AppId>_is1` key to name the scratch folder and writes its
+# shortcuts over the real Start menu group, and the scratch uninstall then deletes both. What that
+# left was the real install's files, still on PATH, with no row in Installed apps and no Start menu
+# entries. Nothing else is shared: /DIR= keeps the files apart, /TASKS="" adds and takes no
+# association or desktop shortcut, and the PATH edit removes the scratch folder only. So the key and
+# the group are copied aside before the round trip and put back after it.
+#
+# Per user only, as the round trip is: an install for all users registers under HKLM, which a
+# per-user setup neither rewrites nor removes.
+
+# The registration key of the setup <iss> describes. The script's AppId starts with `{{`, Inno's
+# escape for a literal brace, so the key name has one.
+inno_registration_key() { # <iss>
+  printf 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\%s_is1' \
+    "$(inno_app_id "$1" | sed 's/^{{/{/' | tr -d '\r')"
+}
+
+# A value of the key, or nothing. `reg query` prints `    <name>    REG_SZ    <data>`.
+inno_registration_value() { # <key> <value name>
+  MSYS2_ARG_CONV_EXCL='*' reg query "$1" /v "$2" 2>/dev/null | tr -d '\r' |
+    sed -n "s/^ *$2 *REG_[A-Z_]* *//p" | head -n 1
+}
+
+# Copies the registration and the Start menu group of an install of <iss> into <keep>, when there is
+# one, and says so. Does nothing on a machine without one, such as a CI runner.
+inno_keep_install() { # <iss> <keep dir>
+  local key keep="$2" group programs
+  key="$(inno_registration_key "$1")"
+  MSYS2_ARG_CONV_EXCL='*' reg query "$key" >/dev/null 2>&1 || return 0
+  MSYS2_ARG_CONV_EXCL='*' reg export "$key" "$(host_path "$keep/registration.reg")" /y >/dev/null ||
+    { echo "installer: could not save $key before the round trip" >&2; return 1; }
+  printf '%s' "$key" > "$keep/key"
+  # The group the install chose, which the scratch install reuses. There is none when it was told to
+  # make no Start menu entries.
+  group="$(inno_registration_value "$key" 'Inno Setup: Icon Group')"
+  programs="${APPDATA:-}"
+  [ -n "$programs" ] && command -v cygpath >/dev/null 2>&1 && programs="$(cygpath -u "$programs")"
+  programs="$programs/Microsoft/Windows/Start Menu/Programs"
+  if [ -n "$group" ] && [ -n "${APPDATA:-}" ] && [ -d "$programs/$group" ]; then
+    printf '%s' "$programs/$group" > "$keep/group-path"
+    cp -a "$programs/$group" "$keep/group" ||
+      { echo "installer: could not save $programs/$group before the round trip" >&2; return 1; }
+  fi
+  printf '   keeping the install in %s: its registration and Start menu group are put back after\n' \
+    "$(inno_registration_value "$key" 'InstallLocation')"
+}
+
+# Puts back what inno_keep_install kept, once the scratch installs are gone. It runs from the cleanup
+# trap, so a step that cannot be done is said rather than stopping the rest, and the status says
+# whether <keep> is still needed.
+inno_put_back_install() { # <keep dir>
+  local keep="$1" group_path status=0
+  [ -f "$keep/key" ] || return 0
+  # Whatever the scratch uninstall left goes first, so the import is the key as it was.
+  MSYS2_ARG_CONV_EXCL='*' reg delete "$(cat "$keep/key")" /f >/dev/null 2>&1 || true
+  MSYS2_ARG_CONV_EXCL='*' reg import "$(host_path "$keep/registration.reg")" >/dev/null 2>&1 ||
+    { echo "installer: could not put back $(cat "$keep/key"); it is saved in $keep" >&2; status=1; }
+  if [ -f "$keep/group-path" ]; then
+    group_path="$(cat "$keep/group-path")"
+    rm -rf "$group_path"
+    cp -a "$keep/group" "$group_path" ||
+      { echo "installer: could not put back $group_path; it is saved in $keep/group" >&2; status=1; }
+  fi
+  return "$status"
+}
