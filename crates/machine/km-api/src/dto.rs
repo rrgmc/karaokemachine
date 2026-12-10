@@ -802,11 +802,11 @@ pub struct LyricsDto {
 impl LyricsDto {
     /// Converts a parsed song's timeline into milliseconds.
     pub fn from_song(number: Option<SongCode>, song: &Song) -> Self {
-        let to_ms = |tick: u32| song.tempo_map.tick_to_ms(tick);
+        let us_to_ms = |us: u64| u32::try_from(us / 1_000).unwrap_or(u32::MAX);
         Self {
             number,
             granularity: song.lyrics.granularity(),
-            duration_ms: to_ms(song.duration_ticks),
+            duration_ms: song.duration_ms(),
             flavor: format!("{:?}", song.flavor),
             lines: song
                 .lyrics
@@ -816,15 +816,15 @@ impl LyricsDto {
                 .map(|(index, line)| LyricLineDto {
                     index,
                     page: line.page,
-                    start_ms: to_ms(line.start_tick),
-                    end_ms: to_ms(line.end_tick),
+                    start_ms: us_to_ms(line.start_us),
+                    end_ms: us_to_ms(line.end_us),
                     text: line.text(),
                     syllables: line
                         .syllables
                         .iter()
                         .map(|syllable| SyllableDto {
-                            start_ms: to_ms(syllable.start_tick),
-                            end_ms: to_ms(syllable.end_tick),
+                            start_ms: us_to_ms(syllable.start_us),
+                            end_ms: us_to_ms(syllable.end_us),
                             text: syllable.text.clone(),
                         })
                         .collect(),

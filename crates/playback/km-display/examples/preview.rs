@@ -84,7 +84,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         // catalog and a monitor.
         language: Some("Portuguese".to_owned()),
     };
-    let view = LyricView::for_ticks_per_quarter(song.ticks_per_quarter.max(1));
+    let view = LyricView::for_beat_us(song.beat_us());
     let empty_entry = NumberEntry::new();
 
     let reachable = {
@@ -196,14 +196,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .lines
         .first()
         .and_then(|line| line.syllables.get(2))
-        .map(|s| s.start_tick + (s.end_tick - s.start_tick) / 3)
+        .map(|s| s.start_us + (s.end_us - s.start_us) / 3)
         .unwrap_or(0);
     let mid_second = song
         .lyrics
         .lines
         .get(1)
         .and_then(|line| line.syllables.get(1))
-        .map(|s| s.start_tick + (s.end_tick - s.start_tick) / 2)
+        .map(|s| s.start_us + (s.end_us - s.start_us) / 2)
         .unwrap_or(0);
 
     let empty_timeline = LyricTimeline::default();
@@ -875,23 +875,23 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // solo gone once its hold is over, and the cue filling toward the line after the solo.
     let lrc = km_song::lrc::parse(LINE_TIMED.as_bytes())?;
     let lrc_song = km_song::recording::song_from_timeline(lrc.timeline.clone());
-    let lrc_view = LyricView::for_ticks_per_quarter(lrc_song.beat_ticks());
+    let lrc_view = LyricView::for_beat_us(lrc_song.beat_us());
     let lrc_info = SongInfo {
         number: Some(km_songcode::SongCode::new(10_235)),
         title: "A Line-Timed Song".to_owned(),
         artist: Some("An LRC File".to_owned()),
         language: None,
     };
-    for (name, tick) in [
-        ("27-line-timed-intro-cue", 9_000),
-        ("27a-line-timed-lit", 16_500),
-        ("27b-line-timed-cue-after-a-solo", 39_000),
+    for (name, now_us) in [
+        ("27-line-timed-intro-cue", 9_000_000),
+        ("27a-line-timed-lit", 16_500_000),
+        ("27b-line-timed-cue-after-a-solo", 39_000_000),
     ] {
         let frame = playing(
             &lrc_info,
             &lrc_song.lyrics,
             &lrc_view,
-            tick,
+            now_us,
             &empty_entry,
             &lrc_song,
         );
@@ -901,7 +901,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // A syllable-timed song over the same kind of solo: the sung line still lit by its wipe, and
     // the cue filling toward the line that comes next.
     let solo_song = Song::parse(&testing::words_around_a_solo(), &ParseOptions::default())?;
-    let solo_view = LyricView::for_ticks_per_quarter(solo_song.ticks_per_quarter.max(1));
+    let solo_view = LyricView::for_beat_us(solo_song.beat_us());
     let solo_info = SongInfo {
         number: Some(km_songcode::SongCode::new(10_236)),
         title: "A Syllable-Timed Song".to_owned(),
@@ -912,7 +912,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         &solo_info,
         &solo_song.lyrics,
         &solo_view,
-        18_000,
+        solo_song.tempo_map.tick_to_us(18_000),
         &empty_entry,
         &solo_song,
     );
@@ -980,13 +980,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // A line no face can hold at full size. Before `Fonts::fit_lyric` this drew off both edges of
     // the screen with SDL clipping the ends, and nothing in this sheet would have shown it.
     let wide = overlong_lyrics();
-    let wide_view = LyricView::for_ticks_per_quarter(song.ticks_per_quarter.max(1));
+    let wide_view = LyricView::for_beat_us(song.beat_us());
     render(
         &out_dir,
         "14-playing-overlong-lyrics",
         &fonts,
         &theme,
-        &playing(&info, &wide, &wide_view, 2_000, &empty_entry, &song),
+        &playing(&info, &wide, &wide_view, 2_000_000, &empty_entry, &song),
         theme_dim(),
     )?;
 
@@ -1133,10 +1133,10 @@ fn overlong_lyrics() -> LyricTimeline {
             .iter()
             .enumerate()
             .map(|(index, text)| {
-                let start = index as u32 * 4_000;
+                let start = index as u64 * 4_000_000;
                 LyricLine {
-                    start_tick: start,
-                    end_tick: start + 3_800,
+                    start_us: start,
+                    end_us: start + 3_800_000,
                     page: 0,
                     // One syllable per word, so the wipe has somewhere to land.
                     syllables: split_words(text, start),
@@ -1152,19 +1152,19 @@ fn overlong_lyrics() -> LyricTimeline {
     }
 }
 
-/// Splits a line into one syllable per word, spread evenly across the line's ticks.
-fn split_words(text: &str, start: u32) -> Vec<Syllable> {
+/// Splits a line into one syllable per word, spread evenly across the line's duration.
+fn split_words(text: &str, start: u64) -> Vec<Syllable> {
     let words: Vec<&str> = text.split_inclusive(' ').collect();
-    let step = 3_800 / u32::try_from(words.len().max(1)).unwrap_or(1);
+    let step = 3_800_000 / u64::try_from(words.len().max(1)).unwrap_or(1);
     words
         .iter()
         .enumerate()
         .map(|(index, word)| {
-            let at = start + u32::try_from(index).unwrap_or(0) * step;
+            let at = start + u64::try_from(index).unwrap_or(0) * step;
             Syllable {
                 text: (*word).to_owned(),
-                start_tick: at,
-                end_tick: at + step,
+                start_us: at,
+                end_us: at + step,
             }
         })
         .collect()
@@ -1179,7 +1179,7 @@ fn playing<'a>(
     song_info: &'a SongInfo,
     timeline: &'a LyricTimeline,
     view: &LyricView,
-    tick: u32,
+    now_us: u64,
     entry: &'a NumberEntry,
     song: &Song,
 ) -> Frame<'a> {
@@ -1195,8 +1195,8 @@ fn playing<'a>(
         timeline: Some(timeline),
         picture: false,
         show_position: true,
-        lyrics: view.frame(timeline, tick),
-        position_ms: song.tempo_map.tick_to_ms(tick),
+        lyrics: view.frame(timeline, now_us),
+        position_ms: u32::try_from(now_us / 1_000).unwrap_or(u32::MAX),
         duration_ms: song.duration_ms(),
         position_fresh: true,
         transpose: 0,

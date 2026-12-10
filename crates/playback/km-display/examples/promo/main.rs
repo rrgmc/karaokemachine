@@ -102,7 +102,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         artist: Some(song::ARTIST.to_owned()),
         language: Language::parse("en").map(|language| language.name().to_owned()),
     };
-    let view = LyricView::for_ticks_per_quarter(song.ticks_per_quarter.max(1));
+    let view = LyricView::for_beat_us(song.beat_us());
     let empty_entry = NumberEntry::new();
 
     // Frame `n` shows the song at `n / fps` seconds, computed from `n` so that no rounding error
@@ -110,7 +110,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let frames = u64::from(end_ms) * u64::from(fps) / 1000;
     for index in 0..frames {
         let position_ms = (index * 1000 / u64::from(fps)) as u32;
-        let tick = song.tempo_map.ms_to_tick(position_ms);
         let frame = Frame {
             locale: sm_locale::Locale::English,
             screen: Screen::Playing,
@@ -121,7 +120,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             timeline: Some(&song.lyrics),
             picture: false,
             show_position: true,
-            lyrics: view.frame(&song.lyrics, tick),
+            lyrics: view.frame(&song.lyrics, u64::from(position_ms) * 1_000),
             position_ms,
             duration_ms: song.duration_ms(),
             position_fresh: true,

@@ -11,7 +11,7 @@
 
 use crate::encoding::TextDecoder;
 use crate::karaoke::clean_lyric_text;
-use crate::recording::{NOMINAL_BEAT_TICKS, split_lines};
+use crate::recording::split_lines;
 use crate::timeline::{LineBreak, LineInference, LyricTimeline, RawSyllable, build_timeline};
 
 pub use crate::recording::{TICKS_PER_SECOND, song_from_timeline};
@@ -159,11 +159,7 @@ pub fn parse(bytes: &[u8]) -> Result<UltraStar, UltraStarError> {
     if raws.iter().all(|raw| raw.text.trim().is_empty()) {
         return Err(UltraStarError::NoNotes);
     }
-    let timeline = build_timeline(
-        raws,
-        LineInference::for_ticks_per_quarter(NOMINAL_BEAT_TICKS),
-        |tick| tick,
-    );
+    let timeline = build_timeline(raws, &LineInference::default().to_build_options());
 
     Ok(UltraStar {
         title: tag("TITLE").and_then(text).unwrap_or_default(),
@@ -236,22 +232,22 @@ fn read_notes<'a>(lines: &[&'a [u8]], relative: bool) -> Result<Vec<Note<'a>>, U
 fn syllables(notes: &[Note<'_>], decoder: &TextDecoder, bpm: f64, gap_ms: f64) -> Vec<RawSyllable> {
     // The header's BPM counts quarter beats, and a note's beats are a quarter of one: UltraStar
     // Deluxe multiplies the header value by four before using it.
-    let to_ms = |beat: i64| {
+    let to_us = |beat: i64| {
         let ms = gap_ms + beat as f64 * 60_000.0 / (bpm * 4.0);
-        ms.round().clamp(0.0, f64::from(u32::MAX)) as u32
+        u64::from(ms.round().clamp(0.0, f64::from(u32::MAX)) as u32) * 1_000
     };
 
     let mut raws: Vec<RawSyllable> = Vec::new();
     for note in notes {
         let mut text = clean_lyric_text(decoder.decode(note.text));
-        let (start, end) = (to_ms(note.start), to_ms(note.end));
+        let (start, end) = (to_us(note.start), to_us(note.end));
         // **`~` is a sustained vowel, not a syllable.** It carries the note before it across
         // another pitch, so it lengthens that one and draws nothing of its own.
         if text.trim() == "~"
             && !note.break_before
             && let Some(previous) = raws.last_mut()
         {
-            previous.end_tick = Some(previous.end_tick.map_or(end, |known| known.max(end)));
+            previous.end_us = Some(previous.end_us.map_or(end, |known| known.max(end)));
             if text.ends_with(' ') && !previous.text.ends_with(' ') {
                 previous.text.push(' ');
             }
@@ -261,14 +257,14 @@ fn syllables(notes: &[Note<'_>], decoder: &TextDecoder, bpm: f64, gap_ms: f64) -
             text.clear();
         }
         raws.push(RawSyllable {
-            tick: start,
+            time_us: start,
             text,
             break_before: if note.break_before {
                 LineBreak::Line
             } else {
                 LineBreak::None
             },
-            end_tick: Some(end),
+            end_us: Some(end),
         });
     }
 

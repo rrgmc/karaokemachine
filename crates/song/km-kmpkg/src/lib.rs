@@ -14,6 +14,7 @@
 mod container;
 mod flags;
 pub mod language;
+mod lyrics_wire;
 pub mod manifest;
 mod siblings;
 pub mod tag;
@@ -671,7 +672,7 @@ impl Package {
         }
         let bytes =
             self.read_entry_whole(number, &lyrics_entry_for(&entry.file), MAX_LYRICS_BYTES)?;
-        serde_json::from_slice(&bytes).map_err(|source| PackageError::Lyrics {
+        lyrics_wire::from_slice(&bytes).map_err(|source| PackageError::Lyrics {
             path: self.path.display().to_string(),
             number,
             source,
@@ -1740,7 +1741,7 @@ impl PackageBuilder {
 
         // The timeline is the builder's own work and no file holds it, so it goes inside a linked
         // package too, under the name the audio's path gives it.
-        let json = serde_json::to_vec(timeline).expect("a lyric timeline serializes");
+        let json = lyrics_wire::to_vec(timeline).expect("a lyric timeline serializes");
         let lyrics = lyrics_entry_for(&audio.name);
         if lyrics == MANIFEST_PATH {
             return Err(PackageError::CannotLink {

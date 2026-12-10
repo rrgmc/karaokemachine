@@ -246,11 +246,9 @@ impl Loaded {
 ///
 /// The arithmetic of [`Loaded::reveal`], apart from it so a test hands it a song directly.
 fn first_line_appears(song: &Song, ratio: f32) -> Option<Duration> {
-    let first_word = song.lyrics.lines.first()?.start_tick;
-    let lead_in = km_display::LyricView::for_ticks_per_quarter(song.beat_ticks()).lead_in_ticks;
-    let written_ms = song
-        .tempo_map
-        .tick_to_ms(first_word.saturating_sub(lead_in));
+    let first_word_us = song.lyrics.lines.first()?.start_us;
+    let lead_in_us = km_display::LyricView::for_beat_us(song.beat_us()).lead_in_us;
+    let written_ms = first_word_us.saturating_sub(lead_in_us) / 1_000;
     // A ratio of zero or less is no tempo at all. `start` never sends one, and a song that
     // cannot say when it starts waits for the whole card.
     (ratio > 0.0).then(|| Duration::from_secs_f32(written_ms as f32 / 1000.0 / ratio))
@@ -2495,13 +2493,13 @@ impl Machine {
             return;
         };
         // A MIDI song's clock is the sequencer's tick; an UltraStar or LRC song's is the audio's
-        // position, which its millisecond tempo map turns into the timeline's ticks.
-        let tick = if loaded.kind.is_midi() {
-            self.engine.position_ticks()
+        // position in milliseconds.
+        let now_us = if loaded.kind.is_midi() {
+            song.tempo_map.tick_to_us(self.engine.position_ticks())
         } else {
-            song.tempo_map.ms_to_tick(self.engine.position_ms())
+            u64::from(self.engine.position_ms()) * 1_000
         };
-        let index = song.lyrics.line_at_tick(tick);
+        let index = song.lyrics.line_containing(now_us);
         if index == state.announced_line {
             return;
         }
@@ -2510,8 +2508,8 @@ impl Machine {
         let event = index.and_then(|index| {
             song.lyrics.lines.get(index).map(|line| Event::LyricLine {
                 index,
-                start_ms: song.tempo_map.tick_to_ms(line.start_tick),
-                end_ms: song.tempo_map.tick_to_ms(line.end_tick),
+                start_ms: u32::try_from(line.start_us / 1_000).unwrap_or(u32::MAX),
+                end_ms: u32::try_from(line.end_us / 1_000).unwrap_or(u32::MAX),
                 text: line.text(),
             })
         });
@@ -7842,8 +7840,8 @@ mod tests {
         let mut song = km_song::testing::parse(&km_song::testing::words_around_a_solo());
         assert_eq!(first_line_appears(&song, 1.0), Some(Duration::ZERO));
 
-        // Forty beats in at 120 to the minute leaves thirty-two beats of introduction.
-        song.lyrics.lines[0].start_tick = 19_200;
+        // Forty beats in at 120 to the minute (20 s) leaves thirty-two beats (16 s) of introduction.
+        song.lyrics.lines[0].start_us = 20_000_000;
         assert_eq!(
             first_line_appears(&song, 1.0),
             Some(Duration::from_secs(16))
@@ -7868,7 +7866,7 @@ mod tests {
     #[test]
     fn a_long_introduction_covers_a_short_card_and_not_a_long_one() {
         let mut song = km_song::testing::parse(&km_song::testing::words_around_a_solo());
-        song.lyrics.lines[0].start_tick = 19_200;
+        song.lyrics.lines[0].start_us = 20_000_000;
         let reveal = first_line_appears(&song, 1.0);
 
         let short = announce::plan(Duration::from_secs(5), reveal);

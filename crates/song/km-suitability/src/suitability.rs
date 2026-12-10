@@ -214,8 +214,8 @@ pub fn assess(
     // email address is syllable-timed, perfectly synced and completely unsingable — it scored 10/10
     // until this existed.
     let content = LyricContent::measure(song, duration_ms);
-    let syllable_ticks = song.lyrics.syllable_ticks();
-    let all_at_zero = !syllable_ticks.is_empty() && syllable_ticks.iter().all(|&t| t == 0);
+    let syllable_ms = song.lyrics.syllable_times_ms();
+    let all_at_zero = !syllable_ms.is_empty() && syllable_ms.iter().all(|&t| t == 0);
     let no_notes = note_count == 0;
     // The coarse complaint yields to the specific ones. A file whose timing points are all at tick
     // zero, or which has no notes at all, has *no span* and so measures as negligible — but "every
@@ -330,8 +330,8 @@ pub fn assess(
         // marks its own work.
         let sung = sung_line(melody, &non_drum);
         let alignment = match sung {
-            Some(stats) => sync_alignment(song, &[stats], &syllable_ticks, thresholds),
-            None => sync_alignment(song, &non_drum, &syllable_ticks, thresholds),
+            Some(stats) => sync_alignment(song, &[stats], &syllable_ms, thresholds),
+            None => sync_alignment(song, &non_drum, &syllable_ms, thresholds),
         };
         if alignment < thresholds.poor_sync_alignment {
             warnings.push(Warning::new(
@@ -501,8 +501,8 @@ impl LyricContent {
                 }
             }
             syllables += line.syllables.len();
-            let start = song.tempo_map.tick_to_ms(line.start_tick);
-            let end = song.tempo_map.tick_to_ms(line.end_tick);
+            let start = u32::try_from(line.start_us / 1_000).unwrap_or(u32::MAX);
+            let end = u32::try_from(line.end_us / 1_000).unwrap_or(u32::MAX);
             first = Some(first.map_or(start, |current: u32| current.min(start)));
             last = last.max(end);
         }
@@ -716,10 +716,10 @@ fn sung_line<'a>(
 fn sync_alignment(
     song: &Song,
     channels: &[&ChannelStats],
-    syllable_ticks: &[u32],
+    syllable_ms: &[u32],
     thresholds: &Thresholds,
 ) -> f32 {
-    if syllable_ticks.is_empty() {
+    if syllable_ms.is_empty() {
         return 0.0;
     }
     let mut onsets_ms: Vec<u32> = channels
@@ -734,12 +734,11 @@ fn sync_alignment(
     onsets_ms.dedup();
 
     let window = thresholds.sync_window_ms;
-    let matched = syllable_ticks
+    let matched = syllable_ms
         .iter()
-        .map(|&tick| song.tempo_map.tick_to_ms(tick))
-        .filter(|&target| nearest_distance(&onsets_ms, target) <= window)
+        .filter(|&&target| nearest_distance(&onsets_ms, target) <= window)
         .count();
-    matched as f32 / syllable_ticks.len() as f32
+    matched as f32 / syllable_ms.len() as f32
 }
 
 /// Distance from `target` to the closest value in a sorted slice.
@@ -807,9 +806,9 @@ mod tests {
         let thresholds = Thresholds::default();
         let channels = channel::measure(&song, &thresholds);
         let non_drum: Vec<&ChannelStats> = channels.iter().filter(|c| !c.is_drums()).collect();
-        let ticks = song.lyrics.syllable_ticks();
+        let times_ms = song.lyrics.syllable_times_ms();
         assert_eq!(
-            sync_alignment(&song, &non_drum, &ticks, &thresholds),
+            sync_alignment(&song, &non_drum, &times_ms, &thresholds),
             1.0,
             "against the whole arrangement nothing is out of place"
         );

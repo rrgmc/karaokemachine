@@ -318,8 +318,8 @@ fn print_text(song: &Song, path: &Path, include_events: bool) {
         }
         println!(
             "  [{:>8} {:>9}] {}",
-            line.start_tick,
-            format_ms(song.tempo_map.tick_to_ms(line.start_tick)),
+            song.tempo_map.us_to_tick(line.start_us),
+            format_ms(u32::try_from(line.start_us / 1_000).unwrap_or(u32::MAX)),
             line.text()
         );
     }
@@ -444,7 +444,7 @@ fn sweep_options(as_written: bool) -> ParseOptions {
         declared_encoding: None,
         inference: as_written.then(|| LineInference {
             runaway_line_chars: usize::MAX,
-            ..LineInference::for_ticks_per_quarter(480)
+            ..LineInference::default()
         }),
     }
 }
@@ -605,7 +605,7 @@ impl Stats {
         // span there is something to measure.
         let content = km_suitability::suitability::LyricContent::measure(&song, song.duration_ms());
         let thresholds = km_suitability::Thresholds::default();
-        let ticks = song.lyrics.syllable_ticks();
+        let ticks = song.lyrics.syllable_times_ms();
         let judged = song.lyrics.granularity() != LyricGranularity::None
             && !content.is_negligible(&thresholds)
             && !content.is_chord_chart(&thresholds)
@@ -625,7 +625,7 @@ impl Stats {
         }
 
         if song.lyrics.granularity() != LyricGranularity::None {
-            if song.lyrics.syllable_ticks().iter().all(|&t| t == 0) {
+            if song.lyrics.syllable_times_us().iter().all(|&t| t == 0) {
                 self.all_at_zero += 1;
             }
             if song.note_count() == 0 {
@@ -684,10 +684,8 @@ impl Stats {
             let chars = line.text().chars().count();
             widest = widest.max(chars);
             *self.marked_line_chars.entry(bucket(chars, 5)).or_default() += 1;
-            let held_ms = song
-                .tempo_map
-                .tick_to_ms(line.end_tick)
-                .saturating_sub(song.tempo_map.tick_to_ms(line.start_tick));
+            let held_ms = u32::try_from(line.end_us.saturating_sub(line.start_us) / 1_000)
+                .unwrap_or(u32::MAX);
             *self
                 .marked_line_seconds
                 .entry(bucket(held_ms as usize / 1_000, 1))
@@ -707,11 +705,11 @@ impl Stats {
     /// it is measured against. A file whose syllables all sit at one tick has no step to speak of
     /// and is skipped rather than counted as an infinite multiple.
     fn record_break_multiples(&mut self, song: &Song) {
-        let ms = |tick| song.tempo_map.tick_to_ms(tick);
+        let ms = |us: u64| u32::try_from(us / 1_000).unwrap_or(u32::MAX);
         let mut within: Vec<u32> = Vec::new();
         for line in &song.lyrics.lines {
             for pair in line.syllables.windows(2) {
-                within.push(ms(pair[1].start_tick).saturating_sub(ms(pair[0].start_tick)));
+                within.push(ms(pair[1].start_us).saturating_sub(ms(pair[0].start_us)));
             }
         }
         within.sort_unstable();
@@ -723,7 +721,7 @@ impl Stats {
             let Some(last) = pair[0].syllables.last() else {
                 continue;
             };
-            let gap = ms(pair[1].start_tick).saturating_sub(ms(last.start_tick));
+            let gap = ms(pair[1].start_us).saturating_sub(ms(last.start_us));
             // In tenths, so the shoulder between a within-line step and a break is readable.
             let tenths = u64::from(gap) * 10 / u64::from(step);
             *self

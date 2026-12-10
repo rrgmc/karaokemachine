@@ -26,9 +26,11 @@ use km_display::numbers::NumberEntry;
 use km_display::text::{Align, Fonts, TextCache, TextError, TextStyle, draw_text, measure_line};
 use km_display::theme::Theme;
 use km_queue::Transport;
-use km_song::kar_write::{KarWords, join_words, split_words, synced_path, write_soft_karaoke};
-use km_song::timeline::{LineBreak, RawSyllable};
-use km_song::{EventKind, LyricTimeline, ParseOptions, SYLLABLE_DIVIDER, Song, WordEnds};
+use km_song::kar_write::{
+    KarWords, TickSyllable, join_words, split_words, synced_path, write_soft_karaoke,
+};
+use km_song::timeline::LineBreak;
+use km_song::{EventKind, ParseOptions, SYLLABLE_DIVIDER, Song, WordEnds};
 use sdl3::event::{Event as SdlEvent, WindowEvent};
 use sdl3::keyboard::{Keycode, Mod};
 use sdl3::pixels::Color;
@@ -102,7 +104,7 @@ enum Phase {
 #[derive(Debug, Clone)]
 struct Session {
     /// Every syllable, in singing order. The first `stamped` of them hold a real tick.
-    syllables: Vec<RawSyllable>,
+    syllables: Vec<TickSyllable>,
     /// Which syllables make each line.
     lines: Vec<Range<usize>>,
     /// How many syllables have been tapped. They are always the first ones.
@@ -129,7 +131,7 @@ struct Cleared {
 }
 
 impl Session {
-    fn new(syllables: Vec<RawSyllable>) -> Self {
+    fn new(syllables: Vec<TickSyllable>) -> Self {
         let mut lines: Vec<Range<usize>> = Vec::new();
         for (index, syllable) in syllables.iter().enumerate() {
             match lines.last_mut() {
@@ -380,7 +382,7 @@ impl Session {
     }
 
     /// The tapped syllables, which are what a save writes.
-    fn tapped(&self) -> Vec<RawSyllable> {
+    fn tapped(&self) -> Vec<TickSyllable> {
         self.syllables[..self.stamped].to_vec()
     }
 }
@@ -828,8 +830,8 @@ fn open_fonts(
 /// * words and no `continue`: the typed words, none tapped. A file's own words are replaced.
 /// * no words: the file's own words with the ticks it gives them, all tapped.
 /// * words and `continue`: the typed words, with the file's ticks on the leading ones.
-fn starting_words(song: &Song, request: &Request) -> anyhow::Result<(Vec<RawSyllable>, usize)> {
-    let held = syllables_of(&song.lyrics, u32::from(song.ticks_per_quarter.max(1)));
+fn starting_words(song: &Song, request: &Request) -> anyhow::Result<(Vec<TickSyllable>, usize)> {
+    let held = syllables_of(song);
     let Some(path) = &request.words else {
         anyhow::ensure!(
             !held.is_empty(),
@@ -857,11 +859,25 @@ fn starting_words(song: &Song, request: &Request) -> anyhow::Result<(Vec<RawSyll
 ///
 /// A syllable takes an end only where the file gave it one, which is where it stops short of the
 /// next. The text is the file's own spacing, with the dividers the reader drew taken back out.
-fn syllables_of(lyrics: &LyricTimeline, beat: u32) -> Vec<RawSyllable> {
-    let mut out: Vec<RawSyllable> = Vec::new();
+fn nearest_tick(tempo_map: &km_song::TempoMap, us: u64) -> u32 {
+    let lo = tempo_map.us_to_tick(us);
+    let hi = lo.saturating_add(1);
+    if tempo_map.tick_to_us(hi).abs_diff(us) < tempo_map.tick_to_us(lo).abs_diff(us) {
+        hi
+    } else {
+        lo
+    }
+}
+
+fn syllables_of(song: &Song) -> Vec<TickSyllable> {
+    let lyrics = &song.lyrics;
+    let beat = u32::from(song.ticks_per_quarter.max(1));
+    let mut out: Vec<TickSyllable> = Vec::new();
     let mut page = None;
     for line in &lyrics.lines {
         for (index, syllable) in line.syllables.iter().enumerate() {
+            let start_tick = nearest_tick(&song.tempo_map, syllable.start_us);
+            let end_tick = nearest_tick(&song.tempo_map, syllable.end_us);
             let break_before = match (index, page) {
                 (0, Some(before)) if before == line.page => LineBreak::Line,
                 (0, _) => LineBreak::Page,
@@ -869,9 +885,7 @@ fn syllables_of(lyrics: &LyricTimeline, beat: u32) -> Vec<RawSyllable> {
             };
             // The one before this ended early if it stops before this one starts.
             if let Some(before) = out.last_mut()
-                && before
-                    .end_tick
-                    .is_some_and(|end| end >= syllable.start_tick)
+                && before.end_tick.is_some_and(|end| end >= start_tick)
             {
                 before.end_tick = None;
             }
@@ -880,11 +894,11 @@ fn syllables_of(lyrics: &LyricTimeline, beat: u32) -> Vec<RawSyllable> {
                 WordEnds::EverySyllableSpaced => syllable.text.replace(SYLLABLE_DIVIDER, " "),
                 WordEnds::NoneSpaced => syllable.text.replace(SYLLABLE_DIVIDER, ""),
             };
-            out.push(RawSyllable {
-                tick: syllable.start_tick,
+            out.push(TickSyllable {
+                tick: start_tick,
                 text,
                 break_before,
-                end_tick: Some(syllable.end_tick),
+                end_tick: Some(end_tick),
             });
         }
         page = Some(line.page);
@@ -904,9 +918,9 @@ fn syllables_of(lyrics: &LyricTimeline, beat: u32) -> Vec<RawSyllable> {
 /// The file's words must be the start of the typed words, compared without case or outer space. A
 /// word that differs is named, since ticks on the wrong words are worse than none.
 fn continue_from(
-    mut typed: Vec<RawSyllable>,
-    held: &[RawSyllable],
-) -> Result<(Vec<RawSyllable>, usize), String> {
+    mut typed: Vec<TickSyllable>,
+    held: &[TickSyllable],
+) -> Result<(Vec<TickSyllable>, usize), String> {
     if held.len() > typed.len() {
         return Err(format!(
             "the file times {} words and the text has {}",
@@ -1057,7 +1071,7 @@ pub(crate) fn run(paths: &Paths, settings: &Settings, request: &Request) -> anyh
         .event_pump()
         .map_err(|error| anyhow::anyhow!("no event pump: {error}"))?;
 
-    let view = LyricView::for_ticks_per_quarter(song.ticks_per_quarter.max(1));
+    let view = LyricView::for_beat_us(song.beat_us());
     let info = SongInfo {
         number: None,
         title: title.clone(),
@@ -1556,7 +1570,7 @@ pub(crate) fn run(paths: &Paths, settings: &Settings, request: &Request) -> anyh
                     screen: Screen::Playing,
                     song: Some(&info),
                     timeline: Some(&shown.lyrics),
-                    lyrics: view.frame(&shown.lyrics, tick),
+                    lyrics: view.frame(&shown.lyrics, song.tempo_map.tick_to_us(tick)),
                     position_ms: song.tempo_map.tick_to_ms(tick),
                     duration_ms: song.duration_ms(),
                     tempo_ratio,
@@ -1644,9 +1658,7 @@ pub(crate) fn run(paths: &Paths, settings: &Settings, request: &Request) -> anyh
         screen.melody(&mut canvas, &mut cache, &fonts, &theme, &vocal, note_lit);
         // The machine's own count-in, at the machine's own length, so it reads as that cue does.
         let cue_from = |start_ms: u32| {
-            let start = song.tempo_map.ms_to_tick(start_ms);
-            song.tempo_map
-                .tick_to_ms(start.saturating_sub(view.syllable_cue_ticks))
+            start_ms.saturating_sub(u32::try_from(view.syllable_cue_us / 1_000).unwrap_or(u32::MAX))
         };
         let now_ms = song.tempo_map.tick_to_ms(tick);
         if let Some(fill) = melody.and_then(|m| cue_fill(&m.phrases, cue_from, now_ms)) {
@@ -1748,10 +1760,7 @@ pub struct Picture<'a> {
 
 /// A song's words as the text the editor takes, which is what Ctrl+T writes.
 pub fn words_as_typed(song: &Song) -> String {
-    join_words(&syllables_of(
-        &song.lyrics,
-        u32::from(song.ticks_per_quarter.max(1)),
-    ))
+    join_words(&syllables_of(song))
 }
 
 /// Writes a picture of the tapping screen part-way through a song, with no window and no sound.
@@ -1761,7 +1770,7 @@ pub fn words_as_typed(song: &Song) -> String {
 pub fn picture(picture: &Picture<'_>, out: &Path) -> anyhow::Result<()> {
     let song = Song::parse(picture.song, &ParseOptions::default())
         .with_context(|| format!("{} is not a MIDI file", picture.title))?;
-    let timed = syllables_of(&song.lyrics, u32::from(song.ticks_per_quarter.max(1)));
+    let timed = syllables_of(&song);
     let mut session = Session::new(timed.clone());
     let line = session
         .lines
@@ -2640,7 +2649,7 @@ mod tests {
         )
         .unwrap();
         let song = Song::parse(&saved, &ParseOptions::default()).unwrap();
-        let held = syllables_of(&song.lyrics, u32::from(song.ticks_per_quarter));
+        let held = syllables_of(&song);
         assert_eq!(held, typed);
     }
 

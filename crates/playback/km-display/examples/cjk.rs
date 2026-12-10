@@ -119,7 +119,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         artist: song.meta.artist.clone(),
         language: Some("Japanese".to_owned()),
     };
-    let view = LyricView::for_ticks_per_quarter(song.ticks_per_quarter.max(1));
+    let view = LyricView::for_beat_us(song.beat_us());
     let entry = NumberEntry::new();
 
     for (label, with_cjk, all_scripts) in [
@@ -157,7 +157,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             timeline: Some(&song.lyrics),
             picture: false,
             show_position: true,
-            lyrics: view.frame(&song.lyrics, TICK),
+            lyrics: view.frame(&song.lyrics, song.tempo_map.tick_to_us(TICK)),
             position_ms: song.tempo_map.tick_to_ms(TICK),
             duration_ms: song.duration_ms(),
             position_fresh: true,

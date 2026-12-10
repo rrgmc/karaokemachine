@@ -98,22 +98,22 @@ pub fn file_name(path: &Path) -> &str {
 ///
 /// Falling back to the first line's midpoint keeps this total. A song where nothing qualifies still
 /// renders, and the picture is then merely ordinary rather than absent.
-pub fn hero_tick(song: &Song, view: &LyricView) -> u32 {
+pub fn hero_us(song: &Song, view: &LyricView) -> u64 {
     let mut fallback = None;
     for line in song.lyrics.lines.iter().filter(|l| l.syllables.len() >= 6) {
         for syllable in &line.syllables[1..line.syllables.len() - 1] {
-            let span = syllable.end_tick.saturating_sub(syllable.start_tick);
+            let span = syllable.end_us.saturating_sub(syllable.start_us);
             if span == 0 {
                 continue;
             }
-            let tick = syllable.start_tick + span * 3 / 5;
-            fallback.get_or_insert(tick);
-            let frame = view.frame(&song.lyrics, tick);
+            let now_us = syllable.start_us + span * 3 / 5;
+            fallback.get_or_insert(now_us);
+            let frame = view.frame(&song.lyrics, now_us);
             let mid_wipe = frame.current().is_some_and(|l| {
                 l.syllable.is_some() && (0.05..0.95).contains(&l.syllable_progress)
             });
             if frame.lines.len() >= 2 && mid_wipe {
-                return tick;
+                return now_us;
             }
         }
     }

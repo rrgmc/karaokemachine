@@ -130,8 +130,8 @@ pub(crate) fn run(
     )?;
 
     let mut walls = Walls::start(&config.wallpaper, config.width, config.height);
-    let mut view = LyricView::for_ticks_per_quarter(480);
-    let mut loaded_beat_ticks = 0_u16;
+    let mut view = LyricView::default();
+    let mut loaded_beat_us = 0_u64;
     // Nothing types a song number at a machine with no keyboard, so this is the empty one the
     // drawing still asks for.
     let entry = NumberEntry::default();
@@ -178,10 +178,10 @@ pub(crate) fn run(
         let connect = crate::connect::to_display(&api.connect_info(), factory_pin.as_deref());
 
         if let Some(song) = &song
-            && song.beat_ticks() != loaded_beat_ticks
+            && song.beat_us() != loaded_beat_us
         {
-            loaded_beat_ticks = song.beat_ticks();
-            view = LyricView::for_ticks_per_quarter(song.beat_ticks());
+            loaded_beat_us = song.beat_us();
+            view = LyricView::for_beat_us(song.beat_us());
         }
 
         let info = snapshot.now_playing.as_ref().map(|now| SongInfo {
@@ -210,24 +210,23 @@ pub(crate) fn run(
         let lyrics = match (&song, snapshot.transport) {
             (Some(song), Transport::Playing | Transport::Paused) => {
                 // An UltraStar song follows the audio's position, as the display does.
-                let (ticks, tempo_ratio) = if is_midi {
+                let (now_us, tempo_ratio) = if is_midi {
                     (
-                        machine.engine().position_ticks(),
+                        song.tempo_map.tick_to_us(machine.engine().position_ticks()),
                         snapshot.settings.tempo_ratio,
                     )
                 } else {
                     (
-                        song.tempo_map.ms_to_tick(snapshot.position_ms),
+                        u64::from(snapshot.position_ms) * 1_000,
                         crate::display::drawn_adjustments(adjustable, &snapshot.settings).1,
                     )
                 };
-                let tick = km_display::lyrics::shift_ticks(
-                    &song.tempo_map,
-                    ticks,
+                let shifted_us = km_display::lyrics::shift_us(
+                    now_us,
                     i32::from(snapshot.settings.lyric_offset_ms),
                     tempo_ratio,
                 );
-                view.frame(&song.lyrics, tick)
+                view.frame(&song.lyrics, shifted_us)
             }
             _ => Default::default(),
         };
