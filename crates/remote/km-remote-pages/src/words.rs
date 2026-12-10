@@ -16,7 +16,7 @@
 //! sentence a refusal with no name of its own gets — so an offline remote talking to a newer
 //! machine degrades to a true sentence rather than to a blank or a shrug.
 
-use km_locale::{Catalog, Catalogs, Locale};
+use sm_locale::{Catalog, Catalogs, Locale};
 
 /// The remote's own words, one catalog per locale.
 ///
@@ -37,7 +37,7 @@ static CATALOGS: Catalogs = Catalogs::new(
 /// The remote's messages for one locale, parsed once.
 ///
 /// `&'static` because that is what askama's values store needs to hold one — see
-/// [`km_locale::filters`].
+/// [`sm_locale::filters`].
 #[must_use]
 pub fn messages(locale: Locale) -> &'static Catalog {
     CATALOGS.get(locale)
@@ -217,7 +217,7 @@ mod tests {
     /// Every locale holds exactly the keys English holds, so nothing draws a bracketed key.
     #[test]
     fn every_catalog_holds_exactly_the_english_keys() {
-        if let Err(fault) = km_locale::check_catalogs(messages) {
+        if let Err(fault) = sm_locale::check_catalogs(messages) {
             panic!("{fault}");
         }
     }

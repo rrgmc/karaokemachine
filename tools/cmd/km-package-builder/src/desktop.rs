@@ -544,7 +544,7 @@ fn is_ours(url: &str, base: &str) -> bool {
 /// this tool's own, so this is a guard rather than a fix for anything known; it is one line and the
 /// alternative is trusting a rendering engine's idea of a URL.
 ///
-/// Off the event thread, because this runs on the platform's own and `km_osopen` waits for the opener
+/// Off the event thread, because this runs on the platform's own and `sm_osopen` waits for the opener
 /// to exit. Nothing is reported back: there is no window of ours to report it in, and the log is
 /// where a failure belongs.
 fn open_outside(url: &str) {
@@ -555,7 +555,7 @@ fn open_outside(url: &str) {
     tracing::debug!(%url, "opening outside the window");
     let url = url.to_owned();
     std::thread::spawn(move || {
-        if let Err(error) = km_osopen::open_url(&url) {
+        if let Err(error) = sm_osopen::open_url(&url) {
             tracing::warn!(%error, %url, "could not open it");
         }
     });
@@ -569,9 +569,9 @@ fn is_web(url: &str) -> bool {
 /// Hands the address to whatever the platform calls a browser, and says so when it cannot.
 ///
 /// Shared by the fallback above and by the tray's `Open in browser`, so both report a failure the
-/// same way. It is `km_osopen` and not `km_console`: see the standing rule in that crate.
+/// same way. It is `sm_osopen` and not `km_console`: see the standing rule in that crate.
 fn open_browser(url: &str) {
-    if let Err(error) = km_osopen::open_url(url) {
+    if let Err(error) = sm_osopen::open_url(url) {
         km_console::say(format!("  (could not open a browser: {error})"));
         km_console::say(format!("  the tool is running — open {url} yourself"));
     }

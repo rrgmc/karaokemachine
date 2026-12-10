@@ -10,18 +10,19 @@
 
 use axum::http::HeaderMap;
 use axum::http::header;
-use km_locale::{Catalog, Catalogs, Locale};
+use sm_locale::{Catalog, Catalogs, Locale};
+
+/// The cookie shared across KaraokeMachine's web surfaces for the chosen language.
+pub const COOKIE: &str = "km_locale";
 
 /// What language to draw a page in, given what this request said.
 ///
 /// **The same cookie the singer's remote writes**, because both are mounted on one origin and a
-/// viewer who chose Portuguese at `/` should not meet English at `/admin/`. The rule itself lives in
-/// `km-locale` so there is one spelling of it; this is the two lines of header reading that crate
-/// deliberately does not do, having no `http` dependency.
+/// viewer who chose Portuguese at `/` should not meet English at `/admin/`.
 #[must_use]
 pub fn locale(headers: &HeaderMap) -> Locale {
-    km_locale::choose(
-        crate::handlers::cookie(headers, km_locale::COOKIE).as_deref(),
+    sm_locale::choose(
+        crate::handlers::cookie(headers, COOKIE).as_deref(),
         headers
             .get(header::ACCEPT_LANGUAGE)
             .and_then(|value| value.to_str().ok()),
@@ -53,7 +54,7 @@ mod tests {
     /// Every locale holds exactly the keys English holds, so nothing draws a bracketed key.
     #[test]
     fn every_catalog_holds_exactly_the_english_keys() {
-        if let Err(fault) = km_locale::check_catalogs(messages) {
+        if let Err(fault) = sm_locale::check_catalogs(messages) {
             panic!("{fault}");
         }
     }

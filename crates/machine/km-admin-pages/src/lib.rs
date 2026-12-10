@@ -214,7 +214,7 @@ pub struct Admin {
     ///
     /// Deliberately **not** a [`machine::Capabilities`] field: what language a page is in is not
     /// something a surface can or cannot do.
-    pub fixed_locale: Option<km_locale::Locale>,
+    pub fixed_locale: Option<sm_locale::Locale>,
     /// Scripts this host's own pages load, in order. Empty on the machine.
     ///
     /// # Why the scriptless page has a field for scripts
@@ -307,7 +307,7 @@ impl Admin {
     /// For a host whose own pages have no catalog. See [`Self::fixed_locale`], including why it stays
     /// with nothing calling it.
     #[must_use]
-    pub fn with_fixed_locale(mut self, locale: km_locale::Locale) -> Self {
+    pub fn with_fixed_locale(mut self, locale: sm_locale::Locale) -> Self {
         self.fixed_locale = Some(locale);
         self
     }
@@ -346,7 +346,7 @@ impl Admin {
     pub async fn shell(
         &self,
         tab: views::Tab,
-        locale: km_locale::Locale,
+        locale: sm_locale::Locale,
         notice: Option<views::Notice>,
         content: String,
     ) -> axum::response::Response {
@@ -367,7 +367,7 @@ impl Admin {
     /// thirty-odd page handlers and each needs a locale; a host with an untranslated half of its own
     /// would otherwise be relying on every one of them to check a field.
     #[must_use]
-    pub fn locale(&self, headers: &axum::http::HeaderMap) -> km_locale::Locale {
+    pub fn locale(&self, headers: &axum::http::HeaderMap) -> sm_locale::Locale {
         self.fixed_locale.unwrap_or_else(|| words::locale(headers))
     }
 
@@ -404,7 +404,7 @@ impl Admin {
     #[must_use]
     pub fn door(
         &self,
-        locale: km_locale::Locale,
+        locale: sm_locale::Locale,
         notice: Option<views::Notice>,
         content: String,
     ) -> axum::response::Response {

@@ -19,9 +19,9 @@ use axum::http::StatusCode;
 use axum::response::{Html, IntoResponse, Response};
 
 use km_api::dto::QueueEntryDto;
-use km_locale::Locale;
 use km_queue::Wait;
 use km_songcode::SongCode;
+use sm_locale::Locale;
 
 use crate::Capabilities;
 use crate::machine::{
@@ -33,7 +33,7 @@ use crate::words;
 /// **What makes `{{ "tab-songs"|t }}` compile.** askama resolves a custom filter against a module
 /// called `filters` in the scope the template was derived in, which is this one — so this single
 /// import is the whole of the wiring for every template in this crate.
-use km_locale::filters;
+use sm_locale::filters;
 
 /// Renders a template into an HTML response, turning a template failure into a 500 with the reason.
 ///
@@ -43,7 +43,7 @@ use km_locale::filters;
 /// **The locale goes in here and nowhere else.** askama 0.16 carries a values store through
 /// `render_with_values` and into every nested `{{ child|safe }}`, so putting it in at the one place
 /// a response is built reaches every fragment underneath — which is why no template struct has a
-/// locale field and no construction site had to change. See [`km_locale::filters`].
+/// locale field and no construction site had to change. See [`sm_locale::filters`].
 pub fn page<T: Template>(template: &T, locale: Locale) -> Response {
     match render(template, locale) {
         Ok(body) => Html(body).into_response(),
@@ -62,7 +62,7 @@ pub fn page<T: Template>(template: &T, locale: Locale) -> Response {
 /// brackets this comment describes — correct on the page as it loaded and overwritten a second
 /// later. See `handlers::everywhere`.
 pub(crate) fn render<T: Template>(template: &T, locale: Locale) -> askama::Result<String> {
-    template.render_with_values(&km_locale::filters::values(crate::words::messages(locale)))
+    template.render_with_values(&sm_locale::filters::values(crate::words::messages(locale)))
 }
 
 /// Renders a fragment and appends an out-of-band toast to it.
@@ -1895,7 +1895,7 @@ mod tests {
 
     #[test]
     fn an_unacknowledged_command_is_not_colored_as_a_failure() {
-        let toast = message_for(&RemoteError::NotAcknowledged, km_locale::Locale::English);
+        let toast = message_for(&RemoteError::NotAcknowledged, sm_locale::Locale::English);
         assert_eq!(toast.level, "");
         assert!(!RemoteError::NotAcknowledged.is_fault());
     }

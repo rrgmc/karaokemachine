@@ -260,7 +260,7 @@ pub(crate) fn hold(api: &ApiState, shutdown: &Arc<AtomicBool>, finished: &Arc<At
 /// browser having opened.
 fn open(url: Option<&str>) {
     if let Some(url) = url
-        && let Err(error) = km_osopen::open_url(url)
+        && let Err(error) = sm_osopen::open_url(url)
     {
         tracing::warn!(%error, %url, "could not open the page");
     }

@@ -8,7 +8,7 @@ use axum::http::HeaderMap;
 use axum::response::{Html, IntoResponse, Response};
 /// askama resolves `|t` against a module called `filters` in the scope the template was derived in,
 /// which is this one. The line every crate with a catalog writes once.
-use km_locale::filters;
+use sm_locale::filters;
 
 use crate::server::{Pages, State};
 
@@ -17,7 +17,7 @@ use crate::server::{Pages, State};
 /// **A failed render is a 500 with the reason in it**, not an empty page. askama failures are
 /// compile-time in almost every case; the ones that survive to run time are a formatter erroring,
 /// and swallowing that would leave a blank page and nothing to search for.
-fn render<T: Template>(template: &T, locale: km_locale::Locale) -> Response {
+fn render<T: Template>(template: &T, locale: sm_locale::Locale) -> Response {
     match template.render_with_values(&filters::values(crate::words::messages(locale))) {
         Ok(html) => Html(html).into_response(),
         Err(error) => {
@@ -51,7 +51,7 @@ async fn shell<T: Template>(
     pages: &Pages,
     tab: km_admin_pages::views::Tab,
     template: &T,
-    locale: km_locale::Locale,
+    locale: sm_locale::Locale,
     notice: Option<km_admin_pages::views::Notice>,
 ) -> Response {
     // **The render goes in a `let` and not into the `match`.** `filters::values` hands back a
@@ -81,7 +81,7 @@ async fn shell<T: Template>(
 fn door<T: Template>(
     pages: &Pages,
     template: &T,
-    locale: km_locale::Locale,
+    locale: sm_locale::Locale,
     notice: Option<km_admin_pages::views::Notice>,
 ) -> Response {
     match template.render_with_values(&filters::values(crate::words::messages(locale))) {
@@ -545,7 +545,7 @@ pub struct PackRow {
     /// The sentence the Remove control asks before it deletes the zip.
     ///
     /// Composed in `handlers` rather than interpolated in the markup, which is the rule
-    /// `km_locale::filters` states and `km-admin-pages` already follows for its own row labels: a
+    /// `sm_locale::filters` states and `km-admin-pages` already follows for its own row labels: a
     /// message with a name in it is put together where a test can reach it.
     pub remove_confirm: String,
 }
@@ -727,7 +727,7 @@ pub fn job_fragment(
     job: &crate::job::Job,
     section: &'static str,
     list_route: Option<&'static str>,
-    locale: km_locale::Locale,
+    locale: sm_locale::Locale,
 ) -> Response {
     render(
         &JobFragment {
@@ -764,7 +764,7 @@ mod tests {
     }
 
     /// Rendered with a catalog: a bare `render()` leaves every `|t` as `⟦bank-here⟧`, which is what
-    /// `km_locale::filters` answers when no locale was passed, and a test asserting on those
+    /// `sm_locale::filters` answers when no locale was passed, and a test asserting on those
     /// brackets would be asserting the failure mode. English, these tests being about which controls
     /// a row draws.
     fn banks_html(row: BankRow, machine: Option<&str>) -> String {
@@ -774,7 +774,7 @@ mod tests {
             asked_the_machine: true,
         }
         .render_with_values(&filters::values(crate::words::messages(
-            km_locale::Locale::English,
+            sm_locale::Locale::English,
         )))
         .expect("the fragment renders")
     }

@@ -25,7 +25,7 @@ km-songcode = { workspace = true }
 
 askama = { workspace = true }
 # The owner pages' own words, and the askama filter the templates render them through.
-km-locale = { workspace = true, features = ["askama"] }
+sm-locale = { workspace = true, features = ["askama"] }
 # `multipart`, because this crate's whole subject is files arriving from a browser. `km-api` already
 # asks for the same feature; cargo features are additive, so this is the second crate agreeing rather
 # than a new cost.

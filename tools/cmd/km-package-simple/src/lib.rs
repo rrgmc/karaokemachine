@@ -187,7 +187,7 @@ async fn start(cli: Cli, log_file: Option<km_logfile::LogFile>, shell: Shell) ->
     {
         say(format!(
             "  {}",
-            words::messages(km_locale::Locale::English).msg(key)
+            words::messages(sm_locale::Locale::English).msg(key)
         ));
     }
 
@@ -279,7 +279,7 @@ fn print_banner(url: &str, log_file: Option<&km_logfile::LogFile>) {
 
 /// Opens the page in whatever the platform calls a browser, and says so when it cannot.
 fn open_browser(url: &str) {
-    if let Err(error) = km_osopen::open_url(url) {
+    if let Err(error) = sm_osopen::open_url(url) {
         say(format!(
             "  (could not open a browser: {error} — open {url} yourself)"
         ));

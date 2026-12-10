@@ -11,7 +11,7 @@
 //! This was `km-remote-android`'s `state.rs` while there was one of them. `km-remote-ios` needs the
 //! identical thing — the same four phases, the same generation counter, the same non-blocking stop
 //! — and the only honest ways to give it that were a second copy or a crate. The same bargain
-//! `km-androidlog` made when there were two Android applications, and the one
+//! `sm-androidlog` made when there were two Android applications, and the one
 //! `km-songbook` and `km-tray` made before it.
 //!
 //! **What the shells keep** is a calling convention and nothing else: JNI on one side, C on the

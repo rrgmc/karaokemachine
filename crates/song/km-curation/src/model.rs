@@ -848,7 +848,7 @@ impl SongRow {
     /// Called by [`crate::server::State::say_rows`], beside the hint pass, for the same reason: what
     /// a row says is a fact about the page being drawn rather than about the corpus, and a database
     /// module has no language in reach.
-    pub fn say(&mut self, locale: km_locale::Locale, picking: bool) {
+    pub fn say(&mut self, locale: sm_locale::Locale, picking: bool) {
         let words = crate::words::messages(locale);
         self.artist_title = match self.artist.as_deref() {
             Some(artist) if !artist.is_empty() => words

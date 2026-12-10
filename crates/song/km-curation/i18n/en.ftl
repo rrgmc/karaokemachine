@@ -21,7 +21,7 @@
 ## The header ----------------------------------------------------------------
 #
 # Drawn on every page. The counts are composed in Rust because each is a plural over a number, and
-# `km_locale::filters` keeps markup to a key and nothing else.
+# `sm_locale::filters` keeps markup to a key and nothing else.
 
 nav-songs = Songs
 nav-lyrics = Lyrics

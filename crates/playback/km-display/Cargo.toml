@@ -23,7 +23,7 @@ km-songcode = { workspace = true }
 km-queue = { workspace = true }
 # The screen's own words. No `askama` feature — nothing here renders markup; this crate puts pixels
 # on a screen and wants a catalog, not a template engine.
-km-locale = { workspace = true }
+sm-locale = { workspace = true }
 sdl3-ttf-sys = { workspace = true }
 image = { workspace = true }
 qrcode = { workspace = true }

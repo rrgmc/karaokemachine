@@ -16,7 +16,7 @@ use crate::views::{BankRow, Candidate, ProviderRow, Review};
 ///
 /// The second half of the answer is whether the machine could be asked at all — a page that showed
 /// every row as "not installed" because nothing answered would be stating a falsehood confidently.
-pub async fn bank_rows(state: &State, locale: km_locale::Locale) -> (Vec<BankRow>, bool) {
+pub async fn bank_rows(state: &State, locale: sm_locale::Locale) -> (Vec<BankRow>, bool) {
     // What this program has already downloaded is asked of the disk rather than of a record, for the
     // reason `soundfont::installed` reads its folder every time: a file somebody moved in or deleted
     // by hand is then simply true. `landed_bank` is the one definition of it, so the badge on a row,
@@ -313,7 +313,7 @@ pub fn provider_rows(
 /// without it — the zip is the deliverable, and a pack whose sidecar did not move is still one.
 pub fn pack_rows(
     data_dir: &std::path::Path,
-    locale: km_locale::Locale,
+    locale: sm_locale::Locale,
 ) -> Vec<crate::views::PackRow> {
     let Ok(entries) = std::fs::read_dir(crate::pictures::packs_dir(data_dir)) else {
         return Vec::new();
@@ -360,7 +360,7 @@ pub fn pack_rows(
 ///
 /// Read from `analysis.json`, which `analyze` writes — so this survives the job being replaced, and
 /// a page reloaded an hour later still shows what was decided.
-pub fn last_review(state: &State, locale: km_locale::Locale) -> Option<Review> {
+pub fn last_review(state: &State, locale: sm_locale::Locale) -> Option<Review> {
     let path = crate::pictures::build_dir(state.data_dir()).join("analysis.json");
     let text = std::fs::read_to_string(path).ok()?;
     let analysis: km_wallpaper_pack::commands::Analysis = serde_json::from_str(&text).ok()?;
@@ -476,7 +476,7 @@ pub async fn set_search(
 /// be the way the two came to store a name differently — and a run that read only what had been
 /// saved is the bug that made the name box look broken.
 /// Answers `Some` only when it refused, so each caller decides what a success looks like.
-fn save_search(state: &State, form: &SearchForm, locale: km_locale::Locale) -> Option<Response> {
+fn save_search(state: &State, form: &SearchForm, locale: sm_locale::Locale) -> Option<Response> {
     let mut settings = state.pictures_settings();
     // Slugged as it is stored rather than as it is used, so what comes back into the field is what a
     // pack will actually be called. A name that slugs away to nothing — punctuation, an accented word
@@ -835,7 +835,7 @@ fn destination(
 /// about the machine's own password, which is a different thing somebody sent here would not find.
 /// A redirect puts the sentence and the box on one screen, which is what `km-admin-pages`'
 /// `back_to_password` does with a refusal from the shared half.
-fn needs_password(locale: km_locale::Locale) -> Response {
+fn needs_password(locale: sm_locale::Locale) -> Response {
     password_says(
         &crate::words::messages(locale).msg("send-needs-password"),
         "bad",
@@ -843,7 +843,7 @@ fn needs_password(locale: km_locale::Locale) -> Response {
 }
 
 /// A send with no machine chosen, answered on the page that chooses one.
-fn needs_machine(locale: km_locale::Locale) -> Response {
+fn needs_machine(locale: sm_locale::Locale) -> Response {
     door_says(
         &crate::words::messages(locale).msg("send-needs-machine"),
         "bad",
@@ -1264,7 +1264,7 @@ pub async fn give_password(
 /// noticing about its signature: what a page in the old language would have said is never wanted,
 /// because either the choice took — and the answer belongs in the new one — or nothing happened.
 pub async fn set_page_locale(Form(form): Form<LocaleForm>) -> Response {
-    let Some(chosen) = km_locale::Locale::parse(&form.locale) else {
+    let Some(chosen) = sm_locale::Locale::parse(&form.locale) else {
         // Nothing changed and nothing to say. The control is a `<select>` of exactly the tags this
         // build has, so a toast here would be a sentence about a request no browser makes.
         return Redirect::to(crate::views::CONNECT_PAGE).into_response();
@@ -1274,9 +1274,9 @@ pub async fn set_page_locale(Form(form): Form<LocaleForm>) -> Response {
         "good",
     );
     // **Set on the redirect rather than on the page it lands on**, so the door that draws is
-    // already the first page in the new language. `km-locale` builds the value, because the remote
+    // already the first page in the new language. `sm-locale` builds the value, because the remote
     // writes this same cookie and one spelling is what makes the two agree.
-    if let Ok(value) = km_locale::set_cookie(chosen).parse() {
+    if let Ok(value) = sm_locale::set_cookie(km_admin_pages::words::COOKIE, chosen).parse() {
         response
             .headers_mut()
             .append(axum::http::header::SET_COOKIE, value);
@@ -1330,7 +1330,7 @@ fn password_says(said: &str, kind: &str) -> Response {
 }
 
 /// Back to the Sound page, carrying a sentence from a key.
-fn sound_says(locale: km_locale::Locale, kind: &str, key: &str) -> Response {
+fn sound_says(locale: sm_locale::Locale, kind: &str, key: &str) -> Response {
     says(
         crate::views::SOUND_PAGE,
         kind,
@@ -1339,7 +1339,7 @@ fn sound_says(locale: km_locale::Locale, kind: &str, key: &str) -> Response {
 }
 
 /// Back to the Pictures page, carrying a sentence from a key.
-fn pictures_says(locale: km_locale::Locale, kind: &str, key: &str) -> Response {
+fn pictures_says(locale: sm_locale::Locale, kind: &str, key: &str) -> Response {
     says(
         crate::views::PICTURES_PAGE,
         kind,
@@ -1348,7 +1348,7 @@ fn pictures_says(locale: km_locale::Locale, kind: &str, key: &str) -> Response {
 }
 
 /// What a search that cannot start yet says about itself.
-fn say_not_ready(why: crate::pictures::NotReady, locale: km_locale::Locale) -> String {
+fn say_not_ready(why: crate::pictures::NotReady, locale: sm_locale::Locale) -> String {
     let words = crate::words::messages(locale);
     match why {
         crate::pictures::NotReady::NoName => words.msg("pack-name-needed").into_owned(),
@@ -1485,7 +1485,7 @@ mod tests {
         // And a file loose in the packs folder, which is not a pack either.
         std::fs::write(packs.join("stray.txt"), b"not a pack").expect("a stray");
 
-        let rows = pack_rows(home.path(), km_locale::Locale::English);
+        let rows = pack_rows(home.path(), sm_locale::Locale::English);
         assert_eq!(rows.len(), 2, "only the two with a zip in them");
         assert_eq!(rows[0].name, "wallpapers-bbbbbbbb.zip", "newest first");
         assert_eq!(rows[1].name, "wallpapers-aaaaaaaa.zip");
@@ -1498,7 +1498,7 @@ mod tests {
         let home = tempfile::tempdir().expect("a temporary folder");
         std::fs::create_dir_all(crate::pictures::packs_dir(home.path()).join("empty"))
             .expect("a folder");
-        assert!(pack_rows(home.path(), km_locale::Locale::English).is_empty());
+        assert!(pack_rows(home.path(), sm_locale::Locale::English).is_empty());
         assert!(pack_zip(home.path(), "empty").is_none());
     }
 }

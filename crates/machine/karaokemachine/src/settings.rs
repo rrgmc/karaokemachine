@@ -1234,7 +1234,7 @@ impl Default for MachineSettings {
         Self {
             name: "KaraokeMachine".to_owned(),
             instance_id: String::new(),
-            locale: km_locale::Locale::default().tag().to_owned(),
+            locale: sm_locale::Locale::default().tag().to_owned(),
         }
     }
 }
@@ -1247,8 +1247,8 @@ impl MachineSettings {
     /// falls back to English. The alternative is an appliance under a television that will not come
     /// up, with the reason in a log nobody is reading.
     #[must_use]
-    pub fn locale(&self) -> km_locale::Locale {
-        km_locale::Locale::best_match(&self.locale).unwrap_or_default()
+    pub fn locale(&self) -> sm_locale::Locale {
+        sm_locale::Locale::best_match(&self.locale).unwrap_or_default()
     }
 }
 
@@ -1263,7 +1263,7 @@ impl MachineSettings {
 /// [`MachineSettings::locale`] gives a tag it does not know: a book in the wrong language beats no
 /// book and a stack trace.
 #[must_use]
-pub fn machine_locale(paths: &Paths) -> km_locale::Locale {
+pub fn machine_locale(paths: &Paths) -> sm_locale::Locale {
     peek_machine(paths).map_or_default(|machine| machine.locale())
 }
 
@@ -2768,7 +2768,7 @@ mod tests {
         )
         .expect("write");
         let (settings, _) = Settings::load(&scratch.paths());
-        assert_eq!(settings.machine.locale(), km_locale::Locale::English);
+        assert_eq!(settings.machine.locale(), sm_locale::Locale::English);
     }
 
     #[test]
@@ -2783,7 +2783,7 @@ mod tests {
         )
         .expect("write");
         let (settings, _) = Settings::load(&scratch.paths());
-        assert_eq!(settings.machine.locale(), km_locale::Locale::English);
+        assert_eq!(settings.machine.locale(), sm_locale::Locale::English);
     }
 
     #[test]
@@ -2798,7 +2798,7 @@ mod tests {
 
         assert_eq!(
             machine_locale(&scratch.paths()),
-            km_locale::Locale::BrazilianPortuguese
+            sm_locale::Locale::BrazilianPortuguese
         );
         assert_eq!(
             std::fs::read_to_string(&file).expect("read back"),
@@ -2947,7 +2947,7 @@ mod tests {
     fn a_book_taken_against_a_data_dir_with_no_settings_is_still_in_english() {
         let scratch = Scratch::new("locale-no-file");
         scratch.paths().create().expect("directories");
-        assert_eq!(machine_locale(&scratch.paths()), km_locale::Locale::English);
+        assert_eq!(machine_locale(&scratch.paths()), sm_locale::Locale::English);
         assert!(
             !scratch.paths().settings_file().exists(),
             "asking for the locale created a settings file"

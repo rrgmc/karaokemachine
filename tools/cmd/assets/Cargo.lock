@@ -2058,10 +2058,8 @@ dependencies = [
  "km-console",
  "km-dirs",
  "km-ecapplog",
- "km-locale",
  "km-logfile",
  "km-logsettings",
- "km-osopen",
  "km-passwords",
  "km-testkit",
  "km-tray",
@@ -2072,6 +2070,8 @@ dependencies = [
  "rustls",
  "serde",
  "serde_json",
+ "sm-locale",
+ "sm-osopen",
  "tao",
  "tempfile",
  "thiserror 2.0.20",
@@ -2094,10 +2094,10 @@ dependencies = [
  "form_urlencoded",
  "km-api",
  "km-kmpkg",
- "km-locale",
  "km-songcode",
  "serde",
  "serde_json",
+ "sm-locale",
  "thiserror 2.0.20",
  "tokio",
  "tracing",
@@ -2117,7 +2117,6 @@ dependencies = [
  "km-catalog",
  "km-fixes",
  "km-kmpkg",
- "km-locale",
  "km-logtap",
  "km-queue",
  "km-song",
@@ -2128,6 +2127,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2 0.11.0",
+ "sm-locale",
  "thiserror 2.0.20",
  "tokio",
  "tower-http 0.7.1",
@@ -2207,16 +2207,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "km-locale"
-version = "1.29.1"
-dependencies = [
- "askama",
- "fluent-bundle",
- "fluent-syntax",
- "unic-langid",
-]
-
-[[package]]
 name = "km-logfile"
 version = "1.29.1"
 dependencies = [
@@ -2245,10 +2235,6 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
 ]
-
-[[package]]
-name = "km-osopen"
-version = "1.29.1"
 
 [[package]]
 name = "km-passwords"
@@ -3880,6 +3866,22 @@ name = "slab"
 version = "0.4.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0c790de23124f9ab44544d7ac05d60440adc586479ce501c1d6d7da3cd8c9cf5"
+
+[[package]]
+name = "sm-locale"
+version = "0.1.0"
+source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.1.0#5c017a4af2ae254bd068345105842f8828d59764"
+dependencies = [
+ "askama",
+ "fluent-bundle",
+ "fluent-syntax",
+ "unic-langid",
+]
+
+[[package]]
+name = "sm-osopen"
+version = "0.1.0"
+source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.1.0#5c017a4af2ae254bd068345105842f8828d59764"
 
 [[package]]
 name = "smallvec"

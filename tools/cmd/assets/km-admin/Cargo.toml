@@ -62,7 +62,7 @@ km-api = { workspace = true }
 km-admin-pages = { workspace = true }
 # This program's own words, in `i18n/` beside its own templates. The `askama` feature is the `|t`
 # filter; `km-wallpaper-pack` beside it needs none, having no markup.
-km-locale = { workspace = true, features = ["askama"] }
+sm-locale = { workspace = true, features = ["askama"] }
 # What the seam's traits are made of. `dyn` and `async` together still need it.
 async-trait = { workspace = true }
 
@@ -78,7 +78,7 @@ km-ecapplog = { workspace = true }
 # how many runs are kept. The `logging` section, shared with the machine and the package builder.
 km-logsettings = { workspace = true }
 # Opening a browser, and a folder in the file manager.
-km-osopen = { workspace = true }
+sm-osopen = { workspace = true }
 # The machine passwords this computer was told to remember. Shared with `km-package-builder`, which
 # meets the same closed door; where the file goes is `crate::passwords`.
 km-passwords = { workspace = true }

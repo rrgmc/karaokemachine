@@ -86,7 +86,7 @@ km-console = { workspace = true }
 # Handing a song file to whatever plays it, and this tool's own address to a browser. It was a module
 # in this crate until the machine became the third caller; the crate's own header carries the rule
 # that promoted it, and the Windows quoting bug that was found here and had to be fixed in two files.
-km-osopen = { workspace = true }
+sm-osopen = { workspace = true }
 # The Open page's folder listing, shared with `km-package-simple`. The indexed badge stays here.
 km-folders = { workspace = true }
 # Where the log goes when nothing is reading, which is the other half of the `km-console` note above:
@@ -104,7 +104,7 @@ km-logsettings = { workspace = true }
 # feature is the `{{ "key"|t }}` filter, and it is named here rather than on the workspace entry
 # because a consumer that renders no markup wants the crate without it -- the arrangement
 # `Catalogs live beside the words they translate` describes.
-km-locale = { workspace = true, features = ["askama"] }
+sm-locale = { workspace = true, features = ["askama"] }
 
 # `serde_json` is for the `json` filter, and it is load-bearing rather than a convenience: an
 # `hx-vals` attribute is JSON, and a Windows path assembled into one by string concatenation is not.
@@ -153,12 +153,7 @@ km-webshell = { workspace = true, optional = true }
 # The icon in the bar, behind the same feature. It takes no `tao` of its own -- the event loop stays
 # this crate's -- so it is one more optional dependency and not a second window library.
 km-tray = { workspace = true, optional = true }
-
-# Registering the `.kmbuild` file type. Target-gated, so no other platform compiles it; the version
-# and the reasoning are in the workspace table, which is where they went once the machine grew a
-# registrar of its own for `.kmpkg`.
-[target.'cfg(windows)'.dependencies]
-windows-registry = { workspace = true }
+sm-register = { workspace = true }
 
 # `build.rs` attaches the application icon and version information to the Windows executable. Under
 # `[target.'cfg(windows)']` because build-dependencies resolve for the *host*, so this is absent from a

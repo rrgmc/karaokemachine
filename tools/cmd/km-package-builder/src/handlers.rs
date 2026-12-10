@@ -306,7 +306,7 @@ pub async fn quit(AxumState(state): AxumState<State>) -> Response {
 /// window request and hands the address out itself (`desktop::open_outside`). That fixes
 /// `target="_blank"`; it does not give this button a URL to put in an `href`, because the one it
 /// wants is *this page* and only the browser knows what that is after a filter has been pushed into
-/// the address bar. So the page says where it is and the server opens it — the same `km_osopen` the
+/// the address bar. So the page says where it is and the server opens it — the same `sm_osopen` the
 /// *Open in OS* button on a row uses, with the same fact holding: it opens on the machine running
 /// this tool, which for a loopback tool is the machine looking at it.
 ///
@@ -330,7 +330,7 @@ pub async fn open_in_browser(AxumState(state): AxumState<State>, body: String) -
         ));
     }
     let url = browser_target(Fields::parse(&body).one("url"), &base);
-    match tokio::task::spawn_blocking(move || km_osopen::open_url(&url)).await {
+    match tokio::task::spawn_blocking(move || sm_osopen::open_url(&url)).await {
         Ok(Ok(())) => crate::views::toast_only(&Toast::good(
             crate::words::messages(state.locale()).msg("said-opened-in-browser"),
         )),
@@ -682,7 +682,7 @@ impl FilterQuery {
     fn to_form(&self, present: &[km_kmpkg::Language], known_tags: &[String]) -> FilterForm {
         FilterForm {
             // English until `in_language` says otherwise; the one caller that draws a page does.
-            locale: km_locale::Locale::English,
+            locale: sm_locale::Locale::English,
             present: present.to_vec(),
             tags: self.chosen_tags(),
             known_tags: known_tags.to_vec(),
@@ -742,7 +742,7 @@ impl FilterQuery {
     fn active(
         &self,
         favorites: &[crate::model::FavoriteNode],
-        locale: km_locale::Locale,
+        locale: sm_locale::Locale,
     ) -> Vec<ActiveFilter> {
         let words = crate::words::messages(locale);
         let mut chips = Vec::new();
@@ -918,7 +918,7 @@ impl FilterQuery {
         &self,
         favorites: &[crate::model::FavoriteNode],
         oob: bool,
-        locale: km_locale::Locale,
+        locale: sm_locale::Locale,
     ) -> crate::views::FilterChips {
         crate::views::FilterChips {
             active: self.active(favorites, locale),
@@ -2171,7 +2171,7 @@ pub async fn song(AxumState(state): AxumState<State>, UrlPath(id): UrlPath<Strin
 fn song_said(
     song: &crate::db::SongDetail,
     versions: usize,
-    locale: km_locale::Locale,
+    locale: sm_locale::Locale,
 ) -> crate::views::SongSaid {
     let words = crate::words::messages(locale);
     let n = |value: u64| i64::try_from(value).unwrap_or(i64::MAX);
@@ -3118,7 +3118,7 @@ pub async fn bulk_delete_cancel() -> Response {
 fn offerable(
     saved: Vec<crate::model::SavedFilter>,
     favorites: &[crate::model::FavoriteNode],
-    locale: km_locale::Locale,
+    locale: sm_locale::Locale,
 ) -> Vec<crate::views::SavedFilterRow> {
     saved
         .into_iter()
@@ -3135,7 +3135,7 @@ fn offerable(
 /// button that goes ahead — so both are worded in one place, each a plural over the number beside
 /// it.
 fn confirm_words(
-    locale: km_locale::Locale,
+    locale: sm_locale::Locale,
     count: u32,
     subject: &str,
     confirm: &str,
@@ -4780,7 +4780,7 @@ pub async fn reveal(
     };
     let display = path.display().to_string();
     let words = crate::words::messages(state.locale());
-    match tokio::task::spawn_blocking(move || km_osopen::open(&path)).await {
+    match tokio::task::spawn_blocking(move || sm_osopen::open(&path)).await {
         Ok(Ok(())) => said(
             &reply,
             true,
@@ -5454,7 +5454,7 @@ pub async fn packages(AxumState(state): AxumState<State>) -> Response {
 /// database with whatever a `.kmpkg` built elsewhere carries, because refusing an import over a
 /// label would throw away the songs to save the string. The build page says such a version cannot
 /// be raised, and one edit here makes it one that can.
-fn version_refusal(version: &str, locale: km_locale::Locale) -> Option<Response> {
+fn version_refusal(version: &str, locale: sm_locale::Locale) -> Option<Response> {
     if crate::version::parse(version).is_some() {
         return None;
     }
@@ -5474,7 +5474,7 @@ fn version_refusal(version: &str, locale: km_locale::Locale) -> Option<Response>
 ///
 /// `None` for a form with no such key at all, which is what leaves the make-a-package-from-a-filter
 /// form — which does not ask — alone.
-fn start_number_refusal(form: &Fields, locale: km_locale::Locale) -> Option<Response> {
+fn start_number_refusal(form: &Fields, locale: sm_locale::Locale) -> Option<Response> {
     let number = form.parsed::<u32>("start_number")?;
     if number >= 1 && number <= u32::from(km_songcode::MAX_SLOT) {
         return None;
@@ -6132,7 +6132,7 @@ async fn sourced_refusal(state: &State, package_id: &str, reply: &ReplyQuery) ->
 /// **A sync always reads as a success**, which is where this parts company with `add_says`: an add
 /// that added nothing is a batch that did not happen, where a sync of a package that already agrees
 /// with its lists is the answer being yes.
-fn sync_says(result: &crate::db::Synced, locale: km_locale::Locale) -> String {
+fn sync_says(result: &crate::db::Synced, locale: sm_locale::Locale) -> String {
     let words = crate::words::messages(locale);
     let mut text = words
         .msg_with(
@@ -6608,7 +6608,7 @@ fn made_says(
     result: &crate::db::Added,
     matched_more: bool,
     sourced: bool,
-    locale: km_locale::Locale,
+    locale: sm_locale::Locale,
 ) -> String {
     let words = crate::words::messages(locale);
     let added = i64::from(result.added);
@@ -7256,7 +7256,7 @@ fn build_fragment(state: &State, id: String, volume: u32, announce: bool) -> Res
 /// An error or a stop before anything was written is a refusal of its own.
 fn build_sentences(
     view: &crate::build::BuildProgressView,
-    locale: km_locale::Locale,
+    locale: sm_locale::Locale,
 ) -> Vec<(String, bool)> {
     let words = crate::words::messages(locale);
     let mut said: Vec<(String, bool)> = if view.volume == 0 {
@@ -7290,7 +7290,7 @@ fn build_sentences(
 /// Lifted out of the old synchronous handler unchanged, so a backgrounded build says exactly what an
 /// in-request one said. The order of the arms is the order of the reasons: nothing readable, then a
 /// manifest that will not validate, then the language gate, then success.
-fn build_message(report: &crate::build::BuildReport, locale: km_locale::Locale) -> (String, bool) {
+fn build_message(report: &crate::build::BuildReport, locale: sm_locale::Locale) -> (String, bool) {
     let words = crate::words::messages(locale);
     if report.is_empty() {
         let mut text = words.msg("said-build-nothing-readable").into_owned();
@@ -7381,7 +7381,7 @@ fn build_message(report: &crate::build::BuildReport, locale: km_locale::Locale) 
 /// A re-encode is minutes and a copy is seconds, so "5 songs written" after twenty minutes reads as
 /// though the tool hung and then lied about it. Silent when the package is all MIDI, which is the
 /// case where none of this says anything.
-fn build_detail(report: &crate::build::BuildReport, locale: km_locale::Locale) -> String {
+fn build_detail(report: &crate::build::BuildReport, locale: sm_locale::Locale) -> String {
     let words = crate::words::messages(locale);
     let mut parts = Vec::new();
     let counted = |key: &str, count: usize| {
@@ -7464,7 +7464,7 @@ pub async fn write_package_spec(
     }
 }
 
-fn skipped_detail(skipped: &[(u32, String)], locale: km_locale::Locale) -> String {
+fn skipped_detail(skipped: &[(u32, String)], locale: sm_locale::Locale) -> String {
     let heading = crate::words::messages(locale).msg_with(
         "said-build-left-out",
         &[(
@@ -7490,7 +7490,7 @@ fn skipped_detail(skipped: &[(u32, String)], locale: km_locale::Locale) -> Strin
 fn first_ten(
     heading: &str,
     lines: impl IntoIterator<Item = String>,
-    locale: km_locale::Locale,
+    locale: sm_locale::Locale,
 ) -> String {
     let lines: Vec<String> = lines.into_iter().collect();
     if lines.is_empty() {
@@ -7593,7 +7593,7 @@ pub async fn install_package(
 /// [`first_ten`]'s fourth caller and the same reasoning: a message slot is read at a glance, and a
 /// package that duplicates a hundred songs would otherwise fill the screen with the least
 /// surprising half of what it did.
-fn duplicate_detail(report: &km_api::dto::InstallReportDto, locale: km_locale::Locale) -> String {
+fn duplicate_detail(report: &km_api::dto::InstallReportDto, locale: sm_locale::Locale) -> String {
     first_ten(
         &crate::words::messages(locale).msg_with(
             "said-install-already-in-catalog",
@@ -7616,7 +7616,7 @@ fn duplicate_detail(report: &km_api::dto::InstallReportDto, locale: km_locale::L
 ///
 /// The import is the one moment this tool says it: a rebuild writes the flag back unchanged, and no
 /// other page draws it. See `Importing an uncurated package keeps the flag`.
-fn kept_flags(report: &crate::build::ImportReport, locale: km_locale::Locale) -> String {
+fn kept_flags(report: &crate::build::ImportReport, locale: sm_locale::Locale) -> String {
     if report.flags.is_uncurated() {
         format!(
             " {}",
@@ -7775,7 +7775,7 @@ pub async fn scan_page(AxumState(state): AxumState<State>) -> Response {
 fn failure_rows(
     failures: Vec<crate::db::FailureTally>,
     dismissed: Vec<crate::db::FailureTally>,
-    locale: km_locale::Locale,
+    locale: sm_locale::Locale,
 ) -> (
     Vec<crate::views::FailureRow>,
     Vec<crate::views::FailureRow>,
@@ -8066,7 +8066,7 @@ pub async fn save_default_tags(AxumState(state): AxumState<State>, body: String)
 pub async fn save_locale(AxumState(state): AxumState<State>, body: String) -> Response {
     let Some(chosen) = Fields::parse(&body)
         .one("locale")
-        .and_then(km_locale::Locale::parse)
+        .and_then(sm_locale::Locale::parse)
     else {
         return StatusCode::NO_CONTENT.into_response();
     };
@@ -8531,7 +8531,7 @@ async fn chrome(state: &State, tab: &'static str) -> Result<Chrome, DbError> {
 /// price of being told would be losing what you were reading. So the status is honest, htmx leaves
 /// the page alone, and `static/ui.js` puts the reason on the screen as a toast. Do not "fix" this to
 /// a 200 — the silent failure that motivated the toast was fixed in the browser, on purpose.
-fn failure(error: DbError, locale: km_locale::Locale) -> Response {
+fn failure(error: DbError, locale: sm_locale::Locale) -> Response {
     if matches!(error, DbError::NoWorkspace) {
         return (
             [("hx-redirect", crate::server::OPEN_PATH)],
@@ -8906,7 +8906,7 @@ mod tests {
             },
             true,
             false,
-            km_locale::Locale::English,
+            sm_locale::Locale::English,
         );
         assert!(cut.contains("with 999 songs."), "{cut}");
         assert!(
@@ -8922,7 +8922,7 @@ mod tests {
             },
             false,
             false,
-            km_locale::Locale::English,
+            sm_locale::Locale::English,
         );
         assert!(whole.contains("with 1 song."), "{whole}");
         assert!(!whole.contains("matched more"), "{whole}");
@@ -8934,7 +8934,7 @@ mod tests {
         let refused = |value: &str| {
             start_number_refusal(
                 &Fields::parse(&format!("start_number={value}")),
-                km_locale::Locale::English,
+                sm_locale::Locale::English,
             )
             .is_some()
         };
@@ -8945,7 +8945,7 @@ mod tests {
         assert!(refused("1001"));
         // A form that does not ask is left alone: making a package from a filter has no such box.
         assert!(
-            start_number_refusal(&Fields::parse("name=Brasil"), km_locale::Locale::English)
+            start_number_refusal(&Fields::parse("name=Brasil"), sm_locale::Locale::English)
                 .is_none()
         );
     }
@@ -8979,7 +8979,7 @@ mod tests {
     #[test]
     fn the_reflow_form_swaps_out_of_band_only_when_asked() {
         use askama::Template;
-        let english = km_locale::Locale::English;
+        let english = sm_locale::Locale::English;
         let inline = crate::views::RenumberForm::new("vol1".to_owned(), 1, 1, false, english);
         let swapped = crate::views::RenumberForm::new("vol1".to_owned(), 1, 12, true, english);
         assert!(!inline.render().expect("render").contains("hx-swap-oob"));
@@ -9238,7 +9238,7 @@ mod tests {
             suitability: "0-4".to_owned(),
             ..FilterQuery::default()
         };
-        let chips = query.active(&[], km_locale::Locale::English);
+        let chips = query.active(&[], sm_locale::Locale::English);
         assert_eq!(chips.len(), 1, "{chips:?}");
         assert_eq!(chips[0].label, "suitability under 5");
         assert!(!chips[0].remove.contains("suitability"), "{:?}", chips[0]);
@@ -9246,7 +9246,7 @@ mod tests {
         // *any* is the absence of a filter, so it is not a chip reading "suitability any".
         assert!(
             FilterQuery::default()
-                .active(&[], km_locale::Locale::English)
+                .active(&[], sm_locale::Locale::English)
                 .is_empty()
         );
     }
@@ -9267,7 +9267,7 @@ mod tests {
             query.suitability(),
             SuitabilityFilter::Range { low: 2, high: 5 }
         );
-        let chips = query.active(&[], km_locale::Locale::English);
+        let chips = query.active(&[], sm_locale::Locale::English);
         assert_eq!(chips.len(), 1, "{chips:?}");
         assert_eq!(chips[0].label, "suitability 2-5");
         assert!(!chips[0].remove.contains("suitability"), "{:?}", chips[0]);
@@ -9291,7 +9291,7 @@ mod tests {
         assert_eq!(refused.suitability(), SuitabilityFilter::Any);
         assert!(
             refused
-                .active(&[], km_locale::Locale::English)
+                .active(&[], sm_locale::Locale::English)
                 .iter()
                 .all(|chip| !chip.label.contains("suitability"))
         );
@@ -9309,7 +9309,7 @@ mod tests {
             language: "ja".to_owned(),
             ..FilterQuery::default()
         }
-        .active(&[], km_locale::Locale::English);
+        .active(&[], sm_locale::Locale::English);
         let chip = chips
             .iter()
             .find(|chip| chip.label == "Japanese")
@@ -9327,7 +9327,7 @@ mod tests {
                 language: value.to_owned(),
                 ..FilterQuery::default()
             }
-            .active(&[], km_locale::Locale::English);
+            .active(&[], sm_locale::Locale::English);
             assert!(
                 chips.iter().any(|chip| chip.label == label),
                 "{value} should read as {label:?}; got {chips:?}"
@@ -9339,7 +9339,7 @@ mod tests {
             language: "Klingon".to_owned(),
             ..FilterQuery::default()
         }
-        .active(&[], km_locale::Locale::English);
+        .active(&[], sm_locale::Locale::English);
         assert!(chips.is_empty(), "got {chips:?}");
     }
 
@@ -9356,7 +9356,7 @@ mod tests {
             artist: "Tom Jobim".to_owned(),
             ..FilterQuery::default()
         }
-        .active(&[], km_locale::Locale::English);
+        .active(&[], sm_locale::Locale::English);
         let chip = chips
             .iter()
             .find(|chip| chip.label == "by Tom Jobim")
@@ -9372,7 +9372,7 @@ mod tests {
             artist: "   ".to_owned(),
             ..FilterQuery::default()
         }
-        .active(&[], km_locale::Locale::English);
+        .active(&[], sm_locale::Locale::English);
         assert!(chips.is_empty(), "got {chips:?}");
     }
 
@@ -9380,7 +9380,7 @@ mod tests {
     #[test]
     fn the_letter_and_copies_filters_show_as_removable_chips() {
         let chip_for = |query: FilterQuery, label: &str| {
-            let chips = query.active(&[], km_locale::Locale::English);
+            let chips = query.active(&[], sm_locale::Locale::English);
             chips
                 .iter()
                 .find(|chip| chip.label == label)
@@ -9447,7 +9447,7 @@ mod tests {
                 ..FilterQuery::default()
             },
         ] {
-            assert!(query.active(&[], km_locale::Locale::English).is_empty());
+            assert!(query.active(&[], sm_locale::Locale::English).is_empty());
         }
     }
 
@@ -9467,7 +9467,7 @@ mod tests {
                 favorited: value.to_owned(),
                 ..FilterQuery::default()
             };
-            let chips = query.active(&[], km_locale::Locale::English);
+            let chips = query.active(&[], sm_locale::Locale::English);
             assert_eq!(chips.len(), 1, "{value:?}: {chips:?}");
             assert_eq!(chips[0].label, label, "{value:?}");
             assert!(!chips[0].remove.contains("favorited"), "{:?}", chips[0]);
@@ -9487,7 +9487,7 @@ mod tests {
                 ..FilterQuery::default()
             };
             assert!(
-                query.active(&[], km_locale::Locale::English).is_empty(),
+                query.active(&[], sm_locale::Locale::English).is_empty(),
                 "{nonsense}"
             );
         }
@@ -9907,7 +9907,7 @@ mod tests {
     fn a_typed_version_is_three_numbers_or_it_is_refused() {
         for good in ["1.0.0", "0.0.0", "12.34.56"] {
             assert!(
-                version_refusal(good, km_locale::Locale::English).is_none(),
+                version_refusal(good, sm_locale::Locale::English).is_none(),
                 "{good} should have been accepted"
             );
         }
@@ -9921,7 +9921,7 @@ mod tests {
             "01.0.0",
         ] {
             assert!(
-                version_refusal(bad, km_locale::Locale::English).is_some(),
+                version_refusal(bad, sm_locale::Locale::English).is_some(),
                 "{bad} should have been refused"
             );
         }
@@ -9936,7 +9936,7 @@ mod tests {
     fn a_create_form_with_no_version_takes_the_default() {
         let row = package_row(&Fields::parse("name=Rock"), "a1b2c3");
         assert_eq!(row.version, "1.0.0");
-        assert!(version_refusal(&row.version, km_locale::Locale::English).is_none());
+        assert!(version_refusal(&row.version, sm_locale::Locale::English).is_none());
     }
 
     #[test]

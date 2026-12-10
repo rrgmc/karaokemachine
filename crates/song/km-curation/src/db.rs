@@ -242,7 +242,7 @@ impl DbError {
     /// [`Self::Rejected`] carries a sentence its caller already worded through the catalog, and
     /// [`Self::NoWorkspace`] never reaches a page at all — `handlers::failure` turns it into a
     /// redirect to the folder picker.
-    pub fn say(&self, locale: km_locale::Locale) -> String {
+    pub fn say(&self, locale: sm_locale::Locale) -> String {
         let words = crate::words::messages(locale);
         match self {
             Self::Sqlite(error) => words
@@ -618,7 +618,7 @@ impl OpeningPhase {
     }
 
     /// What this says, in one language.
-    pub fn say(self, locale: km_locale::Locale) -> String {
+    pub fn say(self, locale: sm_locale::Locale) -> String {
         let words = crate::words::messages(locale);
         let n = |value: usize| i64::try_from(value).unwrap_or(i64::MAX);
         match self {
@@ -650,7 +650,7 @@ impl OpeningPhase {
 
     /// What this says to a console, which is a log and so is English.
     pub fn in_english(self) -> String {
-        self.say(km_locale::Locale::English)
+        self.say(sm_locale::Locale::English)
     }
 }
 

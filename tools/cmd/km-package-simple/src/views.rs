@@ -2,14 +2,14 @@
 //!
 //! **Every sentence that carries a number or a name is composed here**, through `msg_with`, and
 //! arrives in a template as a finished string. A template names only keys that take no variables.
-//! That is the rule `km_locale::filters` states for every page in this repository.
+//! That is the rule `sm_locale::filters` states for every page in this repository.
 
 use std::path::Path;
 
 use askama::Template;
 use axum::http::StatusCode;
 use axum::response::{Html, IntoResponse, Response};
-use km_locale::{Catalog, Locale, filters};
+use sm_locale::{Catalog, Locale, filters};
 
 use crate::app::{Built, Inner, Phase};
 use crate::session::{PackageForm, Session, UNDETERMINED};

@@ -56,7 +56,7 @@ pub struct ApiConfig {
     /// **Beside `machine_name` because it is the same kind of fact**: something the owner set about
     /// this machine, not about a request. Every route whose body is prose reads it from here, and
     /// the song book is the only one so far.
-    pub locale: km_locale::Locale,
+    pub locale: sm_locale::Locale,
     /// This machine's stable instance id. `km-app` persists it.
     pub instance_id: String,
     /// Whether to advertise over mDNS.
@@ -87,7 +87,7 @@ impl Default for ApiConfig {
             host_code_hash: None,
             debug_enabled: false,
             machine_name: "KaraokeMachine".to_owned(),
-            locale: km_locale::Locale::default(),
+            locale: sm_locale::Locale::default(),
             instance_id: crate::discover::new_instance_id(),
             advertise_mdns: true,
             // **Off, in every build.** The dev remote is a development tool; serving it would put a

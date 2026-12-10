@@ -210,7 +210,7 @@ impl Faults {
     /// can live in this crate's catalog and stop being the one thing on the television that ignores
     /// the locale setting.
     #[must_use]
-    pub fn line(self, locale: km_locale::Locale) -> Option<String> {
+    pub fn line(self, locale: sm_locale::Locale) -> Option<String> {
         if self.is_empty() {
             return None;
         }
@@ -250,7 +250,7 @@ pub struct Frame<'a> {
     /// It reaches the words through [`Frame::words`]. The sentences the caller resolves for itself
     /// — [`Self::demo`], [`Self::soundfont_label`] and [`SongInfo::language`] —
     /// are already in this language by the time they arrive, and this crate never learns how.
-    pub locale: km_locale::Locale,
+    pub locale: sm_locale::Locale,
     /// Which screen.
     pub screen: Screen,
     /// The song, when one is loaded.
@@ -473,7 +473,7 @@ impl<'a> Frame<'a> {
     /// that speaks another language sets this one too.
     pub fn idle(number_entry: &'a NumberEntry) -> Self {
         Self {
-            locale: km_locale::Locale::default(),
+            locale: sm_locale::Locale::default(),
             screen: Screen::Idle,
             song: None,
             timeline: None,
@@ -512,7 +512,7 @@ impl<'a> Frame<'a> {
 
     /// This screen's words.
     #[must_use]
-    pub fn words(&self) -> &'static km_locale::Catalog {
+    pub fn words(&self) -> &'static sm_locale::Catalog {
         crate::words::messages(self.locale)
     }
 
@@ -764,7 +764,7 @@ fn draw_menu<T: RenderTarget, C>(
     fonts: &Fonts,
     theme: &Theme,
     menu: &WindowMenu,
-    words: &km_locale::Catalog,
+    words: &sm_locale::Catalog,
 ) {
     let button = (MenuHit::Button, menu.button(), crate::words::MENU_BUTTON);
     let items = menu
@@ -1175,7 +1175,7 @@ pub enum DeveloperMode {
 
 impl DeveloperMode {
     /// What to draw, in the machine's own language.
-    fn label(self, locale: km_locale::Locale) -> String {
+    fn label(self, locale: sm_locale::Locale) -> String {
         let words = crate::words::messages(locale);
         match self {
             Self::Debugging => words.msg(crate::words::DEVELOPER_DEBUGGING).into_owned(),
@@ -1221,7 +1221,7 @@ fn draw_developer_label<T: RenderTarget, C>(
     fonts: &Fonts,
     theme: &Theme,
     mode: DeveloperMode,
-    locale: km_locale::Locale,
+    locale: sm_locale::Locale,
     layout: Layout,
 ) {
     let small_px = f32::from(theme.small_px(layout.h as u32));
@@ -1303,7 +1303,7 @@ fn draw_performance<T: RenderTarget, C>(
     theme: &Theme,
     contents: Diagnostics<'_>,
     layout: Layout,
-    words: &km_locale::Catalog,
+    words: &sm_locale::Catalog,
 ) {
     let Diagnostics {
         stats,
@@ -1665,7 +1665,7 @@ fn clock(ms: u32) -> String {
 /// **The zeroes are dropped rather than drawn**, which is the rule the decoder counters already
 /// follow one row at a time: a nought in a list of what is wrong with a file reads as a category
 /// that does not apply rather than as one that is clear.
-fn tally(words: &km_locale::Catalog, tags: &[&str], counts: &[usize]) -> Option<String> {
+fn tally(words: &sm_locale::Catalog, tags: &[&str], counts: &[usize]) -> Option<String> {
     let joined: Vec<String> = tags
         .iter()
         .zip(counts)
@@ -1696,7 +1696,7 @@ fn draw_queue_overlay<T: RenderTarget, C>(
     requests_waiting: usize,
     remaining_ms: u32,
     layout: Layout,
-    words: &km_locale::Catalog,
+    words: &sm_locale::Catalog,
 ) {
     let panel_w = layout.w * 0.72;
     let panel_h = layout.h * 0.66;
@@ -1862,7 +1862,7 @@ fn draw_queue_overlay<T: RenderTarget, C>(
 ///
 /// The second half is left out where nothing waits, so a machine with no requests reads as it
 /// always did.
-fn queue_count(words: &km_locale::Catalog, queued: usize, requests_waiting: usize) -> String {
+fn queue_count(words: &sm_locale::Catalog, queued: usize, requests_waiting: usize) -> String {
     let queued = words.msg_with(
         crate::words::QUEUE_WAITING,
         &[("count", (queued as i64).into())],
@@ -1886,7 +1886,7 @@ const QUEUE_SINGER_SHARE: f32 = 0.3;
 const QUEUE_COLUMN_GAP_CHARS: usize = 2;
 
 /// A queued song's wait, as the overlay words it.
-fn wait_label(words: &km_locale::Catalog, wait: Wait) -> String {
+fn wait_label(words: &sm_locale::Catalog, wait: Wait) -> String {
     match wait {
         Wait::Soon => words.msg(crate::words::QUEUE_WAIT_SOON).into_owned(),
         Wait::Minutes(minutes) => words
@@ -2017,7 +2017,7 @@ fn draw_announcement<T: RenderTarget, C>(
     theme: &Theme,
     announcement: Announcement<'_>,
     layout: Layout,
-    words: &km_locale::Catalog,
+    words: &sm_locale::Catalog,
 ) {
     let alpha = announcement.alpha.clamp(0.0, 1.0);
     if alpha <= 0.0 {
@@ -2133,7 +2133,7 @@ fn draw_keypad<T: RenderTarget, C>(
     theme: &Theme,
     keypad: &Keypad,
     layout: Layout,
-    words: &km_locale::Catalog,
+    words: &sm_locale::Catalog,
 ) {
     let Some((left, top, width, height)) = keypad.bounds() else {
         return;
@@ -4080,7 +4080,7 @@ fn break_word(word: &str, max: usize) -> (Vec<String>, &str) {
 
 #[cfg(test)]
 mod tests {
-    use km_locale::Locale;
+    use sm_locale::Locale;
 
     use super::*;
     use crate::connect::ConnectProblem;
@@ -4637,7 +4637,7 @@ mod tests {
     /// The overlay's header counts the requests that wait, and says nothing of them where none do.
     #[test]
     fn the_overlay_counts_the_requests_that_wait_behind_the_queue() {
-        let english = crate::words::messages(km_locale::Locale::English);
+        let english = crate::words::messages(sm_locale::Locale::English);
         assert_eq!(queue_count(english, 3, 0), "3 songs waiting");
         assert_eq!(
             queue_count(english, 3, 5),
@@ -4647,7 +4647,7 @@ mod tests {
             queue_count(english, 1, 1),
             "1 song waiting  ·  1 more asked for"
         );
-        let portuguese = crate::words::messages(km_locale::Locale::BrazilianPortuguese);
+        let portuguese = crate::words::messages(sm_locale::Locale::BrazilianPortuguese);
         assert_eq!(
             queue_count(portuguese, 2, 1),
             "2 músicas esperando  ·  mais 1 pedida"

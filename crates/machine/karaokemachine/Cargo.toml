@@ -117,7 +117,7 @@ km-loudness = { workspace = true }
 km-api = { workspace = true }
 # What language this machine speaks. Here rather than only inside `km-api` because it is a setting
 # the owner sets, so `settings.json` has to name its type.
-km-locale = { workspace = true }
+sm-locale = { workspace = true }
 # The owner's page at `/admin/`, and `src/admin.rs` is the adapter that gates it on this
 # machine's own access list.
 km-admin-pages = { workspace = true }
@@ -152,7 +152,8 @@ km-console = { workspace = true }
 # Showing the packages folder in a file manager, which is `F12` and nothing else. The machine is the
 # third caller of a file that was two copies of itself, and the one that turned the pair into a
 # crate; it is also the only one that puts the failure on a screen rather than in a log.
-km-osopen = { workspace = true }
+sm-osopen = { workspace = true }
+sm-register = { workspace = true }
 # ...and where those lines go when nothing is reading, which is the same double-click the line above
 # is about seen from the other side: `km-console` stops a lost line becoming a panic, and this is
 # what `--log-file` keeps it in instead.
@@ -206,12 +207,6 @@ km-api = { workspace = true, features = ["testing"] }
 # `Playlist::scan`, which reads an archive's directory rather than trusting an extension.
 zip = { workspace = true }
 
-# Registering the `.kmpkg` file type, in `src/register.rs`. Target-gated, so no other platform
-# compiles it -- Linux writes files under `~/.local/share` and macOS declares the type in the bundle,
-# so neither needs anything here.
-[target.'cfg(windows)'.dependencies]
-windows-registry = { workspace = true }
-
 # `build.rs` attaches the application icon to the Windows executable. Under `[target.'cfg(windows)']`
 # because build-dependencies are resolved for the *host*, so this is absent from a Linux or macOS
 # build entirely — and present, unused, when a Windows host cross-compiles for Android, which
@@ -243,7 +238,7 @@ sdl3 = { version = "0.23.0", default-features = false, features = [
 # because `SDL_main` is: the crate itself compiles everywhere and keeps its own tests, so nothing is
 # left untested by this being narrow. It was `src/androidlog.rs` until the offline remote's Android
 # shell needed the identical thing under a different tag.
-km-androidlog = { workspace = true }
+sm-androidlog = { workspace = true }
 sdl3 = { version = "0.23.0", default-features = false, features = [
     "ttf",
     "build-from-source",

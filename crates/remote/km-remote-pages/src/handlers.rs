@@ -27,12 +27,12 @@ use axum::http::{HeaderMap, StatusCode, header};
 use axum::response::{Html, IntoResponse, Redirect, Response};
 use km_api::Access;
 use km_api::dto::{AccessDto, OriginDto, QueueEntryDto, RequestDto, SettingsPatchDto, SingerDto};
-use km_locale::{Catalog, Locale};
 use km_queue::Wait;
 use km_song::text::fold;
 use km_songcode::SongCode;
 use qrcode::EcLevel;
 use serde::Deserialize;
+use sm_locale::{Catalog, Locale};
 use tokio::sync::broadcast::error::RecvError;
 
 use crate::form;
@@ -4647,7 +4647,7 @@ mod tests {
     /// The fault this pins is the one a person reported from the sofa: the Now tab drew
     /// `⟦control-key⟧`, `⟦nobody-singing⟧` and `⟦tab-book⟧` a second after loading correctly. The
     /// pump rendered through `Template::render` rather than [`views::render`], so askama's values
-    /// store held no catalog and [`km_locale::filters::t`] answered every key with its own name.
+    /// store held no catalog and [`sm_locale::filters::t`] answered every key with its own name.
     ///
     /// It is asserted here rather than over the router because these eight are the whole of what the
     /// pump publishes and none of them needs a machine to build — and because the marker is one

@@ -983,7 +983,7 @@ mod tests {
             ),
         ] {
             for key in pad.keys() {
-                for locale in km_locale::Locale::ALL {
+                for locale in sm_locale::Locale::ALL {
                     let catalog = crate::words::messages(*locale);
                     let drawn = match key.label {
                         Label::Digit(digit) => digit.to_string(),
@@ -1186,7 +1186,7 @@ mod tests {
         // Seconds, not arrows: `>>` next to `NEXT` reads as a faster next song. Asserted against
         // what every catalog draws, because the seconds are the part a translation must keep — the
         // number of them is the whole content of the key, and `-10s` is not a phrase to translate.
-        for locale in km_locale::Locale::ALL {
+        for locale in sm_locale::Locale::ALL {
             let catalog = crate::words::messages(*locale);
             for key in &seeks {
                 let Label::Word(id) = key.label else {

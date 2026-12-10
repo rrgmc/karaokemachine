@@ -153,7 +153,7 @@ impl Machine for RemoteMachine {
         // **Parsed here rather than posted as it arrived**, so what crosses the network is one of
         // this build's own tags. The machine checks again and is the authority; this is what stops
         // a host inventing one, which is the check the seam's own note asks for.
-        let chosen = km_locale::Locale::parse(tag).ok_or(AdminError::NotFound)?;
+        let chosen = sm_locale::Locale::parse(tag).ok_or(AdminError::NotFound)?;
         self.writing()
             .await?
             .set_locale(chosen)

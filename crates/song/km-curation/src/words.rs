@@ -1,6 +1,6 @@
 //! What this tool's pages say.
 //!
-//! The catalogs are `i18n/` in this crate, `include_str!`-ed here. The machinery is `km-locale`'s
+//! The catalogs are `i18n/` in this crate, `include_str!`-ed here. The machinery is `sm-locale`'s
 //! and the words are this tool's. A missing key draws `⟦the-key⟧` rather than nothing.
 //!
 //! **The tests that stop one reaching a page are in `km-package-builder`'s `words.rs`**, beside the
@@ -33,7 +33,7 @@
 //! **The tray and the menu bar.** `km-tray` words *Show window*, *Open in browser* and *Quit* for
 //! three programs, and none of the three passes it a locale.
 
-use km_locale::{Catalog, Catalogs, Locale};
+use sm_locale::{Catalog, Catalogs, Locale};
 
 /// This tool's words, one catalog per locale.
 static CATALOGS: Catalogs = Catalogs::new(

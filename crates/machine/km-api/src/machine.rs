@@ -2061,8 +2061,8 @@ pub trait Controller: Send + Sync + 'static {
     ///
     /// Defaulted to English, which is what a host that keeps no settings speaks: every message is
     /// written in it first, so it is the answer rather than an absence.
-    fn machine_locale(&self) -> km_locale::Locale {
-        km_locale::Locale::default()
+    fn machine_locale(&self) -> sm_locale::Locale {
+        sm_locale::Locale::default()
     }
 
     /// What language the television speaks, saved.
@@ -2074,7 +2074,7 @@ pub trait Controller: Send + Sync + 'static {
     ///
     /// It takes effect on the next frame the display draws — every `Frame` carries the locale, so
     /// there is nothing to restart and nothing cached to invalidate.
-    fn set_machine_locale(&self, locale: km_locale::Locale) -> Result<(), ControlError>;
+    fn set_machine_locale(&self, locale: sm_locale::Locale) -> Result<(), ControlError>;
 
     /// The wallpaper cycle.
     fn wallpapers(&self) -> WallpaperState;

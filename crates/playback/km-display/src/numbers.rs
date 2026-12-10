@@ -231,7 +231,7 @@ impl NumberEntry {
     ///
     /// Takes a locale because the one thing it can say is a refusal, and a refusal is read by
     /// somebody standing at the machine.
-    pub fn submit(&mut self, locale: km_locale::Locale) -> NumberAction {
+    pub fn submit(&mut self, locale: sm_locale::Locale) -> NumberAction {
         if self.digits.is_empty() {
             return NumberAction::None;
         }
@@ -271,7 +271,7 @@ impl NumberEntry {
 
 #[cfg(test)]
 mod tests {
-    use km_locale::Locale;
+    use sm_locale::Locale;
 
     use super::*;
 

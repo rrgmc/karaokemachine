@@ -2,7 +2,7 @@
 //!
 //! There is no stdout on Android — the process is started by the zygote with its standard streams
 //! pointing at `/dev/null` — so without this the app fails in complete silence, which is the worst
-//! state to debug anything from. `km-androidlog` does the work; this decides the tag and the filter.
+//! state to debug anything from. `sm-androidlog` does the work; this decides the tag and the filter.
 
 use std::sync::Once;
 
@@ -17,8 +17,8 @@ pub fn install() {
     ONCE.call_once(|| {
         tracing_subscriber::fmt()
             // `adb logcat -s km-remote` then shows this app and not the machine, which is the whole
-            // reason `km-androidlog` takes a tag rather than holding one.
-            .with_writer(km_androidlog::Logcat::new(c"km-remote"))
+            // reason `sm-androidlog` takes a tag rather than holding one.
+            .with_writer(sm_androidlog::Logcat::new(c"km-remote"))
             // No terminal on the other end; escape codes would be noise in logcat.
             .with_ansi(false)
             // Nor a clock worth printing: logcat stamps every line already.
@@ -26,7 +26,7 @@ pub fn install() {
             .with_env_filter(filter())
             .init();
         // After the subscriber, because the hook reports through it.
-        km_androidlog::install_panic_logger();
+        sm_androidlog::install_panic_logger();
     });
 }
 

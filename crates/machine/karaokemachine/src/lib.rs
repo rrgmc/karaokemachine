@@ -1171,7 +1171,7 @@ fn install_logging_now() {
     // This has to happen here, and it is not the same call `main.rs` makes. Without a subscriber
     // every `tracing` event is dropped on the floor, and the default one writes to a stdout that
     // Android has pointed at /dev/null — either way the device fails in complete silence. See
-    // `km-androidlog`, which is shared with the offline remote's Android shell and takes the tag
+    // `sm-androidlog`, which is shared with the offline remote's Android shell and takes the tag
     // because that is the only thing the two applications differ in.
     //
     // **A `registry` and not the `fmt()` builder, because there are two layers here.** That builder
@@ -1204,12 +1204,12 @@ fn install_logging_now() {
     // **The destination is the one thing the two platforms genuinely disagree about here.** Android
     // has pointed stdout at /dev/null, so a line only exists if logcat is written to; iOS leaves
     // stderr working and Xcode's console reads it, which is why there is no `km-ioslog` beside
-    // `km-androidlog` and why the offline remote's iOS shell writes to stderr too.
+    // `sm-androidlog` and why the offline remote's iOS shell writes to stderr too.
     #[cfg(target_os = "android")]
     registry
         .with(
             tracing_subscriber::fmt::layer()
-                .with_writer(km_androidlog::Logcat::new(c"karaokemachine"))
+                .with_writer(sm_androidlog::Logcat::new(c"karaokemachine"))
                 // No terminal on the other end; escape codes would just be noise in logcat.
                 .with_ansi(false)
                 // Nor a clock worth printing: logcat stamps every line already.
@@ -1245,7 +1245,7 @@ fn install_logging_now() {
     // After the subscriber, because the hook reports through it — and so the panic it reports is
     // taken by the tap as well, which is the one line somebody reading a device's log most wants.
     #[cfg(target_os = "android")]
-    km_androidlog::install_panic_logger();
+    sm_androidlog::install_panic_logger();
     #[cfg(target_os = "ios")]
     ioscfg::install_panic_logger();
     #[cfg(feature = "tizen")]

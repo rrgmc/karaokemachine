@@ -37,10 +37,10 @@ desktop = ["dep:wry", "dep:tao", "dep:km-tray", "dep:km-webshell"]
 km-song = { workspace = true }
 km-kmpkg = { workspace = true }
 km-console = { workspace = true }
-km-osopen = { workspace = true }
+sm-osopen = { workspace = true }
 km-folders = { workspace = true }
 km-logfile = { workspace = true }
-km-locale = { workspace = true, features = ["askama"] }
+sm-locale = { workspace = true, features = ["askama"] }
 askama = { workspace = true }
 axum = { workspace = true }
 km-dirs = { workspace = true }

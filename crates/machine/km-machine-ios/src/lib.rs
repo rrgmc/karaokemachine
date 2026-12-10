@@ -29,7 +29,7 @@
 //! `run_on_phone` because on Android nothing else would.
 //!
 //! What that shares is the decision as well as the code. **iOS has a working stderr** and Xcode's
-//! console shows it, which is why neither shell has a `km-ioslog` beside `km-androidlog`. The day to
+//! console shows it, which is why neither shell has a `km-ioslog` beside `sm-androidlog`. The day to
 //! write one is the day a device has to say something with Xcode not attached, because `os_log` is
 //! what reaches Console.app and `devicectl --console`.
 

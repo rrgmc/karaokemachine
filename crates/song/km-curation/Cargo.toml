@@ -47,7 +47,7 @@ km-logsettings = { workspace = true }
 # stays in `crate::passwords`, this tool's own answer.
 km-passwords = { workspace = true }
 # The catalog lookup. No `askama` feature: this crate renders no markup.
-km-locale = { workspace = true }
+sm-locale = { workspace = true }
 km-testkit = { workspace = true, optional = true }
 rusqlite = { workspace = true }
 serde = { workspace = true }

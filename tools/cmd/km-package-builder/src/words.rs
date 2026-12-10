@@ -8,7 +8,7 @@
 
 pub use km_curation::words::messages;
 #[cfg(test)]
-use km_locale::Locale;
+use sm_locale::Locale;
 
 /// The keys the Rust reaches through something a scanner cannot see.
 ///
@@ -116,7 +116,7 @@ mod tests {
     /// Every locale holds exactly the keys English holds, so nothing draws a bracketed key.
     #[test]
     fn every_catalog_holds_exactly_the_english_keys() {
-        if let Err(fault) = km_locale::check_catalogs(messages) {
+        if let Err(fault) = sm_locale::check_catalogs(messages) {
             panic!("{fault}");
         }
     }

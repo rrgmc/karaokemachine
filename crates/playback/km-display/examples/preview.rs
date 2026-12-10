@@ -1186,7 +1186,7 @@ fn playing<'a>(
     Frame {
         // The contact sheet is a developer's picture of the layout, and English is what this file
         // is written in.
-        locale: km_locale::Locale::English,
+        locale: sm_locale::Locale::English,
         screen: Screen::Playing,
         faults: km_display::Faults::default(),
         flash: None,

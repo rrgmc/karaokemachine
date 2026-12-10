@@ -38,7 +38,7 @@ use axum::response::sse::{Event as SseEvent, KeepAlive, Sse};
 use futures_util::stream::{self, Stream, StreamExt};
 use tokio::sync::broadcast;
 
-use km_locale::Locale;
+use sm_locale::Locale;
 
 /// How many frames a subscriber may fall behind before it is told to resynchronize.
 ///

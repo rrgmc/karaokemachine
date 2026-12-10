@@ -137,7 +137,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let position_ms = start_ms + index * step_ms;
         let tick = song.tempo_map.ms_to_tick(position_ms);
         let frame = Frame {
-            locale: km_locale::Locale::English,
+            locale: sm_locale::Locale::English,
             screen: Screen::Playing,
             faults: km_display::Faults::default(),
             flash: None,

@@ -231,17 +231,17 @@ impl Settings {
     /// A tag no catalog answers to reads as `None` rather than as an error: this file is
     /// hand-editable, and a curation tool that will not start because a preferences file says `de`
     /// is the worse failure by a distance.
-    pub fn locale(&self) -> Option<km_locale::Locale> {
+    pub fn locale(&self) -> Option<sm_locale::Locale> {
         self.locale
             .as_deref()
-            .and_then(km_locale::Locale::best_match)
+            .and_then(sm_locale::Locale::best_match)
     }
 
     /// Records which language the pages are drawn in and writes it back.
     ///
     /// Best-effort like every write here: a settings file that could not be written leaves this run
     /// speaking the language just chosen rather than refusing the choice.
-    pub fn set_locale(&mut self, locale: km_locale::Locale) {
+    pub fn set_locale(&mut self, locale: sm_locale::Locale) {
         self.locale = Some(locale.tag().to_owned());
         if let Some(file) = path() {
             self.write(&file);
@@ -449,11 +449,11 @@ mod tests {
             }
             .locale()
         };
-        assert_eq!(read("pt-BR"), Some(km_locale::Locale::BrazilianPortuguese));
+        assert_eq!(read("pt-BR"), Some(sm_locale::Locale::BrazilianPortuguese));
         // Case is what somebody types, and European Portuguese is served far better by Brazilian
         // Portuguese than by English.
-        assert_eq!(read("PT-br"), Some(km_locale::Locale::BrazilianPortuguese));
-        assert_eq!(read("pt-PT"), Some(km_locale::Locale::BrazilianPortuguese));
+        assert_eq!(read("PT-br"), Some(sm_locale::Locale::BrazilianPortuguese));
+        assert_eq!(read("pt-PT"), Some(sm_locale::Locale::BrazilianPortuguese));
         // And a language with no catalog reads as nothing at all, so the browser still answers —
         // rather than refusing to start a curation tool over a preferences file.
         assert_eq!(read("de"), None);

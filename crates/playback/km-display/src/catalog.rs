@@ -30,7 +30,7 @@ impl CatalogSummary {
     /// Zero is the state that needs explaining, and a row of zeroes reads as a fault in the counter
     /// rather than as an empty catalog.
     #[must_use]
-    pub fn line(&self, locale: km_locale::Locale) -> String {
+    pub fn line(&self, locale: sm_locale::Locale) -> String {
         let words = crate::words::messages(locale);
         if self.songs == 0 {
             return words.msg(crate::words::CATALOG_EMPTY).into_owned();
@@ -63,10 +63,10 @@ impl CatalogSummary {
 /// A table of two rather than a locale-formatting dependency, because this is the only number in
 /// the product that is grouped at all: a song number is dialled, a duration is a clock, and a
 /// suitability is one digit.
-fn group(value: usize, locale: km_locale::Locale) -> String {
+fn group(value: usize, locale: sm_locale::Locale) -> String {
     let separator = match locale {
-        km_locale::Locale::English => ',',
-        km_locale::Locale::BrazilianPortuguese => '.',
+        sm_locale::Locale::English => ',',
+        sm_locale::Locale::BrazilianPortuguese => '.',
     };
     let digits = value.to_string();
     let mut out = String::with_capacity(digits.len() + digits.len() / 3);
@@ -81,7 +81,7 @@ fn group(value: usize, locale: km_locale::Locale) -> String {
 
 #[cfg(test)]
 mod tests {
-    use km_locale::Locale;
+    use sm_locale::Locale;
 
     use super::*;
 

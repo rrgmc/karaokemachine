@@ -2233,7 +2233,6 @@ dependencies = [
  "getrandom 0.4.3",
  "jni 0.22.4",
  "km-admin-pages",
- "km-androidlog",
  "km-api",
  "km-audio",
  "km-banks",
@@ -2245,12 +2244,10 @@ dependencies = [
  "km-ecapplog",
  "km-fixes",
  "km-kmpkg",
- "km-locale",
  "km-logfile",
  "km-logsettings",
  "km-logtap",
  "km-loudness",
- "km-osopen",
  "km-queue",
  "km-remote-pages",
  "km-song",
@@ -2266,6 +2263,10 @@ dependencies = [
  "sdl3",
  "serde",
  "serde_json",
+ "sm-androidlog",
+ "sm-locale",
+ "sm-osopen",
+ "sm-register",
  "tao",
  "thiserror 2.0.20",
  "time",
@@ -2273,7 +2274,6 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
  "ureq",
- "windows-registry",
  "winresource",
  "zip",
 ]
@@ -2299,23 +2299,15 @@ dependencies = [
  "form_urlencoded",
  "km-api",
  "km-kmpkg",
- "km-locale",
  "km-songcode",
  "km-testkit",
  "serde",
  "serde_json",
+ "sm-locale",
  "thiserror 2.0.20",
  "tokio",
  "tower",
  "tracing",
-]
-
-[[package]]
-name = "km-androidlog"
-version = "1.29.1"
-dependencies = [
- "tracing",
- "tracing-subscriber",
 ]
 
 [[package]]
@@ -2332,7 +2324,6 @@ dependencies = [
  "km-catalog",
  "km-fixes",
  "km-kmpkg",
- "km-locale",
  "km-logtap",
  "km-queue",
  "km-song",
@@ -2344,6 +2335,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2 0.11.0",
+ "sm-locale",
  "thiserror 2.0.20",
  "tokio",
  "tokio-tungstenite",
@@ -2447,7 +2439,6 @@ dependencies = [
  "km-fixes",
  "km-kmpkg",
  "km-langguess",
- "km-locale",
  "km-logfile",
  "km-logsettings",
  "km-pack",
@@ -2460,6 +2451,7 @@ dependencies = [
  "rusqlite",
  "serde",
  "serde_json",
+ "sm-locale",
  "thiserror 2.0.20",
  "tracing",
  "zip",
@@ -2478,7 +2470,6 @@ version = "1.29.1"
 dependencies = [
  "image",
  "km-kmpkg",
- "km-locale",
  "km-queue",
  "km-song",
  "km-songcode",
@@ -2488,6 +2479,7 @@ dependencies = [
  "sdl3",
  "sdl3-ttf-sys",
  "serde",
+ "sm-locale",
  "thiserror 2.0.20",
  "tracing",
  "unicode-segmentation",
@@ -2551,16 +2543,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "km-locale"
-version = "1.29.1"
-dependencies = [
- "askama",
- "fluent-bundle",
- "fluent-syntax",
- "unic-langid",
-]
-
-[[package]]
 name = "km-logfile"
 version = "1.29.1"
 dependencies = [
@@ -2620,10 +2602,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "km-osopen"
-version = "1.29.1"
-
-[[package]]
 name = "km-pack"
 version = "1.29.1"
 dependencies = [
@@ -2665,10 +2643,8 @@ dependencies = [
  "km-fixes",
  "km-folders",
  "km-kmpkg",
- "km-locale",
  "km-logfile",
  "km-logsettings",
- "km-osopen",
  "km-pack",
  "km-song",
  "km-songcode",
@@ -2680,13 +2656,15 @@ dependencies = [
  "serde",
  "serde_json",
  "serde_urlencoded",
+ "sm-locale",
+ "sm-osopen",
+ "sm-register",
  "tao",
  "thiserror 2.0.20",
  "tokio",
  "tower",
  "tracing",
  "tracing-subscriber",
- "windows-registry",
  "winresource",
  "wry",
  "zip",
@@ -2704,9 +2682,7 @@ dependencies = [
  "km-dirs",
  "km-folders",
  "km-kmpkg",
- "km-locale",
  "km-logfile",
- "km-osopen",
  "km-pack",
  "km-song",
  "km-songcode",
@@ -2716,6 +2692,8 @@ dependencies = [
  "serde",
  "serde_json",
  "serde_urlencoded",
+ "sm-locale",
+ "sm-osopen",
  "tao",
  "tokio",
  "tower",
@@ -2765,10 +2743,10 @@ dependencies = [
  "km-dirs",
  "km-ecapplog",
  "km-logfile",
- "km-osopen",
  "km-remote-core",
  "km-tray",
  "km-webshell",
+ "sm-osopen",
  "tao",
  "tokio",
  "tracing",
@@ -2782,9 +2760,9 @@ name = "km-remote-android"
 version = "1.29.1"
 dependencies = [
  "jni 0.22.4",
- "km-androidlog",
  "km-remote-core",
  "km-remote-host",
+ "sm-androidlog",
  "tracing",
  "tracing-subscriber",
 ]
@@ -2849,7 +2827,6 @@ dependencies = [
  "km-api",
  "km-catalog",
  "km-kmpkg",
- "km-locale",
  "km-queue",
  "km-song",
  "km-songcode",
@@ -2858,6 +2835,7 @@ dependencies = [
  "qrcode",
  "serde",
  "serde_json",
+ "sm-locale",
  "thiserror 2.0.20",
  "time",
  "tokio",
@@ -2909,9 +2887,7 @@ dependencies = [
  "km-dirs",
  "km-folders",
  "km-kmpkg",
- "km-locale",
  "km-logfile",
- "km-osopen",
  "km-song",
  "km-testkit",
  "km-tray",
@@ -2919,6 +2895,8 @@ dependencies = [
  "serde",
  "serde_json",
  "serde_urlencoded",
+ "sm-locale",
+ "sm-osopen",
  "tao",
  "tokio",
  "tower",
@@ -4720,6 +4698,41 @@ name = "slab"
 version = "0.4.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0c790de23124f9ab44544d7ac05d60440adc586479ce501c1d6d7da3cd8c9cf5"
+
+[[package]]
+name = "sm-androidlog"
+version = "0.1.0"
+source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.1.0#5c017a4af2ae254bd068345105842f8828d59764"
+dependencies = [
+ "tracing",
+ "tracing-subscriber",
+]
+
+[[package]]
+name = "sm-locale"
+version = "0.1.0"
+source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.1.0#5c017a4af2ae254bd068345105842f8828d59764"
+dependencies = [
+ "askama",
+ "fluent-bundle",
+ "fluent-syntax",
+ "unic-langid",
+]
+
+[[package]]
+name = "sm-osopen"
+version = "0.1.0"
+source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.1.0#5c017a4af2ae254bd068345105842f8828d59764"
+
+[[package]]
+name = "sm-register"
+version = "0.1.0"
+source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.1.0#5c017a4af2ae254bd068345105842f8828d59764"
+dependencies = [
+ "anyhow",
+ "tracing",
+ "windows-registry",
+]
 
 [[package]]
 name = "smallvec"

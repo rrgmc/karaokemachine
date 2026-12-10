@@ -64,7 +64,7 @@ impl Language {
     /// Deliberately the same contract as [`crate::SongKind::as_str`]: this is the spelling that is
     /// stored, and [`Language::parse`] reads back exactly what it wrote.
     ///
-    /// **`code`, not `tag`.** `km_locale::Locale::tag` is a BCP 47 tag, which is what that standard
+    /// **`code`, not `tag`.** `sm_locale::Locale::tag` is a BCP 47 tag, which is what that standard
     /// calls it, and a song tag is a word somebody typed onto a song. Three meanings of one word
     /// is what the `One spelling per concept` decision exists to stop, and this is the one of the
     /// three that was never a tag in the first place.

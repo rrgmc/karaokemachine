@@ -956,7 +956,7 @@ mod tests {
         // A hint is a function key's name and is not translated; it stays ASCII by inspection.
         for command in TRANSPORT_COMMANDS {
             assert!(command.hint.is_ascii(), "hint {}", command.hint);
-            for locale in km_locale::Locale::ALL {
+            for locale in sm_locale::Locale::ALL {
                 let catalog = crate::words::messages(*locale);
                 let label = catalog.msg(command.label_id);
                 assert!(

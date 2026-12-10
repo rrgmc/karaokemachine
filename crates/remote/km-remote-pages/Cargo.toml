@@ -27,7 +27,7 @@ getrandom = { workspace = true }
 # about what a search means, and neither reimplements FTS5's operator escaping.
 km-songcode = { workspace = true }
 # The remote's own words, and the askama filter the templates render them through.
-km-locale = { workspace = true, features = ["askama"] }
+sm-locale = { workspace = true, features = ["askama"] }
 km-catalog = { workspace = true }
 # The compiled-in ISO 639-1 table, so the language picker names a code the same way packaging and
 # the curation tool do. A second table would be a second thing to disagree with the one the codes

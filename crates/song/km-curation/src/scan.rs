@@ -423,7 +423,7 @@ impl ProgressView {
     /// **Seven numbers in one line**, which is arithmetic and so belongs in Rust rather than in
     /// markup. Called by the handler, because that is the first place a language is in reach: a
     /// snapshot is taken on a worker thread that has none.
-    pub fn say_counts(&mut self, locale: km_locale::Locale) {
+    pub fn say_counts(&mut self, locale: sm_locale::Locale) {
         let words = crate::words::messages(locale);
         // Saturating rather than wrapping: a corpus of more files than an `i64` holds is not a
         // state this reports correctly either way, and a negative count on screen is the worse of
@@ -2628,7 +2628,7 @@ mod tests {
 
         let mut view = progress.snapshot();
         assert_eq!(view.rate.map(f64::round), Some(5.0));
-        view.say_counts(km_locale::Locale::English);
+        view.say_counts(sm_locale::Locale::English);
         assert!(view.rate_said.is_some() && view.remaining_said.is_some());
 
         progress.say(phase::INDEXING);

@@ -25,7 +25,7 @@
 //! sets it, which is what leaves [`set`]'s `HttpOnly` unconditional and means no Rust path can emit
 //! a script-readable cookie by accident. [`TOKEN`] is why that default is worth keeping absolute.
 //! **Two functions build a cookie here and both force it**: [`set`] for the five below, and
-//! `km_locale::set_cookie` for [`LOCALE`], which is shared with `km-admin`.
+//! `sm_locale::set_cookie` for [`LOCALE`], which is shared with `km-admin`.
 //!
 //! Encoding is percent-escaping done here rather than by a dependency. A cookie value may not carry
 //! a space, a semicolon or a comma, song titles carry all three, and the alternative — pulling in a
@@ -33,8 +33,8 @@
 
 use axum::http::HeaderMap;
 use axum::http::header::{self, SET_COOKIE};
-use km_locale::Locale;
 use km_songcode::SongCode;
+use sm_locale::Locale;
 
 use crate::model::Mode;
 
@@ -73,7 +73,7 @@ pub const MAX_HIDDEN: usize = 128;
 /// Absent until somebody chooses, and absent is not English: with no cookie the page follows
 /// `Accept-Language`, so a guest who has never used this remote gets their own language on the
 /// first load. See [`Prefs::locale`].
-pub const LOCALE: &str = km_locale::COOKIE;
+pub const LOCALE: &str = "km_locale";
 /// The access token, once somebody has typed a code on the Setup tab.
 ///
 /// A cookie rather than anything cleverer, because these are ordinary page loads and form posts: a
@@ -452,7 +452,7 @@ pub fn set_token(token: &str, expires_in_secs: u64) -> String {
 /// exactly the drift that arrangement exists to avoid.
 #[must_use]
 pub fn locale(headers: &HeaderMap) -> Locale {
-    km_locale::choose(
+    sm_locale::choose(
         cookie(headers, LOCALE).as_deref(),
         headers
             .get(header::ACCEPT_LANGUAGE)
@@ -462,14 +462,14 @@ pub fn locale(headers: &HeaderMap) -> Locale {
 
 /// The `Set-Cookie` value for a chosen language.
 ///
-/// **Built by `km-locale` rather than by [`set_pref`] beside it**, alone among the five here, and
+/// **Built by `sm-locale` rather than by [`set_pref`] beside it**, alone among the five here, and
 /// the reason is that this is the one cookie a second program also writes: `km-admin`'s front door
 /// offers the same choice on its own origin. The name lives there already, for the surfaces that
 /// share an origin; the `Path` and the life are the rest of the same spelling. A year, like the
 /// preferences around it.
 #[must_use]
 pub fn set_locale(locale: Locale) -> String {
-    km_locale::set_cookie(locale)
+    sm_locale::set_cookie(LOCALE, locale)
 }
 
 /// The `Set-Cookie` value for the remembered browse state.

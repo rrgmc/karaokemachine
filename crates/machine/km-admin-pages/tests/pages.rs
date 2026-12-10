@@ -1249,7 +1249,7 @@ async fn a_hosts_own_page_wears_the_shared_chrome() {
     let response = admin
         .shell(
             km_admin_pages::views::Tab::Sound,
-            km_locale::Locale::English,
+            sm_locale::Locale::English,
             None,
             "<p id=\"mine\">a host wrote this</p>".to_owned(),
         )
@@ -1318,7 +1318,7 @@ async fn a_host_that_keeps_its_own_token_is_sent_no_cookie() {
 /// A flagged package carries its badge on the Songs tab, and an unflagged one carries none.
 #[tokio::test]
 async fn an_uncurated_package_is_marked_on_the_songs_tab() {
-    let label = km_admin_pages::words::messages(km_locale::Locale::English)
+    let label = km_admin_pages::words::messages(sm_locale::Locale::English)
         .msg("package-flag-uncurated")
         .into_owned();
 
@@ -1346,7 +1346,7 @@ async fn an_uncurated_package_is_marked_on_the_songs_tab() {
 /// A linked package carries its badge on the Songs tab, beside any other flag it has.
 #[tokio::test]
 async fn a_linked_package_is_marked_on_the_songs_tab() {
-    let words = km_admin_pages::words::messages(km_locale::Locale::English);
+    let words = km_admin_pages::words::messages(sm_locale::Locale::English);
     let linked = words.msg("package-flag-linked").into_owned();
     let uncurated = words.msg("package-flag-uncurated").into_owned();
 
@@ -1418,7 +1418,7 @@ async fn a_tools_capabilities_take_the_machines_own_controls_away() {
     // Asked of the catalog rather than of a literal, because the count is a *message* with two
     // plurals in it: six songs in one package reads `6 songs in 1 package.`, and a test spelling
     // `packages.` passes only for as long as the fixture holds more than one.
-    let holds = km_admin_pages::words::messages(km_locale::Locale::English).msg_with(
+    let holds = km_admin_pages::words::messages(sm_locale::Locale::English).msg_with(
         "songs-count",
         &[("songs", 6.into()), ("packages", 1.into())],
     );
@@ -1581,7 +1581,7 @@ async fn a_hosts_own_page_loads_the_scripts_that_host_declared() {
     let response = admin
         .shell(
             km_admin_pages::views::Tab::Sound,
-            km_locale::Locale::English,
+            sm_locale::Locale::English,
             None,
             "<p>a host's own page</p>".to_owned(),
         )
@@ -2833,7 +2833,7 @@ async fn get_with(app: &Router, path: &str, header: (&str, &str)) -> (StatusCode
 /// The owner's pages follow the same cookie the singer's remote writes.
 ///
 /// Both are mounted on one origin, so a viewer who chose Portuguese at `/` should not meet English
-/// at `/admin/` — which is the whole reason the cookie's name lives in `km-locale` rather than in
+/// at `/admin/` — which is the whole reason the cookie's name lives in `sm-locale` rather than in
 /// either pages crate.
 #[tokio::test]
 async fn the_owner_pages_follow_the_same_cookie_the_remote_writes() {
@@ -3262,7 +3262,7 @@ async fn a_hosts_own_page_can_carry_a_notice() {
         let response = admin
             .shell(
                 km_admin_pages::views::Tab::Sound,
-                km_locale::Locale::English,
+                sm_locale::Locale::English,
                 Some(notice),
                 "<p>a host's own page</p>".to_owned(),
             )

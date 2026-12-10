@@ -302,7 +302,7 @@ pub fn run(shell: Shell) -> Result<()> {
     if will_open_a_browser(shell, &cli, nowhere_to_talk) {
         let opening = door.clone();
         runtime.spawn(async move {
-            if let Err(error) = tokio::task::spawn_blocking(move || km_osopen::open_url(&opening))
+            if let Err(error) = tokio::task::spawn_blocking(move || sm_osopen::open_url(&opening))
                 .await
                 .map_err(|error| error.to_string())
                 .and_then(|result| result.map_err(|error| error.to_string()))

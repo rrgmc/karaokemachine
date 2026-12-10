@@ -112,7 +112,7 @@ impl Machine for ThisMachine {
     }
 
     async fn set_locale(&self, tag: &str) -> Result<(), AdminError> {
-        let Some(chosen) = km_locale::Locale::parse(tag) else {
+        let Some(chosen) = sm_locale::Locale::parse(tag) else {
             // A tag this build has no catalog for. The control is a `<select>` of exactly the tags
             // there are, so anything else was typed by hand -- and `NotFound` is the honest answer
             // rather than a refusal the machine never made.
