@@ -968,6 +968,53 @@ handed over at 4:3. Cells `25` and `25b` are the bar waiting and the bar wanted.
 repository could draw that arrangement before, so every judgement about the opacity happens there
 rather than by arithmetic.
 
+## A lyric line is built before it is shown
+
+**A line becoming current used to cost a dropped frame.** It needs two textures the cache does not
+hold: the pending one with its ring, and the sung one. Building both on the frame that first shows
+the line meant three glyph-run renders, one composite of the ring across most of the screen's width
+and two uploads. On an A10 iPad that was a 40 to 73 ms frame, once per line, on every renderer. The
+composite alone is 27 to 50 ms there, and it is bound by its reads rather than its arithmetic, so it
+could not be made cheap enough to fit a frame. It had to move off the frame and be split.
+
+**Split by stage and by scanline, never by thread.** `TextCache::prepare` in `sm-text` builds a
+texture in stages: the fill render, the ring render, the read-back, the composite a band of
+scanlines at a time, and the upload. Each call does as many stages as fit before a deadline, then
+returns. Every scanline of the composite depends only on the sources, so a band at a time gives
+exactly the bytes one pass does. A worker thread was never an option: SDL's `Font` is not `Send`, and
+a texture is created on the render thread.
+
+**One code path builds both ways.** A cache miss runs the same staged build to the end, with no
+deadline. Drawing a string whose build is in progress finishes it there and keeps the stages already
+done. So a line that arrives before its build finishes is drawn right, at no more than the old cost,
+and a prepared texture is byte for byte the one drawing would have made.
+
+**`LyricFrame::ahead` says what is coming.** `LyricView` computes it alongside the frame: the rows as
+they will stand when the next line appears in the second row, if it has not yet; when it becomes
+current; and when the line after it appears, if that is later. The third matters for a short line.
+The line after next can only appear once the next is current, and its lead-in can fall a frame after
+that. Left until then, it was built whole on the frame that showed it. The rows come from the same
+function that places them now, so the cue, the brightening and the opacity are the ones that will be
+drawn, not a guess. `prepare_lyrics` runs last in `draw`, with
+a budget of 4 ms a frame. It asks for what is showing first, then for what comes next, and stops at
+the first texture not yet built, because the cache builds one at a time. The styles come from
+`current_lyric_style` and `upcoming_lyric_style`, which drawing calls too, so the two cannot key
+different textures.
+
+**A stage is the smallest piece a frame can overrun by.** Only the composite stops inside itself,
+within one scanline of the deadline. The rest are whole. On a desktop the longest is reading a wide
+glyph run back, at about 1.3 ms, with the two renders at 0.4 ms each.
+
+**One texture tinted twice would not remove the composite, which is the cost.** The pending and sung
+textures are the same glyph run in two colors, so one white texture under `set_color_mod` could serve
+both. But the ring is composed into the pending texture. Separating it costs a ring texture that
+still needs the same composite. Drawn as two layers, a faded line would also show its ring through
+its fill, which composing at full strength exists to prevent. All that would save is one render and
+one upload, and those are already spread across frames.
+
+**The wallpaper's crossfade is a separate stall.** It lands every 30 seconds, from `wallpaper.rs`,
+and nothing here touches it.
+
 ## A lyric line that will not fit
 
 **The display had no horizontal fitting for lyrics at all.** A line is centered on half the width with

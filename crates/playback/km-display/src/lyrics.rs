@@ -69,6 +69,14 @@ pub struct VisibleLine {
 pub struct LyricFrame {
     /// Lines to draw, at most one per row.
     pub lines: Vec<VisibleLine>,
+    /// The lines as they will be drawn at the next moments the rows change, soonest first: when the
+    /// next line first appears, if it has not yet; when it becomes current; and when the line after
+    /// it appears, if that is later still.
+    ///
+    /// **Nothing draws these.** They say which textures the screen is about to need, so it can
+    /// build them over the frames before rather than on the frame that shows them. See
+    /// `A lyric line is built before it is shown` in `docs/architecture/display.md`.
+    pub ahead: Vec<VisibleLine>,
     /// Page the current line belongs to, for a page-change effect.
     pub page: u16,
     /// Whether the song has lyrics at all.
@@ -193,6 +201,67 @@ impl LyricView {
         }
 
         let current_index = self.current_index(timeline, now_us);
+        let lines = self.lines_at(timeline, now_us, current_index);
+        let page = timeline
+            .lines
+            .get(current_index)
+            .map_or(0, |line| line.page);
+
+        LyricFrame {
+            lines,
+            ahead: self.ahead(timeline, now_us, current_index),
+            page,
+            has_lyrics: true,
+        }
+    }
+
+    /// The lines as they will stand at the next moments the rows change.
+    ///
+    /// A row takes a line it did not hold only when a line appears at its lead-in or becomes
+    /// current at its start, so these are the moments: the next line appearing, if it has not;
+    /// the next line becoming current; and the one after it appearing, if that comes later.
+    ///
+    /// **The third is what a short line needs.** The line after next can only appear once the
+    /// next is current, since two rows hold two lines. When its lead-in falls a frame or two after
+    /// the next line's start, leaving it until the next line is current leaves no time to build
+    /// it; measured on a real song, that was a whole build on the frame that showed it.
+    ///
+    /// Asked of [`Self::lines_at`] itself, so the cue, the brightening and the opacity are the ones
+    /// that will be drawn then, not a guess at them.
+    fn ahead(
+        &self,
+        timeline: &LyricTimeline,
+        now_us: u64,
+        current_index: usize,
+    ) -> Vec<VisibleLine> {
+        let Some(next) = timeline.lines.get(current_index + 1) else {
+            return Vec::new();
+        };
+        let appears = |line: &LyricLine| line.start_us.saturating_sub(self.lead_in_us);
+        let after = timeline
+            .lines
+            .get(current_index + 2)
+            .map(appears)
+            .filter(|&at| at > next.start_us);
+        let moments = [
+            Some(appears(next)).filter(|&at| at > now_us),
+            Some(next.start_us),
+            after,
+        ];
+        moments
+            .into_iter()
+            .flatten()
+            .flat_map(|at| self.lines_at(timeline, at, self.current_index(timeline, at)))
+            .collect()
+    }
+
+    /// The lines on screen at `now_us`, with `current_index` the line being sung.
+    fn lines_at(
+        &self,
+        timeline: &LyricTimeline,
+        now_us: u64,
+        current_index: usize,
+    ) -> Vec<VisibleLine> {
         let line_timed = timeline.granularity() == LyricGranularity::LineLevel;
         let mut lines = Vec::with_capacity(ROWS);
 
@@ -243,17 +312,7 @@ impl LyricView {
                 brightened,
             });
         }
-
-        let page = timeline
-            .lines
-            .get(current_index)
-            .map_or(0, |line| line.page);
-
-        LyricFrame {
-            lines,
-            page,
-            has_lyrics: true,
-        }
+        lines
     }
 
     /// The microsecond a line's singing ends by.
@@ -966,6 +1025,80 @@ mod tests {
         let frame = view().frame(&lyrics, SOLO_LINE_STARTS_US[1] - 1);
         assert_eq!(frame.lines[1].index, 1);
         assert!(frame.lines.iter().all(|line| line.cue.is_none()));
+    }
+
+    #[test]
+    fn ahead_is_the_screen_at_the_next_lines_start_once_it_is_showing() {
+        let lyrics = line_timed(WITH_A_SOLO);
+        let view = ms_view();
+        let frame = view.frame(&lyrics, 11_000_000);
+        assert_eq!(frame.lines[1].index, 1, "the next line is already showing");
+        assert_eq!(frame.ahead, view.frame(&lyrics, 13_000_000).lines);
+    }
+
+    #[test]
+    fn ahead_also_holds_the_screen_at_the_next_lines_appearance() {
+        let lyrics = line_timed(WITH_A_SOLO);
+        let view = ms_view();
+        let frame = view.frame(&lyrics, 20_000_000);
+        assert!(
+            frame.lines.iter().all(|line| line.index != 3),
+            "the line after the solo is not showing yet"
+        );
+        let appears = 40_000_000 - view.lead_in_us;
+        let mut expected = view.frame(&lyrics, appears).lines;
+        expected.extend(view.frame(&lyrics, 40_000_000).lines);
+        assert_eq!(frame.ahead, expected);
+        assert!(
+            frame
+                .ahead
+                .iter()
+                .any(|line| line.index == 3 && line.is_current)
+        );
+    }
+
+    #[test]
+    fn ahead_holds_the_line_after_next_appearing_once_the_next_is_current() {
+        let lyrics = line_timed(WITH_A_SOLO);
+        let view = ms_view();
+        // On the second line: the third is showing, and the one after the solo appears later.
+        let frame = view.frame(&lyrics, 14_000_000);
+        let mut expected = view.frame(&lyrics, 16_000_000).lines;
+        expected.extend(view.frame(&lyrics, 40_000_000 - view.lead_in_us).lines);
+        assert_eq!(frame.ahead, expected);
+        assert!(
+            frame
+                .ahead
+                .iter()
+                .any(|line| line.index == 3 && !line.is_current)
+        );
+    }
+
+    #[test]
+    fn nothing_is_ahead_of_the_last_line() {
+        let lyrics = line_timed(WITH_A_SOLO);
+        assert!(ms_view().frame(&lyrics, 41_000_000).ahead.is_empty());
+    }
+
+    #[test]
+    fn a_syllable_timed_songs_ahead_is_its_next_lines_start() {
+        let lyrics = timeline(&testing::soft_karaoke());
+        let start = lyrics.lines[1].start_us;
+        let frame = view().frame(&lyrics, start - 1);
+        let at_start = view().frame(&lyrics, start);
+        let rows = at_start.lines.len();
+        assert!(
+            frame
+                .ahead
+                .windows(rows)
+                .any(|moment| moment == at_start.lines)
+        );
+        assert!(
+            frame
+                .ahead
+                .iter()
+                .any(|line| line.index == 1 && line.is_current)
+        );
     }
 
     #[test]
