@@ -160,7 +160,7 @@ fetch_windows() {
     if command -v unzip >/dev/null 2>&1; then
       ( cd "$CACHE" && unzip -q -o "$FF_NAME.zip" )
     else
-      ( cd "$CACHE" && "$(cygpath -u "${SYSTEMROOT:-C:\\Windows}")/System32/tar.exe" -xf "$FF_NAME.zip" )
+      ( cd "$CACHE" && "$(cygpath -S)/tar.exe" -xf "$FF_NAME.zip" )
     fi
   fi
 
