@@ -153,6 +153,8 @@ km-console = { workspace = true }
 # crate; it is also the only one that puts the failure on a screen rather than in a log.
 sm-osopen = { workspace = true }
 sm-register = { workspace = true }
+sm-android = { workspace = true }
+sm-ios = { workspace = true }
 # ...and where those lines go when nothing is reading, which is the same double-click the line above
 # is about seen from the other side: `km-console` stops a lost line becoming a panic, and this is
 # what `--log-file` keeps it in instead.
@@ -243,12 +245,6 @@ sdl3 = { version = "0.23.0", default-features = false, features = [
     "build-from-source",
     "unsafe_textures",
 ] }
-# Both exist to hand cpal the JavaVM and Activity it expects somebody else to have published; see
-# `androidctx`. The versions are pinned to exactly what cpal resolves, and that is the whole point
-# rather than caution: `ndk-context` keeps the context in a private static, so a different version
-# would be a different crate, a different static, and an initialization cpal never sees.
-ndk-context = "=0.1.1"
-jni = "=0.22.4"
 
 # -- Debian package (cargo-deb, run from tools/platform/linux/deb.sh) --------------------------------------
 #

@@ -170,16 +170,17 @@ impl Paths {
     /// which happens on a stripped-down container, and is not a reason to refuse to run.
     pub fn discover() -> Self {
         #[cfg(target_os = "android")]
-        if let Some(dir) = android_internal_storage() {
+        if let Some(dir) = sm_android::storage::internal_dir() {
             // One directory for all three: Android gives an app one private area, and there is no
             // config/data distinction to honor.
             let mut paths = Self::rooted_at(dir);
             // ...and one more that is *public*, so songs can be put there without `adb`. Absent on
             // a device whose external storage is unavailable, which is a degradation and not a
             // fault: the machine then behaves exactly as it did before this existed.
-            let (external, writable) = android_external_storage();
-            paths.extra_data_dir = external;
-            paths.extra_data_writable = writable;
+            if let Some(external) = sm_android::storage::external_dir() {
+                paths.extra_data_dir = Some(external.path);
+                paths.extra_data_writable = external.writable;
+            }
             return paths;
         }
 
@@ -857,92 +858,4 @@ pub(super) fn checkout_overlay(dir: &Path) -> Option<PathBuf> {
     }
     let overlay = dir.join("local").join("assets");
     (overlay.is_dir() && dir.join("assets").is_dir()).then_some(overlay)
-}
-
-/// The app's private directory on Android, as SDL reports it.
-///
-/// Necessary because `directories` has no Android module — it ships `lin`, `mac`, `win` and `wasm`,
-/// so on Android it takes the Linux XDG path and depends on `$HOME`. Unset, it returns `None`, the
-/// fallback below lands on a relative directory, and the working directory on Android is `/`, which
-/// is not writable. The machine would fail to create its own settings file.
-///
-/// SDL is asked rather than JNI: `SDL_GetAndroidInternalStoragePath` is exactly this value, and by
-/// the time `SDL_main` runs the activity has already set up everything it needs. Going through JNI
-/// directly would mean the same answer and a great deal more code.
-#[cfg(target_os = "android")]
-#[expect(
-    unsafe_code,
-    reason = "one FFI call to SDL for a borrowed C string; sdl3-rs does not wrap this one"
-)]
-fn android_internal_storage() -> Option<PathBuf> {
-    // SAFETY: SDL owns the returned string and keeps it alive for the process; it must not be freed.
-    // A null return means SDL could not determine the path, which is checked here.
-    let raw = unsafe { sdl3::sys::system::SDL_GetAndroidInternalStoragePath() };
-    if raw.is_null() {
-        tracing::error!("SDL could not report the app's private directory");
-        return None;
-    }
-    // SAFETY: non-null and NUL-terminated by SDL's contract.
-    let path = unsafe { std::ffi::CStr::from_ptr(raw) };
-    match path.to_str() {
-        Ok(text) => Some(PathBuf::from(text)),
-        Err(error) => {
-            tracing::error!(%error, "the app's private directory is not valid UTF-8");
-            None
-        }
-    }
-}
-
-/// The app's **public** per-app directory on Android, as SDL reports it.
-///
-/// `SDL_GetAndroidExternalStoragePath` wraps `Context.getExternalFilesDir(null)`, which is
-/// `/storage/emulated/0/Android/data/<package>/files` on a normal device. Three properties make it
-/// the right answer here, and each rules out an alternative:
-///
-/// * **It needs no permission, on any API level.** `MANEGE_EXTERNAL_STORAGE` would — an "All files
-///   access" prompt, which on a television is a hostile thing to ask for and on some builds cannot
-///   be granted at all.
-/// * **It is an ordinary path, so it needs no picker.** The Storage Access Framework hands back a
-///   content URI, which every path in this application would have to learn about; and a picker is
-///   the wrong shape for an appliance that starts itself under a television.
-/// * **Anything can write to it** — a file manager, a USB copy, or `adb push` with no `run-as` —
-///   which is the entire point, since the private directory can be reached by none of those.
-///
-/// `None` is an ordinary answer, not an error: external storage can be unmounted, and a device may
-/// refuse the directory. The machine then scans one folder instead of two.
-///
-/// **The state's write bit is acted on, and returned beside the path**, because the two answer
-/// different questions. `getExternalFilesDir` succeeding is what decides whether the folder is
-/// *scanned*; the write bit is what decides whether it is where a handed-in file gets *put* — see
-/// [`Paths::write_dir`]. Read-only shared storage should still contribute the packages it holds,
-/// so the path is returned either way and only the flag goes false.
-#[cfg(target_os = "android")]
-#[expect(
-    unsafe_code,
-    reason = "two FFI calls to SDL for a borrowed C string and an enum; sdl3-rs wraps neither"
-)]
-fn android_external_storage() -> (Option<PathBuf>, bool) {
-    // SAFETY: no arguments, no pointers; returns a bitmask SDL owns entirely.
-    let state = unsafe { sdl3::sys::system::SDL_GetAndroidExternalStorageState() };
-    let writable = state & sdl3::sys::system::SDL_ANDROID_EXTERNAL_STORAGE_WRITE != 0;
-    tracing::info!(state, writable, "android external storage state");
-
-    // SAFETY: SDL owns the returned string and keeps it alive for the process; it must not be
-    // freed. A null return means SDL could not determine the path, which is checked here.
-    let raw = unsafe { sdl3::sys::system::SDL_GetAndroidExternalStoragePath() };
-    if raw.is_null() {
-        tracing::info!(
-            "no external files directory; packages can only be put in the private folder"
-        );
-        return (None, false);
-    }
-    // SAFETY: non-null and NUL-terminated by SDL's contract.
-    let path = unsafe { std::ffi::CStr::from_ptr(raw) };
-    match path.to_str() {
-        Ok(text) => (Some(PathBuf::from(text)), writable),
-        Err(error) => {
-            tracing::error!(%error, "the app's external directory is not valid UTF-8");
-            (None, false)
-        }
-    }
 }
