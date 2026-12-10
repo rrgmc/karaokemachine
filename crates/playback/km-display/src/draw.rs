@@ -10,6 +10,7 @@
 use std::borrow::Cow;
 use std::cell::RefCell;
 use std::rc::Rc;
+use std::time::{Duration, Instant};
 
 use km_queue::{QueueEntry, Wait};
 use km_song::{KaraokeFlavor, LyricTimeline};
@@ -23,7 +24,7 @@ use unicode_width::UnicodeWidthStr;
 use crate::catalog::CatalogSummary;
 use crate::connect::{ConnectInfo, ConnectPanel, QrMatrix};
 use crate::keypad::{Keypad, Label};
-use crate::lyrics::{LyricFrame, ROWS};
+use crate::lyrics::{LyricFrame, ROWS, VisibleLine};
 use crate::menu::{MenuHit, WindowMenu};
 use crate::numbers::NumberEntry;
 use crate::performance::FrameStats;
@@ -640,6 +641,7 @@ pub fn draw<T: RenderTarget, C>(
     if layout.viewport.is_some() {
         canvas.set_viewport(None);
     }
+    prepare_lyrics(cache, fonts, theme, frame, layout);
 }
 
 /// Everything [`draw`] draws over the background, in `layout`'s room.
@@ -3015,6 +3017,94 @@ fn idle_preview_half_width(frame: &Frame<'_>, theme: &Theme, layout: Layout) -> 
     half
 }
 
+/// How the line being sung is drawn.
+///
+/// One function for drawing it and for preparing it, so the two cannot ask the cache for different
+/// textures. The opacity is not part of a texture's key, so a line prepared at full strength is the
+/// one drawn fading.
+fn current_lyric_style(theme: &Theme, visible: &VisibleLine) -> WipeStyle {
+    WipeStyle {
+        pending: crate::text::outlined(theme.lyric_pending, theme, Align::Center)
+            .faded(visible.opacity),
+        sung: theme.lyric_sung,
+    }
+}
+
+/// How the line waiting in the other row is drawn; see [`current_lyric_style`].
+fn upcoming_lyric_style(theme: &Theme, visible: &VisibleLine) -> TextStyle {
+    // **A cued line is drawn as a line about to be sung**, in the pending color: the cue says it is
+    // next, and a dim line under a filling cue would say two things.
+    let color = if visible.cue.is_some() {
+        theme.lyric_pending
+    } else {
+        mix(
+            theme.lyric_upcoming,
+            theme.lyric_pending,
+            visible.brightened,
+        )
+    };
+    crate::text::outlined(color, theme, Align::Center).faded(visible.opacity)
+}
+
+/// How long one frame may spend building lyric textures before they are needed.
+///
+/// A quarter of a 60 Hz frame. The work is cut into stages, and only the composite of the ring
+/// stops part way, so a frame can overrun this by one stage. On a desktop the longest is reading a
+/// wide glyph run back, at about 1.3 ms.
+const LYRIC_PREPARE_BUDGET: Duration = Duration::from_millis(4);
+
+/// Builds, a slice per frame, the lyric textures the screen is about to need.
+///
+/// **A lyric line arriving used to cost a dropped frame**, because the frame that first showed it
+/// rendered it twice, composed its ring across the whole line and uploaded two textures. On a slow
+/// device that was 40 to 73 ms in one frame. [`LyricFrame::ahead`] says which lines are coming and
+/// how they will be drawn, and [`TextCache::prepare`] builds their textures in stages across the
+/// frames before. Drawing a texture whose build has not finished finishes it there, so a line that
+/// comes too soon is still drawn right, at the old cost.
+///
+/// Last in the frame, after everything drawn, so it spends what the frame has left rather than
+/// delaying anything on screen. Asked in order — what is showing, then what comes next — and
+/// stopping at the first texture not yet finished, because the cache builds one at a time.
+///
+/// The face is fitted to the whole line rather than syllable by syllable as the current line's
+/// drawing does: the two measure the same string and so pick the same face, and this way costs one
+/// measurement per face instead of one per syllable. Were they ever to differ, the prepared texture
+/// would go unused and the line would be built when drawn, as before.
+fn prepare_lyrics<C>(
+    cache: &mut TextCache<C>,
+    fonts: &Fonts,
+    theme: &Theme,
+    frame: &Frame<'_>,
+    layout: Layout,
+) {
+    if frame.screen != Screen::Playing || !draws_lyric_rows(frame) {
+        return;
+    }
+    let Some(timeline) = frame.timeline else {
+        return;
+    };
+    let until = Instant::now() + LYRIC_PREPARE_BUDGET;
+    let available = layout.w - layout.margin * 2.0;
+    for visible in frame.lyrics.lines.iter().chain(&frame.lyrics.ahead) {
+        let Some(line) = timeline.lines.get(visible.index) else {
+            continue;
+        };
+        let text = line.text();
+        if text.is_empty() || visible.opacity <= 0.0 {
+            continue;
+        }
+        let (font, _) = fonts.fit_lyric(&[text.as_str()], available);
+        let ready = if visible.is_current {
+            cache.prepare_wiped_line(font, &text, &current_lyric_style(theme, visible), until)
+        } else {
+            cache.prepare(font, &text, &upcoming_lyric_style(theme, visible), until)
+        };
+        if !ready {
+            break;
+        }
+    }
+}
+
 /// A color part of the way from `from` to `to`, alpha included.
 fn mix(from: Color, to: Color, share: f32) -> Color {
     let share = share.clamp(0.0, 1.0);
@@ -3265,10 +3355,7 @@ fn draw_playing<T: RenderTarget, C>(
                     font,
                     &wiped,
                     (layout.w / 2.0, y),
-                    &WipeStyle {
-                        pending: center(theme.lyric_pending).faded(visible.opacity),
-                        sung: theme.lyric_sung,
-                    },
+                    &current_lyric_style(theme, visible),
                 );
                 if let Some(cue) = visible.cue {
                     draw_lead_in_cue(canvas, theme, &metrics, (layout.w / 2.0, y), cue);
@@ -3278,24 +3365,13 @@ fn draw_playing<T: RenderTarget, C>(
                 // for the first time here: it used to go straight to `draw_text`, which asks the
                 // rendered surface how wide it came out and so could never have noticed.
                 let (font, metrics) = fonts.fit_lyric(&[text.as_str()], available);
-                // **A cued line is drawn as a line about to be sung**, in the pending color: the
-                // cue says it is next, and a dim line under a filling cue would say two things.
-                let color = if visible.cue.is_some() {
-                    theme.lyric_pending
-                } else {
-                    mix(
-                        theme.lyric_upcoming,
-                        theme.lyric_pending,
-                        visible.brightened,
-                    )
-                };
                 draw_text(
                     canvas,
                     cache,
                     font,
                     &text,
                     (layout.w / 2.0, y),
-                    &center(color).faded(visible.opacity),
+                    &upcoming_lyric_style(theme, visible),
                 );
                 if let Some(cue) = visible.cue {
                     draw_lead_in_cue(canvas, theme, &metrics, (layout.w / 2.0, y), cue);
