@@ -89,8 +89,6 @@
 //! answering for both could only report one failure, leaving a caller unable to say which of the
 //! two it lost. They share a handler, not a call.
 
-use anyhow::Result;
-
 // **Three private helpers below carry a `cfg_attr` allowing `dead_code`, and the reason is the same
 // for all three**, so it is given here rather than three times. `id_of`, `command_for` and `tooltip`
 // are reached only from the real [`build`] and from the tests — so on a platform with no icon bar
@@ -206,14 +204,7 @@ pub struct Spec {
 /// one part of the menu a run can move: an address is a fact about the network, and a machine's
 /// network is not a fact for the evening.
 pub struct Tray {
-    #[cfg(any(windows, target_os = "macos"))]
-    _icon: tray_icon::TrayIcon,
-    /// The disabled item at the top of the menu, held so its text can be replaced.
-    #[cfg(any(windows, target_os = "macos"))]
-    address: tray_icon::menu::MenuItem,
-    /// The product's name, which the tooltip needs beside a new address.
-    #[cfg(any(windows, target_os = "macos"))]
-    title: &'static str,
+    held: bar::Held,
 }
 
 impl Tray {
@@ -221,16 +212,9 @@ impl Tray {
     ///
     /// **Both or neither.** They are one fact shown twice, and a caller that could move one without
     /// the other would be a caller that can make the icon contradict itself.
-    #[cfg(any(windows, target_os = "macos"))]
     pub fn set_url(&self, url: &str) {
-        self.address.set_text(url);
-        self._icon.set_tooltip(Some(tooltip(self.title, url))).ok();
+        bar::set_url(&self.held, url);
     }
-
-    /// The same where there is no icon bar. [`build`] refuses on those platforms, so nothing can
-    /// hold a `Tray` to call this on; it exists so a shell needs no `cfg` of its own.
-    #[cfg(not(any(windows, target_os = "macos")))]
-    pub fn set_url(&self, _url: &str) {}
 }
 
 /// The menu this spec asks for, top to bottom.
@@ -433,138 +417,28 @@ fn tooltip(title: &str, url: &str) -> String {
     format!("{title} — {url}")
 }
 
-/// Puts the icon in the bar. Call it from inside a running event loop.
-///
-/// `on` is called on the platform's own event thread whenever somebody picks something, and both
-/// shells forward it to their event loop rather than acting there — a menu handler is not a good
-/// place to close a window from.
-///
-/// **A failure here is not fatal and callers must not treat it as one.** An icon that could not be
-/// created is a blemish; a program that refuses to run over one is a bug. That is the same rule
-/// `desktop.rs`'s `window_icon` already follows.
 #[cfg(any(windows, target_os = "macos"))]
-pub fn build(spec: Spec, on: impl Fn(Command) + Send + Sync + 'static) -> Result<Tray> {
-    // Inside the function rather than at the top of the file, and `Arc` with them: a platform with
-    // no icon bar compiles none of this, and an import it cannot use is a warning the workspace
-    // treats as an error.
-    use std::sync::Arc;
+#[path = "platform/bar.rs"]
+mod bar;
 
-    use tray_icon::menu::{Menu, MenuItem, PredefinedMenuItem};
-    use tray_icon::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-
-    let menu = Menu::new();
-    // Filled in by the loop below, which appends exactly one `Item::Address`. `items_for` puts it
-    // first and unconditionally, so this is never still `None` afterwards — and the `expect` says
-    // so rather than a `Tray` with no address to move.
-    let mut address = None;
-    for item in items_for(&spec) {
-        match item {
-            // Disabled on purpose: it is the address, there to be read rather than clicked. The
-            // thing to click for that is the first entry below the rule.
-            Item::Address => {
-                let item = MenuItem::new(&spec.url, false, None);
-                menu.append(&item)?;
-                address = Some(item);
-            }
-            Item::Separator => menu.append(&PredefinedMenuItem::separator())?,
-            Item::Command(command) => menu.append(&MenuItem::with_id(
-                id_of(command),
-                label_of(command),
-                true,
-                None,
-            ))?,
-        }
-    }
-
-    // Shared by the click handler below and by whichever menu got there first. Both of the setters
-    // in play are process-wide `OnceCell`s inside `muda` and `tray-icon`, so each can only take
-    // effect once per process — which is why the menu one is `route_menu_events`' business and not
-    // this function's.
-    let on: Arc<dyn Fn(Command) + Send + Sync> = Arc::new(on);
-
-    route_menu_events(Arc::clone(&on));
-
-    // What a plain left click does, where the platform lets us say. Decided beside `items_for` so
-    // that the two cannot come to disagree about what this menu holds.
-    let clicked = left_click(&spec);
-    TrayIconEvent::set_event_handler(Some(move |event: TrayIconEvent| {
-        if let TrayIconEvent::Click {
-            button: MouseButton::Left,
-            button_state: MouseButtonState::Up,
-            ..
-        } = event
-        {
-            on(clicked);
-        }
-    }));
-
-    let mut builder = TrayIconBuilder::new()
-        .with_menu(Box::new(menu))
-        .with_icon_as_template(spec.icon_is_template)
-        .with_tooltip(tooltip(spec.title, &spec.url));
-
-    if let Some(icon) = icon(spec.icon_png, spec.icon_ordinal) {
-        builder = builder.with_icon(icon);
-    }
-
-    // **Windows only, and the asymmetry follows each platform's convention.** There a left
-    // click on a tray icon opens the thing and a right click opens its menu; on macOS a click on a
-    // status item *is* how you open its menu, and taking that away would make the menu unreachable
-    // for anybody who does not know to right-click a menu bar.
-    #[cfg(windows)]
-    {
-        builder = builder.with_menu_on_left_click(false);
-    }
-
-    Ok(Tray {
-        _icon: builder.build()?,
-        address: address.expect("items_for always starts with the address"),
-        title: spec.title,
-    })
-}
-
-/// Everywhere else there is no bar to put an icon in. See the module documentation for why Linux is
-/// one of those places.
 #[cfg(not(any(windows, target_os = "macos")))]
-pub fn build(_spec: Spec, _on: impl Fn(Command) + Send + Sync + 'static) -> Result<Tray> {
-    anyhow::bail!("this platform has no icon bar")
-}
+#[path = "platform/no_bar.rs"]
+mod bar;
 
-/// Where a picked menu item is sent, whichever menu it was picked from.
-///
-/// A `OnceLock` rather than a parameter threaded through both builders, because the thing it stands
-/// in for — `muda`'s own handler slot — is process-wide too, and two ways of saying "once" that
-/// could disagree would be worse than one that cannot.
-#[cfg(any(windows, target_os = "macos"))]
-static FORWARD: std::sync::OnceLock<std::sync::Arc<dyn Fn(Command) + Send + Sync>> =
-    std::sync::OnceLock::new();
+#[cfg(windows)]
+#[path = "platform/windows.rs"]
+mod os;
 
-/// Points `muda`'s one handler at `on`, if nothing has pointed it anywhere yet.
-///
-/// **Called by [`build`] and by [`install_app_menu`], and the first of them wins.** Both hand over
-/// the same thing — a forwarder onto the one event loop this process has — so *which* one wins does
-/// not matter; that exactly one does is what matters. `MenuEvent::set_event_handler` writes a
-/// `OnceCell` and *discards* the result, so a second handler is not an error, an override or a
-/// second subscriber: it is silence.
-///
-/// **The handler deliberately captures nothing and looks the forwarder up instead.** That is what
-/// stops the two `OnceCell`s being able to disagree: whichever call loses the race here also loses
-/// it inside `muda`, and the handler that does get installed reads whichever won.
-#[cfg(any(windows, target_os = "macos"))]
-fn route_menu_events(on: std::sync::Arc<dyn Fn(Command) + Send + Sync>) {
-    use tray_icon::menu::MenuEvent;
+#[cfg(target_os = "macos")]
+#[path = "platform/macos.rs"]
+mod os;
 
-    let _ = FORWARD.set(on);
-    MenuEvent::set_event_handler(Some(|event: MenuEvent| {
-        // `None` is an ordinary answer: the handler is process-wide, so an id neither of this
-        // program's two menus created can arrive, and the right thing to do with it is nothing.
-        if let Some(command) = command_for(event.id.as_ref())
-            && let Some(forward) = FORWARD.get()
-        {
-            forward(command);
-        }
-    }));
-}
+#[cfg(not(any(windows, target_os = "macos")))]
+#[path = "platform/other.rs"]
+mod os;
+
+pub use bar::build;
+pub use os::install_app_menu;
 
 /// The application menu, for as long as it should be in the bar.
 ///
@@ -572,123 +446,8 @@ fn route_menu_events(on: std::sync::Arc<dyn Fn(Command) + Send + Sync>) {
 /// reference of its own — so this is held for the reason the shells hold [`Tray`]: to say in the
 /// type system that the menu belongs to the run rather than to the moment it was made.
 pub struct AppMenu {
-    #[cfg(target_os = "macos")]
-    _menu: tray_icon::menu::Menu,
+    _menu: os::MenuHeld,
 }
-
-/// Puts an application menu in the macOS menu bar.
-///
-/// **Unlike [`build`], this is called on the way *into* the loop rather than from inside it**, and
-/// the difference is worth stating because the two look like they should match. The icon's timing is
-/// `tray-icon`'s own requirement about status items and full-screen applications; a menu bar has no
-/// such rule — `init_for_nsapp` needs only that an `NSApplication` exists, which `tao` has arranged
-/// by the time `EventLoopBuilder::build` returns. Installing it before `run` is also what puts the
-/// menu in the bar for the first frame the window is on screen, rather than a beat later.
-///
-/// `on` is called on the platform's own event thread, exactly as [`build`]'s is, and callers forward
-/// rather than act there for the same reason.
-///
-/// **A failure here is not fatal and callers must not treat it as one**, on the same terms as
-/// [`build`]: a program that refuses to serve over a menu it could not build is a bug. What is lost
-/// is ⌘Q and the editing shortcuts; the window's close button, the icon in the bar and Ctrl-C are
-/// all still there.
-#[cfg(target_os = "macos")]
-pub fn install_app_menu(
-    app_name: &str,
-    on: impl Fn(Command) + Send + Sync + 'static,
-) -> Result<AppMenu> {
-    use std::sync::Arc;
-
-    use tray_icon::menu::{Menu, Submenu};
-
-    route_menu_events(Arc::new(on));
-
-    let bar = Menu::new();
-
-    // **The first submenu is the application menu, whatever it is called.** AppKit takes the name it
-    // draws in bold from the bundle and ignores this title — but a `Submenu` has to be given one,
-    // and the product's own name is the least surprising thing to find in a debugger.
-    let app = Submenu::new(app_name, true);
-    bar.append(&app)?;
-    for item in app_menu_items() {
-        append_bar_item(&app, item, app_name)?;
-    }
-
-    let edit = Submenu::new("Edit", true);
-    bar.append(&edit)?;
-    for item in edit_menu_items() {
-        append_bar_item(&edit, item, app_name)?;
-    }
-
-    bar.init_for_nsapp();
-
-    Ok(AppMenu { _menu: bar })
-}
-
-/// Everywhere else there is no application menu to put anything in.
-///
-/// **Windows is one of those places as much as Linux is**, which makes this the one function here
-/// whose two halves split on macOS rather than on Linux: that platform has an icon bar and no
-/// application menu bar, and a per-window menu is not the same thing and not wanted.
-#[cfg(not(target_os = "macos"))]
-pub fn install_app_menu(
-    _app_name: &str,
-    _on: impl Fn(Command) + Send + Sync + 'static,
-) -> Result<AppMenu> {
-    anyhow::bail!("this platform has no application menu")
-}
-
-/// Puts one line into one submenu.
-#[cfg(target_os = "macos")]
-fn append_bar_item(into: &tray_icon::menu::Submenu, item: BarItem, app_name: &str) -> Result<()> {
-    use tray_icon::menu::{MenuItem, PredefinedMenuItem};
-
-    match item {
-        BarItem::Separator => into.append(&PredefinedMenuItem::separator())?,
-        // `None` throughout: each of these takes an optional title override, and the platform's own
-        // wording — translated, and with the product's name already in it where AppKit puts one — is
-        // better than anything that could be spelled here.
-        BarItem::About => into.append(&PredefinedMenuItem::about(None, None))?,
-        BarItem::Hide => into.append(&PredefinedMenuItem::hide(None))?,
-        BarItem::HideOthers => into.append(&PredefinedMenuItem::hide_others(None))?,
-        BarItem::ShowAll => into.append(&PredefinedMenuItem::show_all(None))?,
-        BarItem::Undo => into.append(&PredefinedMenuItem::undo(None))?,
-        BarItem::Redo => into.append(&PredefinedMenuItem::redo(None))?,
-        BarItem::Cut => into.append(&PredefinedMenuItem::cut(None))?,
-        BarItem::Copy => into.append(&PredefinedMenuItem::copy(None))?,
-        BarItem::Paste => into.append(&PredefinedMenuItem::paste(None))?,
-        BarItem::SelectAll => into.append(&PredefinedMenuItem::select_all(None))?,
-        BarItem::Command(command) => into.append(&MenuItem::with_id(
-            id_of(command),
-            menu_bar_label(command, app_name),
-            true,
-            accelerator_for(command),
-        ))?,
-    }
-    Ok(())
-}
-
-/// The shortcut a command answers to in the application menu.
-///
-/// **`Modifiers::SUPER` is Command on macOS**, which the name does not say: `muda` maps `SUPER` to
-/// `NSEventModifierFlagCommand` and normalizes `META` into it. `CMD_OR_CTRL` is that same constant
-/// under a name that says what it is for.
-#[cfg(target_os = "macos")]
-fn accelerator_for(command: Command) -> Option<tray_icon::menu::accelerator::Accelerator> {
-    use tray_icon::menu::accelerator::{Accelerator, CMD_OR_CTRL, Code};
-
-    match command {
-        Command::Quit => Some(Accelerator::new(Some(CMD_OR_CTRL), Code::KeyQ)),
-        // None of these is in this menu. `Show` has no conventional shortcut, and ⌘O is the
-        // open-a-document one rather than an open-a-browser one.
-        Command::Show
-        | Command::OpenInBrowser
-        | Command::OpenTheRemote
-        | Command::OpenTheWatchPage
-        | Command::OpenTheSetupPage => None,
-    }
-}
-
 /// What each command is called in the tray's menu.
 ///
 /// Compiled everywhere rather than beside `build`, for the reason the three helpers above give:
@@ -707,94 +466,6 @@ fn label_of(command: Command) -> &'static str {
         Command::OpenTheSetupPage => "Setup",
         Command::Quit => "Quit",
     }
-}
-
-/// The picture, out of this executable's own resources.
-///
-/// `winresource`'s `DEFAULT_APPLICATION_ICON_ID` is ordinal 1, which is what each shell's `build.rs`
-/// writes — the same pair `desktop.rs` relies on for the title bar, and the same reason
-/// [`DEFAULT_ICON_ORDINAL`] is named here rather than spelled at the call site. A build made without
-/// `rc.exe` has no resource to find, which is why `None` is an ordinary answer.
-#[cfg(windows)]
-fn icon(_png: &[u8], ordinal: u16) -> Option<tray_icon::Icon> {
-    /// What the notification area draws at, and the frame asked for out of the `.ico`.
-    ///
-    /// Asked for rather than left to default, for the reason `desktop.rs` gives at length: the
-    /// default is `LR_DEFAULTSIZE`, which means the 32-pixel metric, and a 32-pixel drawing squashed
-    /// into 16 is the difference between a microphone and a smudge. Every `.ico` here carries an
-    /// exact 16 frame.
-    const TRAY_ICON: u32 = 16;
-
-    match tray_icon::Icon::from_resource(ordinal, Some((TRAY_ICON, TRAY_ICON))) {
-        Ok(icon) => Some(icon),
-        Err(error) => {
-            tracing::debug!(%error, "no icon in this executable; the tray gets the platform's default");
-            None
-        }
-    }
-}
-
-/// The picture, decoded from the mark compiled into the shell.
-///
-/// macOS has nothing to read it back out of — `km-remote` ships there as a bare executable with
-/// no bundle — so this is the one platform that pays for a decoder.
-///
-/// **A failure is a warning here and a debug line on Windows**, and what each platform does with
-/// `None` is why. There a tray icon with no picture draws the platform's own, so the icon is in the
-/// bar and holds its menu either way. Here a status item with no image and no title is a blank of
-/// almost no width, which is what an icon that was never created also looks like.
-#[cfg(target_os = "macos")]
-fn icon(png: &[u8], _ordinal: u16) -> Option<tray_icon::Icon> {
-    match decode(png) {
-        Ok((rgba, width, height)) => match tray_icon::Icon::from_rgba(rgba, width, height) {
-            Ok(icon) => Some(icon),
-            Err(error) => {
-                tracing::warn!(%error, "the mark would not become an icon, so the icon in the bar is blank");
-                None
-            }
-        },
-        Err(error) => {
-            tracing::warn!(%error, "could not decode the mark, so the icon in the bar is blank");
-            None
-        }
-    }
-}
-
-/// The mark as RGBA, as tall as the menu bar and as wide as its own shape asks.
-///
-/// Resized rather than taken at its stored size, because the marks are generated at power-of-two
-/// sizes and the menu bar is 22 points — so on a Retina display the image wanted is 44 pixels, which
-/// is not one of them. Downscaling 256 beats upscaling 32.
-///
-/// **The height is what is fixed, and the width follows from it.** A menu bar gives every item the
-/// same height and as much width as it asks for, so height is the one dimension a mark has to match;
-/// forcing both would scale the two axes by different amounts, which draws the mark stretched in one
-/// of them. That costs nothing while every mark is square — the four tiles are — and it is exactly
-/// what a mark that is not square needs, such as a pair of letters with the tile taken off.
-///
-/// Returned as `(rgba, width, height)`, because [`tray_icon::Icon::from_rgba`] needs both and a
-/// caller that could pass one number twice is the caller this exists to stop.
-#[cfg(target_os = "macos")]
-fn decode(png: &[u8]) -> Result<(Vec<u8>, u32, u32)> {
-    /// The macOS menu bar at 2×: 22 points.
-    const MENU_BAR_ICON: u32 = 44;
-
-    let decoded = image::load_from_memory_with_format(png, image::ImageFormat::Png)?.to_rgba8();
-    let (width, height) = decoded.dimensions();
-    // A mark with no height is not a mark; answering rather than dividing by it keeps this total.
-    if height == 0 || width == 0 {
-        anyhow::bail!("the mark has no pixels in it");
-    }
-    // Rounded, and at least one: a mark far wider than it is tall still has to come out with a
-    // column in it.
-    let wanted = ((width as f32 * MENU_BAR_ICON as f32 / height as f32).round() as u32).max(1);
-    let resized = image::imageops::resize(
-        &decoded,
-        wanted,
-        MENU_BAR_ICON,
-        image::imageops::FilterType::Lanczos3,
-    );
-    Ok((resized.into_raw(), wanted, MENU_BAR_ICON))
 }
 
 #[cfg(test)]
@@ -1126,7 +797,7 @@ mod tests {
                 LETTERS,
             ),
         ] {
-            let (rgba, width, height) = decode(png).expect("the generated mark decodes");
+            let (rgba, width, height) = os::decode(png).expect("the generated mark decodes");
             assert_eq!(rgba.len(), (width * height * 4) as usize);
             // The one dimension a menu bar fixes. Every mark comes out at it.
             assert_eq!(height, 44);
@@ -1144,6 +815,6 @@ mod tests {
     #[cfg(target_os = "macos")]
     #[test]
     fn a_mark_with_no_pixels_is_refused() {
-        assert!(decode(&[]).is_err());
+        assert!(os::decode(&[]).is_err());
     }
 }
