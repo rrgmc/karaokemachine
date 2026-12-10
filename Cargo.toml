@@ -19,7 +19,6 @@ members = [
     "crates/playback/km-stream",
     "crates/playback/km-display",
     # The machine itself.
-    "crates/machine/km-banks",
     "crates/machine/km-queue",
     "crates/machine/km-api",
     "crates/machine/km-admin-pages",
@@ -76,7 +75,7 @@ members = [
 # `tools/cmd/assets/Cargo.toml` for why they share a root rather than being two workspaces.
 #
 # Excluding it here is only half of the arrangement: **anything under it may still depend on crates
-# in this workspace by path**, and `km-banks` and the four `crates/platform/` crates are read that
+# in this workspace by path**, and the `crates/platform/` crates are read that
 # way. That is safe in the one direction that matters — none of them takes an HTTP client, so
 # nothing they carry can unify with the `reqwest` over there.
 #
@@ -131,14 +130,6 @@ km-catalog = { path = "crates/song/km-catalog" }
 # linking `rustysynth` and `cpal`. `km-api` takes this and no longer takes `km-audio` at all, which
 # is what keeps the synthesizer out of the offline remote and its Android application.
 km-queue = { path = "crates/machine/km-queue" }
-# The catalog of General MIDI banks this project knows how to fetch, and the rules for checking one
-# that arrives. **It is a crate rather than a module because it has a reader outside this workspace**:
-# `tools/cmd/assets/km-admin` downloads a bank on a desktop for a machine that may have no internet, and it
-# can neither depend on `karaokemachine` (which links SDL3) nor learn a download address from the API,
-# since `SoundFontOfferDto` carries a bank's size and license and deliberately not its URL. Its whole
-# dependency list is `sha1`, `sha2` and `zip`, none of which brings TLS -- which is what makes it safe
-# to depend on from the excluded workspace; see the `exclude` note at the top of this file.
-km-banks = { path = "crates/machine/km-banks" }
 km-audio = { path = "crates/playback/km-audio" }
 # Measuring a song's loudness at packaging time, and the one implementation of the gain that levels
 # it. A leaf taking `ebur128` and nothing else. It is a crate rather than a module because it has
@@ -177,13 +168,15 @@ km-curation = { path = "crates/song/km-curation" }
 # GUI-subsystem on Windows take it: `km-app` and `km-package-builder`. See the `Unsafe code, once`
 # decision in docs/decisions/.
 km-console = { path = "crates/platform/km-console" }
-# Shared platform and screen crates from `songmachine-lib`, pinned to a release tag.
-sm-androidlog = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.2.0" }
-sm-locale = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.2.0" }
-sm-osopen = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.2.0" }
-sm-qr = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.2.0" }
-sm-register = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.2.0" }
-sm-text = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.2.0" }
+# Shared platform, audio, and screen crates from `songmachine-lib`, pinned to a release tag.
+sm-androidlog = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.3.1" }
+sm-audio-out = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.3.1" }
+sm-bank = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.3.1" }
+sm-locale = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.3.1" }
+sm-osopen = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.3.1" }
+sm-qr = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.3.1" }
+sm-register = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.3.1" }
+sm-text = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.3.1" }
 # Putting that same stream into a file, for the runs nobody is watching a console for. Shared by all
 # three programs here that can be started by their icon — the machine, the package builder and the
 # offline remote — which is the same three `km-console` serves and for a related reason: a
@@ -578,10 +571,6 @@ reqwest = { version = "0.13.4", default-features = false, features = ["json"] }
 # wants anyway. `rustls` rather than the platform verifier so that the Debian appliance, Windows and
 # Android all use one certificate story.
 ureq = "3.4.0"
-# For the `sha1:` digests archive.org publishes. `sha2` above covers everything this project computed
-# itself; six rows in the bank table are pinned by the archive's own sha1 instead, because computing
-# a sha256 of them would have meant hours of downloading at the rate that host serves.
-sha1 = "0.11.0"
 
 # Text handling
 encoding_rs = "0.8.35"

@@ -34,7 +34,7 @@ pub async fn bank_rows(state: &State, locale: sm_locale::Locale) -> (Vec<BankRow
         .map(|dto| dto.banks.into_iter().map(|bank| bank.name).collect())
         .unwrap_or_default();
 
-    let mut rows: Vec<BankRow> = km_banks::catalog()
+    let mut rows: Vec<BankRow> = sm_bank::catalog()
         .iter()
         // The bundled bank is on every machine by construction, so a row offering to fetch it would
         // be inviting somebody to download the thing they are already listening to.
@@ -47,7 +47,7 @@ pub async fn bank_rows(state: &State, locale: sm_locale::Locale) -> (Vec<BankRow
             note: bank.note,
             rank: bank.rank,
             recommended: bank.recommended,
-            fetchable: km_banks::fetchable(bank),
+            fetchable: sm_bank::fetchable(bank),
             page: bank.page,
             can_be_sent: crate::bank::can_be_sent(bank),
             here: landed_bank(&data_dir, bank).is_some(),
@@ -70,7 +70,7 @@ pub async fn bank_rows(state: &State, locale: sm_locale::Locale) -> (Vec<BankRow
 /// wherever catalog order put them, so using this page twice meant finding the same row twice.
 ///
 /// **The sort is stable, and that is load-bearing rather than incidental.** Within each group the
-/// order is still [`km_banks::catalog`]'s — the nine ranked banks in rank order, then the rest by
+/// order is still [`sm_bank::catalog`]'s — the nine ranked banks in rank order, then the rest by
 /// ascending loudness spread — which is argued for in that crate's own header and pinned by a test
 /// there. A sort that also reshuffled inside the groups would be throwing an answer away to give a
 /// different one.
@@ -108,7 +108,7 @@ pub async fn get_bank(
     headers: axum::http::HeaderMap,
 ) -> Response {
     let locale = crate::words::locale(&headers);
-    let Some(bank) = km_banks::bank(&id) else {
+    let Some(bank) = sm_bank::bank(&id) else {
         return sound_says(locale, "bad", "bank-unknown");
     };
 
@@ -161,7 +161,7 @@ pub async fn send_bank(
     headers: axum::http::HeaderMap,
 ) -> Response {
     let locale = crate::words::locale(&headers);
-    let Some(bank) = km_banks::bank(&id) else {
+    let Some(bank) = sm_bank::bank(&id) else {
         return sound_says(locale, "bad", "bank-unknown");
     };
     let Some(landed) = landed_bank(state.data_dir(), bank) else {
@@ -216,7 +216,7 @@ pub async fn remove_bank(
     headers: axum::http::HeaderMap,
 ) -> Response {
     let locale = crate::words::locale(&headers);
-    let Some(bank) = km_banks::bank(&id) else {
+    let Some(bank) = sm_bank::bank(&id) else {
         return sound_says(locale, "bad", "bank-unknown");
     };
     let Some(landed) = landed_bank(state.data_dir(), bank) else {
@@ -242,7 +242,7 @@ pub async fn remove_bank(
 /// Where a fetched bank is, when it is here.
 fn landed_bank(
     data_dir: &std::path::Path,
-    bank: &km_banks::CatalogBank,
+    bank: &sm_bank::CatalogBank,
 ) -> Option<std::path::PathBuf> {
     let path = crate::bank::banks_dir(data_dir).join(bank.name);
     path.is_file().then_some(path)

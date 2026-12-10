@@ -27,7 +27,7 @@
 //! locking and parsing. Songs are parsed elsewhere and handed over as `Arc<Song>`; scratch buffers
 //! are sized once at construction. See `docs/ARCHITECTURE.md`.
 
-pub mod apartment;
+pub use sm_audio_out::apartment;
 pub mod audio;
 pub mod device;
 pub mod latency;

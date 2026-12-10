@@ -2235,7 +2235,6 @@ dependencies = [
  "km-admin-pages",
  "km-api",
  "km-audio",
- "km-banks",
  "km-catalog",
  "km-cdg",
  "km-console",
@@ -2264,6 +2263,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sm-androidlog",
+ "sm-bank",
  "sm-locale",
  "sm-osopen",
  "sm-register",
@@ -2362,19 +2362,11 @@ dependencies = [
  "objc2-core-foundation",
  "rtrb",
  "rustysynth",
+ "sm-audio-out",
  "thiserror 2.0.20",
  "timestretch",
  "tracing",
  "windows 0.62.2",
-]
-
-[[package]]
-name = "km-banks"
-version = "1.29.1"
-dependencies = [
- "sha1 0.11.0",
- "sha2 0.11.0",
- "zip",
 ]
 
 [[package]]
@@ -4702,17 +4694,42 @@ checksum = "0c790de23124f9ab44544d7ac05d60440adc586479ce501c1d6d7da3cd8c9cf5"
 
 [[package]]
 name = "sm-androidlog"
-version = "0.2.0"
-source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.2.0#016c54437fb81185571ba9ffd5f868e305c96fcd"
+version = "0.3.1"
+source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.3.1#3566896f451ec009c88e502de8ecc8b809ef4f2e"
 dependencies = [
  "tracing",
  "tracing-subscriber",
 ]
 
 [[package]]
+name = "sm-audio-out"
+version = "0.3.1"
+source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.3.1#3566896f451ec009c88e502de8ecc8b809ef4f2e"
+dependencies = [
+ "cpal",
+ "thiserror 2.0.20",
+ "tracing",
+ "windows 0.62.2",
+]
+
+[[package]]
+name = "sm-bank"
+version = "0.3.1"
+source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.3.1#3566896f451ec009c88e502de8ecc8b809ef4f2e"
+dependencies = [
+ "rustls",
+ "sha1 0.11.0",
+ "sha2 0.11.0",
+ "thiserror 2.0.20",
+ "tracing",
+ "ureq",
+ "zip",
+]
+
+[[package]]
 name = "sm-locale"
-version = "0.2.0"
-source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.2.0#016c54437fb81185571ba9ffd5f868e305c96fcd"
+version = "0.3.1"
+source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.3.1#3566896f451ec009c88e502de8ecc8b809ef4f2e"
 dependencies = [
  "askama",
  "fluent-bundle",
@@ -4722,13 +4739,13 @@ dependencies = [
 
 [[package]]
 name = "sm-osopen"
-version = "0.2.0"
-source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.2.0#016c54437fb81185571ba9ffd5f868e305c96fcd"
+version = "0.3.1"
+source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.3.1#3566896f451ec009c88e502de8ecc8b809ef4f2e"
 
 [[package]]
 name = "sm-qr"
-version = "0.2.0"
-source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.2.0#016c54437fb81185571ba9ffd5f868e305c96fcd"
+version = "0.3.1"
+source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.3.1#3566896f451ec009c88e502de8ecc8b809ef4f2e"
 dependencies = [
  "qrcode",
  "sdl3",
@@ -4737,8 +4754,8 @@ dependencies = [
 
 [[package]]
 name = "sm-register"
-version = "0.2.0"
-source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.2.0#016c54437fb81185571ba9ffd5f868e305c96fcd"
+version = "0.3.1"
+source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.3.1#3566896f451ec009c88e502de8ecc8b809ef4f2e"
 dependencies = [
  "anyhow",
  "tracing",
@@ -4747,8 +4764,8 @@ dependencies = [
 
 [[package]]
 name = "sm-text"
-version = "0.2.0"
-source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.2.0#016c54437fb81185571ba9ffd5f868e305c96fcd"
+version = "0.3.1"
+source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.3.1#3566896f451ec009c88e502de8ecc8b809ef4f2e"
 dependencies = [
  "sdl3",
  "sdl3-ttf-sys",

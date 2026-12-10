@@ -107,9 +107,8 @@ km-audio = { workspace = true }
 # wants a queue says so. This one wants both.
 km-queue = { workspace = true }
 # The catalog of fetchable banks and the rules for checking one, re-exported by `src/lib.rs` as
-# `crate::banks` so that every call site is spelled as it always was. See the crate's own header for
-# why it is not a module here any more.
-km-banks = { workspace = true }
+# `crate::banks` so that every call site is spelled as it always was.
+sm-bank = { workspace = true }
 # Turning a package's measurement into the gain that levels one song. The machine is where the two
 # halves meet: the bank says what a MIDI song renders at and the manifest says what a media song was
 # published at, and this owns the one implementation of the arithmetic between them.

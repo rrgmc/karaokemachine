@@ -20,8 +20,6 @@
 use std::collections::VecDeque;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU32, Ordering};
-#[cfg(not(feature = "tizen"))]
-use std::time::Duration;
 
 #[cfg(not(feature = "tizen"))]
 use cpal::traits::{DeviceTrait, StreamTrait};
@@ -165,22 +163,6 @@ fn transport_from_code(code: u8) -> Transport {
         3 => Transport::Stopped,
         _ => Transport::Idle,
     }
-}
-
-/// Whether a stream that reported this error can never play again.
-///
-/// `DeviceNotAvailable` is a device that has gone. `StreamInvalidated` is a stream that cpal says
-/// must be rebuilt, and on Windows it is what a change of default device reports: the headphones
-/// leave, another device becomes the default, and the stream stays bound to an endpoint that will
-/// never ask for audio again. cpal rebinds nothing itself, so both end the stream.
-///
-/// Every other kind is one the backend recovers from, and an underrun is the common case.
-#[cfg(not(feature = "tizen"))]
-fn ends_the_stream(kind: cpal::ErrorKind) -> bool {
-    matches!(
-        kind,
-        cpal::ErrorKind::DeviceNotAvailable | cpal::ErrorKind::StreamInvalidated
-    )
 }
 
 /// State the audio thread publishes and everyone else reads.
@@ -433,23 +415,11 @@ pub struct OutputStream {
     next_default_check: std::time::Instant,
 }
 
-/// How often a stream following the system default checks whether the default changed.
-#[cfg(not(feature = "tizen"))]
-const DEFAULT_WATCH: Duration = Duration::from_millis(500);
-
 /// Commands that can be queued before the audio thread drains them.
 const COMMAND_CAPACITY: usize = 64;
 
 /// Retired songs and video feeds that can be waiting to be freed.
 const RETIRED_CAPACITY: usize = 8;
-
-/// How long to wait for the device to activate before giving up.
-///
-/// cpal's default is `None`, which blocks forever. That was tolerable when the only open happened
-/// inside the ten-second startup budget; it is not, now that a Bluetooth device can be opened in the
-/// middle of an evening and a wedged driver would stall the audio thread for the rest of it.
-#[cfg(not(feature = "tizen"))]
-const ACTIVATION_TIMEOUT: Duration = Duration::from_secs(5);
 
 impl OutputStream {
     /// Whether an output device exists, and what it would negotiate — without opening it.
@@ -536,7 +506,7 @@ impl OutputStream {
         // running stream does not have, and every other backend's figure has settled by then too.
         let mut unsettled = u64::from(sample_rate);
         let mut gate = Gate::default();
-        let mut process = move |out: &mut [f32], info: &cpal::OutputCallbackInfo| {
+        let process = move |out: &mut [f32], info: &cpal::OutputCallbackInfo| {
             let frames = (out.len() / channel_count.max(1)) as u32;
             if !measured {
                 measured = true;
@@ -601,7 +571,7 @@ impl OutputStream {
             // exotic. Worse, dropping a stream mid-song left the queue believing it was still
             // playing, with the position frozen -- a silent hang in front of a microphone.
             match error.kind() {
-                kind if ends_the_stream(kind) => {
+                kind if sm_audio_out::ends_the_stream(kind) => {
                     tracing::error!(
                         %error,
                         ?kind,
@@ -625,27 +595,19 @@ impl OutputStream {
         // The mixer renders `f32`. A device that asks for anything else gets cpal's own conversion
         // of it, so every integer and float format it names opens. The DSD formats carry a
         // bitstream rather than samples and are reported rather than filled with noise.
-        let stream = match sample_format {
-            cpal::SampleFormat::F32 => device.build_output_stream(
-                config,
-                move |data: &mut [f32], info| process(data, info),
-                on_error,
-                Some(ACTIVATION_TIMEOUT),
-            ),
-            cpal::SampleFormat::I8 => converting::<i8>(&device, config, process, on_error),
-            cpal::SampleFormat::I16 => converting::<i16>(&device, config, process, on_error),
-            cpal::SampleFormat::I24 => converting::<cpal::I24>(&device, config, process, on_error),
-            cpal::SampleFormat::I32 => converting::<i32>(&device, config, process, on_error),
-            cpal::SampleFormat::I64 => converting::<i64>(&device, config, process, on_error),
-            cpal::SampleFormat::U8 => converting::<u8>(&device, config, process, on_error),
-            cpal::SampleFormat::U16 => converting::<u16>(&device, config, process, on_error),
-            cpal::SampleFormat::U24 => converting::<cpal::U24>(&device, config, process, on_error),
-            cpal::SampleFormat::U32 => converting::<u32>(&device, config, process, on_error),
-            cpal::SampleFormat::U64 => converting::<u64>(&device, config, process, on_error),
-            cpal::SampleFormat::F64 => converting::<f64>(&device, config, process, on_error),
-            other => return Err(AudioError::SampleFormat(other)),
-        }
-        .map_err(|e| AudioError::Stream(e.to_string()))?;
+        let stream = sm_audio_out::build_f32_stream(
+            &device,
+            config,
+            sample_format,
+            process,
+            on_error,
+            Some(sm_audio_out::ACTIVATION_TIMEOUT),
+        )
+        .map_err(|e| match e {
+            sm_audio_out::OutputError::SampleFormat(fmt) => AudioError::SampleFormat(fmt),
+            sm_audio_out::OutputError::Stream(msg) => AudioError::Stream(msg),
+            other => AudioError::Stream(other.to_string()),
+        })?;
 
         stream
             .play()
@@ -661,7 +623,7 @@ impl OutputStream {
             channels,
             chosen,
             follows,
-            next_default_check: std::time::Instant::now() + DEFAULT_WATCH,
+            next_default_check: std::time::Instant::now() + sm_audio_out::DEFAULT_WATCH,
         })
     }
 
@@ -672,8 +634,8 @@ impl OutputStream {
     /// in cpal notices a new default: headphones connected would go on playing through the speakers.
     /// This sets the same flag a device that went away sets, so whoever holds the stream drops it
     /// and opens the new default, as it does for a lost device. Call it from the thread that holds
-    /// the stream, as often as it likes: it reads the default at most every [`DEFAULT_WATCH`], and
-    /// reading the default's id registers nothing.
+    /// the stream, as often as it likes: it reads the default at most every
+    /// [`sm_audio_out::DEFAULT_WATCH`], and reading the default's id registers nothing.
     #[cfg(not(feature = "tizen"))]
     pub fn check_default(&mut self) -> bool {
         let Some(follows) = self.follows.as_deref() else {
@@ -683,7 +645,7 @@ impl OutputStream {
         if now_instant < self.next_default_check || self.shared.stream_failed() {
             return false;
         }
-        self.next_default_check = now_instant + DEFAULT_WATCH;
+        self.next_default_check = now_instant + sm_audio_out::DEFAULT_WATCH;
         let now = device::default_id(&cpal::default_host());
         if !device::default_moved(follows, now.as_deref()) {
             return false;
@@ -1126,45 +1088,6 @@ fn apply<S: AudioSource>(
     }
 }
 
-/// Frames of `f32` a converting stream holds before its first callback.
-///
-/// Larger than any block a desktop or phone backend hands over, so the scratch buffer is allocated
-/// here on the control thread and not in the callback. A backend that asks for more still plays: the
-/// buffer grows once on the audio thread and keeps that size.
-#[cfg(not(feature = "tizen"))]
-const SCRATCH_FRAMES: usize = 16_384;
-
-/// Opens a stream in a sample format other than `f32`, rendering into a scratch buffer and
-/// converting each sample with cpal's own `FromSample`.
-///
-/// The clamp stops just short of `+1.0`. cpal's conversion assumes `-1.0 <= s < 1.0`, and a 24-bit
-/// sample at exactly `+1.0` wraps to full negative scale instead of saturating.
-#[cfg(not(feature = "tizen"))]
-fn converting<T>(
-    device: &cpal::Device,
-    config: cpal::StreamConfig,
-    mut process: impl FnMut(&mut [f32], &cpal::OutputCallbackInfo) + Send + 'static,
-    on_error: impl FnMut(cpal::Error) + Send + 'static,
-) -> Result<cpal::Stream, cpal::Error>
-where
-    T: cpal::SizedSample + cpal::FromSample<f32>,
-{
-    let mut scratch: Vec<f32> =
-        Vec::with_capacity(SCRATCH_FRAMES * usize::from(config.channels.max(1)));
-    device.build_output_stream(
-        config,
-        move |data: &mut [T], info| {
-            scratch.resize(data.len(), 0.0);
-            process(&mut scratch, info);
-            for (out, sample) in data.iter_mut().zip(scratch.iter()) {
-                *out = T::from_sample(sample.clamp(-1.0, 1.0 - f32::EPSILON));
-            }
-        },
-        on_error,
-        Some(ACTIVATION_TIMEOUT),
-    )
-}
-
 /// Brings a block of samples into range before it is handed to the driver.
 ///
 /// **This is the only thing standing between a bad SoundFont and the loudest noise the hardware can
@@ -1329,15 +1252,21 @@ mod tests {
 
     #[test]
     fn a_gone_device_and_an_invalidated_stream_both_end_the_stream() {
-        assert!(ends_the_stream(cpal::ErrorKind::DeviceNotAvailable));
-        assert!(ends_the_stream(cpal::ErrorKind::StreamInvalidated));
+        assert!(sm_audio_out::ends_the_stream(
+            cpal::ErrorKind::DeviceNotAvailable
+        ));
+        assert!(sm_audio_out::ends_the_stream(
+            cpal::ErrorKind::StreamInvalidated
+        ));
     }
 
     #[test]
     fn an_underrun_does_not_end_the_stream() {
         // What ALSA's `dmix` reports while it primes, and what cpal repairs itself.
-        assert!(!ends_the_stream(cpal::ErrorKind::Xrun));
-        assert!(!ends_the_stream(cpal::ErrorKind::BackendError));
+        assert!(!sm_audio_out::ends_the_stream(cpal::ErrorKind::Xrun));
+        assert!(!sm_audio_out::ends_the_stream(
+            cpal::ErrorKind::BackendError
+        ));
     }
 
     mod fades {
