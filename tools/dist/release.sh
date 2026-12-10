@@ -15,6 +15,7 @@
 #
 #   dist/release/<version>/            every asset under the name it is published as
 #   dist/release/<version>-notes.md    the body, rendered from tools/dist/release-notes.md
+#   dist/release/<version>-update/update.json   what an installed machine reads to learn of a release
 #
 # **It gathers; it does not build.** Twenty carriers, seven build systems, four of them in Docker, one
 # needing a JDK and two a Mac: a script that ran all of them would be a release cut by whoever typed
@@ -571,6 +572,90 @@ fi
 
 dist_detail "body  $NOTES"
 
+# -- update.json -----------------------------------------------------------------------------------
+
+# **What an installed machine and remote read to learn a newer release is out**, from
+# `releases/latest/download/update.json`. The contract is `spec/update-check` in
+# RangelReale/personal-ai-shared; the decision is
+# `The machine and the remote say when a newer release is out` in docs/decisions/distribution.md.
+#
+# **In a folder of its own beside `$OUT`, not inside it**, for the body's reason: everything in `$OUT`
+# is checked against the download table, and this file is for programs rather than people. The
+# folder is there because `gh release upload` names an asset after its file.
+#
+# **One key per platform, and it is the machine's carrier.** The remote links the release page. The
+# keys are the contract's `<os>[-<arch>]`, `android` and `ios`, plus `quest`, `tizen` and `webos`,
+# which only a build of that port asks for. A platform this run leaves out has no key, and its
+# machines link the release page; an `--add` run does not rewrite this file.
+update_key() { # <published name>  -> prints the key, or nothing
+  case "$1" in
+    karaokemachine-setup-*-windows-*.exe) echo windows ;;
+    karaokemachine-setup-*-macos-*.pkg) echo macos ;;
+    karaokemachine_*_amd64.deb) echo linux-x86_64 ;;
+    karaokemachine_*_arm64.deb) echo linux-aarch64 ;;
+    karaokemachine-*-android.apk) echo android ;;
+    karaokemachine-*-quest.apk) echo quest ;;
+    karaokemachine-*-ios-unsigned.ipa) echo ios ;;
+    karaokemachine-*-tizen.tpk) echo tizen ;;
+    karaokemachine-*-webos.ipk) echo webos ;;
+  esac
+}
+
+sha256_of() { # <file>  -> prints the hex digest
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum "$1" | cut -d' ' -f1
+  else
+    shasum -a 256 "$1" | cut -d' ' -f1
+  fi
+}
+
+# The version's section of CHANGELOG.md, as one JSON string. Empty before `changelog.sh release`
+# has written it, which the contract allows: a client links the page instead.
+json_notes() {
+  awk -v want="## [$VERSION]" '
+    index($0, want) == 1 { on = 1; next }
+    on && /^## \[/ { exit }
+    on { lines[++n] = $0 }
+    END {
+      first = 1; while (first <= n && lines[first] ~ /^[[:space:]]*$/) first++
+      last = n;  while (last >= first && lines[last] ~ /^[[:space:]]*$/) last--
+      out = ""
+      for (i = first; i <= last; i++) {
+        s = lines[i]
+        gsub(/\\/, "\\\\", s); gsub(/"/, "\\\"", s); gsub(/\t/, "\\t", s); gsub(/\r/, "", s)
+        out = out (i > first ? "\\n" : "") s
+      }
+      printf "\"%s\"", out
+    }
+  ' CHANGELOG.md
+}
+
+UPDATE_DIR="dist/release/$VERSION-update"
+UPDATE="$UPDATE_DIR/update.json"
+mkdir -p "$UPDATE_DIR"
+base="https://github.com/rrgmc/karaokemachine/releases/download/$TAG"
+assets=""
+for asset in "$OUT"/*; do
+  [ -f "$asset" ] || continue
+  name="$(basename "$asset")"
+  key="$(update_key "$name")"
+  [ -n "$key" ] || continue
+  entry="$(printf '    "%s": {"name": "%s", "url": "%s/%s", "sha256": "%s", "size": %s}' \
+    "$key" "$name" "$base" "$name" "$(sha256_of "$asset")" "$(wc -c < "$asset" | tr -d ' ')")"
+  assets="${assets:+$assets,
+}$entry"
+done
+prerelease=false
+case "$VERSION" in *-*) prerelease=true ;; esac
+{
+  printf '{\n  "schema": 1,\n  "version": "%s",\n  "tag": "%s",\n' "$VERSION" "$TAG"
+  printf '  "published": "%s",\n  "prerelease": %s,\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$prerelease"
+  printf '  "notes": %s,\n' "$(json_notes)"
+  printf '  "url": "https://github.com/rrgmc/karaokemachine/releases/tag/%s",\n' "$TAG"
+  printf '  "assets": {\n%s\n  }\n}\n' "$assets"
+} > "$UPDATE"
+dist_detail "update $UPDATE ($(grep -c '"sha256"' "$UPDATE") platforms)"
+
 summary="$count assets, $(human "$(dist_bytes "$OUT")")"
 [ "$awaited" -eq 0 ] || summary="$summary -- $awaited to be added from another machine"
 [ "$skipped" -eq 0 ] || summary="$summary -- $skipped left off the page"
@@ -607,8 +692,9 @@ else
 fi
 
 # `--clobber` so a re-run after rebuilding one carrier replaces that asset instead of failing on
-# every other one already up there.
-dist_run "gh release upload" gh release upload "$TAG" --clobber "$OUT"/*
+# every other one already up there. `update.json` goes up with them; nobody reads it until the draft
+# is published and becomes `latest`.
+dist_run "gh release upload" gh release upload "$TAG" --clobber "$OUT"/* "$UPDATE"
 
 dist_step "uploaded $count assets to $TAG"
 echo "   gh release view $TAG --web"
