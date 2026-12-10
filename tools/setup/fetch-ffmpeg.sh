@@ -155,7 +155,13 @@ fetch_windows() {
     rm -rf "$dest"
     # The zip has the release name as its single top-level directory, so this lands exactly at
     # $dest with include/, lib/ and bin/ under it.
-    ( cd "$CACHE" && unzip -q -o "$FF_NAME.zip" )
+    # **Windows' own `tar.exe` stands in when Git Bash has no `unzip`**, as on the runners' Windows
+    # 2025 image: it is bsdtar, which reads zip, and every Windows 10 or later has it.
+    if command -v unzip >/dev/null 2>&1; then
+      ( cd "$CACHE" && unzip -q -o "$FF_NAME.zip" )
+    else
+      ( cd "$CACHE" && "$(cygpath -u "${SYSTEMROOT:-C:\\Windows}")/System32/tar.exe" -xf "$FF_NAME.zip" )
+    fi
   fi
 
   [ -d "$dest/include" ] && [ -d "$dest/lib" ] || die "unpacked $dest has no include/ and lib/"
