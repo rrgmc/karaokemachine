@@ -1504,10 +1504,19 @@ other file changes what the lockfiles let in.
 **A push to `master`, the weekly run and a dispatch skip nothing.** `read`, `deps` and the second
 workspace's `assets` are inclusions, and an inclusion can fail open. So can a path the check cannot
 see. The run on `master` follows each merge by minutes and builds whatever the rules let through.
+Each push to `master` gets a run of its own that nothing cancels; only a newer push to the same pull
+request cancels an older run. Neither does a merge-queue run, should the queue be turned on, nor a
+pull request labelled `ci:full`, which is how to ask for everything on one change.
+
+**A release runs the whole of `ci.yml` on its tag before it fills the draft.** `release.yml` calls it
+as its `ci` job, beside the builds, and the draft waits for it. So what is released passed every
+job, on exactly that commit, whatever a pull request's paths skipped. RustSec advisories stay out of
+that run for the same reason they stay out of a pull request.
 
 **All three desktop platforms run on every pull request that builds**, because a public
 repository's standard runners cost nothing. A fault found on the pull request is cheaper than one
-found in a release.
+found in a release. `ci-mode: full` in `.github/personal-rules.yml` records this, so the shared rules'
+audit does not propose tiering the platforms.
 **The video build runs on Linux, in `debian:13-slim`**, the base the appliance and the `.deb` are
 built on. So it compiles against the ffmpeg they link.
 

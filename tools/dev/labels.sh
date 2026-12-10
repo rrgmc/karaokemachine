@@ -57,6 +57,7 @@ documentation|0075ca|type||Improvements or additions to documentation
 duplicate|cfd3d7|type||This issue or pull request already exists
 wontfix|ffffff|type||This will not be worked on
 dependencies|0366d6|external||Dependabot's own, and applied by it
+ci:full|fbca04|type||Run CI on every platform
 windows|c5def5|platform|Windows|On Windows
 macos|c5def5|platform|macOS|On macOS
 linux|c5def5|platform|Linux|On Linux

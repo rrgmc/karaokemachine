@@ -1,10 +1,11 @@
 name: CI
 
-# A scheduled run names what it checks, because its email arrives with no change behind it. Every
-# other event keeps the title GitHub gives it: the pull request title or the pushed commit message.
+# A scheduled run names what it checks, because its email arrives with no change behind it. A pull
+# request's run is `PR #<number>: <title>`, so the run list says which one it was. A push keeps the
+# commit message.
 run-name: >-
   ${{ github.event_name == 'schedule' && 'Weekly check of master: dependencies, advisories, runner images'
-  || github.event_name == 'pull_request' && github.event.pull_request.title
+  || github.event_name == 'pull_request' && format('PR #{0}: {1}', github.event.pull_request.number, github.event.pull_request.title)
   || github.event_name == 'push' && github.event.head_commit.message
   || 'CI' }}
 
@@ -32,17 +33,32 @@ run-name: >-
 on:
   push:
     branches: [master]
+  # `labeled` and `unlabeled` so that putting on or taking off `ci:full` re-runs the check. A label
+  # the workflows add with their own token starts no run: GitHub starts nothing from that token's
+  # events.
   pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+  # The merge queue's runs, should the queue be turned on. They run everything, like a push.
+  merge_group:
+  # `release.yml` runs the whole of this on the tag before it fills the draft. `ref` is the tag; it
+  # is empty for every other event, and an empty `ref` is the checkout's own default.
+  workflow_call:
+    inputs:
+      ref:
+        description: "The ref to check out"
+        type: string
+        default: ""
   workflow_dispatch:
   # Weekly, so a fault arriving from outside the repository -- a runner image, a Debian ffmpeg
   # update, a new bindgen -- is found without waiting for a change to reveal it.
   schedule:
     - cron: "0 3 * * 0"
 
-# Only the newest commit on a ref is worth checking.
+# A new push to a pull request cancels its older run. Every other run has a group of its own: a group
+# keeps one waiting run and cancels the rest, and each push to `master` is to be checked in full.
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # Read-only. `pull-requests: read` is what `dorny/paths-filter` lists a pull request's files with.
 permissions:
@@ -60,8 +76,9 @@ env:
   CARGO_PROFILE_DEV_DEBUG: line-tables-only
 
 jobs:
-  # What moved. Only a pull request is filtered: a push to `master`, a schedule and a dispatch run
-  # everything, so a file a rule wrongly let through is built minutes after its merge.
+  # What moved. Only a pull request is filtered: a push to `master`, the merge queue, the release's
+  # run on its tag, a schedule and a dispatch run everything, so a file a rule wrongly let through is
+  # built minutes after its merge. A pull request labelled `ci:full` runs everything too.
   #
   # `code` lists the areas no build job reads, as exclusions. A new directory is code until listed,
   # and a move can only make a job run that could have skipped. `read` names the files inside those
@@ -79,15 +96,19 @@ jobs:
   changes:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # Every job runs: anything but a pull request, or one labelled `ci:full`.
+    env:
+      FULL: ${{ github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'ci:full') }}
     outputs:
-      code: ${{ github.event_name != 'pull_request' || (steps.filter.outputs.code == 'true' || steps.filter.outputs.read == 'true') && steps.bump.outputs.only != 'true' }}
-      assets: ${{ github.event_name != 'pull_request' || steps.filter.outputs.assets == 'true' && steps.bump.outputs.only != 'true' }}
-      deps: ${{ github.event_name != 'pull_request' || steps.filter.outputs.deps == 'true' && steps.bump.outputs.only != 'true' }}
-      android: ${{ github.event_name != 'pull_request' || steps.filter.outputs.android == 'true' && steps.bump.outputs.only != 'true' }}
+      code: ${{ env.FULL == 'true' || (steps.filter.outputs.code == 'true' || steps.filter.outputs.read == 'true') && steps.bump.outputs.only != 'true' }}
+      assets: ${{ env.FULL == 'true' || steps.filter.outputs.assets == 'true' && steps.bump.outputs.only != 'true' }}
+      deps: ${{ env.FULL == 'true' || steps.filter.outputs.deps == 'true' && steps.bump.outputs.only != 'true' }}
+      android: ${{ env.FULL == 'true' || steps.filter.outputs.android == 'true' && steps.bump.outputs.only != 'true' }}
     steps:
       # Two commits: on a pull request HEAD is the merge into the base, and `HEAD^1` is the base.
       - uses: actions/checkout@v7
         with:
+          ref: ${{ inputs.ref }}
           fetch-depth: 2
       - uses: dorny/paths-filter@v4
         id: filter
@@ -148,6 +169,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
 
       # The toolchain comes from `rust-toolchain.toml`, components included, and is named nowhere
       # else. `tools/dev/check-toolchain-pin.sh` fails on an action that installs a named one.
@@ -202,6 +225,8 @@ jobs:
             nasm xz-utils fonts-dejavu-core
 
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
 
       - name: Rust
         run: |
@@ -236,6 +261,8 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
       - run: rustup toolchain install --no-self-update
       - uses: Swatinem/rust-cache@v2
         with:
@@ -262,6 +289,8 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
 
       # The version both `build.gradle` files pin, named in `ANDROID_NDK_HOME` because the runner
       # exports its own default there and `tools/port/ndk.sh` reads that first.
@@ -305,6 +334,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
       - run: rustup toolchain install --no-self-update
       - uses: Swatinem/rust-cache@v2
         with:
@@ -319,6 +350,8 @@ jobs:
   # **Advisories run on the weekly schedule and on request, and never on a pull request.** A new
   # advisory is published against a crate the tree already holds. On a pull request it would fail a
   # change that did not cause it. The schedule finds it within a week, and a dispatch finds it now.
+  # Not on the release's run either, whose dispatch is the release's own: `github.workflow` names the
+  # caller there, so a new advisory cannot hold back a release that did not cause it.
   supply-chain:
     name: Dependencies (cargo deny)
     needs: changes
@@ -327,6 +360,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
       - run: rustup toolchain install --no-self-update
       # A minor release, and not the newest. A minor release of cargo-deny can move a flag, and a
       # moved flag fails every pull request until somebody edits this job.
@@ -338,7 +373,7 @@ jobs:
           cargo deny --locked check licenses sources bans
           cargo deny --locked --manifest-path tools/cmd/assets/Cargo.toml --config deny.toml check licenses sources bans
       - name: Security advisories (RustSec)
-        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        if: github.workflow == 'CI' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
         run: |
           cargo deny --locked check advisories
           cargo deny --locked --manifest-path tools/cmd/assets/Cargo.toml --config deny.toml check advisories

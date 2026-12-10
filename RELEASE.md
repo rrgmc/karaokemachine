@@ -102,7 +102,8 @@ lightweight. A published tag is never moved or deleted; a mistake is the next pa
 ## 6. Stage the carriers, and upload
 
 **The pushed tag does this.** `.github/workflows/release.yml` builds Windows, macOS, Linux, Android,
-Meta Quest and iOS from the tag, checks each carrier, and fills the draft. Watch it with
+Meta Quest and iOS from the tag, checks each carrier, and fills the draft. It also runs the whole of
+`ci.yml` on the tag, and fills no draft unless that passes. Watch it with
 `gh run watch`. A job that failed on something outside the tree is re-run with
 `gh workflow run release.yml -f tag=vX.Y.0`.
 
