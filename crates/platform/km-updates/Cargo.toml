@@ -1,0 +1,21 @@
+[package]
+name = "km-updates"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+description = "Whether a newer release is out: the daily check, its switch and its bookkeeping."
+
+[lints]
+workspace = true
+
+# **`update-check` is the shared client, and it brings `ureq` with rustls.** That is the `ureq` the
+# machine already fetches SoundFont banks with, so the machine compiles nothing new; the remote gains
+# it. `reqwest` stays out, for the reason the workspace manifest's `ureq` entry gives.
+[dependencies]
+update-check = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tracing = { workspace = true }
