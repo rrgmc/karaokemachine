@@ -1072,15 +1072,13 @@ Two things worth knowing:
   staged for km-admin. See `One version number for the whole repository`
   in `docs/decisions/repository.md`.
 
-### Seven more places, and nothing checks them
+### Five more places, and nothing checks them
 
 The two manifests are the half a script can verify. The number is also written by hand outside cargo,
 where no check and no CI step will catch a miss:
 
 | | |
 |---|---|
-| `ports/machine/android/app/build.gradle` | `versionName`, and `versionCode` up by one |
-| `ports/remote/android/app/build.gradle` | the same pair, on a counter of its own |
 | `ports/machine/ios/project.yml` | `CFBundleShortVersionString`, and `CFBundleVersion` up by one |
 | `ports/remote/ios/project.yml` | the same pair, on a counter of its own |
 | `BUILDING.md` | the sample staged paths under [Releases](#releases) |
@@ -1089,6 +1087,9 @@ where no check and no CI step will catch a miss:
 
 **Read each build counter out of its own file**, not off the last release commit — an intermediate
 build may have spent one.
+
+**The two APKs are not on the list.** They take the version from the root `Cargo.toml` through
+`tools/port/android-version.gradle`, which also derives their `versionCode`.
 
 `git grep -F <old version>` afterwards is the check that exists. It finds prose too. A kernel version
 in a sample journal line, a date-stamped record in an architecture note and a test fixture are all
