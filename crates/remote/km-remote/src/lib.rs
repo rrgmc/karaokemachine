@@ -353,7 +353,10 @@ async fn start(
     let config = Config::new(data_dir)
         .with_bind(bind)
         .with_machine(cli.machine.clone())
-        .with_force_refresh(cli.refresh);
+        .with_force_refresh(cli.refresh)
+        // An installed remote checks for a newer release. A checkout's `cargo run` is quiet anyway:
+        // `.cargo/config.toml` sets `KM_NO_UPDATE_CHECK`.
+        .with_update_check(true);
 
     // Bound before either database is opened, so that a browser sent here during a long first
     // import waits on a tab that is loading rather than one that was refused.

@@ -7,10 +7,11 @@
 //! quiet. The decision is `The machine and the remote say when a newer release is out` in
 //! `docs/decisions/distribution.md`.
 //!
-//! **The switch is not kept here.** It is a setting, and each program keeps its settings where it
-//! always has: the machine in `settings.json`, the remote in its preferences. This crate is told it.
-//! When the last check ran, which version was skipped and what was found are bookkeeping, and they
-//! live in [`BOOKKEEPING_FILE`] in the program's data folder.
+//! **The machine keeps the switch in `settings.json`, and tells this crate.** The remote has no
+//! settings file -- its preferences are cookies, one set per browser -- so it asks this crate to
+//! keep the switch, with [`Config::keeps_switch`]. When the last check ran, which version was
+//! skipped and what was found are bookkeeping, and they live in [`BOOKKEEPING_FILE`] in the
+//! program's data folder.
 //!
 //! **A failed automatic check changes nothing and is logged quietly.** A machine with no internet
 //! behaves exactly as one with no update code at all. A failed **Check now** is reported, because
@@ -93,8 +94,11 @@ pub struct Config {
     pub version: String,
     /// Where [`BOOKKEEPING_FILE`] goes.
     pub data_dir: PathBuf,
-    /// The switch, as the program's settings hold it.
+    /// The switch, as the program's settings hold it, or its first value when [`Self::keeps_switch`].
     pub automatic: bool,
+    /// Whether the switch is kept in [`BOOKKEEPING_FILE`], for a program with no settings file of its
+    /// own. A value kept there wins over [`Self::automatic`].
+    pub keeps_switch: bool,
     /// Which download a notice offers.
     pub downloads: Downloads,
     /// The manifest to read; [`manifest_url`] in a real program.
@@ -178,6 +182,9 @@ struct Bookkeeping {
     /// What the last read manifest offered, so a notice survives a restart until the next check.
     #[serde(default)]
     found: Option<Available>,
+    /// The switch, for a program that [keeps it here](Config::keeps_switch).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    automatic: Option<bool>,
 }
 
 #[derive(Debug)]
@@ -209,8 +216,12 @@ impl Checker {
     pub fn new(config: Config) -> Self {
         let file = config.data_dir.join(BOOKKEEPING_FILE);
         let kept = read_bookkeeping(&file);
+        let enabled = match kept.automatic {
+            Some(kept) if config.keeps_switch => kept,
+            _ => config.automatic,
+        };
         let state = State {
-            enabled: config.automatic,
+            enabled,
             last_check: kept
                 .last_check
                 .map(|secs| UNIX_EPOCH + Duration::from_secs(secs)),
@@ -293,9 +304,14 @@ impl Checker {
         }
     }
 
-    /// Moves the switch. The program writes it into its own settings.
+    /// Moves the switch. The program writes it into its own settings, unless this crate
+    /// [keeps it](Config::keeps_switch), in which case it is written down here.
     pub fn set_automatic(&self, on: bool) {
-        self.lock().state.enabled = on;
+        let mut inner = self.lock();
+        inner.state.enabled = on;
+        if self.shared.config.keeps_switch {
+            self.save(&inner);
+        }
     }
 
     /// Hides `version` until a newer one is out, and forgets a notice for it.
@@ -418,6 +434,11 @@ impl Checker {
                 .map(|since| since.as_secs()),
             skipped_version: inner.state.skipped_version.clone(),
             found: inner.available.clone(),
+            automatic: self
+                .shared
+                .config
+                .keeps_switch
+                .then_some(inner.state.enabled),
         };
         if let Err(error) = write_bookkeeping(&self.shared.file, &kept) {
             tracing::warn!(%error, file = %self.shared.file.display(), "could not write the update check's bookkeeping");
@@ -492,6 +513,7 @@ mod tests {
             version: "1.30.1".to_owned(),
             data_dir: dir.to_path_buf(),
             automatic: true,
+            keeps_switch: false,
             downloads,
             manifest_url: url,
         }
@@ -643,6 +665,27 @@ mod tests {
         assert!(!checker.status().automatic);
         checker.set_automatic(true);
         assert!(checker.status().automatic);
+        assert!(
+            !dir.join(BOOKKEEPING_FILE).exists(),
+            "a program that keeps its own switch is not written for"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_program_with_no_settings_file_has_its_switch_kept_here() {
+        let dir = scratch("kept");
+        let url = manifest(&dir, "1.31.0");
+        let keeping = || Config {
+            keeps_switch: true,
+            ..config(&dir, url.clone(), Downloads::ReleasePage)
+        };
+        let checker = Checker::new(keeping());
+        assert!(checker.status().automatic, "on until somebody turns it off");
+        checker.set_automatic(false);
+
+        let restarted = Checker::new(keeping());
+        assert!(!restarted.status().automatic, "off survives a restart");
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

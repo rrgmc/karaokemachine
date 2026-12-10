@@ -208,6 +208,13 @@ pub struct Remote {
     pub icon_png: &'static [u8],
     /// The fan-out to open pages.
     pub hub: Hub,
+    /// Whether a newer release is out, in an installed remote only.
+    ///
+    /// `None` in the machine's own remote, which is served to phones by a machine that has a
+    /// notice of its own on its admin pages, and in any host that did not ask. See
+    /// `The machine and the remote say when a newer release is out` in
+    /// `docs/decisions/distribution.md`.
+    pub updates: Option<km_updates::Checker>,
 }
 
 impl Remote {
@@ -226,7 +233,15 @@ impl Remote {
             capabilities,
             icon_png: ICON_MACHINE_PNG,
             hub: Hub::new(),
+            updates: None,
         }
+    }
+
+    /// Draws a notice on the Setup tab when a newer release is out, with the switch and **Check
+    /// now**. For an installed remote; the host starts the checker itself.
+    pub fn with_updates(mut self, updates: km_updates::Checker) -> Self {
+        self.updates = Some(updates);
+        self
     }
 
     /// Serves a different icon in the browser tab — [`ICON_REMOTE_PNG`], for a shell that is not the
@@ -379,6 +394,12 @@ pub fn router(state: Remote) -> Router {
         .route("/queue", get(handlers::queue_page))
         .route("/setup", get(handlers::setup))
         .route("/setup/packages", get(handlers::setup_packages))
+        // The newer-release card. Registered unconditionally like `/machine/connect`; with no
+        // checker each answers with an empty card.
+        .route("/setup/updates", get(handlers::updates_card))
+        .route("/setup/updates/check", post(handlers::check_for_updates))
+        .route("/setup/updates/automatic", post(handlers::set_update_check))
+        .route("/setup/updates/skip", post(handlers::skip_update))
         .route("/events", get(handlers::events))
         .route("/singer", post(handlers::set_singer))
         .route("/singer/add", post(handlers::add_singer))

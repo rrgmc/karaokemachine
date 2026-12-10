@@ -23,6 +23,8 @@ pub fn checker(paths: &Paths, settings: &Settings) -> Checker {
         version: env!("CARGO_PKG_VERSION").to_owned(),
         data_dir: paths.data_dir.clone(),
         automatic: settings.updates.check,
+        // `settings.json` keeps it, and `Controller::set_update_check` writes it there.
+        keeps_switch: false,
         downloads: downloads(),
         manifest_url: km_updates::manifest_url(),
     })

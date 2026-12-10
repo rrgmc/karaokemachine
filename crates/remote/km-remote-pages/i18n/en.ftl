@@ -610,3 +610,18 @@ machine-copy-imported =
        *[other] Copied { $count } songs from the machine.
     }
 machine-copy-not-answering = It is not answering yet. It will be used as soon as it responds.
+
+# A newer release, on the installed remote's Setup tab. Nothing installs: the links open the
+# release page, where the remote's own setup program sits beside the machine's.
+updates-heading = Newer versions
+updates-found = Version { $version } is out.
+updates-download = Download { $name }
+updates-release-page = What is new, and the downloads
+updates-skip = Skip this version
+updates-checking = Checking now…
+updates-failed = The release page could not be reached. Check the network and try again.
+updates-current = This is the newest version, { $version }.
+updates-checked-on = Last checked on { $date }.
+updates-check-now = Check now
+updates-automatic = Check once a day
+updates-declined = This run does not check on its own. Check now still works.
