@@ -60,7 +60,6 @@ mod engine;
 mod evening_store;
 mod fetch;
 mod firstrun;
-mod updates;
 mod handed;
 mod machine;
 mod notify;
@@ -71,6 +70,7 @@ mod register;
 mod remote;
 pub mod settings;
 mod soundfont;
+mod updates;
 // The run that draws for an encoder instead of a television. Behind `video` because it encodes with
 // ffmpeg, which is the same dependency the decoder beside it needs.
 #[cfg(feature = "video")]

@@ -1807,8 +1807,11 @@ impl Controller for TestMachine {
     }
 
     fn skip_update(&self, version: &str) -> Result<crate::machine::Updates, ControlError> {
-        if version.trim().is_empty() || !version.chars().next().is_some_and(|c| c.is_ascii_digit()) {
-            return Err(ControlError::Rejected(format!("{version:?} is not a version")));
+        if version.trim().is_empty() || !version.chars().next().is_some_and(|c| c.is_ascii_digit())
+        {
+            return Err(ControlError::Rejected(format!(
+                "{version:?} is not a version"
+            )));
         }
         let mut inner = self.lock();
         inner.updates.skipped = Some(version.to_owned());

@@ -564,6 +564,75 @@ async fn ending_a_song_on_silence_is_a_box_on_the_machine_page() {
     }
 }
 
+/// A newer release is offered on the General pane with its download and its page, and the three
+/// controls reach the machine.
+#[tokio::test]
+async fn a_newer_release_is_a_card_on_the_machine_page() {
+    for host in BOTH_HOSTS {
+        let surface = host.name();
+        let machine = TestMachine::with_catalog(6);
+        machine.set_updates(km_api::machine::Updates {
+            supported: true,
+            current: "1.0.0".to_owned(),
+            automatic: true,
+            last_check: Some(1_765_324_800),
+            last: km_api::machine::UpdateCheckEnd::Found,
+            available: Some(km_api::machine::UpdateRelease {
+                version: "1.1.0".to_owned(),
+                notes: String::new(),
+                published: None,
+                page: "https://example.invalid/tag/v1.1.0".to_owned(),
+                download: Some(km_api::machine::UpdateDownload {
+                    name: "karaokemachine-setup-1.1.0-windows-x64.exe".to_owned(),
+                    url: "https://example.invalid/setup.exe".to_owned(),
+                    size: Some(7),
+                }),
+            }),
+            ..km_api::machine::Updates::default()
+        });
+        let (app, state) = nested_as(host, machine, Arc::new(SpyGuard::default()));
+
+        let (status, body) = get(&app, "/admin/machine").await;
+        assert_eq!(status, StatusCode::OK, "{surface}");
+        for expected in [
+            "Version 1.1.0 is out.",
+            r#"href="https://example.invalid/setup.exe""#,
+            "Download karaokemachine-setup-1.1.0-windows-x64.exe",
+            r#"href="https://example.invalid/tag/v1.1.0""#,
+            r#"name="version" value="1.1.0""#,
+            r#"name="automatic" value="yes" checked"#,
+            "Last checked on 2025-12-10.",
+        ] {
+            assert!(
+                body.contains(expected),
+                "{surface}: no {expected:?} in {body}"
+            );
+        }
+
+        let (status, _) = post_form(&app, "/admin/machine/updates/automatic", "").await;
+        assert!(status.is_redirection(), "{surface}: {status}");
+        assert!(!state.controller().updates().automatic, "{surface}");
+
+        let (status, _) = post_form(&app, "/admin/machine/updates/check", "").await;
+        assert!(status.is_redirection(), "{surface}: {status}");
+        assert_eq!(
+            state.controller().updates().last,
+            km_api::machine::UpdateCheckEnd::UpToDate,
+            "{surface}"
+        );
+
+        let (status, _) = post_form(&app, "/admin/machine/updates/skip", "version=1.1.0").await;
+        assert!(status.is_redirection(), "{surface}: {status}");
+        assert_eq!(
+            state.controller().updates().skipped.as_deref(),
+            Some("1.1.0"),
+            "{surface}"
+        );
+        let (_, body) = get(&app, "/admin/machine").await;
+        assert!(!body.contains("Version 1.1.0 is out."), "{surface}: {body}");
+    }
+}
+
 #[tokio::test]
 async fn key_and_tempo_for_recorded_songs_is_a_box_on_the_machine_page() {
     for host in BOTH_HOSTS {

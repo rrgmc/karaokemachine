@@ -210,6 +210,25 @@ window-menu-save = Salvar
 window-menu-on = A janela mostra o Menu quando o mouse se move.
 window-menu-off = A janela não mostra o Menu.
 
+updates-heading = Versões novas
+updates-hint = A máquina lê um arquivo pequeno da página de versões para saber se saiu uma versão nova. Ela nunca instala nada: você instala uma versão nova do mesmo jeito que instalou esta.
+updates-found = Saiu a versão { $version }.
+updates-download = Baixar { $name }
+updates-release-page = O que há de novo, e todos os downloads
+updates-skip = Pular esta versão
+updates-checking = Verificando agora. Recarregue esta página daqui a pouco.
+updates-failed = Não foi possível acessar a página de versões. Verifique a rede e tente de novo.
+updates-current = Esta é a versão mais nova.
+updates-checked-on = Última verificação em { $date }.
+updates-check-now = Verificar agora
+updates-automatic = Verificar uma vez por dia
+updates-save = Salvar
+updates-declined = Esta execução não verifica sozinha. Verificar agora continua funcionando.
+updates-check-started = Verificando se há uma versão nova. Recarregue esta página daqui a pouco.
+updates-automatic-on = A máquina verifica uma vez por dia se há uma versão nova.
+updates-automatic-off = A máquina só verifica quando você aperta Verificar agora.
+updates-skipped = A versão { $version } não será mais oferecida. Uma mais nova será.
+
 ## Desligar
 
 power-heading = Energia

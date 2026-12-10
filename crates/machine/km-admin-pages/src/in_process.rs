@@ -418,6 +418,7 @@ impl Switches for ThisMachine {
                 .then(|| self.0.controller().window_menu()),
             keep_evening: Some(self.0.controller().keep_evening()),
             linked_packages: Some(self.0.controller().linked_packages()),
+            updates: Some(self.0.controller().updates()).filter(|updates| updates.supported),
             debug_running: self.0.config().debug_enabled,
             debug_stored: developer.debug,
             dev_remote_stored: developer.dev_remote,
@@ -504,6 +505,18 @@ impl Switches for ThisMachine {
 
     async fn set_keep_evening(&self, on: bool) -> Result<bool, AdminError> {
         self.0.controller().set_keep_evening(on).map_err(refused)
+    }
+
+    async fn check_for_updates(&self) -> Result<km_api::machine::Updates, AdminError> {
+        self.0.controller().check_for_updates().map_err(refused)
+    }
+
+    async fn set_update_check(&self, on: bool) -> Result<km_api::machine::Updates, AdminError> {
+        self.0.controller().set_update_check(on).map_err(refused)
+    }
+
+    async fn skip_update(&self, version: &str) -> Result<km_api::machine::Updates, AdminError> {
+        self.0.controller().skip_update(version).map_err(refused)
     }
 
     async fn set_linked_packages(

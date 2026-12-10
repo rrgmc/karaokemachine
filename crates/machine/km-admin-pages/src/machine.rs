@@ -317,7 +317,7 @@ impl AdminError {
 /// state is only legible beside debugging's — the console needs *both* switches, so a pane that
 /// reported them separately would let somebody turn one on, see nothing happen, and have nowhere to
 /// find out why.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct SwitchState {
     /// Whether debugging is on **in this run**.
     pub debug_running: bool,
@@ -368,6 +368,11 @@ pub struct SwitchState {
     ///
     /// `None` from a machine that has no such route, and the page then draws no card for it.
     pub linked_packages: Option<km_api::machine::LinkedPackages>,
+    /// Whether a newer release is out, and the switch for the daily check.
+    ///
+    /// `None` from a machine that does not check, or has no such route, and the page then draws no
+    /// card for it.
+    pub updates: Option<km_api::machine::Updates>,
 }
 
 /// The facts the information panel draws, which are the machine saying what it is.
@@ -735,6 +740,15 @@ pub trait Switches: Send + Sync + 'static {
         &self,
         dir: &str,
     ) -> Result<km_api::machine::LinkedFolder, AdminError>;
+
+    /// Check for a newer release now. Answers when the check has started.
+    async fn check_for_updates(&self) -> Result<km_api::machine::Updates, AdminError>;
+
+    /// Say whether the machine checks once a day, answering with what it stored.
+    async fn set_update_check(&self, on: bool) -> Result<km_api::machine::Updates, AdminError>;
+
+    /// Hide a release until a newer one is out.
+    async fn skip_update(&self, version: &str) -> Result<km_api::machine::Updates, AdminError>;
 }
 
 /// The Sound tab: where the sound comes out, and which bank supplies the instruments.

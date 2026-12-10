@@ -145,6 +145,61 @@
     {% when None %}
     {% endmatch %}
 
+    {# **Whether a newer release is out**, beside the version the information panel names. It
+       offers a download and the release page and installs nothing: installing stays the person's,
+       through the carrier they used. Check now answers when the check has started, so the notice
+       after it says to reload. See `The machine and the remote say when a newer release is out`. #}
+    {% match updates %}
+    {% when Some with (card) %}
+    <section class="card">
+      <h2>{{ "updates-heading"|t }}</h2>
+      <p class="hint">{{ "updates-hint"|t }}</p>
+      {% match card.release %}
+      {% when Some with (release) %}
+      <p class="banner banner-good">{{ card.found }}</p>
+      <ul class="addresses">
+        {% match release.download %}
+        {% when Some with (file) %}
+        <li><a href="{{ file.url }}">{{ card.download_label }}</a></li>
+        {% when None %}
+        {% endmatch %}
+        <li><a href="{{ release.page }}">{{ "updates-release-page"|t }}</a></li>
+      </ul>
+      <form method="post" action="/admin/machine/updates/skip" class="inline">
+        <input type="hidden" name="version" value="{{ release.version }}">
+        <button type="submit">{{ "updates-skip"|t }}</button>
+      </form>
+      {% when None %}
+      {% if card.checking %}
+      <p>{{ "updates-checking"|t }}</p>
+      {% else if card.failed %}
+      <p class="banner banner-warn">{{ "updates-failed"|t }}</p>
+      {% else if card.up_to_date %}
+      <p>{{ "updates-current"|t }}</p>
+      {% endif %}
+      {% endmatch %}
+      {% match card.checked_on %}
+      {% when Some with (said) %}
+      <p class="hint">{{ said }}</p>
+      {% when None %}
+      {% endmatch %}
+      <form method="post" action="/admin/machine/updates/check" class="inline">
+        <button type="submit">{{ "updates-check-now"|t }}</button>
+      </form>
+      <form method="post" action="/admin/machine/updates/automatic">
+        <label class="check">
+          <input type="checkbox" name="automatic" value="yes"{% if card.automatic %} checked{% endif %}>
+          {{ "updates-automatic"|t }}
+        </label>
+        <button type="submit">{{ "updates-save"|t }}</button>
+      </form>
+      {% if card.declined %}
+      <p class="hint">{{ "updates-declined"|t }}</p>
+      {% endif %}
+    </section>
+    {% when None %}
+    {% endmatch %}
+
     {# Last on its pane, and only where the host can do either. It is the only pair of controls
        here that ends the session, so it stands away from the password on another pane. Restart
        first, because it is the safer of the two. #}

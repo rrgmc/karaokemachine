@@ -428,8 +428,8 @@ impl Checker {
 /// Whether a notice read back from the file still applies: newer than this build, which a
 /// program that has just been upgraded no longer is, and not skipped.
 fn still_worth_telling(found: &Available, current: &str, state: &State) -> bool {
-    let newer = update_check::compare_versions(&found.version, current)
-        .is_some_and(|order| order.is_gt());
+    let newer =
+        update_check::compare_versions(&found.version, current).is_some_and(|order| order.is_gt());
     let skipped = state.skipped_version.as_deref().is_some_and(|skipped| {
         update_check::compare_versions(&found.version, skipped).is_some_and(|order| order.is_le())
     });
@@ -577,7 +577,10 @@ mod tests {
         let dir = scratch("failed");
         let missing = format!(
             "file://{}",
-            dir.join("absent.json").display().to_string().replace('\\', "/")
+            dir.join("absent.json")
+                .display()
+                .to_string()
+                .replace('\\', "/")
         );
         let checker = Checker::new(config(&dir, missing, Downloads::ReleasePage));
         checker.check_now().expect("a check starts");

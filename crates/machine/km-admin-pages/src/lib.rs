@@ -529,6 +529,12 @@ pub fn router(state: Admin) -> Router {
         )
         .route("/machine/window-menu", post(handlers::set_window_menu))
         .route("/machine/keep-evening", post(handlers::set_keep_evening))
+        .route("/machine/updates/check", post(handlers::check_for_updates))
+        .route(
+            "/machine/updates/automatic",
+            post(handlers::set_update_check),
+        )
+        .route("/machine/updates/skip", post(handlers::skip_update))
         .route(
             "/machine/linked-packages",
             post(handlers::set_linked_packages),

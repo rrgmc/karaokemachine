@@ -8190,8 +8190,7 @@ mod tests {
         assert!(updates.automatic, "on is the default");
         assert_eq!(updates.current, env!("CARGO_PKG_VERSION"));
 
-        let updates =
-            Controller::set_update_check(machine.as_ref(), false).expect("switch it off");
+        let updates = Controller::set_update_check(machine.as_ref(), false).expect("switch it off");
         assert!(!updates.automatic);
         let (reloaded, _) = Settings::load(machine.paths());
         assert!(!reloaded.updates.check, "the switch is written down");

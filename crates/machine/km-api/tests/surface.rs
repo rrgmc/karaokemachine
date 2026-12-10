@@ -4381,7 +4381,10 @@ async fn the_update_notice_is_public_to_read_and_the_owners_to_act_on() {
     assert_eq!(body["last"], "never", "{body}");
 
     for (status, what) in [
-        (harness.post("/admin/updates/check", json!({})).await.0, "check"),
+        (
+            harness.post("/admin/updates/check", json!({})).await.0,
+            "check",
+        ),
         (
             harness
                 .put("/admin/updates/automatic", json!({ "enabled": false }))

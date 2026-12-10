@@ -820,6 +820,8 @@ pub struct MachinePage {
     pub window_menu: Option<bool>,
     /// Whether the evening outlives the machine's process, or `None` to draw no card.
     pub keep_evening: Option<bool>,
+    /// Whether a newer release is out, or `None` to draw no card.
+    pub updates: Option<UpdateCard>,
     /// Whether this host can be shut down and restarted, and so whether the card exists.
     ///
     /// **Absent rather than disabled**, which is this page's standing rule: a grayed control invites
@@ -827,6 +829,32 @@ pub struct MachinePage {
     /// appliance* — is not something anybody can do from this page. On a desktop or a phone the
     /// section is simply not part of the document.
     pub power: bool,
+}
+
+/// The card that says whether a newer release is out.
+///
+/// A flag for each fixed sentence, so the template names every key it draws, and the sentences that
+/// carry a version, a file or a date composed by the handler.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UpdateCard {
+    /// Whether the machine checks once a day on its own.
+    pub automatic: bool,
+    /// Whether this run declines that whatever the switch says.
+    pub declined: bool,
+    /// A check is running now.
+    pub checking: bool,
+    /// The last **Check now** could not reach the release.
+    pub failed: bool,
+    /// The last check found nothing newer.
+    pub up_to_date: bool,
+    /// When a release was last read, as a sentence.
+    pub checked_on: Option<String>,
+    /// The newer release, if one is known and not skipped.
+    pub release: Option<km_api::machine::UpdateRelease>,
+    /// *Version 1.31.0 is out.*, or empty with no release.
+    pub found: String,
+    /// The link to this build's file, or empty when the release names none.
+    pub download_label: String,
 }
 
 /// The card that says whether the machine takes linked packages.
