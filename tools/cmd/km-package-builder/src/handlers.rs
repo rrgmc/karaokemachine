@@ -2244,13 +2244,13 @@ fn song_said(
 
     if let Some(midi) = song.midi.as_ref() {
         said.melody = match midi.melody_channel {
-            Some(channel) => match midi.melody_confidence {
-                Some(confidence) => words
+            Some(channel) => match midi.melody_confidence_percent() {
+                Some(percent) => words
                     .msg_with(
                         "song-melody-channel-confidence",
                         &[
                             ("channel", i64::from(channel).into()),
-                            ("confidence", f64::from(confidence).into()),
+                            ("percent", i64::from(percent).into()),
                         ],
                     )
                     .into_owned(),

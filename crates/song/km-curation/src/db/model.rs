@@ -118,6 +118,23 @@ pub struct MidiDetail {
     pub melody_abstained: Option<String>,
 }
 
+impl MidiDetail {
+    /// The confidence in the melody channel, as whole percent.
+    ///
+    /// **Whole percent, as the channel table's evidence column already is.** The stored `f32`
+    /// widened to `f64` printed as `0.800000011920929`, and decimal places of a detector's
+    /// confidence say no more than none. A percent also has no separator to get wrong in Portuguese.
+    pub fn melody_confidence_percent(&self) -> Option<u8> {
+        self.melody_confidence.map(whole_percent)
+    }
+}
+
+/// A fraction from nought to one as whole percent, clamped to the range.
+fn whole_percent(fraction: f32) -> u8 {
+    // Rounded and clamped into 0..=100 first, so the cast cannot truncate.
+    (fraction * 100.0).round().clamp(0.0, 100.0) as u8
+}
+
 /// The suitability of one song, whatever kind of song it is.
 ///
 /// **Outside [`MidiDetail`] because every song has one**, and the song page reads it the same way
@@ -652,4 +669,18 @@ pub struct Fingerprint {
     /// The key rather than the text: a corpus is hundreds of thousands of rows, and the words of the
     /// ones that have any would be tens of megabytes held to compute one hash apiece.
     pub lyric_key: Option<String>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The confidence an `f32` stores reads as whole percent, without the noise widening adds.
+    #[test]
+    fn melody_confidence_reads_as_whole_percent() {
+        assert_eq!(whole_percent(0.8), 80);
+        assert_eq!(whole_percent(0.996), 100);
+        assert_eq!(whole_percent(0.004), 0);
+        assert_eq!(whole_percent(1.5), 100);
+    }
 }

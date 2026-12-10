@@ -41,7 +41,7 @@
         {% endif %}
       </td>
       <td class="num">{{ folder.song_count }}</td>
-      <td class="num"><span class="suitability {{ crate::views::mean_suitability_class(folder.suitability) }}">{% match folder.suitability %}{% when Some with (mean) %}{{ "{:.1}"|format(mean) }}{% when None %}&mdash;{% endmatch %}</span></td>
+      <td class="num"><span class="suitability {{ crate::views::mean_suitability_class(folder.suitability) }}">{% match folder.suitability %}{% when Some with (mean) %}{{ "{:.1}"|format(mean)|decimal }}{% when None %}&mdash;{% endmatch %}</span></td>
       <td>
         <span class="row">
           {% if !folder.is_files_here() %}

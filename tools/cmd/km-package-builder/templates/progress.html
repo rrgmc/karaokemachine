@@ -50,7 +50,7 @@
     {%- for step in progress.steps %}
     <li class="step {{ step.state }}">
       <span class="step-name">{{ step.key|t }}</span>
-      {%- match step.took %}{% when Some with (took) %} <span class="mono dim">{{ took }}</span>{% when None %}{% endmatch %}
+      {%- match step.took %}{% when Some with (took) %} <span class="mono dim">{{ took|decimal }}</span>{% when None %}{% endmatch %}
       {%- if step.state == "running" %}
         {%- if step.key == "scan-phase-looking" %} &middot; {{ progress.found_said }}{% endif %}
         {%- if step.key == "scan-phase-reading" %}

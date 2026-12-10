@@ -205,7 +205,7 @@
       {% match song.video %}
       {% when Some with (video) %}
       <dt>{{ "song-picture"|t }}</dt>
-      <dd>{{ video.resolution() }} <span class="dim">&middot; {{ video.frame_rate() }} fps</span></dd>
+      <dd>{{ video.resolution() }} <span class="dim">&middot; {{ video.frame_rate()|decimal }} fps</span></dd>
       <dt>{{ "column-length-full"|t }}</dt>
       <dd>{{ song.duration() }}</dd>
       <dt>{{ "song-codecs"|t }}</dt>
