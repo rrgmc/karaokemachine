@@ -405,17 +405,18 @@ So the item is a faithful copy of what it claims to hold. That is what the diges
 
 ## Nothing downloads
 
-**Nothing is fetched for a song, and nothing is fetched unasked.** The appliance may have no internet
-and must never depend on one. Packages reference files the owner already has. Nothing downloads on a
-timer or because a song needs it. A machine that never has a network never reaches the code that opens
-a socket.
+**Nothing is fetched for a song, and nothing is fetched unasked but one file.** The appliance may
+have no internet and must never depend on one. Packages reference files the owner already has.
+Nothing downloads because a song needs it. The one exception is the daily check for a newer release,
+a few kilobytes that change nothing when they fail:
+[`The machine and the remote say when a newer release is out`](distribution.md#the-machine-and-the-remote-say-when-a-newer-release-is-out).
 
 **The product does reach the network, at run time, on a machine somebody is standing in front of.**
 The machine fetches a SoundFont bank when somebody asks it for one by name. Four constraints hold that
 where it is:
 
-- **Only on an explicit request naming one bank.** There is no "check for updates", no background
-  refresh, and no auto-updater — adding one reopens this row.
+- **Only on an explicit request naming one bank.** There is no background refresh and no
+  auto-updater. The release check reads one manifest and installs nothing.
 - **Only from a pinned URL with a pinned digest**, out of a table compiled into the binary. A bank
   whose bytes do not match is deleted and reported; nothing unverified is ever installed.
 - **A failure is a message, not a fault.** The machine goes on playing whatever it was playing.
