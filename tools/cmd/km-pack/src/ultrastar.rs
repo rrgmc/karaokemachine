@@ -357,7 +357,9 @@ pub(crate) fn add_ultrastar_parts(
         .with_context(|| format!("probing {audio}"))?;
 
     let mut findings = Vec::new();
-    let words_end = song.timeline.lines.last().map_or(0, |line| line.end_tick);
+    let words_end = song.timeline.lines.last().map_or(0, |line| {
+        u32::try_from(line.end_us / 1_000).unwrap_or(u32::MAX)
+    });
     if words_end > info.duration_ms.saturating_add(PAST_THE_AUDIO_MS) {
         findings.push(format!(
             "the words run {:.0}s past the end of the audio, which usually means the MP3 is a \

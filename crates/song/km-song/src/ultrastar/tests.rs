@@ -23,10 +23,10 @@ fn a_note_starts_and_ends_on_its_beats() {
     ));
     assert_eq!(lines(&song), ["Hello", "world"]);
     let first = &song.timeline.lines[0].syllables;
-    assert_eq!((first[0].start_tick, first[0].end_tick), (1_000, 1_200));
-    assert_eq!((first[1].start_tick, first[1].end_tick), (1_200, 1_300));
+    assert_eq!((first[0].start_us, first[0].end_us), (1_000_000, 1_200_000));
+    assert_eq!((first[1].start_us, first[1].end_us), (1_200_000, 1_300_000));
     let second = &song.timeline.lines[1].syllables[0];
-    assert_eq!((second.start_tick, second.end_tick), (1_500, 1_800));
+    assert_eq!((second.start_us, second.end_us), (1_500_000, 1_800_000));
     assert!(song.timeline.lines_are_marked);
 }
 
@@ -34,7 +34,7 @@ fn a_note_starts_and_ends_on_its_beats() {
 fn a_phrase_ends_where_its_last_note_does_and_not_at_the_next_phrase() {
     // Without the note's own length, `lo` would be wiped across the whole second of silence.
     let song = read(&format!("{HEADER}: 0 2 0 lo\n- 4\n: 20 2 0 next\nE\n"));
-    assert_eq!(song.timeline.lines[0].end_tick, 1_100);
+    assert_eq!(song.timeline.lines[0].end_us, 1_100_000);
 }
 
 #[test]
@@ -50,12 +50,7 @@ fn a_decimal_comma_is_read_in_every_number() {
     let song = read(
         "#TITLE:Song\n#MP3:a.mp3\n#VERSION:1,00\n#BPM:150,5\n#GAP:1000,4\n: 0 1 0 a\n: 301 1 0 b\nE\n",
     );
-    let starts: Vec<u32> = song
-        .timeline
-        .lines
-        .iter()
-        .map(|line| line.start_tick)
-        .collect();
+    let starts: Vec<u32> = song.timeline.line_starts_ms();
     // 301 beats of a quarter of 150.5 BPM is 30,000 ms.
     assert_eq!(starts, [1_000, 31_000]);
 }
@@ -65,12 +60,7 @@ fn relative_beats_are_shifted_by_each_break() {
     let song = read(
         "#TITLE:Song\n#MP3:a.mp3\n#RELATIVE:yes\n#BPM:300\n#GAP:0\n: 0 2 0 one\n- 4 20\n: 0 2 0 two\n- 4 10\n: 2 2 0 three\nE\n",
     );
-    let starts: Vec<u32> = song
-        .timeline
-        .lines
-        .iter()
-        .map(|line| line.start_tick)
-        .collect();
+    let starts: Vec<u32> = song.timeline.line_starts_ms();
     assert_eq!(starts, [0, 1_000, 1_600]);
     assert!(song.relative);
 }
@@ -78,14 +68,14 @@ fn relative_beats_are_shifted_by_each_break() {
 #[test]
 fn only_the_first_number_of_a_break_counts_in_an_absolute_file() {
     let song = read(&format!("{HEADER}: 0 2 0 one\n- 4 100\n: 10 2 0 two\nE\n"));
-    assert_eq!(song.timeline.lines[1].start_tick, 1_500);
+    assert_eq!(song.timeline.lines[1].start_us, 1_500_000);
 }
 
 #[test]
 fn a_held_vowel_lengthens_the_syllable_before_it() {
     let song = read(&format!("{HEADER}: 0 2 0 oh\n: 2 6 0 ~\nE\n"));
     assert_eq!(lines(&song), ["oh"]);
-    assert_eq!(song.timeline.lines[0].syllables[0].end_tick, 1_400);
+    assert_eq!(song.timeline.lines[0].syllables[0].end_us, 1_400_000);
 }
 
 #[test]

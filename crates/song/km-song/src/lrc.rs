@@ -92,18 +92,14 @@ pub fn parse(bytes: &[u8]) -> Result<Lrc, LrcError> {
     if raws.iter().all(|raw| raw.text.trim().is_empty()) {
         return Err(LrcError::NotLrc);
     }
-    let hold = if word_timed {
-        u32::from(NOMINAL_BEAT_TICKS)
+    let hold_us = if word_timed {
+        u64::from(NOMINAL_BEAT_TICKS) * 1_000
     } else {
-        LAST_LINE_HOLD_MS
+        u64::from(LAST_LINE_HOLD_MS) * 1_000
     };
     let timeline = build_timeline(
         raws,
-        LineInference {
-            default_hold_ticks: hold,
-            ..LineInference::for_ticks_per_quarter(NOMINAL_BEAT_TICKS)
-        },
-        |tick| tick,
+        &LineInference::with_default_hold_us(hold_us).to_build_options(),
     );
 
     Ok(Lrc {
@@ -223,10 +219,12 @@ fn syllables(entries: &[Entry<'_>], decoder: &TextDecoder, offset_ms: i32) -> Ve
             // **A blank line ends the one before it.** It is how a file marks an instrumental break,
             // and without it the line before the break runs until the next one starts.
             None => {
+                let start_us = u64::from(start) * 1_000;
                 if let Some(previous) = raws.last_mut()
-                    && start > previous.tick
+                    && start_us > previous.time_us
                 {
-                    previous.end_tick = Some(previous.end_tick.map_or(start, |end| end.min(start)));
+                    previous.end_us =
+                        Some(previous.end_us.map_or(start_us, |end| end.min(start_us)));
                 }
             }
             // **A second line at the same time is a translation**, the way players that show two
@@ -255,7 +253,7 @@ fn words(
     let mut out: Vec<RawSyllable> = Vec::new();
     let mut space_pending = false;
     for (index, segment) in segments.iter().enumerate() {
-        let tick = segment.at.map_or(start, &moved);
+        let time_us = u64::from(segment.at.map_or(start, &moved)) * 1_000;
         let mut decoded = clean_lyric_text(decoder.decode(segment.text));
         if index == 0 || out.is_empty() {
             decoded = strip_part_prefix(decoded.trim_start()).to_owned();
@@ -265,9 +263,9 @@ fn words(
             // A tag with no words after it says when the word before it ends.
             if let Some(previous) = out.last_mut()
                 && segment.at.is_some()
-                && tick > previous.tick
+                && time_us > previous.time_us
             {
-                previous.end_tick = Some(tick);
+                previous.end_us = Some(time_us);
             }
             space_pending |= !decoded.is_empty();
             continue;
@@ -279,14 +277,14 @@ fn words(
             format!(" {body}")
         };
         out.push(RawSyllable {
-            tick,
+            time_us,
             text,
             break_before: if out.is_empty() {
                 LineBreak::Line
             } else {
                 LineBreak::None
             },
-            end_tick: None,
+            end_us: None,
         });
         space_pending = decoded.ends_with(char::is_whitespace);
     }

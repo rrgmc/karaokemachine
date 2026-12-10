@@ -2219,7 +2219,7 @@ fn run_with(
     let waker = Waker::start(api.events(), event_subsystem.event_sender());
 
     let mut entry = NumberEntry::new();
-    let mut view = LyricView::for_ticks_per_quarter(480);
+    let mut view = LyricView::default();
     let mut show_connect = false;
     let mut show_queue = false;
     let started = Instant::now();
@@ -2238,7 +2238,7 @@ fn run_with(
     // this diagnostic is most for. A local that persisted and a flag would be two answers.
     let mut ms_clock = StepSmoother::new();
     let mut tick_clock = StepSmoother::new();
-    let mut loaded_beat_ticks = 0_u16;
+    let mut loaded_beat_us = 0_u64;
     let mut keypad_cache = KeypadCache::new();
     let mut summary_cache = SummaryCache::new();
     // When the transport strip stops showing. `None` means it is not up.
@@ -3069,12 +3069,11 @@ fn run_with(
         let connect = crate::connect::to_display(&api.connect_info(), factory_pin.as_deref());
 
         if let Some(song) = &song
-            && song.beat_ticks() != loaded_beat_ticks
+            && song.beat_us() != loaded_beat_us
         {
-            // The lyric view's lead-in is measured in beats, so it has to be rebuilt per song. A
-            // beat rather than a quarter note: a timecode file and an UltraStar song have none.
-            loaded_beat_ticks = song.beat_ticks();
-            view = LyricView::for_ticks_per_quarter(song.beat_ticks());
+            // The lyric view's lead-in is measured in beats, so it has to be rebuilt per song.
+            loaded_beat_us = song.beat_us();
+            view = LyricView::for_beat_us(song.beat_us());
         }
 
         let info = snapshot.now_playing.as_ref().map(|now| SongInfo {
@@ -3118,7 +3117,7 @@ fn run_with(
                 // by the heard lag, which its millisecond tempo map turns into ticks. That clock runs
                 // at the song's tempo, so the offset is scaled by the tempo the song is playing at.
                 // A MIDI song's tick is the engine's own, so the lag is folded into its shift.
-                let (ticks, shift_ms) = if is_midi {
+                let (now_us, shift_ms) = if is_midi {
                     let ticks = tick_clock.smooth(
                         machine.engine().position_ticks(),
                         period_ms,
@@ -3126,18 +3125,17 @@ fn run_with(
                         now,
                     );
                     (
-                        ticks,
+                        song.tempo_map.tick_to_us(ticks),
                         lyric_shift_ms(snapshot.settings.lyric_offset_ms, heard_lag_ms),
                     )
                 } else {
                     (
-                        song.tempo_map.ms_to_tick(snapshot.position_ms),
+                        u64::from(snapshot.position_ms) * 1_000,
                         i32::from(snapshot.settings.lyric_offset_ms),
                     )
                 };
-                let tick =
-                    km_display::lyrics::shift_ticks(&song.tempo_map, ticks, shift_ms, clock_ratio);
-                view.frame(&song.lyrics, tick)
+                let shifted_us = km_display::lyrics::shift_us(now_us, shift_ms, clock_ratio);
+                view.frame(&song.lyrics, shifted_us)
             }
             _ => Default::default(),
         };

@@ -96,39 +96,36 @@ impl LyricFrame {
 /// `A line-timed song lights a line at a time` in `docs/decisions/interface.md`.
 #[derive(Debug, Clone, Copy)]
 pub struct LyricView {
-    /// How long before a line starts it appears, in ticks.
+    /// How long before a line starts it appears, in microseconds.
     ///
     /// A line that appeared exactly as it began would be unreadable; a singer needs it in advance.
-    pub lead_in_ticks: u32,
-    /// How long a line-timed line counts as sung, in ticks, when its file does not say.
+    pub lead_in_us: u64,
+    /// How long a line-timed line counts as sung, in microseconds, when its file does not say.
     ///
     /// A line runs until the next one starts, and that includes any solo after it. A line still lit
     /// over a guitar break reads as words the singer has missed.
-    pub hold_ticks: u32,
-    /// How long a line-timed line takes to fade once its singing is over, in ticks.
-    pub fade_ticks: u32,
-    /// How long the lead-in cue takes to fill before a line-timed line starts, in ticks.
-    pub cue_ticks: u32,
-    /// How long the lead-in cue takes to fill before a syllable-timed line starts, in ticks.
-    ///
-    /// A line-timed song's beat is a nominal half second. A syllable-timed song's beat is the
-    /// music's own, and at a fast tempo one bar of it is over before a singer has read the cue.
-    pub syllable_cue_ticks: u32,
-    /// How long a gap has to be before a line for it to cue in, in ticks.
+    pub hold_us: u64,
+    /// How long a line-timed line takes to fade once its singing is over, in microseconds.
+    pub fade_us: u64,
+    /// How long the lead-in cue takes to fill before a line-timed line starts, in microseconds.
+    pub cue_us: u64,
+    /// How long the lead-in cue takes to fill before a syllable-timed line starts, in microseconds.
+    pub syllable_cue_us: u64,
+    /// How long a gap has to be before a line for it to cue in, in microseconds.
     ///
     /// The line-timed line before that gap fades out. Between two lines sung back to back a cue
     /// would flicker, and a line fading for a breath would read as a fault.
-    pub cue_min_gap_ticks: u32,
-    /// How long a gap has to be before a syllable-timed line for it to cue in, in ticks.
+    pub cue_min_gap_us: u64,
+    /// How long a gap has to be before a syllable-timed line for it to cue in, in microseconds.
     ///
-    /// Longer than [`Self::cue_min_gap_ticks`], because this gap counts from the start of the last
+    /// Longer than [`Self::cue_min_gap_us`], because this gap counts from the start of the last
     /// syllable sung. A held note and a breath fill a bar or two of it in an ordinary verse.
-    pub syllable_cue_min_gap_ticks: u32,
-    /// How long the upcoming line-timed line takes to brighten before it starts, in ticks.
+    pub syllable_cue_min_gap_us: u64,
+    /// How long the upcoming line-timed line takes to brighten before it starts, in microseconds.
     ///
     /// The upcoming line is dim so the eye knows which line is live. Two lines sung back to back get
     /// no cue, so the next one brightens instead, and the singer sees it coming.
-    pub brighten_ticks: u32,
+    pub brighten_us: u64,
 }
 
 /// Beats of lead-in: two bars of common time.
@@ -168,34 +165,34 @@ const _: () = assert!(CUE_BEATS <= LEAD_IN_BEATS && SYLLABLE_CUE_BEATS <= LEAD_I
 
 impl Default for LyricView {
     fn default() -> Self {
-        // At the common 480 ticks per quarter note.
-        Self::for_ticks_per_quarter(480)
+        // At the common 120 BPM (500 ms per beat).
+        Self::for_beat_us(500_000)
     }
 }
 
 impl LyricView {
-    /// Thresholds scaled to a song's resolution.
-    pub fn for_ticks_per_quarter(ticks_per_quarter: u16) -> Self {
-        let beat = u32::from(ticks_per_quarter.max(1));
+    /// Thresholds scaled to a song's beat duration in microseconds.
+    pub fn for_beat_us(beat_us: u64) -> Self {
+        let beat = beat_us.max(1);
         Self {
-            lead_in_ticks: beat * LEAD_IN_BEATS,
-            hold_ticks: beat * LINE_HOLD_BEATS,
-            fade_ticks: beat * FADE_BEATS,
-            cue_ticks: beat * CUE_BEATS,
-            syllable_cue_ticks: beat * SYLLABLE_CUE_BEATS,
-            cue_min_gap_ticks: beat * CUE_MIN_GAP_BEATS,
-            syllable_cue_min_gap_ticks: beat * SYLLABLE_CUE_MIN_GAP_BEATS,
-            brighten_ticks: beat * BRIGHTEN_BEATS,
+            lead_in_us: beat * u64::from(LEAD_IN_BEATS),
+            hold_us: beat * u64::from(LINE_HOLD_BEATS),
+            fade_us: beat * u64::from(FADE_BEATS),
+            cue_us: beat * u64::from(CUE_BEATS),
+            syllable_cue_us: beat * u64::from(SYLLABLE_CUE_BEATS),
+            cue_min_gap_us: beat * u64::from(CUE_MIN_GAP_BEATS),
+            syllable_cue_min_gap_us: beat * u64::from(SYLLABLE_CUE_MIN_GAP_BEATS),
+            brighten_us: beat * u64::from(BRIGHTEN_BEATS),
         }
     }
 
-    /// Works out what to show at `tick`.
-    pub fn frame(&self, timeline: &LyricTimeline, tick: u32) -> LyricFrame {
+    /// Works out what to show at `now_us` microseconds from the start of the song.
+    pub fn frame(&self, timeline: &LyricTimeline, now_us: u64) -> LyricFrame {
         if timeline.is_empty() {
             return LyricFrame::default();
         }
 
-        let current_index = self.current_index(timeline, tick);
+        let current_index = self.current_index(timeline, now_us);
         let line_timed = timeline.granularity() == LyricGranularity::LineLevel;
         let mut lines = Vec::with_capacity(ROWS);
 
@@ -206,30 +203,30 @@ impl LyricView {
             };
             // A line further ahead than the lead-in is not shown yet, so the second row stays empty
             // through a long instrumental rather than showing a line minutes early.
-            if offset > 0 && line.start_tick > tick.saturating_add(self.lead_in_ticks) {
+            if offset > 0 && line.start_us > now_us.saturating_add(self.lead_in_us) {
                 break;
             }
             let is_current = offset == 0;
             let (syllable, syllable_progress) = match (is_current, line_timed) {
                 (false, _) => (None, 0.0),
-                (true, false) => Self::progress_within(line, tick),
+                (true, false) => Self::progress_within(line, now_us),
                 // **Lit whole at its start.** The last syllable at full progress is the whole line
                 // in the sung color, which the renderer already draws.
-                (true, true) if tick >= line.start_tick && !line.syllables.is_empty() => {
+                (true, true) if now_us >= line.start_us && !line.syllables.is_empty() => {
                     (Some(line.syllables.len() - 1), 1.0)
                 }
                 (true, true) => (None, 0.0),
             };
             // **Every song is cued in after a long gap.** The cue asks only when a line starts, and
             // a file timed by the syllable knows that as exactly as a line-timed one.
-            let cue = self.cue(timeline, index, tick, line_timed);
+            let cue = self.cue(timeline, index, now_us, line_timed);
             let (opacity, brightened) = if line_timed {
                 (
-                    self.opacity(timeline, index, tick),
+                    self.opacity(timeline, index, now_us),
                     if is_current {
                         0.0
                     } else {
-                        self.brightened(line, tick)
+                        self.brightened(line, now_us)
                     },
                 )
             } else {
@@ -259,58 +256,58 @@ impl LyricView {
         }
     }
 
-    /// The tick a line's singing ends by.
+    /// The microsecond a line's singing ends by.
     ///
     /// **The file's own end where it gave one**: a blank line in an LRC file, or the last line's hold.
     /// Otherwise the line ran to the next one's start, which says nothing about when the singing
-    /// stopped. For a line-timed line [`Self::hold_ticks`] stands in for it.
+    /// stopped. For a line-timed line [`Self::hold_us`] stands in for it.
     ///
     /// **A syllable-timed line ends where its last syllable starts.** That syllable runs to the next
     /// line's start too, and its own start is the last moment the file placed.
-    fn sung_until(&self, timeline: &LyricTimeline, index: usize, line_timed: bool) -> u32 {
+    fn sung_until(&self, timeline: &LyricTimeline, index: usize, line_timed: bool) -> u64 {
         let line = &timeline.lines[index];
         match timeline.lines.get(index + 1) {
-            Some(next) if line.end_tick >= next.start_tick => {
+            Some(next) if line.end_us >= next.start_us => {
                 let stand_in = if line_timed {
-                    line.start_tick.saturating_add(self.hold_ticks)
+                    line.start_us.saturating_add(self.hold_us)
                 } else {
                     line.syllables
                         .last()
-                        .map_or(line.start_tick, |syllable| syllable.start_tick)
+                        .map_or(line.start_us, |syllable| syllable.start_us)
                 };
-                line.end_tick.min(stand_in)
+                line.end_us.min(stand_in)
             }
-            _ => line.end_tick,
+            _ => line.end_us,
         }
     }
 
-    /// The silence before a line, in ticks: from the song's start for the first line.
-    fn gap_before(&self, timeline: &LyricTimeline, index: usize, line_timed: bool) -> u32 {
-        let start = timeline.lines[index].start_tick;
+    /// The silence before a line, in microseconds: from the song's start for the first line.
+    fn gap_before(&self, timeline: &LyricTimeline, index: usize, line_timed: bool) -> u64 {
+        let start = timeline.lines[index].start_us;
         match index.checked_sub(1) {
             Some(previous) => start.saturating_sub(self.sung_until(timeline, previous, line_timed)),
             None => start,
         }
     }
 
-    /// How strongly a line-timed line is drawn at `tick`.
+    /// How strongly a line-timed line is drawn at `now_us`.
     ///
     /// Full until its singing ends. **It fades only before a long gap**: a line followed at once by
     /// the next is replaced before a fade could be seen, and one fading over a breath looks broken.
-    fn opacity(&self, timeline: &LyricTimeline, index: usize, tick: u32) -> f32 {
+    fn opacity(&self, timeline: &LyricTimeline, index: usize, now_us: u64) -> f32 {
         let sung_until = self.sung_until(timeline, index, true);
         let long_gap_follows = timeline
             .lines
             .get(index + 1)
-            .is_none_or(|_| self.gap_before(timeline, index + 1, true) >= self.cue_min_gap_ticks);
-        if tick <= sung_until || !long_gap_follows {
+            .is_none_or(|_| self.gap_before(timeline, index + 1, true) >= self.cue_min_gap_us);
+        if now_us <= sung_until || !long_gap_follows {
             return 1.0;
         }
-        let faded = (tick - sung_until) as f32 / self.fade_ticks.max(1) as f32;
+        let faded = (now_us - sung_until) as f32 / self.fade_us.max(1) as f32;
         (1.0 - faded).clamp(0.0, 1.0)
     }
 
-    /// How far a line's lead-in cue has filled at `tick`, if it has one.
+    /// How far a line's lead-in cue has filled at `now_us`, if it has one.
     ///
     /// **The cue ends exactly on the line's start**, a moment every timed file knows. Only a line
     /// after a long gap has one, the song's first line included: coming back in after a break is what
@@ -319,79 +316,82 @@ impl LyricView {
         &self,
         timeline: &LyricTimeline,
         index: usize,
-        tick: u32,
+        now_us: u64,
         line_timed: bool,
     ) -> Option<f32> {
-        let start = timeline.lines[index].start_tick;
+        let start = timeline.lines[index].start_us;
         // **The first line's gap is the intro**, which no held note fills, so a syllable-timed
         // song's intro earns a cue as soon as it is long enough to hold the whole of one.
-        let (cue_ticks, min_gap) = match (line_timed, index) {
-            (true, _) => (self.cue_ticks, self.cue_min_gap_ticks),
-            (false, 0) => (self.syllable_cue_ticks, self.syllable_cue_ticks),
-            (false, _) => (self.syllable_cue_ticks, self.syllable_cue_min_gap_ticks),
+        let (cue_us, min_gap) = match (line_timed, index) {
+            (true, _) => (self.cue_us, self.cue_min_gap_us),
+            (false, 0) => (self.syllable_cue_us, self.syllable_cue_us),
+            (false, _) => (self.syllable_cue_us, self.syllable_cue_min_gap_us),
         };
-        let from = start.saturating_sub(cue_ticks);
-        if tick >= start || tick < from || self.gap_before(timeline, index, line_timed) < min_gap {
+        let from = start.saturating_sub(cue_us);
+        if now_us >= start
+            || now_us < from
+            || self.gap_before(timeline, index, line_timed) < min_gap
+        {
             return None;
         }
-        Some(((tick - from) as f32 / cue_ticks.max(1) as f32).clamp(0.0, 1.0))
+        Some(((now_us - from) as f32 / cue_us.max(1) as f32).clamp(0.0, 1.0))
     }
 
-    /// How far an upcoming line-timed line has brightened at `tick`.
+    /// How far an upcoming line-timed line has brightened at `now_us`.
     ///
     /// **Full exactly at the line's start**, where it becomes the current line and lights. It reaches
     /// every line, back to back or after a gap, because it asks only when the line starts.
-    fn brightened(&self, line: &LyricLine, tick: u32) -> f32 {
-        let from = line.start_tick.saturating_sub(self.brighten_ticks);
-        if tick < from {
+    fn brightened(&self, line: &LyricLine, now_us: u64) -> f32 {
+        let from = line.start_us.saturating_sub(self.brighten_us);
+        if now_us < from {
             return 0.0;
         }
-        ((tick - from) as f32 / self.brighten_ticks.max(1) as f32).clamp(0.0, 1.0)
+        ((now_us - from) as f32 / self.brighten_us.max(1) as f32).clamp(0.0, 1.0)
     }
 
     /// The line the singer is on.
     ///
     /// During a gap between lines the previous line stays current, so it remains on screen fully
     /// highlighted instead of the display going blank between phrases.
-    fn current_index(&self, timeline: &LyricTimeline, tick: u32) -> usize {
-        if let Some(index) = timeline.line_at_tick(tick) {
+    fn current_index(&self, timeline: &LyricTimeline, now_us: u64) -> usize {
+        if let Some(index) = timeline.line_containing(now_us) {
             return index;
         }
         // Before the first line: hold at the start so the opening line is visible during the intro.
-        if timeline.lines.first().is_some_and(|l| tick < l.start_tick) {
+        if timeline.lines.first().is_some_and(|l| now_us < l.start_us) {
             return 0;
         }
         // Otherwise the last line that has started.
         timeline
             .lines
             .iter()
-            .rposition(|line| line.start_tick <= tick)
+            .rposition(|line| line.start_us <= now_us)
             .unwrap_or(0)
     }
 
     /// Which syllable is being sung and how far through it, within one line.
-    fn progress_within(line: &LyricLine, tick: u32) -> (Option<usize>, f32) {
-        if line.syllables.is_empty() || tick < line.start_tick {
+    fn progress_within(line: &LyricLine, now_us: u64) -> (Option<usize>, f32) {
+        if line.syllables.is_empty() || now_us < line.start_us {
             return (None, 0.0);
         }
-        if tick >= line.end_tick {
+        if now_us >= line.end_us {
             // Finished: the highlight sits at the end of the last syllable.
             return (Some(line.syllables.len() - 1), 1.0);
         }
         for (index, syllable) in line.syllables.iter().enumerate() {
-            if tick < syllable.start_tick {
+            if now_us < syllable.start_us {
                 // In a gap before this syllable; the previous one is complete and stays lit.
                 return match index.checked_sub(1) {
                     Some(previous) => (Some(previous), 1.0),
                     None => (None, 0.0),
                 };
             }
-            if tick < syllable.end_tick {
-                let span = syllable.end_tick.saturating_sub(syllable.start_tick);
+            if now_us < syllable.end_us {
+                let span = syllable.end_us.saturating_sub(syllable.start_us);
                 let progress = if span == 0 {
                     1.0
                 } else {
-                    (tick - syllable.start_tick) as f32 / span as f32
+                    (now_us - syllable.start_us) as f32 / span as f32
                 };
                 return (Some(index), progress.clamp(0.0, 1.0));
             }
@@ -400,45 +400,30 @@ impl LyricView {
     }
 }
 
-/// Shifts a playback tick by a display offset in wall-clock milliseconds.
+/// Shifts a song-time microsecond position by a display offset in wall-clock milliseconds.
 ///
-/// Positive `offset_ms` moves the highlight ahead of the audio, which is the direction that
-/// compensates a late picture -- a television's panel processing, or an audio path taken out of the
-/// HDMI chain early so microphones can be mixed into it. That is the case nearly every installation
-/// has; negative covers an external audio path with buffering of its own.
-///
-/// `tempo_ratio` converts wall time to song time: the sequencer advances song time at that multiple
-/// of real time, so at 1.25x speed 40 ms of real latency is 50 ms of song time. Without the scaling
-/// the correction drifts as soon as the speed control is used.
-///
-/// This is a *display* correction and nothing else. The audio is already right, and the tick the
-/// API publishes is left alone -- see "The lyric timing offset" in `docs/ARCHITECTURE.md`.
-pub fn shift_ticks(tempo_map: &TempoMap, tick: u32, offset_ms: i32, tempo_ratio: f32) -> u32 {
-    // Load-bearing rather than an optimization: at the shipped default of 0 the drawn tick is the
-    // published tick bit for bit, so a machine that never sets this cannot be moved by a rounding
-    // difference in the tick -> us -> tick round trip.
+/// Positive `offset_ms` moves the highlight ahead of the audio. `tempo_ratio` converts wall time
+/// to song time, clamped to `0.0..=MAX_TEMPO_RATIO`.
+pub fn shift_us(now_us: u64, offset_ms: i32, tempo_ratio: f32) -> u64 {
     if offset_ms == 0 {
-        return tick;
+        return now_us;
     }
-    // Both inputs are bounded before they are multiplied, and that is load-bearing rather than
-    // defensive dressing. A float-to-int cast in Rust saturates, so an unbounded ratio makes
-    // `delta_us` `i64::MAX`; the addition below then overflows, and even if it did not,
-    // `TempoMap::us_to_tick` multiplies what it is given by the ticks-per-quarter and overflows
-    // there instead. A debug build panics, and that would take the display thread out over a number
-    // in a settings file. Both bounds are the real ones: the offset's range with the output latency
-    // folded in, and the ceiling the engine already holds the tempo control to.
-    //
-    // The floor is 0 rather than `km_queue::MIN_TEMPO_RATIO`, deliberately. Clamping *up* to the
-    // engine's minimum would invent movement where a caller said there was none; a ratio of zero
-    // means song time is not advancing, and no amount of real latency is any amount of song time.
-    // A NaN ratio falls through the same way -- `clamp` keeps it and the cast turns it into 0.
     let offset_ms = offset_ms.clamp(-MAX_SHIFT_MS, MAX_SHIFT_MS);
     let tempo_ratio = tempo_ratio.clamp(0.0, km_queue::MAX_TEMPO_RATIO);
     let delta_us = (f64::from(offset_ms) * 1_000.0 * f64::from(tempo_ratio)) as i64;
-    let us = (tempo_map.tick_to_us(tick) as i64).saturating_add(delta_us);
-    // Saturating at 0 rather than wrapping: a negative offset early in a song asks for a tick before
-    // the beginning, and the beginning is the honest answer.
-    tempo_map.us_to_tick(us.max(0) as u64)
+    if delta_us >= 0 {
+        now_us.saturating_add(delta_us as u64)
+    } else {
+        now_us.saturating_sub(delta_us.unsigned_abs())
+    }
+}
+
+/// Shifts a playback tick by a display offset in wall-clock milliseconds.
+pub fn shift_ticks(tempo_map: &TempoMap, tick: u32, offset_ms: i32, tempo_ratio: f32) -> u32 {
+    if offset_ms == 0 {
+        return tick;
+    }
+    tempo_map.us_to_tick(shift_us(tempo_map.tick_to_us(tick), offset_ms, tempo_ratio))
 }
 
 #[cfg(test)]
@@ -452,7 +437,7 @@ mod tests {
     }
 
     fn view() -> LyricView {
-        LyricView::for_ticks_per_quarter(testing::TPQN)
+        LyricView::default()
     }
 
     fn tempo_map(bytes: &[u8]) -> TempoMap {
@@ -496,7 +481,7 @@ mod tests {
 
         // On the second line, it holds row 1 and the line after it takes row 0 -- the alternation
         // that lets a real machine avoid scrolling.
-        let second_start = lyrics.lines[1].start_tick;
+        let second_start = lyrics.lines[1].start_us;
         let frame = view().frame(&lyrics, second_start);
         assert_eq!(frame.current().expect("a current line").row, 1);
     }
@@ -504,7 +489,7 @@ mod tests {
     #[test]
     fn the_current_line_follows_the_playback_position() {
         let lyrics = timeline(&testing::soft_karaoke());
-        let second_start = lyrics.lines[1].start_tick;
+        let second_start = lyrics.lines[1].start_us;
 
         let frame = view().frame(&lyrics, second_start);
         assert_eq!(frame.current().expect("current").index, 1);
@@ -516,10 +501,10 @@ mod tests {
         let line = &lyrics.lines[0];
         assert!(line.syllables.len() > 3, "the fixture has syllable timing");
 
-        let first = view().frame(&lyrics, line.syllables[0].start_tick);
+        let first = view().frame(&lyrics, line.syllables[0].start_us);
         assert_eq!(first.current().and_then(|l| l.syllable), Some(0));
 
-        let third = view().frame(&lyrics, line.syllables[2].start_tick);
+        let third = view().frame(&lyrics, line.syllables[2].start_us);
         assert_eq!(third.current().and_then(|l| l.syllable), Some(2));
     }
 
@@ -527,16 +512,16 @@ mod tests {
     fn progress_within_a_syllable_is_proportional() {
         let lyrics = timeline(&testing::soft_karaoke());
         let syllable = &lyrics.lines[0].syllables[1];
-        let span = syllable.end_tick - syllable.start_tick;
+        let span = syllable.end_us - syllable.start_us;
 
-        let quarter = view().frame(&lyrics, syllable.start_tick + span / 4);
+        let quarter = view().frame(&lyrics, syllable.start_us + span / 4);
         let progress = quarter.current().expect("current").syllable_progress;
         assert!(
             (0.15..=0.35).contains(&progress),
             "a quarter of the way in should read about 0.25, got {progress}"
         );
 
-        let start = view().frame(&lyrics, syllable.start_tick);
+        let start = view().frame(&lyrics, syllable.start_us);
         assert!(start.current().expect("current").syllable_progress < 0.05);
     }
 
@@ -544,8 +529,8 @@ mod tests {
     fn a_finished_line_stays_fully_highlighted() {
         let lyrics = timeline(&testing::soft_karaoke());
         let line = &lyrics.lines[0];
-        // One tick before the next line starts, the first line is done but still on screen.
-        let frame = view().frame(&lyrics, line.end_tick.saturating_sub(1));
+        // One microsecond before the next line starts, the first line is done but still on screen.
+        let frame = view().frame(&lyrics, line.end_us.saturating_sub(1));
         let current = frame.current().expect("current");
         assert!(current.syllable.is_some());
     }
@@ -554,8 +539,8 @@ mod tests {
     fn the_display_does_not_go_blank_in_the_gap_between_lines() {
         let lyrics = timeline(&testing::soft_karaoke());
         // Between the end of line 0 and the start of line 1.
-        let gap = lyrics.lines[0].end_tick + 1;
-        if gap < lyrics.lines[1].start_tick {
+        let gap = lyrics.lines[0].end_us + 1;
+        if gap < lyrics.lines[1].start_us {
             let frame = view().frame(&lyrics, gap);
             assert!(
                 frame.current().is_some(),
@@ -570,7 +555,7 @@ mod tests {
         assert_eq!(lyrics.line_count(), 2);
         // The fixture separates its two lines by two seconds, well beyond the lead-in.
         let frame = LyricView {
-            lead_in_ticks: 10,
+            lead_in_us: 10_000,
             ..view()
         }
         .frame(&lyrics, 0);
@@ -585,7 +570,7 @@ mod tests {
     fn a_line_just_ahead_is_shown_so_it_can_be_read() {
         let lyrics = timeline(&testing::unmarked_lyrics());
         let frame = LyricView {
-            lead_in_ticks: 100_000,
+            lead_in_us: 100_000_000,
             ..view()
         }
         .frame(&lyrics, 0);
@@ -600,7 +585,7 @@ mod tests {
     fn the_last_line_leaves_the_second_row_empty() {
         let lyrics = timeline(&testing::soft_karaoke());
         let last = lyrics.lines.last().expect("a line");
-        let frame = view().frame(&lyrics, last.start_tick);
+        let frame = view().frame(&lyrics, last.start_us);
         assert_eq!(frame.lines.len(), 1);
         assert_eq!(
             frame.current().expect("current").index,
@@ -611,7 +596,7 @@ mod tests {
     #[test]
     fn a_position_past_the_end_holds_the_final_line() {
         let lyrics = timeline(&testing::soft_karaoke());
-        let frame = view().frame(&lyrics, u32::MAX / 2);
+        let frame = view().frame(&lyrics, u64::MAX / 2);
         assert_eq!(
             frame.current().expect("current").index,
             lyrics.line_count() - 1
@@ -633,14 +618,14 @@ mod tests {
         let lyrics = timeline(&testing::high_quality_song());
         let view = view();
         let mut last_index = 0usize;
-        let end = lyrics.lines.last().expect("lines").end_tick;
+        let end = lyrics.lines.last().expect("lines").end_us;
 
-        for tick in (0..=end).step_by(97) {
-            let frame = view.frame(&lyrics, tick);
+        for now_us in (0..=end).step_by(97_000) {
+            let frame = view.frame(&lyrics, now_us);
             let current = frame.current().expect("always a current line");
             assert!(
                 current.index >= last_index,
-                "the current line went backwards at tick {tick}"
+                "the current line went backwards at {now_us} us"
             );
             last_index = current.index;
 
@@ -648,7 +633,7 @@ mod tests {
             if let Some(syllable) = current.syllable {
                 assert!(
                     syllable < line.syllables.len(),
-                    "syllable {syllable} out of range at tick {tick}"
+                    "syllable {syllable} out of range at {now_us} us"
                 );
             }
             assert!((0.0..=1.0).contains(&current.syllable_progress));
@@ -800,9 +785,9 @@ mod tests {
             .timeline
     }
 
-    /// The thresholds a millisecond timeline is drawn with: a nominal beat of half a second.
+    /// The thresholds a recording timeline is drawn with: a nominal beat of half a second.
     fn ms_view() -> LyricView {
-        LyricView::for_ticks_per_quarter(500)
+        LyricView::for_beat_us(500_000)
     }
 
     /// Three lines sung back to back, a solo, and a line after it.
@@ -812,17 +797,17 @@ mod tests {
     #[test]
     fn a_line_timed_line_lights_whole_at_its_start_and_not_before() {
         let lyrics = line_timed(WITH_A_SOLO);
-        let before = ms_view().frame(&lyrics, 9_990);
+        let before = ms_view().frame(&lyrics, 9_990_000);
         assert_eq!(before.current().expect("current").syllable, None);
 
-        let at_start = ms_view().frame(&lyrics, 10_000);
+        let at_start = ms_view().frame(&lyrics, 10_000_000);
         let current = at_start.current().expect("current");
         assert_eq!(
             (current.syllable, current.syllable_progress),
             (Some(0), 1.0)
         );
         // Nothing crawls across it: a moment later it is exactly as lit.
-        let later = ms_view().frame(&lyrics, 12_000);
+        let later = ms_view().frame(&lyrics, 12_000_000);
         assert_eq!(later.current().expect("current").syllable_progress, 1.0);
     }
 
@@ -830,8 +815,8 @@ mod tests {
     fn a_syllable_timed_song_still_wipes() {
         let lyrics = timeline(&testing::soft_karaoke());
         let line = &lyrics.lines[0];
-        let middle = line.syllables[1].start_tick
-            + (line.syllables[1].end_tick - line.syllables[1].start_tick) / 2;
+        let middle = line.syllables[1].start_us
+            + (line.syllables[1].end_us - line.syllables[1].start_us) / 2;
         let current = view().frame(&lyrics, middle).lines[0].clone();
         assert_eq!(current.syllable, Some(1));
         assert!(current.syllable_progress < 1.0);
@@ -841,7 +826,7 @@ mod tests {
     #[test]
     fn a_line_followed_at_once_by_the_next_never_fades_and_the_next_has_no_cue() {
         let lyrics = line_timed(WITH_A_SOLO);
-        let frame = ms_view().frame(&lyrics, 12_900);
+        let frame = ms_view().frame(&lyrics, 12_900_000);
         assert_eq!(frame.lines[0].opacity, 1.0);
         assert_eq!(frame.lines[1].cue, None);
     }
@@ -849,16 +834,16 @@ mod tests {
     #[test]
     fn a_line_before_a_solo_fades_once_its_hold_is_over() {
         let lyrics = line_timed(WITH_A_SOLO);
-        let hold = ms_view().hold_ticks;
-        let sung_until = 16_000 + hold;
+        let hold = ms_view().hold_us;
+        let sung_until = 16_000_000 + hold;
         let frame = ms_view().frame(&lyrics, sung_until);
         assert_eq!(frame.current().expect("current").opacity, 1.0);
 
-        let half = ms_view().frame(&lyrics, sung_until + ms_view().fade_ticks / 2);
+        let half = ms_view().frame(&lyrics, sung_until + ms_view().fade_us / 2);
         let opacity = half.current().expect("current").opacity;
         assert!(opacity > 0.0 && opacity < 1.0, "{opacity}");
 
-        let gone = ms_view().frame(&lyrics, sung_until + ms_view().fade_ticks);
+        let gone = ms_view().frame(&lyrics, sung_until + ms_view().fade_us);
         let current = gone.current().expect("still the current line");
         assert_eq!((current.index, current.opacity), (2, 0.0));
     }
@@ -866,7 +851,7 @@ mod tests {
     #[test]
     fn a_blank_line_in_the_file_ends_the_singing_there() {
         let lyrics = line_timed("[00:10.00]Before\n[00:12.00]\n[00:40.00]After\n");
-        let frame = ms_view().frame(&lyrics, 12_000 + ms_view().fade_ticks);
+        let frame = ms_view().frame(&lyrics, 12_000_000 + ms_view().fade_us);
         assert_eq!(frame.current().expect("current").opacity, 0.0);
     }
 
@@ -874,10 +859,10 @@ mod tests {
     fn the_line_after_a_solo_is_cued_in_and_the_cue_ends_on_its_start() {
         let lyrics = line_timed(WITH_A_SOLO);
         let view = ms_view();
-        let early = view.frame(&lyrics, 40_000 - view.cue_ticks - 1);
+        let early = view.frame(&lyrics, 40_000_000 - view.cue_us - 1);
         assert!(early.lines.iter().all(|line| line.cue.is_none()));
 
-        let halfway = view.frame(&lyrics, 40_000 - view.cue_ticks / 2);
+        let halfway = view.frame(&lyrics, 40_000_000 - view.cue_us / 2);
         let next = halfway
             .lines
             .iter()
@@ -886,7 +871,7 @@ mod tests {
         let cue = next.cue.expect("cued");
         assert!((cue - 0.5).abs() < 0.01, "{cue}");
 
-        let started = view.frame(&lyrics, 40_000);
+        let started = view.frame(&lyrics, 40_000_000);
         let current = started.current().expect("current");
         assert_eq!((current.index, current.cue), (3, None));
     }
@@ -895,7 +880,7 @@ mod tests {
     fn the_first_line_is_cued_in_after_the_intro() {
         let lyrics = line_timed(WITH_A_SOLO);
         let view = ms_view();
-        let frame = view.frame(&lyrics, 10_000 - view.cue_ticks / 4);
+        let frame = view.frame(&lyrics, 10_000_000 - view.cue_us / 4);
         let first = frame
             .current()
             .expect("the first line waits in the top row");
@@ -907,10 +892,10 @@ mod tests {
     fn the_next_line_timed_line_brightens_before_it_starts_even_back_to_back() {
         let lyrics = line_timed(WITH_A_SOLO);
         let view = ms_view();
-        let early = view.frame(&lyrics, 13_000 - view.brighten_ticks - 1);
+        let early = view.frame(&lyrics, 13_000_000 - view.brighten_us - 1);
         assert_eq!(early.lines[1].brightened, 0.0);
 
-        let halfway = view.frame(&lyrics, 13_000 - view.brighten_ticks / 2);
+        let halfway = view.frame(&lyrics, 13_000_000 - view.brighten_us / 2);
         let next = &halfway.lines[1];
         assert_eq!(next.index, 1);
         assert!((next.brightened - 0.5).abs() < 0.01, "{}", next.brightened);
@@ -921,26 +906,23 @@ mod tests {
         );
     }
 
-    /// The start ticks of [`testing::words_around_a_solo`]'s three lines.
-    const SOLO_LINE_STARTS: [u32; 4] = [3_840, 5_760, 18_720, 24_000];
+    /// The start timestamps (in microseconds) of [`testing::words_around_a_solo`]'s four lines
+    /// at 120 BPM (480 ticks = 500,000 us).
+    const SOLO_LINE_STARTS_US: [u64; 4] = [4_000_000, 6_000_000, 19_500_000, 25_000_000];
 
     #[test]
     fn a_syllable_timed_line_after_a_solo_is_cued_in_and_the_cue_ends_on_its_start() {
         let lyrics = timeline(&testing::words_around_a_solo());
         assert_eq!(
-            lyrics
-                .lines
-                .iter()
-                .map(|l| l.start_tick)
-                .collect::<Vec<_>>(),
-            SOLO_LINE_STARTS
+            lyrics.lines.iter().map(|l| l.start_us).collect::<Vec<_>>(),
+            SOLO_LINE_STARTS_US
         );
         let view = view();
-        let after = SOLO_LINE_STARTS[2];
-        let early = view.frame(&lyrics, after - view.syllable_cue_ticks - 1);
+        let after = SOLO_LINE_STARTS_US[2];
+        let early = view.frame(&lyrics, after - view.syllable_cue_us - 1);
         assert!(early.lines.iter().all(|line| line.cue.is_none()));
 
-        let halfway = view.frame(&lyrics, after - view.syllable_cue_ticks / 2);
+        let halfway = view.frame(&lyrics, after - view.syllable_cue_us / 2);
         let next = halfway
             .lines
             .iter()
@@ -962,7 +944,7 @@ mod tests {
     fn a_syllable_timed_songs_first_line_is_cued_in_after_the_intro() {
         let lyrics = timeline(&testing::words_around_a_solo());
         let view = view();
-        let frame = view.frame(&lyrics, SOLO_LINE_STARTS[0] - view.syllable_cue_ticks / 4);
+        let frame = view.frame(&lyrics, SOLO_LINE_STARTS_US[0] - view.syllable_cue_us / 4);
         let first = frame.current().expect("the first line waits");
         assert_eq!(first.index, 0);
         assert!(first.cue.is_some_and(|cue| cue > 0.7));
@@ -973,7 +955,7 @@ mod tests {
         let lyrics = timeline(&testing::words_around_a_solo());
         let view = view();
         // Two bars lie between the last syllable and this line, which is a pause and not a solo.
-        let frame = view.frame(&lyrics, SOLO_LINE_STARTS[3] - view.syllable_cue_ticks / 2);
+        let frame = view.frame(&lyrics, SOLO_LINE_STARTS_US[3] - view.syllable_cue_us / 2);
         assert!(frame.lines.iter().any(|line| line.index == 3));
         assert!(frame.lines.iter().all(|line| line.cue.is_none()));
     }
@@ -981,7 +963,7 @@ mod tests {
     #[test]
     fn a_syllable_timed_line_sung_back_to_back_has_no_cue() {
         let lyrics = timeline(&testing::words_around_a_solo());
-        let frame = view().frame(&lyrics, SOLO_LINE_STARTS[1] - 1);
+        let frame = view().frame(&lyrics, SOLO_LINE_STARTS_US[1] - 1);
         assert_eq!(frame.lines[1].index, 1);
         assert!(frame.lines.iter().all(|line| line.cue.is_none()));
     }
@@ -989,7 +971,7 @@ mod tests {
     #[test]
     fn a_syllable_timed_songs_next_line_does_not_brighten() {
         let lyrics = timeline(&testing::soft_karaoke());
-        let start = lyrics.lines[1].start_tick;
+        let start = lyrics.lines[1].start_us;
         let frame = view().frame(&lyrics, start - 1);
         assert!(frame.lines.iter().all(|line| line.brightened == 0.0));
     }

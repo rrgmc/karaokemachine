@@ -53,18 +53,8 @@ fn to_sm_channel(song: &Song, stats: &ChannelStats) -> SmChannelStats {
 }
 
 fn lyrics_view(song: &Song, thresholds: &MelodyThresholds) -> (Vec<u32>, Vec<u32>, bool) {
-    let syllable_ms: Vec<u32> = song
-        .lyrics
-        .syllable_ticks()
-        .into_iter()
-        .map(|tick| song.tempo_map.tick_to_ms(tick))
-        .collect();
-    let line_start_ms: Vec<u32> = song
-        .lyrics
-        .lines
-        .iter()
-        .map(|line| song.tempo_map.tick_to_ms(line.start_tick))
-        .collect();
+    let syllable_ms = song.lyrics.syllable_times_ms();
+    let line_start_ms = song.lyrics.line_starts_ms();
     let letter_typed = sm_melody::is_letter_typed(
         song.lyrics.lines_are_marked,
         song.lyrics.line_count(),

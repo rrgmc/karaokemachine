@@ -47,7 +47,7 @@ use km_queue::QueueEntry;
 use km_song::{ParseOptions, Song};
 
 mod common;
-use common::{DIM, HEIGHT, WIDTH, hero_tick, shipped_wallpaper};
+use common::{DIM, HEIGHT, WIDTH, hero_us, shipped_wallpaper};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut args = std::env::args().skip(1);
@@ -118,12 +118,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         artist: song.meta.artist.clone(),
         language,
     };
-    let view = LyricView::for_ticks_per_quarter(song.ticks_per_quarter.max(1));
-    let tick = hero_tick(&song, &view);
-    println!(
-        "  the highlight is at tick {tick} ({} ms in)",
-        song.tempo_map.tick_to_ms(tick)
-    );
+    let view = LyricView::for_beat_us(song.beat_us());
+    let now_us = hero_us(&song, &view);
+    println!("  the highlight is at {} ms in", now_us / 1_000);
 
     // Made up, and deliberately so — see the module comment.
     // No `factory_pin`, so the panel draws the address and nothing else: a published picture must
@@ -187,8 +184,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         timeline: Some(&song.lyrics),
         picture: false,
         show_position: true,
-        lyrics: view.frame(&song.lyrics, tick),
-        position_ms: song.tempo_map.tick_to_ms(tick),
+        lyrics: view.frame(&song.lyrics, now_us),
+        position_ms: u32::try_from(now_us / 1_000).unwrap_or(u32::MAX),
         duration_ms: song.duration_ms(),
         position_fresh: true,
         transpose: -2,

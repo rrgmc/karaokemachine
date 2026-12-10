@@ -29,22 +29,22 @@ fn every_fixture_satisfies_the_parser_invariants() {
             "{name}: events are not tick-ordered"
         );
 
-        let mut previous_end = 0u32;
+        let mut previous_end = 0u64;
         for (i, line) in song.lyrics.lines.iter().enumerate() {
             assert!(!line.syllables.is_empty(), "{name}: line {i} is empty");
             assert!(
-                line.end_tick >= line.start_tick,
+                line.end_us >= line.start_us,
                 "{name}: line {i} ends before it starts"
             );
             assert!(
-                line.start_tick >= previous_end.saturating_sub(1),
+                line.start_us >= previous_end.saturating_sub(1),
                 "{name}: line {i} starts before the previous line ended"
             );
-            previous_end = line.end_tick;
+            previous_end = line.end_us;
 
             for syllable in &line.syllables {
                 assert!(
-                    syllable.end_tick > syllable.start_tick,
+                    syllable.end_us > syllable.start_us,
                     "{name}: zero-length syllable in line {i}"
                 );
                 // Break markers are control characters, not content. One reaching the display shows

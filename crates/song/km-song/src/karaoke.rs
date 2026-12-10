@@ -102,9 +102,20 @@ const SOFT_KARAOKE_MAGIC: &str = "@KMIDI KARAOKE FILE";
 pub fn extract(
     events: &[MetaText<'_>],
     inference: LineInference,
-    tick_to_ms: impl Fn(u32) -> u32,
+    tick_to_us: impl Fn(u32) -> u64,
     declared_encoding: Option<&str>,
 ) -> KaraokeSource {
+    let options = inference.to_build_options();
+    let to_raws = |raws: Vec<TickRaw>| -> Vec<RawSyllable> {
+        raws.into_iter()
+            .map(|r| RawSyllable {
+                time_us: tick_to_us(r.tick),
+                text: r.text,
+                break_before: r.break_before,
+                end_us: r.end_tick.map(&tick_to_us),
+            })
+            .collect()
+    };
     // One encoding decision for the whole file, made from every text payload it has.
     let samples: Vec<&[u8]> = events.iter().map(|e| e.bytes).collect();
     let decoder = TextDecoder::resolve(&samples, declared_encoding);
@@ -134,7 +145,7 @@ pub fn extract(
             fill_generic_meta(&decoded, &mut meta);
             return KaraokeSource {
                 flavor: KaraokeFlavor::SoftKaraoke,
-                timeline: build_timeline(raws, inference, tick_to_ms),
+                timeline: build_timeline(to_raws(raws), &options),
                 meta,
                 decoder,
                 dialect,
@@ -154,7 +165,7 @@ pub fn extract(
         fill_generic_meta(&decoded, &mut meta);
         return KaraokeSource {
             flavor: KaraokeFlavor::LyricEvents,
-            timeline: build_timeline(raws, inference, tick_to_ms),
+            timeline: build_timeline(to_raws(raws), &options),
             meta,
             decoder,
             dialect,
@@ -170,7 +181,7 @@ pub fn extract(
             fill_generic_meta(&decoded, &mut meta);
             return KaraokeSource {
                 flavor: KaraokeFlavor::NamedTextTrack,
-                timeline: build_timeline(raws, inference, tick_to_ms),
+                timeline: build_timeline(to_raws(raws), &options),
                 meta,
                 decoder,
                 dialect,
@@ -1315,10 +1326,17 @@ impl Dialect {
 ///
 /// Answers the [`Dialect`] it read as well as the syllables, so that what was decided about a file
 /// travels with the song rather than being worked out again by whoever wants to know.
+struct TickRaw {
+    tick: u32,
+    text: String,
+    break_before: LineBreak,
+    end_tick: Option<u32>,
+}
+
 fn collect_raws(
     decoded: &[(usize, u32, MetaTextKind, String)],
     mut accept: impl FnMut(&usize, &MetaTextKind, &str) -> bool,
-) -> (Vec<RawSyllable>, Dialect) {
+) -> (Vec<TickRaw>, Dialect) {
     // **Accepted once, into a list.** The closure is asked about each event exactly one time, and
     // the dialect below is measured over the events *this flavor* reads rather than over every text
     // event in the file -- a Soft Karaoke header is not evidence about how the words are written.
@@ -1356,7 +1374,7 @@ const DOUBLED_SHARE_PERCENT: usize = 25;
 /// `y ` -- and they drift apart by up to a beat in places. Matching syllables across tracks left
 /// `whwhy` and `sasay` on screen; whole lines leave nothing. A harmony sung under the lead's line, in
 /// other words, is the price, and the singer is following the lead's.
-fn once_per_singer(taken: &[(usize, u32, &str)], dialect: Dialect) -> Option<Vec<RawSyllable>> {
+fn once_per_singer(taken: &[(usize, u32, &str)], dialect: Dialect) -> Option<Vec<TickRaw>> {
     let mut tracks: Vec<usize> = taken.iter().map(|(track, _, _)| *track).collect();
     tracks.sort_unstable();
     tracks.dedup();
@@ -1364,7 +1382,7 @@ fn once_per_singer(taken: &[(usize, u32, &str)], dialect: Dialect) -> Option<Vec
         return None;
     }
 
-    let mut parts: Vec<Vec<RawSyllable>> = tracks
+    let mut parts: Vec<Vec<TickRaw>> = tracks
         .iter()
         .map(|&track| {
             raws_of(
@@ -1396,7 +1414,7 @@ fn once_per_singer(taken: &[(usize, u32, &str)], dialect: Dialect) -> Option<Vec
         .flatten()
         .any(|raw| raw.break_before != LineBreak::None);
     let mut spans: Vec<(u32, u32)> = Vec::new();
-    let mut kept: Vec<RawSyllable> = Vec::new();
+    let mut kept: Vec<TickRaw> = Vec::new();
     for part in parts {
         let mut added_spans = Vec::new();
         for mut line in lines_of(part) {
@@ -1423,8 +1441,8 @@ fn once_per_singer(taken: &[(usize, u32, &str)], dialect: Dialect) -> Option<Vec
 
 /// Cuts one track's syllables into its lines. A break written on its own goes to the syllable after
 /// it, so every line but a track's first opens with one.
-fn lines_of(part: Vec<RawSyllable>) -> Vec<Vec<RawSyllable>> {
-    let mut lines: Vec<Vec<RawSyllable>> = Vec::new();
+fn lines_of(part: Vec<TickRaw>) -> Vec<Vec<TickRaw>> {
+    let mut lines: Vec<Vec<TickRaw>> = Vec::new();
     let mut carried = LineBreak::None;
     for mut raw in part {
         if raw.text.is_empty() {
@@ -1443,7 +1461,7 @@ fn lines_of(part: Vec<RawSyllable>) -> Vec<Vec<RawSyllable>> {
 
 /// Whether [`DOUBLED_SHARE_PERCENT`] of the syllables after the first track repeat an earlier track
 /// exactly: the same letters, from the same tick.
-fn sung_twice(parts: &[Vec<RawSyllable>]) -> bool {
+fn sung_twice(parts: &[Vec<TickRaw>]) -> bool {
     let mut later = 0usize;
     let mut repeated = 0usize;
     for (n, part) in parts.iter().enumerate().skip(1) {
@@ -1474,11 +1492,8 @@ fn letters_of(text: &str) -> String {
 }
 
 /// Reads one stream of accepted events into raw syllables, under the habits measured for the file.
-fn raws_of<'a>(
-    taken: impl IntoIterator<Item = (u32, &'a str)>,
-    dialect: Dialect,
-) -> Vec<RawSyllable> {
-    let mut raws: Vec<RawSyllable> = Vec::new();
+fn raws_of<'a>(taken: impl IntoIterator<Item = (u32, &'a str)>, dialect: Dialect) -> Vec<TickRaw> {
+    let mut raws: Vec<TickRaw> = Vec::new();
     let mut pending = LineBreak::None;
     let mut after_key_annotation = false;
 
@@ -1553,7 +1568,7 @@ fn raws_of<'a>(
         if body.is_empty() && break_before == LineBreak::None {
             continue;
         }
-        raws.push(RawSyllable {
+        raws.push(TickRaw {
             tick,
             text: body,
             break_before,
@@ -1631,15 +1646,15 @@ mod tests {
     }
 
     fn inference() -> LineInference {
-        LineInference::for_ticks_per_quarter(480)
+        LineInference::default()
     }
 
-    fn ticks_to_ms(tick: u32) -> u32 {
-        (u64::from(tick) * 1_000 / 960) as u32
+    fn ticks_to_us(tick: u32) -> u64 {
+        u64::from(tick) * 1_000_000 / 960
     }
 
     fn run<'a>(events: &'a [MetaText<'a>]) -> KaraokeSource {
-        extract(events, inference(), ticks_to_ms, None)
+        extract(events, inference(), ticks_to_us, None)
     }
 
     #[test]
@@ -2773,7 +2788,7 @@ mod tests {
         // 0xE7 is "ç" in CP1252 and invalid UTF-8.
         let bytes = [b'c', 0xE7, b'a'];
         let events = [ev(0, 0, MetaTextKind::Lyric, &bytes)];
-        let source = extract(&events, inference(), ticks_to_ms, Some("windows-1252"));
+        let source = extract(&events, inference(), ticks_to_us, Some("windows-1252"));
         assert_eq!(source.timeline.plain_text(), "cça");
         assert_eq!(source.decoder.name(), "windows-1252");
     }

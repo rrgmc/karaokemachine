@@ -169,7 +169,9 @@ pub(crate) fn add_lrc_parts(
 
     let timeline = &song.timeline;
     let mut findings = Vec::new();
-    let words_end = timeline.lines.last().map_or(0, |line| line.start_tick);
+    let words_end = timeline.lines.last().map_or(0, |line| {
+        u32::try_from(line.start_us / 1_000).unwrap_or(u32::MAX)
+    });
     if words_end > info.duration_ms.saturating_add(PAST_THE_AUDIO_MS) {
         findings.push(format!(
             "the words run {:.0}s past the end of the audio, which usually means the MP3 is a \

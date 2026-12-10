@@ -330,7 +330,11 @@ impl Sequencer {
     /// Starts a song at its beginning.
     pub fn new(song: Arc<Song>, settings: PlaybackSettings, fixes: ChannelFixes) -> Self {
         let notes_end_index = song.last_note_on_index().map_or(0, |index| index + 1);
-        let words_end_tick = song.lyrics.lines.last().map_or(0, |line| line.end_tick);
+        let words_end_tick = song
+            .lyrics
+            .lines
+            .last()
+            .map_or(0, |line| song.tempo_map.us_to_tick(line.end_us));
         Self {
             song,
             settings: settings.clamped(),

@@ -456,14 +456,14 @@ impl Song {
         texts.sort_by_key(|t| t.tick);
 
         let tempo_map = TempoMap::new(timebase, tempo_changes);
-        let inference = options
-            .inference
-            .unwrap_or_else(|| LineInference::for_ticks_per_quarter(effective_tpqn(&tempo_map)));
+        let inference = options.inference.unwrap_or_else(|| {
+            LineInference::with_default_hold_us(u64::from(tempo_map.us_per_quarter_at(last_tick)))
+        });
 
         let source = karaoke::extract(
             &texts,
             inference,
-            |tick| tempo_map.tick_to_ms(tick),
+            |tick| tempo_map.tick_to_us(tick),
             options.declared_encoding.as_deref(),
         );
 
@@ -482,8 +482,17 @@ impl Song {
             }
         }
 
-        let duration_ticks =
-            last_tick.max(source.timeline.lines.last().map_or(0, |line| line.end_tick));
+        let duration_ticks = last_tick.max(source.timeline.lines.last().map_or(0, |line| {
+            let lo = tempo_map.us_to_tick(line.end_us);
+            let hi = lo.saturating_add(1);
+            if tempo_map.tick_to_us(hi).abs_diff(line.end_us)
+                < tempo_map.tick_to_us(lo).abs_diff(line.end_us)
+            {
+                hi
+            } else {
+                lo
+            }
+        }));
 
         Ok(Self {
             flavor: source.flavor,
@@ -526,6 +535,12 @@ impl Song {
     /// ahead eight beats would read ahead eight ticks.
     pub fn beat_ticks(&self) -> u16 {
         effective_tpqn(&self.tempo_map)
+    }
+
+    /// One beat's duration in microseconds at the start of the song (500 ms at 120 BPM or in a
+    /// timecode/recording timeline).
+    pub fn beat_us(&self) -> u64 {
+        u64::from(self.tempo_map.us_per_quarter_at(0))
     }
 
     /// Channels that carry at least one note, ordered ascending.

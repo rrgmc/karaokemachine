@@ -2409,7 +2409,7 @@ pub async fn lyrics(
         .lines
         .iter()
         .map(|line| {
-            let ms = song.tempo_map.tick_to_ms(line.start_tick);
+            let ms = u32::try_from(line.start_us / 1_000).unwrap_or(u32::MAX);
             (
                 format!("{}:{:02}", ms / 60_000, (ms / 1000) % 60),
                 line.text(),

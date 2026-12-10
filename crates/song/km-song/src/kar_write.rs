@@ -11,8 +11,21 @@ use std::path::{Path, PathBuf};
 
 use crate::karaoke::KaraokeFlavor;
 use crate::smf::{self, Event, SmfError};
-use crate::timeline::{LineBreak, RawSyllable};
+use crate::timeline::LineBreak;
 use crate::{ParseOptions, Song, SongError};
+
+/// One syllable timed in MIDI ticks, for writing Soft Karaoke tracks.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TickSyllable {
+    /// Absolute tick at which this syllable begins.
+    pub tick: u32,
+    /// Text, with any break markers already stripped.
+    pub text: String,
+    /// Break requested before this syllable.
+    pub break_before: LineBreak,
+    /// Optional explicit tick at which this syllable stops being sung.
+    pub end_tick: Option<u32>,
+}
 
 /// The text event that announces a Soft Karaoke file.
 const MAGIC: &str = "@KMIDI KARAOKE FILE";
@@ -39,7 +52,7 @@ pub struct KarWords {
     ///
     /// A syllable that opens a word carries a leading space, and one that continues a word carries
     /// none. [`RawSyllable::break_before`] says where a line or a page opens.
-    pub syllables: Vec<RawSyllable>,
+    pub syllables: Vec<TickSyllable>,
 }
 
 /// Why a file could not be given its words.
@@ -142,7 +155,7 @@ pub fn synced_path(song: &Path) -> PathBuf {
 /// One typed line is one sung line, and an empty line opens a page. A hyphen splits a word into
 /// syllables and is not drawn, so `ka-ra-o-ke` is four syllables of one word. `\-` is a hyphen that
 /// is drawn. A word made only of hyphens is drawn as typed.
-pub fn split_words(typed: &str) -> Vec<RawSyllable> {
+pub fn split_words(typed: &str) -> Vec<TickSyllable> {
     let mut syllables = Vec::new();
     let mut pending = LineBreak::Page;
 
@@ -157,7 +170,7 @@ pub fn split_words(typed: &str) -> Vec<RawSyllable> {
                 let break_before = std::mem::replace(&mut pending, LineBreak::None);
                 let space = opens_the_word && break_before == LineBreak::None;
                 opens_the_word = false;
-                syllables.push(RawSyllable {
+                syllables.push(TickSyllable {
                     tick: 0,
                     text: if space { format!(" {part}") } else { part },
                     break_before,
@@ -179,7 +192,7 @@ pub fn split_words(typed: &str) -> Vec<RawSyllable> {
 /// a word gets a hyphen before it, and a hyphen that is drawn is written `\-`. Reading the result
 /// gives the same words, lines and pages.
 #[must_use]
-pub fn join_words(syllables: &[RawSyllable]) -> String {
+pub fn join_words(syllables: &[TickSyllable]) -> String {
     let mut typed = String::new();
     let mut after_space = true;
     for (index, syllable) in syllables.iter().enumerate() {
@@ -388,9 +401,13 @@ mod tests {
         assert_eq!(song.lyrics.lines[0].page, song.lyrics.lines[1].page);
         assert_ne!(song.lyrics.lines[1].page, song.lyrics.lines[2].page);
 
-        let ticks: Vec<u32> = song.lyrics.syllable_ticks();
-        let want: Vec<u32> = words.syllables.iter().map(|s| s.tick).collect();
-        assert_eq!(ticks, want);
+        let times_us: Vec<u64> = song.lyrics.syllable_times_us();
+        let want: Vec<u64> = words
+            .syllables
+            .iter()
+            .map(|s| song.tempo_map.tick_to_us(s.tick))
+            .collect();
+        assert_eq!(times_us, want);
     }
 
     #[test]
@@ -403,11 +420,11 @@ mod tests {
 
         let first = &song.lyrics.lines[0];
         assert_eq!(first.text(), "one two");
-        assert_eq!(first.syllables[1].start_tick, 960);
-        assert_eq!(first.syllables[1].end_tick, 1_100);
-        assert_eq!(first.end_tick, 1_100);
+        assert_eq!(first.syllables[1].start_us, song.tempo_map.tick_to_us(960));
+        assert_eq!(first.syllables[1].end_us, song.tempo_map.tick_to_us(1_100));
+        assert_eq!(first.end_us, song.tempo_map.tick_to_us(1_100));
         // A syllable with no end still runs to the next one.
-        assert_eq!(first.syllables[0].end_tick, 960);
+        assert_eq!(first.syllables[0].end_us, song.tempo_map.tick_to_us(960));
         assert_eq!(song.lyrics.syllable_count(), 3);
     }
 

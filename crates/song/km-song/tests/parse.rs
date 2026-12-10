@@ -338,9 +338,9 @@ fn tempo_changes_are_reflected_in_wall_clock_time() {
     // Two more at 60 BPM take twice as long.
     assert_eq!(song.tempo_map.tick_to_ms(tpqn * 4), 3_000);
 
-    // The lyric timeline stays in ticks, so it is unaffected by where the tempo changes.
-    let ticks = song.lyrics.syllable_ticks();
-    assert_eq!(ticks, vec![0, 960, 1_920]);
+    // The lyric timeline is in microseconds at written tempo, matching the tempo map.
+    let times_ms = song.lyrics.syllable_times_ms();
+    assert_eq!(times_ms, vec![0, 1_000, 3_000]);
 }
 
 #[test]
@@ -550,10 +550,10 @@ fn the_lyric_timeline_serializes_to_stable_json() {
     let lines = json["lines"].as_array().expect("lines array");
     assert_eq!(lines.len(), 2);
     assert_eq!(lines[0]["page"], 0);
-    assert_eq!(lines[0]["start_tick"], 0);
+    assert_eq!(lines[0]["start_us"], 0);
     assert_eq!(lines[0]["syllables"][0]["text"], "Ma");
-    assert_eq!(lines[0]["syllables"][0]["start_tick"], 0);
-    assert_eq!(lines[0]["syllables"][0]["end_tick"], 240);
+    assert_eq!(lines[0]["syllables"][0]["start_us"], 0);
+    assert_eq!(lines[0]["syllables"][0]["end_us"], 250_000);
 }
 
 /// A track midly abandons mid-stream is recorded, not silently half-read.

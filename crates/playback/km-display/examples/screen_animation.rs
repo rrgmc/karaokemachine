@@ -33,7 +33,7 @@ use km_kmpkg::{Language, Package};
 use km_song::{ParseOptions, Song};
 
 mod common;
-use common::{DIM, HEIGHT, WIDTH, hero_tick, shipped_wallpaper};
+use common::{DIM, HEIGHT, WIDTH, hero_us, shipped_wallpaper};
 
 /// Frames per second. Twelve is the lowest rate at which a wipe reads as a movement.
 const FPS: u32 = 12;
@@ -103,14 +103,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     };
 
     // The line the still of this song would show, so a reader comparing the two sees one line.
-    let view = LyricView::for_ticks_per_quarter(song.ticks_per_quarter.max(1));
-    let tick = hero_tick(&song, &view);
+    let view = LyricView::for_beat_us(song.beat_us());
+    let now_us = hero_us(&song, &view);
     let lines = &song.lyrics.lines;
     let index = lines
         .iter()
         .position(|line| {
-            line.syllables.first().is_some_and(|s| s.start_tick <= tick)
-                && line.syllables.last().is_some_and(|s| tick <= s.end_tick)
+            line.syllables.first().is_some_and(|s| s.start_us <= now_us)
+                && line.syllables.last().is_some_and(|s| now_us <= s.end_us)
         })
         .ok_or("no lyric line holds the highlight")?;
     // That line and the one after it. The clip then shows the second row sung while the first turns
@@ -120,11 +120,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     else {
         return Err("the chosen lines have no syllables".into());
     };
-    let start_ms = song
-        .tempo_map
-        .tick_to_ms(first.start_tick)
+    let start_ms = u32::try_from(first.start_us / 1_000)
+        .unwrap_or(u32::MAX)
         .saturating_sub(LEAD_MS);
-    let end_ms = song.tempo_map.tick_to_ms(last.end_tick) + TAIL_MS;
+    let end_ms = u32::try_from(last.end_us / 1_000).unwrap_or(u32::MAX) + TAIL_MS;
     let step_ms = 1000 / FPS;
     let frames = (end_ms - start_ms) / step_ms + 1;
     println!(
@@ -135,7 +134,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let empty_entry = NumberEntry::new();
     for index in 0..frames {
         let position_ms = start_ms + index * step_ms;
-        let tick = song.tempo_map.ms_to_tick(position_ms);
         let frame = Frame {
             locale: sm_locale::Locale::English,
             screen: Screen::Playing,
@@ -146,7 +144,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             timeline: Some(&song.lyrics),
             picture: false,
             show_position: true,
-            lyrics: view.frame(&song.lyrics, tick),
+            lyrics: view.frame(&song.lyrics, u64::from(position_ms) * 1_000),
             position_ms,
             duration_ms: song.duration_ms(),
             position_fresh: true,

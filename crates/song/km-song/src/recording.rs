@@ -24,7 +24,9 @@ pub const NOMINAL_BEAT_TICKS: u16 = 500;
 /// at [`TICKS_PER_SECOND`], under which a tick is a millisecond.
 #[must_use]
 pub fn song_from_timeline(timeline: LyricTimeline) -> crate::Song {
-    let duration_ticks = timeline.lines.last().map_or(0, |line| line.end_tick);
+    let duration_ticks = timeline.lines.last().map_or(0, |line| {
+        u32::try_from(line.end_us / 1_000).unwrap_or(u32::MAX)
+    });
     crate::Song {
         flavor: crate::KaraokeFlavor::LyricEvents,
         tempo_map: crate::TempoMap::new(

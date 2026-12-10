@@ -13,11 +13,7 @@ fn lines(song: &Lrc) -> Vec<String> {
 }
 
 fn starts(song: &Lrc) -> Vec<u32> {
-    song.timeline
-        .lines
-        .iter()
-        .map(|line| line.start_tick)
-        .collect()
+    song.timeline.line_starts_ms()
 }
 
 #[test]
@@ -41,16 +37,16 @@ fn a_line_timed_file_is_line_level_and_each_line_runs_to_the_next() {
     assert_eq!(song.timeline.granularity(), LyricGranularity::LineLevel);
     assert!(song.timeline.lines_are_marked);
     let first = &song.timeline.lines[0];
-    assert_eq!((first.start_tick, first.end_tick), (10_000, 14_000));
+    assert_eq!((first.start_us, first.end_us), (10_000_000, 14_000_000));
     let last = &song.timeline.lines[1];
-    assert_eq!(last.end_tick, 14_000 + LAST_LINE_HOLD_MS);
+    assert_eq!(last.end_us, (14_000 + u64::from(LAST_LINE_HOLD_MS)) * 1_000);
 }
 
 #[test]
 fn a_blank_timestamped_line_ends_the_line_before_it() {
     let song = read("[00:10.00]Before the solo\n[00:13.00]\n[00:40.00]After the solo\n");
     assert_eq!(lines(&song), ["Before the solo", "After the solo"]);
-    assert_eq!(song.timeline.lines[0].end_tick, 13_000);
+    assert_eq!(song.timeline.lines[0].end_us, 13_000_000);
 }
 
 #[test]
@@ -77,10 +73,14 @@ fn word_tags_time_each_word_and_a_trailing_tag_ends_the_last() {
     assert!(song.word_timed);
     assert_eq!(lines(&song), ["I see trees", "Next"]);
     let words = &song.timeline.lines[0].syllables;
-    let spans: Vec<(u32, u32)> = words.iter().map(|w| (w.start_tick, w.end_tick)).collect();
+    let spans: Vec<(u64, u64)> = words.iter().map(|w| (w.start_us, w.end_us)).collect();
     assert_eq!(
         spans,
-        [(12_000, 12_500), (12_500, 13_000), (13_000, 14_000)]
+        [
+            (12_000_000, 12_500_000),
+            (12_500_000, 13_000_000),
+            (13_000_000, 14_000_000)
+        ]
     );
     assert_eq!(song.timeline.granularity(), LyricGranularity::SyllableLevel);
 }
@@ -114,8 +114,8 @@ fn a_repeated_line_moves_its_word_tags_with_it() {
     let song = read("[00:10.00][00:30.00]<00:10.00>La <00:10.50>la\n");
     let second = &song.timeline.lines[1].syllables;
     assert_eq!(
-        (second[0].start_tick, second[1].start_tick),
-        (30_000, 30_500)
+        (second[0].start_us, second[1].start_us),
+        (30_000_000, 30_500_000)
     );
 }
 
