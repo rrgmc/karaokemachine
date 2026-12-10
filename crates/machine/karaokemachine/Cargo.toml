@@ -240,6 +240,9 @@ sdl3 = { version = "0.23.0", default-features = false, features = [
 # left untested by this being narrow. It was `src/androidlog.rs` until the offline remote's Android
 # shell needed the identical thing under a different tag.
 sm-androidlog = { workspace = true }
+# `opened.rs` exports the native MainActivity calls with an opened document's path, written against
+# `jni` itself. Pinned to the version `sm-android` pins, so there is one `jni` in the build.
+jni = "=0.22.4"
 sdl3 = { version = "0.23.0", default-features = false, features = [
     "ttf",
     "build-from-source",
