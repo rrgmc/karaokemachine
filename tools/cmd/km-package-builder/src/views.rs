@@ -3481,7 +3481,10 @@ mod tests {
 
     /// The folders table's mean suitability, as `folders.html` writes it.
     #[derive(Template)]
-    #[template(source = r#"{{ "{:.1}"|format(mean)|decimal }} · {{ took|decimal }}"#, ext = "txt")]
+    #[template(
+        source = r#"{{ "{:.1}"|format(mean)|decimal }} · {{ took|decimal }}"#,
+        ext = "txt"
+    )]
     struct Decimals {
         mean: f64,
         took: String,
