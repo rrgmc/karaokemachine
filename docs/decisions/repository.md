@@ -1462,6 +1462,12 @@ and that costs 13s of a warm pass and half of a cold one. The second workspace b
 check `CI ok` has passed.** That check is the last job of `.github/workflows/ci.yml` and needs every
 other job there. It fails when one failed, and passes when the rest passed or skipped.
 
+**A pull request merges up to date with `master`, and as a merge commit.** The protection requires
+the branch to hold `master`'s newest commit, so `CI ok` passed on what `master` becomes, not on a
+base another merge has since moved. A release tags a merge commit, so squash and rebase merges
+are turned off. The cost is a fresh CI run for a pull request that falls behind while another
+merges.
+
 **One workflow, whose jobs skip themselves, and no workflow with a path filter on its trigger.**
 Branch protection names a check. A workflow that a path filter kept from starting never reports it, so
 a pull request waiting on it never merges. A job whose `if` is false reports as skipped, and a skip
