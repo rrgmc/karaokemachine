@@ -112,7 +112,7 @@ pub(crate) use km_api::cookie::read as cookie;
 ///
 /// This matters only in a host that talks over a network. In the machine's own process none of these
 /// can fail, and the fallbacks are unreachable.
-pub(crate) async fn chrome(state: &Admin, tab: Tab, locale: km_locale::Locale) -> Chrome {
+pub(crate) async fn chrome(state: &Admin, tab: Tab, locale: sm_locale::Locale) -> Chrome {
     // One call for every switch, which is what the trait method is shaped for: the Debugging pane
     // draws all three of these together and the console's state is only legible beside debugging's.
     let switches = state.switches.read().await.unwrap_or_default();
@@ -128,7 +128,7 @@ pub(crate) async fn chrome_from(
     state: &Admin,
     tab: Tab,
     switches: crate::machine::SwitchState,
-    locale: km_locale::Locale,
+    locale: sm_locale::Locale,
 ) -> Chrome {
     // **Asked all at once, because none of them is an input to another.** In the machine's own
     // process these are memory reads and the shape costs nothing either way; over HTTP they are
@@ -561,7 +561,7 @@ pub async fn problems_page(
 /// The question and the listing in one hop, for `songs_page`'s reason: a row and the reason its
 /// Delete control is missing are then one consistent view of the machine rather than two readings
 /// that can disagree.
-async fn refused_rows(state: &Admin, locale: km_locale::Locale) -> Vec<RefusedRow> {
+async fn refused_rows(state: &Admin, locale: sm_locale::Locale) -> Vec<RefusedRow> {
     let words = crate::words::messages(locale);
     let Some(problems) = &state.problems else {
         // A host that cannot answer this draws no rows at all rather than an empty *Every package
@@ -731,7 +731,7 @@ pub async fn pictures_page(
 /// the catalogs are built with Fluent's bidi isolation off, so a rendered string goes into a
 /// placeable unmarked.
 fn picture_interval(
-    words: &km_locale::Catalog,
+    words: &sm_locale::Catalog,
     wallpapers: &km_api::machine::WallpaperState,
 ) -> String {
     let interval = words.msg_with(
@@ -754,7 +754,7 @@ fn picture_interval(
 /// Shared by the tab and its confirmation, so the sentence a row shows in place of a Remove link is
 /// the same string the confirmation would answer with — that is the arrangement the Sound tab
 /// already keeps, and it is what stops a control being offered and then refused.
-async fn picture_rows(state: &Admin, locale: km_locale::Locale) -> Vec<views::PictureRow> {
+async fn picture_rows(state: &Admin, locale: sm_locale::Locale) -> Vec<views::PictureRow> {
     let words = crate::words::messages(locale);
     state
         .pictures
@@ -855,7 +855,7 @@ pub async fn sound_page(
 }
 
 /// The lyric offset as the Sound tab says it: which way the words move, and by how much.
-fn lyric_offset_said(ms: i16, locale: km_locale::Locale) -> String {
+fn lyric_offset_said(ms: i16, locale: sm_locale::Locale) -> String {
     let words = crate::words::messages(locale);
     let args = [("ms", i64::from(ms.unsigned_abs()).into())];
     match ms {
@@ -906,7 +906,7 @@ pub struct LyricOffsetForm {
 fn level_control(
     level: &km_api::machine::OutputLevel,
     open: bool,
-    locale: km_locale::Locale,
+    locale: sm_locale::Locale,
 ) -> views::LevelControl {
     let floor_centi = views::LEVEL_FLOOR_CENTI
         .max(level.db_min_centi)
@@ -1537,7 +1537,7 @@ pub async fn use_level(
 }
 
 /// A level as the confirmation's fact list prints it — the number with its unit.
-fn decibels_said(db_centi: i32, locale: km_locale::Locale) -> String {
+fn decibels_said(db_centi: i32, locale: sm_locale::Locale) -> String {
     crate::words::messages(locale)
         .msg_with("level-decibels", &[("db", decibels(db_centi).into())])
         .into_owned()
@@ -1745,7 +1745,7 @@ pub async fn remove_picture(
 ///
 /// **One arm per flag, with the key spelled out**, so the catalog parity test sees every key. A key
 /// built from the name would hide a missing translation until somebody installed such a package.
-fn flag_label(words: &km_locale::Catalog, name: &str) -> Option<String> {
+fn flag_label(words: &sm_locale::Catalog, name: &str) -> Option<String> {
     match name {
         "uncurated" => Some(words.msg("package-flag-uncurated").into_owned()),
         "linked" => Some(words.msg("package-flag-linked").into_owned()),
@@ -1776,7 +1776,7 @@ fn refusal(
     state: &Admin,
     tab: &str,
     error: &crate::machine::AdminError,
-    locale: km_locale::Locale,
+    locale: sm_locale::Locale,
 ) -> Response {
     // **`severity` and not a literal `"bad"`**, so *busy* keeps reading as a warning wherever it
     // turns up. Choosing an output while a song is loaded is the case that earned the distinction,
@@ -1818,7 +1818,7 @@ fn refusal_on(
     state: &Admin,
     pane: Pane,
     error: &crate::machine::AdminError,
-    locale: km_locale::Locale,
+    locale: sm_locale::Locale,
 ) -> Response {
     if error.wants_password() && state.capabilities.choose_machine {
         return refusal(state, "machine", error, locale);
@@ -1873,7 +1873,7 @@ pub async fn set_machine_locale(
     // Parsed here as well as behind the seam, because this is the branch that has a *sentence* for
     // it: `set_locale` answers `NotFound` for a tag it does not know, and `no-such-locale` says what
     // that means on this page. The seam's check is the one that stops a host inventing a tag.
-    let Some(chosen) = km_locale::Locale::parse(&form.locale) else {
+    let Some(chosen) = sm_locale::Locale::parse(&form.locale) else {
         return back_to_pane(Pane::General, "bad", &words.msg("no-such-locale"));
     };
     if let Err(error) = state.machine.set_locale(chosen.tag()).await {
@@ -2709,7 +2709,7 @@ mod tests {
     /// to find out why the screen behaves as it does.
     #[test]
     fn the_pictures_page_names_both_triggers_when_both_are_on() {
-        let words = crate::words::messages(km_locale::Locale::English);
+        let words = crate::words::messages(sm_locale::Locale::English);
 
         let timer_only = picture_interval(words, &wallpapers(30, false));
         assert_eq!(timer_only, "30 seconds");
@@ -2722,7 +2722,7 @@ mod tests {
     /// The interval keeps its plural inside the longer sentence.
     #[test]
     fn one_second_stays_singular_with_the_song_clause_after_it() {
-        let words = crate::words::messages(km_locale::Locale::English);
+        let words = crate::words::messages(sm_locale::Locale::English);
         assert!(
             picture_interval(words, &wallpapers(1, true)).starts_with("1 second,"),
             "the plural rule has to survive being nested"
@@ -2732,7 +2732,7 @@ mod tests {
     /// Every catalog says both halves, so no locale drops the trigger silently.
     #[test]
     fn every_locale_says_both_triggers() {
-        for locale in km_locale::Locale::ALL {
+        for locale in sm_locale::Locale::ALL {
             let words = crate::words::messages(*locale);
             let both = picture_interval(words, &wallpapers(30, true));
             let timer_only = picture_interval(words, &wallpapers(30, false));

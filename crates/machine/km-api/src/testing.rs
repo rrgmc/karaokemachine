@@ -251,7 +251,7 @@ struct Inner {
     soundfont: SoundFontStatus,
     soundfonts: crate::machine::SoundFontBanks,
     /// What `set_machine_locale` last recorded, so `machine_locale` reads it back.
-    locale: km_locale::Locale,
+    locale: sm_locale::Locale,
     /// The rows only `?all=true` reaches, appended to `soundfonts.offers` when it is asked for.
     ///
     /// Two lists rather than one filtered by a `rank` field, because this double has no catalog
@@ -536,7 +536,7 @@ impl TestMachine {
                 // The bundled bank alone, which is what a machine nobody has added a bank to looks
                 // like — and the case the picker has to render without offering a choice that is
                 // not there.
-                locale: km_locale::Locale::default(),
+                locale: sm_locale::Locale::default(),
                 soundfonts: crate::machine::SoundFontBanks {
                     banks: vec![crate::machine::SoundFontBank {
                         id: "bundled".to_owned(),
@@ -1604,12 +1604,12 @@ impl Controller for TestMachine {
     }
 
     /// Remembers the locale, so `machine_locale` reads back what was set.
-    fn set_machine_locale(&self, locale: km_locale::Locale) -> Result<(), ControlError> {
+    fn set_machine_locale(&self, locale: sm_locale::Locale) -> Result<(), ControlError> {
         self.lock().locale = locale;
         Ok(())
     }
 
-    fn machine_locale(&self) -> km_locale::Locale {
+    fn machine_locale(&self) -> sm_locale::Locale {
         self.lock().locale
     }
 

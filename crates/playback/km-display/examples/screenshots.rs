@@ -178,7 +178,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         // English — see `What the README may show of a catalog`. A machine set to another language
         // would otherwise republish a screenshot in it, and a stale picture looks exactly like a
         // fresh one.
-        locale: km_locale::Locale::English,
+        locale: sm_locale::Locale::English,
         screen: Screen::Playing,
         faults: km_display::Faults::default(),
         flash: None,

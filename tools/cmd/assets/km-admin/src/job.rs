@@ -26,7 +26,7 @@ use std::time::Instant;
 ///
 /// **A phase is set where no request is in reach.** A job runs detached from the browser that asked
 /// for it, so the locale is unknown when a phase is written down and known only when a page is
-/// drawn. `km_locale`'s `t` filter takes any `&str`, so `_job.html` writes `{{ it.phase|t }}` and
+/// drawn. `sm_locale`'s `t` filter takes any `&str`, so `_job.html` writes `{{ it.phase|t }}` and
 /// the key becomes a word at render time, in whatever language the poll asking for it speaks.
 ///
 /// **Four of the six come from another crate.** `km-wallpaper-pack`'s `progress::Phase` is an enum

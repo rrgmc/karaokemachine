@@ -480,7 +480,7 @@ pub enum Phase {
 
 impl Phase {
     /// What this says, in one language.
-    pub fn say(&self, locale: km_locale::Locale) -> String {
+    pub fn say(&self, locale: sm_locale::Locale) -> String {
         let words = crate::words::messages(locale);
         match self {
             Self::Starting => words.msg("build-phase-starting").into_owned(),
@@ -730,7 +730,7 @@ pub struct BuildProgressView {
 
 impl BuildProgressView {
     /// Words the phase, in the language the page asking is being drawn in.
-    pub fn say_phase(&mut self, locale: km_locale::Locale) {
+    pub fn say_phase(&mut self, locale: sm_locale::Locale) {
         self.phase_said = self.phase.say(locale);
     }
 }

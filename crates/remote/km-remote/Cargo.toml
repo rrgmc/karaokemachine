@@ -68,7 +68,7 @@ km-console = { workspace = true }
 # Handing this remote's own address to whatever the operating system calls a browser: `--open`, and
 # the fallback when a webview will not build. It was a module in this crate until the machine became
 # the third caller; the crate's own header carries the rule that promoted it.
-km-osopen = { workspace = true }
+sm-osopen = { workspace = true }
 # Where the log goes when nothing is reading, which is the other half of the `km-console` note two
 # lines up: a double-clicked window has no console, so `--log-file` puts the same stream in the data
 # directory instead of discarding it.

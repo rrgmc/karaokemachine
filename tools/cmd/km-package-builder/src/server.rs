@@ -351,7 +351,7 @@ pub struct State {
     /// the tool first into a decision nobody took. [`require_workspace`] fills it, because that
     /// middleware runs before every route and is the only place a request's headers are in reach —
     /// which is what keeps `Accept-Language` out of eighty render call sites.
-    negotiated: Arc<RwLock<km_locale::Locale>>,
+    negotiated: Arc<RwLock<sm_locale::Locale>>,
     /// How long a page request waits for the connection it is drawn through.
     ///
     /// [`READ_WAIT`], and shorter only in a test that proves the wait ends. Five real seconds per
@@ -385,7 +385,7 @@ impl State {
             similar_narrowing: Arc::new(RwLock::new(SimilarNarrowing::default())),
             words_narrowing: Arc::new(RwLock::new(SimilarNarrowing::for_words())),
             watcher: Arc::new(RwLock::new(None)),
-            negotiated: Arc::new(RwLock::new(km_locale::Locale::default())),
+            negotiated: Arc::new(RwLock::new(sm_locale::Locale::default())),
             read_wait: READ_WAIT,
         }
     }
@@ -1058,7 +1058,7 @@ impl State {
     /// accessor rather than a read through [`Self::settings`], which clones the whole struct so that
     /// no lock is held across an `await`: every render asks this, and cloning a tag vector to read
     /// one `Copy` field is waste.
-    pub fn locale(&self) -> km_locale::Locale {
+    pub fn locale(&self) -> sm_locale::Locale {
         if let Some(chosen) = self
             .settings
             .read()
@@ -1076,9 +1076,9 @@ impl State {
     /// Records what this request's browser asked for, while no setting overrides it.
     ///
     /// Called from [`require_workspace`]. A header naming nothing this build has leaves the slot
-    /// alone, which is `km_locale::negotiate` declining rather than guessing.
+    /// alone, which is `sm_locale::negotiate` declining rather than guessing.
     fn negotiate(&self, header: Option<&str>) {
-        let Some(asked) = header.and_then(km_locale::negotiate) else {
+        let Some(asked) = header.and_then(sm_locale::negotiate) else {
             return;
         };
         let mut slot = self
@@ -1089,7 +1089,7 @@ impl State {
     }
 
     /// Replaces the language these pages are drawn in and writes it back.
-    pub fn set_locale(&self, locale: km_locale::Locale) {
+    pub fn set_locale(&self, locale: sm_locale::Locale) {
         self.settings
             .write()
             .unwrap_or_else(|error| error.into_inner())
@@ -3436,7 +3436,7 @@ mod tests {
         )
         .await;
         assert_eq!(status, axum::http::StatusCode::OK);
-        let words = crate::words::messages(km_locale::Locale::English);
+        let words = crate::words::messages(sm_locale::Locale::English);
         assert!(html.contains(&*words.msg("similar-not-found")), "{html}");
         assert!(
             html.contains(r#"id="row-song-0000""#),
@@ -4245,7 +4245,7 @@ mod tests {
             html.contains(r#"hx-post="/settings/locale""#),
             "no language picker on the settings page: {html}"
         );
-        for locale in km_locale::Locale::ALL {
+        for locale in sm_locale::Locale::ALL {
             assert!(
                 html.contains(locale.endonym()),
                 "the picker does not offer {locale} by its own name: {html}"
@@ -4261,7 +4261,7 @@ mod tests {
     #[tokio::test]
     async fn choosing_a_language_redraws_the_whole_page_in_it() {
         let (_corpus, state) = two_folders("locale-chosen");
-        assert_eq!(state.locale(), km_locale::Locale::English);
+        assert_eq!(state.locale(), sm_locale::Locale::English);
 
         let answer = http::send(
             router(state.clone()),
@@ -4275,10 +4275,10 @@ mod tests {
             Some(Some("true")),
             "nothing asked the browser for the page back"
         );
-        assert_eq!(state.locale(), km_locale::Locale::BrazilianPortuguese);
+        assert_eq!(state.locale(), sm_locale::Locale::BrazilianPortuguese);
 
         let (_, html) = get(&state, "/settings").await;
-        let portuguese = crate::words::messages(km_locale::Locale::BrazilianPortuguese);
+        let portuguese = crate::words::messages(sm_locale::Locale::BrazilianPortuguese);
         assert!(
             html.contains(portuguese.msg("nav-songs").as_ref()),
             "the nav did not follow the choice: {html}"
@@ -4293,13 +4293,13 @@ mod tests {
         let (status, _) = post(&state, "/settings/locale", "locale=de").await;
 
         assert_eq!(status, axum::http::StatusCode::NO_CONTENT);
-        assert_eq!(state.locale(), km_locale::Locale::English);
+        assert_eq!(state.locale(), sm_locale::Locale::English);
     }
 
     /// No page draws a bracketed key, in either language.
     ///
     /// **The sweep that says the job is done.** A key missing from either catalog renders `⟦key⟧`
-    /// rather than failing, which is `km-locale`'s deliberate answer — legible from across a room and
+    /// rather than failing, which is `sm-locale`'s deliberate answer — legible from across a room and
     /// quotable over a telephone — so nothing but a test stops one reaching a curator. The parity
     /// tests in `words` compare the catalogs against each other; this is what compares them against
     /// the pages.
@@ -4307,7 +4307,7 @@ mod tests {
     async fn no_page_draws_a_key_in_either_language() {
         let (_corpus, state) = a_corpus_of("every-page-every-language", 3);
 
-        for locale in km_locale::Locale::ALL {
+        for locale in sm_locale::Locale::ALL {
             state.set_locale(*locale);
             // Every page, and the fragments a page is redrawn out of. A song's own page and a
             // package's take an id, so they are asked for below.
@@ -6048,7 +6048,7 @@ mod tests {
 
         let (status, html) = get(&state, "/similar-words?from=instrumental").await;
         assert_eq!(status, axum::http::StatusCode::OK);
-        let words = crate::words::messages(km_locale::Locale::English);
+        let words = crate::words::messages(sm_locale::Locale::English);
         assert!(html.contains(&*words.msg("words-too-few")), "{html}");
         assert!(!html.contains(&*words.msg("words-not-found")), "{html}");
     }
@@ -6063,7 +6063,7 @@ mod tests {
 
         let (status, html) = get(&state, "/similar-words?from=song-0002").await;
         assert_eq!(status, axum::http::StatusCode::OK);
-        let words = crate::words::messages(km_locale::Locale::English);
+        let words = crate::words::messages(sm_locale::Locale::English);
         assert!(html.contains(&*words.msg("words-not-found")), "{html}");
         assert!(
             html.contains(r#"id="row-song-0002""#),

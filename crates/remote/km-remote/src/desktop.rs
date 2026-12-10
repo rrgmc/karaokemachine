@@ -426,7 +426,7 @@ fn fall_back(url: &str, reason: String) -> Option<(tao::window::Window, wry::Web
 /// **Only `http` and `https`.** What arrives is whatever the page asked to open and it ends up as an
 /// argument to the platform's opener, which will open a file or a program as readily as a page.
 ///
-/// Off the event thread, because this runs on the platform's own and `km_osopen` waits for the opener
+/// Off the event thread, because this runs on the platform's own and `sm_osopen` waits for the opener
 /// to exit. `km_console` is not used: a windowed run may have no console, and unlike the two callers
 /// below this is not answering something the person typed.
 fn open_outside(url: &str) {
@@ -437,7 +437,7 @@ fn open_outside(url: &str) {
     tracing::debug!(%url, "opening outside the window");
     let url = url.to_owned();
     std::thread::spawn(move || {
-        if let Err(error) = km_osopen::open_url(&url) {
+        if let Err(error) = sm_osopen::open_url(&url) {
             tracing::warn!(%error, %url, "could not open it");
         }
     });
@@ -446,9 +446,9 @@ fn open_outside(url: &str) {
 /// Hands the address to whatever the platform calls a browser, and says so when it cannot.
 ///
 /// Shared by the fallback above and by the tray's `Open in browser`, so both report a failure the
-/// same way. It is `km_osopen` and not `km_console`: see the standing rule in that crate.
+/// same way. It is `sm_osopen` and not `km_console`: see the standing rule in that crate.
 fn open_browser(url: &str) {
-    if let Err(error) = km_osopen::open_url(url) {
+    if let Err(error) = sm_osopen::open_url(url) {
         km_console::say(format!("  (could not open a browser: {error})"));
         km_console::say(format!("  the remote is running — open {url} yourself"));
     }

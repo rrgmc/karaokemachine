@@ -109,7 +109,7 @@ pub fn run(url: &str, runtime: tokio::runtime::Runtime, wants_a_tray: bool) -> R
             Event::UserEvent(Wake::Tray(command)) => match command {
                 km_tray::Command::Quit => *control_flow = ControlFlow::Exit,
                 km_tray::Command::OpenInBrowser => {
-                    let _ = km_osopen::open_url(&opened);
+                    let _ = sm_osopen::open_url(&opened);
                 }
                 km_tray::Command::Show => {
                     if let Some((window, _)) = window.as_ref() {
@@ -201,7 +201,7 @@ fn build_window(
         // A license page, a provider's terms, a bank's own site: all of those are links this page
         // offers and none of them belongs inside this window.
         .with_new_window_req_handler(|url, _features| {
-            let _ = km_osopen::open_url(&url);
+            let _ = sm_osopen::open_url(&url);
             wry::NewWindowResponse::Deny
         })
         .build(&window)

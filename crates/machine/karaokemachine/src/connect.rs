@@ -144,7 +144,7 @@ mod tests {
     #[test]
     fn loopback_only_becomes_the_panel_that_says_so() {
         let api = resolve_from(bound(Ipv4Addr::LOCALHOST, 8177), &[], false);
-        let panel = to_display(&api, None).panel(km_locale::Locale::English);
+        let panel = to_display(&api, None).panel(sm_locale::Locale::English);
         assert!(panel.is_problem);
         assert_eq!(panel.url, None);
         assert!(panel.headline.contains("local-only"));
@@ -160,7 +160,7 @@ mod tests {
     #[test]
     fn no_network_becomes_the_panel_that_says_that_instead() {
         let api = resolve_from(bound(Ipv4Addr::UNSPECIFIED, 8177), &[], false);
-        let panel = to_display(&api, None).panel(km_locale::Locale::English);
+        let panel = to_display(&api, None).panel(sm_locale::Locale::English);
         assert!(panel.is_problem);
         assert!(panel.headline.contains("No network"));
     }
@@ -169,7 +169,7 @@ mod tests {
     fn a_server_that_would_not_start_carries_its_error_verbatim() {
         let api =
             km_api::ConnectInfo::server_failed("Address already in use (os error 10048)", 8177);
-        let panel = to_display(&api, None).panel(km_locale::Locale::English);
+        let panel = to_display(&api, None).panel(sm_locale::Locale::English);
         // Whoever is standing at the machine is the person who can fix a port conflict; a shrug
         // helps them not at all.
         assert_eq!(
@@ -187,7 +187,7 @@ mod tests {
         let named = to_display(&api, Some("482913"));
         assert_eq!(named.factory_pin.as_deref(), Some("482913"));
         let detail = named
-            .panel(km_locale::Locale::English)
+            .panel(sm_locale::Locale::English)
             .detail
             .expect("the PIN is on the screen");
         assert!(detail.contains("482913"), "got {detail}");
@@ -195,7 +195,7 @@ mod tests {
         // `api.factory_password` is true here and buys nothing: one address, no PIN, no detail.
         assert_eq!(
             to_display(&api, None)
-                .panel(km_locale::Locale::English)
+                .panel(sm_locale::Locale::English)
                 .detail,
             None
         );

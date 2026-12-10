@@ -148,7 +148,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             info.clone()
         };
         let frame = Frame {
-            locale: km_locale::Locale::English,
+            locale: sm_locale::Locale::English,
             screen: Screen::Playing,
             faults: km_display::Faults::default(),
             flash: None,

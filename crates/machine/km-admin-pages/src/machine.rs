@@ -391,9 +391,9 @@ pub struct Identity {
     ///
     /// **The parsed locale rather than the tag it arrived as**, so the picker cannot be handed a
     /// string no `<option>` matches. A remote host reads a tag off the wire and resolves it with
-    /// `km_locale::Locale::parse`; a tag it does not know is a machine speaking a language this build
+    /// `sm_locale::Locale::parse`; a tag it does not know is a machine speaking a language this build
     /// has no catalog for, which is `Locale::default()`'s case rather than an error worth a page.
-    pub locale: km_locale::Locale,
+    pub locale: sm_locale::Locale,
     /// Whether this host can be switched off and restarted from a page.
     ///
     /// A capability of the *host* rather than a method on the machine: a desktop build has no
@@ -826,7 +826,7 @@ pub trait Sound: Send + Sync + 'static {
 /// the machine's own sentence and is shown as it arrived; everything else is a code this crate has a
 /// catalog entry for.
 #[must_use]
-pub fn say(error: &AdminError, locale: km_locale::Locale) -> Cow<'static, str> {
+pub fn say(error: &AdminError, locale: sm_locale::Locale) -> Cow<'static, str> {
     match error.key() {
         Some(key) => crate::words::messages(locale).msg(key),
         None => Cow::Owned(error.to_string()),
@@ -880,7 +880,7 @@ mod tests {
     #[test]
     fn the_machines_own_sentence_is_not_translated() {
         let refusal = AdminError::Refused("that name is already taken".to_owned());
-        for locale in km_locale::Locale::ALL {
+        for locale in sm_locale::Locale::ALL {
             assert_eq!(say(&refusal, *locale), "that name is already taken");
         }
     }
@@ -888,10 +888,10 @@ mod tests {
     /// ...and a coded one is, which is the other half of why codes exist.
     #[test]
     fn a_coded_refusal_is_rendered_in_the_readers_language() {
-        let english = say(&AdminError::Unauthorized, km_locale::Locale::English);
+        let english = say(&AdminError::Unauthorized, sm_locale::Locale::English);
         let portuguese = say(
             &AdminError::Unauthorized,
-            km_locale::Locale::BrazilianPortuguese,
+            sm_locale::Locale::BrazilianPortuguese,
         );
         assert_ne!(
             english, portuguese,

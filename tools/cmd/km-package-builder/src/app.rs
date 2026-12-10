@@ -106,7 +106,7 @@ impl AppError {
     /// `Display` stays English, being what the log carries. [`Self::Refused`] is the machine's own
     /// answer and is shown as it arrived — a refusal another process worded, which this tool has no
     /// key for.
-    pub fn say(&self, locale: km_locale::Locale) -> String {
+    pub fn say(&self, locale: sm_locale::Locale) -> String {
         let words = crate::words::messages(locale);
         match self {
             Self::Unreachable { url, source } => words

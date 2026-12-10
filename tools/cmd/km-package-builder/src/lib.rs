@@ -1190,7 +1190,7 @@ async fn start(cli: Cli, log_file: Option<km_logfile::LogFile>, shell: Shell) ->
     // thing and no reason to refuse to start, and the address was just printed.
     //
     let open_a_browser = will_open_a_browser(&shell, &cli, nowhere_to_talk);
-    if open_a_browser && let Err(error) = km_osopen::open_url(&url) {
+    if open_a_browser && let Err(error) = sm_osopen::open_url(&url) {
         say(format!(
             "  (could not open a browser: {error} — open {url} yourself)"
         ));

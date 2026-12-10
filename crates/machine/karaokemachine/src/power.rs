@@ -82,7 +82,7 @@ impl Power for Systemd {
         // with our session resolved from the child's PID, which inherits our cgroup. So the only
         // thing a `zbus` dependency would buy is a typed error, at the price of some twenty crates
         // in a workspace that has no D-Bus stack at all, for one call made at most once per process
-        // lifetime. `km-osopen` reaches `xdg-open` the same way, for the same reason.
+        // lifetime. `sm-osopen` reaches `xdg-open` the same way, for the same reason.
         //
         // **Nothing here stops the machine.** systemd notices the box going down and stops this
         // unit the way it stops it for any other reason, which runs the one shutdown path there is

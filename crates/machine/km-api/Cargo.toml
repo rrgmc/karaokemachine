@@ -38,7 +38,7 @@ km-songbook = { workspace = true }
 # The book's own words, which `km-songbook` deliberately holds none of: `BookStyle` was always a
 # struct the caller fills, so this is where the catalog goes. No `askama` feature — nothing here
 # renders markup.
-km-locale = { workspace = true }
+sm-locale = { workspace = true }
 km-kmpkg = { workspace = true }
 # What the two `/admin/logs` routes serve. A concrete type and not a trait, unlike `Power` beside
 # it: what powering a box off *does* varies per host, where a ring of records behaves the same on

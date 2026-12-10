@@ -193,7 +193,7 @@ impl Initial {
     }
 
     /// How the button reads. `#` is a glyph that says nothing about what it holds, so it is spelled.
-    pub fn label(self, locale: km_locale::Locale) -> String {
+    pub fn label(self, locale: sm_locale::Locale) -> String {
         let words = crate::words::messages(locale);
         match self {
             Self::Any => words.msg("initial-any").into_owned(),
@@ -209,7 +209,7 @@ impl Initial {
     /// **Worded here rather than handed back as a key**, unlike a scan status: a filter is described
     /// while a page is being drawn, so the language is in reach, and one of the four carries a
     /// letter.
-    pub fn describe(self, locale: km_locale::Locale) -> String {
+    pub fn describe(self, locale: sm_locale::Locale) -> String {
         let words = crate::words::messages(locale);
         match self {
             Self::Any => String::new(),
@@ -371,7 +371,7 @@ impl SuitabilityFilter {
     }
 
     /// How the chip in the filter bar reads.
-    pub fn describe(self, locale: km_locale::Locale) -> String {
+    pub fn describe(self, locale: sm_locale::Locale) -> String {
         let words = crate::words::messages(locale);
         match self {
             Self::Any => String::new(),
@@ -464,7 +464,7 @@ impl CopiesFilter {
     }
 
     /// How the chip in the filter bar reads.
-    pub fn describe(self, locale: km_locale::Locale) -> String {
+    pub fn describe(self, locale: sm_locale::Locale) -> String {
         let words = crate::words::messages(locale);
         match self {
             Self::Any => String::new(),
@@ -532,7 +532,7 @@ impl AddedFilter {
     }
 
     /// How the chip in the filter bar reads.
-    pub fn describe(self, locale: km_locale::Locale) -> String {
+    pub fn describe(self, locale: sm_locale::Locale) -> String {
         let words = crate::words::messages(locale);
         match self {
             Self::Any => String::new(),
@@ -602,7 +602,7 @@ impl VersionsFilter {
     }
 
     /// How the chip in the filter bar reads.
-    pub fn describe(self, locale: km_locale::Locale) -> String {
+    pub fn describe(self, locale: sm_locale::Locale) -> String {
         match self {
             Self::Collapsed => String::new(),
             Self::All => crate::words::messages(locale)
@@ -664,7 +664,7 @@ impl DeletedFilter {
     }
 
     /// How the chip in the filter bar reads.
-    pub fn describe(self, locale: km_locale::Locale) -> String {
+    pub fn describe(self, locale: sm_locale::Locale) -> String {
         match self {
             Self::Live => String::new(),
             Self::Only => crate::words::messages(locale)
@@ -747,7 +747,7 @@ impl FavoritedFilter {
     }
 
     /// How the chip in the filter bar reads.
-    pub fn describe(self, locale: km_locale::Locale) -> String {
+    pub fn describe(self, locale: sm_locale::Locale) -> String {
         let words = crate::words::messages(locale);
         match self {
             Self::Any => String::new(),
@@ -833,7 +833,7 @@ impl LanguageFilter {
     /// **A language's own name stays English**, which `km_kmpkg::Language` documents: it carries an
     /// English name for the pickers that have to show it, and that is data about the corpus rather
     /// than a word this tool says.
-    pub fn describe(self, locale: km_locale::Locale) -> String {
+    pub fn describe(self, locale: sm_locale::Locale) -> String {
         let words = crate::words::messages(locale);
         match self {
             Self::Any => String::new(),

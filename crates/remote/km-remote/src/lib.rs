@@ -534,7 +534,7 @@ fn print_banner(ready: &Ready, lan: bool, log_file: Option<&km_logfile::LogFile>
 /// `xdg-open` opens nothing, says nothing, and leaves a line reading `open <url>` that looks like a
 /// report of something that happened. Measured on a Linux session carrying no `xdg-utils`.
 fn open_browser(url: &str) {
-    if let Err(error) = km_osopen::open_url(url) {
+    if let Err(error) = sm_osopen::open_url(url) {
         say(format!(
             "  (could not open a browser: {error} — open {url} yourself)"
         ));

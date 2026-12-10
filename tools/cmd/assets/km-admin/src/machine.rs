@@ -1060,9 +1060,9 @@ impl Client {
     /// program has not logged in to — and the picker shows the machine's real answer rather than a
     /// guess. A machine speaking a locale this build has no catalog for reads as
     /// `Locale::default()`: the tag crosses as a string precisely so that it can be read at all.
-    pub async fn locale(&self) -> Result<km_locale::Locale, Refused> {
+    pub async fn locale(&self) -> Result<sm_locale::Locale, Refused> {
         let answer: MachineLocaleRequest = self.get_json(Call::Locale).await?;
-        Ok(km_locale::Locale::parse(&answer.locale).unwrap_or_default())
+        Ok(sm_locale::Locale::parse(&answer.locale).unwrap_or_default())
     }
 
     /// Sets what language the machine's television draws in.
@@ -1073,7 +1073,7 @@ impl Client {
     ///
     /// A tag the machine has no catalog for comes back as its refusal rather than being silently
     /// resolved here, for [`Self::rename`]'s reason: the machine is the one that knows.
-    pub async fn set_locale(&self, locale: km_locale::Locale) -> Result<(), Refused> {
+    pub async fn set_locale(&self, locale: sm_locale::Locale) -> Result<(), Refused> {
         let _: MachineLocaleRequest = self
             .json_with(
                 Call::SetLocale,

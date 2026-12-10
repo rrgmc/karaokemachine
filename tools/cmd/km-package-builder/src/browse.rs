@@ -72,7 +72,7 @@ pub struct Listing {
 impl Listing {
     /// Which page of folders this is, out of how many, as the pager says it. See
     /// [`crate::views::say_page`].
-    pub fn say_range(&mut self, locale: km_locale::Locale) {
+    pub fn say_range(&mut self, locale: sm_locale::Locale) {
         let n = |value: usize| u64::try_from(value).unwrap_or(u64::MAX);
         self.range = crate::views::say_page(
             locale,
@@ -166,7 +166,7 @@ mod tests {
         let scratch = folders("browse-paged", PAGE + 30);
 
         let mut first = all_of(scratch.path());
-        first.say_range(km_locale::Locale::English);
+        first.say_range(sm_locale::Locale::English);
         assert_eq!(first.range, "page 1 of 2 (130 folders)");
 
         let mut past_the_end = list(&Ask {
@@ -174,7 +174,7 @@ mod tests {
             offset: PAGE * 40,
             ..Ask::default()
         });
-        past_the_end.say_range(km_locale::Locale::English);
+        past_the_end.say_range(sm_locale::Locale::English);
         assert_eq!(past_the_end.range, "page 2 of 2 (130 folders)");
     }
 

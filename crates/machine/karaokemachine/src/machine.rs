@@ -1095,7 +1095,7 @@ impl Machine {
     /// `Copy` enum would be a real cost for a field that changes about once in a machine's life.
     ///
     /// Reading it per frame is what makes the `/admin/` picker take effect without a restart.
-    pub fn locale(&self) -> km_locale::Locale {
+    pub fn locale(&self) -> sm_locale::Locale {
         self.lock_settings().machine.locale()
     }
 
@@ -5705,11 +5705,11 @@ impl Controller for Machine {
         Ok(())
     }
 
-    fn machine_locale(&self) -> km_locale::Locale {
+    fn machine_locale(&self) -> sm_locale::Locale {
         self.locale()
     }
 
-    fn set_machine_locale(&self, locale: km_locale::Locale) -> Result<(), ControlError> {
+    fn set_machine_locale(&self, locale: sm_locale::Locale) -> Result<(), ControlError> {
         // Straight to disk, for the reason the rename above gives.
         //
         // **Nothing has to be told.** The display reads the locale off `DisplayConfig` once per

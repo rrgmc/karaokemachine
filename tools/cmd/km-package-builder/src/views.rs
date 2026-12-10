@@ -9,7 +9,7 @@ use axum::http::StatusCode;
 use axum::response::{Html, IntoResponse, Response};
 /// askama resolves `|t` against a module called `filters` in the scope the template was derived in,
 /// which is this one. The line every crate with a catalog writes once.
-use km_locale::filters;
+use sm_locale::filters;
 
 use crate::db::{ClusterCounts, Counts, Initial, SongDetail, SuitabilityFilter};
 use crate::model::{FavoriteNode, HeldNumber, LyricHit, PackageMember, PackageRow, SongRow};
@@ -58,8 +58,8 @@ pub fn highlight(passage: &str) -> Vec<(String, bool)> {
 /// **The locale goes in once here and reaches every fragment below.** askama carries the values
 /// store into a nested `{{ child|safe }}` render on its own, so no template struct holds a locale
 /// and no construction site has to pass one. A render with none draws `⟦the-key⟧`, which is
-/// `km_locale::filters`' answer and is legible on the page rather than a blank 500.
-pub fn page<T: Template>(template: &T, locale: km_locale::Locale) -> Response {
+/// `sm_locale::filters`' answer and is legible on the page rather than a blank 500.
+pub fn page<T: Template>(template: &T, locale: sm_locale::Locale) -> Response {
     match render(template, locale) {
         Ok(body) => Html(body).into_response(),
         Err(error) => template_error(&error),
@@ -74,7 +74,7 @@ pub fn page<T: Template>(template: &T, locale: km_locale::Locale) -> Response {
 /// any future caller that the corpus was read after all.
 pub fn page_with_status<T: Template>(
     template: &T,
-    locale: km_locale::Locale,
+    locale: sm_locale::Locale,
     status: StatusCode,
 ) -> Response {
     match render(template, locale) {
@@ -90,7 +90,7 @@ pub fn page_with_status<T: Template>(
 /// handler holding one across an `.await` stops being `Send`, and axum reports that as `Handler` not
 /// implemented for the whole function, naming neither the line nor the value. Every caller here is
 /// synchronous for the same reason.
-fn render<T: Template>(template: &T, locale: km_locale::Locale) -> askama::Result<String> {
+fn render<T: Template>(template: &T, locale: sm_locale::Locale) -> askama::Result<String> {
     let values = filters::values(crate::words::messages(locale));
     template.render_with_values(&values)
 }
@@ -167,7 +167,7 @@ impl Chrome {
     /// template could spend.
     pub fn new(
         tab: &'static str,
-        locale: km_locale::Locale,
+        locale: sm_locale::Locale,
         root: String,
         counts: Counts,
         windowed: bool,
@@ -236,7 +236,7 @@ impl Chrome {
     /// it drops is named on [`Chrome::sparse`].
     pub fn bare(
         tab: &'static str,
-        locale: km_locale::Locale,
+        locale: sm_locale::Locale,
         root: String,
         windowed: bool,
         songs_filter: String,
@@ -282,7 +282,7 @@ impl Chrome {
 /// The header's counts strip, worded rather than counted.
 ///
 /// **Four sentences rather than four numbers**, because each is a plural over the number beside it
-/// and Portuguese chooses its own form. `km_locale::filters` keeps markup to a key and nothing else
+/// and Portuguese chooses its own form. `sm_locale::filters` keeps markup to a key and nothing else
 /// for exactly this: *a plural is arithmetic*, and arithmetic in markup is where it stops being
 /// testable.
 #[derive(Debug, Clone)]
@@ -456,7 +456,7 @@ impl SongRows {
     /// **Two sentences rather than a `~` in front of the counts**, because a scan writing rows
     /// underneath makes the total a reading rather than a fact, and a mark a reader has to decode is
     /// not the same as being told.
-    pub fn say_range(&mut self, locale: km_locale::Locale, page_size: u32) {
+    pub fn say_range(&mut self, locale: sm_locale::Locale, page_size: u32) {
         let key = if self.scanning {
             "songs-range-scanning"
         } else {
@@ -554,7 +554,7 @@ impl SongRowFragment {
         favorites: Vec<FavoriteNode>,
         member_of: Vec<i64>,
         languages: Vec<Choice>,
-        locale: km_locale::Locale,
+        locale: sm_locale::Locale,
     ) -> Self {
         Self {
             picking: true,
@@ -594,7 +594,7 @@ impl PickerFavorite {
     pub fn list(
         favorites: Vec<FavoriteNode>,
         member_of: &[i64],
-        locale: km_locale::Locale,
+        locale: sm_locale::Locale,
     ) -> Vec<PickerFavorite> {
         let words = crate::words::messages(locale);
         let (filings, working): (Vec<_>, Vec<_>) =
@@ -692,7 +692,7 @@ pub struct LyricHits {
 
 impl LyricHits {
     /// Which page of hits this is, out of how many, as the pager says it. See [`say_page`].
-    pub fn say_range(&mut self, locale: km_locale::Locale, page_size: u32) {
+    pub fn say_range(&mut self, locale: sm_locale::Locale, page_size: u32) {
         self.range = say_page(
             locale,
             "hits-range",
@@ -821,7 +821,7 @@ pub fn page_of(offset: u64, total: u64, page_size: u64) -> (u64, u64) {
 /// Composed in Rust rather than in the markup because the count of rows chooses a plural, and a
 /// plural is arithmetic.
 pub fn say_page(
-    locale: km_locale::Locale,
+    locale: sm_locale::Locale,
     key: &str,
     offset: u64,
     total: u64,
@@ -912,7 +912,7 @@ pub struct SavedFilterRow {
 
 impl SavedFilterRow {
     /// A saved filter, worded for the language the page is in.
-    pub fn new(filter: crate::model::SavedFilter, locale: km_locale::Locale) -> Self {
+    pub fn new(filter: crate::model::SavedFilter, locale: sm_locale::Locale) -> Self {
         let words = crate::words::messages(locale);
         let name = [("name", filter.name.as_str().into())];
         Self {
@@ -974,7 +974,7 @@ pub struct FilterForm {
     /// **A field rather than an argument to [`Self::initials`]**, because the markup calls that
     /// method and a template has no locale to hand it. English until [`Self::in_language`] says
     /// otherwise, which is what a test that builds a form directly gets.
-    pub locale: km_locale::Locale,
+    pub locale: sm_locale::Locale,
     /// Free text.
     pub q: String,
     /// Exactly one artist, echoed back into its box.
@@ -1171,7 +1171,7 @@ impl FilterForm {
     }
 
     /// The language the bar's own words are in. [`Self::with_hints`]'s twin.
-    pub fn in_language(mut self, locale: km_locale::Locale) -> Self {
+    pub fn in_language(mut self, locale: sm_locale::Locale) -> Self {
         self.locale = locale;
         self
     }
@@ -1243,7 +1243,7 @@ impl FilterForm {
 ///
 /// **One struct rather than a dozen fields**, because they are all the same kind of thing: a count,
 /// a channel, a code the file declared. Each is composed where a test can reach it, which is the
-/// rule `km_locale::filters` states for anything markup would otherwise assemble.
+/// rule `sm_locale::filters` states for anything markup would otherwise assemble.
 #[derive(Debug, Clone, Default)]
 pub struct SongSaid {
     /// Which witness the file gave for a language nobody chose, or empty where somebody did.
@@ -1570,7 +1570,7 @@ impl FavoriteRow {
     /// package draws on goes out of that package's sources silently, through the cascade, and the
     /// next sync then takes every song it put there back out — so the packages are named here, in
     /// front of the button, rather than discovered later by somebody wondering where a volume went.
-    pub fn new(node: FavoriteNode, sourcing: &[String], locale: km_locale::Locale) -> Self {
+    pub fn new(node: FavoriteNode, sourcing: &[String], locale: sm_locale::Locale) -> Self {
         let words = crate::words::messages(locale);
         let mut delete_confirm = words
             .msg_with(
@@ -1660,7 +1660,7 @@ impl PackageListRow {
         row: PackageRow,
         sources: Vec<String>,
         linked: bool,
-        locale: km_locale::Locale,
+        locale: sm_locale::Locale,
     ) -> Self {
         Self {
             linked,
@@ -1706,7 +1706,7 @@ impl VolumeStrip {
         volumes: &[PackageRow],
         current: u32,
         oob: bool,
-        locale: km_locale::Locale,
+        locale: sm_locale::Locale,
     ) -> Self {
         Self {
             package_id,
@@ -1733,7 +1733,7 @@ impl VolumeTab {
     /// **Nothing, rather than one tab**, because a package that never outgrew 999 songs is what a
     /// package has always been, and a strip naming its only volume says a thing the curator has no
     /// use for.
-    pub fn strip(volumes: &[PackageRow], current: u32, locale: km_locale::Locale) -> Vec<Self> {
+    pub fn strip(volumes: &[PackageRow], current: u32, locale: sm_locale::Locale) -> Vec<Self> {
         if volumes.len() < 2 {
             return Vec::new();
         }
@@ -1824,7 +1824,7 @@ impl BuildPane {
         volumes: &[PackageRow],
         raise_version: bool,
         oob: bool,
-        locale: km_locale::Locale,
+        locale: sm_locale::Locale,
     ) -> Self {
         Self {
             volumes: VolumeTab::strip(volumes, package.volume, locale),
@@ -1857,7 +1857,7 @@ impl BuildPane {
         mut self,
         linked: bool,
         root: Option<&str>,
-        locale: km_locale::Locale,
+        locale: sm_locale::Locale,
     ) -> Self {
         let words = crate::words::messages(locale);
         self.linked = linked;
@@ -1895,7 +1895,7 @@ pub struct SourcingPanel {
     /// The button, which names how many lists the sync would read. Empty when there are none.
     ///
     /// Composed rather than assembled in the markup, because it carries a value — the rule
-    /// `km_locale::filters` states, and the one that keeps a sentence somewhere a test can read it.
+    /// `sm_locale::filters` states, and the one that keeps a sentence somewhere a test can read it.
     pub button: String,
     /// Whether this corpus has any favorite at all, which picks between *add one* and *make one*.
     pub any_favorites: bool,
@@ -1919,7 +1919,7 @@ impl SourcingPanel {
         favorites: Vec<crate::model::FavoriteNode>,
         chosen: &[(i64, String, bool)],
         oob: bool,
-        locale: km_locale::Locale,
+        locale: sm_locale::Locale,
     ) -> Self {
         let any_favorites = !favorites.is_empty();
         let (sources, choices): (Vec<SourceRow>, Vec<SourceRow>) = favorites
@@ -1989,7 +1989,7 @@ impl SourcingSwap {
         package_id: String,
         favorites: Vec<crate::model::FavoriteNode>,
         chosen: &[(i64, String, bool)],
-        locale: km_locale::Locale,
+        locale: sm_locale::Locale,
     ) -> Self {
         let panel = SourcingPanel::new(package_id, favorites, chosen, true, locale);
         Self {
@@ -2072,7 +2072,7 @@ impl MembersTable {
         members: Vec<PackageMember>,
         held: Vec<HeldNumber>,
         oob: bool,
-        locale: km_locale::Locale,
+        locale: sm_locale::Locale,
     ) -> Self {
         let words = crate::words::messages(locale);
         let count = members.len();
@@ -2221,7 +2221,7 @@ pub struct RenumberForm {
     /// The button, which names the number the re-flow would start from.
     ///
     /// Composed rather than assembled in the markup, because it carries a value — the rule
-    /// `km_locale::filters` states, and the one that keeps a sentence somewhere a test can read it.
+    /// `sm_locale::filters` states, and the one that keeps a sentence somewhere a test can read it.
     pub button: String,
     /// Whether this copy is the out-of-band one that replaces the copy already on the page.
     pub oob: bool,
@@ -2234,7 +2234,7 @@ impl RenumberForm {
         volume: u32,
         start_number: u32,
         oob: bool,
-        locale: km_locale::Locale,
+        locale: sm_locale::Locale,
     ) -> Self {
         Self {
             package_id,
@@ -2376,7 +2376,7 @@ pub struct FailureRow {
 
 impl FailureRow {
     /// A tally, worded for the language the page is in.
-    pub fn new(tally: crate::db::FailureTally, locale: km_locale::Locale) -> Self {
+    pub fn new(tally: crate::db::FailureTally, locale: sm_locale::Locale) -> Self {
         Self {
             accept_title: crate::words::messages(locale)
                 .msg_with(
@@ -2447,7 +2447,7 @@ impl BuildProgressFragment {
         running: bool,
         message: Option<String>,
         failed: bool,
-        locale: km_locale::Locale,
+        locale: sm_locale::Locale,
     ) -> Self {
         let words = crate::words::messages(locale);
         let n = |value: u64| i64::try_from(value).unwrap_or(i64::MAX);
@@ -2605,7 +2605,7 @@ pub struct RecentView {
 
 impl RecentView {
     /// Words the row's two counts, in the language the page is being drawn in.
-    pub fn say_counts(&mut self, locale: km_locale::Locale) {
+    pub fn say_counts(&mut self, locale: sm_locale::Locale) {
         self.counts = crate::words::messages(locale)
             .msg_with(
                 "open-recent-counts",
@@ -2649,7 +2649,7 @@ pub struct OpenListing {
 /// The picker's shortcuts under the names the page shows them by.
 pub fn named_places(
     places: &[km_folders::Place],
-    locale: km_locale::Locale,
+    locale: sm_locale::Locale,
 ) -> Vec<km_folders::Folder> {
     let words = crate::words::messages(locale);
     places
@@ -2709,7 +2709,7 @@ impl OpenProgress {
     pub fn new(
         opening: Option<crate::server::OpeningView>,
         open: bool,
-        locale: km_locale::Locale,
+        locale: sm_locale::Locale,
     ) -> Self {
         let words = crate::words::messages(locale);
         let said = opening.as_ref().map_or_else(String::new, |job| {
@@ -2796,7 +2796,7 @@ pub struct DiscoveredFragment {
 ///
 /// A free function rather than only a method, because it needs a row and nothing else — and a test
 /// that had to build a whole page to read one sentence would not be written.
-pub fn raise_version_says(package: &crate::model::PackageRow, locale: km_locale::Locale) -> String {
+pub fn raise_version_says(package: &crate::model::PackageRow, locale: sm_locale::Locale) -> String {
     let words = crate::words::messages(locale);
     if package.built_at.is_none() {
         return words.msg("package-raise-first-build").into_owned();
@@ -2966,7 +2966,7 @@ pub fn toast_only_leaving_the_target(toast: &Toast) -> Response {
 /// out-of-band play buttons — so the caller's own `hx-target` is swapped with an empty string and
 /// whatever the last action left in it goes away. That is deliberate: a stale "Playing on …" sitting
 /// in the slot while a toast says something newer is the one arrangement worse than either alone.
-pub fn with_toast<T: Template>(template: &T, toast: &Toast, locale: km_locale::Locale) -> Response {
+pub fn with_toast<T: Template>(template: &T, toast: &Toast, locale: sm_locale::Locale) -> Response {
     with_toast_clearing(template, None, toast, locale)
 }
 
@@ -2979,7 +2979,7 @@ pub fn with_toast_clearing<T: Template>(
     template: &T,
     clearing: Option<&str>,
     toast: &Toast,
-    locale: km_locale::Locale,
+    locale: sm_locale::Locale,
 ) -> Response {
     match render(template, locale) {
         Ok(body) => Html(format!(
@@ -3000,7 +3000,7 @@ pub fn with_toasts<T: Template, O: Template>(
     template: &T,
     extra: Option<&O>,
     toasts: &[Toast],
-    locale: km_locale::Locale,
+    locale: sm_locale::Locale,
 ) -> Response {
     let body = match render(template, locale) {
         Ok(body) => body,
@@ -3024,7 +3024,7 @@ pub fn rows_with_chips<T: Template>(
     rows: &T,
     chips: &FilterChips,
     url: &str,
-    locale: km_locale::Locale,
+    locale: sm_locale::Locale,
 ) -> Response {
     let (rows, chips) = match (render(rows, locale), render(chips, locale)) {
         (Ok(rows), Ok(chips)) => (rows, chips),
@@ -3386,8 +3386,8 @@ pub struct LocaleChoice {
 
 impl LocaleChoice {
     /// Every language, in the order a picker shows them.
-    pub fn all(current: km_locale::Locale) -> Vec<LocaleChoice> {
-        km_locale::Locale::ALL
+    pub fn all(current: sm_locale::Locale) -> Vec<LocaleChoice> {
+        sm_locale::Locale::ALL
             .iter()
             .map(|locale| LocaleChoice {
                 tag: locale.tag(),
@@ -3464,11 +3464,11 @@ mod tests {
             "a total that lags the offset stretches to the page shown"
         );
         assert_eq!(
-            say_page(km_locale::Locale::English, "songs-range", 850, 1680, 50),
+            say_page(sm_locale::Locale::English, "songs-range", 850, 1680, 50),
             "page 18 of 34 (1680 songs)"
         );
         assert_eq!(
-            say_page(km_locale::Locale::English, "songs-range", 0, 1, 50),
+            say_page(sm_locale::Locale::English, "songs-range", 0, 1, 50),
             "page 1 of 1 (1 song)"
         );
     }
@@ -3495,7 +3495,7 @@ mod tests {
 
         let rebuilt = row("1.0.0", true);
         assert_eq!(
-            raise_version_says(&rebuilt, km_locale::Locale::English),
+            raise_version_says(&rebuilt, sm_locale::Locale::English),
             "raise the version to 1.0.1 on this build"
         );
         let named = crate::build::default_out_path(std::path::Path::new("/corpus"), &rebuilt, true);
@@ -3509,7 +3509,7 @@ mod tests {
         // cannot read is one it says it cannot raise.
         let first = row("1.0.0", false);
         assert_eq!(
-            raise_version_says(&first, km_locale::Locale::English),
+            raise_version_says(&first, sm_locale::Locale::English),
             "raise the version on every build after this one"
         );
         assert!(
@@ -3520,7 +3520,7 @@ mod tests {
 
         let odd = row("2024-spring", true);
         assert!(
-            raise_version_says(&odd, km_locale::Locale::English).contains("is not three numbers")
+            raise_version_says(&odd, sm_locale::Locale::English).contains("is not three numbers")
         );
         assert!(
             crate::build::default_out_path(std::path::Path::new("/corpus"), &odd, true)
@@ -3590,7 +3590,7 @@ mod tests {
     trait InEnglish: Template {
         fn in_english(&self) -> askama::Result<String> {
             self.render_with_values(&filters::values(crate::words::messages(
-                km_locale::Locale::English,
+                sm_locale::Locale::English,
             )))
         }
     }
@@ -3620,7 +3620,7 @@ mod tests {
         Chrome::new(
             "songs",
             // English, which is what a fresh install and every test run speak.
-            km_locale::Locale::English,
+            sm_locale::Locale::English,
             "/corpus".to_owned(),
             Counts::default(),
             // A browser, which is what a `cargo test` build is: the `desktop` feature is off by
@@ -3668,7 +3668,7 @@ mod tests {
             has_words: false,
         };
         // Worded as a page would, so a test asserting on a tooltip sees the sentence and not a gap.
-        row.say(km_locale::Locale::English, false);
+        row.say(sm_locale::Locale::English, false);
         row
     }
 
@@ -3680,7 +3680,7 @@ mod tests {
                 name: name.to_owned(),
                 query: query.to_owned(),
             },
-            km_locale::Locale::English,
+            sm_locale::Locale::English,
         )
     }
 
@@ -3709,7 +3709,7 @@ mod tests {
             show_first_words: false,
             range: String::new(),
         };
-        rows.say_range(km_locale::Locale::English, 50);
+        rows.say_range(sm_locale::Locale::English, 50);
         rows
     }
 
@@ -3945,7 +3945,7 @@ mod tests {
 
         // And none at all says so, rather than leaving a gap somebody has to notice.
         let page = draw(None);
-        let said = crate::words::messages(km_locale::Locale::English).msg("header-machine-none");
+        let said = crate::words::messages(sm_locale::Locale::English).msg("header-machine-none");
         assert!(page.contains(said.as_ref()), "{page}");
     }
 
@@ -4402,7 +4402,7 @@ mod tests {
             favorites,
             sources,
             false,
-            km_locale::Locale::English,
+            sm_locale::Locale::English,
         );
         PackagePage {
             build: BuildPane::new(
@@ -4411,14 +4411,14 @@ mod tests {
                 &[],
                 true,
                 false,
-                km_locale::Locale::English,
+                sm_locale::Locale::English,
             ),
             volume_strip: VolumeStrip::new(
                 package.id.clone(),
                 &[],
                 1,
                 false,
-                km_locale::Locale::English,
+                sm_locale::Locale::English,
             ),
             members: MembersTable::new(
                 package.id.clone(),
@@ -4470,7 +4470,7 @@ mod tests {
                     },
                 ],
                 false,
-                km_locale::Locale::English,
+                sm_locale::Locale::English,
             ),
             chips: SourceChips {
                 sources: sourcing.sources.clone(),
@@ -4485,7 +4485,7 @@ mod tests {
                 1,
                 1,
                 false,
-                km_locale::Locale::English,
+                sm_locale::Locale::English,
             ),
             package,
         }
@@ -4964,7 +4964,7 @@ mod tests {
                 unlit: Vec::new(),
             },
             &Toast::good("Playing on http://127.0.0.1:8177."),
-            km_locale::Locale::English,
+            sm_locale::Locale::English,
         );
         let html = std::str::from_utf8(&response_body(response))
             .expect("utf-8")
@@ -5013,7 +5013,7 @@ mod tests {
             },
             Some("bulk-delete-result"),
             &Toast::good("Threw away 2 songs."),
-            km_locale::Locale::English,
+            sm_locale::Locale::English,
         );
         let html = std::str::from_utf8(&response_body(response))
             .expect("utf-8")
@@ -5052,7 +5052,7 @@ mod tests {
         song.file_count = 3;
         song.paths = "z/CORCOVAD.kar\na/Corcovado - Tom Jobim.kar\nm/corcovado.kar".to_owned();
         // Re-worded: the paths and the count just changed, and the tooltip says both.
-        song.say(km_locale::Locale::English, false);
+        song.say(sm_locale::Locale::English, false);
         let html = SongRowFragment::new(song, false, Choice::languages_in(&[], None))
             .in_english()
             .expect("render");
@@ -5269,7 +5269,7 @@ mod tests {
         song.file_count = 2;
         song.paths = "Brasil/Corcovado - Tom Jobim.kar".to_owned();
         // Re-worded: the paths and the count just changed, and the tooltip says both.
-        song.say(km_locale::Locale::English, false);
+        song.say(sm_locale::Locale::English, false);
         let html = SongRowFragment::new(song, false, Choice::languages_in(&[], None))
             .in_english()
             .expect("render");
@@ -5310,7 +5310,7 @@ mod tests {
             favorites,
             vec![2],
             Choice::languages_in(&[], None),
-            km_locale::Locale::English,
+            sm_locale::Locale::English,
         )
         .in_english()
         .expect("render");
@@ -5349,7 +5349,7 @@ mod tests {
             }],
             vec![1],
             Choice::languages_in(&[], None),
-            km_locale::Locale::English,
+            sm_locale::Locale::English,
         )
         .in_english()
         .expect("render");
@@ -5408,7 +5408,7 @@ mod tests {
                 favorites,
                 vec![],
                 Choice::languages_in(&[], None),
-                km_locale::Locale::English,
+                sm_locale::Locale::English,
             )
             .in_english()
             .expect("render")
@@ -5555,7 +5555,7 @@ mod tests {
         song.permanent_count = 0;
         // Re-worded, because the counts just changed and the button's sentence counts them. A page
         // does this in `State::say_rows`, after everything a row is going to be told.
-        song.say(km_locale::Locale::English, false);
+        song.say(sm_locale::Locale::English, false);
         let html = SongRowFragment::new(song, false, Choice::languages_in(&[], None))
             .in_english()
             .expect("render");
@@ -5645,7 +5645,7 @@ mod tests {
         song.file_count = 1;
         song.paths = "Brasil/Corcovado - Tom Jobim.kar".to_owned();
         // Re-worded, because the paths and the count just changed and the tooltip says both.
-        song.say(km_locale::Locale::English, false);
+        song.say(sm_locale::Locale::English, false);
         let html = SongRowFragment::new(song.clone(), false, Choice::languages_in(&[], None))
             .in_english()
             .expect("render");
@@ -5659,7 +5659,7 @@ mod tests {
         song.file_count = 2;
         song.paths = "z/CORCOVAD.KAR\nBrasil/Corcovado - Tom Jobim.kar".to_owned();
         // Re-worded: the paths and the count just changed, and the tooltip says both.
-        song.say(km_locale::Locale::English, false);
+        song.say(sm_locale::Locale::English, false);
         let html = SongRowFragment::new(song, false, Choice::languages_in(&[], None))
             .in_english()
             .expect("render");
@@ -5963,7 +5963,7 @@ mod tests {
             let mut song = row("Corcovado", None, "a/Corcovado.kar");
             song.version_count = 3;
             song.duplicate_of = duplicate_of.map(ToOwned::to_owned);
-            song.say(km_locale::Locale::English, false);
+            song.say(sm_locale::Locale::English, false);
             SongsPage {
                 chrome: chrome(),
                 rows: rows(vec![song]),
@@ -6318,7 +6318,7 @@ mod tests {
                 present,
                 indexed,
             };
-            row.say_counts(km_locale::Locale::English);
+            row.say_counts(sm_locale::Locale::English);
             row
         };
         let draw = |row: RecentView| {
@@ -6405,7 +6405,7 @@ mod tests {
     #[test]
     fn a_failed_open_brings_the_picker_back() {
         let progress = |opening: Option<crate::server::OpeningView>, open: bool| {
-            OpenProgress::new(opening, open, km_locale::Locale::English)
+            OpenProgress::new(opening, open, sm_locale::Locale::English)
                 .in_english()
                 .expect("render")
         };
@@ -6672,7 +6672,7 @@ mod tests {
             &volumes,
             true,
             false,
-            km_locale::Locale::English,
+            sm_locale::Locale::English,
         )
         .in_english()
         .expect("render");
@@ -6694,7 +6694,7 @@ mod tests {
             &[PackageRow::new("1f4a9c8e2b7d0356", "Brasil")],
             true,
             false,
-            km_locale::Locale::English,
+            sm_locale::Locale::English,
         )
         .in_english()
         .expect("render");
@@ -6963,7 +6963,7 @@ mod tests {
             error: None,
             ..Default::default()
         });
-        let fragment = OpenProgress::new(job, false, km_locale::Locale::English)
+        let fragment = OpenProgress::new(job, false, sm_locale::Locale::English)
             .in_english()
             .expect("render");
         assert!(
@@ -6991,7 +6991,7 @@ mod tests {
                 running,
                 None,
                 false,
-                km_locale::Locale::English,
+                sm_locale::Locale::English,
             )
             .in_english()
             .expect("render")
@@ -7042,7 +7042,7 @@ mod tests {
             remaining: Some(std::time::Duration::from_secs(600)),
             ..crate::scan::ProgressView::default()
         };
-        progress.say_counts(km_locale::Locale::English);
+        progress.say_counts(sm_locale::Locale::English);
 
         let running = draw(progress.clone(), true);
         assert!(running.contains(r#"class="step done""#), "{running}");
@@ -7120,7 +7120,7 @@ mod tests {
                     ..Default::default()
                 }),
                 false,
-                km_locale::Locale::English,
+                sm_locale::Locale::English,
             )
             .in_english()
             .expect("render")
@@ -7189,7 +7189,7 @@ mod tests {
         let job = crate::server::Opening::new(std::path::Path::new(r"D:\tunes\karaoke"));
         job.set_phase(crate::db::OpeningPhase::Folding { done: 3, total: 4 });
 
-        let panel = OpenProgress::new(Some(job.snapshot()), false, km_locale::Locale::English)
+        let panel = OpenProgress::new(Some(job.snapshot()), false, sm_locale::Locale::English)
             .in_english()
             .expect("render");
 
@@ -7225,7 +7225,7 @@ mod tests {
         let panel = |phase| {
             let job = crate::server::Opening::new(std::path::Path::new(r"D:\tunes\karaoke"));
             job.set_phase(phase);
-            OpenProgress::new(Some(job.snapshot()), false, km_locale::Locale::English)
+            OpenProgress::new(Some(job.snapshot()), false, sm_locale::Locale::English)
                 .in_english()
                 .expect("render")
         };
@@ -7260,7 +7260,7 @@ mod tests {
         job.set_phase(crate::db::OpeningPhase::Indexing { missing: 6 });
         job.finish(Some("the disk went away".to_owned()));
 
-        let panel = OpenProgress::new(Some(job.snapshot()), false, km_locale::Locale::English)
+        let panel = OpenProgress::new(Some(job.snapshot()), false, sm_locale::Locale::English)
             .in_english()
             .expect("render");
 
@@ -7300,7 +7300,7 @@ mod tests {
         let job = crate::server::Opening::new(std::path::Path::new(r"D:\tunes\karaoke"));
         job.finish(Some("it holds two databases".to_owned()));
 
-        let panel = OpenProgress::new(Some(job.snapshot()), false, km_locale::Locale::English)
+        let panel = OpenProgress::new(Some(job.snapshot()), false, sm_locale::Locale::English)
             .in_english()
             .expect("render");
 

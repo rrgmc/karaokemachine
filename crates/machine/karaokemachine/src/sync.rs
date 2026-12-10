@@ -25,7 +25,6 @@ use km_display::lyrics::{LyricView, shift_ticks};
 use km_display::numbers::NumberEntry;
 use km_display::text::{Align, Fonts, TextCache, TextError, TextStyle, draw_text, measure_line};
 use km_display::theme::Theme;
-use km_locale::{Catalog, Catalogs, Locale};
 use km_queue::Transport;
 use km_song::kar_write::{KarWords, join_words, split_words, synced_path, write_soft_karaoke};
 use km_song::timeline::{LineBreak, RawSyllable};
@@ -35,6 +34,7 @@ use sdl3::keyboard::{Keycode, Mod};
 use sdl3::pixels::Color;
 use sdl3::render::{BlendMode, Canvas, FRect, RenderTarget};
 use sdl3::ttf::Sdl3TtfContext;
+use sm_locale::{Catalog, Catalogs, Locale};
 
 use crate::display::{StepSmoother, lyric_shift_ms};
 use crate::settings::{Paths, Settings};
@@ -2679,7 +2679,7 @@ mod tests {
     /// Both locales hold the same keys, and every key the source names is one of them.
     #[test]
     fn the_catalogs_agree_and_hold_every_key_the_editor_asks_for() {
-        if let Err(fault) = km_locale::check_catalogs(messages) {
+        if let Err(fault) = sm_locale::check_catalogs(messages) {
             panic!("{fault}");
         }
         let english = messages(Locale::English);

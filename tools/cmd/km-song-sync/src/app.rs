@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::SystemTime;
 
-use km_locale::Locale;
+use sm_locale::Locale;
 
 use crate::launch::{Launcher, Request};
 use crate::machine::Machine;
@@ -158,7 +158,7 @@ impl App {
         stored
             .as_deref()
             .and_then(Locale::parse)
-            .or_else(|| accept_language.and_then(km_locale::negotiate))
+            .or_else(|| accept_language.and_then(sm_locale::negotiate))
             .unwrap_or(Locale::English)
     }
 

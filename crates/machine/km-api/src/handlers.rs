@@ -429,7 +429,7 @@ pub async fn song_book(
 /// ISO table knows and the locale is one of a closed set; a package id — arbitrary text out of a
 /// manifest — is deliberately not in the name at all. What *is* new is the machine name, which an
 /// owner types: see [`content_disposition`] for what that costs and how it is paid.
-fn book_filename(filter: &BookFilter, machine: &str, locale: km_locale::Locale) -> String {
+fn book_filename(filter: &BookFilter, machine: &str, locale: sm_locale::Locale) -> String {
     let mut name = book::book_name_for(machine).unwrap_or_else(|| book::PRODUCT.to_owned());
     name.push_str(" - ");
     name.push_str(&book::messages(locale).msg("book-filename"));
@@ -2192,7 +2192,7 @@ pub async fn put_machine_locale(
     State(state): State<ApiState>,
     Body(body): Body<MachineLocaleRequest>,
 ) -> ApiResult<Json<MachineLocaleRequest>> {
-    let chosen = km_locale::Locale::best_match(&body.locale).ok_or_else(|| {
+    let chosen = sm_locale::Locale::best_match(&body.locale).ok_or_else(|| {
         ApiError::BadRequest(format!(
             "this machine has no {:?} to draw in",
             body.locale.as_str()

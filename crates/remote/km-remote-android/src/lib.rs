@@ -70,7 +70,7 @@
 //! `datetime('now')`, which is UTC everywhere by definition and is read only to sort by.
 
 // Everything Android-specific, and nothing else, lives behind this gate. A desktop
-// `cargo build --workspace` therefore compiles neither `jni` nor `km-androidlog`.
+// `cargo build --workspace` therefore compiles neither `jni` nor `sm-androidlog`.
 #[cfg(target_os = "android")]
 mod ffi;
 #[cfg(target_os = "android")]

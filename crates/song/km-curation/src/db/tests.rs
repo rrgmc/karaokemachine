@@ -6770,9 +6770,9 @@ fn an_initial_round_trips_through_the_query_string() {
     }
     // Case folded, because a hand-typed URL is as likely to be lower case.
     assert_eq!(Initial::parse("a"), Initial::Letter('A'));
-    assert_eq!(Initial::Symbol.label(km_locale::Locale::English), "symbol");
+    assert_eq!(Initial::Symbol.label(sm_locale::Locale::English), "symbol");
     assert_eq!(
-        Initial::Digits.describe(km_locale::Locale::English),
+        Initial::Digits.describe(sm_locale::Locale::English),
         "starts with a number"
     );
 }

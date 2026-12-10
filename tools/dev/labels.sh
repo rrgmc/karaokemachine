@@ -109,7 +109,7 @@ android|ports/machine/android/
 android|ports/remote/android/
 quest|ports/machine/android/app/src/headset/
 android|crates/remote/km-remote-android/
-android|crates/platform/km-androidlog/
+android|crates/platform/sm-androidlog/
 ios|ports/machine/ios/
 ios|ports/remote/ios/
 ios|crates/machine/km-machine-ios/

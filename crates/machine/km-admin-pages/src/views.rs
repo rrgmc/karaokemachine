@@ -6,11 +6,11 @@
 use askama::Template;
 use axum::http::StatusCode;
 use axum::response::{Html, IntoResponse, Response};
-use km_locale::Locale;
+use sm_locale::Locale;
 
 /// **What makes `{{ "tab-songs"|t }}` compile.** askama resolves a custom filter against a module
 /// called `filters` in the scope the template was derived in, which is this one.
-use km_locale::filters;
+use sm_locale::filters;
 
 /// Renders a template, or says plainly that it could not.
 ///
@@ -19,7 +19,7 @@ use km_locale::filters;
 /// like an empty machine.
 ///
 /// The locale goes in here and reaches every nested fragment on its own; see
-/// [`km_locale::filters`].
+/// [`sm_locale::filters`].
 pub fn page<T: Template>(template: &T, locale: Locale) -> Response {
     match template.render_with_values(&filters::values(crate::words::messages(locale))) {
         Ok(body) => Html(body).into_response(),
@@ -160,7 +160,7 @@ pub struct Chrome {
     /// English word in the tab, and the tab is the half of a page a person sees while it is not the
     /// page they are looking at.
     pub title: String,
-    /// The BCP-47 tag for `<html lang>`, from [`km_locale::Locale::tag`].
+    /// The BCP-47 tag for `<html lang>`, from [`sm_locale::Locale::tag`].
     ///
     /// **A page in Portuguese saying `lang="en"` is a page that lies to everything reading it but
     /// the person** — a screen reader picks the wrong voice, the browser offers to translate what
@@ -905,8 +905,8 @@ pub struct LocaleChoice {
 impl LocaleChoice {
     /// Every language, with the one in use marked.
     #[must_use]
-    pub fn all(current: km_locale::Locale) -> Vec<Self> {
-        km_locale::Locale::ALL
+    pub fn all(current: sm_locale::Locale) -> Vec<Self> {
+        sm_locale::Locale::ALL
             .iter()
             .map(|locale| Self {
                 tag: locale.tag(),

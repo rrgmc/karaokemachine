@@ -161,14 +161,14 @@ km-api = { path = "../../../crates/machine/km-api" }
 # **The owner's page itself**, so `km-admin` draws the machine's own markup rather than a second copy
 # of it. The eighth crate reached across this boundary and safe on exactly the rule the seven above
 # keep: `cargo tree` says its whole direct list is askama, async-trait, axum, km-api, km-kmpkg,
-# km-locale, km-songcode, serde, serde_json, thiserror, tokio and tracing -- **no HTTP client**, so
+# sm-locale, km-songcode, serde, serde_json, thiserror, tokio and tracing -- **no HTTP client**, so
 # nothing it carries can unify with the `reqwest` above. That is not luck: the crate holds the markup
 # and the traits, and a client is what a *host* brings. See `docs/architecture/admin.md`.
 km-admin-pages = { path = "../../../crates/machine/km-admin-pages" }
 # Which language a surface speaks. Taken directly because `km-admin` names `Locale` when it says
 # which one it has pinned -- see `Admin::with_fixed_locale`. **No product words in it**, so nothing
 # about this crate decides what this program says.
-km-locale = { path = "../../../crates/platform/km-locale" }
+sm-locale = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.1.0" }
 # The `dyn`-able async traits the seam is made of. Version matched to the root manifest's, which is
 # the rule this whole table keeps: a crate appearing in both trees resolves to one version.
 async-trait = "0.1.92"
@@ -184,7 +184,7 @@ km-ecapplog = { path = "../../../crates/platform/km-ecapplog" }
 # serde_json, tracing and tracing-subscriber -- **no HTTP client**, so nothing it carries can unify
 # with the `reqwest` in this tree.
 km-logsettings = { path = "../../../crates/platform/km-logsettings" }
-km-osopen = { path = "../../../crates/platform/km-osopen" }
+sm-osopen = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.1.0" }
 # The machine passwords this computer was told to remember, shared with `km-package-builder` over
 # on the other side of this boundary. Safe to take from here on the rule the eight above keep: it
 # declares serde, serde_json, km-dirs and tracing, and **no HTTP client**, so nothing it carries

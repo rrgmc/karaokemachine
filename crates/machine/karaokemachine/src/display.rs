@@ -463,7 +463,7 @@ const FILE_MANAGER: bool = !cfg!(any(
 /// there is a browser to hand a URL to.
 ///
 /// It shares its answer with the two above and is named apart for their reason. The mechanism is the
-/// same as `FILE_MANAGER`'s and so is the honesty about it: `km_osopen`'s non-Windows, non-macOS arm
+/// same as `FILE_MANAGER`'s and so is the honesty about it: `sm_osopen`'s non-Windows, non-macOS arm
 /// is `xdg-open`, which Android has not got, so the press would come back `NotFound`. On Android the
 /// browser is also the wrong thing to offer — it would open over the full-screen window the machine
 /// *is*, on the one platform where the remote and the machine are the same screen.
@@ -495,7 +495,7 @@ const WEB_BROWSER: bool = !cfg!(any(
 /// The constant cannot tell a bare TTY from a Linux desktop — [`FILE_MANAGER`] records that and
 /// [`WEB_BROWSER`] leans on it — so Linux is left out of the promise rather than given one that
 /// half of its installations break. Windows and macOS are the two where the press always lands:
-/// `km_osopen` reaches `ShellExecute` and `open`, neither of which can be missing.
+/// `sm_osopen` reaches `ShellExecute` and `open`, neither of which can be missing.
 ///
 /// **A failed press explains itself and an absent line does not**, which is why the asymmetry runs
 /// this way round rather than the other.
@@ -3863,7 +3863,7 @@ fn press(
 /// three windows is a surprise rather than a convenience. Somebody who set those knows where they
 /// are.
 ///
-/// **Off the display thread, always.** `km_osopen::open` waits for the child to exit, and both
+/// **Off the display thread, always.** `sm_osopen::open` waits for the child to exit, and both
 /// `xdg-open` consulting a desktop and `cmd /c start` spawning a shell take long enough to drop
 /// frames in the middle of a song. `km-package-builder` wraps the identical call in `spawn_blocking`
 /// and `km-remote` in a thread of its own for exactly this reason; there is no runtime here, so it is
@@ -3888,7 +3888,7 @@ fn press(
 /// either way: `create_dir_all` on a directory that is already there is one syscall.
 ///
 /// Split out from [`show_packages_folder`] so it can be asserted without launching anything, which
-/// is the same reason `km_osopen::command_for` is split from its own caller.
+/// is the same reason `sm_osopen::command_for` is split from its own caller.
 fn folder_to_show(paths: &crate::settings::Paths) -> std::io::Result<PathBuf> {
     let folder = paths.packages_dir();
     std::fs::create_dir_all(&folder)?;
@@ -3914,7 +3914,7 @@ fn show_packages_folder(machine: &Machine, failures: &std::sync::mpsc::Sender<St
     let spawned = std::thread::Builder::new()
         .name("km-open-folder".into())
         .spawn(move || {
-            match km_osopen::open(&folder) {
+            match sm_osopen::open(&folder) {
                 Ok(()) => tracing::debug!(folder = %folder.display(), "opened the packages folder"),
                 Err(error) => {
                     tracing::warn!(folder = %folder.display(), %error, "could not open the packages folder");
@@ -3931,7 +3931,7 @@ fn show_packages_folder(machine: &Machine, failures: &std::sync::mpsc::Sender<St
 /// The URL `F11` should open, or the reason there is not one.
 ///
 /// Split out from [`show_remote`] so it can be asserted without launching a browser, which is the
-/// reason [`folder_to_show`] is split from its own caller and the reason `km_osopen::command_for` is
+/// reason [`folder_to_show`] is split from its own caller and the reason `sm_osopen::command_for` is
 /// split from its.
 ///
 /// Two refusals, and they are different failures worth different sentences. **The remote turned
@@ -3980,7 +3980,7 @@ fn show_setup_page(api: &ApiState, failures: &std::sync::mpsc::Sender<String>) {
 /// Opens the singer's remote in whatever this computer uses for web pages. `F11`.
 ///
 /// The same shape as [`show_packages_folder`] in every respect that matters, and for the same
-/// reasons: **off this thread**, because `km_osopen::open_url` blocks until the child process exits
+/// reasons: **off this thread**, because `sm_osopen::open_url` blocks until the child process exits
 /// and a browser cold-starting is seconds of frozen picture; **failures down a channel**, because
 /// the thread has no way to draw; and **silence on success**, because a browser window standing in
 /// front of the machine says it better than a band over the lyrics could.
@@ -4015,7 +4015,7 @@ fn open_in_browser(
     let failures = failures.clone();
     let spawned = std::thread::Builder::new()
         .name("km-open-page".into())
-        .spawn(move || match km_osopen::open_url(&url) {
+        .spawn(move || match sm_osopen::open_url(&url) {
             Ok(()) => tracing::debug!(%url, page, "opened the page"),
             Err(error) => {
                 tracing::warn!(%url, %error, page, "could not open the page");

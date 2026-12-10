@@ -1288,7 +1288,7 @@ mod tests {
             .and_then(|value| value.to_str().ok())
             .unwrap_or_default();
         assert!(
-            cookie.starts_with(&format!("{}=pt-BR;", km_locale::COOKIE)),
+            cookie.starts_with(&format!("{}=pt-BR;", km_admin_pages::words::COOKIE)),
             "the choice is remembered on this device: {cookie}"
         );
         assert!(

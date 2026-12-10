@@ -269,7 +269,7 @@ pub struct MachineNameRequest {
 /// matching rules. A tag is refused rather than resolved when nothing matches at all, which is
 /// [`crate::handlers::put_machine_locale`]'s branch.
 ///
-/// **A tag rather than an enum on the wire.** `km_locale::Locale` is a closed set this build knows,
+/// **A tag rather than an enum on the wire.** `sm_locale::Locale` is a closed set this build knows,
 /// and the wire is read by programs built from other revisions of it — a machine speaking a locale
 /// this client has no name for must deserialize, so that the client can say *some language I do not
 /// have* rather than fail the whole request.

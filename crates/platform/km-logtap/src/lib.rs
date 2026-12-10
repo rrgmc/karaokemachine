@@ -27,7 +27,7 @@
 //!
 //! # A `Layer`, where the two crates beside it are `MakeWriter`s
 //!
-//! [`km_logfile`](../km_logfile/index.html) and [`km_androidlog`](../km_androidlog/index.html) both
+//! [`km_logfile`](../km_logfile/index.html) and [`sm_androidlog`](../sm_androidlog/index.html) both
 //! take the formatted line `tracing`'s own formatter produces, because a file and logcat both want
 //! a line. This wants the *parts* — the level to colour by, the target to filter on, the message
 //! apart from the fields — so it has to sit a level lower and visit the event itself. That is the

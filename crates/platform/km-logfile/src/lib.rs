@@ -38,7 +38,7 @@
 //!
 //! # No dependencies but the one it implements against
 //!
-//! [`km_androidlog`](../km_androidlog/index.html) made the same trade for the same reason: a rolling
+//! [`sm_androidlog`](../sm_androidlog/index.html) made the same trade for the same reason: a rolling
 //! -file crate would be a dependency, a version to track and a policy to configure, in exchange for
 //! the hundred lines below. `tracing-appender` in particular does not do what this does — it rotates
 //! on the clock (hourly, daily, never) and this rotates per **run**, which is the unit somebody

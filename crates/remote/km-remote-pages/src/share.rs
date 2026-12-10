@@ -481,7 +481,7 @@ mod tests {
     fn every_error_this_codec_raises_reaches_a_message_that_exists() {
         for error in ShareError::ALL {
             let key = error.message_key();
-            for locale in km_locale::Locale::ALL {
+            for locale in sm_locale::Locale::ALL {
                 assert!(
                     crate::words::messages(*locale).keys().contains(key),
                     "no `{key}` in the {locale} catalog"

@@ -19,7 +19,7 @@
 //! machine's locale said. A count and an area are a number and an enum, so the words came here and
 //! the television stopped having one line that ignored its own locale setting.
 
-use km_locale::{Catalog, Catalogs, Locale};
+use sm_locale::{Catalog, Catalogs, Locale};
 
 /// The screen's own words, one catalog per locale.
 ///
@@ -355,7 +355,7 @@ mod tests {
     /// Every locale holds exactly the keys English holds, so nothing draws a bracketed key.
     #[test]
     fn every_catalog_holds_exactly_the_english_keys() {
-        if let Err(fault) = km_locale::check_catalogs(messages) {
+        if let Err(fault) = sm_locale::check_catalogs(messages) {
             panic!("{fault}");
         }
     }

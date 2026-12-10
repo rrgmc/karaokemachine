@@ -1,14 +1,14 @@
 //! What this tool's pages say.
 //!
 //! The catalogs are `i18n/` beside the templates, `include_str!`-ed here. The machinery is
-//! `km-locale`'s and the words are this crate's. A missing key draws `⟦the-key⟧` rather than
+//! `sm-locale`'s and the words are this crate's. A missing key draws `⟦the-key⟧` rather than
 //! nothing, and the tests below are what stop one reaching a page.
 //!
 //! **Data is not keyed**: a folder, a file name, a song's title, and the English language names
 //! `km_kmpkg::Language` carries for its pickers. Nor is `--help`, which clap builds from doc
 //! comments, and nor are the tray's words, which `km-tray` owns.
 
-use km_locale::{Catalog, Catalogs, Locale};
+use sm_locale::{Catalog, Catalogs, Locale};
 
 /// The files whose `msg` calls the key scanner reads.
 #[cfg(test)]
@@ -43,7 +43,7 @@ mod tests {
     /// Every locale holds exactly the keys English holds, so nothing draws a bracketed key.
     #[test]
     fn every_catalog_holds_exactly_the_english_keys() {
-        if let Err(fault) = km_locale::check_catalogs(messages) {
+        if let Err(fault) = sm_locale::check_catalogs(messages) {
             panic!("{fault}");
         }
     }

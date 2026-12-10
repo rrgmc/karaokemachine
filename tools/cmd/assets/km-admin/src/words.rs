@@ -26,11 +26,11 @@
 //! so no locale is in reach. A *phase* escapes that by travelling as a key and being worded at
 //! render time; an outcome would need the same shape to follow. See [`crate::job::phase`].
 
-use km_locale::{Catalog, Catalogs, Locale};
+use sm_locale::{Catalog, Catalogs, Locale};
 
 /// The keys composed in Rust rather than spent by a `|t` in markup.
 ///
-/// Each interpolates something. `km_locale::filters` keeps markup to a key and nothing else: a name,
+/// Each interpolates something. `sm_locale::filters` keeps markup to a key and nothing else: a name,
 /// a count or a total goes in through [`Catalog::msg_with`] where a test can reach it, because *"a
 /// plural is arithmetic"*. `km-admin-pages` composes `bank-remove` and `package-remove` the same way.
 ///
@@ -93,7 +93,7 @@ static CATALOGS: Catalogs = Catalogs::new(
 /// What language to draw a page in, given what this request said.
 ///
 /// Delegated rather than spelled again. The rule — the cookie the singer's remote writes, then
-/// `Accept-Language` — lives in `km-locale` and is read for these pages by
+/// `Accept-Language` — lives in `sm-locale` and is read for these pages by
 /// `km_admin_pages::words::locale`. Two spellings of it is how the two halves of a page would come
 /// to disagree.
 #[must_use]
@@ -114,7 +114,7 @@ mod tests {
     /// Every locale holds exactly the keys English holds, so nothing draws a bracketed key.
     #[test]
     fn every_catalog_holds_exactly_the_english_keys() {
-        if let Err(fault) = km_locale::check_catalogs(messages) {
+        if let Err(fault) = sm_locale::check_catalogs(messages) {
             panic!("{fault}");
         }
     }

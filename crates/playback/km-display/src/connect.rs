@@ -137,7 +137,7 @@ impl ConnectInfo {
     }
 
     /// Works out what to put on screen.
-    pub fn panel(&self, locale: km_locale::Locale) -> ConnectPanel {
+    pub fn panel(&self, locale: sm_locale::Locale) -> ConnectPanel {
         let words = crate::words::messages(locale);
         if let Some(problem) = &self.problem {
             return match problem {
@@ -258,7 +258,7 @@ impl ConnectInfo {
     }
 
     /// The factory PIN as a sentence, or `None` once the owner has set a password.
-    fn pin_sentence(&self, words: &km_locale::Catalog) -> Option<String> {
+    fn pin_sentence(&self, words: &sm_locale::Catalog) -> Option<String> {
         self.factory_pin.as_ref().map(|pin| {
             words
                 .msg_with(
@@ -270,7 +270,7 @@ impl ConnectInfo {
     }
 
     /// A problem's explanation, with the PIN after it while the factory one is in force.
-    fn with_pin(&self, explanation: String, words: &km_locale::Catalog) -> String {
+    fn with_pin(&self, explanation: String, words: &sm_locale::Catalog) -> String {
         match self.pin_sentence(words) {
             Some(pin) => format!("{explanation} {pin}"),
             None => explanation,
@@ -334,7 +334,7 @@ impl QrMatrix {
 
 #[cfg(test)]
 mod tests {
-    use km_locale::Locale;
+    use sm_locale::Locale;
 
     use super::*;
 

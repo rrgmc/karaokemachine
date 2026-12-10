@@ -218,7 +218,7 @@ fn open_outside(url: &str) {
     }
     let url = url.to_owned();
     std::thread::spawn(move || {
-        if let Err(error) = km_osopen::open_url(&url) {
+        if let Err(error) = sm_osopen::open_url(&url) {
             tracing::warn!(%error, %url, "could not open it");
         }
     });
@@ -226,7 +226,7 @@ fn open_outside(url: &str) {
 
 /// Hands the address to a browser, and says so when it cannot.
 fn open_browser(url: &str) {
-    if let Err(error) = km_osopen::open_url(url) {
+    if let Err(error) = sm_osopen::open_url(url) {
         km_console::say(format!("  (could not open a browser: {error})"));
         km_console::say(format!("  the tool is running — open {url} yourself"));
     }

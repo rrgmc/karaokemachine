@@ -2,7 +2,7 @@
 //!
 //! # Why there is no `km-ioslog` crate
 //!
-//! `km-androidlog` exists because Android has no standard output at all: the zygote starts every
+//! `sm-androidlog` exists because Android has no standard output at all: the zygote starts every
 //! process with its streams pointing at `/dev/null`, so without a logcat bridge the app fails in
 //! complete silence. **iOS has a working stderr**, and Xcode's console shows it, so the equivalent
 //! crate here would be a wrapper around `std::io::stderr` — a dependency to write down a decision

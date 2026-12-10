@@ -217,7 +217,7 @@ impl ApiState {
     /// **One machine, one locale**, unlike a web page a viewer negotiates: the television is in a
     /// room and the room has one language. The song book is the only route that reads this today,
     /// and it lets `?locale=` override it for a book somebody wants in another language.
-    pub fn machine_locale(&self) -> km_locale::Locale {
+    pub fn machine_locale(&self) -> sm_locale::Locale {
         self.inner.config.locale
     }
 

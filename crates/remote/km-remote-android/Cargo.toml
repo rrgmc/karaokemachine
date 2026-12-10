@@ -43,4 +43,4 @@ tracing-subscriber = { workspace = true }
 jni = "=0.22.4"
 # `tracing` events into logcat -- the only place a line goes on a device. Android-only because there
 # is nowhere else for them to go; the crate itself compiles everywhere.
-km-androidlog = { workspace = true }
+sm-androidlog = { workspace = true }

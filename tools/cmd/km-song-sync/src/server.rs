@@ -72,7 +72,7 @@ pub fn router(app: Arc<App>) -> Router {
 }
 
 /// The language a request is answered in.
-fn locale_of(app: &App, headers: &HeaderMap) -> km_locale::Locale {
+fn locale_of(app: &App, headers: &HeaderMap) -> sm_locale::Locale {
     app.locale(
         headers
             .get(header::ACCEPT_LANGUAGE)
@@ -279,7 +279,7 @@ async fn reveal(State(app): State<Arc<App>>, headers: HeaderMap) -> Response {
     let Some(folder) = folder else {
         return StatusCode::NOT_FOUND.into_response();
     };
-    let opened = tokio::task::spawn_blocking(move || km_osopen::open(&folder)).await;
+    let opened = tokio::task::spawn_blocking(move || sm_osopen::open(&folder)).await;
     if matches!(opened, Ok(Ok(()))) {
         return StatusCode::NO_CONTENT.into_response();
     }
@@ -302,7 +302,7 @@ struct LocaleForm {
 
 /// `POST /locale`: speak another language, and redraw.
 async fn locale(State(app): State<Arc<App>>, Form(form): Form<LocaleForm>) -> Response {
-    match km_locale::Locale::parse(&form.locale) {
+    match sm_locale::Locale::parse(&form.locale) {
         Some(locale) => {
             app.set_locale(locale);
             refresh()

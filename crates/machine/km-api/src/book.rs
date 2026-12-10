@@ -18,9 +18,9 @@
 
 use km_catalog::CatalogSong;
 use km_kmpkg::Language;
-use km_locale::{Catalog as Messages, Catalogs, Locale};
 use km_songbook::{BookSong, BookStyle, Entry, SortKey};
 use km_songcode::SongCode;
+use sm_locale::{Catalog as Messages, Catalogs, Locale};
 
 /// The book's own words, one catalog per locale.
 ///
@@ -777,7 +777,7 @@ mod tests {
     /// `a_language_without_a_translated_name_falls_back_to_its_english_one` makes it.
     #[test]
     fn every_catalog_holds_exactly_the_english_keys() {
-        if let Err(fault) = km_locale::check_catalogs(messages) {
+        if let Err(fault) = sm_locale::check_catalogs(messages) {
             panic!("{fault}");
         }
     }

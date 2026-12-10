@@ -10,8 +10,8 @@ use std::ops::ControlFlow;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
 
-use km_locale::Locale;
 use km_pack::{BuildEvent, BuildOptions, BuildOutcome, DescribeOptions, Skipped};
+use sm_locale::Locale;
 
 use crate::session::{PackageForm, Planned, Session};
 use crate::settings::Settings;
@@ -121,7 +121,7 @@ impl App {
         stored
             .as_deref()
             .and_then(Locale::parse)
-            .or_else(|| accept_language.and_then(km_locale::negotiate))
+            .or_else(|| accept_language.and_then(sm_locale::negotiate))
             .unwrap_or(Locale::English)
     }
 
