@@ -149,7 +149,7 @@ fn unspell(value: &str) -> Option<Fix> {
     match (key, argument) {
         ("ignore_bank_select", None) => Some(Fix::IgnoreBankSelect { channel }),
         ("mute_channel", None) => Some(Fix::MuteChannel { channel }),
-        ("recentre_bend", None) => Some(Fix::RecentreBend { channel }),
+        ("recentre_bend", None) => Some(Fix::RecenterBend { channel }),
         ("force_program", Some(program)) => {
             let program: u8 = program.parse().ok()?;
             (u16::from(program) < km_fixes::force_program::PROGRAMS
@@ -330,7 +330,7 @@ pub fn channel_rows(
             let evidence = analysis.melody.iter().find(|row| row.channel == channel);
             let bank = Fix::IgnoreBankSelect { channel };
             let offer_bank = analysis.detected.contains(&bank) || in_force.contains(&bank);
-            let recentre = Fix::RecentreBend { channel };
+            let recentre = Fix::RecenterBend { channel };
             let offer_recentre =
                 analysis.suggested.contains(&recentre) || in_force.contains(&recentre);
             ChannelRow {
@@ -573,7 +573,7 @@ mod tests {
         let scratch = crate::testing::Scratch::new("fixes-recentre");
         scratch.write("bend.mid", km_song::testing::bend_left_off_centre());
         let analysis = analyze(Some(&scratch.join("bend.mid")));
-        let recentre = Fix::RecentreBend { channel: 4 };
+        let recentre = Fix::RecenterBend { channel: 4 };
         assert!(analysis.suggested.contains(&recentre));
         assert!(!analysis.detected.contains(&recentre));
 

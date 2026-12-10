@@ -135,7 +135,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             }
             let recentred: Vec<u8> = fixes
                 .iter()
-                .filter(|fix| matches!(fix, Fix::RecentreBend { .. }))
+                .filter(|fix| matches!(fix, Fix::RecenterBend { .. }))
                 .filter_map(Fix::channel)
                 .collect();
             if !recentred.is_empty() {

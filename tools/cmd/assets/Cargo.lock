@@ -2183,8 +2183,7 @@ name = "km-fixes"
 version = "1.29.1"
 dependencies = [
  "km-song",
- "serde",
- "serde_json",
+ "sm-fixes",
 ]
 
 [[package]]
@@ -2192,7 +2191,6 @@ name = "km-kmpkg"
 version = "1.29.1"
 dependencies = [
  "crc32fast",
- "flate2",
  "getrandom 0.4.3",
  "km-fixes",
  "km-song",
@@ -2200,6 +2198,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2 0.11.0",
+ "sm-pkg",
  "thiserror 2.0.20",
 ]
 
@@ -2256,11 +2255,10 @@ dependencies = [
 name = "km-song"
 version = "1.29.1"
 dependencies = [
- "chardetng",
- "encoding_rs",
  "midly",
  "rayon",
  "serde",
+ "sm-lyrics",
  "thiserror 2.0.20",
 ]
 
@@ -3858,8 +3856,8 @@ checksum = "0c790de23124f9ab44544d7ac05d60440adc586479ce501c1d6d7da3cd8c9cf5"
 
 [[package]]
 name = "sm-bank"
-version = "0.5.0"
-source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.5.0#90ac97706d309a506901be7fa08f2e2eb5caa254"
+version = "0.6.0"
+source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.6.0#48e6b4db11de126ae37c14b264cfba7deb51ef8a"
 dependencies = [
  "rustls",
  "sha1 0.11.0",
@@ -3871,9 +3869,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "sm-fixes"
+version = "0.6.0"
+source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.6.0#48e6b4db11de126ae37c14b264cfba7deb51ef8a"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "sm-locale"
-version = "0.5.0"
-source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.5.0#90ac97706d309a506901be7fa08f2e2eb5caa254"
+version = "0.6.0"
+source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.6.0#48e6b4db11de126ae37c14b264cfba7deb51ef8a"
 dependencies = [
  "askama",
  "fluent-bundle",
@@ -3882,14 +3889,35 @@ dependencies = [
 ]
 
 [[package]]
+name = "sm-lyrics"
+version = "0.6.0"
+source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.6.0#48e6b4db11de126ae37c14b264cfba7deb51ef8a"
+dependencies = [
+ "chardetng",
+ "encoding_rs",
+ "midly",
+ "serde",
+]
+
+[[package]]
 name = "sm-osopen"
-version = "0.5.0"
-source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.5.0#90ac97706d309a506901be7fa08f2e2eb5caa254"
+version = "0.6.0"
+source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.6.0#48e6b4db11de126ae37c14b264cfba7deb51ef8a"
+
+[[package]]
+name = "sm-pkg"
+version = "0.6.0"
+source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.6.0#48e6b4db11de126ae37c14b264cfba7deb51ef8a"
+dependencies = [
+ "crc32fast",
+ "flate2",
+ "thiserror 2.0.20",
+]
 
 [[package]]
 name = "sm-webshell"
-version = "0.5.0"
-source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.5.0#90ac97706d309a506901be7fa08f2e2eb5caa254"
+version = "0.6.0"
+source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.6.0#48e6b4db11de126ae37c14b264cfba7deb51ef8a"
 dependencies = [
  "tao",
  "tracing",

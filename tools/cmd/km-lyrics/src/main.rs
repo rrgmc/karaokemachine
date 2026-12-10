@@ -657,10 +657,12 @@ impl Stats {
         for line in &song.lyrics.lines {
             for syllable in &line.syllables {
                 for mark in km_song::spacing::marks(&syllable.text) {
-                    *self
-                        .space_mark_shape
-                        .entry(mark.name().to_owned())
-                        .or_default() += 1;
+                    let name = match mark {
+                        km_song::spacing::SpaceMark::Elided => "elided",
+                        km_song::spacing::SpaceMark::Canceled => "cancelled",
+                        km_song::spacing::SpaceMark::Stray => "stray",
+                    };
+                    *self.space_mark_shape.entry(name.to_owned()).or_default() += 1;
                     marked = true;
                 }
             }
