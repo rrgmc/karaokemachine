@@ -1197,6 +1197,7 @@ pub async fn setup(State(state): State<Remote>, headers: HeaderMap) -> Response 
             singers,
             machine,
             packages_tab,
+            updates: updates_view(&state, locale),
         },
         locale,
     );
@@ -1213,6 +1214,119 @@ pub async fn setup_packages(State(state): State<Remote>, headers: HeaderMap) -> 
     let chrome = chrome(&state, "setup", &prefs).await;
     let packages = package_settings(&state, &prefs).await;
     views::page(&PackagesPage { chrome, packages }, locale)
+}
+
+// -- a newer release -----------------------------------------------------------------------------
+//
+// The installed remote's card. Four routes, one answer: the card as it now stands, swapped in place.
+// A host with no checker answers with nothing, which is the card it draws on the page too.
+
+/// The card, from what the checker knows.
+fn updates_view(state: &Remote, locale: Locale) -> views::UpdatesCard {
+    let Some(checker) = &state.updates else {
+        return views::UpdatesCard::default();
+    };
+    let status = checker.status();
+    let words = crate::words::messages(locale);
+    let found = status
+        .available
+        .as_ref()
+        .map(|release| {
+            words
+                .msg_with(
+                    "updates-found",
+                    &[("version", release.version.clone().into())],
+                )
+                .into_owned()
+        })
+        .unwrap_or_default();
+    let download_label = status
+        .available
+        .as_ref()
+        .and_then(|release| release.download.as_ref())
+        .map(|file| {
+            words
+                .msg_with("updates-download", &[("name", file.name.clone().into())])
+                .into_owned()
+        })
+        .unwrap_or_default();
+    let checked_on = status.last_check.map(|at| {
+        let date = time::OffsetDateTime::from(at).date();
+        let date = format!(
+            "{:04}-{:02}-{:02}",
+            date.year(),
+            u8::from(date.month()),
+            date.day()
+        );
+        words
+            .msg_with("updates-checked-on", &[("date", date.into())])
+            .into_owned()
+    });
+    views::UpdatesCard {
+        present: true,
+        automatic: status.automatic,
+        declined: status.declined,
+        checking: status.checking,
+        // The checker's own sentence is English; the card says it in the page's language.
+        failed: matches!(status.last, km_updates::Last::Failed(_))
+            .then(|| words.msg("updates-failed").into_owned()),
+        up_to_date: status.last == km_updates::Last::UpToDate,
+        current: words
+            .msg_with("updates-current", &[("version", status.current.into())])
+            .into_owned(),
+        checked_on,
+        release: status.available,
+        found,
+        download_label,
+    }
+}
+
+/// `GET /setup/updates` — the card again, which is how a running check's card refreshes itself.
+pub async fn updates_card(State(state): State<Remote>, headers: HeaderMap) -> Response {
+    let locale = Prefs::read(&headers).locale;
+    views::page(&updates_view(&state, locale), locale)
+}
+
+/// `POST /setup/updates/check` — look for a newer release now, whatever the switch says.
+///
+/// A check already running is not an error worth a sentence: the card already says it is checking.
+pub async fn check_for_updates(State(state): State<Remote>, headers: HeaderMap) -> Response {
+    let locale = Prefs::read(&headers).locale;
+    if let Some(checker) = &state.updates
+        && let Err(why) = checker.check_now()
+    {
+        tracing::debug!(%why, "check now did not start");
+    }
+    views::page(&updates_view(&state, locale), locale)
+}
+
+/// `POST /setup/updates/automatic` — the daily check on or off. Kept by the checker, because this
+/// remote's own preferences are cookies, one set per browser.
+pub async fn set_update_check(
+    State(state): State<Remote>,
+    headers: HeaderMap,
+    body: String,
+) -> Response {
+    let locale = Prefs::read(&headers).locale;
+    if let Some(checker) = &state.updates {
+        checker.set_automatic(form::flag(&body, "automatic"));
+    }
+    views::page(&updates_view(&state, locale), locale)
+}
+
+/// `POST /setup/updates/skip` — stop offering one version until a newer one is out.
+pub async fn skip_update(
+    State(state): State<Remote>,
+    headers: HeaderMap,
+    body: String,
+) -> Response {
+    let locale = Prefs::read(&headers).locale;
+    if let (Some(checker), Some(version)) = (&state.updates, form::field(&body, "version"))
+        && let Err(why) = checker.skip(&version)
+    {
+        tracing::debug!(%why, "not a version to skip");
+    }
+    views::page(&updates_view(&state, locale), locale)
 }
 
 /// Every package the catalog holds, and whether this phone shows it.

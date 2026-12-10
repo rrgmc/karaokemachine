@@ -157,9 +157,13 @@ vars:
 # `_staged*` tasks set it back to `0`, because running a staged build is how somebody looks at the
 # real thing. See `KM_NO_MDNS declines the multicast socket, and one function honours it` in
 # docs/decisions/api-and-network.md.
+#
+# The daily release check, declined the same way and for the same tasks: see
+# `The machine and the remote say when a newer release is out` in docs/decisions/distribution.md.
 env:
   CMAKE_POLICY_VERSION_MINIMUM: '3.5'
   KM_NO_MDNS: '1'
+  KM_NO_UPDATE_CHECK: '1'
 
 tasks:
   default:
@@ -1243,9 +1247,11 @@ tasks:
     internal: true
     interactive: true
     # A staged build is run in order to watch it behave like the shipped one, and advertising itself
-    # is part of that. The global `KM_NO_MDNS` is for compiling, not for looking.
+    # is part of that. The global `KM_NO_MDNS` is for compiling, not for looking. So is
+    # `KM_NO_UPDATE_CHECK`: the shipped build checks once a day for a newer release.
     env:
       KM_NO_MDNS: '0'
+      KM_NO_UPDATE_CHECK: '0'
     cmds:
       - cmd: |
           app='{{.BUNDLE}}'
@@ -1279,9 +1285,11 @@ tasks:
   _staged:
     internal: true
     interactive: true
-    # See `_staged_bundle`: a staged build advertises and browses the way the shipped one does.
+    # See `_staged_bundle`: a staged build advertises, browses and checks for a newer release the way
+    # the shipped one does.
     env:
       KM_NO_MDNS: '0'
+      KM_NO_UPDATE_CHECK: '0'
     cmds:
       - cmd: |
           app='{{.APP}}'

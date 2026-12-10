@@ -1546,6 +1546,50 @@ pub async fn put_end_on_silence(
     Ok(Json(crate::dto::EndOnSilenceDto { enabled }))
 }
 
+/// `GET /api/v1/updates`
+///
+/// Whether a newer release is out, and the switch for the daily check. Public, like the switches
+/// above: the version a machine runs is already in `/discover`, and a phone may show the owner the
+/// notice. See [`Controller::updates`].
+///
+/// [`Controller::updates`]: crate::machine::Controller::updates
+pub async fn get_updates(State(state): State<ApiState>) -> Json<crate::dto::UpdatesDto> {
+    Json(crate::dto::UpdatesDto::from(&state.controller().updates()))
+}
+
+/// `POST /api/v1/admin/updates/check`
+///
+/// Checks now and answers as soon as the check has started, with `checking` set. The result is read
+/// back from `GET /updates`. Under `/admin/` because it reaches the internet on the owner's behalf.
+pub async fn post_updates_check(
+    State(state): State<ApiState>,
+) -> ApiResult<Json<crate::dto::UpdatesDto>> {
+    let updates = state.controller().check_for_updates()?;
+    Ok(Json(crate::dto::UpdatesDto::from(&updates)))
+}
+
+/// `PUT /api/v1/admin/updates/automatic`
+///
+/// Installation configuration, written down at once. The reply is what the machine stored.
+pub async fn put_updates_automatic(
+    State(state): State<ApiState>,
+    Body(body): Body<crate::dto::UpdateCheckRequest>,
+) -> ApiResult<Json<crate::dto::UpdatesDto>> {
+    let updates = state.controller().set_update_check(body.enabled)?;
+    Ok(Json(crate::dto::UpdatesDto::from(&updates)))
+}
+
+/// `PUT /api/v1/admin/updates/skipped`
+///
+/// Hides a release until a newer one is out. 400 when the body names no version.
+pub async fn put_updates_skipped(
+    State(state): State<ApiState>,
+    Body(body): Body<crate::dto::SkipUpdateRequest>,
+) -> ApiResult<Json<crate::dto::UpdatesDto>> {
+    let updates = state.controller().skip_update(&body.version)?;
+    Ok(Json(crate::dto::UpdatesDto::from(&updates)))
+}
+
 /// `GET /api/v1/playback/adjust-recordings`
 ///
 /// Whether a recorded song changes key and tempo. Public, like the switch above.

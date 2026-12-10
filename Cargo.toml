@@ -40,6 +40,7 @@ members = [
     "crates/platform/km-logsettings",
     "crates/platform/km-passwords",
     "crates/platform/km-dirs",
+    "crates/platform/km-updates",
     # The packager's commands. `tools/cmd/` for the same reason `crates/` has five folders: the
     # directory says what the thing is. What a person types is still the package name -- `-p km-pack`
     # -- which no path here can change, so moving them cost nothing at a command line.
@@ -230,6 +231,14 @@ km-passwords = { path = "crates/platform/km-passwords" }
 # copy has one function to answer for it. Shared with `km-admin` across the `tools/cmd/assets/`
 # boundary on the rule that boundary keeps: it takes `directories` and no HTTP client.
 km-dirs = { path = "crates/platform/km-dirs" }
+# Whether a newer release is out, for the machine and the installed remote. It carries the `ureq`
+# below through `update-check`, so it stays on this side of the `tools/cmd/assets/` boundary.
+km-updates = { path = "crates/platform/km-updates" }
+# The shared notify-only client, which reads the `update.json` `tools/dist/release.sh` attaches. A
+# git dependency, pinned by tag and by `Cargo.lock`'s commit, because it is not published. Its `http`
+# feature fetches with `ureq` 3 and rustls, which unifies with the machine's own `ureq` entry. See
+# `The machine and the remote say when a newer release is out` in docs/decisions/distribution.md.
+update-check = { git = "https://github.com/RangelReale/personal-ai-shared", tag = "v0.2.0" }
 km-api = { path = "crates/machine/km-api" }
 # The owner's page, at `/admin/`. **One page set behind two hosts**: this machine serves
 # it in its own process, and `tools/cmd/assets/km-admin` serves the same markup over HTTP against a

@@ -405,17 +405,18 @@ So the item is a faithful copy of what it claims to hold. That is what the diges
 
 ## Nothing downloads
 
-**Nothing is fetched for a song, and nothing is fetched unasked.** The appliance may have no internet
-and must never depend on one. Packages reference files the owner already has. Nothing downloads on a
-timer or because a song needs it. A machine that never has a network never reaches the code that opens
-a socket.
+**Nothing is fetched for a song, and nothing is fetched unasked but one file.** The appliance may
+have no internet and must never depend on one. Packages reference files the owner already has.
+Nothing downloads because a song needs it. The one exception is the daily check for a newer release,
+a few kilobytes that change nothing when they fail:
+[`The machine and the remote say when a newer release is out`](distribution.md#the-machine-and-the-remote-say-when-a-newer-release-is-out).
 
 **The product does reach the network, at run time, on a machine somebody is standing in front of.**
 The machine fetches a SoundFont bank when somebody asks it for one by name. Four constraints hold that
 where it is:
 
-- **Only on an explicit request naming one bank.** There is no "check for updates", no background
-  refresh, and no auto-updater — adding one reopens this row.
+- **Only on an explicit request naming one bank.** There is no background refresh and no
+  auto-updater. The release check reads one manifest and installs nothing.
 - **Only from a pinned URL with a pinned digest**, out of a table compiled into the binary. A bank
   whose bytes do not match is deleted and reported; nothing unverified is ever installed.
 - **A failure is a message, not a fault.** The machine goes on playing whatever it was playing.
@@ -1504,10 +1505,19 @@ other file changes what the lockfiles let in.
 **A push to `master`, the weekly run and a dispatch skip nothing.** `read`, `deps` and the second
 workspace's `assets` are inclusions, and an inclusion can fail open. So can a path the check cannot
 see. The run on `master` follows each merge by minutes and builds whatever the rules let through.
+Each push to `master` gets a run of its own that nothing cancels; only a newer push to the same pull
+request cancels an older run. Neither does a merge-queue run, should the queue be turned on, nor a
+pull request labelled `ci:full`, which is how to ask for everything on one change.
+
+**A release runs the whole of `ci.yml` on its tag before it fills the draft.** `release.yml` calls it
+as its `ci` job, beside the builds, and the draft waits for it. So what is released passed every
+job, on exactly that commit, whatever a pull request's paths skipped. RustSec advisories stay out of
+that run for the same reason they stay out of a pull request.
 
 **All three desktop platforms run on every pull request that builds**, because a public
 repository's standard runners cost nothing. A fault found on the pull request is cheaper than one
-found in a release.
+found in a release. `ci-mode: full` in `.github/personal-rules.yml` records this, so the shared rules'
+audit does not propose tiering the platforms.
 **The video build runs on Linux, in `debian:13-slim`**, the base the appliance and the `.deb` are
 built on. So it compiles against the ffmpeg they link.
 

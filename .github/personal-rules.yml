@@ -1,14 +1,18 @@
 # personal-rules: what this repository opted into. /personal-rules:check audits against it, and
 # the always-on rules read `stage` to decide how work reaches master.
-version: 0.5.0              # personal-rules version last applied
+version: 0.12.0             # personal-rules version last applied
 stage: established          # established: PR-only master, the ci-check required
 language: rust              # the main language, which holds the version
-features: [ci, release, changelog, dependabot]
+features: [ci, release, changelog, dependabot, update-check]
 release-environment: ''     # signing secrets are repository secrets
 # ci.yml and release.yml are this repository's own: check audits what the rules rely on and never
 # replaces them with a template.
 custom: [ci, release]
 ci-check: CI ok
+# Every desktop platform on every pull request that builds, by decision: a public repository's
+# runners cost nothing. `master takes pull requests, and CI is one required check` in
+# docs/decisions/repository.md.
+ci-mode: full
 # The native shells in ports/, built from the scripts under tools/port/ that mirror them. webOS has
 # no folder in ports/: its shell is the main binary, with its own module and scripts. Every port is
 # release-only: ci.yml skips ports/ and tools/port/, and release.yml builds each of them from a tag.

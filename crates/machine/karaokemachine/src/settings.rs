@@ -1315,6 +1315,25 @@ fn current_settings_version() -> u32 {
     CURRENT_SETTINGS_VERSION
 }
 
+/// The daily check for a newer release.
+///
+/// **Only the switch is a setting.** When the last check ran, which version was skipped and what was
+/// found are bookkeeping, kept by `km-updates` in its own file in the data folder, so a daily check
+/// never rewrites this one. See `The machine and the remote say when a newer release is out` in
+/// `docs/decisions/distribution.md`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(default)]
+pub struct UpdateSettings {
+    /// Whether the machine checks once a day on its own. **On.** Check now works either way.
+    pub check: bool,
+}
+
+impl Default for UpdateSettings {
+    fn default() -> Self {
+        Self { check: true }
+    }
+}
+
 /// Everything the machine remembers.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(default)]
@@ -1350,6 +1369,9 @@ pub struct Settings {
     /// Where this run's log goes, for a machine nobody types at.
     #[serde(default)]
     pub logging: LoggingSettings,
+    /// The daily check for a newer release. See [`UpdateSettings`].
+    #[serde(default)]
+    pub updates: UpdateSettings,
     /// Remembered microphone channels.
     pub mics: Vec<MicSettings>,
     /// Extra folders to scan for packages, beside the one in the data directory.

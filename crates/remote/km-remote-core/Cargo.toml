@@ -54,6 +54,8 @@ sweep = ["dep:if-addrs"]
 # The pages. Everything a person sees comes from here; this crate is the half that knows where the
 # songs are kept and how to reach a machine.
 km-remote-pages = { workspace = true }
+# The daily check for a newer release, which an installed remote runs and hands to the pages.
+km-updates = { workspace = true }
 # The DTOs on the wire, parsed rather than re-described. See the header of `km-api`'s `dto` module.
 km-api = { workspace = true }
 km-songcode = { workspace = true }

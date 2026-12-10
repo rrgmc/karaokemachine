@@ -1022,14 +1022,18 @@ pub async fn machine_page(
         state.machine.access()
     );
     let identity = identity.unwrap_or_default();
-    let switches = switches.unwrap_or_default();
+    let mut switches = switches.unwrap_or_default();
+    let updates = switches
+        .updates
+        .take()
+        .map(|updates| update_card(&updates, locale));
     // **The pane asked for, and General otherwise**, which is the pane that is never empty. A tool
     // holding no token still opens the pane it was sent to: what it is missing is on the front
     // door, and the sentence above the strip says so and links there.
     let pane = params.pane().unwrap_or(Pane::General);
     views::page(
         &MachinePage {
-            chrome: chrome_from(&state, Tab::Machine, switches, locale).await,
+            chrome: chrome_from(&state, Tab::Machine, switches.clone(), locale).await,
             notice: params.into_notice(),
             pane,
             logged_in,
@@ -1057,6 +1061,7 @@ pub async fn machine_page(
             adjust_recordings: switches.adjust_recordings,
             window_menu: switches.window_menu,
             keep_evening: switches.keep_evening,
+            updates,
             power: identity.power,
         },
         locale,
@@ -2061,6 +2066,120 @@ pub async fn set_end_on_silence(
     }
 }
 
+/// The General pane's update card, with its sentences composed here so the scanner sees their keys.
+fn update_card(updates: &km_api::machine::Updates, locale: sm_locale::Locale) -> views::UpdateCard {
+    use km_api::machine::UpdateCheckEnd;
+    let words = crate::words::messages(locale);
+    let release = updates.available.clone();
+    views::UpdateCard {
+        automatic: updates.automatic,
+        declined: updates.declined,
+        checking: updates.checking,
+        failed: updates.last == UpdateCheckEnd::Failed,
+        up_to_date: updates.last == UpdateCheckEnd::UpToDate,
+        checked_on: updates.last_check.map(|secs| {
+            words
+                .msg_with("updates-checked-on", &[("date", utc_date(secs).into())])
+                .into_owned()
+        }),
+        found: release.as_ref().map_or_else(String::new, |release| {
+            words
+                .msg_with(
+                    "updates-found",
+                    &[("version", release.version.clone().into())],
+                )
+                .into_owned()
+        }),
+        download_label: release
+            .as_ref()
+            .and_then(|release| release.download.as_ref())
+            .map_or_else(String::new, |file| {
+                words
+                    .msg_with("updates-download", &[("name", file.name.clone().into())])
+                    .into_owned()
+            }),
+        release,
+    }
+}
+
+/// `2026-12-10`, from seconds since the Unix epoch, in UTC.
+///
+/// A date and no time, because a check runs once a day and the time zone of the machine is not the
+/// time zone of whoever reads the page.
+fn utc_date(secs: u64) -> String {
+    // Howard Hinnant's `civil_from_days`, for the proleptic Gregorian calendar.
+    let days = i64::try_from(secs / 86_400).unwrap_or(0);
+    let z = days + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z.rem_euclid(146_097);
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let day = doy - (153 * mp + 2) / 5 + 1;
+    let month = if mp < 10 { mp + 3 } else { mp - 9 };
+    let year = yoe + era * 400 + i64::from(month <= 2);
+    format!("{year:04}-{month:02}-{day:02}")
+}
+
+/// `POST /admin/machine/updates/check` — check for a newer release now.
+///
+/// **Answers when the check has started**, because it waits on the internet. The page comes back
+/// saying so; reloading it shows how the check went.
+pub async fn check_for_updates(State(state): State<Admin>, headers: HeaderMap) -> Response {
+    let locale = state.locale(&headers);
+    match state.switches.check_for_updates().await {
+        Err(error) => refusal_on(&state, Pane::General, &error, locale),
+        Ok(_) => back_to_pane(
+            Pane::General,
+            "good",
+            &crate::words::messages(locale).msg("updates-check-started"),
+        ),
+    }
+}
+
+/// `POST /admin/machine/updates/automatic` — whether the machine checks once a day.
+///
+/// One box and no `persist` beside it, for the reason [`set_end_on_silence`] has none.
+pub async fn set_update_check(
+    State(state): State<Admin>,
+    headers: HeaderMap,
+    Form(form): Form<UpdateCheckForm>,
+) -> Response {
+    let locale = state.locale(&headers);
+    let words = crate::words::messages(locale);
+    match state
+        .switches
+        .set_update_check(form.automatic.is_some())
+        .await
+    {
+        Err(error) => refusal_on(&state, Pane::General, &error, locale),
+        Ok(updates) if updates.automatic => {
+            back_to_pane(Pane::General, "good", &words.msg("updates-automatic-on"))
+        }
+        Ok(_) => back_to_pane(Pane::General, "good", &words.msg("updates-automatic-off")),
+    }
+}
+
+/// `POST /admin/machine/updates/skip` — hide a release until a newer one is out.
+pub async fn skip_update(
+    State(state): State<Admin>,
+    headers: HeaderMap,
+    Form(form): Form<SkipUpdateForm>,
+) -> Response {
+    let locale = state.locale(&headers);
+    match state.switches.skip_update(&form.version).await {
+        Err(error) => refusal_on(&state, Pane::General, &error, locale),
+        Ok(_) => back_to_pane(
+            Pane::General,
+            "good",
+            &crate::words::messages(locale).msg_with(
+                "updates-skipped",
+                &[("version", form.version.clone().into())],
+            ),
+        ),
+    }
+}
+
 /// `POST /admin/machine/keep-evening` — whether the evening outlives the machine's process.
 ///
 /// One box and no `persist` beside it, for the reason [`set_end_on_silence`] has none. It sits on
@@ -2373,6 +2492,21 @@ pub struct AdjustRecordingsForm {
 pub struct WindowMenuForm {
     /// Present when the box is ticked, absent when it is not.
     pub window_menu: Option<String>,
+}
+
+/// Whether the machine checks once a day for a newer release.
+#[derive(Debug, Clone, Default, serde::Deserialize)]
+pub struct UpdateCheckForm {
+    /// Present when the box is ticked, absent when it is not.
+    pub automatic: Option<String>,
+}
+
+/// The release to hide until a newer one is out.
+#[derive(Debug, Clone, Default, serde::Deserialize)]
+pub struct SkipUpdateForm {
+    /// Its version, as the card drew it.
+    #[serde(default)]
+    pub version: String,
 }
 
 /// Whether the evening outlives the machine's process.

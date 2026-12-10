@@ -353,6 +353,14 @@ whether a Windows or macOS window shows its Menu button. It gets
 `PUT /api/v1/admin/display/window-menu` and is written down at once. Its default is `true`, so a
 file without the key takes no version step.
 
+**`updates.check` is the twelfth, and its counterpart is `update-check.json`.** It says whether the
+machine checks once a day for a newer release. It gets `PUT /api/v1/admin/updates/automatic` and
+is written down at once. Its default is `true`, so a file without the key takes no version step.
+When the last check ran, which version was skipped and what was found are bookkeeping rather than
+settings, so a daily check does not rewrite `settings.json`. They live in `update-check.json` in the
+data folder, which `km-updates` writes through a `.part` file. **The installed remote keeps its
+switch in that file too**, because the remote's preferences are cookies, one set per browser.
+
 **`settings_version` 7 has two steps.** `Settings::step_up` reads a stored `api.room_access` of
 `queue` as `request` below 6, and then a `request` as `control` below 7. So a version 5 `queue`
 ends at `control`. `load` writes the file back. A file below `OLDEST_SETTINGS_VERSION` is set

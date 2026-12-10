@@ -3023,3 +3023,56 @@ name.
 **`--platforms` and the hand cut remain.** A job that fails on something outside the tree is re-run
 through `workflow_dispatch` with the tag, and a person can still stage and upload from a desk with
 the commands in [`RELEASE.md`](../../RELEASE.md).
+
+## The machine and the remote say when a newer release is out
+
+**Once a day, each of them reads one small file from the latest release and says whether it is
+newer.** The file is `update.json`, which `tools/dist/release.sh` writes beside the carriers. The
+client is the shared `update-check` crate from `RangelReale/personal-ai-shared`, which follows the
+contract in that repository's `spec/update-check`. It fetches
+`https://github.com/rrgmc/karaokemachine/releases/latest/download/update.json`. A draft or a
+prerelease is never `latest`, so nothing anybody can see moves until a release is published.
+
+**It tells; it never installs.** The notice offers a download and the release page. Every
+`no auto-update` in this file still holds. A carrier is installed the way it always was, by a
+person, through its own setup program, package manager or sideloader.
+
+**On by default, and a switch turns it off.** This narrows
+[`Nothing downloads`](repository.md#nothing-downloads): this is the one thing fetched that nobody
+asked for. It stays narrow:
+
+- **One request of a few kilobytes, at most once a day**, on a thread of its own, never on a path a
+  song takes. The request carries the program's name and version in its `User-Agent`, and nothing
+  else.
+- **No network is no notice.** A failed check is logged and changes nothing, so a machine with no
+  internet behaves exactly as before. It tries again later.
+- **Check now** always works, switch or no switch. It is the asked-for path, and its failure is
+  shown, because somebody pressed a button and is waiting.
+- **Skip this version** hides a version until a newer one is out.
+
+**The machine's switch is a setting, `updates.check`.** When the last check ran and which version
+was skipped are bookkeeping, not settings, so they live in `update-check.json` in the data folder.
+The notice is on the admin pages' Machine page, and the API carries it: public `GET /updates`, and
+`POST /admin/updates/check`, `PUT /admin/updates/automatic` and `PUT /admin/updates/skipped` for the
+owner. The television draws nothing: a notice must not interrupt a song or the idle screen.
+
+**The download is the carrier this build came from, where the build can know it.** Windows,
+macOS, Linux on x86-64 and arm64, iOS, the Samsung `.tpk` and the LG `.ipk` each get their own
+file. **Android gets the release page.** One Android build runs on a phone, a television and a
+headset, and no Rust code knows which (`What the machine *is*, on a headset`), so a direct link
+would hand a headset the phone's APK. The release page names both.
+
+**The remote links the release page, always.** One `update.json` maps one download per platform,
+and that is the machine's. The remote's own setup program sits beside it on the page. Its notice is
+a card on its Setup tab. **Its switch is kept in `update-check.json`**, beside the bookkeeping,
+because the remote's preferences are cookies, one set per browser, and a daily check belongs to the
+installation. Every installed remote checks: the desktop window, the Android app and the iOS app,
+all three downloaded from the release page. The pages a machine serves to phones check nothing and
+draw no card.
+
+**A checkout does not check on its own.** `.cargo/config.toml` and the Taskfile set
+`KM_NO_UPDATE_CHECK=1`, beside `KM_NO_MDNS`, so a development run, a test and a smoke test never
+fetch unasked. **Check now** still works there, because somebody pressed it.
+`KM_NO_UPDATE_CHECK=0` in front of one command asks for the daily check back, and `KM_UPDATE_URL`
+points a run at a manifest of its own, a `file://` path included. Nothing an owner installs runs
+through cargo. Tests read a manifest on disk, never the network.

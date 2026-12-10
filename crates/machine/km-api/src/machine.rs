@@ -1021,6 +1021,74 @@ pub struct SoundFontFetch {
     pub problem: Option<String>,
 }
 
+/// What a machine knows about a newer release, and the switch for its daily check.
+///
+/// The vocabulary is this crate's own for [`SoundFontBanks`]' reason: `km-api` takes no HTTP client
+/// to describe a check that the machine runs with one.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Updates {
+    /// Whether this host checks at all. `false` only for a host built without the check.
+    pub supported: bool,
+    /// The running version.
+    pub current: String,
+    /// The switch: whether the machine checks once a day on its own.
+    pub automatic: bool,
+    /// Whether this run declines the daily check whatever the switch says (`KM_NO_UPDATE_CHECK`).
+    pub declined: bool,
+    /// A check is running now.
+    pub checking: bool,
+    /// When a release manifest was last read, in seconds since the Unix epoch.
+    pub last_check: Option<u64>,
+    /// How the last check since the machine started ended.
+    pub last: UpdateCheckEnd,
+    /// Why the last **Check now** failed, worded for a person.
+    pub problem: Option<String>,
+    /// A newer release nobody skipped, if one is known.
+    pub available: Option<UpdateRelease>,
+    /// The version the owner chose to skip, if any.
+    pub skipped: Option<String>,
+}
+
+/// How a check ended.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum UpdateCheckEnd {
+    /// None has run since the machine started.
+    #[default]
+    Never,
+    /// Nothing newer is out.
+    UpToDate,
+    /// A newer release is out.
+    Found,
+    /// **Check now** could not read the release.
+    Failed,
+}
+
+/// A newer release, as a notice shows it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UpdateRelease {
+    /// Its version, without a leading `v`.
+    pub version: String,
+    /// Its notes, Markdown; may be empty.
+    pub notes: String,
+    /// When it was published, ISO 8601 UTC, when known.
+    pub published: Option<String>,
+    /// The release page.
+    pub page: String,
+    /// The file for this build, when the release names one.
+    pub download: Option<UpdateDownload>,
+}
+
+/// One file of a release.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UpdateDownload {
+    /// Its file name.
+    pub name: String,
+    /// Where it is.
+    pub url: String,
+    /// Its size in bytes, when known.
+    pub size: Option<u64>,
+}
+
 /// The three things a download can be.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SoundFontFetchState {
@@ -1995,6 +2063,50 @@ pub trait Controller: Send + Sync + 'static {
         let _ = enabled;
         Err(ControlError::Unavailable(
             "this host has no playback to configure".into(),
+        ))
+    }
+
+    /// Whether a newer release is out, and the switch for the daily check.
+    ///
+    /// Defaulted to a host that does not check, which a page reads from [`Updates::supported`]. See
+    /// `The machine and the remote say when a newer release is out` in
+    /// `docs/decisions/distribution.md`.
+    fn updates(&self) -> Updates {
+        Updates::default()
+    }
+
+    /// Check for a newer release now, whatever the switch says.
+    ///
+    /// **Answers when the check has started, not when it has finished**, for
+    /// [`Self::fetch_soundfont`]'s reason: it waits on a network. How it went is read back from
+    /// [`Self::updates`]. Refuses only when a check is already running.
+    ///
+    /// Has a default that refuses, for a host that does not check.
+    fn check_for_updates(&self) -> Result<Updates, ControlError> {
+        Err(ControlError::Unavailable(
+            "this host does not check for updates".into(),
+        ))
+    }
+
+    /// Say whether the machine checks for a newer release once a day.
+    ///
+    /// Installation configuration, written down at once, for [`Self::set_end_on_silence`]'s reason.
+    ///
+    /// Has a default that refuses, for a host that does not check.
+    fn set_update_check(&self, enabled: bool) -> Result<Updates, ControlError> {
+        let _ = enabled;
+        Err(ControlError::Unavailable(
+            "this host does not check for updates".into(),
+        ))
+    }
+
+    /// Hide a release until a newer one is out. `Rejected` when `version` is not a version.
+    ///
+    /// Has a default that refuses, for a host that does not check.
+    fn skip_update(&self, version: &str) -> Result<Updates, ControlError> {
+        let _ = version;
+        Err(ControlError::Unavailable(
+            "this host does not check for updates".into(),
         ))
     }
 

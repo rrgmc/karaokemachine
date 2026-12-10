@@ -8,6 +8,7 @@ name: Release
 #
 # | Job     | Runs on        | Carriers                                                  |
 # |---------|----------------|-----------------------------------------------------------|
+# | ci      | `ci.yml`       | none: every check, on the tag, before `release` runs      |
 # | windows-build | windows  | none: four parts that stage the programs in parallel      |
 # | windows | windows        | the setup program, the remote's own, the portable copy    |
 # | linux   | ubuntu, Docker | both `.deb` files, the tarball, the portable copy         |
@@ -27,7 +28,8 @@ name: Release
 # docs/decisions/distribution.md.
 #
 # **Separate from `ci.yml`, because it is not a pull-request check.** Branch protection requires
-# `CI ok` alone, and a tag is not a pull request.
+# `CI ok` alone, and a tag is not a pull request. It calls `ci.yml` on the tag all the same, as the
+# `ci` job, and fills no draft unless that passes.
 #
 # Every job calls the scripts through `bash` rather than `task`, as `ci.yml` does: `task` is optional
 # everywhere, and a script's executable bit does not survive a commit made on Windows.
@@ -75,6 +77,20 @@ jobs:
             echo "release: the tag is $TAG and the manifest says $version" >&2
             exit 1
           fi
+
+  # **The whole of `ci.yml`, on the tag, before the draft is filled.** It runs beside the builds
+  # rather than ahead of them, so it adds no time to a release that passes, and `release` waits for
+  # it. A pull request may have left a platform untested when its paths said so; this is where every
+  # job runs on exactly what is released. `ref` is the tag, so a dispatch checks the tag too.
+  ci:
+    needs: tag
+    uses: ./.github/workflows/ci.yml
+    with:
+      ref: ${{ inputs.tag || github.ref_name }}
+    # What `ci.yml` asks for. A called workflow gets no more than its caller grants.
+    permissions:
+      contents: read
+      pull-requests: read
 
   # **Windows builds in four parallel jobs, because one runner builds ten programs in sequence.** A
   # hosted Windows runner has four cores. Each program ends in a link-time optimization pass on one of
@@ -712,7 +728,7 @@ jobs:
   # macOS is among the platforms when the `macos` job built its packages, and is named as coming from
   # elsewhere when it did not.
   release:
-    needs: [windows, linux, linux-arm64, android, macos, ios, tizen, webos, carols]
+    needs: [ci, windows, linux, linux-arm64, android, macos, ios, tizen, webos, carols]
     runs-on: ubuntu-latest
     permissions:
       contents: write
