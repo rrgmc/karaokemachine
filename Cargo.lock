@@ -2256,6 +2256,7 @@ dependencies = [
  "km-suitability",
  "km-testkit",
  "km-tray",
+ "km-updates",
  "km-video",
  "qrcode",
  "sdl3",

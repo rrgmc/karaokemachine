@@ -720,6 +720,8 @@ fn api_router(config: &crate::ApiConfig, capabilities: Capabilities) -> Router<A
             "/playback/adjust-recordings",
             get(handlers::get_adjust_recordings),
         )
+        // Whether a newer release is out, and the daily check's switch. The same split.
+        .route("/updates", get(handlers::get_updates))
         // Whether a desktop window shows its Menu button. The same split.
         .route("/display/window-menu", get(handlers::get_window_menu))
         // Whether the evening outlives the machine's process. The same split.
@@ -828,6 +830,11 @@ fn api_router(config: &crate::ApiConfig, capabilities: Capabilities) -> Router<A
             put(handlers::put_adjust_recordings),
         )
         .route("/display/window-menu", put(handlers::put_window_menu))
+        // **Check now reaches the internet on the owner's behalf**, so it is the owner's, like
+        // fetching a bank. The switch and the skip are installation configuration.
+        .route("/updates/check", post(handlers::post_updates_check))
+        .route("/updates/automatic", put(handlers::put_updates_automatic))
+        .route("/updates/skipped", put(handlers::put_updates_skipped))
         .route("/evening/keep", put(handlers::put_keep_evening))
         .route("/linked-packages", put(handlers::put_linked_packages))
         // The folder has no public read. The path is a place on the machine's disk.

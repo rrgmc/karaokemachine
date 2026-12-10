@@ -21,7 +21,10 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
-use update_check::{Outcome, Platform, State, Trigger};
+use update_check::{Outcome, State, Trigger};
+
+/// A platform in the manifest's vocabulary, for a build that names its own key.
+pub use update_check::Platform;
 
 /// Where releases are published.
 pub const OWNER: &str = "rrgmc";
@@ -266,16 +269,28 @@ impl Checker {
 
     /// Checks now, on a thread of its own, whatever the switch says. `Err` only when one is
     /// already running; how it went is in [`Self::status`].
+    ///
+    /// **`checking` is set before this returns**, so a page drawn from the answer says the check is
+    /// running rather than that none has run.
     pub fn check_now(&self) -> Result<(), String> {
-        if self.lock().checking {
-            return Err("a check is already running".to_owned());
+        {
+            let mut inner = self.lock();
+            if inner.checking {
+                return Err("a check is already running".to_owned());
+            }
+            inner.checking = true;
         }
         let checker = self.clone();
-        std::thread::Builder::new()
+        let spawned = std::thread::Builder::new()
             .name("km-update-check-now".to_owned())
-            .spawn(move || checker.run(Trigger::Manual))
-            .map(|_| ())
-            .map_err(|error| format!("could not start the check: {error}"))
+            .spawn(move || checker.finish(Trigger::Manual));
+        match spawned {
+            Ok(_) => Ok(()),
+            Err(error) => {
+                self.lock().checking = false;
+                Err(format!("could not start the check: {error}"))
+            }
+        }
     }
 
     /// Moves the switch. The program writes it into its own settings.
@@ -317,17 +332,21 @@ impl Checker {
         }
     }
 
-    /// One check, on the calling thread.
+    /// One check, on the calling thread, unless one is already running.
     fn run(&self, trigger: Trigger) {
-        let state = {
+        {
             let mut inner = self.lock();
             if inner.checking {
                 return;
             }
             inner.checking = true;
-            inner.state.clone()
-        };
+        }
+        self.finish(trigger);
+    }
 
+    /// The check, once `checking` has been claimed for it.
+    fn finish(&self, trigger: Trigger) {
+        let state = self.lock().state.clone();
         let config = &self.shared.config;
         let mut options =
             update_check::Options::new(&config.app, &config.version, &config.manifest_url);
