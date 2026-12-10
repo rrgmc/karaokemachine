@@ -148,6 +148,19 @@ mod tests {
     }
 
     #[test]
+    fn a_thousands_separator_is_never_the_decimal_one() {
+        // Each language's grouped count sits on the same screen as its decimals, so the one mark
+        // has to be the other: `12,489` beside `0.90x`, and `12.489` beside `0,90x`.
+        for locale in Locale::ALL.iter() {
+            let grouped = group(12_489, *locale);
+            assert!(
+                !grouped.contains(locale.decimal_separator()),
+                "{locale:?} groups as {grouped}, which reads as a decimal there"
+            );
+        }
+    }
+
+    #[test]
     fn the_default_is_an_empty_catalog() {
         assert_eq!(CatalogSummary::default().line(EN), "No songs installed");
     }

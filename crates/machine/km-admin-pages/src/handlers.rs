@@ -14,6 +14,7 @@ use axum::extract::{Multipart, Path, Request, State};
 use axum::http::{HeaderMap, StatusCode, header};
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Redirect, Response};
+use sm_locale::FluentValue;
 
 use crate::guard::{Caller, PeerAddr, Refusal};
 use crate::views::{
@@ -622,7 +623,7 @@ pub async fn confirm_delete_problem(
                         .into_owned(),
                     facts: vec![
                         Fact::new(words.msg("column-folder"), problem.folder.clone()),
-                        Fact::new(words.msg("column-file"), mib(bytes.unwrap_or(0))),
+                        Fact::new(words.msg("column-file"), mib(bytes.unwrap_or(0), locale)),
                         Fact::new(words.msg("column-what-is-wrong"), problem.reason.clone()),
                     ],
                     // No song count and no numbers, because there are none: that is what being
@@ -772,7 +773,7 @@ async fn picture_rows(state: &Admin, locale: sm_locale::Locale) -> Vec<views::Pi
             id: picture.id,
             name: picture.name,
             images: picture.images,
-            size: mib(picture.bytes),
+            size: mib(picture.bytes, locale),
             why_not_removable: picture.why_not_removable,
         })
         .collect()
@@ -792,7 +793,7 @@ pub async fn sound_page(
         .into_iter()
         .map(|bank| BankRow {
             current: status.selected == bank.id,
-            size: mib(bank.bytes),
+            size: mib(bank.bytes, locale),
             remove_label: crate::words::messages(locale)
                 .msg_with("bank-remove", &[("bank", bank.name.as_str().into())])
                 .into_owned(),
@@ -913,7 +914,10 @@ fn level_control(
         .min(level.db_centi);
     views::LevelControl {
         said: crate::words::messages(locale)
-            .msg_with("level-now", &[("db", decibels(level.db_centi).into())])
+            .msg_with(
+                "level-now",
+                &[("db", FluentValue::try_number(&decibels(level.db_centi)))],
+            )
             .into_owned(),
         db_centi: level.db_centi,
         floor_centi,
@@ -966,18 +970,22 @@ fn output_rows(outputs: &km_api::machine::AudioOutputs, all: bool) -> Vec<views:
 /// banks, which stop at about 300 MiB, and it now renders a package's size on a confirmation — where
 /// a twenty-gigabyte library would have read as `20480.0 MiB`, which is the one number the whole
 /// confirmation exists to make legible.
-fn mib(bytes: u64) -> String {
+///
+/// The decimal is the locale's, `1.5 MiB` and `1,5 MiB`, because the size sits in a fact list
+/// beside decibels the catalog already writes that way.
+fn mib(bytes: u64, locale: sm_locale::Locale) -> String {
     if bytes == 0 {
         return "—".to_owned();
     }
     let mib = bytes as f64 / (1024.0 * 1024.0);
-    if mib < 1.0 {
+    let said = if mib < 1.0 {
         format!("{:.0} KiB", bytes as f64 / 1024.0)
     } else if mib < 1024.0 {
         format!("{mib:.1} MiB")
     } else {
         format!("{:.1} GiB", mib / 1024.0)
-    }
+    };
+    said.replace('.', &locale.decimal_separator().to_string())
 }
 
 /// `GET /admin/machine`.
@@ -1289,7 +1297,7 @@ pub async fn confirm_remove_package(
                             words.msg("column-numbers"),
                             format!("{}001 to {}999", package.bank, package.bank),
                         ),
-                        Fact::new(words.msg("column-file"), mib(bytes.unwrap_or(0))),
+                        Fact::new(words.msg("column-file"), mib(bytes.unwrap_or(0), locale)),
                     ],
                     warning: words
                         .msg_with(
@@ -1529,7 +1537,7 @@ pub async fn use_level(
             back_to(
                 tab,
                 "good",
-                &words.msg_with("level-changed", &[("db", said.as_str().into())]),
+                &words.msg_with("level-changed", &[("db", FluentValue::try_number(&said))]),
             )
         }
         Err(error) => refusal(&state, tab, &error, locale),
@@ -1539,7 +1547,10 @@ pub async fn use_level(
 /// A level as the confirmation's fact list prints it — the number with its unit.
 fn decibels_said(db_centi: i32, locale: sm_locale::Locale) -> String {
     crate::words::messages(locale)
-        .msg_with("level-decibels", &[("db", decibels(db_centi).into())])
+        .msg_with(
+            "level-decibels",
+            &[("db", FluentValue::try_number(&decibels(db_centi)))],
+        )
         .into_owned()
 }
 
@@ -1632,7 +1643,7 @@ pub async fn confirm_remove_bank(
                     &[("name", bank.name.as_str().into())],
                 )
                 .into_owned(),
-            facts: vec![Fact::new(words.msg("column-size"), mib(bank.bytes))],
+            facts: vec![Fact::new(words.msg("column-size"), mib(bank.bytes, locale))],
             warning: words.msg("confirm-remove-bank").into_owned(),
             extra: (selected == bank.id)
                 .then(|| words.msg("confirm-remove-bank-playing").into_owned()),
@@ -2741,5 +2752,28 @@ mod tests {
                 "{locale} says no more with the trigger on than with it off: {both}"
             );
         }
+    }
+
+    /// A level and a size keep their one place in both languages, after a comma in Portuguese.
+    #[test]
+    fn decimals_follow_the_locale_and_keep_their_place() {
+        use sm_locale::Locale::{BrazilianPortuguese as PT, English as EN};
+
+        assert_eq!(decibels_said(-2000, EN), "-20.0 dB");
+        assert_eq!(decibels_said(-2000, PT), "-20,0 dB");
+        assert_eq!(decibels_said(-1250, PT), "-12,5 dB");
+
+        let level = km_api::machine::OutputLevel {
+            db_centi: -650,
+            db_min_centi: -10_000,
+            db_max_centi: 0,
+            step_centi: 50,
+        };
+        assert_eq!(level_control(&level, false, EN).said, "Sending at -6.5 dB.");
+        assert_eq!(level_control(&level, false, PT).said, "Enviando a -6,5 dB.");
+
+        let size = 3 * 1024 * 1024 / 2;
+        assert_eq!(mib(size, EN), "1.5 MiB");
+        assert_eq!(mib(size, PT), "1,5 MiB");
     }
 }

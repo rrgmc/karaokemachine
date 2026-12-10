@@ -8,8 +8,43 @@ use askama::Template;
 use axum::http::StatusCode;
 use axum::response::{Html, IntoResponse, Response};
 /// askama resolves `|t` against a module called `filters` in the scope the template was derived in,
-/// which is this one. The line every crate with a catalog writes once.
-use sm_locale::filters;
+/// which is this one. `sm_locale`'s `t`, and the one filter this program adds beside it.
+mod filters {
+    // `filter_fn` expands into a builder struct and methods nobody can write a doc comment for, the
+    // same reason `sm_locale::filters` gives for the same allowance.
+    #![allow(
+        missing_docs,
+        reason = "askama::filter_fn expands into an undocumented builder struct"
+    )]
+
+    pub use sm_locale::filters::*;
+
+    /// A number already written with a point, with the point the page's locale writes.
+    ///
+    /// For a figure the template prints rather than a message: `{{ "{:.1}"|format(mean)|decimal }}`
+    /// reads `7.5` in English and `7,5` in Portuguese. A number passed to a message needs none of
+    /// this, because the catalog writes it in the locale's separator itself.
+    ///
+    /// # Errors
+    ///
+    /// Never. The `Result` is askama's filter signature.
+    #[askama::filter_fn]
+    pub fn decimal(text: impl ToString, values: &dyn askama::Values) -> askama::Result<String> {
+        let text = text.to_string();
+        let Ok(catalog) = askama::get_value::<sm_locale::Catalog>(values, VALUES_KEY) else {
+            return Ok(text);
+        };
+        Ok(super::decimal(&text, catalog.locale()))
+    }
+}
+
+/// `text`, a number written with a point, with the point written the way `locale` writes one.
+pub fn decimal(text: &str, locale: sm_locale::Locale) -> String {
+    let separator = locale.decimal_separator();
+    text.chars()
+        .map(|c| if c == '.' { separator } else { c })
+        .collect()
+}
 
 use crate::db::{ClusterCounts, Counts, Initial, SongDetail, SuitabilityFilter};
 use crate::model::{FavoriteNode, HeldNumber, LyricHit, PackageMember, PackageRow, SongRow};
@@ -3442,6 +3477,49 @@ mod tests {
         DiscoveredFragment { machines }
             .in_english()
             .expect("the fragment renders")
+    }
+
+    /// The folders table's mean suitability, as `folders.html` writes it.
+    #[derive(Template)]
+    #[template(
+        source = r#"{{ "{:.1}"|format(mean)|decimal }} · {{ took|decimal }}"#,
+        ext = "txt"
+    )]
+    struct Decimals {
+        mean: f64,
+        took: String,
+    }
+
+    /// A decimal the page prints and one a message carries both use the locale's separator.
+    #[test]
+    fn decimals_follow_the_locale_in_markup_and_in_messages() {
+        use sm_locale::Locale::{BrazilianPortuguese as PT, English as EN};
+
+        let row = Decimals {
+            mean: 7.0,
+            took: km_curation::step::human_duration(std::time::Duration::from_millis(1_500)),
+        };
+        assert_eq!(render(&row, EN).expect("it renders"), "7.0 · 1.5 s");
+        assert_eq!(render(&row, PT).expect("it renders"), "7,0 · 1,5 s");
+
+        let melody = |locale| {
+            crate::words::messages(locale)
+                .msg_with(
+                    "song-melody-channel-confidence",
+                    &[("channel", 4.into()), ("percent", 80.into())],
+                )
+                .into_owned()
+        };
+        assert_eq!(melody(EN), "channel 4 (80% confidence)");
+        assert_eq!(melody(PT), "canal 4 (80% de confiança)");
+
+        let rate = |locale| {
+            crate::words::messages(locale)
+                .msg_with("scan-rate", &[("rate", 5.3.into())])
+                .into_owned()
+        };
+        assert_eq!(rate(EN), "5.3 files a second");
+        assert_eq!(rate(PT), "5,3 arquivos por segundo");
     }
 
     /// A pager counts pages from one, and never says it is past its own last page.

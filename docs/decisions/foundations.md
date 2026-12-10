@@ -475,6 +475,14 @@ people. A television is in a room and the room has one language, so it is a sett
 to one person, so a page follows their browser and remembers their choice. Two people at one party
 read one queue in two languages.
 
+**A decimal is written in the locale's separator, on every surface.** `ritmo 0,90x`, `-20,0 dB` and
+`1,5 MiB` in Portuguese; a point in English. One screen with both marks on it reads as two kinds of
+number. `sm_locale` writes every number passed to a message that way, so a figure goes to a catalog
+as a number and not as text. A figure kept to fixed places goes in as `FluentValue::try_number` of
+its formatted text, which keeps its trailing zeros. A figure drawn with no message around it asks
+`Locale::decimal_separator`. **A confidence is whole percent**, as the channel table's evidence
+already is: it needs no separator, and its decimals said nothing.
+
 ## What a user reads is written in plain application language
 
 **Every surface a person uses speaks the plain, conventional English of a software application.**

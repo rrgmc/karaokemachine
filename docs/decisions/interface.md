@@ -2888,7 +2888,8 @@ report a change nobody could see.
 
 **The number separator follows the words.** `12.489 músicas` and `12,489 songs`; a comma beside
 `músicas` is the same inconsistency a full stop beside `songs` would be, and the two only ever move
-together.
+together. A decimal follows them too, so the grouping mark is never the decimal one: see
+[`The interface has a locale; a song has a language`](foundations.md#the-interface-has-a-locale-a-song-has-a-language).
 
 ## Every program says which build it is
 

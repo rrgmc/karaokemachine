@@ -17,7 +17,7 @@
   {%- for step in steps %}
   <li class="step {{ step.state }}">
     <span class="step-name">{{ step.key|t }}</span>
-    {%- match step.took %}{% when Some with (took) %} <span class="mono dim">{{ took }}</span>{% when None %}{% endmatch %}
+    {%- match step.took %}{% when Some with (took) %} <span class="mono dim">{{ took|decimal }}</span>{% when None %}{% endmatch %}
     {%- if step.state == "running" %}{% match count_said %}{% when Some with (said) %} &middot; {{ said }}{% when None %}{% endmatch %}{% endif %}
     {%- if step.state == "skipped" %}
       {%- if loop.index0 > failed_at %} <span class="dim">{{ "step-not-reached"|t }}</span>

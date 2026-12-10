@@ -16,6 +16,7 @@ use km_song::{KaraokeFlavor, LyricTimeline};
 use sdl3::pixels::Color;
 use sdl3::render::{BlendMode, Canvas, FRect, RenderTarget, Texture};
 use sdl3::ttf::Font;
+use sm_locale::FluentValue;
 use unicode_segmentation::UnicodeSegmentation;
 use unicode_width::UnicodeWidthStr;
 
@@ -1387,7 +1388,7 @@ fn draw_performance<T: RenderTarget, C>(
             canvas,
             cache,
             &words.msg(crate::words::FRAMES_HEADING),
-            &format!("{:.1}/s", stats.fps),
+            &crate::words::decimal(words, &format!("{:.1}/s", stats.fps)),
             heading,
             row,
         );
@@ -1417,7 +1418,7 @@ fn draw_performance<T: RenderTarget, C>(
                 canvas,
                 cache,
                 &words.msg(label),
-                &format!("{mean:.1} / {worst:.1} ms"),
+                &crate::words::decimal(words, &format!("{mean:.1} / {worst:.1} ms")),
                 color,
                 row,
             );
@@ -1510,7 +1511,10 @@ fn draw_performance<T: RenderTarget, C>(
         canvas,
         cache,
         &gain_label,
-        &format!("{:.2} ({:+.1} dB)", song.gain, song.gain_db()),
+        &crate::words::decimal(
+            words,
+            &format!("{:.2} ({:+.1} dB)", song.gain, song.gain_db()),
+        ),
         if song.gain_is_steep() {
             theme.alert
         } else {
@@ -1527,14 +1531,14 @@ fn draw_performance<T: RenderTarget, C>(
         GainSource::Package { lufs } => (
             words.msg_with(
                 crate::words::SONG_LEVELLED_PACKAGE,
-                &[("lufs", format!("{lufs:.1}").into())],
+                &[("lufs", FluentValue::try_number(&format!("{lufs:.1}")))],
             ),
             theme.text,
         ),
         GainSource::Events { db } => (
             words.msg_with(
                 crate::words::SONG_LEVELLED_EVENTS,
-                &[("db", format!("{db:.1}").into())],
+                &[("db", FluentValue::try_number(&format!("{db:.1}")))],
             ),
             theme.text,
         ),
@@ -2446,7 +2450,10 @@ fn badge_run(frame: &Frame<'_>) -> Vec<String> {
             words
                 .msg_with(
                     crate::words::BADGE_TEMPO,
-                    &[("ratio", format!("{:.2}", frame.tempo_ratio).into())],
+                    &[(
+                        "ratio",
+                        FluentValue::try_number(&format!("{:.2}", frame.tempo_ratio)),
+                    )],
                 )
                 .into_owned(),
         );
@@ -4717,6 +4724,25 @@ mod tests {
         // And absent from a song nobody has silenced.
         frame.lyrics_hidden = false;
         assert_eq!(badge_run(&frame), ["key -2", "tempo 0.90x", "melody"]);
+    }
+
+    /// The tempo badge keeps its two places in both languages, and Portuguese writes them after a
+    /// comma.
+    #[test]
+    fn the_tempo_badge_writes_the_locales_decimal_separator() {
+        let entry = NumberEntry::default();
+        let mut frame = Frame::idle(&entry);
+        frame.screen = Screen::Playing;
+        frame.tempo_ratio = 0.9;
+        assert_eq!(badge_run(&frame), ["tempo 0.90x"]);
+        frame.tempo_ratio = 1.25;
+        assert_eq!(badge_run(&frame), ["tempo 1.25x"]);
+
+        frame.locale = sm_locale::Locale::BrazilianPortuguese;
+        frame.tempo_ratio = 0.9;
+        assert_eq!(badge_run(&frame), ["ritmo 0,90x"]);
+        frame.tempo_ratio = 1.25;
+        assert_eq!(badge_run(&frame), ["ritmo 1,25x"]);
     }
 
     /// The rows and the fallback line go together, and for two separate reasons.

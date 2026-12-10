@@ -3258,7 +3258,8 @@ that would have read it, which is the one place the file is opened twice — see
 
 **Sorting does not follow the reader.** `remove_diacritics`, `COLLATE NOCASE`, `songs.sort_key` and
 the A–Z strip are facts about the corpus. So a Portuguese reader gets the corpus in the order the
-corpus is in. The number separator does not follow either: nothing here groups a number.
+corpus is in. No thousands separator follows either: nothing here groups a number. A decimal does,
+per [`The interface has a locale; a song has a language`](foundations.md#the-interface-has-a-locale-a-song-has-a-language).
 
 ## Backing up what a person typed, and nothing else
 

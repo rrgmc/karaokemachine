@@ -72,6 +72,19 @@ pub fn is_drawable(character: char) -> bool {
 
 pub use sm_text::{is_cjk, needs_cjk};
 
+/// `text`, a number written with a point, with the point written the way `words` writes one.
+///
+/// **For a number drawn with no message around it**, such as a cell of the performance panel. A
+/// number passed to a message needs nothing: the catalog writes it in the locale's separator, which
+/// is why a fixed number of places goes in through `FluentValue::try_number` rather than as text.
+#[must_use]
+pub fn decimal(words: &Catalog, text: &str) -> String {
+    let separator = words.locale().decimal_separator();
+    text.chars()
+        .map(|c| if c == '.' { separator } else { c })
+        .collect()
+}
+
 // -- Message ids ---------------------------------------------------------------------------------
 //
 // **Constants rather than string literals at the call sites.** A key is looked up at run time and a
@@ -321,7 +334,30 @@ pub const ALL_IDS: &[&str] = &[
 
 #[cfg(test)]
 mod tests {
+    use sm_locale::FluentValue;
+
     use super::*;
+
+    /// A decimal reads with one separator per locale, whether a message or the panel writes it.
+    ///
+    /// The message half is the one worth pinning: a number that arrives as `-14.0` text would keep
+    /// its point in Portuguese, and one that arrives as a bare `f64` would lose its trailing zero.
+    #[test]
+    fn a_decimal_follows_the_locale_and_keeps_its_places() {
+        let english = messages(Locale::English);
+        let portuguese = messages(Locale::BrazilianPortuguese);
+        let lufs = || [("lufs", FluentValue::try_number("-14.0"))];
+        assert_eq!(
+            english.msg_with(SONG_LEVELLED_PACKAGE, &lufs()),
+            "pkg -14.0 LUFS"
+        );
+        assert_eq!(
+            portuguese.msg_with(SONG_LEVELLED_PACKAGE, &lufs()),
+            "pac -14,0 LUFS"
+        );
+        assert_eq!(decimal(english, "1.00 (+0.0 dB)"), "1.00 (+0.0 dB)");
+        assert_eq!(decimal(portuguese, "1.00 (+0.0 dB)"), "1,00 (+0,0 dB)");
+    }
 
     /// Every locale holds exactly the keys English holds, so nothing draws a bracketed key.
     #[test]
