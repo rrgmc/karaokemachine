@@ -2876,7 +2876,7 @@ fn run_with(
         while let Some(result) = walls.loader.poll() {
             walls.pending = false;
             match result {
-                Ok(image) => match texture_from_rgba(&creator, &image) {
+                Ok(image) => match timed_upload(&creator, &image, config.frame_stats) {
                     Ok(texture) => {
                         // Names a zipped image as `archive.zip/photo.jpg`, so the API says where it
                         // came from rather than just what it is called inside its archive.
@@ -4393,33 +4393,57 @@ fn report_settings(
     }
 }
 
+/// [`texture_from_rgba`], and with `--frame-stats` a log line saying how long it took.
+///
+/// **The upload happens before the frame's clock starts**, so `draw_worst_ms` never includes it: it
+/// lands in the next frame's `interval_ms`. On an A10 iPad a wallpaper change costs a frame of about
+/// 52 ms, and this line is what tells whether that is the upload or the first frame that draws the
+/// new texture, which some drivers lay out lazily on first use. The two want different fixes.
+fn timed_upload(
+    creator: &TextureCreator<WindowContext>,
+    image: &km_display::wallpaper::LoadedImage,
+    logging: bool,
+) -> Result<Texture, String> {
+    let started = Instant::now();
+    let made = texture_from_rgba(creator, image);
+    if logging {
+        tracing::info!(
+            width = image.width,
+            height = image.height,
+            upload_ms = format_args!("{:.1}", started.elapsed().as_secs_f32() * 1000.0),
+            "wallpaper uploaded"
+        );
+    }
+    made
+}
+
 /// Uploads decoded pixels as a texture.
 ///
-/// The loader hands over tightly packed RGBA; SDL's `ARGB8888` is BGRA in memory on a little-endian
-/// machine, so the channels are swapped on the way in. Done here, on already-downscaled pixels,
-/// rather than in the decoder, so the loader stays independent of SDL's pixel layout.
+/// **The loader's bytes go to the GPU as they are.** It hands over tightly packed RGBA, and
+/// `SDL_PIXELFORMAT_RGBA32` names exactly that byte order on any endianness, so the texture takes
+/// them in one `update`. This used to copy them into an `ARGB8888` surface, swapping red and blue
+/// pixel by pixel, on the render thread, in the frame the crossfade starts. Measured on a desktop
+/// at 1280x720 the surface and the swap were about 1 ms of the 2 the change cost, and both grow with
+/// the screen. A renderer without a native RGBA format converts inside SDL, which is no worse than
+/// converting here.
 fn texture_from_rgba(
     creator: &TextureCreator<WindowContext>,
     image: &km_display::wallpaper::LoadedImage,
 ) -> Result<Texture, String> {
-    let format = PixelFormat::try_from(sdl3::sys::pixels::SDL_PIXELFORMAT_ARGB8888)
+    let format = PixelFormat::try_from(sdl3::sys::pixels::SDL_PIXELFORMAT_RGBA32)
         .map_err(|error| error.to_string())?;
-    let mut surface = sdl3::surface::Surface::new(image.width, image.height, format)
+    let mut texture = creator
+        .create_texture_static(format, image.width, image.height)
         .map_err(|error| error.to_string())?;
-    surface.with_lock_mut(|bytes| {
-        for (index, pixel) in image.rgba.as_chunks::<4>().0.iter().enumerate() {
-            let offset = index * 4;
-            if offset + 3 < bytes.len() {
-                bytes[offset] = pixel[2];
-                bytes[offset + 1] = pixel[1];
-                bytes[offset + 2] = pixel[0];
-                bytes[offset + 3] = pixel[3];
-            }
-        }
-    });
-    creator
-        .create_texture_from_surface(&surface)
-        .map_err(|error| error.to_string())
+    let pitch = image.width as usize * 4;
+    if let Err(error) = texture.update(None, &image.rgba, pitch) {
+        retire(Some(Wall {
+            texture,
+            name: String::new(),
+        }));
+        return Err(error.to_string());
+    }
+    Ok(texture)
 }
 
 /// The catalog lookup the keypad performs, exposed so `main` can report a cold catalog.

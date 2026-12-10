@@ -1024,8 +1024,24 @@ makes it at most a quarter firmer at the end of the brightening. That is a sub-p
 invisible from across a room. Stepping the shade in a few steps instead would have cost a build
 per step per line. At eight steps that is a second or more of 4 ms slices per line on an A10.
 
-**The wallpaper's crossfade is a separate stall.** It lands every 30 seconds, from `wallpaper.rs`,
-and nothing here touches it.
+**The wallpaper's change is a separate stall, about 52 ms every 30 seconds on an A10 iPad.** The
+decode and the scaling already run on the loader thread. What reached the render thread was a
+`Surface` allocation, a red-and-blue swap pixel by pixel, and `create_texture_from_surface`, all in
+the frame the crossfade starts. `texture_from_rgba` now creates an `SDL_PIXELFORMAT_RGBA32` texture,
+which is the loader's own byte order, and uploads the bytes in one `update`.
+
+| 1280x720, Direct3D 11, release | before | after |
+|---|---|---|
+| surface + swap | 0.9 to 1.2 ms | none |
+| texture creation and upload | 0.4 to 1.1 ms | 0.5 to 1.2 ms in all |
+| first crossfade frame's draw | 0.1 ms | 0.1 ms |
+
+**Not settled is where the device's 52 ms is.** The upload runs before the frame's clock starts, so
+it cannot appear in `draw_worst_ms`; it lands in the next frame's `interval_ms`. On the desktop the
+first crossfade frame draws in 0.1 ms. A draw-phase stall on the iPad would then be the first frame
+to draw the new texture, which some drivers lay out lazily on first use. `--frame-stats` logs a
+`wallpaper uploaded` line with `upload_ms` so one run on the device can tell. Uploading in strips
+across frames answers the first case and not the second, so it waits for that reading.
 
 ## A lyric line that will not fit
 
