@@ -60,9 +60,9 @@ use crate::workspace::Workspace;
 /// network at run time, because a machine with a corpus on it may have no internet and an
 /// unreachable CDN would break the page with no explanation. `tools/cmd/km-package-builder/static/README.md`
 /// records the htmx version and how to update it.
-const HTMX_JS: &str = include_str!("../static/htmx.min.js");
-const HTMX_LICENSE: &str = include_str!("../static/htmx-LICENSE.txt");
-const STYLE_CSS: &str = include_str!("../static/style.css");
+const HTMX_JS: &str = sm_web_static::HTMX_JS;
+const HTMX_LICENSE: &str = sm_web_static::HTMX_LICENSE;
+const STYLE_CSS: &str = sm_web_static::STYLE_CSS;
 
 /// The tool's own script — the only one, and the only file in `static/` that is not vendored.
 ///
@@ -80,7 +80,7 @@ const STYLE_CSS: &str = include_str!("../static/style.css");
 /// the case worth naming: it holds the box the last press was on, which is the browser's own account
 /// of what just happened rather than a second copy of anything the server knows. The selection it
 /// helps make is still the ticked boxes themselves, read off the page by `hx-include`.
-const UI_JS: &str = include_str!("../static/ui.js");
+const UI_JS: &str = sm_web_static::UI_JS;
 
 /// This tool's icon, for the browser tab.
 ///
@@ -1508,38 +1508,6 @@ pub(crate) fn without_missing_favorite(
         .join("&")
 }
 
-/// GET and HEAD are not gated. They change nothing, and gating them would refuse an ordinary link.
-fn is_cross_site(request: &axum::extract::Request) -> bool {
-    if matches!(
-        *request.method(),
-        axum::http::Method::GET | axum::http::Method::HEAD | axum::http::Method::OPTIONS
-    ) {
-        return false;
-    }
-    let headers = request.headers();
-    if let Some(site) = headers.get("sec-fetch-site").and_then(|v| v.to_str().ok()) {
-        // `none` is a user typing the address or opening a bookmark; `same-origin` is this tool's
-        // own pages. Everything else — `cross-site`, `same-site` — is another origin asking.
-        return !matches!(site.trim(), "same-origin" | "none");
-    }
-    let Some(origin) = headers.get(axum::http::header::ORIGIN) else {
-        return false;
-    };
-    let Ok(origin) = origin.to_str() else {
-        return true;
-    };
-    // Compared against `Host` rather than against a configured address, because the tool is reached
-    // as `127.0.0.1:<port>` or `localhost:<port>` depending on what was typed, and both are correct.
-    let host = headers
-        .get(axum::http::header::HOST)
-        .and_then(|v| v.to_str().ok())
-        .unwrap_or_default();
-    origin
-        .strip_prefix("http://")
-        .or_else(|| origin.strip_prefix("https://"))
-        != Some(host)
-}
-
 /// Sends a request that needs a folder to the Open page when there is not one.
 ///
 /// **A plain 302 is wrong here, and would have been wrong invisibly.** Every page in this tool is
@@ -1568,8 +1536,8 @@ async fn require_workspace(
 
     // Before the workspace test rather than after, and before every route: a request from another
     // site is refused whether or not a folder is open, and whether or not the path it named exists.
-    // See `is_cross_site`.
-    if is_cross_site(&request) {
+    // See `sm_web_guard::is_cross_site`.
+    if sm_web_guard::is_cross_site(&request) {
         tracing::warn!(
             path = %request.uri().path(),
             "refused a state-changing request that came from another site"
@@ -5414,7 +5382,7 @@ mod tests {
         let (_corpus, state) = two_folders("song-tabs");
         let (status, html) = get(&state, &format!("/songs/{}", a_song(&state))).await;
         assert_eq!(status, axum::http::StatusCode::OK);
-        let css = include_str!("../static/style.css");
+        let css = sm_web_static::STYLE_CSS;
         for tab in ["details", "files", "filing", "lyrics"] {
             assert!(
                 html.contains(&format!(r#"id="song-tab-{tab}""#)),
@@ -5477,7 +5445,7 @@ mod tests {
         let (_corpus, state) = two_folders("settings-tabs");
         let (status, html) = get(&state, "/settings").await;
         assert_eq!(status, axum::http::StatusCode::OK);
-        let css = include_str!("../static/style.css");
+        let css = sm_web_static::STYLE_CSS;
         for tab in ["machine", "backup", "locale", "tags", "folder"] {
             assert!(
                 html.contains(&format!(r#"id="settings-tab-{tab}""#)),

@@ -49,7 +49,7 @@ required-features = ["desktop"]
 # which is the dependency this feature already refuses to take on for `wry` -- and a second feature
 # would be a second thing for five staging scripts, `tools/setup/features.sh` and `.cargo/config.toml` to
 # keep in step. See `A running server has an icon in the bar` in docs/decisions/interface.md.
-desktop = ["dep:wry", "dep:tao", "dep:km-tray", "dep:km-webshell"]
+desktop = ["dep:wry", "dep:tao", "dep:km-tray", "dep:sm-webshell"]
 
 [dependencies]
 # Everything this program actually does. The shell around it is this crate, and the shell is now
@@ -93,7 +93,7 @@ wry = { workspace = true, optional = true }
 tao = { workspace = true, optional = true }
 # The window geometry the three desktop shells share. Optional beside them, because it is only ever
 # reached from behind the `desktop` feature.
-km-webshell = { workspace = true, optional = true }
+sm-webshell = { workspace = true, optional = true }
 # The icon in the bar, behind the same feature. It takes no `tao` of its own -- the event loop stays
 # this crate's -- so it is one more optional dependency and not a second window library.
 km-tray = { workspace = true, optional = true }

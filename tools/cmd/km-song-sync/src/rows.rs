@@ -210,7 +210,7 @@ pub fn holds(song: &Path) -> Holds {
 
 /// Describes one page of song files, all from one folder.
 #[must_use]
-pub fn describe(files: &[km_folders::Folder]) -> Vec<Row> {
+pub fn describe(files: &[sm_folders::Folder]) -> Vec<Row> {
     let sidecars = files
         .first()
         .and_then(|file| Path::new(&file.path).parent().map(Sidecars::read))
@@ -251,8 +251,8 @@ mod tests {
 
     use km_testkit::Scratch;
 
-    fn file(scratch: &Scratch, name: &str) -> km_folders::Folder {
-        km_folders::Folder {
+    fn file(scratch: &Scratch, name: &str) -> sm_folders::Folder {
+        sm_folders::Folder {
             name: name.to_owned(),
             path: scratch.join(name).display().to_string(),
         }

@@ -56,7 +56,7 @@
 //! tray adds is the case that had nothing: a run with no window at all. See the `A running server
 //! has an icon in the bar` decision in docs/decisions/.
 //!
-//! **Both Windows icons are set**, by `km_webshell::with_icons`, from this executable's own
+//! **Both Windows icons are set**, by `sm_webshell::with_icons`, from this executable's own
 //! resources rather than by decoding a PNG. **Both** matters: the taskbar and Alt-Tab fall back to
 //! the file on disk only while both of the window's icon slots are empty, so filling just the
 //! title bar's ends that fallback one step early and leaves the taskbar stretching a 16-pixel
@@ -289,13 +289,13 @@ fn open_window(
     event_loop: &EventLoop<Wake>,
     url: &str,
 ) -> Option<(tao::window::Window, wry::WebView)> {
-    let (size, position) = km_webshell::opening_geometry(event_loop, WANTED);
+    let (size, position) = sm_webshell::opening_geometry(event_loop, WANTED);
     let mut builder = WindowBuilder::new().with_title(TITLE).with_inner_size(size);
     if let Some(position) = position {
         builder = builder.with_position(position);
     }
 
-    let window = match km_webshell::with_icons(builder).build(event_loop) {
+    let window = match sm_webshell::with_icons(builder).build(event_loop) {
         Ok(window) => window,
         Err(error) => return fall_back(url, format!("could not open a window: {error}")),
     };
@@ -365,7 +365,7 @@ fn open_window(
 
 /// Puts the icon in the bar, and says nothing if it cannot.
 ///
-/// `None` never stops the run, on the rule `km_webshell::with_icons` already follows: an icon that
+/// `None` never stops the run, on the rule `sm_webshell::with_icons` already follows: an icon that
 /// could not be created is a blemish, and a program that refuses to serve over one is a bug.
 fn build_tray(
     url: &str,
@@ -472,7 +472,7 @@ fn open_browser(url: &str) {
 /// what a scratch run wants kept out of the way; a regenerable browser cache is not, and tying the
 /// two would mean a flag about somebody's collection quietly deciding where a cache goes.
 ///
-/// `None` never stops the window opening, on the rule `km_webshell::with_icons` already follows: it
+/// `None` never stops the window opening, on the rule `sm_webshell::with_icons` already follows: it
 /// means wry's own default, which is what every build before this one used.
 #[cfg(windows)]
 fn webview_data_dir() -> Option<std::path::PathBuf> {

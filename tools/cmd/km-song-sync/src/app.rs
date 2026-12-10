@@ -188,7 +188,7 @@ impl App {
             self.config.current_dir.as_deref(),
             self.config.exe_dir.as_deref(),
             last.as_deref(),
-            km_folders::start().as_deref(),
+            sm_folders::start().as_deref(),
         )
     }
 

@@ -42,13 +42,13 @@ pub const PAGE_ROWS: usize = 15;
 const EDITOR_ENDED: &str = "editor-ended";
 
 /// The stylesheet.
-const STYLE_CSS: &str = include_str!("../static/style.css");
+const STYLE_CSS: &str = sm_web_static::STYLE_CSS;
 
 /// The page's own script: whether the words box holds anything.
 const UI_JS: &str = include_str!("../static/ui.js");
 
 /// htmx, from the copy the package builder vendors, so the repository holds one.
-const HTMX_JS: &str = include_str!("../../km-package-builder/static/htmx.min.js");
+const HTMX_JS: &str = sm_web_static::HTMX_JS;
 
 /// The favicon.
 const ICON_PNG: &[u8] = include_bytes!("../../../../icon/km-song-sync-32.png");
@@ -115,9 +115,9 @@ async fn read(
     app: &Arc<App>,
     query: &BrowseQuery,
 ) -> Option<(
-    km_folders::Listing,
+    sm_folders::Listing,
     Vec<crate::rows::Row>,
-    Vec<km_folders::Place>,
+    Vec<sm_folders::Place>,
 )> {
     let here = if query.drives.is_some() {
         None
@@ -134,7 +134,7 @@ async fn read(
             // follow.
             .map(|here| std::path::absolute(&here).unwrap_or(here))
     };
-    let ask = km_folders::Ask {
+    let ask = sm_folders::Ask {
         here,
         filter: query.filter.trim().to_owned(),
         offset: query.offset,
@@ -143,7 +143,7 @@ async fn read(
     tokio::task::spawn_blocking(move || {
         // The filter narrows a song by its file name, and by the title and artist it states.
         let listing =
-            km_folders::list_matching(&ask, PAGE_ROWS, crate::rows::is_song, |song, wanted| {
+            sm_folders::list_matching(&ask, PAGE_ROWS, crate::rows::is_song, |song, wanted| {
                 app.names.hold(song, wanted)
             });
         // A folder that was read is where the browser is. One that was not is a wrong turn.
@@ -151,7 +151,7 @@ async fn read(
             app.remember_folder(here);
         }
         let rows = crate::rows::describe(&listing.files);
-        (listing, rows, km_folders::places())
+        (listing, rows, sm_folders::places())
     })
     .await
     .ok()
@@ -340,37 +340,9 @@ fn png(body: &'static [u8]) -> Response {
 /// could otherwise press Start. See `A page on another site cannot press this tool's buttons` in
 /// `docs/decisions/curation.md`.
 async fn refuse_cross_site(request: Request, next: Next) -> Response {
-    if is_cross_site(&request) {
+    if sm_web_guard::is_cross_site(&request) {
         tracing::warn!(path = %request.uri().path(), "refused a request from another site");
         return StatusCode::FORBIDDEN.into_response();
     }
     next.run(request).await
-}
-
-/// GET and HEAD are not gated: they change nothing.
-fn is_cross_site(request: &Request) -> bool {
-    if matches!(
-        *request.method(),
-        axum::http::Method::GET | axum::http::Method::HEAD | axum::http::Method::OPTIONS
-    ) {
-        return false;
-    }
-    let headers = request.headers();
-    if let Some(site) = headers.get("sec-fetch-site").and_then(|v| v.to_str().ok()) {
-        return !matches!(site.trim(), "same-origin" | "none");
-    }
-    let Some(origin) = headers.get(header::ORIGIN) else {
-        return false;
-    };
-    let Ok(origin) = origin.to_str() else {
-        return true;
-    };
-    let host = headers
-        .get(header::HOST)
-        .and_then(|v| v.to_str().ok())
-        .unwrap_or_default();
-    origin
-        .strip_prefix("http://")
-        .or_else(|| origin.strip_prefix("https://"))
-        != Some(host)
 }

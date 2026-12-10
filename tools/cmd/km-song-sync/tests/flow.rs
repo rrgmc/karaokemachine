@@ -99,7 +99,7 @@ async fn the_browser_offers_the_home_folder_in_one_press() {
     let folder = Scratch::new("sync-flow-places");
     let app = tool(&folder, Arc::default());
 
-    let home = km_folders::start().expect("a test run has a home folder");
+    let home = sm_folders::start().expect("a test run has a home folder");
     let at = serde_urlencoded::to_string([("at", home.display().to_string())]).expect("encode");
 
     let page = get(&app, "/").await;

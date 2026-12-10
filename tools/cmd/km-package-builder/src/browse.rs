@@ -7,7 +7,7 @@
 
 use std::path::{Path, PathBuf};
 
-pub use km_folders::{Ask, PAGE};
+pub use sm_folders::{Ask, PAGE};
 
 /// What a folder holds, as far as this tool cares.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -41,7 +41,7 @@ pub struct Row {
     pub indexed: Indexed,
 }
 
-/// A directory listing, plus the trail above it. The fields are [`km_folders::Listing`]'s, with a
+/// A directory listing, plus the trail above it. The fields are [`sm_folders::Listing`]'s, with a
 /// badge on each row and on the folder itself.
 #[derive(Debug, Clone, Default)]
 pub struct Listing {
@@ -101,7 +101,7 @@ pub fn indexed(root: &Path) -> Indexed {
 /// subdirectories took about a minute of that. A page of a hundred costs a hundred, and the count
 /// beside it costs none.
 pub fn list(ask: &Ask) -> Listing {
-    let listing = km_folders::list(ask);
+    let listing = sm_folders::list(ask);
     Listing {
         indexed: ask.here.as_deref().map(indexed).unwrap_or_default(),
         rows: listing
@@ -127,7 +127,7 @@ pub fn list(ask: &Ask) -> Listing {
 
 /// Where the picker should start when nothing else says.
 pub fn start() -> Option<PathBuf> {
-    km_folders::start()
+    sm_folders::start()
 }
 
 #[cfg(test)]

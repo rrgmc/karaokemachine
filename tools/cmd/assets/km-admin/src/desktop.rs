@@ -15,7 +15,7 @@
 //! `main`, that `--browser` cannot rescue. The tray rides on the same feature for the same kind of
 //! reason: `tray-icon`'s Linux backend links `libayatana-appindicator`.
 //!
-//! **The window icons are `km_webshell::with_icons`' job**, both of them: `tao` clears the window's
+//! **The window icons are `sm_webshell::with_icons`' job**, both of them: `tao` clears the window's
 //! two Windows icon slots rather than leaving them alone, and a window that fills only the title
 //! bar's gets a taskbar button that stretches a 16-pixel drawing to 24. That was this tool's own
 //! symptom. The argument, and why reading the compiled-in `.ico` back by ordinal is the cheap way to
@@ -176,14 +176,14 @@ fn build_window(
     event_loop: &EventLoop<Wake>,
     url: &str,
 ) -> Option<(tao::window::Window, wry::WebView)> {
-    let (size, position) = km_webshell::opening_geometry(event_loop, WANTED);
+    let (size, position) = sm_webshell::opening_geometry(event_loop, WANTED);
     let mut builder = WindowBuilder::new()
         .with_title(APP_NAME)
         .with_inner_size(size);
     if let Some(position) = position {
         builder = builder.with_position(position);
     }
-    let window = match km_webshell::with_icons(builder).build(event_loop) {
+    let window = match sm_webshell::with_icons(builder).build(event_loop) {
         Ok(window) => window,
         Err(error) => {
             tracing::warn!(%error, "could not open a window");

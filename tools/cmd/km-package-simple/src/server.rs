@@ -36,13 +36,13 @@ pub const SAID_KEYS: &[&str] = &[
 ];
 
 /// The stylesheet.
-const STYLE_CSS: &str = include_str!("../static/style.css");
+const STYLE_CSS: &str = sm_web_static::STYLE_CSS;
 
 /// The page's own script: the shift-click that keeps or leaves out a run of songs.
 const UI_JS: &str = include_str!("../static/ui.js");
 
 /// htmx, from the copy the package builder vendors, so the repository holds one.
-const HTMX_JS: &str = include_str!("../../km-package-builder/static/htmx.min.js");
+const HTMX_JS: &str = sm_web_static::HTMX_JS;
 
 /// The favicon.
 const ICON_PNG: &[u8] = include_bytes!("../../../../icon/km-package-simple-32.png");
@@ -193,12 +193,12 @@ async fn folders(
     } else {
         picker_start(&app, target, &query)
     };
-    let ask = km_folders::Ask {
+    let ask = sm_folders::Ask {
         here,
         filter: query.filter.trim().to_owned(),
         offset: query.offset,
     };
-    let read = move || (km_folders::list(&ask), km_folders::places());
+    let read = move || (sm_folders::list(&ask), sm_folders::places());
     let Ok((listing, places)) = tokio::task::spawn_blocking(read).await else {
         return StatusCode::INTERNAL_SERVER_ERROR.into_response();
     };
@@ -236,7 +236,7 @@ fn picker_start(
             .filter(|folder| folder.is_dir()),
         views::PickFor::OutDir | views::PickFor::LinkedBase => None,
     };
-    current.or_else(last).or_else(km_folders::start)
+    current.or_else(last).or_else(sm_folders::start)
 }
 
 #[derive(Debug, Deserialize)]
@@ -476,37 +476,9 @@ fn png(body: &'static [u8]) -> Response {
 /// through this tool. See `A page on another site cannot press this tool's buttons` in
 /// `docs/decisions/curation.md`.
 async fn refuse_cross_site(request: Request, next: Next) -> Response {
-    if is_cross_site(&request) {
+    if sm_web_guard::is_cross_site(&request) {
         tracing::warn!(path = %request.uri().path(), "refused a request from another site");
         return StatusCode::FORBIDDEN.into_response();
     }
     next.run(request).await
-}
-
-/// GET and HEAD are not gated: they change nothing.
-fn is_cross_site(request: &Request) -> bool {
-    if matches!(
-        *request.method(),
-        axum::http::Method::GET | axum::http::Method::HEAD | axum::http::Method::OPTIONS
-    ) {
-        return false;
-    }
-    let headers = request.headers();
-    if let Some(site) = headers.get("sec-fetch-site").and_then(|v| v.to_str().ok()) {
-        return !matches!(site.trim(), "same-origin" | "none");
-    }
-    let Some(origin) = headers.get(header::ORIGIN) else {
-        return false;
-    };
-    let Ok(origin) = origin.to_str() else {
-        return true;
-    };
-    let host = headers
-        .get(header::HOST)
-        .and_then(|v| v.to_str().ok())
-        .unwrap_or_default();
-    origin
-        .strip_prefix("http://")
-        .or_else(|| origin.strip_prefix("https://"))
-        != Some(host)
 }

@@ -47,7 +47,7 @@
 //! taskbar proved *that* otherwise by going blocky. Both mistakes are the same one: treating two
 //! separate slots as if the shell read one of them.
 //!
-//! What is actually true is in `km_webshell::with_icons`, which all three tool windows now call, and
+//! What is actually true is in `sm_webshell::with_icons`, which all three tool windows now call, and
 //! it is not repeated here. The one argument worth keeping from the old note is the one that
 //! survived both corrections: reading the compiled-in `.ico` back by ordinal beats decoding a PNG at
 //! startup — no decoder, no new dependency, and no second copy of the picture to keep in step.
@@ -321,7 +321,7 @@ fn open_window(
     url: &str,
     proxy: &tao::event_loop::EventLoopProxy<Wake>,
 ) -> Option<(tao::window::Window, wry::WebView)> {
-    let (size, position) = km_webshell::opening_geometry(event_loop, WANTED);
+    let (size, position) = sm_webshell::opening_geometry(event_loop, WANTED);
     let mut builder = WindowBuilder::new()
         .with_title(title_for(state))
         .with_inner_size(size);
@@ -329,7 +329,7 @@ fn open_window(
         builder = builder.with_position(position);
     }
 
-    let window = match km_webshell::with_icons(builder).build(event_loop) {
+    let window = match sm_webshell::with_icons(builder).build(event_loop) {
         Ok(window) => window,
         Err(error) => return fall_back(url, format!("could not open a window: {error}")),
     };
@@ -368,7 +368,7 @@ fn open_window(
 
 /// Puts the icon in the bar, and says nothing if it cannot.
 ///
-/// `None` never stops the run, on the rule `km_webshell::with_icons` already follows: an icon that
+/// `None` never stops the run, on the rule `sm_webshell::with_icons` already follows: an icon that
 /// could not be created is a blemish, and a program that refuses to serve over one is a bug.
 fn build_tray(
     url: &str,
@@ -419,7 +419,7 @@ fn fall_back(url: &str, reason: String) -> Option<(tao::window::Window, wry::Web
 /// The size the failure window asks for, in logical pixels.
 ///
 /// Small, because it holds one sentence and is read once. It goes through the same
-/// `km_webshell::opening_geometry` as the real window so that a screen too small for it clamps it
+/// `sm_webshell::opening_geometry` as the real window so that a screen too small for it clamps it
 /// rather than putting it half off the edge.
 const ERROR_WANTED: (f64, f64) = (620.0, 340.0);
 
@@ -459,7 +459,7 @@ const ERROR_WANTED: (f64, f64) = (620.0, 340.0);
 /// entered.
 pub fn show_error(html: &str) -> ! {
     let event_loop: EventLoop<()> = EventLoop::new();
-    let (size, position) = km_webshell::opening_geometry(&event_loop, ERROR_WANTED);
+    let (size, position) = sm_webshell::opening_geometry(&event_loop, ERROR_WANTED);
     let mut builder = WindowBuilder::new()
         .with_title(IDLE_TITLE)
         .with_inner_size(size);
@@ -467,7 +467,7 @@ pub fn show_error(html: &str) -> ! {
         builder = builder.with_position(position);
     }
 
-    let window = match km_webshell::with_icons(builder).build(&event_loop) {
+    let window = match sm_webshell::with_icons(builder).build(&event_loop) {
         Ok(window) => window,
         Err(error) => {
             tracing::error!(%error, "no window to show the startup failure in");
@@ -593,7 +593,7 @@ fn open_browser(url: &str) {
 /// where any curation state goes: that lives in the corpus's own `.kmbuild`, and the one per-user
 /// file this tool keeps is `recent.json` in the config directory. See [`crate::recent`].
 ///
-/// `None` never stops the window opening, on the rule `km_webshell::with_icons` already follows: it
+/// `None` never stops the window opening, on the rule `sm_webshell::with_icons` already follows: it
 /// means wry's own default, which is what every build before this one used.
 #[cfg(windows)]
 fn webview_data_dir() -> Option<std::path::PathBuf> {
