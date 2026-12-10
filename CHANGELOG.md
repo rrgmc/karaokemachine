@@ -15,6 +15,16 @@ What the next release gives is one file per change in [`changelog.d/`](changelog
 pull requests never edit the same lines here. A release gathers them into a section below; see
 [`RELEASE.md`](RELEASE.md). `bash tools/dist/changelog.sh preview` prints that section now.
 
+## [1.30.0] - 2026-12-10
+
+### Changed
+
+- **The Windows setup program starts KaraokeMachine when it finishes.** The "Start KaraokeMachine
+  now" box on the last page is ticked by default; untick it to finish without starting.
+- **The machine's text, sound, MIDI, song package and lyric handling now come from code it shares
+  with PianoMachine and TickTapDrum.** Nothing is meant to look, sound or behave differently, so
+  anything that does is a bug to report.
+
 ## [1.29.1] - 2026-12-09
 
 ### Fixed

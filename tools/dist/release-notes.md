@@ -22,16 +22,11 @@ the portable copies and the remote on its own.
 
 ## What changed
 
-- **The words and a video's picture keep time with the sound on a Mac, on Windows and over
-  Bluetooth headphones**, where they used to be drawn early by the output's latency.
-- **Pausing, stopping, skipping and moving within a song no longer click**, and the volume ramps
-  rather than jumps.
-- **A song written with one lyric track per singer shows its words once**, rather than up to four
-  times over.
-- **Switching Windows to other speakers or headphones no longer silences the machine**; the song
-  moves to the new device and plays on.
-- **The idle screen uses a fraction of the processor it did**, because it is drawn only when
-  something on it changes.
+- **The Windows setup program starts KaraokeMachine when it finishes**, unless you untick the box on
+  its last page.
+- **Much of the machine now runs on code it shares with PianoMachine and TickTapDrum**: its text,
+  sound, MIDI, song packages and lyrics. Nothing is meant to look, sound or behave differently, so
+  anything that does is a bug worth reporting.
 
 ## Every file
 
