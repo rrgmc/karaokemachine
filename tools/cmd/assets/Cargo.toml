@@ -64,7 +64,7 @@ todo = "warn"
 # the root manifest `exclude`s this directory and nothing crosses that boundary. So this line and the
 # root's are a pair that moves together, and `tools/dev/check-version-pin.sh` is what says so.
 [workspace.package]
-version = "1.29.1"
+version = "1.30.0"
 edition = "2024"
 # Equal to the pin in `rust-toolchain.toml`, which governs this directory too: rustup resolves the pin
 # by walking up from the working directory, and this is a subdirectory of the root.
@@ -168,11 +168,11 @@ km-admin-pages = { path = "../../../crates/machine/km-admin-pages" }
 # Which language a surface speaks. Taken directly because `km-admin` names `Locale` when it says
 # which one it has pinned -- see `Admin::with_fixed_locale`. **No product words in it**, so nothing
 # about this crate decides what this program says.
-sm-locale = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.6.0" }
+sm-locale = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.6.1" }
 # The `dyn`-able async traits the seam is made of. Version matched to the root manifest's, which is
 # the rule this whole table keeps: a crate appearing in both trees resolves to one version.
 async-trait = "0.1.92"
-sm-bank = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.6.0" }
+sm-bank = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.6.1" }
 km-console = { path = "../../../crates/platform/km-console" }
 km-logfile = { path = "../../../crates/platform/km-logfile" }
 # Safe to take from here on the rule the crates above keep: its whole direct list is `ecapplog`,
@@ -184,7 +184,7 @@ km-ecapplog = { path = "../../../crates/platform/km-ecapplog" }
 # serde_json, tracing and tracing-subscriber -- **no HTTP client**, so nothing it carries can unify
 # with the `reqwest` in this tree.
 km-logsettings = { path = "../../../crates/platform/km-logsettings" }
-sm-osopen = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.6.0" }
+sm-osopen = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.6.1" }
 # The machine passwords this computer was told to remember, shared with `km-package-builder` over
 # on the other side of this boundary. Safe to take from here on the rule the eight above keep: it
 # declares serde, serde_json, km-dirs and tracing, and **no HTTP client**, so nothing it carries
@@ -195,7 +195,7 @@ km-passwords = { path = "../../../crates/platform/km-passwords" }
 # from here on the rule the crates above keep: it declares `directories` and **no HTTP client**.
 km-dirs = { path = "../../../crates/platform/km-dirs" }
 km-tray = { path = "../../../crates/platform/km-tray" }
-sm-webshell = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.6.0" }
+sm-webshell = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.6.1" }
 # What more than one crate's tests need, and a dev-dependency only. Safe to take from here on the
 # rule the crates above keep: it declares axum and tower, and **no HTTP client**.
 km-testkit = { path = "../../dev/km-testkit" }
