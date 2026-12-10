@@ -23,8 +23,9 @@
   The *bundle* identifier is a different question and a different namespace: it stays
   `com.karaokemachine.remote`, because it names the application rather than the carrier.
 
-  `require-scripts="true"` is absent because there are no scripts. Nothing here puts a command on the
-  PATH, so there is no postinstall whose failure would be a silent half-install.
+  `require-scripts="true"` is absent because no script here is worth failing an install over. Nothing
+  puts a command on the PATH; the one postinstall refreshes the bundle's icon after an upgrade, and
+  it exits 0 whatever happens.
 -->
 <installer-gui-script minSpecVersion="2">
     <title>KM Remote</title>

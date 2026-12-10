@@ -201,6 +201,71 @@ pkg_component_plist() { # <root> <out>
   done
 }
 
+# -- the icon an upgrade leaves behind ---------------------------------------------------------------
+#
+# **Installer writes a new version into an existing bundle and leaves the bundle's own modified date
+# where it was.** macOS decides whether to reload an application's icon from that date, so after an
+# upgrade it goes on drawing a cached image of the old one -- garbled at the small sizes, in the
+# Finder's list view, and nowhere else. The .icns inside is fine; a fresh copy of the same bundle
+# draws cleanly. Issue #259.
+#
+# So every component that places a bundle opens its postinstall with this: `touch` on each bundle it
+# installed, then LaunchServices told to look at it again, *as the person at the console*, because
+# that database is per user and root's copy is not the one the Finder reads. It kills nothing. Taking
+# the Dock or the Finder down from an installer would be the workaround's cure applied to somebody
+# who did not ask for it.
+#
+# **The bundles are read off the staged root, never typed**, so a bundle added to a component is
+# refreshed by being there -- the argument `pkg_component_plist` makes above. **`$2` is where they
+# went**: Installer passes the install-location *on the target volume*, so an install onto a second
+# disk touches that disk's /Applications and not this one's.
+#
+# **Nothing in it may fail the install.** The all-in-one's Distribution sets require-scripts="true",
+# so every step is `|| true` and the function always returns 0. It sets no shell options either:
+# the component's own postinstall, if it has one, is appended after it and says its own `set`.
+#
+# Writes the first lines of <out>, shebang included; the caller appends anything further with `>>`.
+pkg_bundle_refresh_prelude() { # <root> <out>
+  local root="$1" out="$2" app name n=0
+  {
+    printf '#!/bin/sh\n'
+    cat <<'PRELUDE'
+# Installed by the KaraokeMachine setup package. An upgrade leaves each bundle's own modified date
+# where it was, and macOS keeps drawing the old icon until that date moves.
+km_dest="${2:-/Applications}"
+km_lsregister=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
+km_user="$(stat -f %Su /dev/console 2>/dev/null || true)"
+km_refresh_bundle() {
+  [ -d "$km_dest/$1" ] || return 0
+  touch "$km_dest/$1" 2>/dev/null || true
+  if [ -x "$km_lsregister" ] && [ -n "$km_user" ] && [ "$km_user" != "root" ]; then
+    km_uid="$(id -u "$km_user" 2>/dev/null)" || return 0
+    launchctl asuser "$km_uid" sudo -u "$km_user" "$km_lsregister" -f "$km_dest/$1" \
+      >/dev/null 2>&1 || true
+  fi
+  return 0
+}
+PRELUDE
+    for app in "$root"/*.app; do
+      [ -d "$app" ] || continue
+      name="$(basename "$app")"
+      # Written into a double-quoted string in a script that runs as root, so anything that could
+      # end the quote or expand is refused here rather than escaped.
+      case "$name" in
+        *[!A-Za-z0-9\ ._-]*)
+          echo "${DIST_SCRIPT:-installer}: $name is not a bundle name the postinstall can quote." >&2
+          return 1 ;;
+      esac
+      printf 'km_refresh_bundle "%s"\n' "$name"
+      n=$((n + 1))
+    done
+  } > "$out"
+  if [ "$n" -lt 1 ]; then
+    echo "${DIST_SCRIPT:-installer}: $root holds no .app, so there is nothing to refresh." >&2
+    return 1
+  fi
+}
+
 # -- filling in a template ---------------------------------------------------------------------------
 #
 # **Each marker has to occur exactly once, and this is not defensive tidiness.** The substitution is a

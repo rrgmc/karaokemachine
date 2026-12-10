@@ -498,8 +498,26 @@ Two things about that postinstall are worth knowing:
 - **Nothing in it may fail the install.** `require-scripts="true"` is set, so every step falls out
   to `exit 0`, the same tolerance the builder's `--register` nudge has. "We could not write down
   which bank you wanted" must not become "the karaoke machine would not install". The build checks
-  all four postinstalls with `sh -n` before it packages them. A heredoc that will not parse would
+  every postinstall with `sh -n` before it packages them. A heredoc that will not parse would
   otherwise fail on somebody else's Mac, with nothing on screen naming the line.
+
+**Every component that lands in `/Applications` has a postinstall, and it opens by touching its
+bundles.** Installer writes an upgrade into the existing bundle and leaves the bundle's own modified
+date alone. macOS decides whether to reload an icon from that date, so an upgraded application kept
+drawing the old one, garbled at small sizes in the Finder's list view. `pkg_bundle_refresh_prelude` in
+`pkg.sh` writes the opening lines:
+
+- `touch` on each bundle under `$2`, the install-location on the target volume, so an install onto a
+  second disk touches that disk.
+- `lsregister -f` on each, run as the console user through `launchctl asuser`, because the
+  LaunchServices database is per user. Nothing is killed; restarting the Dock or the Finder is not an
+  installer's to do.
+- The bundle list is read off the staged root, never typed. Every step is `|| true`, so it cannot fail
+  an install. The round trip checks, under `--expand-full`, that each archived bundle is named in its
+  component's script.
+
+The machine's and the builder's own scripts are appended after it. The remote's own package gets the
+same prelude through the same function.
 
 **Five of the six carry a payload, and they are five because of where they land.** `pkgbuild` takes
 one `--root` and one `--install-location`, and `/Applications` and `/usr/local/karaokemachine` cannot

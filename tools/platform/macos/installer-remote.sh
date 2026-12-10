@@ -24,7 +24,8 @@
 #
 # **The windowed application alone.** `KM Remote.app` goes to /Applications and the bare `km-remote`
 # beside it in the staged folder is deliberately left out: nothing here reaches /usr/local/bin, so
-# there is no command to type and no postinstall to write one. What does go to /usr/local/km-remote is
+# there is no command to type. The one postinstall is the icon refresh every bundle component gets
+# (`pkg_bundle_refresh_prelude` in pkg.sh), and it cannot fail. What does go to /usr/local/km-remote is
 # the two licence texts, a README for an installed build, and the uninstaller -- because a .pkg has no
 # Add/Remove Programs to register with and no folder somebody unpacked, so the one way off has to be
 # a file it places. See the `A setup program for the remote alone` decision in docs/decisions/.
@@ -265,6 +266,17 @@ if [ "$staged_files" -ne "$expected" ]; then
   exit 1
 fi
 
+# -- the script ---------------------------------------------------------------------------------------
+#
+# **An upgrade leaves the bundle's modified date where it was, and macOS keeps drawing the old icon.**
+# The postinstall touches the bundle it placed and asks LaunchServices to look again; it is the
+# all-in-one's, written by the same function, and it always exits 0 -- this Distribution does not set
+# require-scripts, and nothing about an icon is worth a failed install either way.
+mkdir -p "$STAGE/scripts/app"
+pkg_bundle_refresh_prelude "$STAGE/root/app" "$STAGE/scripts/app/postinstall"
+chmod 755 "$STAGE/scripts/app/postinstall"
+sh -n "$STAGE/scripts/app/postinstall"
+
 # -- the component packages ---------------------------------------------------------------------------
 
 build_started=$SECONDS
@@ -277,6 +289,7 @@ for comp in "${COMPONENTS[@]}"; do
   if [ "$comp" = app ]; then
     pkg_component_plist "$STAGE/root/$comp" "$STAGE/plists/$comp.plist"
     args+=(--component-plist "$STAGE/plists/$comp.plist")
+    args+=(--scripts "$STAGE/scripts/app")
   fi
   dist_run "pkgbuild $comp" pkgbuild "${args[@]}" "$STAGE/pkgs/km-remote-$comp.pkg"
 done

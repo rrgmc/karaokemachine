@@ -32,9 +32,10 @@
          is that somebody who wants only the remote pays for neither the instrument bank nor the
          video libraries.
 
-         `require-scripts="true"` makes a failed postinstall a failed install. Two of the three
-         scripts are what put a command on the PATH, and a machine with no /usr/local/bin entry is a
-         silent half-install; the third is explicitly non-fatal in its own body. -->
+         `require-scripts="true"` makes a failed postinstall a failed install. Two of the scripts
+         are what put a command on the PATH, and a machine with no /usr/local/bin entry is a silent
+         half-install. The rest are explicitly non-fatal in their own bodies: the SoundFont request,
+         and the icon refresh every application component opens with. -->
     <options customize="always" require-scripts="true" hostArchitectures="@ARCHS@"/>
 
     <domains enable_anywhere="false" enable_currentUserHome="false" enable_localSystem="true"/>
