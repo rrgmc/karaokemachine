@@ -497,19 +497,8 @@ fn default_by_id(host: &cpal::Host) -> Result<(cpal::Device, Option<String>), Au
     Ok((device, Some(id.to_string())))
 }
 
-/// The current system default's id, if there is one. Registers nothing.
 #[cfg(not(feature = "tizen"))]
-pub(crate) fn default_id(host: &cpal::Host) -> Option<String> {
-    let device = host.default_output_device()?;
-    device.id().ok().map(|id| id.to_string())
-}
-
-/// Whether the system default is now a device other than the stream's. A moment with no default
-/// moves nothing: the stream reports its device gone by itself.
-#[cfg(not(feature = "tizen"))]
-pub(crate) fn default_moved(stream_device: &str, default_now: Option<&str>) -> bool {
-    default_now.is_some_and(|now| now != stream_device)
-}
+pub(crate) use sm_audio_out::{default_id, default_moved};
 
 /// The whole selection policy, over a list rather than over hardware.
 ///

@@ -39,11 +39,11 @@ mod audiofocus;
 // from Swift through `km-machine-ios`, which is a separate crate and needs a name it can reach.
 #[cfg(target_os = "ios")]
 pub mod ioscfg;
-// The catalog of fetchable banks, which is a crate of its own now — `crates/machine/km-banks`.
+// The catalog of fetchable banks, from `songmachine-lib`'s `sm-bank`.
 // **Re-exported under the name it had**, so that every `crate::banks::…` call site is untouched by
 // the move: there are seven of them across `fetch.rs`, `firstrun.rs` and `machine.rs`, and a move
 // that rewrote all seven would have made the diff about this crate rather than about the new one.
-use km_banks as banks;
+use sm_bank as banks;
 mod cdg;
 // One machine per data directory, for as long as this one runs. See the module for why the
 // directory rather than the port is what cannot be shared.

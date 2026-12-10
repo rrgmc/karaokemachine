@@ -8,7 +8,7 @@
 # tools/setup/features.sh, tools/setup/asset-cache.sh and tools/dist/common.sh follow: a sourced file
 # that sets shell options changes the caller's shell in ways the caller did not ask for.
 #
-# **The rows live in `crates/machine/km-banks/data/soundfont-banks.conf` and this is a reader.** A
+# **The rows live in `tools/setup/soundfont-banks.conf` and this is a reader.** A
 # `case` here would serve the four shell readers -- `tools/setup/fetch-assets.sh` downloads the
 # bundled bank, `tools/dev/soundfont.sh` points a machine at any of them,
 # `tools/dev/soundfont-debug.sh` fills the switcher's slots and `tools/dev/soundfont-measure.sh`
@@ -22,7 +22,7 @@
 # Where the rows are, resolved from this file rather than from the caller's working directory --
 # `fetch-assets.sh` runs from the repository root and `soundfont-measure.sh` cds to it, but nothing
 # here should depend on that.
-KM_BANKS_FILE="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/crates/machine/km-banks/data/soundfont-banks.conf"
+KM_BANKS_FILE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/soundfont-banks.conf"
 
 # The names, in the order the file lists them. Derived rather than written down a second time: the
 # order is a property of the table and a hand-kept copy of it is the drift this arrangement exists to

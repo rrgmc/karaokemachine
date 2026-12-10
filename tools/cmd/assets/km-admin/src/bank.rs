@@ -19,8 +19,8 @@
 use std::path::{Path, PathBuf};
 
 use futures_util::StreamExt as _;
-use km_banks::CatalogBank;
-use km_banks::digest::{self, Hasher};
+use sm_bank::CatalogBank;
+use sm_bank::digest::{self, Hasher};
 use tokio::io::AsyncWriteExt as _;
 
 use crate::job::Job;
@@ -261,7 +261,12 @@ async fn stream_to_file(
             // The file goes, in `download` — a complete download that failed its digest is not a
             // partial one to resume, it is bytes of unknown provenance, and the one cleanup path
             // covers it for the same reason it covers the rest.
-            return Err(digest::mismatch(pinned, &got, "Nothing was kept."));
+            return Err(digest::mismatch(
+                pinned,
+                &got,
+                "KaraokeMachine",
+                "Nothing was kept.",
+            ));
         }
     }
     Ok(())
@@ -297,9 +302,9 @@ mod tests {
     #[test]
     fn one_bank_is_too_big_to_send_and_it_is_the_one_we_think() {
         let ceiling = upload_ceiling();
-        let too_big: Vec<&str> = km_banks::catalog()
+        let too_big: Vec<&str> = sm_bank::catalog()
             .iter()
-            .filter(|bank| km_banks::fetchable(bank))
+            .filter(|bank| sm_bank::fetchable(bank))
             .filter(|bank| bank.bytes > ceiling)
             .map(|bank| bank.id)
             .collect();
@@ -314,10 +319,10 @@ mod tests {
     fn a_bank_too_big_to_send_is_refused_before_it_is_downloaded() {
         // The point of checking the table's own `bytes` rather than the response's length: an hour
         // spent on something that could never be uploaded is an hour nobody gets back.
-        let orpheus = km_banks::bank("orpheus").expect("orpheus is in the table");
+        let orpheus = sm_bank::bank("orpheus").expect("orpheus is in the table");
         assert!(orpheus.bytes > upload_ceiling());
         assert!(
-            km_banks::fetchable(orpheus),
+            sm_bank::fetchable(orpheus),
             "it is refused for its size, not for being unfetchable"
         );
     }

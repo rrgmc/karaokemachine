@@ -1176,7 +1176,7 @@ mod tests {
     #[tokio::test]
     async fn a_bank_that_is_already_here_is_not_fetched_again() {
         let dir = tempfile::tempdir().expect("a temporary folder");
-        let bank = km_banks::bank("generaluser").expect("a row in the table");
+        let bank = sm_bank::bank("generaluser").expect("a row in the table");
         let banks = crate::bank::banks_dir(dir.path());
         std::fs::create_dir_all(&banks).expect("the banks folder");
         std::fs::write(banks.join(bank.name), b"already here").expect("a bank");

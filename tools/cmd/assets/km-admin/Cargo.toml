@@ -50,9 +50,8 @@ desktop = ["dep:wry", "dep:tao", "dep:km-tray", "dep:km-webshell"]
 # implementation of any of them -- which is what the `Keys`, `progress::Sink` and `Cache::thumb`
 # seams were added for.
 km-wallpaper-pack = { path = "../km-wallpaper-pack" }
-# The bank table and the rules for checking a download. Reached across the workspace boundary
-# on purpose; see the `exclude` note in the repository root's manifest.
-km-banks = { workspace = true }
+# The bank table and the rules for checking a download.
+sm-bank = { workspace = true }
 # The machine's DTOs and its mDNS discovery, so the shapes this talks to are stated once. It carries
 # no HTTP client of its own, which is what makes it safe to take from here.
 km-api = { workspace = true }

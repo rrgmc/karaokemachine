@@ -30,8 +30,8 @@ fn client() -> reqwest::Client {
 /// Real rather than synthetic on purpose: the digest, the exact byte count and the `sha1:` prefix
 /// are the things being exercised, and a hand-written row would let all three drift from the table
 /// the program actually reads.
-fn gxscc() -> &'static km_banks::CatalogBank {
-    km_banks::bank("gxscc").expect("gxscc is in the table")
+fn gxscc() -> &'static sm_bank::CatalogBank {
+    sm_bank::bank("gxscc").expect("gxscc is in the table")
 }
 
 /// The bytes that satisfy that row's digest — which nothing here has, so the cases below are all
