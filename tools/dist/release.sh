@@ -54,6 +54,9 @@
 # what puts it in front of `check-no-local-refs.sh`, which selects what it reads through
 # `git ls-files`. A body typed at the point of upload is not read.
 #
+# The version's section of `CHANGELOG.md` is appended to the rendered body under `## What changed`,
+# and is the `notes` of `update.json` too.
+#
 # `@VERSION@` and `@CAROLS@` are substituted from this run, so the file itself carries no version
 # number and no asset name that a rebuild can change. The same substitution is what lets the body
 # link an asset: the short list it opens with names one full package per platform, each by its URL
@@ -570,6 +573,30 @@ if [ "$mismatch" -gt 0 ]; then
   exit 2
 fi
 
+# The version's section of CHANGELOG.md, without its heading and with no blank line at either end.
+# Empty before `changelog.sh release` has written it.
+changelog_section() {
+  awk -v want="## [$VERSION]" '
+    index($0, want) == 1 { on = 1; next }
+    on && /^## \[/ { exit }
+    on { lines[++n] = $0 }
+    END {
+      first = 1; while (first <= n && lines[first] ~ /^[[:space:]]*$/) first++
+      last = n;  while (last >= first && lines[last] ~ /^[[:space:]]*$/) last--
+      for (i = first; i <= last; i++) print lines[i]
+    }
+  ' CHANGELOG.md
+}
+
+# **The page closes with what changed**, the version's changelog section under the downloads. The
+# changelog is written for the same reader, somebody who has the machine, so it goes on as it is.
+# It is appended after the checks above, so a file name in an entry is never taken for a row.
+# CHANGELOG.md is tracked, so `check-no-local-refs.sh` has read every line of it.
+section="$(changelog_section)"
+if [ -n "$section" ]; then
+  printf '\n## What changed\n\n%s\n' "$section" >> "$NOTES"
+fi
+
 dist_detail "body  $NOTES"
 
 # -- update.json -----------------------------------------------------------------------------------
@@ -612,22 +639,14 @@ sha256_of() { # <file>  -> prints the hex digest
 # The version's section of CHANGELOG.md, as one JSON string. Empty before `changelog.sh release`
 # has written it, which the contract allows: a client links the page instead.
 json_notes() {
-  awk -v want="## [$VERSION]" '
-    index($0, want) == 1 { on = 1; next }
-    on && /^## \[/ { exit }
-    on { lines[++n] = $0 }
-    END {
-      first = 1; while (first <= n && lines[first] ~ /^[[:space:]]*$/) first++
-      last = n;  while (last >= first && lines[last] ~ /^[[:space:]]*$/) last--
-      out = ""
-      for (i = first; i <= last; i++) {
-        s = lines[i]
-        gsub(/\\/, "\\\\", s); gsub(/"/, "\\\"", s); gsub(/\t/, "\\t", s); gsub(/\r/, "", s)
-        out = out (i > first ? "\\n" : "") s
-      }
-      printf "\"%s\"", out
+  changelog_section | awk '
+    {
+      s = $0
+      gsub(/\\/, "\\\\", s); gsub(/"/, "\\\"", s); gsub(/\t/, "\\t", s); gsub(/\r/, "", s)
+      out = out (NR > 1 ? "\\n" : "") s
     }
-  ' CHANGELOG.md
+    END { printf "\"%s\"", out }
+  '
 }
 
 UPDATE_DIR="dist/release/$VERSION-update"
@@ -683,10 +702,12 @@ if state="$(gh release view "$TAG" --json isDraft --jq .isDraft 2>/dev/null)"; t
   dist_detail "exists, still a draft"
   # A draft's body is rewritten on every run, so correcting a sentence is a re-run rather than a
   # visit to the web page. The published release above is the one this script will not touch.
-  dist_run "gh release edit" gh release edit "$TAG" --notes-file "$NOTES"
+  dist_run "gh release edit" gh release edit "$TAG" --notes-file "$NOTES" --prerelease="$prerelease"
 else
+  # A version with a pre-release part, `1.31.0-rc.1`, is a prerelease on GitHub as it is in
+  # `update.json`, so `releases/latest` and an installed machine both pass it by.
   dist_run "gh release create" \
-    gh release create "$TAG" --draft --verify-tag \
+    gh release create "$TAG" --draft --verify-tag --prerelease="$prerelease" \
       --title "karaokemachine $VERSION" --notes-file "$NOTES"
   dist_detail "created"
 fi

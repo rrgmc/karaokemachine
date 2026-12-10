@@ -2910,6 +2910,16 @@ carries the version. `release.sh` substitutes the version into the body on every
 names the tag it is published under. A linked row leaves the body with its platform, as a plain
 row does.
 
+**The page closes with the version's changelog section, under `What changed`.** The changelog is
+written for somebody who has the machine, in the register above, so it goes on as it is and after
+the downloads, where it stands between nobody and a file. It is the same text `update.json` carries
+as its `notes`. A version whose section is not written yet has none, and the page ends at the
+downloads.
+
+**A version with a pre-release part, `1.31.0-rc.1`, is published as a prerelease.** GitHub's
+`releases/latest` passes a prerelease by, so it is not what a visitor downloads by default and not
+what an installed machine is told about. `update.json` already says `"prerelease": true` for it.
+
 **A release page names the assets it carries, and nothing else about the tree.** The
 `chore(release):` commit body is written for somebody who has the source in front of them. It names
 files that mean nothing to a reader who has a download.
