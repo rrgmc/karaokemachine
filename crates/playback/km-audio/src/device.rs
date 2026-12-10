@@ -69,10 +69,6 @@ use crate::audio::AudioError;
 /// not prefer USB" and have it stick. Nothing but a person ever writes it.
 pub const SYSTEM_DEFAULT: &str = "system";
 
-/// Where the machine looks to find out which ALSA cards are USB.
-#[cfg(target_os = "linux")]
-const PROC_ASOUND_CARDS: &str = "/proc/asound/cards";
-
 /// One output the machine could play through.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OutputDevice {
@@ -646,46 +642,15 @@ pub(crate) struct Cards {
     by_index: HashMap<String, String>,
 }
 
-/// Read by [`crate::level`], which is the only caller that needs a card's number rather than its
-/// name, and exists on Linux alone.
 #[cfg(target_os = "linux")]
-impl Cards {
-    /// Card index to card id string, which is what [`device_of`] translates through.
-    pub(crate) fn by_index(&self) -> &HashMap<String, String> {
-        &self.by_index
-    }
+#[path = "device/linux.rs"]
+mod platform;
 
-    /// The index ALSA currently gives this card, by its id string.
-    ///
-    /// The reverse of [`Cards::by_index`], and the direction `/proc/asound/card<n>/` needs: every
-    /// path under there is numbered, while everything a setting holds is named. **The number is read
-    /// each time rather than kept**, because it is the one that moves between boots.
-    pub(crate) fn index_of(&self, card: &str) -> Option<&str> {
-        self.by_index
-            .iter()
-            .find(|(_, id)| id.as_str() == card)
-            .map(|(index, _)| index.as_str())
-    }
-}
-
-/// What this box's sound cards are, as ALSA describes them.
-#[cfg(target_os = "linux")]
-pub(crate) fn cards() -> Cards {
-    match std::fs::read_to_string(PROC_ASOUND_CARDS) {
-        Ok(text) => cards_from_proc(&text),
-        Err(error) => {
-            tracing::debug!(%error, "could not read {PROC_ASOUND_CARDS}; guessing USB from names");
-            Cards::default()
-        }
-    }
-}
-
-/// Nothing to read anywhere else; cpal's own classification carries these platforms, and no
-/// identifier on them names a card for [`device_of`] to translate.
 #[cfg(not(target_os = "linux"))]
-pub(crate) fn cards() -> Cards {
-    Cards::default()
-}
+#[path = "device/other.rs"]
+mod platform;
+
+pub(crate) use platform::cards;
 
 /// The cards named by the text of `/proc/asound/cards`.
 ///
