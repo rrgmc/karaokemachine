@@ -477,6 +477,16 @@ fi
 # directory is Homebrew's and belongs to the user, so a `brew` install would quietly stop working
 # after ours. A script that only ever creates named entries cannot do that.
 
+# **Every component that lands in /Applications opens its postinstall with the icon refresh**, which
+# `pkg_bundle_refresh_prelude` in tools/platform/macos/pkg.sh writes from the bundles staged for it.
+# Four of them have nothing else to do and that is their whole script; the machine's and the builder's
+# below are appended to it, which is why their heredocs carry no shebang and use `>>`. Chosen by
+# `install_location` rather than listed, so a seventh application component gets one by existing.
+for comp in "${COMPONENTS[@]}"; do
+  [ "$(install_location "$comp")" = /Applications ] || continue
+  pkg_bundle_refresh_prelude "$STAGE/root/$comp" "$STAGE/scripts/$comp/postinstall"
+done
+
 cat > "$STAGE/scripts/tools/postinstall" <<'POST'
 #!/bin/sh
 set -eu
@@ -494,8 +504,7 @@ done
 exit 0
 POST
 
-cat > "$STAGE/scripts/machine/postinstall" <<'POST'
-#!/bin/sh
+cat >> "$STAGE/scripts/machine/postinstall" <<'POST'
 set -eu
 [ -d /usr/local/bin ] || { mkdir -p /usr/local/bin; chmod 755 /usr/local/bin; }
 # **A shim and not a symlink, and the difference is not style.** Rust's `current_exe()` on Apple is
@@ -565,8 +574,7 @@ grep -q '"fullscreen": true' "$STAGE/scripts/machine/settings.json" \
   || { echo "installer: the first-start settings file does not ask for fullscreen" >&2; exit 1; }
 dist_detail "settings   fullscreen: true, where there is no settings.json yet"
 
-cat > "$STAGE/scripts/builder/postinstall" <<'POST'
-#!/bin/sh
+cat >> "$STAGE/scripts/builder/postinstall" <<'POST'
 # **Delegated, never duplicated** -- the same rule the .iss's [Run] follows. register.rs owns the
 # lsregister nudge, and the file type itself is declared by the bundle's own Info.plist, which
 # LaunchServices reads when the .app is placed. So this is a nudge and not the mechanism, and a
@@ -883,6 +891,20 @@ for comp in "${SCRIPT_COMPONENTS[@]}"; do
   if [ -d "$scripts" ]; then
     [ -x "$scripts/postinstall" ] || fail "$comp has no postinstall, so ticking it would do nothing"
   fi
+done
+# 2c. Every bundle a component places is one its postinstall refreshes, asked of the archive. A bundle
+#     missing from that list upgrades with its old icon still drawn, which no other check here sees.
+#     Under `--expand-full` only, for the reason 2b gives.
+for comp in "${COMPONENTS[@]}"; do
+  [ "$(install_location "$comp")" = /Applications ] || continue
+  scripts="$EXPANDED/karaokemachine-$comp.pkg/Scripts"
+  [ -d "$scripts" ] || continue
+  [ -x "$scripts/postinstall" ] || fail "$comp has no postinstall, so an upgrade keeps its old icon"
+  for app in "$(payload_of "$comp")"/*.app; do
+    [ -d "$app" ] || continue
+    grep -qF "km_refresh_bundle \"$(basename "$app")\"" "$scripts/postinstall" \
+      || fail "$comp's postinstall does not refresh $(basename "$app"), so an upgrade keeps its old icon"
+  done
 done
 
 # **The relocation check, and the shape of it is worth knowing.** `<relocate/>` is present in every
