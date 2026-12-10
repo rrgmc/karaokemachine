@@ -167,24 +167,24 @@ km-curation = { path = "crates/song/km-curation" }
 # decision in docs/decisions/.
 km-console = { path = "crates/platform/km-console" }
 # Shared platform, audio, screen, and web crates from `songmachine-lib`, pinned to a release tag.
-sm-android = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.6.1" }
-sm-androidlog = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.6.1" }
-sm-audio-out = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.6.1" }
-sm-bank = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.6.1" }
-sm-fixes = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.6.1" }
-sm-folders = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.6.1" }
-sm-ios = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.6.1" }
-sm-locale = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.6.1" }
-sm-lyrics = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.6.1" }
-sm-melody = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.6.1" }
-sm-osopen = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.6.1" }
-sm-pkg = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.6.1" }
-sm-qr = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.6.1" }
-sm-register = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.6.1" }
-sm-text = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.6.1" }
-sm-web-guard = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.6.1" }
-sm-web-static = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.6.1" }
-sm-webshell = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.6.1" }
+sm-android = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.6.2" }
+sm-androidlog = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.6.2" }
+sm-audio-out = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.6.2" }
+sm-bank = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.6.2" }
+sm-fixes = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.6.2" }
+sm-folders = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.6.2" }
+sm-ios = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.6.2" }
+sm-locale = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.6.2" }
+sm-lyrics = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.6.2" }
+sm-melody = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.6.2" }
+sm-osopen = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.6.2" }
+sm-pkg = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.6.2" }
+sm-qr = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.6.2" }
+sm-register = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.6.2" }
+sm-text = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.6.2" }
+sm-web-guard = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.6.2" }
+sm-web-static = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.6.2" }
+sm-webshell = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.6.2" }
 # Putting that same stream into a file, for the runs nobody is watching a console for. Shared by all
 # three programs here that can be started by their icon — the machine, the package builder and the
 # offline remote — which is the same three `km-console` serves and for a related reason: a
