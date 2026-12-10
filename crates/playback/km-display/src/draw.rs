@@ -786,7 +786,7 @@ fn draw_menu<T: RenderTarget, C>(
         let style = if hovered {
             TextStyle::plain(theme.background, Align::Center)
         } else {
-            TextStyle::outlined(theme.text, theme, Align::Center)
+            crate::text::outlined(theme.text, theme, Align::Center)
         };
         draw_text(canvas, cache, font, &label, (center_x, top), &style);
     }
@@ -831,7 +831,7 @@ fn draw_flash<T: RenderTarget, C>(
         &fonts.small,
         &text,
         (layout.w / 2.0, (band_h - small_px) / 2.0),
-        &TextStyle::outlined(flash_color(theme, flash.kind), theme, Align::Center),
+        &crate::text::outlined(flash_color(theme, flash.kind), theme, Align::Center),
     );
 }
 
@@ -1155,7 +1155,7 @@ fn draw_soundfont_label<T: RenderTarget, C>(
         &fonts.small,
         &text,
         (layout.w - layout.margin, layout.h * SOUNDFONT_LABEL_TOP),
-        &TextStyle::outlined(theme.text_dim, theme, Align::Right),
+        &crate::text::outlined(theme.text_dim, theme, Align::Right),
     );
 }
 
@@ -1233,7 +1233,7 @@ fn draw_developer_label<T: RenderTarget, C>(
         &fonts.small,
         &text,
         (layout.w - layout.margin, layout.h * DEVELOPER_LABEL_TOP),
-        &TextStyle::outlined(theme.alert, theme, Align::Right),
+        &crate::text::outlined(theme.alert, theme, Align::Right),
     );
 }
 
@@ -2063,7 +2063,7 @@ fn draw_announcement<T: RenderTarget, C>(
             (center, rows.title_top + rows.title_line * index as f32),
             // The amber a sung word takes, which is the brightest color the screen has. White is
             // what every standing row is drawn in, and the title must not read as one of them.
-            &TextStyle::outlined(theme.lyric_sung, theme, Align::Center).faded(alpha),
+            &crate::text::outlined(theme.lyric_sung, theme, Align::Center).faded(alpha),
         );
     }
 
@@ -2075,7 +2075,7 @@ fn draw_announcement<T: RenderTarget, C>(
             &fonts.text,
             &ellipsize(artist, chars),
             (center, top),
-            &TextStyle::outlined(theme.text_dim, theme, Align::Center).faded(alpha),
+            &crate::text::outlined(theme.text_dim, theme, Align::Center).faded(alpha),
         );
     }
 
@@ -2094,7 +2094,7 @@ fn draw_announcement<T: RenderTarget, C>(
             font,
             &line,
             (center, top),
-            &TextStyle::outlined(theme.accent, theme, Align::Center).faded(alpha),
+            &crate::text::outlined(theme.accent, theme, Align::Center).faded(alpha),
         );
     }
 }
@@ -2221,7 +2221,7 @@ fn draw_keypad<T: RenderTarget, C>(
         let style = if has_focus {
             TextStyle::plain(theme.background, Align::Center)
         } else {
-            TextStyle::outlined(theme.text, theme, Align::Center)
+            crate::text::outlined(theme.text, theme, Align::Center)
         };
         draw_text(canvas, cache, font, &label, (center_x, label_y), &style);
 
@@ -2233,7 +2233,7 @@ fn draw_keypad<T: RenderTarget, C>(
             let hint_style = if has_focus {
                 TextStyle::plain(theme.background, Align::Center)
             } else {
-                TextStyle::outlined(theme.text_dim, theme, Align::Center)
+                crate::text::outlined(theme.text_dim, theme, Align::Center)
             };
             draw_text(
                 canvas,
@@ -2591,7 +2591,7 @@ fn draw_idle<T: RenderTarget, C>(
     frame: &Frame<'_>,
     layout: Layout,
 ) {
-    let centered = |color| TextStyle::outlined(color, theme, Align::Center);
+    let centered = |color| crate::text::outlined(color, theme, Align::Center);
 
     // Above the title, where nothing else ever draws: that something is wrong with the catalog
     // belongs on screen rather than only in a log, because the person who can go and look is the one
@@ -2656,7 +2656,7 @@ fn draw_idle<T: RenderTarget, C>(
     // the left of the middle.
     let metrics = measure_line(title_font, &TITLE_HALVES);
     let left = layout.w / 2.0 - metrics.width / 2.0;
-    let from_left = |color| TextStyle::outlined(color, theme, Align::Left);
+    let from_left = |color| crate::text::outlined(color, theme, Align::Left);
     draw_text(
         canvas,
         cache,
@@ -2773,7 +2773,7 @@ fn draw_idle<T: RenderTarget, C>(
             &fonts.small,
             &ellipsize(version, fit_chars(layout.w * VERSION_MAX_WIDTH, small_px)),
             (x, y),
-            &TextStyle::outlined(theme.text_dim, theme, Align::Left),
+            &crate::text::outlined(theme.text_dim, theme, Align::Left),
         );
     }
 }
@@ -3073,7 +3073,7 @@ fn draw_playing<T: RenderTarget, C>(
     // these rows say is read from a sofa for the whole of a song, and a mark thin enough to stand
     // back off a picture is a mark nobody reads. The ring is what carries them over an arbitrary
     // frame; standing back as well leaves the ring carrying them alone.
-    let styled = |color, align| TextStyle::outlined(color, theme, align);
+    let styled = |color, align| crate::text::outlined(color, theme, align);
     let left = |color| styled(color, Align::Left);
     let right = |color| styled(color, Align::Right);
     let center = |color| styled(color, Align::Center);
@@ -3368,7 +3368,7 @@ fn draw_playing<T: RenderTarget, C>(
             &fonts.small,
             &text,
             (layout.margin, layout.h * DEMO_LABEL_TOP),
-            &TextStyle::outlined(theme.text_dim, theme, Align::Left),
+            &crate::text::outlined(theme.text_dim, theme, Align::Left),
         );
     }
 
@@ -3993,30 +3993,7 @@ fn draw_qr<T: RenderTarget>(canvas: &mut Canvas<T>, url: &str, x: f32, y: f32, s
     let Some(qr) = qr_for(url) else {
         return;
     };
-    // Four modules of quiet zone is what the spec asks for; two is the practical minimum and keeps
-    // the code large enough to scan in a small panel.
-    let quiet = 2usize;
-    let modules = qr.size + quiet * 2;
-    let cell = side / modules as f32;
-
-    canvas.set_blend_mode(BlendMode::None);
-    canvas.set_draw_color(Color::RGB(0xFF, 0xFF, 0xFF));
-    let _ = canvas.fill_rect(FRect::new(x, y, side, side));
-    canvas.set_draw_color(Color::RGB(0, 0, 0));
-    let runs: Vec<FRect> = qr
-        .dark_runs()
-        .map(|(row, start, length)| {
-            FRect::new(
-                x + (start + quiet) as f32 * cell,
-                y + (row + quiet) as f32 * cell,
-                // A hair over the run, so rounding cannot leave hairline gaps that confuse a
-                // scanner.
-                length as f32 * cell + 0.5,
-                cell + 0.5,
-            )
-        })
-        .collect();
-    let _ = canvas.fill_rects(&runs);
+    let _ = qr.draw_fitted(canvas, x, y, side);
 }
 
 /// Greedy word wrap, in columns.
@@ -5124,7 +5101,7 @@ mod tests {
     #[test]
     fn the_furniture_stands_at_full_strength_over_a_picture() {
         let theme = Theme::default();
-        let style = TextStyle::outlined(theme.text, &theme, crate::text::Align::Left);
+        let style = crate::text::outlined(theme.text, &theme, crate::text::Align::Left);
         assert_eq!(style.alpha, 1.0);
         assert_eq!(
             TextStyle::plain(theme.background, crate::text::Align::Center).alpha,

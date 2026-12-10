@@ -3869,8 +3869,8 @@ checksum = "0c790de23124f9ab44544d7ac05d60440adc586479ce501c1d6d7da3cd8c9cf5"
 
 [[package]]
 name = "sm-locale"
-version = "0.1.0"
-source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.1.0#5c017a4af2ae254bd068345105842f8828d59764"
+version = "0.2.0"
+source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.2.0#016c54437fb81185571ba9ffd5f868e305c96fcd"
 dependencies = [
  "askama",
  "fluent-bundle",
@@ -3880,8 +3880,8 @@ dependencies = [
 
 [[package]]
 name = "sm-osopen"
-version = "0.1.0"
-source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.1.0#5c017a4af2ae254bd068345105842f8828d59764"
+version = "0.2.0"
+source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.2.0#016c54437fb81185571ba9ffd5f868e305c96fcd"
 
 [[package]]
 name = "smallvec"

@@ -2475,11 +2475,12 @@ dependencies = [
  "km-songcode",
  "km-testkit",
  "midly",
- "qrcode",
  "sdl3",
  "sdl3-ttf-sys",
  "serde",
  "sm-locale",
+ "sm-qr",
+ "sm-text",
  "thiserror 2.0.20",
  "tracing",
  "unicode-segmentation",
@@ -4701,8 +4702,8 @@ checksum = "0c790de23124f9ab44544d7ac05d60440adc586479ce501c1d6d7da3cd8c9cf5"
 
 [[package]]
 name = "sm-androidlog"
-version = "0.1.0"
-source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.1.0#5c017a4af2ae254bd068345105842f8828d59764"
+version = "0.2.0"
+source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.2.0#016c54437fb81185571ba9ffd5f868e305c96fcd"
 dependencies = [
  "tracing",
  "tracing-subscriber",
@@ -4710,8 +4711,8 @@ dependencies = [
 
 [[package]]
 name = "sm-locale"
-version = "0.1.0"
-source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.1.0#5c017a4af2ae254bd068345105842f8828d59764"
+version = "0.2.0"
+source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.2.0#016c54437fb81185571ba9ffd5f868e305c96fcd"
 dependencies = [
  "askama",
  "fluent-bundle",
@@ -4721,17 +4722,38 @@ dependencies = [
 
 [[package]]
 name = "sm-osopen"
-version = "0.1.0"
-source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.1.0#5c017a4af2ae254bd068345105842f8828d59764"
+version = "0.2.0"
+source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.2.0#016c54437fb81185571ba9ffd5f868e305c96fcd"
+
+[[package]]
+name = "sm-qr"
+version = "0.2.0"
+source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.2.0#016c54437fb81185571ba9ffd5f868e305c96fcd"
+dependencies = [
+ "qrcode",
+ "sdl3",
+ "sdl3-ttf-sys",
+]
 
 [[package]]
 name = "sm-register"
-version = "0.1.0"
-source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.1.0#5c017a4af2ae254bd068345105842f8828d59764"
+version = "0.2.0"
+source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.2.0#016c54437fb81185571ba9ffd5f868e305c96fcd"
 dependencies = [
  "anyhow",
  "tracing",
  "windows-registry",
+]
+
+[[package]]
+name = "sm-text"
+version = "0.2.0"
+source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.2.0#016c54437fb81185571ba9ffd5f868e305c96fcd"
+dependencies = [
+ "sdl3",
+ "sdl3-ttf-sys",
+ "thiserror 2.0.20",
+ "tracing",
 ]
 
 [[package]]

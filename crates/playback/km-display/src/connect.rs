@@ -278,59 +278,7 @@ impl ConnectInfo {
     }
 }
 
-/// A QR code as a grid of dark and light modules.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct QrMatrix {
-    /// Modules per side.
-    pub size: usize,
-    /// Row-major, `true` where the module is dark.
-    pub modules: Vec<bool>,
-}
-
-impl QrMatrix {
-    /// Encodes a string, or `None` if it will not fit in a QR code.
-    pub fn encode(data: &str) -> Option<Self> {
-        let code = qrcode::QrCode::new(data.as_bytes()).ok()?;
-        let size = code.width();
-        let modules = code
-            .to_colors()
-            .into_iter()
-            .map(|color| color == qrcode::Color::Dark)
-            .collect();
-        Some(Self { size, modules })
-    }
-
-    /// Each horizontal run of dark modules, as `(row, first column, length)`.
-    ///
-    /// A run draws as one rectangle, which is a third of the rectangles one per module costs.
-    pub fn dark_runs(&self) -> impl Iterator<Item = (usize, usize, usize)> + '_ {
-        (0..self.size).flat_map(move |row| {
-            let line = &self.modules[row * self.size..(row + 1) * self.size];
-            let mut column = 0;
-            std::iter::from_fn(move || {
-                while column < line.len() && !line[column] {
-                    column += 1;
-                }
-                let start = column;
-                while column < line.len() && line[column] {
-                    column += 1;
-                }
-                (column > start).then_some((row, start, column - start))
-            })
-        })
-    }
-
-    /// Whether the module at a position is dark. Out-of-range positions read as light.
-    pub fn is_dark(&self, x: usize, y: usize) -> bool {
-        if x >= self.size || y >= self.size {
-            return false;
-        }
-        self.modules
-            .get(y * self.size + x)
-            .copied()
-            .unwrap_or(false)
-    }
-}
+pub use sm_qr::QrMatrix;
 
 #[cfg(test)]
 mod tests {

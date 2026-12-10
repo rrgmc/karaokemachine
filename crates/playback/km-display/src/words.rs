@@ -70,36 +70,7 @@ pub fn is_drawable(character: char) -> bool {
     character as u32 <= 0xff || DRAWABLE_EXTRAS.contains(&character)
 }
 
-/// Whether a character needs a CJK face to draw.
-///
-/// **This is the trigger for opening one, so it is a question about blocks and not about coverage.**
-/// The wrong test is "is this character outside Latin-1": Czech and Polish titles are full of Latin
-/// Extended-A, every font this product reaches already draws them, and treating one as a reason to
-/// open twelve more faces would put the memory cost on the machines least likely to need it.
-///
-/// Deliberately not exhaustive. Ideographic Extension B and beyond, and the Kana Supplement, are
-/// rare enough in a corpus of song titles that the first one seen can go on being a box until
-/// somebody reports it — where a list long enough to be sure would be a list nobody checks.
-#[must_use]
-pub fn is_cjk(character: char) -> bool {
-    matches!(character as u32,
-        0x1100..=0x11FF     // Hangul Jamo
-        | 0x3000..=0x303F   // CJK symbols and punctuation, the ideographic space included
-        | 0x3040..=0x309F   // Hiragana
-        | 0x30A0..=0x30FF   // Katakana
-        | 0x3400..=0x4DBF   // CJK unified ideographs, extension A
-        | 0x4E00..=0x9FFF   // CJK unified ideographs
-        | 0xAC00..=0xD7AF   // Hangul syllables
-        | 0xF900..=0xFAFF   // CJK compatibility ideographs
-        | 0xFF00..=0xFFEF   // Halfwidth and fullwidth forms
-    )
-}
-
-/// Whether any character in this text needs a CJK face.
-#[must_use]
-pub fn needs_cjk(text: &str) -> bool {
-    text.chars().any(is_cjk)
-}
+pub use sm_text::{is_cjk, needs_cjk};
 
 // -- Message ids ---------------------------------------------------------------------------------
 //

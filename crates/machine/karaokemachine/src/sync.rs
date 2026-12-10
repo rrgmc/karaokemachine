@@ -1933,7 +1933,7 @@ impl Layout {
             &fonts.text,
             text,
             (self.width / 2.0, self.height * at),
-            &TextStyle::outlined(theme.accent, theme, Align::Center),
+            &km_display::text::outlined(theme.accent, theme, Align::Center),
         );
     }
 
@@ -1987,12 +1987,12 @@ impl Layout {
         let pitch = measure_line(font, &["Ag"]).height * 1.3;
         let left = self.width * 0.02;
         let foot = self.height * 0.98;
-        let dim = TextStyle::outlined(theme.text_dim, theme, Align::Left);
+        let dim = km_display::text::outlined(theme.text_dim, theme, Align::Left);
 
         if !shown {
             // Hidden, with the one key that brings it back.
             let top = foot - pitch;
-            let hint = TextStyle::outlined(theme.text_dim, theme, Align::Right);
+            let hint = km_display::text::outlined(theme.text_dim, theme, Align::Right);
             let text = format!("H  {}", words.msg("sync-key-show-keys"));
             draw_text(canvas, cache, font, &text, (self.width * 0.98, top), &hint);
             return top;
@@ -2054,7 +2054,7 @@ impl Layout {
             let mut x = left + label;
             for (column, pair) in keys.iter().enumerate() {
                 let (cap, action) = pair;
-                let bright = TextStyle::outlined(theme.accent, theme, Align::Left);
+                let bright = km_display::text::outlined(theme.accent, theme, Align::Left);
                 let cap_width = draw_text(canvas, cache, font, cap, (x, y), &bright);
                 draw_text(canvas, cache, font, action, (x + cap_width + en, y), &dim);
                 x += gap + if aligned { widths[column] } else { entry(pair) };
@@ -2088,7 +2088,7 @@ impl Layout {
             font,
             mode,
             at,
-            &TextStyle::outlined(color, theme, Align::Left),
+            &km_display::text::outlined(color, theme, Align::Left),
         );
         let gap = measure_line(font, &["n"]).width * 3.0;
         draw_text(
@@ -2097,7 +2097,7 @@ impl Layout {
             font,
             text,
             (at.0 + mode_width + gap, at.1),
-            &TextStyle::outlined(theme.text, theme, Align::Left),
+            &km_display::text::outlined(theme.text, theme, Align::Left),
         );
     }
 
@@ -2122,7 +2122,7 @@ impl Layout {
             &fonts.small,
             text,
             (right - side * 1.5, top),
-            &TextStyle::outlined(theme.text, theme, Align::Right),
+            &km_display::text::outlined(theme.text, theme, Align::Right),
         );
     }
 
@@ -2202,7 +2202,7 @@ impl Layout {
                     font,
                     shown,
                     (left + metrics.offsets[offset] + lead, self.height * at),
-                    &TextStyle::outlined(color, theme, Align::Left),
+                    &km_display::text::outlined(color, theme, Align::Left),
                 );
             }
         }
