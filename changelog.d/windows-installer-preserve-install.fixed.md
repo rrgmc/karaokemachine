@@ -1,0 +1,1 @@
+- Windows setup checks leave an existing per-user KaraokeMachine or KM Remote install registered and its Start Menu shortcuts in place.

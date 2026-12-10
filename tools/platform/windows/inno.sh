@@ -222,3 +222,59 @@ inno_cleanup_scratch() { # <scratch root>
   done
   rm -rf "$root" 2>/dev/null || true
 }
+
+# -- an install already on this account -----------------------------------------------------------
+#
+# The round trip uses the shipping AppId, so Inno treats its scratch install as an upgrade of an
+# existing per-user install. It takes over that install's uninstall key and Start Menu group; the
+# scratch uninstall then removes both. Keep those two shared artifacts around the round trip.
+
+inno_registration_key() { # <iss>
+  printf 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\%s_is1' \
+    "$(inno_app_id "$1" | sed 's/^{{/{/' | tr -d '\r')"
+}
+
+inno_registration_value() { # <key> <value name>
+  MSYS2_ARG_CONV_EXCL='*' reg query "$1" /v "$2" 2>/dev/null | tr -d '\r' |
+    sed -n "s/^ *$2 *REG_[A-Z_]* *//p" | head -n 1 || true
+}
+
+inno_keep_install() { # <iss> <keep dir>
+  local key keep="$2" group programs
+  key="$(inno_registration_key "$1")"
+  MSYS2_ARG_CONV_EXCL='*' reg query "$key" >/dev/null 2>&1 || return 0
+  MSYS2_ARG_CONV_EXCL='*' reg export "$key" "$(host_path "$keep/registration.reg")" /y >/dev/null ||
+    { echo "installer: could not save $key before the round trip" >&2; return 1; }
+  printf '%s' "$key" > "$keep/key"
+
+  group="$(inno_registration_value "$key" 'Inno Setup: Icon Group')"
+  group="${group//\\//}"
+  programs="${APPDATA:-}"
+  [ -n "$programs" ] && command -v cygpath >/dev/null 2>&1 && programs="$(cygpath -u "$programs")"
+  programs="$programs/Microsoft/Windows/Start Menu/Programs"
+  if [ -n "$group" ] && [ -n "${APPDATA:-}" ] && [ -d "$programs/$group" ]; then
+    case "/$group/" in
+      *"/../"*|*"/./"*) echo "installer: unsafe Start Menu group in $key" >&2; return 1 ;;
+    esac
+    printf '%s' "$programs/$group" > "$keep/group-path"
+    cp -R "$programs/$group" "$keep/group" ||
+      { echo "installer: could not save $programs/$group before the round trip" >&2; return 1; }
+  fi
+  dist_detail "keeping the existing install registration and Start Menu group through the round trip"
+}
+
+inno_put_back_install() { # <keep dir>
+  local keep="$1" key group_path status=0
+  [ -f "$keep/key" ] || return 0
+  key="$(cat "$keep/key")"
+  MSYS2_ARG_CONV_EXCL='*' reg delete "$key" /f >/dev/null 2>&1 || true
+  MSYS2_ARG_CONV_EXCL='*' reg import "$(host_path "$keep/registration.reg")" >/dev/null 2>&1 ||
+    { echo "installer: could not put back $key; registration is saved in $keep" >&2; status=1; }
+  if [ -f "$keep/group-path" ]; then
+    group_path="$(cat "$keep/group-path")"
+    rm -rf "$group_path"
+    cp -R "$keep/group" "$group_path" ||
+      { echo "installer: could not put back $group_path; group is saved in $keep/group" >&2; status=1; }
+  fi
+  return "$status"
+}

@@ -219,10 +219,13 @@ fi
 echo
 dist_step "round trip"
 
+keep_root="$(mktemp -d)"
 scratch_root="$(mktemp -d)"
-trap 'inno_cleanup_scratch "$scratch_root"' EXIT
+trap 'inno_cleanup_scratch "$scratch_root"; inno_put_back_install "$keep_root" && rm -rf "$keep_root"' EXIT
 
 fail() { echo "installer-remote: $*" >&2; exit 1; }
+
+inno_keep_install "$ISS" "$keep_root" || fail "could not preserve the existing install"
 
 lean="$scratch_root/remote"
 inno_install_to "$SETUP" "$lean" || fail "the silent install failed"

@@ -310,16 +310,18 @@ fi
 echo
 dist_step "round trip"
 
-# The three helpers are in tools/platform/windows/inno.sh, shared with the remote's setup program --
-# the reason they are not copied is written there, and it is the orphaned uninstall registration this
-# trap exists to prevent.
+# The round-trip helpers are in tools/platform/windows/inno.sh, shared with the remote's setup
+# program, so both drivers clean scratch installs and preserve any existing per-user install alike.
+keep_root="$(mktemp -d)"
 scratch_root="$(mktemp -d)"
-trap 'inno_cleanup_scratch "$scratch_root"' EXIT
+trap 'inno_cleanup_scratch "$scratch_root"; inno_put_back_install "$keep_root" && rm -rf "$keep_root"' EXIT
 
 install_to()     { inno_install_to "$SETUP" "$@"; }
 uninstall_from() { inno_uninstall_from "$@"; }
 
 fail() { echo "installer: $*" >&2; exit 1; }
+
+inno_keep_install "$ISS" "$keep_root" || fail "could not preserve the existing install"
 
 # ---- everything, and prove it runs -------------------------------------------------------------
 

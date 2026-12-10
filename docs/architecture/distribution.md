@@ -425,7 +425,7 @@ in a stock build, so reading a long `Path` back truncates it.
 4. Install `remote` alone, and assert it carries neither the assets nor the DLLs. Without that half,
    the component wiring could quietly stop saving the 140 MB it claims to.
 
-Four details learned by getting them wrong:
+Five details learned by getting them wrong:
 
 - **A round trip that fails between the install and the uninstall leaves a registration behind.** An
   `EXIT` trap removes the scratch tree. A per-user install also writes itself under
@@ -441,6 +441,11 @@ Four details learned by getting them wrong:
 - **Inno's `Setup.exe` can hand the work to a second process**, so its exit is not the end of the
   install. The loop waits for `unins000.exe`, which is written last. The uninstaller relaunches itself
   from a temp copy, so its assertion is on the directory disappearing, polled.
+- **A scratch install shares its AppId with a real per-user install.** Inno treats it as an upgrade,
+  replacing that install's uninstall registration and Start Menu group before the scratch uninstall
+  removes them. The drivers save the existing registration and group before the round trip and put
+  them back after scratch cleanup, including when a check fails. A machine with no existing install
+  has nothing to save.
 - **`ISCC.exe` with no arguments prints usage and exits non-zero**, so the version probe took the whole
   script down under `set -o pipefail`. The `|| true` on that pipeline is load-bearing.
 - **`MSYS2_ARG_CONV_EXCL='*'` is required for every call into a Windows program.** Git Bash rewrites
