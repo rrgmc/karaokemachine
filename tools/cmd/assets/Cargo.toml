@@ -168,7 +168,7 @@ km-admin-pages = { path = "../../../crates/machine/km-admin-pages" }
 # Which language a surface speaks. Taken directly because `km-admin` names `Locale` when it says
 # which one it has pinned -- see `Admin::with_fixed_locale`. **No product words in it**, so nothing
 # about this crate decides what this program says.
-sm-locale = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.1.0" }
+sm-locale = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.2.0" }
 # The `dyn`-able async traits the seam is made of. Version matched to the root manifest's, which is
 # the rule this whole table keeps: a crate appearing in both trees resolves to one version.
 async-trait = "0.1.92"
@@ -184,7 +184,7 @@ km-ecapplog = { path = "../../../crates/platform/km-ecapplog" }
 # serde_json, tracing and tracing-subscriber -- **no HTTP client**, so nothing it carries can unify
 # with the `reqwest` in this tree.
 km-logsettings = { path = "../../../crates/platform/km-logsettings" }
-sm-osopen = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.1.0" }
+sm-osopen = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.2.0" }
 # The machine passwords this computer was told to remember, shared with `km-package-builder` over
 # on the other side of this boundary. Safe to take from here on the rule the eight above keep: it
 # declares serde, serde_json, km-dirs and tracing, and **no HTTP client**, so nothing it carries
