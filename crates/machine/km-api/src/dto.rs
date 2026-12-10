@@ -2385,6 +2385,154 @@ pub struct EndOnSilenceRequest {
     pub enabled: bool,
 }
 
+/// `GET /updates`, and the reply to every route under `/admin/updates/`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct UpdatesDto {
+    /// Whether this machine checks at all.
+    pub supported: bool,
+    /// The running version.
+    pub current: String,
+    /// Whether the machine checks once a day on its own.
+    pub automatic: bool,
+    /// Whether this run declines the daily check whatever `automatic` says.
+    pub declined: bool,
+    /// A check is running now.
+    pub checking: bool,
+    /// When a release was last read, in seconds since the Unix epoch.
+    pub last_check: Option<u64>,
+    /// How the last check since the machine started ended.
+    pub last: UpdateCheckEndDto,
+    /// Why the last **Check now** failed, in words for a person.
+    pub problem: Option<String>,
+    /// A newer release nobody skipped.
+    pub available: Option<UpdateReleaseDto>,
+    /// The version the owner skipped.
+    pub skipped: Option<String>,
+}
+
+/// How a check ended.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum UpdateCheckEndDto {
+    /// None since the machine started.
+    Never,
+    /// Nothing newer is out.
+    UpToDate,
+    /// `available` names a newer release.
+    Found,
+    /// **Check now** failed; `problem` says why.
+    Failed,
+}
+
+/// A newer release.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct UpdateReleaseDto {
+    /// Its version.
+    pub version: String,
+    /// Its notes, Markdown.
+    pub notes: String,
+    /// When it was published, ISO 8601 UTC.
+    pub published: Option<String>,
+    /// The release page.
+    pub page: String,
+    /// The file for this build, when the release names one.
+    pub download: Option<UpdateDownloadDto>,
+}
+
+/// One file of a release.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct UpdateDownloadDto {
+    /// Its file name.
+    pub name: String,
+    /// Where it is.
+    pub url: String,
+    /// Its size in bytes.
+    pub size: Option<u64>,
+}
+
+/// `PUT /admin/updates/automatic`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct UpdateCheckRequest {
+    /// Whether the machine checks once a day on its own.
+    pub enabled: bool,
+}
+
+/// `PUT /admin/updates/skipped`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SkipUpdateRequest {
+    /// The version to hide until a newer one is out.
+    pub version: String,
+}
+
+impl From<&crate::machine::Updates> for UpdatesDto {
+    fn from(updates: &crate::machine::Updates) -> Self {
+        use crate::machine::UpdateCheckEnd;
+        Self {
+            supported: updates.supported,
+            current: updates.current.clone(),
+            automatic: updates.automatic,
+            declined: updates.declined,
+            checking: updates.checking,
+            last_check: updates.last_check,
+            last: match updates.last {
+                UpdateCheckEnd::Never => UpdateCheckEndDto::Never,
+                UpdateCheckEnd::UpToDate => UpdateCheckEndDto::UpToDate,
+                UpdateCheckEnd::Found => UpdateCheckEndDto::Found,
+                UpdateCheckEnd::Failed => UpdateCheckEndDto::Failed,
+            },
+            problem: updates.problem.clone(),
+            available: updates.available.as_ref().map(|release| UpdateReleaseDto {
+                version: release.version.clone(),
+                notes: release.notes.clone(),
+                published: release.published.clone(),
+                page: release.page.clone(),
+                download: release.download.as_ref().map(|file| UpdateDownloadDto {
+                    name: file.name.clone(),
+                    url: file.url.clone(),
+                    size: file.size,
+                }),
+            }),
+            skipped: updates.skipped.clone(),
+        }
+    }
+}
+
+/// The way back, for a page that reads a machine over HTTP.
+impl From<UpdatesDto> for crate::machine::Updates {
+    fn from(dto: UpdatesDto) -> Self {
+        use crate::machine::{UpdateCheckEnd, UpdateDownload, UpdateRelease};
+        Self {
+            supported: dto.supported,
+            current: dto.current,
+            automatic: dto.automatic,
+            declined: dto.declined,
+            checking: dto.checking,
+            last_check: dto.last_check,
+            last: match dto.last {
+                UpdateCheckEndDto::Never => UpdateCheckEnd::Never,
+                UpdateCheckEndDto::UpToDate => UpdateCheckEnd::UpToDate,
+                UpdateCheckEndDto::Found => UpdateCheckEnd::Found,
+                UpdateCheckEndDto::Failed => UpdateCheckEnd::Failed,
+            },
+            problem: dto.problem,
+            available: dto.available.map(|release| UpdateRelease {
+                version: release.version,
+                notes: release.notes,
+                published: release.published,
+                page: release.page,
+                download: release.download.map(|file| UpdateDownload {
+                    name: file.name,
+                    url: file.url,
+                    size: file.size,
+                }),
+            }),
+            skipped: dto.skipped,
+        }
+    }
+}
+
 /// `GET /playback/adjust-recordings` and the reply to `PUT /admin/playback/adjust-recordings`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AdjustRecordingsDto {

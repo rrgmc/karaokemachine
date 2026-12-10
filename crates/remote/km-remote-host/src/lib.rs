@@ -172,7 +172,9 @@ async fn serve(
     let config = Config::new(data_dir)
         .with_bind(BIND)
         .with_machine(machine)
-        .with_locator(locator);
+        .with_locator(locator)
+        // Both phone remotes are downloaded from the release page, so both check for a newer one.
+        .with_update_check(true);
 
     // Phase 1. The port is knowable from here, but nothing answers on it until phase 4 — so it is
     // deliberately *not* published yet. A WebView pointed at a bound-but-unserved port gets a

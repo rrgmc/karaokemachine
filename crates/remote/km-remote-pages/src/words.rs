@@ -525,6 +525,12 @@ mod tests {
         "machine-copy-current",
         "machine-copy-imported",
         "machine-copy-not-answering",
+        // The newer-release card's sentences, which `handlers::updates_view` composes.
+        "updates-found",
+        "updates-download",
+        "updates-failed",
+        "updates-current",
+        "updates-checked-on",
         // Keyed by a codec variant rather than by a code off a wire — see `share::ShareError` and
         // `backup::BackupError`, which each carry the mapping beside the enum because there is no
         // process boundary here for a code to cross.

@@ -6720,3 +6720,110 @@ async fn the_live_script_asks_again_when_the_singers_change() {
         "{lists}"
     );
 }
+
+// -- a newer release -----------------------------------------------------------------------------
+
+/// A checker over a manifest on disk, which is as far as a test may reach: never the network.
+fn checker_over(name: &str, version: &str) -> (km_updates::Checker, std::path::PathBuf) {
+    let dir = std::env::temp_dir().join(format!(
+        "km-remote-pages-updates-{name}-{:?}",
+        std::thread::current().id()
+    ));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).expect("a scratch folder");
+    let manifest = dir.join("update.json");
+    std::fs::write(
+        &manifest,
+        format!(
+            r#"{{"schema": 1, "version": "{version}", "tag": "v{version}", "prerelease": false,
+                "notes": "", "url": "https://example.invalid/tag/v{version}", "assets": {{}}}}"#
+        ),
+    )
+    .expect("write the manifest");
+    let checker = km_updates::Checker::new(km_updates::Config {
+        app: "km-remote".to_owned(),
+        version: "1.0.0".to_owned(),
+        data_dir: dir.clone(),
+        automatic: true,
+        keeps_switch: true,
+        downloads: km_updates::Downloads::ReleasePage,
+        manifest_url: format!(
+            "file://{}",
+            manifest.display().to_string().replace('\\', "/")
+        ),
+    });
+    (checker, dir)
+}
+
+/// Waits for a check the card started, without the network and without a fixed sleep.
+async fn settled(checker: &km_updates::Checker) {
+    for _ in 0..200 {
+        let status = checker.status();
+        if !status.checking && status.last != km_updates::Last::Never {
+            return;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+    }
+    panic!("the check did not finish");
+}
+
+/// The installed remote offers a newer release on its Setup tab, links the release page rather
+/// than a file, and its three controls reach the checker.
+#[tokio::test]
+async fn an_installed_remote_offers_a_newer_release_on_the_setup_tab() {
+    let (checker, dir) = checker_over("offer", "1.1.0");
+    let mut harness = Harness::offline();
+    harness.remote = harness.remote.clone().with_updates(checker.clone());
+
+    let setup = harness.get("/setup").await;
+    assert!(setup.contains(r#"id="updates""#), "{setup}");
+    assert!(
+        !setup.contains("Version 1.1.0 is out."),
+        "nothing checked yet"
+    );
+
+    let (status, card) = harness.post_form("/setup/updates/check", "").await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(
+        card.contains(r#"hx-trigger="load delay:2s""#),
+        "a running check refreshes itself: {card}"
+    );
+    settled(&checker).await;
+
+    let card = harness.get("/setup/updates").await;
+    for expected in [
+        "Version 1.1.0 is out.",
+        r#"href="https://example.invalid/tag/v1.1.0""#,
+        r#"name="version" value="1.1.0""#,
+        r#"name="automatic" value="1" checked"#,
+    ] {
+        assert!(card.contains(expected), "no {expected:?} in {card}");
+    }
+    assert!(
+        !card.contains("Download "),
+        "a remote is offered the page, not a file"
+    );
+
+    let (_, card) = harness.post_form("/setup/updates/automatic", "").await;
+    assert!(!checker.status().automatic);
+    assert!(!card.contains(r#"value="1" checked"#), "{card}");
+
+    let (_, card) = harness
+        .post_form("/setup/updates/skip", "version=1.1.0")
+        .await;
+    assert_eq!(checker.status().skipped.as_deref(), Some("1.1.0"));
+    assert!(!card.contains("Version 1.1.0 is out."), "{card}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// The machine's own remote checks nothing and draws no card: the machine's notice is on its admin
+/// pages.
+#[tokio::test]
+async fn the_machines_own_remote_draws_no_update_card() {
+    let harness = Harness::online();
+    let setup = harness.get("/setup").await;
+    assert!(!setup.contains(r#"id="updates""#), "{setup}");
+    let (status, card) = harness.post_form("/setup/updates/check", "").await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(card.trim().is_empty(), "{card}");
+}

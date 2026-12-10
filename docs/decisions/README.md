@@ -527,6 +527,7 @@ it are the same entry. How the thing is built is [`ARCHITECTURE.md`](../ARCHITEC
 - [An asset's name says which system it is for](distribution.md#an-assets-name-says-which-system-it-is-for)
 - [A release page carries the platforms the machine cutting it can build](distribution.md#a-release-page-carries-the-platforms-the-machine-cutting-it-can-build)
 - [CI builds every release carrier, and a Mac can add the macOS packages](distribution.md#ci-builds-every-release-carrier-and-a-mac-can-add-the-macos-packages)
+- [The machine and the remote say when a newer release is out](distribution.md#the-machine-and-the-remote-say-when-a-newer-release-is-out)
 
 ## [The repository itself](repository.md)
 

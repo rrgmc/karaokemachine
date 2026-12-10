@@ -178,6 +178,8 @@ km-logsettings = { workspace = true }
 # `km-banks` carries those rules and the crates they need — which is what lets two programs fetch the
 # same files. What is here is the loop: `ureq`, a named thread and the `Fetching` state.
 ureq = { workspace = true }
+# Whether a newer release is out. See `src/updates.rs`; its `ureq` is the one above.
+km-updates = { workspace = true }
 
 tokio = { workspace = true }
 qrcode = { workspace = true }

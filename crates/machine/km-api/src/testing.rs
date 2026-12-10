@@ -286,6 +286,9 @@ struct Inner {
     end_on_silence: bool,
     /// Whether a recorded song changes key and tempo. Held so a read follows a write.
     adjust_recordings: bool,
+    /// What the update check knows. Held so a read follows a write; a test sets a notice with
+    /// [`TestMachine::set_updates`].
+    updates: crate::machine::Updates,
     /// Whether a desktop window shows its Menu button. Held so a read follows a write.
     window_menu: bool,
     /// Whether the evening outlives the process. Held so a read follows a write.
@@ -419,6 +422,12 @@ impl TestMachine {
                 performance_overlay: false,
                 end_on_silence: true,
                 adjust_recordings: true,
+                updates: crate::machine::Updates {
+                    supported: true,
+                    current: "1.0.0".to_owned(),
+                    automatic: true,
+                    ..crate::machine::Updates::default()
+                },
                 window_menu: true,
                 keep_evening: false,
                 linked_packages: false,
@@ -579,6 +588,11 @@ impl TestMachine {
     /// Replaces the bank report, so a test can present a machine on a test tone or with no device.
     pub fn set_soundfont(&self, soundfont: SoundFontStatus) {
         self.lock().soundfont = soundfont;
+    }
+
+    /// Replaces what the update check knows, so a test can present a machine with a notice.
+    pub fn set_updates(&self, updates: crate::machine::Updates) {
+        self.lock().updates = updates;
     }
 
     /// Replaces the list of banks that could be chosen, and which one the setting names.
@@ -1772,6 +1786,44 @@ impl Controller for TestMachine {
         inner.adjust_recordings = enabled;
         inner.recorded.push(Recorded::AdjustRecordingsSet(enabled));
         Ok(enabled)
+    }
+
+    fn updates(&self) -> crate::machine::Updates {
+        self.lock().updates.clone()
+    }
+
+    /// Finishes at once and finds nothing, so a test that wants a notice sets one.
+    fn check_for_updates(&self) -> Result<crate::machine::Updates, ControlError> {
+        let mut inner = self.lock();
+        inner.updates.last = crate::machine::UpdateCheckEnd::UpToDate;
+        inner.updates.last_check = Some(1_765_000_000);
+        Ok(inner.updates.clone())
+    }
+
+    fn set_update_check(&self, enabled: bool) -> Result<crate::machine::Updates, ControlError> {
+        let mut inner = self.lock();
+        inner.updates.automatic = enabled;
+        Ok(inner.updates.clone())
+    }
+
+    fn skip_update(&self, version: &str) -> Result<crate::machine::Updates, ControlError> {
+        if version.trim().is_empty() || !version.chars().next().is_some_and(|c| c.is_ascii_digit())
+        {
+            return Err(ControlError::Rejected(format!(
+                "{version:?} is not a version"
+            )));
+        }
+        let mut inner = self.lock();
+        inner.updates.skipped = Some(version.to_owned());
+        if inner
+            .updates
+            .available
+            .as_ref()
+            .is_some_and(|release| release.version == version)
+        {
+            inner.updates.available = None;
+        }
+        Ok(inner.updates.clone())
     }
 
     fn has_window_menu(&self) -> bool {

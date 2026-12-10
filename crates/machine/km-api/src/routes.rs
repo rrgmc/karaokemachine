@@ -255,6 +255,7 @@ pub const SURFACE: &[(&str, &str)] = &[
     ("GET", "/playback/adjust-recordings"),
     ("GET", "/display/window-menu"),
     ("GET", "/evening/keep"),
+    ("GET", "/updates"),
     ("GET", "/linked-packages"),
     ("GET", "/events"),
     ("POST", "/login"),
@@ -294,6 +295,9 @@ pub const SURFACE: &[(&str, &str)] = &[
     ("PUT", "/admin/playback/adjust-recordings"),
     ("PUT", "/admin/display/window-menu"),
     ("PUT", "/admin/evening/keep"),
+    ("POST", "/admin/updates/check"),
+    ("PUT", "/admin/updates/automatic"),
+    ("PUT", "/admin/updates/skipped"),
     ("PUT", "/admin/linked-packages"),
     ("GET", "/admin/linked-packages/folder"),
     ("PUT", "/admin/linked-packages/folder"),
@@ -720,6 +724,8 @@ fn api_router(config: &crate::ApiConfig, capabilities: Capabilities) -> Router<A
             "/playback/adjust-recordings",
             get(handlers::get_adjust_recordings),
         )
+        // Whether a newer release is out, and the daily check's switch. The same split.
+        .route("/updates", get(handlers::get_updates))
         // Whether a desktop window shows its Menu button. The same split.
         .route("/display/window-menu", get(handlers::get_window_menu))
         // Whether the evening outlives the machine's process. The same split.
@@ -828,6 +834,11 @@ fn api_router(config: &crate::ApiConfig, capabilities: Capabilities) -> Router<A
             put(handlers::put_adjust_recordings),
         )
         .route("/display/window-menu", put(handlers::put_window_menu))
+        // **Check now reaches the internet on the owner's behalf**, so it is the owner's, like
+        // fetching a bank. The switch and the skip are installation configuration.
+        .route("/updates/check", post(handlers::post_updates_check))
+        .route("/updates/automatic", put(handlers::put_updates_automatic))
+        .route("/updates/skipped", put(handlers::put_updates_skipped))
         .route("/evening/keep", put(handlers::put_keep_evening))
         .route("/linked-packages", put(handlers::put_linked_packages))
         // The folder has no public read. The path is a place on the machine's disk.
@@ -1095,6 +1106,9 @@ mod tests {
             (Method::POST, "/api/v1/evening/reset", Access::Host),
             (Method::GET, "/api/v1/evening/keep", Access::View),
             (Method::PUT, "/api/v1/admin/evening/keep", Access::Admin),
+            (Method::GET, "/api/v1/updates", Access::View),
+            (Method::POST, "/api/v1/admin/updates/check", Access::Admin),
+            (Method::PUT, "/api/v1/admin/updates/skipped", Access::Admin),
             (Method::GET, "/api/v1/linked-packages", Access::View),
             (Method::PUT, "/api/v1/admin/linked-packages", Access::Admin),
             (

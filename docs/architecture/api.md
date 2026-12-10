@@ -61,6 +61,15 @@ nothing, because a song takes its stretcher when it loads.
 `Controller::set_keep_evening` writes `singers.keep_evening` and brings `evening.json` into line.
 [`The evening a machine keeps`](persistence.md#the-evening-a-machine-keeps) has the file.
 
+**`GET /api/v1/updates` says whether a newer release is out**, and three owner routes act on it.
+`POST /api/v1/admin/updates/check` looks now, on a thread of its own, and answers at once with
+`checking` set. `PUT /api/v1/admin/updates/automatic` moves the daily check, which
+`Controller::set_update_check` writes as `updates.check`. `PUT /api/v1/admin/updates/skipped`
+hides one version. Each answers the same `UpdatesDto`. `supported: false` is a host with no checker,
+and the default every `Controller` gets. The checker is `km-updates`, over the shared
+`update-check` crate. The decision is
+[`The machine and the remote say when a newer release is out`](../decisions/distribution.md#the-machine-and-the-remote-say-when-a-newer-release-is-out).
+
 **`PUT /api/v1/admin/linked-packages` says whether the machine takes linked packages**, and
 `GET /api/v1/linked-packages` reads it. Both answer `enabled` and `folder`, which is `unset`,
 `missing` or `ready`. The folder's path is in neither answer, and the request takes `enabled` alone.

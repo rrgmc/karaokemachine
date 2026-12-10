@@ -3,7 +3,7 @@
 version: 0.5.0              # personal-rules version last applied
 stage: established          # established: PR-only master, the ci-check required
 language: rust              # the main language, which holds the version
-features: [ci, release, changelog, dependabot]
+features: [ci, release, changelog, dependabot, update-check]
 release-environment: ''     # signing secrets are repository secrets
 # ci.yml and release.yml are this repository's own: check audits what the rules rely on and never
 # replaces them with a template.

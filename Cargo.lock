@@ -2256,6 +2256,7 @@ dependencies = [
  "km-suitability",
  "km-testkit",
  "km-tray",
+ "km-updates",
  "km-video",
  "qrcode",
  "sdl3",
@@ -2773,6 +2774,7 @@ dependencies = [
  "km-song",
  "km-songcode",
  "km-testkit",
+ "km-updates",
  "mdns-sd",
  "reqwest",
  "rusqlite",
@@ -2821,6 +2823,7 @@ dependencies = [
  "km-song",
  "km-songcode",
  "km-testkit",
+ "km-updates",
  "percent-encoding",
  "qrcode",
  "serde",
@@ -2949,6 +2952,16 @@ dependencies = [
  "image",
  "tracing",
  "tray-icon",
+]
+
+[[package]]
+name = "km-updates"
+version = "1.30.1"
+dependencies = [
+ "serde",
+ "serde_json",
+ "tracing",
+ "update-check",
 ]
 
 [[package]]
@@ -5709,6 +5722,16 @@ name = "untrusted"
 version = "0.9.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8ecb6da28b8a351d773b68d5825ac39017e680750f980f3a1a85cd8dd28a47c1"
+
+[[package]]
+name = "update-check"
+version = "0.2.0"
+source = "git+https://github.com/RangelReale/personal-ai-shared?tag=v0.2.0#dc69758dbafc211e3380d698d31afc23965f4854"
+dependencies = [
+ "log",
+ "serde_json",
+ "ureq",
+]
 
 [[package]]
 name = "ureq"

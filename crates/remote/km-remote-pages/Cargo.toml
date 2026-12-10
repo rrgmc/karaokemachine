@@ -38,6 +38,9 @@ km-kmpkg = { workspace = true }
 # tokenizer implies, so a song found by the search box and the same song under its initial cannot
 # disagree about what it starts with.
 km-song = { workspace = true }
+# The installed remote's notice that a newer release is out, drawn on the Setup tab. Only a host
+# that hands one over with `Remote::with_updates` has it; the machine's own remote does not.
+km-updates = { workspace = true }
 
 # Drawing a folder's share code. **`default-features = false, features = ["svg"]`, and the opt-out is
 # the point**: the default features pull in the `image` crate, and this library is compiled into the

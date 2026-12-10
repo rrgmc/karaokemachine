@@ -536,3 +536,17 @@ machine-copy-imported =
        *[other] { $count } músicas copiadas da máquina.
     }
 machine-copy-not-answering = Ela ainda não está respondendo. Será usada assim que responder.
+
+# Uma versão nova, na aba Configuração do controle instalado.
+updates-heading = Versões novas
+updates-found = Saiu a versão { $version }.
+updates-download = Baixar { $name }
+updates-release-page = O que há de novo, e os downloads
+updates-skip = Pular esta versão
+updates-checking = Verificando agora…
+updates-failed = Não foi possível acessar a página de versões. Verifique a rede e tente de novo.
+updates-current = Esta é a versão mais nova, { $version }.
+updates-checked-on = Última verificação em { $date }.
+updates-check-now = Verificar agora
+updates-automatic = Verificar uma vez por dia
+updates-declined = Esta execução não verifica sozinha. Verificar agora continua funcionando.

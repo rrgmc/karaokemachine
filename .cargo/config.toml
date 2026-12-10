@@ -37,6 +37,12 @@ rustflags = "-C link-arg=-Wl,--version-script=tools/port/libc_n.map"
 # `env!`, so setting it triggers no rebuild.
 [env]
 KM_NO_MDNS = "1"
+# **And no daily check for a newer release**, for the same reason turned outward: a development run,
+# a test or a smoke test should not reach GitHub on its own, nor write bookkeeping beside whatever
+# data folder it was given. **Check now** still works when somebody presses it, and
+# `KM_NO_UPDATE_CHECK=0` asks for the daily check back for one command. See
+# `The machine and the remote say when a newer release is out` in docs/decisions/distribution.md.
+KM_NO_UPDATE_CHECK = "1"
 
 # Command shortcuts, so that everything this project does routinely is a `cargo` command and there is
 # no Makefile to install, learn or keep in step. `make` is not present on Windows by default, which

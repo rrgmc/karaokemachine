@@ -344,6 +344,14 @@ impl Switches for RemoteMachine {
         let singers = client.singer_rules().await.ok().map(Into::into);
         // On the same terms: an earlier machine keeps no evening, and its page draws no card.
         let keep_evening = client.keep_evening().await.ok().map(|kept| kept.enabled);
+        // On the same terms, and also `None` from a build that checks for no release, which draws
+        // no update card either.
+        let updates = client
+            .updates()
+            .await
+            .ok()
+            .map(km_api::machine::Updates::from)
+            .filter(|updates| updates.supported);
         // On the same terms: an earlier machine has no linked packages, and its page draws no card.
         let linked_packages = client.linked_packages().await.ok().map(linked_state);
         // On the same terms, and also `None` from a machine with no window to draw a Menu on.
@@ -362,6 +370,7 @@ impl Switches for RemoteMachine {
             adjust_recordings: adjust_recordings.enabled,
             window_menu,
             keep_evening,
+            updates,
             linked_packages,
             debug_running: debug.enabled,
             debug_stored: debug.stored,
@@ -469,6 +478,33 @@ impl Switches for RemoteMachine {
             .set_keep_evening(on)
             .await
             .map(|stored| stored.enabled)
+            .map_err(fault)
+    }
+
+    async fn check_for_updates(&self) -> Result<km_api::machine::Updates, AdminError> {
+        self.writing()
+            .await?
+            .check_for_updates()
+            .await
+            .map(Into::into)
+            .map_err(fault)
+    }
+
+    async fn set_update_check(&self, on: bool) -> Result<km_api::machine::Updates, AdminError> {
+        self.writing()
+            .await?
+            .set_update_check(on)
+            .await
+            .map(Into::into)
+            .map_err(fault)
+    }
+
+    async fn skip_update(&self, version: &str) -> Result<km_api::machine::Updates, AdminError> {
+        self.writing()
+            .await?
+            .skip_update(version)
+            .await
+            .map(Into::into)
             .map_err(fault)
     }
 

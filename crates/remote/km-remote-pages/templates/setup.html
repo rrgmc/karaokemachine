@@ -116,6 +116,10 @@
 </div>
 {% endif %}
 
+{# A newer release, in an installed remote only: the card draws nothing in the machine's own remote,
+   which has its notice on the machine's admin pages. Above the version line, which it is about. #}
+{{ updates|safe }}
+
 {# The owner's door, last because for most people holding this phone it is the rarest row on the
    tab. Online only: `/admin/` is a page the machine serves, so this is same-origin here and points
    at nothing in the offline app.

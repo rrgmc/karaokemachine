@@ -42,8 +42,9 @@ use km_api::dto::{
     LinkedPackagesDto, LinkedPackagesRequest, LoginRequest, LoginResponse, MachineLocaleRequest,
     MachineNameRequest, PackagesDto, PerformanceDto, PerformanceRequest, RoomAccessRequest,
     SetAnnouncementRequest, SetDemoDelayRequest, SetDemoRequest, SettingsDto, SettingsPatchDto,
-    SingerRulesDto, SoundFontDto, SoundFontRequest, SoundFontsDto, UninstallDto, UploadReportDto,
-    WallpapersDto, WindowMenuDto, WindowMenuRequest,
+    SingerRulesDto, SkipUpdateRequest, SoundFontDto, SoundFontRequest, SoundFontsDto, UninstallDto,
+    UpdateCheckRequest, UpdatesDto, UploadReportDto, WallpapersDto, WindowMenuDto,
+    WindowMenuRequest,
 };
 
 /// The machine's own default port, so "a bare host means 8177" is not written down twice.
@@ -125,6 +126,14 @@ pub enum Call<'a> {
     KeepEvening,
     /// `PUT` — say whether the evening outlives the machine's process.
     SetKeepEvening,
+    /// `GET` — the version running, and a newer release if a check found one.
+    Updates,
+    /// `POST` — look for a newer release now.
+    CheckUpdates,
+    /// `PUT` — turn the daily check for a newer release on or off.
+    SetUpdateCheck,
+    /// `PUT` — stop offering one version.
+    SkipUpdate,
     /// `GET` — whether the machine takes linked packages.
     LinkedPackages,
     /// `PUT` — say whether the machine takes linked packages.
@@ -271,6 +280,10 @@ impl<'a> Call<'a> {
         Call::SetWindowMenu,
         Call::KeepEvening,
         Call::SetKeepEvening,
+        Call::Updates,
+        Call::CheckUpdates,
+        Call::SetUpdateCheck,
+        Call::SkipUpdate,
         Call::LinkedPackages,
         Call::SetLinkedPackages,
         Call::LinkedFolder,
@@ -320,6 +333,7 @@ impl<'a> Call<'a> {
             | Self::AdjustRecordings
             | Self::WindowMenu
             | Self::KeepEvening
+            | Self::Updates
             | Self::LinkedPackages
             | Self::LinkedFolder
             | Self::AudioOutputs
@@ -331,7 +345,8 @@ impl<'a> Call<'a> {
             | Self::SetPassword
             | Self::ResetSessions
             | Self::Send(_)
-            | Self::NextWallpaper => reqwest::Method::POST,
+            | Self::NextWallpaper
+            | Self::CheckUpdates => reqwest::Method::POST,
             Self::SetDemo
             | Self::SetDemoDelay
             | Self::SetSingerRules
@@ -343,6 +358,8 @@ impl<'a> Call<'a> {
             | Self::SetAdjustRecordings
             | Self::SetWindowMenu
             | Self::SetKeepEvening
+            | Self::SetUpdateCheck
+            | Self::SkipUpdate
             | Self::SetLinkedPackages
             | Self::SetLinkedFolder
             | Self::SetAudioOutput
@@ -428,6 +445,11 @@ impl<'a> Call<'a> {
             Self::SetWindowMenu => "/admin/display/window-menu",
             Self::KeepEvening => "/evening/keep",
             Self::SetKeepEvening => "/admin/evening/keep",
+            // The read is public and the three acts are the owner's, as everywhere else here.
+            Self::Updates => "/updates",
+            Self::CheckUpdates => "/admin/updates/check",
+            Self::SetUpdateCheck => "/admin/updates/automatic",
+            Self::SkipUpdate => "/admin/updates/skipped",
             Self::LinkedPackages => "/linked-packages",
             Self::SetLinkedPackages => "/admin/linked-packages",
             Self::LinkedFolder | Self::SetLinkedFolder => "/admin/linked-packages/folder",
@@ -898,6 +920,37 @@ impl Client {
     pub async fn set_keep_evening(&self, enabled: bool) -> Result<KeepEveningDto, Refused> {
         self.json_with(Call::SetKeepEvening, &KeepEveningRequest { enabled })
             .await
+    }
+
+    /// The version the machine runs, and a newer release if its last check found one.
+    pub async fn updates(&self) -> Result<UpdatesDto, Refused> {
+        self.get_json(Call::Updates).await
+    }
+
+    /// Looks for a newer release now. The machine answers at once and checks in the background.
+    ///
+    /// **An empty object for a body**, because the route reads none and [`Self::json_with`] is the
+    /// helper that reads an answer back.
+    pub async fn check_for_updates(&self) -> Result<UpdatesDto, Refused> {
+        self.json_with(Call::CheckUpdates, &serde_json::Map::new())
+            .await
+    }
+
+    /// Turns the machine's daily check for a newer release on or off. The machine writes it down.
+    pub async fn set_update_check(&self, enabled: bool) -> Result<UpdatesDto, Refused> {
+        self.json_with(Call::SetUpdateCheck, &UpdateCheckRequest { enabled })
+            .await
+    }
+
+    /// Stops the machine offering one version.
+    pub async fn skip_update(&self, version: &str) -> Result<UpdatesDto, Refused> {
+        self.json_with(
+            Call::SkipUpdate,
+            &SkipUpdateRequest {
+                version: version.to_owned(),
+            },
+        )
+        .await
     }
 
     /// Whether the machine takes linked packages, and whether it has a folder to play them from.

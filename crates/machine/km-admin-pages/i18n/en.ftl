@@ -236,6 +236,25 @@ window-menu-save = Save
 window-menu-on = The window shows the Menu when the mouse moves.
 window-menu-off = The window shows no Menu.
 
+updates-heading = Newer versions
+updates-hint = The machine reads one small file from the release page to learn whether a newer version is out. It never installs anything: you install a new version the way you installed this one.
+updates-found = Version { $version } is out.
+updates-download = Download { $name }
+updates-release-page = What is new, and every download
+updates-skip = Skip this version
+updates-checking = Checking now. Reload this page in a moment.
+updates-failed = The release page could not be reached. Check the network and try again.
+updates-current = This is the newest version.
+updates-checked-on = Last checked on { $date }.
+updates-check-now = Check now
+updates-automatic = Check once a day
+updates-save = Save
+updates-declined = This run does not check on its own. Check now still works.
+updates-check-started = Checking for a newer version. Reload this page in a moment.
+updates-automatic-on = The machine checks once a day for a newer version.
+updates-automatic-off = The machine checks only when you press Check now.
+updates-skipped = Version { $version } will not be offered again. A newer one will.
+
 # The card is absent altogether on a machine whose host has no power control, so none of these are
 # ever shown beside a button that cannot work.
 #

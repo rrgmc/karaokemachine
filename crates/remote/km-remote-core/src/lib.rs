@@ -155,6 +155,13 @@ pub struct Config {
     /// window today, an Android and an iOS application later. The machine's own remote does not come
     /// through here at all; it takes `km-remote-pages`'s default, which is the amber one.
     pub icon_png: &'static [u8],
+
+    /// Whether this remote checks once a day for a newer release and says so on its Setup tab.
+    ///
+    /// **Off unless a host asks**, because only an installed remote should: one somebody downloaded
+    /// from the release page, which is every shell over this crate today. A library constructor that
+    /// reached for the network by default would do it in every test that builds one.
+    pub update_check: bool,
 }
 
 impl Config {
@@ -171,7 +178,15 @@ impl Config {
             locator: Arc::new(find::NoLocator),
             capabilities: Capabilities::offline(),
             icon_png: km_remote_pages::ICON_REMOTE_PNG,
+            update_check: false,
         }
+    }
+
+    /// Checks for a newer release. See [`update_check`](Self::update_check).
+    #[must_use]
+    pub fn with_update_check(mut self, check: bool) -> Self {
+        self.update_check = check;
+        self
     }
 
     /// Which interface and port to bind. See [`bind`](Self::bind).
@@ -201,6 +216,27 @@ impl Config {
         self.locator = locator;
         self
     }
+}
+
+/// The installed remote's update check, started.
+///
+/// **The release page, never a file.** `update.json` maps one download per platform, and that is
+/// the machine's; the remote's own carrier sits beside it on the page. **The switch is kept in the
+/// bookkeeping file**, because this remote's preferences are cookies, one set per browser, and a
+/// daily check is a fact about the installation rather than about a browser. On until somebody turns
+/// it off, as the decision `The machine and the remote say when a newer release is out` says.
+fn update_checker(data_dir: &std::path::Path) -> km_updates::Checker {
+    let checker = km_updates::Checker::new(km_updates::Config {
+        app: "km-remote".to_owned(),
+        version: env!("CARGO_PKG_VERSION").to_owned(),
+        data_dir: data_dir.to_path_buf(),
+        automatic: true,
+        keeps_switch: true,
+        downloads: km_updates::Downloads::ReleasePage,
+        manifest_url: km_updates::manifest_url(),
+    });
+    checker.start();
+    checker
 }
 
 /// A shutdown somebody can ask for from elsewhere.
@@ -378,7 +414,7 @@ impl Server {
             },
         ));
 
-        let remote = Remote::new(
+        let mut remote = Remote::new(
             Arc::new(songs.clone()),
             Arc::new(machine),
             Some(Arc::new(favorites)),
@@ -388,6 +424,9 @@ impl Server {
         // What makes the Now tab's machine card appear. The online remote passes no such thing, and
         // `Capabilities::connection` is what its templates read to know that.
         .with_connect(Arc::clone(&link) as Arc<dyn Connect>);
+        if config.update_check {
+            remote = remote.with_updates(update_checker(&config.data_dir));
+        }
 
         let count = {
             use km_remote_pages::machine::Songs;

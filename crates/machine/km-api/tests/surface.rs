@@ -4357,6 +4357,76 @@ async fn adjusting_recordings_is_public_to_read_and_admin_to_switch() {
 }
 
 #[tokio::test]
+async fn the_update_notice_is_public_to_read_and_the_owners_to_act_on() {
+    let mut harness = Harness::with_password("carols1975")
+        .at_the_machine()
+        .tokenless();
+    harness.machine.set_updates(km_api::machine::Updates {
+        supported: true,
+        current: "1.0.0".to_owned(),
+        automatic: true,
+        available: Some(km_api::machine::UpdateRelease {
+            version: "1.1.0".to_owned(),
+            notes: String::new(),
+            published: None,
+            page: "https://example.invalid/v1.1.0".to_owned(),
+            download: None,
+        }),
+        ..km_api::machine::Updates::default()
+    });
+
+    let body = harness.ok(Method::GET, "/updates", None).await;
+    assert_eq!(body["current"], "1.0.0", "{body}");
+    assert_eq!(body["available"]["version"], "1.1.0", "{body}");
+    assert_eq!(body["last"], "never", "{body}");
+
+    for (status, what) in [
+        (
+            harness.post("/admin/updates/check", json!({})).await.0,
+            "check",
+        ),
+        (
+            harness
+                .put("/admin/updates/automatic", json!({ "enabled": false }))
+                .await
+                .0,
+            "switch",
+        ),
+        (
+            harness
+                .put("/admin/updates/skipped", json!({ "version": "1.1.0" }))
+                .await
+                .0,
+            "skip",
+        ),
+    ] {
+        assert_eq!(status, StatusCode::UNAUTHORIZED, "{what} needs a token");
+    }
+
+    harness.log_in("carols1975").await;
+    let (status, body) = harness.post("/admin/updates/check", json!({})).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["last"], "up_to_date", "{body}");
+
+    let (status, body) = harness
+        .put("/admin/updates/automatic", json!({ "enabled": false }))
+        .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["automatic"], false, "{body}");
+
+    let (status, _) = harness
+        .put("/admin/updates/skipped", json!({ "version": "soon" }))
+        .await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "not a version");
+    let (status, body) = harness
+        .put("/admin/updates/skipped", json!({ "version": "1.1.0" }))
+        .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["skipped"], "1.1.0", "{body}");
+    assert!(body["available"].is_null(), "{body}");
+}
+
+#[tokio::test]
 async fn the_window_menu_is_public_to_read_and_admin_to_switch() {
     let mut harness = Harness::with_password("carols1975")
         .at_the_machine()

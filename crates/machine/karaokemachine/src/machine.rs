@@ -790,6 +790,11 @@ pub struct Machine {
     /// calls into it, which is what keeps `Nothing downloads`'s surviving half true: a machine
     /// whose owner asked for nothing is a machine that never reaches this field.
     downloader: crate::fetch::Downloader,
+    /// Whether a newer release is out.
+    ///
+    /// **Built here and started only by `run`**, so a machine a test builds never reaches the
+    /// network. Its switch is `updates.check` in the settings; its bookkeeping is its own file.
+    updates: km_updates::Checker,
     /// A setup program's tick box, while it is being carried out.
     ///
     /// In memory only, like `problems` and `soundfont_slot`: the durable half is the request file
@@ -960,6 +965,7 @@ impl Machine {
         // Built before `paths` is moved into the machine. It holds its own copy because a download
         // runs on a thread that outlives the call that started it.
         let downloader = crate::fetch::Downloader::new(paths.clone());
+        let updates = crate::updates::checker(&paths, &settings);
 
         // Read before `settings` is moved in, and from the same function `run` handed to
         // `Engine::start`, so the label and the bank in the audio thread describe one slot.
@@ -997,6 +1003,7 @@ impl Machine {
             // the keys reach, not how the bank was chosen.
             soundfont_slot: Mutex::new(restored_slot),
             downloader,
+            updates,
             first_run: Mutex::new(FirstRun::default()),
             // On the screen until something says otherwise, which only a phone or a tablet does.
             foreground: AtomicBool::new(true),
@@ -3435,6 +3442,11 @@ impl Machine {
             .unwrap_or_else(|poisoned| poisoned.into_inner())
     }
 
+    /// Starts the daily check for a newer release. Called once, by `run`.
+    pub fn start_update_check(&self) {
+        self.updates.start();
+    }
+
     /// Writes settings out now.
     ///
     /// Used for changes that must not be lost to a power cut — installing or removing a package.
@@ -5661,6 +5673,31 @@ impl Controller for Machine {
         self.save_settings();
         tracing::info!(enabled, "key and tempo for a recorded song was switched");
         Ok(enabled)
+    }
+
+    fn updates(&self) -> km_api::machine::Updates {
+        crate::updates::api(self.updates.status())
+    }
+
+    fn check_for_updates(&self) -> Result<km_api::machine::Updates, ControlError> {
+        self.updates
+            .check_now()
+            .map_err(|why| ControlError::Unavailable(why.into()))?;
+        Ok(Controller::updates(self))
+    }
+
+    /// Stores the switch, writes it down, and tells the checker, which reads it before each check.
+    fn set_update_check(&self, enabled: bool) -> Result<km_api::machine::Updates, ControlError> {
+        self.lock_settings().updates.check = enabled;
+        self.save_settings();
+        self.updates.set_automatic(enabled);
+        tracing::info!(enabled, "the daily check for a newer release was switched");
+        Ok(Controller::updates(self))
+    }
+
+    fn skip_update(&self, version: &str) -> Result<km_api::machine::Updates, ControlError> {
+        self.updates.skip(version).map_err(ControlError::Rejected)?;
+        Ok(Controller::updates(self))
     }
 
     fn has_window_menu(&self) -> bool {
@@ -8140,6 +8177,37 @@ mod tests {
             log.count("SetEndOnSilence(false)"),
             2,
             "the next song starts with what was stored"
+        );
+    }
+
+    /// The daily check's switch is written to `settings.json`, and the bookkeeping is not.
+    #[test]
+    fn the_update_switch_is_a_setting_and_a_skip_is_bookkeeping() {
+        let (_scratch, machine, _log, _codes) = a_machine_with_eight_songs("update-switch");
+
+        let updates = Controller::updates(machine.as_ref());
+        assert!(updates.supported);
+        assert!(updates.automatic, "on is the default");
+        assert_eq!(updates.current, env!("CARGO_PKG_VERSION"));
+
+        let updates = Controller::set_update_check(machine.as_ref(), false).expect("switch it off");
+        assert!(!updates.automatic);
+        let (reloaded, _) = Settings::load(machine.paths());
+        assert!(!reloaded.updates.check, "the switch is written down");
+
+        assert!(matches!(
+            Controller::skip_update(machine.as_ref(), "soon"),
+            Err(ControlError::Rejected(_))
+        ));
+        let updates = Controller::skip_update(machine.as_ref(), "99.0.0").expect("a version");
+        assert_eq!(updates.skipped.as_deref(), Some("99.0.0"));
+        assert!(
+            machine
+                .paths()
+                .data_dir
+                .join(km_updates::BOOKKEEPING_FILE)
+                .exists(),
+            "the skip is in the bookkeeping file"
         );
     }
 

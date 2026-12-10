@@ -70,6 +70,7 @@ mod register;
 mod remote;
 pub mod settings;
 mod soundfont;
+mod updates;
 // The run that draws for an encoder instead of a television. Behind `video` because it encodes with
 // ffmpeg, which is the same dependency the decoder beside it needs.
 #[cfg(feature = "video")]
@@ -370,6 +371,9 @@ pub fn run(paths: Paths, config: Settings, options: Options) -> anyhow::Result<(
     // stand in front of a catalog appearing — this returns as soon as the download has started,
     // and the poll loop follows it from there.
     machine.start_first_run_soundfont();
+    // The daily check for a newer release. Here and not in `Machine::new`, so no test that builds a
+    // machine reaches the network; its first check waits a minute, behind the catalog.
+    machine.start_update_check();
     // Decided here as well as below, because the message about an empty catalog offers a route
     // that only exists when there is a window to drag onto — and a headless machine told to drag
     // something onto a window it does not have is worse than one that never mentioned it.
