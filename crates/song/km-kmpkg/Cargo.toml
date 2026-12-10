@@ -22,7 +22,7 @@ km-song = { workspace = true }
 km-fixes = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
-flate2 = { workspace = true }
+sm-pkg = { workspace = true }
 crc32fast = { workspace = true }
 sha2 = { workspace = true }
 getrandom = { workspace = true }

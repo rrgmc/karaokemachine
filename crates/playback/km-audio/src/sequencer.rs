@@ -499,7 +499,7 @@ impl Sequencer {
         let index = usize::from(channel);
         if !self
             .fixes
-            .recentre_bend
+            .recenter_bend
             .get(index)
             .copied()
             .unwrap_or(false)
@@ -2242,7 +2242,7 @@ mod tests {
 
     fn recentring_channel_4() -> ChannelFixes {
         let mut fixes = ChannelFixes::default();
-        fixes.recentre_bend[4] = true;
+        fixes.recenter_bend[4] = true;
         fixes
     }
 

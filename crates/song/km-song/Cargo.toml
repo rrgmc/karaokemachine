@@ -23,12 +23,12 @@ workspace = true
 [dependencies]
 midly = { workspace = true }
 rayon = { workspace = true }
-encoding_rs = { workspace = true }
-chardetng = { workspace = true }
+sm-lyrics = { workspace = true }
 serde = { workspace = true }
 thiserror = { workspace = true }
 
 [dev-dependencies]
+encoding_rs = { workspace = true }
 km-suitability = { workspace = true }
 km-audio = { workspace = true }
 serde_json = { workspace = true }

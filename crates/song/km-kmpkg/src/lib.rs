@@ -14,10 +14,11 @@
 mod container;
 mod flags;
 pub mod language;
-pub mod linked;
 pub mod manifest;
 mod siblings;
 pub mod tag;
+
+pub use sm_pkg::linked;
 
 use std::io::{Read, Seek};
 use std::path::{Path, PathBuf};
@@ -127,6 +128,10 @@ fn container_error(error: ContainerError, display: &str) -> PackageError {
         ContainerError::Malformed(message) => PackageError::Archive {
             path: display.to_owned(),
             message,
+        },
+        ContainerError::TooLarge(entry) => PackageError::Archive {
+            path: display.to_owned(),
+            message: format!("{entry} exceeds the allowed size limit"),
         },
     }
 }
@@ -4033,7 +4038,6 @@ mod tests {
         let entry = container.entry(MANIFEST_PATH).expect("manifest").clone();
         let bytes = container
             .read_entry(&entry, MAX_MANIFEST_BYTES)
-            .ok()
             .expect("read");
         String::from_utf8(bytes).expect("text")
     }

@@ -401,92 +401,11 @@ impl PackageMeta {
     /// most needs to find in a folder.
     #[must_use]
     pub fn file_stem(&self) -> String {
-        // [`Manifest::problems`] refuses a package whose id is not a name, so every route that
-        // installs one has already been through that gate. This is the guard for the route that
-        // deliberately skips it — `read_manifest_unchecked` reads a manifest in order to *diagnose*
-        // it — and it changes nothing for a package that opens at all.
-        let id = nameable_id(&self.id);
-        let Some(mut slug) = name_slug(&self.name) else {
-            return id;
-        };
-        // Cut before the trim, so a cut landing mid-run cannot leave a stem ending in a dash. The
-        // name gets whatever the bound has left after the id and the dash between them. Every
-        // character `name_slug` keeps is ASCII, so no index here can fall inside one.
-        slug.truncate(MAX_STEM_CHARS.saturating_sub(id.chars().count() + 1));
-        let slug = slug.trim_matches('-');
-        if slug.is_empty() {
-            return id;
-        }
-        format!("{slug}-{id}")
+        sm_pkg::file_stem(&self.id, &self.name)
     }
 }
 
-/// The id, as something that can be part of a file name.
-///
-/// An id that is already a name is returned exactly as it stands, which is what keeps a package
-/// installing under the name it has always installed under. Only one that is *not* a name is folded,
-/// and it is folded rather than refused because this is reached from the diagnostic read alone —
-/// [`Manifest::problems`] has already refused the package everywhere else, and a diagnosis that
-/// panicked or escaped a folder would be worse than a diagnosis under an odd name.
-///
-/// Bounded here as well as in [`PackageMeta::file_stem`]'s other arm, because an id used on its own
-/// is the one path to a name that nothing else trims. The cut is by characters, so it cannot land
-/// inside one.
-fn nameable_id(id: &str) -> String {
-    let usable = if is_safe_name(id) {
-        id.to_owned()
-    } else {
-        name_slug(id).unwrap_or_else(|| UNNAMED_ID.to_owned())
-    };
-    usable.chars().take(MAX_STEM_CHARS).collect()
-}
-
-/// What an id folds to when it holds nothing that could be part of a name.
-///
-/// Only ever reached through the diagnostic read, so it labels a package that will not install
-/// rather than one a person will go looking for in a folder.
-const UNNAMED_ID: &str = "package";
-
-/// The longest stem [`PackageMeta::file_stem`] will build, in characters.
-///
-/// Windows keeps `MAX_PATH` at 260 for a path that is not `\\?\`-prefixed, and a data directory has
-/// already spent some of it. The same bound `km_api`'s upload staging applies, for the same reason.
-///
-/// **The bound is here and not in [`name_slug`]**, because it is a fact about a *file name* and not
-/// about the fold. An id derived from a name is the same characters and has no `MAX_PATH` problem,
-/// so a length rule pushed down into the fold would shorten one for the other's reason.
-const MAX_STEM_CHARS: usize = 80;
-
-/// A name, folded into something that survives as a file name on three platforms.
-///
-/// Fold case, one dash for any run of spaces and dashes, and keep letters, digits, dots, dashes and
-/// underscores — a rule somebody can predict from looking at the answer. `None` when what is left
-/// holds no letter or digit, which is the caller's cue that this name cannot label anything.
-///
-/// Only ASCII letters are kept, deliberately: `Músicas Brasileiras` becomes `msicas-brasileiras`,
-/// which is ugly and unambiguous, where transliterating would be a table of somebody's opinions
-/// about other people's alphabets — the same judgment `One alphabet, everywhere` makes about a fold
-/// table.
-///
-/// **This is where the rule lives for everything in the root workspace**, asked by
-/// [`PackageMeta::file_stem`] and by `km-package-builder`. `km-admin` keeps a copy because
-/// `tools/cmd/assets/` is a second cargo workspace, and `karaokemachine`'s `bank_id` is a different
-/// rule that also folds dots. See `A wallpaper pack may be named` in `docs/decisions/interface.md`.
-#[must_use]
-pub fn name_slug(name: &str) -> Option<String> {
-    let mut slug = String::new();
-    for character in name.trim().to_lowercase().chars() {
-        match character {
-            'a'..='z' | '0'..='9' | '.' | '_' => slug.push(character),
-            ' ' | '-' if !slug.ends_with('-') => slug.push('-'),
-            _ => {}
-        }
-    }
-    let slug = slug.trim_matches('-').to_owned();
-    slug.chars()
-        .any(|character| character.is_ascii_alphanumeric())
-        .then_some(slug)
-}
+pub use sm_pkg::{MAX_STEM_CHARS, is_safe_name, name_slug};
 
 /// One song in a package.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -1433,18 +1352,6 @@ pub fn is_safe_path(path: &str) -> bool {
 /// Length is deliberately **not** a reason to refuse. A long id makes a long name and nothing worse,
 /// and `file_stem` bounds the name it builds; refusing one would make a package that has always
 /// installed stop opening.
-#[must_use]
-pub fn is_safe_name(value: &str) -> bool {
-    !value.is_empty()
-        && !value.contains(['/', '\\', ':'])
-        && !value.chars().any(char::is_control)
-        && value
-            .trim_matches(|c: char| c == '.' || c.is_whitespace())
-            .chars()
-            .next()
-            .is_some()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
