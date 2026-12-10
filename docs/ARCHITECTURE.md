@@ -170,6 +170,9 @@ crates/
                            # calls. Shared by the machine, km-package-builder and km-remote:
                            # all three have a GUI-subsystem executable on Windows, where
                            # `println!` on a null handle is a panic.
+    km-updates/            # whether a newer release is out: the daily thread, Check now and
+                           # update-check.json, around the shared update-check crate. Notifies,
+                           # never installs. The machine and the installed remote take it.
     km-tray/               # an icon in the OS icon bar. Takes no `tao`: the caller owns the event
                            # loop and passes a closure, so this is not a second window library.
     km-webshell/           # where a tao/wry window opens: the clamp to the screen and the centering

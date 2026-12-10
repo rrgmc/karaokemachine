@@ -287,6 +287,13 @@ phone needs. The two tasks that launch a staged build clear it already, because 
 is how you watch the shipped behaviour. Nothing an owner installs reads the variable. The reasoning
 is [`KM_NO_MDNS` declines the multicast socket, and one function honours it](docs/decisions/api-and-network.md#km_no_mdns-declines-the-multicast-socket-and-one-function-honours-it).
 
+**A checkout does not check for a newer release on its own.** `KM_NO_UPDATE_CHECK=1` sits beside
+`KM_NO_MDNS` in both files, and the same two staged-build tasks clear it. **Check now** on the
+machine's admin page or the remote's Setup tab still runs, because somebody asked.
+`KM_NO_UPDATE_CHECK=0` asks for the daily check back, and `KM_UPDATE_URL=file:///<path>/update.json`
+points one run at a manifest of your own, which is how to see the notice without a release. The
+decision is [`The machine and the remote say when a newer release is out`](docs/decisions/distribution.md#the-machine-and-the-remote-say-when-a-newer-release-is-out).
+
 ---
 
 ## Video songs

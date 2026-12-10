@@ -3063,11 +3063,16 @@ headset, and no Rust code knows which (`What the machine *is*, on a headset`), s
 would hand a headset the phone's APK. The release page names both.
 
 **The remote links the release page, always.** One `update.json` maps one download per platform,
-and that is the machine's. The remote's own setup program sits beside it on the page. Its switch is
-in the remote's preferences, and its notice is on the remote's Settings page. A remote served by a
-machine to a phone checks nothing: only an installed remote does.
+and that is the machine's. The remote's own setup program sits beside it on the page. Its notice is
+a card on its Setup tab. **Its switch is kept in `update-check.json`**, beside the bookkeeping,
+because the remote's preferences are cookies, one set per browser, and a daily check belongs to the
+installation. Every installed remote checks: the desktop window, the Android app and the iOS app,
+all three downloaded from the release page. The pages a machine serves to phones check nothing and
+draw no card.
 
-**A checkout checks nothing.** `.cargo/config.toml` sets `KM_NO_UPDATE_CHECK=1`, beside
-`KM_NO_MDNS`, so a development run, a test and a smoke test never fetch, and never write
-bookkeeping. `KM_NO_UPDATE_CHECK=0` in front of one command asks for it back, and `KM_UPDATE_URL`
-points a run at a manifest of its own. Nothing an owner installs runs through cargo.
+**A checkout does not check on its own.** `.cargo/config.toml` and the Taskfile set
+`KM_NO_UPDATE_CHECK=1`, beside `KM_NO_MDNS`, so a development run, a test and a smoke test never
+fetch unasked. **Check now** still works there, because somebody pressed it.
+`KM_NO_UPDATE_CHECK=0` in front of one command asks for the daily check back, and `KM_UPDATE_URL`
+points a run at a manifest of its own, a `file://` path included. Nothing an owner installs runs
+through cargo. Tests read a manifest on disk, never the network.
