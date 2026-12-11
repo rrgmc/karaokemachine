@@ -1213,6 +1213,7 @@ fn playing<'a>(
         requests_waiting: 0,
         show_queue_overlay: false,
         keypad: None,
+        idle_pad: false,
         performance: None,
         song_stats: None,
         soundfont_label: None,

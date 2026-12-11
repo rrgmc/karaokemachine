@@ -387,6 +387,13 @@ pub struct Frame<'a> {
     /// covering the lyrics would be worse than reaching for a remote. The caller decides when — see
     /// [`crate::keypad`].
     pub keypad: Option<&'a Keypad>,
+    /// Whether the idle screen draws the number pad, read on a song's frames.
+    ///
+    /// **For the cache, not for drawing**: a song keeps the pad's labels built for the idle screen
+    /// it ends on, and only a machine that will draw the pad should spend a frame's budget on them.
+    /// The caller knows, because whether the pad is shown is a platform decision this crate is not
+    /// told; [`Self::keypad`] cannot say, since over a song it is the transport strip or nothing.
+    pub idle_pad: bool,
     /// Which SoundFont bank is playing, while the bank switcher is configured.
     ///
     /// `None` on every ordinary machine, and that is the switcher being off rather than the label
@@ -503,6 +510,7 @@ impl<'a> Frame<'a> {
             flash: None,
             announcement: None,
             keypad: None,
+            idle_pad: false,
             soundfont_label: None,
             developer_mode: None,
             performance: None,
@@ -2316,6 +2324,34 @@ fn ellipsize(text: &str, max_columns: usize) -> String {
     kept + "…"
 }
 
+/// What a key says, in this screen's words.
+///
+/// Resolved here rather than carried on the key, so `Keypad` stays pure geometry that no test needs
+/// a catalog to build.
+fn key_label(label: Label, words: &sm_locale::Catalog) -> Cow<'_, str> {
+    match label {
+        Label::Digit(digit) => Cow::Owned(digit.to_string()),
+        Label::Word(id) => words.msg(id),
+    }
+}
+
+/// The face a key's label is set in.
+///
+/// A digit gets the larger face; a word like MELODY has to fit, so it gets the smaller one. Measured
+/// on the *resolved* label, because `REPETIR` is a word wherever `REPEAT` was.
+fn key_font<'f>(fonts: &'f Fonts, label: &str) -> &'f Font<'static> {
+    if label.chars().count() > 2 {
+        &fonts.small
+    } else {
+        &fonts.text
+    }
+}
+
+/// How a key's label is drawn when the key does not have the D-pad's focus.
+fn key_style(theme: &Theme) -> TextStyle {
+    crate::text::outlined(theme.text, theme, Align::Center)
+}
+
 /// Draws the on-screen touch targets.
 ///
 /// A filled panel behind the whole set, then each key. The panel matters: over a bright wallpaper,
@@ -2367,19 +2403,8 @@ fn draw_keypad<T: RenderTarget, C>(
         let _ = canvas.draw_rect(FRect::new(key.x, key.y, key.w, key.h));
 
         let (center_x, center_y) = key.center();
-        // Resolved here rather than carried on the key, so `Keypad` stays pure geometry that no
-        // test needs a catalog to build.
-        let label = match key.label {
-            Label::Digit(digit) => Cow::Owned(digit.to_string()),
-            Label::Word(id) => words.msg(id),
-        };
-        // A digit gets the larger face; a word like MELODY has to fit, so it gets the smaller one.
-        // Measured on the *resolved* label, because `REPETIR` is a word wherever `REPEAT` was.
-        let font = if label.chars().count() > 2 {
-            &fonts.small
-        } else {
-            &fonts.text
-        };
+        let label = key_label(key.label, words);
+        let font = key_font(fonts, &label);
         let label_h = f32::from(font.height() as i16);
         let hint_h = f32::from(fonts.small.height() as i16);
         // A hint is drawn only where the key is tall enough to hold two lines of text with air
@@ -2415,7 +2440,7 @@ fn draw_keypad<T: RenderTarget, C>(
         let style = if has_focus {
             TextStyle::plain(theme.background, Align::Center)
         } else {
-            crate::text::outlined(theme.text, theme, Align::Center)
+            key_style(theme)
         };
         draw_text(canvas, cache, font, &label, (center_x, label_y), &style);
 
@@ -2953,16 +2978,26 @@ fn draw_idle<T: RenderTarget, C>(
     // the only one that says the same words all evening, so it is drawn in the dim grey the catalog
     // summary uses and outlined, because a wallpaper is behind it.
     if let Some(version) = frame.version {
-        let (x, y) = version_origin(theme, layout.w, layout.h);
         draw_text(
             canvas,
             cache,
             &fonts.small,
-            &ellipsize(version, fit_chars(layout.w * VERSION_MAX_WIDTH, small_px)),
-            (x, y),
-            &crate::text::outlined(theme.text_dim, theme, Align::Left),
+            &version_text(theme, version, layout),
+            version_origin(theme, layout.w, layout.h),
+            &version_style(theme),
         );
     }
+}
+
+/// The build number as the idle screen's corner has room for it.
+fn version_text(theme: &Theme, version: &str, layout: Layout) -> String {
+    let small_px = f32::from(theme.small_px(layout.h as u32));
+    ellipsize(version, fit_chars(layout.w * VERSION_MAX_WIDTH, small_px))
+}
+
+/// How the build number is drawn.
+fn version_style(theme: &Theme) -> TextStyle {
+    crate::text::outlined(theme.text_dim, theme, Align::Left)
 }
 
 /// The face the idle screen's wordmark is set in: the lyric face where it fits, the text face where
@@ -3004,15 +3039,17 @@ fn fit_idle_prompt<'f>(
 
 /// The idle screen's strings that read the same all evening, each with its face and style.
 ///
-/// The wordmark's halves, the catalog line, and the prompt as it reads with nothing typed. Built
-/// from the helpers [`draw_idle`] draws them with, so the two ask the cache for the same textures.
+/// Most needed first: the wordmark's halves, the catalog line, and the prompt as it reads with
+/// nothing typed. Then the number pad's labels where the pad is drawn, the build number, and the
+/// connect card. Built from the helpers [`draw_idle`] and its parts draw them with, so the two ask
+/// the cache for the same textures.
 fn idle_standing<'f>(
     fonts: &'f Fonts,
     theme: &Theme,
     frame: &Frame<'_>,
     layout: Layout,
 ) -> Vec<(&'f Font<'static>, String, TextStyle)> {
-    let mut standing = Vec::with_capacity(5);
+    let mut standing = Vec::with_capacity(24);
     let wordmark = wordmark_font(fonts, layout);
     for (half, style) in TITLE_HALVES.iter().zip(wordmark_styles(theme)) {
         standing.push((wordmark, (*half).to_owned(), style));
@@ -3028,6 +3065,36 @@ fn idle_standing<'f>(
     let (font, lines) = fit_idle_prompt(fonts, theme, &prompt, layout);
     let style = crate::text::outlined(theme.text_dim, theme, Align::Center);
     standing.extend(lines.into_iter().map(|line| (font, line, style)));
+
+    // The unfocused style only: the D-pad's focus is one key in a plain style, which is cheap to
+    // build, and which key it will be is not known until somebody presses an arrow.
+    if frame.idle_pad {
+        let words = frame.words();
+        standing.extend(crate::keypad::idle_labels().map(|label| {
+            let text = key_label(label, words).into_owned();
+            (key_font(fonts, &text), text, key_style(theme))
+        }));
+    }
+    if let Some(version) = frame.version {
+        standing.push((
+            &fonts.small,
+            version_text(theme, version, layout),
+            version_style(theme),
+        ));
+    }
+    if let Some(connect) = frame.connect {
+        let card = card_lines(
+            fonts,
+            theme,
+            &connect.panel(frame.locale),
+            layout,
+            PanelSize::Full,
+        );
+        standing.extend(
+            card.into_iter()
+                .map(|line| (line.font, line.text, line.style)),
+        );
+    }
     standing
 }
 
@@ -4235,10 +4302,46 @@ fn draw_connect_panel<T: RenderTarget, C>(
         return;
     }
 
+    let it = Card::of(theme, layout, size);
+    panel(canvas, theme, FRect::new(x, y, panel_w, panel_h));
+    for line in card_lines(fonts, theme, info, layout, size) {
+        draw_text(canvas, cache, line.font, &line.text, line.at, &line.style);
+    }
+    if let Some(url) = &info.url {
+        draw_qr(
+            canvas,
+            url,
+            x + panel_w - it.pad - it.qr,
+            y + it.qr_top(panel_h),
+            it.qr,
+        );
+    }
+}
+
+/// One line of a connect card: its face, its words, where it starts and how it is drawn.
+struct CardLine<'f> {
+    font: &'f Font<'static>,
+    text: String,
+    at: (f32, f32),
+    style: TextStyle,
+}
+
+/// The text of a connect card, the [`PanelSize::Full`] and [`PanelSize::Overlay`] sizes, laid out.
+///
+/// Apart from [`draw_connect_panel`] so that a song's frames can keep the idle screen's card built
+/// from the very strings it will draw: see [`keep_idle_cached`].
+fn card_lines<'f>(
+    fonts: &'f Fonts,
+    theme: &Theme,
+    info: &ConnectPanel,
+    layout: Layout,
+    size: PanelSize,
+) -> Vec<CardLine<'f>> {
+    let box_ = size.rect(theme, layout);
+    let (x, y, panel_h) = (box_.x, box_.y, box_.h);
     let large = size == PanelSize::Full;
     let it = Card::of(theme, layout, size);
     let small_px = f32::from(theme.small_px(layout.h as u32));
-    panel(canvas, theme, FRect::new(x, y, panel_w, panel_h));
 
     let has_url = info.url.is_some();
     let text_x = x + it.pad;
@@ -4272,17 +4375,16 @@ fn draw_connect_panel<T: RenderTarget, C>(
         hint.as_ref().map_or(0, Vec::len),
     );
 
-    draw_text(
-        canvas,
-        cache,
-        &fonts.small,
+    let mut lines = Vec::with_capacity(2 + detail_lines + hint.as_ref().map_or(0, Vec::len));
+    lines.push(CardLine {
+        font: &fonts.small,
         // Shortened to its column like every other line on this screen. Nothing had ever compared
         // this one to the room it has: `Remote control unavailable` is the longest the machine says
         // itself, and it fits, but a translation is free to be longer and would have run out of the
         // panel's side with SDL clipping it.
-        &ellipsize(&info.headline, per_line),
-        (text_x, y + top),
-        &TextStyle::plain(
+        text: ellipsize(&info.headline, per_line),
+        at: (text_x, y + top),
+        style: TextStyle::plain(
             if info.is_problem {
                 theme.alert
             } else {
@@ -4290,57 +4392,41 @@ fn draw_connect_panel<T: RenderTarget, C>(
             },
             Align::Left,
         ),
-    );
+    });
 
     if let Some(url) = &info.url {
-        draw_text(
-            canvas,
-            cache,
-            if large { &fonts.text } else { &fonts.small },
-            url,
-            (text_x, y + it.url_top(top)),
-            &TextStyle::plain(theme.text, Align::Left),
-        );
-        draw_qr(
-            canvas,
-            url,
-            x + panel_w - it.pad - it.qr,
-            y + it.qr_top(panel_h),
-            it.qr,
-        );
+        lines.push(CardLine {
+            font: if large { &fonts.text } else { &fonts.small },
+            text: url.clone(),
+            at: (text_x, y + it.url_top(top)),
+            style: TextStyle::plain(theme.text, Align::Left),
+        });
     }
 
-    if let Some(lines) = &detail {
-        // A `ServerFailed` detail is the operating system's own words about a socket, and there is
-        // no bound on how many of them there are — so the cut is marked, like every other capped
-        // block on this screen.
-        for (index, chunk) in lines.iter().enumerate() {
-            draw_text(
-                canvas,
-                cache,
-                &fonts.small,
-                chunk,
-                (text_x, y + it.detail_top(top, has_url, index)),
-                &TextStyle::plain(theme.text_dim, Align::Left),
-            );
-        }
+    // A `ServerFailed` detail is the operating system's own words about a socket, and there is no
+    // bound on how many of them there are — so the cut is marked, like every other capped block on
+    // this screen.
+    for (index, chunk) in detail.into_iter().flatten().enumerate() {
+        lines.push(CardLine {
+            font: &fonts.small,
+            text: chunk,
+            at: (text_x, y + it.detail_top(top, has_url, index)),
+            style: TextStyle::plain(theme.text_dim, Align::Left),
+        });
     }
 
     // Last, under everything else on the panel: the address and its count are facts about *this
     // machine*, and this is an instruction about the keyboard in front of the reader. A row that
     // came between them would read as a third thing about the address.
-    if let Some(lines) = &hint {
-        for (index, chunk) in lines.iter().enumerate() {
-            draw_text(
-                canvas,
-                cache,
-                &fonts.small,
-                chunk,
-                (text_x, y + it.hint_top(top, has_url, detail_lines, index)),
-                &TextStyle::plain(theme.text_dim, Align::Left),
-            );
-        }
+    for (index, chunk) in hint.into_iter().flatten().enumerate() {
+        lines.push(CardLine {
+            font: &fonts.small,
+            text: chunk,
+            at: (text_x, y + it.hint_top(top, has_url, detail_lines, index)),
+            style: TextStyle::plain(theme.text_dim, Align::Left),
+        });
     }
+    lines
 }
 
 thread_local! {

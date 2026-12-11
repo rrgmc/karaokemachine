@@ -87,6 +87,51 @@ const COLUMNS: usize = 3;
 /// Rows of digits: `1..9` and then `CLR 0 OK`.
 const DIGIT_ROWS: usize = 4;
 
+/// The number pad, row by row.
+///
+/// **The action is what the table says, and the label follows from it** — not the other way round.
+/// Deriving the action by matching on the printed word made the word a control value, so `CLR`
+/// could not be translated without changing what the key did.
+const IDLE_ROWS: [[DisplayAction; COLUMNS]; DIGIT_ROWS] = [
+    [
+        DisplayAction::Digit('1'),
+        DisplayAction::Digit('2'),
+        DisplayAction::Digit('3'),
+    ],
+    [
+        DisplayAction::Digit('4'),
+        DisplayAction::Digit('5'),
+        DisplayAction::Digit('6'),
+    ],
+    [
+        DisplayAction::Digit('7'),
+        DisplayAction::Digit('8'),
+        DisplayAction::Digit('9'),
+    ],
+    [
+        DisplayAction::Clear,
+        DisplayAction::Digit('0'),
+        DisplayAction::Submit,
+    ],
+];
+
+/// What a number-pad key says.
+fn idle_label(action: DisplayAction) -> Label {
+    match action {
+        DisplayAction::Digit(digit) => Label::Digit(digit),
+        DisplayAction::Clear => Label::Word(crate::words::KEYPAD_CLEAR),
+        _ => Label::Word(crate::words::KEYPAD_SUBMIT),
+    }
+}
+
+/// Every label on the number pad, in the order [`Keypad::idle`] lays them out.
+///
+/// For a song's frames, which keep these textures built for the idle screen the song ends on without
+/// laying a pad out to get them.
+pub(crate) fn idle_labels() -> impl Iterator<Item = Label> {
+    IDLE_ROWS.into_iter().flatten().map(idle_label)
+}
+
 /// What is drawn on a key.
 ///
 /// **Two kinds, because only one of them is a word.** A digit is the same mark in every language
@@ -216,39 +261,11 @@ impl Keypad {
         let top = height - margin_y - reserve - grid_h;
         let mut keys = Vec::with_capacity(12);
 
-        // **The action is what the table says, and the label follows from it** — not the other way
-        // round. Deriving the action by matching on the printed word made the word a control value,
-        // so `CLR` could not be translated without changing what the key did.
-        const ROWS: [[DisplayAction; COLUMNS]; DIGIT_ROWS] = [
-            [
-                DisplayAction::Digit('1'),
-                DisplayAction::Digit('2'),
-                DisplayAction::Digit('3'),
-            ],
-            [
-                DisplayAction::Digit('4'),
-                DisplayAction::Digit('5'),
-                DisplayAction::Digit('6'),
-            ],
-            [
-                DisplayAction::Digit('7'),
-                DisplayAction::Digit('8'),
-                DisplayAction::Digit('9'),
-            ],
-            [
-                DisplayAction::Clear,
-                DisplayAction::Digit('0'),
-                DisplayAction::Submit,
-            ],
-        ];
-        for (row, actions) in ROWS.iter().enumerate() {
+        // **The action is what the table says, and the label follows from it**: see [`IDLE_ROWS`].
+        for (row, actions) in IDLE_ROWS.iter().enumerate() {
             for (column, action) in actions.iter().enumerate() {
                 let action = *action;
-                let label = match action {
-                    DisplayAction::Digit(digit) => Label::Digit(digit),
-                    DisplayAction::Clear => Label::Word(crate::words::KEYPAD_CLEAR),
-                    _ => Label::Word(crate::words::KEYPAD_SUBMIT),
-                };
+                let label = idle_label(action);
                 keys.push(Key {
                     action,
                     label,
@@ -550,6 +567,16 @@ mod tests {
             height,
             crate::draw::version_reserve(&crate::theme::Theme::default(), width, height),
         )
+    }
+
+    /// **What a song keeps built is what the idle screen draws**, so the list a song's frames read
+    /// and the pad cannot come to disagree about a key.
+    #[test]
+    fn the_labels_a_song_keeps_are_the_number_pads() {
+        let pad = idle_pad(1920.0, 1080.0);
+        let drawn: Vec<Label> = pad.keys().iter().map(|key| key.label).collect();
+        let kept: Vec<Label> = idle_labels().collect();
+        assert_eq!(kept, drawn);
     }
 
     #[test]

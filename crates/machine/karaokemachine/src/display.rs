@@ -3342,6 +3342,9 @@ fn run_with(
                 }),
             announcement: announced.as_ref().map(announcement_for),
             keypad: (!keypad.is_empty()).then_some(keypad),
+            // The same two switches `keypad_visible` reads for the idle screen, so a song keeps the
+            // pad's labels built only on a machine whose idle screen will draw it.
+            idle_pad: keypad_visible(config.keypad, config.number_pad, false, false),
             soundfont_label: soundfont_label.as_deref(),
             developer_mode,
             // `unwrap_or_default` rather than `?`, so pressing the key gets a panel immediately:
