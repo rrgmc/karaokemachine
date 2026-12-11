@@ -1042,8 +1042,13 @@ lines. `keep_idle_cached` asks for them on every playing frame, last, which mark
 A string the cache holds costs a lookup. One dropped anyway is built again within the budget. The
 catalog line is among them because a song's frames carry the catalog's last summary, from
 `SummaryCache::held`, which reads nothing. Only the idle screen reads the library for it.
-`idle_standing` lists them from the same helpers `draw_idle` draws them with, so the two cannot ask
-for different textures.
+After them comes the rest of the idle screen, about 17 ms more on an A10 iPad: the number pad's
+labels, the build number and the remote-control card's text. The pad's are kept only where
+`Frame::idle_pad` says the idle screen draws one, which is the caller's platform decision, and
+they come from the pad's own table through `keypad::idle_labels`. The card's lines come from
+`card_lines`, which `draw_connect_panel` draws from too.
+`idle_standing` lists them all from the same helpers the idle screen draws them with, so the two
+cannot ask for different textures.
 
 **A stage is the smallest piece a frame can overrun by.** Only the composite stops inside itself,
 within one scanline of the deadline. The rest are whole. On a desktop the longest is reading a wide
