@@ -1859,6 +1859,97 @@ impl Walls {
     }
 }
 
+/// The wallpaper folder's rescan, made on a thread of its own.
+///
+/// **A song starting or stopping asks for the next picture, and the change reads the disk first.**
+/// The folder choice looks at what each candidate folder holds, and the scan opens every zip in
+/// the one that wins. On the render thread that was 11 to 19 ms inside one frame on an A10 iPad, at
+/// every song change. Here the render thread asks, and takes the answer on a later frame.
+///
+/// **The folder *choice* is re-made at every rescan, not only its contents read.**
+/// `Paths::wallpaper_dir` picks between the owner's folder, the checkout overlay and the bundled
+/// set **by contents**. Asked once at startup, a machine whose owner's folder was empty then would
+/// go on scanning the shipped set after a picture was dropped in. It also has to be able to move
+/// *back*, because `Where the owner's own wallpapers live` promises that emptying the folder
+/// returns the shipped set.
+struct Rescan {
+    /// Each request carries the `debug.wallpapers` list, read on the render thread under the
+    /// settings lock.
+    requests: std::sync::mpsc::Sender<Vec<PathBuf>>,
+    results: std::sync::mpsc::Receiver<Rescanned>,
+    /// A rescan is on its way, so a second change joins it rather than asking again.
+    busy: bool,
+}
+
+/// What one rescan found.
+struct Rescanned {
+    dir: PathBuf,
+    source: crate::settings::WallpaperSource,
+    extra: Vec<PathBuf>,
+    playlist: Playlist,
+}
+
+impl Rescan {
+    /// Starts the thread. It ends when this is dropped.
+    fn start(machine: Arc<Machine>) -> Self {
+        let (request_tx, request_rx) = std::sync::mpsc::channel::<Vec<PathBuf>>();
+        let (result_tx, result_rx) = std::sync::mpsc::channel();
+        std::thread::Builder::new()
+            .name("wallpaper-rescan".to_owned())
+            .spawn(move || {
+                while let Ok(extra) = request_rx.recv() {
+                    let (dir, source) = machine.wallpaper_folder();
+                    let playlist = Playlist::scan(&dir, &extra);
+                    let rescanned = Rescanned {
+                        dir,
+                        source,
+                        extra,
+                        playlist,
+                    };
+                    if result_tx.send(rescanned).is_err() {
+                        break;
+                    }
+                }
+            })
+            // As for the wallpaper loader: without it the render thread would read the disk at
+            // every song change, so failing to spawn is worth knowing about.
+            .expect("the wallpaper rescan thread should start");
+        Self {
+            requests: request_tx,
+            results: result_rx,
+            busy: false,
+        }
+    }
+
+    /// Asks for a rescan. Returns whether an answer is coming; `false` is a thread that has
+    /// stopped.
+    fn ask(&mut self, extra: Vec<PathBuf>) -> bool {
+        if !self.busy {
+            self.busy = self.requests.send(extra).is_ok();
+        }
+        self.busy
+    }
+
+    /// The answer, once it has arrived. `Err` is a thread that stopped before answering, so no
+    /// answer will come and the caller stops waiting.
+    fn take(&mut self) -> Option<Result<Rescanned, ()>> {
+        if !self.busy {
+            return None;
+        }
+        match self.results.try_recv() {
+            Ok(rescanned) => {
+                self.busy = false;
+                Some(Ok(rescanned))
+            }
+            Err(std::sync::mpsc::TryRecvError::Empty) => None,
+            Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                self.busy = false;
+                Some(Err(()))
+            }
+        }
+    }
+}
+
 /// Why the display did not run.
 ///
 /// **Two kinds, because only one of them is worth trying again.** [`DisplayError::Unavailable`]
@@ -2173,6 +2264,7 @@ fn run_with(
     let mut font_sizes = font_sizes_for(&theme, room.h);
 
     let mut walls = Walls::start(&config.wallpaper);
+    let mut rescan = Rescan::start(Arc::clone(&machine));
     // **Which folder the wallpapers come from is not fixed for the run.**
     // `Paths::wallpaper_dir` chooses between the owner's folder, an overlay and the shipped set *by
     // contents*, and `to_config` resolves it once — so on a machine whose `wallpapers/` is empty at
@@ -2972,40 +3064,47 @@ fn run_with(
             // Stops the interval timing for as long as the decode is in flight. `tick` does this
             // for itself when it fires; a request from anywhere else needs telling.
             walls.schedule.change_now();
-            // **The folder *choice* is re-made here, not only its contents rescanned**, and that is
-            // a fault this fixes rather than a refinement. `Paths::wallpaper_dir` picks between the
-            // owner's folder, the checkout overlay and the bundled set **by contents** — and it used
-            // to be asked once, at startup. So on every machine before its first picture, where
-            // `Paths::create` makes the owner's folder empty on purpose, dropping an image in
-            // scanned a folder that had already lost the argument: the contents were live and the
-            // choice was frozen. It also has to be able to move *back*, because `Where the owner's
-            // own wallpapers live` promises that emptying the folder returns the shipped set.
-            //
-            // Only the directory, deliberately: `interval` and `crossfade` are baked into
-            // `Schedule::new` and `fit`/`dim` into `Walls::start`, so re-reading those here would be
-            // a behavior change beyond the bug.
-            let (dir, source) = machine.wallpaper_folder();
-            wall_source = source;
-            if dir != config.wallpaper.dir {
-                tracing::info!(
-                    from = %config.wallpaper.dir.display(),
-                    to = %dir.display(),
-                    rule = source.describe(),
-                    "the wallpaper folder has changed"
-                );
-                config.wallpaper.dir = dir;
+            // Rescanned each cycle so images can be added while the machine runs, on the rescan
+            // thread: see `Rescan`. A change asked for while one is under way joins it.
+            if !rescan.ask(machine.debug_wallpapers()) {
+                tracing::warn!("the wallpaper rescan thread has stopped");
+                walls.schedule.abandon_change();
             }
-            config.wallpaper.extra = machine.debug_wallpapers();
-            // Rescanned each cycle so images can be added while the machine runs.
-            walls
-                .playlist
-                .refresh(&config.wallpaper.dir, &config.wallpaper.extra);
-            walls.playlist.advance();
-            if !walls.request(width, height) {
-                // Nothing was asked for — an empty folder, or a loader that has stopped. No result
-                // is coming, so nothing will end the wait, and the rescan above lives inside this
-                // same `if`: images dropped into an empty folder while the machine runs would never
-                // be noticed again.
+        }
+        match rescan.take() {
+            None => {}
+            Some(Ok(Rescanned {
+                dir,
+                source,
+                extra,
+                playlist,
+            })) => {
+                // Only the directory, deliberately: `interval` and `crossfade` are baked into
+                // `Schedule::new` and `fit`/`dim` into `Walls::start`, so re-reading those here
+                // would be a behavior change beyond the bug.
+                wall_source = source;
+                if dir != config.wallpaper.dir {
+                    tracing::info!(
+                        from = %config.wallpaper.dir.display(),
+                        to = %dir.display(),
+                        rule = source.describe(),
+                        "the wallpaper folder has changed"
+                    );
+                    config.wallpaper.dir = dir;
+                }
+                config.wallpaper.extra = extra;
+                walls.playlist.refresh_from(playlist);
+                walls.playlist.advance();
+                if !walls.request(width, height) {
+                    // Nothing was asked for — an empty folder, or a loader that has stopped. No
+                    // result is coming, so nothing will end the wait, and the rescan lives on this
+                    // same path: images dropped into an empty folder while the machine runs would
+                    // never be noticed again.
+                    walls.schedule.abandon_change();
+                }
+            }
+            Some(Err(())) => {
+                tracing::warn!("the wallpaper rescan thread stopped before it answered");
                 walls.schedule.abandon_change();
             }
         }

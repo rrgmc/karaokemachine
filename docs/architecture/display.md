@@ -15,6 +15,13 @@ The display thread keeps two textures and crossfades.
 A missing or empty folder falls back to a generated gradient. The display rescans the folder each
 cycle, so files can be added while it runs.
 
+**The rescan runs on a thread of its own, `wallpaper-rescan`, not on the render thread.** A song
+starting or stopping asks for the next picture, and the rescan first re-chooses the folder by its
+contents and then opens every zip in it. On an A10 iPad that cost 11 to 19 ms inside one frame at
+every song change. The render thread now asks `Rescan` for it, and on the frame the answer arrives
+it hands the scan to `Playlist::refresh_from`, advances and asks the loader. A change asked for
+while a rescan is under way joins that rescan.
+
 **The fade's clock starts when the image arrives, not when the interval elapses.** The two are not
 the same instant, because the decode is asynchronous. The interval running out is what *asks* the
 loader for an image. So `Schedule` reports "time to change" and "a crossfade is running" separately.
@@ -35,8 +42,9 @@ never did, because it had always relied on `start_crossfade` alone. Two corollar
   of the evening.
 - **So must a change nobody could ask for.** `Walls::request` answers whether an image is on its
   way. An empty folder or a stopped loader answers `false`: nothing will arrive, so nothing will call
-  `start_crossfade`. This is the one worth testing by hand. The every-cycle rescan lives *inside* the
-  same `if` as the request, so a wait that never ended would stop the rescan with it. Images dropped
+  `start_crossfade`. This is the one worth testing by hand. The every-cycle rescan sits on the same
+  path as the request, so a wait that never ended would stop the rescan with it. A rescan thread
+  that has stopped is the same case, and abandons the change too. Images dropped
   into an empty folder while the machine ran would then go unnoticed until it restarted.
 
 **The shuffle is a field on `Playlist`, and the every-cycle rescan is why.** `refresh` rebuilds the
