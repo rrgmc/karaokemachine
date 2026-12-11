@@ -1076,8 +1076,8 @@ per step per line. At eight steps that is a second or more of 4 ms slices per li
 **The wallpaper's change is a separate stall, about 52 ms every 30 seconds on an A10 iPad.** The
 decode and the scaling already run on the loader thread. What reached the render thread was a
 `Surface` allocation, a red-and-blue swap pixel by pixel, and `create_texture_from_surface`, all in
-the frame the crossfade starts. `texture_from_rgba` now creates an `SDL_PIXELFORMAT_RGBA32` texture,
-which is the loader's own byte order, and uploads the bytes in one `update`.
+the frame the crossfade starts. `Upload::begin` now creates an `SDL_PIXELFORMAT_RGBA32` texture,
+which is the loader's own byte order, and the bytes go into it as they are.
 
 | 1280x720, Direct3D 11, release | before | after |
 |---|---|---|
@@ -1085,12 +1085,13 @@ which is the loader's own byte order, and uploads the bytes in one `update`.
 | texture creation and upload | 0.4 to 1.1 ms | 0.5 to 1.2 ms in all |
 | first crossfade frame's draw | 0.1 ms | 0.1 ms |
 
-**Not settled is where the device's 52 ms is.** The upload runs before the frame's clock starts, so
-it cannot appear in `draw_worst_ms`; it lands in the next frame's `interval_ms`. On the desktop the
-first crossfade frame draws in 0.1 ms. A draw-phase stall on the iPad would then be the first frame
-to draw the new texture, which some drivers lay out lazily on first use. `--frame-stats` logs a
-`wallpaper uploaded` line with `upload_ms` so one run on the device can tell. Uploading in strips
-across frames answers the first case and not the second, so it waits for that reading.
+**On the device it is the upload, and it is sent in bands across frames.** `--frame-stats` logs a
+`wallpaper uploaded` line with `upload_ms` and `frames`, and the A10 iPad read 4.5 to 5 ms for a
+2048x1536 picture at launch and 10 to 16 ms at a song change, whose own first frames it lands
+among. No first draw of the new texture was slow. So `Upload` sends about 512 KB of rows a band, and
+bands for up to 2 ms a frame, at least one. The picture is held apart until its last row is up, so a
+half-sent one is never drawn, and the crossfade starts then. While one is being sent the loop draws
+every frame, because a quiet screen's wait would hold the rest back for a look interval per band.
 
 ## A lyric line that will not fit
 
