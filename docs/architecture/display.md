@@ -1003,13 +1003,19 @@ different textures.
 
 **A song's first frame has nothing ahead of it, so what it needs waits instead.** Until a song
 loads, nothing knows its words. Its first frame then needed the announcement card's rows and the
-opening line, all built whole. On an A10 iPad that was a 34 ms frame at every song start. The
-television's loop calls `draw_live`, which may leave a string off a frame while `TextCache::prepare`
-builds it, and draws it once it is built. Three kinds of string may wait:
+opening line, all built whole. On an A10 iPad, measured old and new in one sitting, that was a
+frame of about 60 ms at every song start. The television's loop calls `draw_live`, which may leave a
+string off a frame while `TextCache::prepare` builds it, and draws it once it is built. Four kinds of
+string may wait:
 
 - the card's rows (its title, artist and singer), because the card fades in over 250 ms;
+- the playing screen's title row and the artist row under it, new for every song and the same for
+  its whole length. They were 16 to 22 ms of a song's first frame on that iPad;
 - a lyric row below the current one;
 - the current line before its first syllable, which is the opening line during the introduction.
+
+The badges and `next:` do not wait. The badges change when somebody presses a key, and a badge that
+vanished for a few frames would read as a blink. Neither was measured as a cost.
 
 A line whose highlight has started is drawn on every frame, built whole if it must be. `draw_live`
 returns whether it held anything back, and the loop then calls `Pacing::redraw`, because a held-back
@@ -1018,14 +1024,24 @@ and previews render a frame once and must be complete. The streamed screen and t
 call it, and so still build a song's first strings whole.
 
 **One budget and one build per frame.** `Preparing` carries the frame's 4 ms. It counts time spent
-building, so a cache hit costs nothing. The card's rows are asked for first, then the lyric rows,
-then `prepare_lyrics`. The first build left unfinished stops every later request in that frame. The
-cache builds one string at a time, so a second request would abandon the first one's stages, and
-both would start over on every frame.
+building, so a cache hit costs nothing. The card's rows are asked for first, then the header rows,
+then the lyric rows, then `prepare_lyrics`, then `keep_idle_cached`. The first build left unfinished
+stops every later request in that frame. The cache builds one string at a time, so a second request
+would abandon the first one's stages, and both would start over on every frame.
 
-**Stopping a song still builds the idle screen's strings whole**, about 27 ms on the same iPad, with
-no frame measured as dropped. During a song the cache's LRU evicts them for lyric lines. Keeping them
-would need the cache to pin entries, which is a change to `sm-text`.
+**A preparation slice can still overrun by a stage.** The card's first frame measured 5.5 to 12 ms in
+preparation on the iPad, with no single draw over 1 ms. One indivisible stage of a title in the
+announcement face, a render, read-back or upload, takes that much on top of the 4 ms. Splitting
+those stages is a change to `sm-text`.
+
+**The idle screen's strings are kept in the cache through a song.** Stopping a song used to build
+them on the idle screen's first frame: the wordmark's two halves and the prompt in the lyric face at
+16 to 18 ms each, and the catalog line, together a 60 ms frame. They were built at the evening's
+start, and the cache, which drops what was used longest ago, dropped them for the song's lyric
+lines. `keep_idle_cached` asks for them on every playing frame, last, which marks each as just used.
+A string the cache holds costs a lookup. One dropped anyway is built again within the budget.
+`idle_standing` lists them from the same helpers `draw_idle` draws them with, so the two cannot ask
+for different textures.
 
 **A stage is the smallest piece a frame can overrun by.** Only the composite stops inside itself,
 within one scanline of the deadline. The rest are whole. On a desktop the longest is reading a wide

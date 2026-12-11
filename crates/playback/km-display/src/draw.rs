@@ -639,7 +639,8 @@ pub fn draw<T: RenderTarget, C>(
 /// Draws a whole frame for a screen that draws the next one too, holding back text not yet built.
 ///
 /// **What [`draw`] would build whole on this frame, this may leave for a later one.** That is the
-/// announcement card's words, and a lyric row whose line has not started. They are built a slice at
+/// announcement card's words, the playing screen's title and artist rows, and a lyric row whose
+/// line has not started. They are built a slice at
 /// a time within the frame's budget of 4 ms, and drawn once built. A song starting used to build
 /// all of them on its first frame, which cost an A10 iPad a 34 ms frame.
 ///
@@ -700,6 +701,7 @@ fn draw_with<T: RenderTarget, C>(
         canvas.set_viewport(None);
     }
     prepare_lyrics(cache, fonts, theme, frame, layout, preparing);
+    keep_idle_cached(cache, fonts, theme, frame, layout, preparing);
 }
 
 /// How long one frame may spend building text before it is needed.
@@ -2828,12 +2830,7 @@ fn draw_idle<T: RenderTarget, C>(
     // lyric face is 204px and `KaraokeMachine` is fourteen characters, which is half again wider
     // than the screen. Measured rather than estimated, because `size_of` costs no texture and the
     // answer depends on the font that was actually found.
-    let title_font = if measure_line(&fonts.lyric, &[TITLE]).width <= layout.w - layout.margin * 2.0
-    {
-        &fonts.lyric
-    } else {
-        &fonts.text
-    };
+    let title_font = wordmark_font(fonts, layout);
 
     // The name is one word in two colors, set touching -- so it still reads as the single word it
     // is while carrying the two-tone mark the Android TV banner and the website already use. This
@@ -2850,14 +2847,14 @@ fn draw_idle<T: RenderTarget, C>(
     // the left of the middle.
     let metrics = measure_line(title_font, &TITLE_HALVES);
     let left = layout.w / 2.0 - metrics.width / 2.0;
-    let from_left = |color| crate::text::outlined(color, theme, Align::Left);
+    let [first_half, second_half] = wordmark_styles(theme);
     draw_text(
         canvas,
         cache,
         title_font,
         TITLE_HALVES[0],
         (left, layout.h * TITLE_TOP),
-        &from_left(theme.lyric_pending),
+        &first_half,
     );
     draw_text(
         canvas,
@@ -2865,11 +2862,7 @@ fn draw_idle<T: RenderTarget, C>(
         title_font,
         TITLE_HALVES[1],
         (left + metrics.offsets[1], layout.h * TITLE_TOP),
-        // The amber, and not `accent`, which this was until the icon settled it. Every other place
-        // the name is written sets this half in the sung-lyric amber -- the website's `<h1>`, the
-        // Android TV banner, and the icon's own `M`. A screen full of the app's blue accents is not
-        // a reason for the *wordmark* to be blue on this one surface.
-        &from_left(theme.lyric_sung),
+        &second_half,
     );
 
     // How much there is to sing, under the title. Dim, because it is a standing fact rather than
@@ -2881,7 +2874,7 @@ fn draw_idle<T: RenderTarget, C>(
             &fonts.small,
             &catalog.line(frame.locale),
             (layout.w / 2.0, layout.h * CATALOG_SUMMARY_TOP),
-            &centered(theme.text_dim),
+            &catalog_style(theme),
         );
     }
 
@@ -2900,8 +2893,7 @@ fn draw_idle<T: RenderTarget, C>(
         ),
     };
     let small_px = f32::from(theme.small_px(layout.h as u32));
-    let (prompt_font, prompt_lines) =
-        fit_prompt(fonts, &prompt, layout.w - layout.margin * 2.0, small_px);
+    let (prompt_font, prompt_lines) = fit_idle_prompt(fonts, theme, &prompt, layout);
     for (index, line) in prompt_lines.iter().enumerate() {
         draw_text(
             canvas,
@@ -2969,6 +2961,100 @@ fn draw_idle<T: RenderTarget, C>(
             (x, y),
             &crate::text::outlined(theme.text_dim, theme, Align::Left),
         );
+    }
+}
+
+/// The face the idle screen's wordmark is set in: the lyric face where it fits, the text face where
+/// it does not.
+fn wordmark_font(fonts: &Fonts, layout: Layout) -> &Font<'static> {
+    if measure_line(&fonts.lyric, &[TITLE]).width <= layout.w - layout.margin * 2.0 {
+        &fonts.lyric
+    } else {
+        &fonts.text
+    }
+}
+
+/// How the wordmark's two halves are drawn.
+///
+/// The second in the amber, and not `accent`, which it was until the icon settled it. Every other
+/// place the name is written sets this half in the sung-lyric amber -- the website's `<h1>`, the
+/// Android TV banner, and the icon's own `M`. A screen full of the app's blue accents is not a
+/// reason for the *wordmark* to be blue on this one surface.
+fn wordmark_styles(theme: &Theme) -> [TextStyle; 2] {
+    let from_left = |color| crate::text::outlined(color, theme, Align::Left);
+    [from_left(theme.lyric_pending), from_left(theme.lyric_sung)]
+}
+
+/// How the catalog line under the wordmark is drawn.
+fn catalog_style(theme: &Theme) -> TextStyle {
+    crate::text::outlined(theme.text_dim, theme, Align::Center)
+}
+
+/// The face and lines the idle screen's prompt takes: `prompt` fitted across the screen.
+fn fit_idle_prompt<'f>(
+    fonts: &'f Fonts,
+    theme: &Theme,
+    prompt: &str,
+    layout: Layout,
+) -> (&'f Font<'static>, Vec<String>) {
+    let small_px = f32::from(theme.small_px(layout.h as u32));
+    fit_prompt(fonts, prompt, layout.w - layout.margin * 2.0, small_px)
+}
+
+/// The idle screen's strings that read the same all evening, each with its face and style.
+///
+/// The wordmark's halves, the catalog line, and the prompt as it reads with nothing typed. Built
+/// from the helpers [`draw_idle`] draws them with, so the two ask the cache for the same textures.
+fn idle_standing<'f>(
+    fonts: &'f Fonts,
+    theme: &Theme,
+    frame: &Frame<'_>,
+    layout: Layout,
+) -> Vec<(&'f Font<'static>, String, TextStyle)> {
+    let mut standing = Vec::with_capacity(5);
+    let wordmark = wordmark_font(fonts, layout);
+    for (half, style) in TITLE_HALVES.iter().zip(wordmark_styles(theme)) {
+        standing.push((wordmark, (*half).to_owned(), style));
+    }
+    if let Some(catalog) = frame.catalog {
+        standing.push((
+            &fonts.small,
+            catalog.line(frame.locale),
+            catalog_style(theme),
+        ));
+    }
+    let prompt = frame.words().msg(crate::words::IDLE_PROMPT);
+    let (font, lines) = fit_idle_prompt(fonts, theme, &prompt, layout);
+    let style = crate::text::outlined(theme.text_dim, theme, Align::Center);
+    standing.extend(lines.into_iter().map(|line| (font, line, style)));
+    standing
+}
+
+/// Keeps the idle screen's standing strings in the cache while a song plays.
+///
+/// **Stopping a song used to build them all on the idle screen's first frame**: on an A10 iPad the
+/// wordmark's halves and the prompt are 16 to 18 ms each, in the lyric face with a ring, and the
+/// four together cost a 60 ms frame. They were built at the evening's start, and a song's lyric
+/// lines pushed them out of the cache, which drops what was used longest ago.
+///
+/// Asking for them every frame is what keeps them: a string the cache holds costs one lookup and is
+/// marked as just used. One that has been dropped anyway is built again here, a slice at a time,
+/// within the frame's budget. Last, after the lyric lines, which the song needs first.
+fn keep_idle_cached<C>(
+    cache: &mut TextCache<C>,
+    fonts: &Fonts,
+    theme: &Theme,
+    frame: &Frame<'_>,
+    layout: Layout,
+    preparing: &mut Preparing,
+) {
+    if frame.screen != Screen::Playing {
+        return;
+    }
+    for (font, text, style) in idle_standing(fonts, theme, frame, layout) {
+        if !preparing.build(|until| cache.prepare(font, &text, &style, until)) {
+            break;
+        }
     }
 }
 
@@ -3375,19 +3461,28 @@ fn draw_playing<T: RenderTarget, C>(
     let small_px = f32::from(theme.small_px(layout.h as u32));
 
     // --- title and artist, top left ---
+    //
+    // **Both rows wait until they are built**, as the lyric rows do. They are new strings for every
+    // song, outlined, and in the faces next to the lyrics' in size: on an A10 iPad the two cost
+    // 16 to 22 ms on a song's first frame, most of what was left of the stall once the lyric rows
+    // waited. They say the same thing for the whole song, so a few frames late costs nothing; under
+    // the announcement card they are behind its scrim anyway.
     if let Some(song) = frame.song {
         let heading = match song.number {
             Some(number) => format!("{number}  {}", song.title),
             None => song.title.clone(),
         };
-        draw_text(
-            canvas,
-            cache,
-            &fonts.text,
-            &heading,
-            (layout.margin, layout.h * TITLE_ROW_TOP),
-            &left(theme.text),
-        );
+        let style = left(theme.text);
+        if preparing.drawable(|until| cache.prepare(&fonts.text, &heading, &style, until)) {
+            draw_text(
+                canvas,
+                cache,
+                &fonts.text,
+                &heading,
+                (layout.margin, layout.h * TITLE_ROW_TOP),
+                &style,
+            );
+        }
         // Artist and language share the second line, because the block already has one and this
         // costs no layout — nothing to position, and nothing that can collide with the badge run at
         // the top right or with the lyrics below.
@@ -3407,14 +3502,18 @@ fn draw_playing<T: RenderTarget, C>(
             (None, None) => None,
         };
         if let Some(second_line) = second_line {
-            draw_text(
-                canvas,
-                cache,
-                &fonts.small,
-                &second_line,
-                (layout.margin, layout.h * SECOND_ROW_TOP),
-                &left(theme.text_dim),
-            );
+            let style = left(theme.text_dim);
+            if preparing.drawable(|until| cache.prepare(&fonts.small, &second_line, &style, until))
+            {
+                draw_text(
+                    canvas,
+                    cache,
+                    &fonts.small,
+                    &second_line,
+                    (layout.margin, layout.h * SECOND_ROW_TOP),
+                    &style,
+                );
+            }
         }
     }
 
