@@ -36,7 +36,7 @@ use sdl3::mouse::MouseUtil;
 use sdl3::pixels::PixelFormat;
 use sdl3::rect::Rect;
 use sdl3::render::{Canvas, ScaleMode, Texture, TextureCreator};
-use sdl3::video::{FullscreenType, Window, WindowContext, WindowFlags, WindowPos};
+use sdl3::video::{FullscreenType, Window, WindowFlags, WindowPos};
 
 use km_songcode::SongCode;
 
@@ -1781,7 +1781,10 @@ struct Walls {
     loader: Loader,
     current: Option<Wall>,
     outgoing: Option<Wall>,
-    /// A request is in flight, so the cycle does not ask twice for the same image.
+    /// The next picture, still being sent to the GPU.
+    uploading: Option<Upload>,
+    /// A request is in flight, or its picture is still being sent, so the cycle does not ask twice
+    /// for the same image.
     pending: bool,
     fit: Fit,
     dim: f32,
@@ -1821,6 +1824,7 @@ impl Walls {
             loader: Loader::start(),
             current: None,
             outgoing: None,
+            uploading: None,
             pending: false,
             fit: config.fit,
             dim: config.dim,
@@ -2878,34 +2882,55 @@ fn run_with(
         }
 
         // -- wallpaper ---------------------------------------------------------------------------
-        while let Some(result) = walls.loader.poll() {
-            walls.pending = false;
-            match result {
-                Ok(image) => match timed_upload(&creator, &image, config.frame_stats) {
-                    Ok(texture) => {
-                        // Names a zipped image as `archive.zip/photo.jpg`, so the API says where it
-                        // came from rather than just what it is called inside its archive.
-                        let name = image.source.name();
-                        // Whatever was still fading out has had its turn; without this it would be
-                        // dropped and its texture left behind.
-                        retire(walls.outgoing.take());
-                        walls.outgoing = walls.current.take();
-                        walls.current = Some(Wall { texture, name });
-                        walls.schedule.start_crossfade();
-                        machine.set_wallpaper_state(
-                            walls.current.as_ref().map(|wall| wall.name.clone()),
-                            walls.playlist.len(),
-                            walls.problem(),
-                            wall_source,
-                        );
-                    }
-                    Err(error) => {
-                        tracing::warn!(%error, "could not upload a wallpaper");
-                        walls.schedule.abandon_change();
-                    }
-                },
+        // One picture at a time: a result that arrives while another is being sent waits in the
+        // loader's channel for the next.
+        if walls.uploading.is_none()
+            && let Some(result) = walls.loader.poll()
+        {
+            let begun = result
+                .map_err(|error| format!("could not decode a wallpaper: {error}"))
+                .and_then(|image| {
+                    Upload::begin(&creator, image)
+                        .map_err(|error| format!("could not upload a wallpaper: {error}"))
+                });
+            match begun {
+                Ok(upload) => walls.uploading = Some(upload),
                 Err(error) => {
-                    tracing::warn!(%error, "could not decode a wallpaper");
+                    walls.pending = false;
+                    tracing::warn!("{error}");
+                    walls.schedule.abandon_change();
+                }
+            }
+        }
+        if let Some(upload) = walls.uploading.as_mut() {
+            match upload.advance(UPLOAD_SLICE) {
+                Ok(false) => {}
+                Ok(true) => {
+                    walls.pending = false;
+                    let upload = walls.uploading.take().expect("an upload in progress");
+                    let (texture, image) = upload.finish(config.frame_stats);
+                    // Names a zipped image as `archive.zip/photo.jpg`, so the API says where it
+                    // came from rather than just what it is called inside its archive.
+                    let name = image.source.name();
+                    // Whatever was still fading out has had its turn; without this it would be
+                    // dropped and its texture left behind.
+                    retire(walls.outgoing.take());
+                    walls.outgoing = walls.current.take();
+                    walls.current = Some(Wall { texture, name });
+                    walls.schedule.start_crossfade();
+                    machine.set_wallpaper_state(
+                        walls.current.as_ref().map(|wall| wall.name.clone()),
+                        walls.playlist.len(),
+                        walls.problem(),
+                        wall_source,
+                    );
+                }
+                Err(error) => {
+                    walls.pending = false;
+                    tracing::warn!(%error, "could not upload a wallpaper");
+                    if let Some(upload) = walls.uploading.take() {
+                        upload.abandon();
+                    }
                     walls.schedule.abandon_change();
                 }
             }
@@ -3342,6 +3367,9 @@ fn run_with(
                 }),
             announcement: announced.as_ref().map(announcement_for),
             keypad: (!keypad.is_empty()).then_some(keypad),
+            // The same two switches `keypad_visible` reads for the idle screen, so a song keeps the
+            // pad's labels built only on a machine whose idle screen will draw it.
+            idle_pad: keypad_visible(config.keypad, config.number_pad, false, false),
             soundfont_label: soundfont_label.as_deref(),
             developer_mode,
             // `unwrap_or_default` rather than `?`, so pressing the key gets a panel immediately:
@@ -3511,6 +3539,9 @@ fn run_with(
             || advancing
             || new_picture
             || presentation.crossfading
+            // A picture half sent advances only when the loop comes round, and a quiet screen's
+            // wait would hold it for a look interval per band.
+            || walls.uploading.is_some()
             || announced.is_some()
             // The meter measures frames, so a machine being measured draws every one.
             || frames.is_some();
@@ -4409,57 +4440,119 @@ fn report_settings(
     }
 }
 
-/// [`texture_from_rgba`], and with `--frame-stats` a log line saying how long it took.
+/// How much of a wallpaper one band sends to the GPU.
 ///
-/// **The upload happens before the frame's clock starts**, so `draw_worst_ms` never includes it: it
-/// lands in the next frame's `interval_ms`. On an A10 iPad a wallpaper change costs a frame of about
-/// 52 ms, and this line is what tells whether that is the upload or the first frame that draws the
-/// new texture, which some drivers lay out lazily on first use. The two want different fixes.
-fn timed_upload(
-    creator: &TextureCreator<WindowContext>,
-    image: &km_display::wallpaper::LoadedImage,
-    logging: bool,
-) -> Result<Texture, String> {
-    let started = Instant::now();
-    let made = texture_from_rgba(creator, image);
-    if logging {
-        tracing::info!(
-            width = image.width,
-            height = image.height,
-            upload_ms = format_args!("{:.1}", started.elapsed().as_secs_f32() * 1000.0),
-            "wallpaper uploaded"
-        );
-    }
-    made
+/// About 60 rows of a 2048-pixel-wide picture. Small enough that a band is a fraction of a
+/// millisecond at the launch rate measured on an A10 iPad (a 2048x1536 picture whole in 4.5 to
+/// 5 ms), and large enough that the per-call cost of an update stays small beside the copy.
+const UPLOAD_BAND_BYTES: usize = 512 * 1024;
+
+/// How long one frame spends sending a wallpaper. At least one band goes whatever it costs.
+const UPLOAD_SLICE: Duration = Duration::from_millis(2);
+
+/// A wallpaper on its way to the GPU, a few bands of rows a frame.
+///
+/// **Whole, it cost a frame of 10 to 16 ms at a song change** on an A10 iPad, against 4.5 to 5 ms
+/// for the same picture at launch, because the change a song asks for lands among the song's own
+/// first frames. Spread out, it costs each frame at most [`UPLOAD_SLICE`] and a band, and the
+/// picture comes a few frames later, which nobody watching a crossfade can tell.
+///
+/// Held apart from [`Walls::current`] until its last row is up, so a half-sent picture is never
+/// drawn.
+struct Upload {
+    texture: Texture,
+    image: km_display::wallpaper::LoadedImage,
+    /// The first row not yet sent.
+    row: u32,
+    /// Time spent sending, across frames, for `--frame-stats`.
+    spent: Duration,
+    /// How many frames it has taken so far.
+    frames: u32,
 }
 
-/// Uploads decoded pixels as a texture.
-///
-/// **The loader's bytes go to the GPU as they are.** It hands over tightly packed RGBA, and
-/// `SDL_PIXELFORMAT_RGBA32` names exactly that byte order on any endianness, so the texture takes
-/// them in one `update`. This used to copy them into an `ARGB8888` surface, swapping red and blue
-/// pixel by pixel, on the render thread, in the frame the crossfade starts. Measured on a desktop
-/// at 1280x720 the surface and the swap were about 1 ms of the 2 the change cost, and both grow with
-/// the screen. A renderer without a native RGBA format converts inside SDL, which is no worse than
-/// converting here.
-fn texture_from_rgba(
-    creator: &TextureCreator<WindowContext>,
-    image: &km_display::wallpaper::LoadedImage,
-) -> Result<Texture, String> {
-    let format = PixelFormat::try_from(sdl3::sys::pixels::SDL_PIXELFORMAT_RGBA32)
-        .map_err(|error| error.to_string())?;
-    let mut texture = creator
-        .create_texture_static(format, image.width, image.height)
-        .map_err(|error| error.to_string())?;
-    let pitch = image.width as usize * 4;
-    if let Err(error) = texture.update(None, &image.rgba, pitch) {
-        retire(Some(Wall {
+impl Upload {
+    /// A texture the picture's size, with nothing in it yet.
+    ///
+    /// **The loader's bytes go to the GPU as they are.** It hands over tightly packed RGBA, and
+    /// `SDL_PIXELFORMAT_RGBA32` names exactly that byte order on any endianness. This used to copy
+    /// them into an `ARGB8888` surface, swapping red and blue pixel by pixel, on the render thread.
+    /// Measured on a desktop at 1280x720 the surface and the swap were about 1 ms of the 2 the
+    /// change cost, and both grow with the screen. A renderer without a native RGBA format
+    /// converts inside SDL, which is no worse than converting here.
+    fn begin<T>(
+        creator: &TextureCreator<T>,
+        image: km_display::wallpaper::LoadedImage,
+    ) -> Result<Self, String> {
+        let format = PixelFormat::try_from(sdl3::sys::pixels::SDL_PIXELFORMAT_RGBA32)
+            .map_err(|error| error.to_string())?;
+        let texture = creator
+            .create_texture_static(format, image.width, image.height)
+            .map_err(|error| error.to_string())?;
+        Ok(Self {
             texture,
+            image,
+            row: 0,
+            spent: Duration::ZERO,
+            frames: 0,
+        })
+    }
+
+    /// Sends bands until `budget` is spent, and at least one. `Ok(true)` once the last row is up.
+    fn advance(&mut self, budget: Duration) -> Result<bool, String> {
+        let started = Instant::now();
+        let (width, height) = (self.image.width, self.image.height);
+        let pitch = width as usize * 4;
+        let band = upload_band_rows(pitch);
+        while self.row < height {
+            let rows = band.min(height - self.row);
+            let start = self.row as usize * pitch;
+            let end = start + rows as usize * pitch;
+            self.texture
+                .update(
+                    Rect::new(0, self.row as i32, width, rows),
+                    &self.image.rgba[start..end],
+                    pitch,
+                )
+                .map_err(|error| error.to_string())?;
+            self.row += rows;
+            if started.elapsed() >= budget {
+                break;
+            }
+        }
+        self.spent += started.elapsed();
+        self.frames += 1;
+        Ok(self.row >= height)
+    }
+
+    /// The finished texture, and with `--frame-stats` a log line saying what sending it cost.
+    ///
+    /// **Sent before the frame's clock starts**, so `draw_worst_ms` never includes it: it lands in
+    /// the frame's `interval_ms`. `upload_ms` is the whole picture across `frames`.
+    fn finish(self, logging: bool) -> (Texture, km_display::wallpaper::LoadedImage) {
+        if logging {
+            tracing::info!(
+                width = self.image.width,
+                height = self.image.height,
+                upload_ms = format_args!("{:.1}", self.spent.as_secs_f32() * 1000.0),
+                frames = self.frames,
+                "wallpaper uploaded"
+            );
+        }
+        (self.texture, self.image)
+    }
+
+    /// Frees the texture of an upload that failed or was never finished.
+    fn abandon(self) {
+        retire(Some(Wall {
+            texture: self.texture,
             name: String::new(),
         }));
-        return Err(error.to_string());
     }
-    Ok(texture)
+}
+
+/// How many rows of a picture `pitch` bytes wide go in one band: at least one.
+fn upload_band_rows(pitch: usize) -> u32 {
+    u32::try_from((UPLOAD_BAND_BYTES / pitch.max(1)).max(1)).unwrap_or(u32::MAX)
 }
 
 /// The catalog lookup the keypad performs, exposed so `main` can report a cold catalog.
@@ -5404,5 +5497,89 @@ mod tests {
                 - km_audio::latency::MAX_OUTPUT_LATENCY_MS as i32
         );
         assert!(widest.abs() <= km_display::lyrics::MAX_SHIFT_MS);
+    }
+
+    /// **A band is never empty**, so a picture wider than a band's bytes still finishes.
+    #[test]
+    fn a_wallpaper_band_is_at_least_one_row() {
+        assert_eq!(upload_band_rows(UPLOAD_BAND_BYTES * 3), 1);
+        assert_eq!(
+            upload_band_rows(0),
+            u32::try_from(UPLOAD_BAND_BYTES).unwrap()
+        );
+        assert_eq!(upload_band_rows(2048 * 4), 64);
+    }
+
+    /// A picture with each pixel different, so a band sent to the wrong rows shows.
+    fn numbered_picture(width: u32, height: u32) -> km_display::wallpaper::LoadedImage {
+        let rgba = (0..width * height)
+            .flat_map(|index| {
+                let [a, b, c, _] = index.wrapping_mul(2_654_435_761).to_le_bytes();
+                [a, b, c, 255]
+            })
+            .collect();
+        km_display::wallpaper::LoadedImage {
+            source: km_display::wallpaper::ImageSource::File(PathBuf::from("numbered.png")),
+            width,
+            height,
+            rgba,
+        }
+    }
+
+    /// The pixels a texture draws over the whole of `canvas`, which made it.
+    fn drawn(canvas: &mut Canvas<sdl3::surface::Surface<'static>>, texture: &Texture) -> Vec<u8> {
+        canvas.copy(texture, None, None).unwrap();
+        // A renderer queues what it is asked to draw, and the surface holds none of it until then.
+        canvas.present();
+        let mut pixels = Vec::new();
+        canvas
+            .surface_mut()
+            .with_lock(|bytes| pixels.extend_from_slice(bytes));
+        pixels
+    }
+
+    /// **Sent in bands, the picture is the one sent whole**: every row lands where it belongs,
+    /// the last band included, which is shorter than the rest.
+    #[test]
+    fn a_wallpaper_sent_in_bands_is_the_picture_sent_whole() {
+        // Three bands of a 512-pixel-wide picture: 256 rows, 256, and the 88 left over.
+        let (width, height) = (512, 600);
+        let format = PixelFormat::try_from(sdl3::sys::pixels::SDL_PIXELFORMAT_ARGB8888).unwrap();
+        let surface = sdl3::surface::Surface::new(width, height, format).unwrap();
+        let mut canvas = surface.into_canvas().unwrap();
+        let creator = canvas.texture_creator();
+
+        let mut upload = Upload::begin(&creator, numbered_picture(width, height)).unwrap();
+        // A zero budget sends one band a call, which is the slowest a frame can go.
+        let mut calls = 1;
+        while !upload.advance(Duration::ZERO).unwrap() {
+            calls += 1;
+        }
+        assert_eq!(calls, 3, "one band a call, the last one short");
+        let (banded, image) = upload.finish(false);
+
+        // The reference is one plain `update` of the whole picture, not this code with a large
+        // budget, which would put a band in the wrong rows on both sides alike.
+        let rgba = PixelFormat::try_from(sdl3::sys::pixels::SDL_PIXELFORMAT_RGBA32).unwrap();
+        let mut whole = creator.create_texture_static(rgba, width, height).unwrap();
+        whole.update(None, &image.rgba, width as usize * 4).unwrap();
+
+        let expected = drawn(&mut canvas, &whole);
+        assert!(
+            expected.chunks(4).any(|pixel| pixel[..3] != [0, 0, 0]),
+            "the reference has to be the picture, not an empty surface"
+        );
+        assert!(
+            drawn(&mut canvas, &banded) == expected,
+            "a band went astray"
+        );
+        retire(Some(Wall {
+            texture: banded,
+            name: String::new(),
+        }));
+        retire(Some(Wall {
+            texture: whole,
+            name: String::new(),
+        }));
     }
 }

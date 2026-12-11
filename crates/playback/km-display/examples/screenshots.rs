@@ -205,6 +205,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         requests_waiting: 0,
         show_queue_overlay: false,
         keypad: None,
+        idle_pad: false,
         // The published pictures show no bank label. The switcher is a debugging control, and a
         // README picture carrying one would advertise a machine nobody is shipped.
         performance: None,

@@ -296,6 +296,7 @@ pub(crate) fn run(
             // Every one of these is raised by somebody at the machine, and there is nobody there.
             flash: None,
             keypad: None,
+            idle_pad: false,
             soundfont_label: None,
             developer_mode: None,
             performance: None,
