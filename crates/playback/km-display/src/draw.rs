@@ -320,8 +320,9 @@ pub struct Frame<'a> {
     /// `Option` rather than a bare summary, and `None` is not the same as an empty catalog: it
     /// means *nobody has told this frame*, which is what the caller passes while the library is busy
     /// with an install. Drawing `No songs installed` for a second in the middle of installing four
-    /// thousand of them would be a lie the counter told about itself. Idle only, like [`Self::faults`]
-    /// — there is no catalog question while somebody is singing.
+    /// thousand of them would be a lie the counter told about itself. Drawn on the idle screen only.
+    /// A song's frames carry the last answer too, so the line's texture stays cached for the idle
+    /// screen the song ends on; nothing on the playing screen reads it.
     pub catalog: Option<CatalogSummary>,
     /// The song-number keypad.
     pub number_entry: &'a NumberEntry,

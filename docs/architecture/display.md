@@ -1039,7 +1039,9 @@ them on the idle screen's first frame: the wordmark's two halves and the prompt 
 16 to 18 ms each, and the catalog line, together a 60 ms frame. They were built at the evening's
 start, and the cache, which drops what was used longest ago, dropped them for the song's lyric
 lines. `keep_idle_cached` asks for them on every playing frame, last, which marks each as just used.
-A string the cache holds costs a lookup. One dropped anyway is built again within the budget.
+A string the cache holds costs a lookup. One dropped anyway is built again within the budget. The
+catalog line is among them because a song's frames carry the catalog's last summary, from
+`SummaryCache::held`, which reads nothing. Only the idle screen reads the library for it.
 `idle_standing` lists them from the same helpers `draw_idle` draws them with, so the two cannot ask
 for different textures.
 

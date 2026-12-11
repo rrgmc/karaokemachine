@@ -1537,6 +1537,11 @@ impl SummaryCache {
         }
         self.summary
     }
+
+    /// The last answer, reading nothing.
+    pub(crate) fn held(&self) -> Option<km_display::CatalogSummary> {
+        self.summary
+    }
 }
 
 impl KeypadCache {
@@ -3189,9 +3194,15 @@ fn run_with(
         } else {
             km_display::Faults::default()
         };
-        // Only while idle, because that is the only screen it is drawn on: during a song this is a
-        // library read per frame for something nobody can see.
-        let catalog = (!playing).then(|| summary_cache.get(&machine)).flatten();
+        // Read only while idle, because that is the only screen it is drawn on: during a song this
+        // would be a library read per frame for something nobody can see. A song's frames carry
+        // the last answer instead, which reads nothing, so `km-display` can keep the line's texture
+        // cached for the idle screen the song ends on.
+        let catalog = if playing {
+            summary_cache.held()
+        } else {
+            summary_cache.get(&machine)
+        };
 
         // Asked every frame, because nothing else says when it moved: a phone turned the other way
         // up keeps its size and moves the notch to the other side, and SDL's own event for that
