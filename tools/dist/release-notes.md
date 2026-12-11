@@ -22,11 +22,14 @@ the portable copies and the remote on its own.
 
 ## What changed
 
-- **The Windows setup program starts KaraokeMachine when it finishes**, unless you untick the box on
-  its last page.
-- **Much of the machine now runs on code it shares with PianoMachine and TickTapDrum**: its text,
-  sound, MIDI, song packages and lyrics. Nothing is meant to look, sound or behave differently, so
-  anything that does is a bug worth reporting.
+- **The machine and the remote say when a newer version is out.** Once a day each checks the release
+  page, and offers the download or the page. Nothing installs on its own, and a switch turns the
+  check off.
+- **Smoother on a slower tablet or television box.** A song starting or stopping, a new lyric line
+  appearing and a wallpaper changing no longer drop frames.
+- **Japanese songs that showed as garbled Latin text read as Japanese again**, after the next scan.
+- **Numbers in Portuguese use a decimal comma throughout.**
+- **The applications' icons show correctly after upgrading on a Mac.**
 
 ## Every file
 
