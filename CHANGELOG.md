@@ -15,6 +15,58 @@ What the next release gives is one file per change in [`changelog.d/`](changelog
 pull requests never edit the same lines here. A release gathers them into a section below; see
 [`RELEASE.md`](RELEASE.md). `bash tools/dist/changelog.sh preview` prints that section now.
 
+## [1.31.0] - 2026-12-11
+
+### Added
+
+- **The machine and the remote say when a newer version is out.** Once a day each reads one small
+  file from the release page. The machine's admin page then offers the download for its own build
+  and the release page. The remote's Setup tab offers the release page. Nothing installs on its own.
+  A switch turns the daily check off, **Check now** works either way, and **Skip this version** hides
+  one release until a newer one is out.
+- **A release's download page says what changed**, under the downloads: the same entries as this
+  changelog.
+
+### Fixed
+
+- **The applications' icons show correctly after upgrading on a Mac.** Installing a new version over
+  an old one left the Finder drawing a garbled copy of the old icon at small sizes.
+- **Numbers on screen in Portuguese use a decimal comma throughout.** The tempo badge, the sound
+  level, file sizes and the performance panel now read `0,90x`, `-20,0 dB` and `1,5 MiB` in
+  Portuguese, and the package builder's melody confidence reads as a whole percent in both
+  languages.
+- **A new lyric line no longer drops a frame when it appears.** The machine now builds the next line's
+  words, ring and all, a little at a time over the frames before it is needed, rather than all at
+  once on the frame that shows it. On a slower tablet that was a visible hitch once per line. The
+  words look exactly as they did.
+- **An LRC song's next line no longer stutters as it brightens.** For two beats before a line starts
+  it brightens toward the color it is sung in, and the machine used to build its words again on
+  every frame of that. It now fades the brighter words in over the dimmer ones, using pictures it
+  already has.
+- **Japanese songs that showed as garbled Latin text now read as Japanese.** A song whose title or
+  words mix kana and kanji with more arrows and stars than letters (`↓VIB`), or that carries one
+  stray byte, is read as Shift-JIS again. The next scan reads every song once more to pick this up.
+- **A wallpaper change does less work in the frame it starts fading in.** The picture now goes to the
+  screen in the order it was decoded in, rather than being copied and rearranged first, which took
+  about half of that frame's extra time on a desktop.
+- **A song starting no longer drops a frame.** The announcement card's words and the song's opening
+  line are now built a little at a time over the first few frames, instead of all at once on the
+  first one, and each appears once it is ready. The card is still fading in then, and nobody is
+  singing yet. On a slower tablet that was a visible hitch at the start of every song.
+- **Stopping a song no longer drops frames.** The home screen's name and prompt now stay ready while
+  a song plays, instead of being redrawn from scratch when it ends. On a slower tablet that was a
+  visible hitch of several frames after every song.
+- **A song starting drops less.** The song's title and artist at the top of the screen are now
+  prepared over its first few frames, like the lyrics, and appear once ready.
+- **Stopping a song is smoother still.** The home screen's number pad, version number and remote
+  control panel now also stay ready while a song plays, so nothing on that screen has to be redrawn
+  from scratch when the song ends.
+- **A song starting no longer stalls on the new wallpaper.** The next picture is now prepared over a
+  few frames instead of all at once, which on a slower tablet cost a visible hitch as the song began.
+- **A song starting or stopping no longer pauses to look through the wallpaper folder.** The folder
+  is now checked in the background, which on a slower tablet removes the last small hitch as a song
+  begins or ends.
+
 ## [1.30.1] - 2026-12-10
 
 ### Fixed
