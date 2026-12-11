@@ -414,8 +414,16 @@ impl Playlist {
     /// put into the part of the pass that has not happened yet, so a picture dropped in is seen
     /// during this pass rather than after every other picture in the folder.
     pub fn refresh(&mut self, dir: impl AsRef<Path>, extra: &[PathBuf]) {
+        self.refresh_from(Self::scan(dir, extra));
+    }
+
+    /// [`Playlist::refresh`], from a scan already made.
+    ///
+    /// **The scan reads the disk and this does not.** It opens every zip in the folder, which a
+    /// caller drawing frames does on another thread and hands over here. `fresh` is what
+    /// [`Playlist::scan`] returned; its order and position are not used.
+    pub fn refresh_from(&mut self, fresh: Self) {
         let showing = self.current().cloned();
-        let fresh = Self::scan(dir, extra);
 
         match self.shuffle.as_mut() {
             // Name order is remade from the folder every time, so there is nothing to preserve.
