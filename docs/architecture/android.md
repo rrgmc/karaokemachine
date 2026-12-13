@@ -144,19 +144,20 @@ the active resize corner, and saves once when both let go.
 anchor's forward axis is not measured here, so `Placement.onWall` points the normal at the viewer.
 A panel shows its face along its own negative Z, so the screen's forward points into the wall.
 
-**The queue panel is a WebView on `http://127.0.0.1:<port>/`.** The port comes from `api.bind` in
-the machine's own `settings.json`, which lives in `Context.getFilesDir()`. `Loopback.java` in the
-shared source set reads it, and a missing file means 8177. The panel retries every two seconds while
-the machine starts. Android blocks cleartext to loopback as well, so the shared manifest names
-`res/xml/network_security_config.xml`. That file permits `127.0.0.1` and `localhost` and nothing
-else, as the remote's application does.
-
-**A phone shows the same page over the machine, in the activity's own window.** `PhoneShell.java`
-in the `flat` flavour adds a Menu button and the WebView with `addContentView`. A second activity
-would call `onPause`, and a popup would take the window focus. SDL parks its thread on either, and
-the machine pauses the song when it leaves the screen. The button needs a touch screen and a UI mode
-other than television. The `headset` flavour carries an empty `PhoneShell`, because `MainActivity`
-calls it from the shared source set.
+**Songs, the queue, and the transport live on the screen itself, in SDL panels.** On a phone or
+tablet, `PhoneShell.java` in the `flat` flavour adds a Menu button and an embedded WebView with
+`addContentView`: *Choose songs* calls `MainActivity.openSongs()` (which signals the display loop
+through `nativeOpenSongs`), and a downward swipe from the top edge opens the same Songs panel. The
+WebView stays for *Set up the machine* (`http://127.0.0.1:<port>/admin`) only. `Loopback.java` in
+the shared source set reads `api.bind` and `display.panels` from `settings.json` in
+`Context.getFilesDir()` (a missing file means port 8177 and panels enabled), and the WebView retries
+every two seconds while the machine starts. Android blocks cleartext to loopback as well, so the
+shared manifest names `res/xml/network_security_config.xml`, permitting `127.0.0.1` and `localhost`
+only. A second activity would call `onPause`, and a popup would take the window focus; SDL parks its
+thread on either, and the machine pauses the song when it leaves the screen. The phone Menu needs a
+touch screen and a UI mode other than television. The `headset` flavour carries an empty
+`PhoneShell` because its controls pill beside the screen opens the native Songs panel via
+`MainActivity.openSongs()`, and the controller ray drives the SDL panels directly as a pointer.
 
 **The package picker is `ACTION_OPEN_DOCUMENT`, under its own request code.** SDL's file dialog
 numbers its requests from zero and arrives at the same `onActivityResult`, so `MainActivity` answers

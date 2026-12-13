@@ -167,10 +167,10 @@ them, then tag a new `songmachine-lib` release:
 
 ### 6. Phones, tablets, and the headset
 
-- [ ] *Choose songs* opens the Songs panel on Android and iOS. The WebView stays for *Set up the
+- [x] *Choose songs* opens the Songs panel on Android and iOS. The WebView stays for *Set up the
       machine* only.
-- [ ] The swipe down from the top edge.
-- [ ] The headset's Compose side panel moves onto the same SDL panels, with the controller ray as
+- [x] The swipe down from the top edge.
+- [x] The headset's Compose side panel moves onto the same SDL panels, with the controller ray as
       the pointer.
 
 ### 7. The television's remote
