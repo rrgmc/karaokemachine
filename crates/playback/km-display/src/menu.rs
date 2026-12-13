@@ -123,7 +123,9 @@ impl WindowMenu {
         pointer: Option<(f32, f32)>,
         scale: Scale,
     ) -> Self {
-        let h = (height * BUTTON_SHARE).max(MIN_BUTTON_PX).max(scale.target());
+        let h = (height * BUTTON_SHARE)
+            .max(MIN_BUTTON_PX)
+            .max(scale.target());
         let gap = h * 0.2;
         let button = MenuRect {
             x: (width - h * BUTTON_WIDTH) / 2.0,
@@ -198,7 +200,13 @@ impl WindowMenu {
             );
             for (item, rect) in &self.items {
                 let label = words.msg(item.label());
-                layer.button(rect.frect(), (&label, None), Style::Plain, false, MenuHit::Item(*item));
+                layer.button(
+                    rect.frect(),
+                    (&label, None),
+                    Style::Plain,
+                    false,
+                    MenuHit::Item(*item),
+                );
             }
         }
 
