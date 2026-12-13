@@ -321,7 +321,8 @@ impl SongsController {
         self.scroll.end_thumb_drag();
     }
 
-    /// Acts on a click or tap hit on the Songs panel.
+    /// Acts on a click or tap hit on the Songs panel. Returns `true` if the user asked to switch
+    /// to the Queue panel.
     pub fn handle_hit(
         &mut self,
         hit: SongsHit,
@@ -329,7 +330,7 @@ impl SongsController {
         panel: &SongsPanel,
         api: &ApiState,
         rt: &tokio::runtime::Handle,
-    ) {
+    ) -> bool {
         match hit {
             SongsHit::SearchField => {
                 self.open_popup = None;
@@ -349,6 +350,10 @@ impl SongsController {
                     self.open_popup = Some(kind);
                     self.popup_scroll.set_offset(0.0);
                 }
+            }
+            SongsHit::OpenQueue => {
+                self.close();
+                return true;
             }
             SongsHit::Close | SongsHit::Outside => {
                 self.close();
@@ -381,6 +386,7 @@ impl SongsController {
                 }
             }
         }
+        false
     }
 
     /// Lays out the [`SongsPanel`] for the current frame, or `None` when closed.

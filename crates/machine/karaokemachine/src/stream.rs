@@ -293,6 +293,7 @@ pub(crate) fn run(
             menu: None,
             bar: None,
             songs_panel: None,
+            queue_panel: None,
             room: None,
             announcement: announced.as_ref().map(crate::display::announcement_for),
             // Every one of these is raised by somebody at the machine, and there is nobody there.
