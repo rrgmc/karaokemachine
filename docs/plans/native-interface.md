@@ -16,8 +16,8 @@ tooltips, and popup pickers (milestone 1).
 
 | Piece | Where | What it holds |
 |---|---|---|
-| **Songs panel** | Pulls down from the top | Search field, filters (package, language, A–Z of title and artist), rows with number, title, artist, and length, and per row *Queue*, *Next*, and *Now*. The song plays on under it. |
-| **Queue panel** | Slides in from the right, as a card over the screen | The queue as [the queue overlay](../architecture/display.md#the-queue-overlay) draws it (place, song, singer, wait), plus move up, move down, and remove. Requests waiting for the host, with accept and decline. |
+| **Songs panel** | Pulls down from the top, stopping above `Theme::lyric_row_top` (~40% height) while a song plays so lyrics stay uncovered; full safe height when idle | Search field, filters (package, language, A–Z of title and artist), rows with number, title, artist, and length, and per row *Queue*, *Next*, and *Now*. The song plays on under it. |
+| **Queue panel** | Pulls down from the top, stopping above `Theme::lyric_row_top` (~40% height) while a song plays so lyrics stay uncovered; full safe height when idle | The queue as [the queue overlay](../architecture/display.md#the-queue-overlay) draws it (place, song, singer, wait), plus move up, move down, and remove. Requests waiting for the host, with accept and decline. |
 | **Transport bar** | Along the bottom, shown on pointer movement or touch, fading 3 s after, kept while paused | Restart, Play/Pause (the largest), draggable seek bar, Next, Key −/+, Tempo, Melody. Tooltips name the keys, as the strip's labels do now. |
 | **Menu** | Top center, as now | *Set up the machine* and *Install packages* stay. *Choose songs* opens the Songs panel instead of the browser or the WebView. |
 
@@ -73,9 +73,12 @@ PianoMachine does: it covers half a landscape tablet.
   ambient HUD.
 - **The app owns the state**: query, filter, scroll, focus, and which panel is open. `km-display`
   only lays out and draws them.
-- **The safe area holds.** Panels are laid out inside
+- **The safe area holds, and playing panels stay above the lyrics.** Panels are laid out inside
   [the safe area](../architecture/display.md#the-safe-area-and-the-room-inside-it), and nothing
-  is drawn under a notch or past a television's edge.
+  is drawn under a notch or past a television's edge. While a song is playing, every interactive
+  panel (Songs, Queue, and any future mid-song panel) stops above `Theme::lyric_row_top` (~40% of
+  screen height) so the singing words underneath are never covered; when idle, panels expand to the
+  full safe height.
 - **The screen is still drawn only when it changes.** A panel that slides or a caret that blinks
   asks for frames while it moves; at rest it asks for none
   ([`A screen that has not changed is not drawn again`](../decisions/interface.md#a-screen-that-has-not-changed-is-not-drawn-again)).
@@ -148,14 +151,16 @@ them, then tag a new `songmachine-lib` release:
       `initial` and single-package filters to `SearchQuery`. Enable A–Z in the online web remote.
 - [ ] Move search, artists, and letters into `km_api::ops`, with `handlers.rs` calling them.
 - [ ] The Songs panel for pointer and touch: field, filters, rows, *Queue*, *Next*, *Now*.
-      `/` or `Ctrl+F` on a desktop opens it with the field focused. On touch, the keyboard rises
-      only after a tap on the field.
+      Stays in the top band above `Theme::lyric_row_top` while a song plays (full safe height when
+      idle). `/` or `Ctrl+F` on a desktop opens it with the field focused. On touch, the keyboard
+      rises only after a tap on the field.
 - [ ] Results load off the frame thread (`ops::off_runtime`); the panel shows the last results
       until new ones arrive, never an empty list in between.
 
 ### 5. The Queue panel
 
-- [ ] The queue with move and remove, through `ops::move_entry` and `ops::dequeue`.
+- [ ] The queue with move and remove, through `ops::move_entry` and `ops::dequeue`, staying in the
+      top band above `Theme::lyric_row_top` while a song plays (full safe height when idle).
 - [ ] Requests with accept and decline, through `ops::accept_request` and `ops::decline_request`,
       shown only while the room takes requests.
 - [ ] The `Q` queue overlay's rows and the Queue panel's rows are laid out by one function.
