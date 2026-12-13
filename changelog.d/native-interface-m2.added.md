@@ -1,0 +1,2 @@
+- Add a `display.panels` setting (default on) and an *Interactive panels on the screen* switch on the owner's Machine page so a hosted public night can lock interactive screen panels off.
+- Redraw the desktop window Menu with `sm-ui` widgets in KaraokeMachine's dark scrimmed + amber theme.
