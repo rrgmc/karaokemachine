@@ -1691,20 +1691,16 @@ error is shown, because nothing has failed that the wearer needs to fix.
 another room is behind walls and out of reach, so the screen uses a room only when the wearer is
 inside it. Standing in a room never scanned is the same as having no scan.
 
-**The queue hangs beside the screen, and it is the machine's own remote.** A wearer holds no phone,
-so the scene shows the page every phone in the room gets. It reaches it over loopback in the same
-process. It is not a second remote to keep in step. An owner who turns the remote off gets no panel.
+**Songs, the queue, and the transport live on the screen itself, using the machine's own SDL
+panels.** The headset originally hung a separate Horizon OS Compose side panel beside the screen
+showing the machine's web remote over loopback. Folding it into the same SDL panels every other
+screen uses removes a second panel to place and resize, keeps one interface across platforms, and
+works even when `api.serve_remote` is off. The controller ray drives the panels as a pointer.
 
-**The queue faces the wearer, and a corner resizes it.** It stands off to one side of the screen,
-so the screen's facing would point it past the wearer. It turns about the vertical instead, when it
-is placed and while it is carried. A resize scales the page between half and double its size, the
-same way the screen scales.
-
-**The controls ride beside the screen and step aside for a song.** They are a vertical pill of three
-buttons to the right of the screen: wall, queue and window. They sit in the screen's own plane.
-They belong to the screen, so they follow it while it
-is moved or resized and cannot be pulled away. While a song plays the pill hides, so nothing but the
-lyrics sits in view. The window button shows only when a switch would lose nothing.
+**The controls ride beside the screen and step aside for a song.** They sit in the screen's own
+plane, so they follow it while it is moved or resized and cannot be pulled away. While a song plays
+the pill hides, so nothing but the lyrics sits in view. The window button shows only when a switch
+would lose nothing.
 
 **Resizing scales the screen and never re-lays it.** The machine draws at 1600x900 dp whatever size
 the wearer makes the screen. A resize that reached SDL would rebuild its surface under a playing
