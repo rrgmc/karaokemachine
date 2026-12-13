@@ -81,7 +81,7 @@ pub enum SongsHit {
 }
 
 /// Snapshot of Songs panel state laid out for one frame.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Clone, PartialEq)]
 pub struct SongsPanelState {
     /// Whether a song is currently playing (constrains the panel above `Theme::lyric_row_top`).
     pub playing: bool,
@@ -109,6 +109,31 @@ pub struct SongsPanelState {
     pub scroll: f32,
     /// Whether the user is actively dragging the results scrollbar thumb.
     pub dragging_thumb: bool,
+}
+
+// Custom `Debug` so `Frame::fingerprint` hashes `caret_visible()` rather than the sub-period
+// `blink_elapsed` timer inside `TextInput` — keeping on-demand rendering quiet between blinks.
+impl std::fmt::Debug for SongsPanelState {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SongsPanelState")
+            .field("playing", &self.playing)
+            .field("text", &self.input.text())
+            .field("cursor", &self.input.cursor())
+            .field("active", &self.input.is_active())
+            .field("caret_visible", &self.input.caret_visible())
+            .field("rows", &self.rows)
+            .field("loading", &self.loading)
+            .field("package_label", &self.package_label)
+            .field("language_label", &self.language_label)
+            .field("initial_label", &self.initial_label)
+            .field("open_popup", &self.open_popup)
+            .field("popup_options", &self.popup_options)
+            .field("popup_selected", &self.popup_selected)
+            .field("popup_scroll", &self.popup_scroll)
+            .field("scroll", &self.scroll)
+            .field("dragging_thumb", &self.dragging_thumb)
+            .finish()
+    }
 }
 
 /// The Songs panel as laid out for one frame.
@@ -213,7 +238,12 @@ impl SongsPanel {
         // Scrollable results viewport below the header row.
         let list_y = header_y + target + gap;
         let list_h = (card.y + card.h - pad_y - list_y).max(0.0);
-        let viewport = FRect::new(card.x + pad_x, list_y, (card.w - 2.0 * pad_x).max(0.0), list_h);
+        let viewport = FRect::new(
+            card.x + pad_x,
+            list_y,
+            (card.w - 2.0 * pad_x).max(0.0),
+            list_h,
+        );
 
         let row_h = target;
         let row_gap = scale.pt(4.0).round();
@@ -514,8 +544,9 @@ impl SongsPanel {
                 .checked(self.state.popup_selected.is_none()),
         );
         for (i, opt) in self.state.popup_options.iter().enumerate() {
-            let mut item = PopupItem::option(opt.label.clone(), SongsHit::PopupOption(kind, Some(i)))
-                .checked(self.state.popup_selected.as_deref() == Some(opt.value.as_str()));
+            let mut item =
+                PopupItem::option(opt.label.clone(), SongsHit::PopupOption(kind, Some(i)))
+                    .checked(self.state.popup_selected.as_deref() == Some(opt.value.as_str()));
             if let Some(count) = opt.count {
                 item = item.detail(count.to_string());
             }
@@ -538,7 +569,13 @@ impl SongsPanel {
     ///
     /// Returns [`SongsHit::Outside`] when `(x, y)` lies outside [`Self::bounds`].
     #[must_use]
-    pub fn hit(&self, x: f32, y: f32, catalog: &sm_locale::Catalog, ui: UiTheme) -> Option<SongsHit> {
+    pub fn hit(
+        &self,
+        x: f32,
+        y: f32,
+        catalog: &sm_locale::Catalog,
+        ui: UiTheme,
+    ) -> Option<SongsHit> {
         if !inside(self.card, x, y) {
             return Some(SongsHit::Outside);
         }

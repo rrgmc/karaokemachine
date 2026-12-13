@@ -23,7 +23,6 @@ use unicode_width::UnicodeWidthStr;
 
 use crate::bar::TransportBar;
 use crate::catalog::CatalogSummary;
-use crate::songs_panel::SongsPanel;
 use crate::connect::{ConnectInfo, ConnectPanel, QrMatrix};
 use crate::keypad::{Keypad, Label};
 use crate::lyrics::{LyricFrame, ROWS, VisibleLine};
@@ -32,6 +31,7 @@ use crate::numbers::NumberEntry;
 use crate::performance::FrameStats;
 use crate::safe_area::Room;
 use crate::song_stats::{GainSource, SongMedia, SongStats};
+use crate::songs_panel::SongsPanel;
 use crate::text::{
     Align, Fonts, LineMetrics, TextCache, TextStyle, WipeStyle, WipedLine, draw_text,
     draw_wiped_line, measure_line,

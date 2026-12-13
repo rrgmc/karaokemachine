@@ -2006,6 +2006,7 @@ pub fn run(
     api: ApiState,
     config: DisplayConfig,
     shutdown: Arc<AtomicBool>,
+    runtime: tokio::runtime::Handle,
 ) -> Result<(), DisplayError> {
     // **This is what actually holds the machine in landscape, and the manifest is not.**
     //
@@ -2052,7 +2053,7 @@ pub fn run(
     let video = sdl
         .video()
         .map_err(|error| DisplayError::Unavailable(error.to_string()))?;
-    run_with(sdl, video, machine, api, config, shutdown).map_err(DisplayError::Failed)
+    run_with(sdl, video, machine, api, config, shutdown, runtime).map_err(DisplayError::Failed)
 }
 
 /// Everything from the moment a display exists.
@@ -2084,6 +2085,7 @@ fn run_with(
     // at startup. Everything else in here is read once and never written.
     mut config: DisplayConfig,
     shutdown: Arc<AtomicBool>,
+    runtime: tokio::runtime::Handle,
 ) -> anyhow::Result<()> {
     let ttf =
         sdl3::ttf::init().map_err(|error| anyhow::anyhow!("SDL_ttf would not start: {error}"))?;
@@ -2372,6 +2374,10 @@ fn run_with(
     let mut bar_tooltip: km_display::TooltipDelay<km_display::BarHit> =
         km_display::TooltipDelay::default();
     let mut last_bar: Option<km_display::TransportBar> = None;
+    let mut songs = crate::songs_panel::SongsController::new();
+    let mut last_songs_panel: Option<km_display::SongsPanel> = None;
+    let mut songs_touch_down: Option<(f32, f32)> = None;
+    let mut text_input_host = km_display::TextInputHost::new();
     let mut last_duration_ms: u32 = 0;
     let mut last_playing = false;
     let mut last_loop_at = Instant::now();
@@ -2510,12 +2516,20 @@ fn run_with(
                     walls.request(width, height);
                     // The fonts follow at the next frame, from the room that frame reads.
                 }
+                SdlEvent::TextInput { text, .. } => {
+                    if songs.handle_text_input(&text, &api, &runtime) {
+                        continue;
+                    }
+                }
                 SdlEvent::KeyDown {
                     keycode: Some(key),
                     keymod,
                     repeat,
                     ..
                 } => {
+                    if songs.is_open() && songs.handle_key_down(key, keymod, &api, &runtime) {
+                        continue;
+                    }
                     // Either Control key. SDL has no combined constant, and the two are the same
                     // key as far as any binding here is concerned.
                     let ctrl = keymod.intersects(Mod::LCTRLMOD | Mod::RCTRLMOD);
@@ -2559,6 +2573,7 @@ fn run_with(
                                 | DisplayAction::Back
                                 | DisplayAction::OpenPackagesFolder
                                 | DisplayAction::OpenRemote
+                                | DisplayAction::OpenSongs
                                 | DisplayAction::TogglePerformance
                                 | DisplayAction::RescanPackages
                                 | DisplayAction::SelectSoundFont(_)
@@ -2747,6 +2762,14 @@ fn run_with(
                             show_remote(&api, config.remote_served, &opened_tx);
                             continue;
                         }
+                        DisplayAction::OpenSongs => {
+                            if machine.display_panels() {
+                                menu_open = false;
+                                bar_mode = Some(km_display::UiMode::Mouse);
+                                songs.open(&api, &runtime, true);
+                            }
+                            continue;
+                        }
                         // Handed to the installer's worker rather than run here: a rescan holds the
                         // library's mutex for as long as installing every package in the folders
                         // takes, which on the display thread is the picture stopping. Same queue as
@@ -2818,7 +2841,11 @@ fn run_with(
                         menu_until = Some(Instant::now() + MENU_LINGER);
                     }
                     bar_until = Some(Instant::now() + BAR_LINGER);
-                    if seek_drag.is_some()
+                    if songs.is_thumb_dragging()
+                        && let Some(panel) = last_songs_panel.as_ref()
+                    {
+                        songs.drag_thumb(ry, panel);
+                    } else if seek_drag.is_some()
                         && let Some(bar) = last_bar.as_ref()
                         && last_duration_ms > 0
                     {
@@ -2838,6 +2865,16 @@ fn run_with(
                 } => {
                     pointer = None;
                     bar_tooltip.clear();
+                }
+                SdlEvent::MouseWheel { y, .. } => {
+                    if let Some(panel) = last_songs_panel.as_ref() {
+                        let words = km_display::words::messages(machine.locale());
+                        let popup_max = panel
+                            .popup(&fonts.ui, words, theme.ui())
+                            .map(|p| p.max_scroll());
+                        songs.handle_wheel(y, panel, popup_max);
+                        continue;
+                    }
                 }
                 SdlEvent::MouseButtonDown { x, y, which, .. } if which != TOUCH_MOUSEID => {
                     // ...and then into the room, which is where the pad and the Menu were laid out
@@ -2868,7 +2905,11 @@ fn run_with(
                                 menu_until = Some(Instant::now() + MENU_LINGER);
                                 match item {
                                     km_display::MenuItem::ChooseSongs => {
-                                        show_remote(&api, config.remote_served, &opened_tx);
+                                        if machine.display_panels() {
+                                            songs.open(&api, &runtime, true);
+                                        } else {
+                                            show_remote(&api, config.remote_served, &opened_tx);
+                                        }
                                     }
                                     km_display::MenuItem::InstallPackage => {
                                         choose_package(canvas.window(), &choosing, &opened_tx);
@@ -2886,6 +2927,18 @@ fn run_with(
                                 continue;
                             }
                             None => {}
+                        }
+                    }
+                    // The Songs panel takes clicks while open, ahead of the bar and keypad.
+                    if let Some(panel) = last_songs_panel.as_ref() {
+                        let words = km_display::words::messages(machine.locale());
+                        if let Some(hit) = panel.hit_with_text(x, y, &fonts.ui, words, theme.ui()) {
+                            songs.handle_hit(hit, y, panel, &api, &runtime);
+                            continue;
+                        }
+                        let b = panel.bounds();
+                        if x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h {
+                            continue;
                         }
                     }
                     // The bottom transport bar takes clicks when visible over a playing song.
@@ -2925,6 +2978,9 @@ fn run_with(
                     }
                 }
                 SdlEvent::MouseButtonUp { x, y, which, .. } if which != TOUCH_MOUSEID => {
+                    if songs.is_thumb_dragging() {
+                        songs.end_thumb_drag();
+                    }
                     if let Some(ms) = seek_drag.take() {
                         let target_ms = if let Some(bar) = last_bar.as_ref()
                             && last_duration_ms > 0
@@ -2949,6 +3005,29 @@ fn run_with(
                     position_until = Some(Instant::now() + POSITION_LINGER);
                     // Into the room, as the mouse's press is, after the scale to pixels.
                     let (x, y) = room.to_room(x * width as f32, y * height as f32);
+                    if let Some(panel) = last_songs_panel.as_ref() {
+                        let words = km_display::words::messages(machine.locale());
+                        if let Some(popup) = panel.popup(&fonts.ui, words, theme.ui()) {
+                            if let Some(hit) = popup.hit(x, y) {
+                                songs.handle_hit(hit, y, panel, &api, &runtime);
+                            }
+                            continue;
+                        }
+                        let vp = panel.viewport();
+                        if x >= vp.x && x < vp.x + vp.w && y >= vp.y && y < vp.y + vp.h {
+                            songs.begin_touch(y, panel);
+                            songs_touch_down = Some((x, y));
+                            continue;
+                        }
+                        if let Some(hit) = panel.hit(x, y, words, theme.ui()) {
+                            songs.handle_hit(hit, y, panel, &api, &runtime);
+                            continue;
+                        }
+                        let b = panel.bounds();
+                        if x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h {
+                            continue;
+                        }
+                    }
                     if let Some(bar) = last_bar.as_ref() {
                         bar_until = Some(Instant::now() + BAR_LINGER);
                         if let Some(hit) = bar.hit(x, y) {
@@ -2984,6 +3063,13 @@ fn run_with(
                     }
                 }
                 SdlEvent::FingerMotion { x, y, touch_id, .. } if touch_id != MOUSE_TOUCHID => {
+                    if songs_touch_down.is_some()
+                        && let Some(panel) = last_songs_panel.as_ref()
+                    {
+                        let (_, ry) = room.to_room(x * width as f32, y * height as f32);
+                        songs.move_touch(ry, panel);
+                        continue;
+                    }
                     if seek_drag.is_some()
                         && let Some(bar) = last_bar.as_ref()
                         && last_duration_ms > 0
@@ -2994,6 +3080,16 @@ fn run_with(
                     }
                 }
                 SdlEvent::FingerUp { x, y, touch_id, .. } if touch_id != MOUSE_TOUCHID => {
+                    if let Some((tx, ty)) = songs_touch_down.take() {
+                        let was_drag = songs.end_touch();
+                        if !was_drag && let Some(panel) = last_songs_panel.as_ref() {
+                            let words = km_display::words::messages(machine.locale());
+                            if let Some(hit) = panel.hit(tx, ty, words, theme.ui()) {
+                                songs.handle_hit(hit, ty, panel, &api, &runtime);
+                            }
+                        }
+                        continue;
+                    }
                     if let Some(ms) = seek_drag.take() {
                         let target_ms = if let Some(bar) = last_bar.as_ref()
                             && last_duration_ms > 0
@@ -3102,7 +3198,9 @@ fn run_with(
                     || bar_until.is_some_and(|until| now_cursor < until));
             let cursor = cursor_shown(
                 switch,
-                (menu_active && menu_shown(menu_open, menu_until, now_cursor)) || bar_up,
+                (menu_active && menu_shown(menu_open, menu_until, now_cursor))
+                    || bar_up
+                    || songs.is_open(),
             );
             if mouse.is_cursor_showing() != cursor {
                 mouse.show_cursor(cursor);
@@ -3506,6 +3604,16 @@ fn run_with(
         let dt = deadline_now.saturating_duration_since(last_loop_at);
         last_loop_at = deadline_now;
         bar_tooltip.advance(dt);
+        if !machine.display_panels() && songs.is_open() {
+            songs.close();
+        }
+        songs.poll();
+        if let Some(err) = songs.take_error() {
+            entry.show_message(err);
+        }
+        songs.advance_blink(dt);
+        let text_util = video.text_input();
+        songs.sync_text_input(&mut text_input_host, &text_util, canvas.window());
 
         let use_bar = machine.display_panels() && bar_mode.is_some();
         if !playing || !use_bar {
@@ -3587,6 +3695,17 @@ fn run_with(
             )
         });
         last_bar = transport_bar.clone();
+        let songs_mode = bar_mode.unwrap_or(km_display::UiMode::Mouse);
+        let songs_panel = songs.build_panel(
+            room.w as f32,
+            room.h as f32,
+            playing,
+            (songs_mode == km_display::UiMode::Mouse)
+                .then_some(pointer)
+                .flatten(),
+            songs_mode,
+        );
+        last_songs_panel = songs_panel.clone();
         last_duration_ms = duration_ms;
         last_playing = playing;
 
@@ -3684,6 +3803,7 @@ fn run_with(
             version: Some(VERSION),
             menu: window_menu.as_ref(),
             bar: transport_bar.as_ref(),
+            songs_panel: songs_panel.as_ref(),
             room: Some(room),
         };
 
@@ -3851,6 +3971,9 @@ fn run_with(
             }
             if let Some(tip_in) = bar_tooltip.next_show_in() {
                 next_wake = next_wake.min(tip_in);
+            }
+            if let Some(songs_in) = songs.next_wake_in() {
+                next_wake = next_wake.min(songs_in);
             }
             let wait = crate::pacing::quiet_wait(next_wake);
             waited = wait_for_event(&mut event_pump, wait, native_wait);
@@ -4549,6 +4672,7 @@ fn handle(
         }
         DisplayAction::OpenPackagesFolder
         | DisplayAction::OpenRemote
+        | DisplayAction::OpenSongs
         | DisplayAction::TogglePerformance => {
             // Intercepted in the event loop too, where the paths, the flash and the meter are. Same
             // reasoning as the arm above, and the same reason they are written out.
