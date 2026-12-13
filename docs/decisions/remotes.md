@@ -130,25 +130,25 @@ It is linked into `km-app` for the online one and into `km-remote` for the offli
 ## Two remotes, and which is the smaller one
 
 **The offline app is the whole remote; the one the machine serves is a subset of it.** Favorites with
-folders and the A–Z filter belong to `km-remote`. They are **absent** from the machine's own remote
-rather than present and disabled. Two reasons, and they are different.
+folders belong to `km-remote` alone, and are **absent** from the machine's own remote rather than
+present and disabled. A favorites collection living on the appliance would be a shared list nobody
+owns. Every phone in the room would edit it, with no story for two of them at once. A personal list
+belongs on the phone that holds it.
 
-A favorites collection living on the appliance would be a shared list nobody owns. Every phone in the
-room would edit it, with no story for two of them at once. A personal list belongs on the phone that
-holds it.
-
-And the A–Z filter needs an indexed folded-initial column that the mirror carries and
-`library.sqlite` does not. So it is not a thing the machine is withholding. Both catalogs carry folded
-sort keys per `One alphabet, everywhere` in [`songs.md`](songs.md). So the ordering is the same on
-both sides, and only the folded *initial* is the mirror's alone.
+**The A–Z filter now serves both remotes.** This row previously kept A–Z offline-only because
+`library.sqlite` lacked the indexed folded-initial column the mirror carried. Because
+`library.sqlite` is derived and rebuilt on a schema bump, adding the folded `initial` column is
+cheap, and both the online web remote and the machine's own Songs panel (including the TV letter
+rail) now share it. Both catalogs already carry folded sort keys per `One alphabet, everywhere` in
+[`songs.md`](songs.md).
 
 **Absent and not disabled is the rule for a whole *mode*.** A control the loaded **song** refuses,
 such as transpose on a video, is drawn and grayed instead. The machine states that per song precisely
 so a client can.
 
-**This row says which two features are the offline app's. It should not be read as saying that the
-offline app is where features land.** A feature belongs to both unless one of those two reasons bites:
-a collection somebody owns, or a column the mirror has and `library.sqlite` lacks.
+**This row says why favorites are the offline app's. It should not be read as saying that the
+offline app is where features land.** A feature belongs to both unless it is a personal collection
+somebody owns.
 
 ## The remote's palette
 
@@ -2219,18 +2219,15 @@ language and the initial go the other way, being live `<select>` values.
 returns and never which element the control asks it to replace. That leaves a whole class of fault a
 server-rendered test cannot see. The tests for this assert the attribute.
 
-## The A–Z picker covers artists, and is still offline only
+## The A–Z picker covers artists, on both remotes
 
 **The letter narrows the artists list by the artist's own initial.** That list is not short enough to
 do without one. Twelve thousand songs are several thousand artists. Scrolling to `T` for Tom Jobim is
 the exact thing the songs list already has a letter for.
 
-**Offline only, exactly as on the songs list.** `Capabilities::initial_filter` is off online, because
-the A–Z needs the indexed folded-initial column that the mirror carries and `library.sqlite` does not.
-Turning it on for artists alone would have been possible, since that list is short enough to narrow
-in Rust in either mode. But it would put a picker on the Artists tab and none on the Songs tab of the
-same remote. That reads as a bug on whichever tab you looked at second. One rule for the whole browse
-bar.
+**Online and offline alike, matching the songs list.** Once `library.sqlite` gained the indexed
+folded-initial column, the A–Z picker moved onto both remotes on both the Songs and Artists tabs.
+One rule for the whole browse bar.
 
 **An artist files under the letter their name sorts under**, because the filter reads
 `km_song::text::initial`. That is the same function the mirror stores for song titles. `Águas` under
@@ -2252,34 +2249,26 @@ with thousands of them.
 
 ## On a phone, the machine shows its own remote over the screen
 
-**A phone or a tablet running the machine has a Menu button at the top centre.** *Choose songs*
-shows the machine's own remote over the screen, and *Install packages* opens the system file
-browser. *Set up the machine* shows the owner's setup page in the same place. Back or *Close* hides
-the page again. A television and a headset show no button.
+**A phone or a tablet running the machine has a Menu button at the top center.** *Choose songs* opens
+the machine's own native Songs panel (also reachable by swiping down from the top edge), and
+*Install packages* opens the system file browser. *Set up the machine* shows the owner's setup page
+over the screen in the embedded WebView; Back or *Close* hides the page again. A television and a
+headset show no Menu button.
 
-**_Set up the machine_ is there with the remote turned off.** The machine serves its setup page
-either way, and the page still asks for the machine's password. One view shows both pages, so
-opening the page already on it keeps its place.
+**_Set up the machine_ stays in the embedded WebView**, and is there even with the remote turned off.
+Settings stay off SDL (see [`Front end scope`](foundations.md#front-end-scope)), the machine serves
+its setup page either way, and the page still asks for the machine's password. Because the WebView
+is a view inside the activity (or a subview of SDL's own view on iOS), it takes neither the screen
+nor the window focus, so the song plays on while the owner changes a setting.
 
 **The button stays out of what the machine draws.** The song's title fills the top left corner, and
-the key, the melody and the queue counter fill the top right. The open remote's own controls reach
-every edge of the page. So *Close* stands in a narrow strip to the right of the page, and covers
-none of it.
+the key, the melody and the queue counter fill the top right. The open setup page's own controls
+reach every edge of the page, so *Close* stands in a narrow strip to the right of the page and
+covers none of it.
 
-**The remote stays in the machine's window, so the song plays on.** Another application takes the
-screen, and [`Leaving the screen stops the music`](interface.md#leaving-the-screen-stops-the-music).
-A view inside the activity takes neither the screen nor the window focus, so SDL keeps drawing. The
-button and its items are plain views for the same reason. A popup menu is a window of its own, and
-SDL parks its thread when the focus goes.
-
-**On iOS the page and the buttons are subviews of SDL's own view**, for the same reason. A second
-window would have to take the key status before the page could take typing.
-
-**The page is the one every phone gets, over loopback.** The headset's queue panel does the same,
-under [`What the machine *is*, on a headset`](distribution.md#what-the-machine-is-on-a-headset). The
-page comes from this process, so no network stands between it and the machine. It is therefore the
-served remote, without favorites or the A–Z picker. Embedding the offline remote would add a second
-server and a second copy of the catalog on the phone.
+**The setup page is reached over loopback**, from this process, so no network stands between it and
+the machine. Choosing songs no longer needs the WebView at all because the native Songs panel runs
+directly against the machine's catalog.
 
 **One APK still serves phones and televisions.** The button needs a touch screen, and Android's
 television mode turns it off. A third APK would add a release carrier and buy nothing a check at run
@@ -2307,12 +2296,9 @@ appears and fades with the button, because a button nobody can point at is no bu
 only, and a Windows menu bar would sit above the picture of a fullscreen machine. A button drawn with
 the keypad's treatment looks the same on both and on the television.
 
-**_Choose songs_ opens the remote in the browser, as `F11` does.** It reuses
-[`F11 opens the remote in a browser`](interface.md#f11-opens-the-remote-in-a-browser), with its
-loopback address and its refusals. A phone needs the remote inside the window, because leaving it
-stops the music. A desktop does not stop the music when another window comes to the front. An
-embedded web view would add a web engine to the machine and a step to its installer. The browser
-already shows the page.
+**_Choose songs_ opens the machine's own Songs panel.** Leaving the window for a browser is no
+longer necessary to browse or queue songs on the computer running the machine. `F11` (and
+`Ctrl+F11` on macOS) still opens the web remote in the browser when somebody wants it.
 
 **_Install packages_ opens the system file browser through SDL.** The browser offers `.kmpkg` only,
 and the song plays on while it is open. Each chosen file joins the queue the iOS shell fills, and the
@@ -2338,10 +2324,9 @@ work may not want a button appearing over the song. `F11` and a dropped file sti
 With it off, a pointer hidden with
 [`C`](interface.md#c-shows-or-hides-the-mouse-pointer-in-the-mode-the-window-is-in) stays hidden.
 
-**Linux shows no button.** The machine cannot tell a Linux desktop from the appliance, and the
-appliance has no mouse. That is the reason
-[`F11 opens the remote in a browser`](interface.md#f11-opens-the-remote-in-a-browser) gives for
-naming no key on Linux.
+**On Linux, the button appears once a pointer moves.** The machine cannot tell a Linux desktop from
+a mouseless appliance at startup, so it stays hidden until pointer movement shows a desktop. See
+[`On Linux, pointer movement reveals the desktop interface`](interface.md#on-linux-pointer-movement-reveals-the-desktop-interface).
 
 ## A song length of zero is unknown, and a wait built on it is not shown
 

@@ -17,17 +17,30 @@ support of the candidates. Vendored and statically linked via `sdl3-rs`.
 
 ## Front end scope
 
-**SDL3 shows the singer display and song-number entry only.** All searching, queueing and settings
-happen through the API.
+**SDL3 draws the singer display, song-number entry, and the machine's own song search, queue, and
+transport controls**, wherever a pointer, touch, or a remote's D-pad can reach the screen. The
+phone remote stays, and stays the way guests use the machine; the on-screen interface adds a second
+way in rather than replacing it.
 
-**One exception**: a `.kmpkg` dragged onto the window installs. It is not a settings surface and
-opens no new capability. It is a fourth way to hand the machine a path that three other routes
-already take. It belongs on the window because a window is the one thing a file can be dropped onto.
+**Why this widened.** The phone remote assumes a screen across the room. On a laptop on the table,
+a tablet that *is* the machine, a headset, or a television with its own remote, reaching for a
+second device is a detour. Every on-screen search, queue, and transport action still goes through
+the same operations the API uses, so every open phone sees every change.
 
-**A second exception**: the Menu on a Windows or macOS window. It opens the remote or the setup
-page in the browser, and hands a chosen `.kmpkg` to the installer a drop reaches. The window draws
-no settings itself, and the Menu opens no capability the API or a drop lacks. See
-[`On Windows and macOS, the window has a Menu`](remotes.md#on-windows-and-macos-the-window-has-a-menu).
+**Settings stay off the screen.** All configuration stays on the owner's page (`/admin/`), which
+already works on every platform that has the Menu. Duplicating the setup page natively would be the
+expensive mistake.
+
+**Two smaller pieces sit beside the panels on the window:**
+
+- A `.kmpkg` dragged onto the window installs. It is not a settings surface and opens no new
+  capability; it is a fourth way to hand the machine a path that three other routes already take,
+  and it belongs on the window because a window is the one thing a file can be dropped onto.
+- The Menu on a desktop, phone, or tablet window opens the native Songs panel for *Choose songs*,
+  opens the owner's page for *Set up the machine*, and hands chosen `.kmpkg` files to the installer
+  a drop reaches. See
+  [`On Windows and macOS, the window has a Menu`](remotes.md#on-windows-and-macos-the-window-has-a-menu)
+  and [`On a phone, the machine shows its own remote over the screen`](remotes.md#on-a-phone-the-machine-shows-its-own-remote-over-the-screen).
 
 ## SoundFont
 

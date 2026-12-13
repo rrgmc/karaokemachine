@@ -3033,3 +3033,84 @@ stray click that a second click would not do, so the click goes through.
 
 **The sync editor keeps SDL's default.** A click there times a word, and a click meant only to bring
 the window forward must not.
+
+## The machine's own panels for songs and the queue
+
+**The machine draws two interactive panels of its own over the screen: a Songs panel pulling down
+from the top and a Queue panel sliding in from the right.** The Songs panel holds a search field,
+package, language, and A–Z filters (with a vertical letter rail on D-pad screens where typing is
+slow), song rows with number, title, artist, and length, and per-row *Queue*, *Next*, and *Now*.
+The Queue panel shows the waiting queue with move up, move down, and remove, plus waiting requests
+with accept and decline while the room takes requests. The song plays on underneath both.
+
+**Opaque scrimmed panels, not ringed text over photographs.** Ambient lyrics and corner furniture
+carry dark rings so they stay legible without blocking the wallpaper. A panel with filters and
+dozens of rows cannot read that way over an arbitrary photograph, so panels draw flat text on a
+dark scrimmed surface. Both panels stay inside
+[the safe area](#nothing-is-drawn-where-a-television-will-not-show-it) so nothing sits under a
+notch or past a television's edge.
+
+**Drawn only when changed.** A sliding panel or a blinking caret asks for frames while it moves; at
+rest it asks for none, keeping
+[`A screen that has not changed is not drawn again`](#a-screen-that-has-not-changed-is-not-drawn-again).
+
+**Every action goes through `km_api::ops`, and a song queued from the screen carries no singer.**
+Going through the same operations as the HTTP handlers keeps every open phone in step with what
+happened on screen. A song queued from the screen carries the same origin as a song dialed on the
+number pad, with no singer; picking a singer on screen is left out for now.
+
+## The transport bar replaces the strip where a pointer or touch can reach it
+
+**Along the bottom of the playing screen sits a transport bar with Restart, Play/Pause (the
+largest), a draggable seek bar, Next, Key −/+, Tempo, and Melody.** It appears on pointer movement
+or touch, fades three seconds after input stops, and stays up while paused. Seeking drags the bar
+directly and drives `ops::transport`.
+
+**Driven from `input::TRANSPORT_COMMANDS`, with tooltips naming the keys.** Keeping the bar, the
+strip, the key bindings, and the desktop tooltips in one table preserves
+[`The transport strip names its keys`](#the-transport-strip-names-its-keys): a hint can never
+disagree with what the key does.
+
+**It replaces the transport strip on pointer and touch platforms** (and on Linux once pointer
+movement reveals a desktop). The strip stays on D-pad platforms until D-pad focus and TV scale
+land in the bar and panels, at which point OK during a song brings the bar there too.
+
+## Desktop search uses `/` and `Ctrl+F`, not bare letters
+
+**On a desktop, `/` or `Ctrl+F` on the idle or playing screen opens the Songs panel with the search
+field focused.** Bare letters (`F`, `T`, `C`, `I`, `Q`, `N`, `R`, `M`) stay intact as single-letter
+hotkeys on the idle and playing screens. Turning bare typing into search would steal every shortcut
+somebody already uses from a keyboard.
+
+**On a touch screen, the on-screen keyboard rises only after tapping the search field.** Opening
+the Songs panel alone does not raise it, because an on-screen keyboard covers half of a landscape
+tablet while somebody may only want to scroll or pick a filter.
+
+## The `Q` queue overlay stays beside the Queue panel
+
+**`Q` remains the lightweight mid-song glance at who is up next, while the Queue panel is for
+editing the queue and answering requests.** Replacing the quick read-only overlay with a full
+interactive card would make a casual glance heavier than it needs to be.
+
+**Both share one row layout.** Place, song, singer, and rough wait are laid out by one function so
+the overlay and the Queue panel never drift apart.
+
+## On Linux, pointer movement reveals the desktop interface
+
+**On Linux, the Menu, transport bar, and pointer-driven panels stay hidden until a pointer moves.**
+One `.deb` and one binary serve both a mouseless Debian appliance under a television and an
+ordinary Linux desktop, and the machine cannot reliably tell them apart at startup. Waiting for
+pointer movement keeps the appliance clean while giving a desktop user the same window interface
+Windows and macOS have the moment they touch the mouse.
+
+## `display.panels` turns interactive panels off for a hosted public night
+
+**When panels are enabled, the screen acts as the host: it reorders the queue and accepts or
+declines requests without a code.** That matches the standing rule that whoever stands at the
+machine can already dial songs on the pad and skip on the strip.
+
+**`display.panels` (default on, exposed on the owner's page) turns interactive panels off.** On
+[`A hosted public night is served`](foundations.md#a-hosted-public-night-is-served), guests may be
+able to reach the screen or mouse while host actions must stay behind the host code on the host's
+phone. Switching `display.panels` off locks the screen back to display-only without affecting any
+phone remote.

@@ -92,21 +92,21 @@ PianoMachine does: it covers half a landscape tablet.
 
 ### 0. The decision
 
-- [ ] Amend [`Front end scope`](../decisions/foundations.md#front-end-scope): SDL also searches,
+- [x] Amend [`Front end scope`](../decisions/foundations.md#front-end-scope): SDL also searches,
       queues, and drives the transport, wherever a pointer, touch, or a remote's D-pad can reach it.
       Settings stay off the screen. Record the reason: the phone remote assumes a screen across
       the room, and on a laptop, a tablet, a headset, or a TV with its own remote, a second device
       is a detour.
-- [ ] Entries in `docs/decisions/interface.md` for the panels, the transport bar, `/` and `Ctrl+F`,
+- [x] Entries in `docs/decisions/interface.md` for the panels, the transport bar, `/` and `Ctrl+F`,
       keeping the `Q` overlay, Linux pointer detection, and `display.panels` for hosted public
       nights.
-- [ ] Amend [`Two remotes, and which is the smaller one`](../decisions/remotes.md#two-remotes-and-which-is-the-smaller-one)
-      and [`The A–Z picker covers artists, and is still offline only`](../decisions/remotes.md#the-az-picker-covers-artists-and-is-still-offline-only)
+- [x] Amend [`Two remotes, and which is the smaller one`](../decisions/remotes.md#two-remotes-and-which-is-the-smaller-one)
+      and [`The A–Z picker covers artists, on both remotes`](../decisions/remotes.md#the-az-picker-covers-artists-on-both-remotes)
       for A–Z moving into `library.sqlite`.
-- [ ] Amend [`On Windows and macOS, the window has a Menu`](../decisions/remotes.md#on-windows-and-macos-the-window-has-a-menu)
+- [x] Amend [`On Windows and macOS, the window has a Menu`](../decisions/remotes.md#on-windows-and-macos-the-window-has-a-menu)
       and [`On a phone, the machine shows its own remote over the screen`](../decisions/remotes.md#on-a-phone-the-machine-shows-its-own-remote-over-the-screen)
       for what *Choose songs* opens.
-- [ ] Amend [`What the machine *is*, on a headset`](../decisions/distribution.md#what-the-machine-is-on-a-headset)
+- [x] Amend [`What the machine *is*, on a headset`](../decisions/distribution.md#what-the-machine-is-on-a-headset)
       for folding the Quest's side panel into the SDL panels.
 
 ### 1. Shared widget primitives in `songmachine-lib` (`sm-ui`)

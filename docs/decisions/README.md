@@ -330,7 +330,7 @@ it are the same entry. How the thing is built is [`ARCHITECTURE.md`](../ARCHITEC
 - [A person hides a package from their own song list](remotes.md#a-person-hides-a-package-from-their-own-song-list)
 - [A row holding a field survives its longest translation](remotes.md#a-row-holding-a-field-survives-its-longest-translation)
 - [Active tag filters are a strip under the filter row, with a way out of all of them](remotes.md#active-tag-filters-are-a-strip-under-the-filter-row-with-a-way-out-of-all-of-them)
-- [The A–Z picker covers artists, and is still offline only](remotes.md#the-az-picker-covers-artists-and-is-still-offline-only)
+- [The A–Z picker covers artists, on both remotes](remotes.md#the-az-picker-covers-artists-on-both-remotes)
 - [On a phone, the machine shows its own remote over the screen](remotes.md#on-a-phone-the-machine-shows-its-own-remote-over-the-screen)
 - [On Windows and macOS, the window has a Menu](remotes.md#on-windows-and-macos-the-window-has-a-menu)
 - [A song length of zero is unknown, and a wait built on it is not shown](remotes.md#a-song-length-of-zero-is-unknown-and-a-wait-built-on-it-is-not-shown)
@@ -462,6 +462,12 @@ it are the same entry. How the thing is built is [`ARCHITECTURE.md`](../ARCHITEC
 - [The window title says what is playing](interface.md#the-window-title-says-what-is-playing)
 - [The machine can be shut down from in front of it and from a phone](interface.md#the-machine-can-be-shut-down-from-in-front-of-it-and-from-a-phone)
 - [The click that brings the machine's window to the front also acts](interface.md#the-click-that-brings-the-machines-window-to-the-front-also-acts)
+- [The machine's own panels for songs and the queue](interface.md#the-machines-own-panels-for-songs-and-the-queue)
+- [The transport bar replaces the strip where a pointer or touch can reach it](interface.md#the-transport-bar-replaces-the-strip-where-a-pointer-or-touch-can-reach-it)
+- [Desktop search uses `/` and `Ctrl+F`, not bare letters](interface.md#desktop-search-uses--and-ctrlf-not-bare-letters)
+- [The `Q` queue overlay stays beside the Queue panel](interface.md#the-q-queue-overlay-stays-beside-the-queue-panel)
+- [On Linux, pointer movement reveals the desktop interface](interface.md#on-linux-pointer-movement-reveals-the-desktop-interface)
+- [`display.panels` turns interactive panels off for a hosted public night](interface.md#displaypanels-turns-interactive-panels-off-for-a-hosted-public-night)
 
 ## [Distribution](distribution.md)
 
