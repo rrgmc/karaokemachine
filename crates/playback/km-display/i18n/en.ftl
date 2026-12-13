@@ -42,6 +42,9 @@ transport-queue = QUEUE
 transport-key-down = KEY -
 transport-key-up = KEY +
 transport-melody = MELODY
+transport-play = PLAY
+transport-tempo-down = TEMPO -
+transport-tempo-up = TEMPO +
 
 ## The idle screen
 

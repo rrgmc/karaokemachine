@@ -10,7 +10,10 @@
 use std::path::PathBuf;
 
 use image::RgbaImage;
-use km_display::{Fonts, Offscreen, Theme, WindowMenu, words};
+use km_display::{
+    BarHit, DisplayAction, Fonts, Offscreen, Theme, TransportBar, TransportBarState, WindowMenu,
+    words,
+};
 use sdl3::pixels::Color;
 use sdl3::render::FRect;
 use sm_locale::Locale;
@@ -26,13 +29,6 @@ enum DemoHit {
     FilterLang,
     FilterPkg,
     Row(usize),
-    Restart,
-    PlayPause,
-    Seek,
-    Next,
-    KeyMinus,
-    KeyPlus,
-    Melody,
 }
 
 struct Preset {
@@ -116,11 +112,40 @@ fn render_preset(
                 menu_layer.move_focus(Direction::Down);
             }
 
-            // 2. Main panel card showcasing sm-ui widgets (search field, filters, scrollable list,
-            //    transport controls with slider, tooltip, and popup picker).
+            // 2. Real TransportBar along the bottom at this preset's scale.
+            let bar_state = TransportBarState {
+                playing: true,
+                position_ms: 92_000,
+                duration_ms: 240_000,
+                seeking: false,
+                adjustable: true,
+                transpose: 2,
+                tempo_ratio: 1.0,
+                melody: Some(true),
+                queue_open: false,
+                key_hints: s.mode == Mode::Mouse,
+                locale: Locale::English,
+            };
+            let bar_probe = TransportBar::with_scale(w, h, bar_state, None, None, s);
+            let bar_pointer = (!preset.dpad_focus).then(|| {
+                let r = bar_probe.play_pause_rect();
+                (r.x + r.w / 2.0, r.y + r.h / 2.0)
+            });
+            let bar_tip =
+                (!preset.dpad_focus).then_some(BarHit::Command(DisplayAction::TogglePause));
+            let bar = TransportBar::with_scale(w, h, bar_state, bar_pointer, bar_tip, s);
+            let mut bar_layer = bar.layer(catalog, ui);
+            if preset.dpad_focus {
+                bar_layer.move_focus(Direction::Right);
+                bar_layer.move_focus(Direction::Right);
+            }
+
+            // 3. Main panel card showcasing sm-ui widgets (search field, filters, scrollable list,
+            //    and popup picker) above the TransportBar.
             let margin = s.pt(28.0);
             let card_top = menu.items().last().map_or(s.pt(90.0), |(_, r)| r.y + r.h) + s.pt(20.0);
-            let card_h = (h - card_top - margin).max(s.pt(280.0));
+            let card_bottom = bar.bounds().y - s.pt(16.0);
+            let card_h = (card_bottom - card_top).max(s.pt(220.0));
             let card = FRect::new(margin, card_top, w - 2.0 * margin, card_h);
             let pad = s.pt(16.0);
             let gap = s.gap();
@@ -185,74 +210,14 @@ fn render_preset(
                 DemoHit::FilterPkg,
             );
 
-            // Bottom transport bar row inside the card.
-            let bar_h = target + s.pt(12.0);
-            let bar_y = card.y + card.h - pad - bar_h;
-            let bar_x = card.x + pad;
-            let bar_w = card.w - 2.0 * pad;
-            let mut x = bar_x;
-            let btn_y = bar_y + (bar_h - target) / 2.0;
-
-            let restart_rect = FRect::new(x, btn_y, target, target);
-            panel.button(
-                restart_rect,
-                ("", Some(Glyph::DoubleChevronLeft)),
-                Style::Round,
-                false,
-                DemoHit::Restart,
-            );
-            x += target + gap;
-
-            let play_rect = FRect::new(x, btn_y, target, target);
-            panel.button(
-                play_rect,
-                ("", Some(Glyph::Pause)),
-                Style::Primary,
-                true,
-                DemoHit::PlayPause,
-            );
-            x += target + gap;
-
-            let next_rect = FRect::new(x, btn_y, target, target);
-            panel.button(
-                next_rect,
-                ("", Some(Glyph::DoubleChevronRight)),
-                Style::Round,
-                false,
-                DemoHit::Next,
-            );
-            x += target + gap * 1.5;
-
-            let melody_w = s.pt(if s.is_tv() { 130.0 } else { 96.0 });
-            let melody_rect = FRect::new(bar_x + bar_w - melody_w, btn_y, melody_w, target);
-            panel.button(
-                melody_rect,
-                ("Melody", None),
-                Style::Chip,
-                true,
-                DemoHit::Melody,
-            );
-
-            let key_row = FRect::new(bar_x, btn_y, melody_rect.x - gap - bar_x, target);
-            let key_left = panel.stepper(
-                &fonts.ui,
-                key_row,
-                "+2",
-                (DemoHit::KeyMinus, DemoHit::KeyPlus),
-            );
-
-            let seek_w = (key_left - gap * 1.5 - x).max(s.pt(80.0));
-            let seek_rect = FRect::new(x, btn_y, seek_w, target);
-            panel.slider(seek_rect, 0.42, false, DemoHit::Seek);
-
             if preset.dpad_focus {
                 panel.move_focus(Direction::Down);
             }
             panel.draw_cached(canvas, cache, &fonts.ui, None)?;
 
-            // 3. ScrollView between the search row and the transport bar.
+            // 4. ScrollView inside the panel card.
             let list_top = search_y + target + gap * 1.5;
-            let list_h = (bar_y - gap * 1.5 - list_top).max(target * 2.0);
+            let list_h = (card.y + card.h - pad - list_top).max(target * 2.0);
             let list_rect = FRect::new(card.x + pad, list_top, card.w - 2.0 * pad, list_h);
             let row_h = target;
             let songs = [
@@ -326,17 +291,23 @@ fn render_preset(
             );
             popup.draw_cached(canvas, cache, &fonts.ui, None)?;
 
-            // 5. Tooltip above the Play/Pause button (key hint callout).
-            let tooltip = Tooltip::new(
-                &fonts.ui,
-                s,
-                ui,
-                play_rect,
-                FRect::new(0.0, 0.0, w, h),
-                "Play / Pause",
-                Some("Space"),
-            );
-            tooltip.draw_cached(canvas, cache, &fonts.ui)?;
+            // 5. Draw the real TransportBar and its hover Tooltip along the bottom.
+            bar_layer.draw_cached(canvas, cache, &fonts.ui, bar.pointer())?;
+            if let Some(hit) = bar.tooltip_hit()
+                && let Some(anchor) = bar.anchor_for(hit)
+                && let Some((label, shortcut)) = bar.tooltip_for(hit, catalog)
+            {
+                let tooltip = Tooltip::new(
+                    &fonts.ui,
+                    s,
+                    ui,
+                    anchor,
+                    FRect::new(0.0, 0.0, w, h),
+                    &label,
+                    shortcut,
+                );
+                tooltip.draw_cached(canvas, cache, &fonts.ui)?;
+            }
 
             // Draw the WindowMenu on top of everything, just as `km-display::draw` does.
             menu_layer.draw_cached(canvas, cache, &fonts.ui, menu.pointer())?;

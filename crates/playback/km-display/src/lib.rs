@@ -17,6 +17,7 @@
 //!
 //! See `docs/ARCHITECTURE.md`.
 
+pub mod bar;
 pub mod catalog;
 pub mod connect;
 pub mod draw;
@@ -35,6 +36,7 @@ pub mod theme;
 pub mod wallpaper;
 pub mod words;
 
+pub use crate::bar::{BarHit, TransportBar, TransportBarState};
 pub use crate::catalog::CatalogSummary;
 pub use crate::connect::{BrowserKey, ConnectInfo, ConnectPanel, ConnectProblem, QrMatrix};
 pub use crate::draw::{
@@ -43,13 +45,14 @@ pub use crate::draw::{
 };
 pub use crate::icon::set_window_icon;
 pub use crate::input::{
-    Direction, DisplayAction, TRANSPORT_COMMANDS, TransportCommand, action_for,
+    Direction, DisplayAction, TRANSPORT_COMMANDS, TransportCommand, action_for, transport_command,
 };
 pub use crate::keypad::{Key, Keypad, MIN_KEY_PX, pixel_density, window_to_pixels};
 pub use crate::lyrics::{LyricFrame, LyricView, ROWS, VisibleLine};
 pub use crate::menu::{MenuHit, MenuItem, MenuRect, WindowMenu};
 pub use crate::numbers::{NumberAction, NumberEntry, SongPreview};
 pub use crate::offscreen::{Backdrop, Offscreen, OffscreenError, render_to_image};
+pub use sm_ui::{Mode as UiMode, TooltipDelay};
 // **The picture type this crate's own surface names.** `Backdrop` and `Offscreen::set_picture`
 // both take one, so a caller that draws over a photograph would otherwise have to declare `image`
 // itself to say what it is handing over -- a dependency added to name a type, not to use a crate.
