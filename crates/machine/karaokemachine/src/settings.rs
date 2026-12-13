@@ -414,6 +414,12 @@ pub struct DisplaySettings {
     /// still work with it off. Other platforms ignore it. See
     /// `On Windows and macOS, the window has a Menu` in `docs/decisions/remotes.md`.
     pub window_menu: bool,
+    /// Whether the machine's screen shows interactive panels (Songs, Queue, and Transport bar).
+    ///
+    /// **Defaults to on.** Turn off for a hosted public night where guests can reach the screen or
+    /// mouse and host actions (reordering the queue, accepting requests) must stay behind the host
+    /// code on phones.
+    pub panels: bool,
 }
 
 impl Default for DisplaySettings {
@@ -447,6 +453,7 @@ impl Default for DisplaySettings {
             enabled: true,
             lyric_offset_ms: 0,
             window_menu: true,
+            panels: true,
         }
     }
 }
@@ -2164,6 +2171,22 @@ mod tests {
         assert!(!settings.display.window_menu);
         let written = serde_json::to_value(&settings).expect("serialize");
         assert_eq!(written["display"]["window_menu"], false);
+    }
+
+    #[test]
+    fn display_panels_are_on_unless_the_file_says_otherwise() {
+        assert!(Settings::default().display.panels);
+        let settings: Settings =
+            serde_json::from_str(r#"{"display":{"fullscreen":true}}"#).expect("parse");
+        assert!(
+            settings.display.panels,
+            "a file written before the key keeps the default"
+        );
+        let settings: Settings =
+            serde_json::from_str(r#"{"display":{"panels":false}}"#).expect("parse");
+        assert!(!settings.display.panels);
+        let written = serde_json::to_value(&settings).expect("serialize");
+        assert_eq!(written["display"]["panels"], false);
     }
 
     /// Asserted against the same `cfg!` for the reason the pad's tests are.

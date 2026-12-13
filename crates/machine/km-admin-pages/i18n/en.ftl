@@ -236,6 +236,13 @@ window-menu-save = Save
 window-menu-on = The window shows the Menu when the mouse moves.
 window-menu-off = The window shows no Menu.
 
+display-panels-heading = Interactive panels on the screen
+display-panels-hint = Allow searching, queueing, and controlling playback directly on the machine's screen. Turn this off for a hosted public night where guests can reach the screen or mouse and host actions should stay behind the host code.
+display-panels-enabled = Show interactive panels on the screen
+display-panels-save = Save
+display-panels-on = The screen shows interactive panels.
+display-panels-off = Interactive panels on the screen are off.
+
 updates-heading = Newer versions
 updates-hint = The machine reads one small file from the release page to learn whether a newer version is out. It never installs anything: you install a new version the way you installed this one.
 updates-found = Version { $version } is out.

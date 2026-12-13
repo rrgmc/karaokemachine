@@ -416,6 +416,11 @@ impl Switches for ThisMachine {
                 .controller()
                 .has_window_menu()
                 .then(|| self.0.controller().window_menu()),
+            display_panels: self
+                .0
+                .controller()
+                .has_display_panels()
+                .then(|| self.0.controller().display_panels()),
             keep_evening: Some(self.0.controller().keep_evening()),
             linked_packages: Some(self.0.controller().linked_packages()),
             updates: Some(self.0.controller().updates()).filter(|updates| updates.supported),
@@ -501,6 +506,10 @@ impl Switches for ThisMachine {
 
     async fn set_window_menu(&self, on: bool) -> Result<bool, AdminError> {
         self.0.controller().set_window_menu(on).map_err(refused)
+    }
+
+    async fn set_display_panels(&self, on: bool) -> Result<bool, AdminError> {
+        self.0.controller().set_display_panels(on).map_err(refused)
     }
 
     async fn set_keep_evening(&self, on: bool) -> Result<bool, AdminError> {

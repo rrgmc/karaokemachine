@@ -119,6 +119,8 @@ pub enum Recorded {
     AdjustRecordingsSet(bool),
     /// The window's Menu button was switched.
     WindowMenuSet(bool),
+    /// Interactive display panels switched on or off.
+    DisplayPanelsSet(bool),
     /// Keeping the evening across a restart was switched.
     KeepEveningSet(bool),
     /// The linked-packages switch was set.
@@ -291,6 +293,7 @@ struct Inner {
     updates: crate::machine::Updates,
     /// Whether a desktop window shows its Menu button. Held so a read follows a write.
     window_menu: bool,
+    display_panels: bool,
     /// Whether the evening outlives the process. Held so a read follows a write.
     keep_evening: bool,
     /// Whether linked packages are allowed. Held so a read follows a write.
@@ -429,6 +432,7 @@ impl TestMachine {
                     ..crate::machine::Updates::default()
                 },
                 window_menu: true,
+                display_panels: true,
                 keep_evening: false,
                 linked_packages: false,
                 linked_dir: None,
@@ -1838,6 +1842,21 @@ impl Controller for TestMachine {
         let mut inner = self.lock();
         inner.window_menu = enabled;
         inner.recorded.push(Recorded::WindowMenuSet(enabled));
+        Ok(enabled)
+    }
+
+    fn has_display_panels(&self) -> bool {
+        true
+    }
+
+    fn display_panels(&self) -> bool {
+        self.lock().display_panels
+    }
+
+    fn set_display_panels(&self, enabled: bool) -> Result<bool, ControlError> {
+        let mut inner = self.lock();
+        inner.display_panels = enabled;
+        inner.recorded.push(Recorded::DisplayPanelsSet(enabled));
         Ok(enabled)
     }
 

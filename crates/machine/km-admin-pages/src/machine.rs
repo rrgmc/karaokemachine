@@ -360,6 +360,10 @@ pub struct SwitchState {
     ///
     /// `None` from a machine with no such window or no such route, and the page then draws no card.
     pub window_menu: Option<bool>,
+    /// Whether the machine's screen shows interactive panels (Songs, Queue, Transport bar).
+    ///
+    /// `None` from a headless machine or one with no such route, and the page then draws no card.
+    pub display_panels: Option<bool>,
     /// Whether the evening outlives the machine's process.
     ///
     /// `None` from a machine that has no such route, and the page then draws no card for it.
@@ -715,6 +719,9 @@ pub trait Switches: Send + Sync + 'static {
 
     /// Say whether the window shows its Menu button, answering with what the machine stored.
     async fn set_window_menu(&self, on: bool) -> Result<bool, AdminError>;
+
+    /// Say whether the screen shows interactive panels, answering with what the machine stored.
+    async fn set_display_panels(&self, on: bool) -> Result<bool, AdminError>;
 
     /// Say whether the evening outlives the machine's process, answering with what it stored.
     async fn set_keep_evening(&self, on: bool) -> Result<bool, AdminError>;

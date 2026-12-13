@@ -361,6 +361,12 @@ impl Switches for RemoteMachine {
             .ok()
             .filter(|menu| menu.available)
             .map(|menu| menu.enabled);
+        let display_panels = client
+            .display_panels()
+            .await
+            .ok()
+            .filter(|panels| panels.available)
+            .map(|panels| panels.enabled);
 
         Ok(SwitchState {
             singers,
@@ -369,6 +375,7 @@ impl Switches for RemoteMachine {
             end_on_silence: end_on_silence.enabled,
             adjust_recordings: adjust_recordings.enabled,
             window_menu,
+            display_panels,
             keep_evening,
             updates,
             linked_packages,
@@ -467,6 +474,15 @@ impl Switches for RemoteMachine {
         self.writing()
             .await?
             .set_window_menu(on)
+            .await
+            .map(|stored| stored.enabled)
+            .map_err(fault)
+    }
+
+    async fn set_display_panels(&self, on: bool) -> Result<bool, AdminError> {
+        self.writing()
+            .await?
+            .set_display_panels(on)
             .await
             .map(|stored| stored.enabled)
             .map_err(fault)

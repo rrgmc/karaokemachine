@@ -2566,6 +2566,23 @@ pub struct WindowMenuRequest {
     pub enabled: bool,
 }
 
+/// `GET /display/panels` and the reply to `PUT /admin/display/panels`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DisplayPanelsDto {
+    /// Whether the machine's screen shows interactive panels (Songs, Queue, Transport bar).
+    pub enabled: bool,
+    /// Whether this machine draws a screen at all.
+    pub available: bool,
+}
+
+/// `PUT /admin/display/panels`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DisplayPanelsRequest {
+    /// What to set it to.
+    pub enabled: bool,
+}
+
 /// `GET /evening/keep` and the reply to `PUT /admin/evening/keep`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct KeepEveningDto {

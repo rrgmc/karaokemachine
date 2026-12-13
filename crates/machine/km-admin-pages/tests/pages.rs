@@ -300,6 +300,7 @@ async fn every_page_route_is_asked_about_before_it_runs() {
         ("POST", "/admin/machine/end-on-silence"),
         ("POST", "/admin/machine/adjust-recordings"),
         ("POST", "/admin/machine/window-menu"),
+        ("POST", "/admin/machine/display-panels"),
         ("POST", "/admin/machine/keep-evening"),
         ("POST", "/admin/machine/linked-packages"),
         ("POST", "/admin/machine/password"),
@@ -693,6 +694,34 @@ async fn the_window_menu_is_a_box_on_the_machine_page() {
         let (status, _) = post_form(&app, "/admin/machine/window-menu", "window_menu=yes").await;
         assert!(status.is_redirection(), "{surface}: {status}");
         assert!(state.controller().window_menu(), "{surface}");
+    }
+}
+
+#[tokio::test]
+async fn display_panels_are_a_box_on_the_machine_page() {
+    for host in BOTH_HOSTS {
+        let surface = host.name();
+        let (app, state) = nested_as(
+            host,
+            TestMachine::with_catalog(6),
+            Arc::new(SpyGuard::default()),
+        );
+
+        let (status, body) = get(&app, "/admin/machine").await;
+        assert_eq!(status, StatusCode::OK, "{surface}");
+        assert!(
+            body.contains(r#"name="display_panels" value="yes" checked"#),
+            "{surface}: {body}"
+        );
+
+        let (status, _) = post_form(&app, "/admin/machine/display-panels", "").await;
+        assert!(status.is_redirection(), "{surface}: {status}");
+        assert!(!state.controller().display_panels(), "{surface}");
+
+        let (status, _) =
+            post_form(&app, "/admin/machine/display-panels", "display_panels=yes").await;
+        assert!(status.is_redirection(), "{surface}: {status}");
+        assert!(state.controller().display_panels(), "{surface}");
     }
 }
 
@@ -3157,6 +3186,7 @@ async fn each_card_sits_on_the_pane_named_for_its_topic() {
             ("/admin/machine/end-on-silence", "playback"),
             ("/admin/machine/adjust-recordings", "playback"),
             ("/admin/machine/window-menu", "general"),
+            ("/admin/machine/display-panels", "general"),
             ("/admin/machine/debug", "developer"),
         ] {
             assert_eq!(pane_of(action), pane, "{surface}: {action}");
@@ -3218,6 +3248,7 @@ async fn a_save_comes_back_to_the_pane_it_was_made_on() {
         ("/admin/machine/end-on-silence", "", "playback"),
         ("/admin/machine/adjust-recordings", "", "playback"),
         ("/admin/machine/window-menu", "", "general"),
+        ("/admin/machine/display-panels", "", "general"),
         ("/admin/machine/keep-evening", "keep_evening=yes", "singers"),
         ("/admin/machine/debug", "enabled=yes", "developer"),
         ("/admin/machine/sessions", "", "access"),
