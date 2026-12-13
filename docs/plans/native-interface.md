@@ -117,13 +117,13 @@ PianoMachine does: it covers half a landscape tablet.
 Build the missing interactive primitives in `sm-ui` so both KaraokeMachine and PianoMachine share
 them, then tag a new `songmachine-lib` release:
 
-- [ ] **Text input**: editable buffer, caret with blink timer, backspace/delete/cursor movement,
+- [x] **Text input**: editable buffer, caret with blink timer, backspace/delete/cursor movement,
       placeholder text, and focus/activation hooks for `SDL_StartTextInput`.
-- [ ] **Scrollable list / viewport**: clip rect, wheel and touch-drag scrolling, scrollbar thumb,
+- [x] **Scrollable list / viewport**: clip rect, wheel and touch-drag scrolling, scrollbar thumb,
       and auto-scroll to keep the D-pad-focused row in view.
-- [ ] **Slider / seek bar**: track, progress fill, draggable handle, and D-pad left/right step.
-- [ ] **Tooltip**: hover/focus callout for key hints on desktop.
-- [ ] **Popup picker**: compact choice list for dropdown filters (language, package) with pointer,
+- [x] **Slider / seek bar**: track, progress fill, draggable handle, and D-pad left/right step.
+- [x] **Tooltip**: hover/focus callout for key hints on desktop.
+- [x] **Popup picker**: compact choice list for dropdown filters (language, package) with pointer,
       touch, and D-pad support.
 
 ### 2. `km-display` on `sm-ui`
