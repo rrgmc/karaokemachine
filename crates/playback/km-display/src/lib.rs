@@ -55,14 +55,15 @@ pub use crate::menu::{MenuHit, MenuItem, MenuRect, WindowMenu};
 pub use crate::numbers::{NumberAction, NumberEntry, SongPreview};
 pub use crate::offscreen::{Backdrop, Offscreen, OffscreenError, render_to_image};
 pub use crate::queue_panel::{
-    QueueGlyph, QueueHit, QueuePanel, QueuePanelState, QueueRowLayout, RequestRow,
+    QueueFocus, QueueGlyph, QueueHit, QueuePanel, QueuePanelState, QueueRowLayout, RequestRow,
     layout_queue_rows,
 };
 pub use crate::songs_panel::{
-    FilterOption, SongRow, SongsFilterKind, SongsHit, SongsPanel, SongsPanelState,
+    FilterOption, SongRow, SongsFilterKind, SongsFocus, SongsHit, SongsPanel, SongsPanelState,
 };
 pub use sm_ui::{
-    Mode as UiMode, ScrollState, TextInput, TextInputEvent, TextInputHost, TooltipDelay,
+    Direction as UiDirection, Mode as UiMode, ScrollState, TextInput, TextInputEvent,
+    TextInputHost, TooltipDelay,
 };
 // **The picture type this crate's own surface names.** `Backdrop` and `Offscreen::set_picture`
 // both take one, so a caller that draws over a photograph would otherwise have to declare `image`

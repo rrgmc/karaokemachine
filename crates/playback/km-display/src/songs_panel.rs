@@ -11,8 +11,8 @@ use km_songcode::SongCode;
 use sdl3::render::{Canvas, FRect, RenderTarget};
 use sm_text::{Text, TextCache};
 use sm_ui::{
-    Align, Glyph, Kind, Layer, Mode, PopupItem, PopupPicker, Scale, ScrollView, Size, Style,
-    TextInput, Theme as UiTheme, inside, scrollbar_hit_width,
+    Align, Direction, Glyph, Kind, Layer, Mode, PopupItem, PopupPicker, Scale, ScrollState,
+    ScrollView, Size, Style, TextInput, Theme as UiTheme, inside, scrollbar_hit_width,
 };
 
 use crate::theme::Theme;
@@ -78,8 +78,28 @@ pub enum SongsHit {
     PopupOption(SongsFilterKind, Option<usize>),
     /// Click outside an open filter popup to dismiss it.
     PopupClose,
+    /// Pick an initial from the vertical TV letter rail (`None` = All, `Some('#')` = 0–9, `Some('A')` = A).
+    Letter(Option<char>),
     /// Click outside the Songs panel card to dismiss the panel.
     Outside,
+}
+
+/// Which interactive control in [`SongsPanel`] currently holds D-pad focus.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SongsFocus {
+    /// Focused pressable control index on the header row.
+    Header(usize),
+    /// Focused letter button in the vertical TV letter rail (`0` = All, `1..` = catalog letters).
+    Rail(usize),
+    /// Focused action button on a results row (`row` in `0..rows.len()`, `col` 0=Queue, 1=Next, 2=Now).
+    Row {
+        /// Zero-based row index.
+        row: usize,
+        /// Zero-based action button index (`0` = Queue, `1` = Next, `2` = Now).
+        col: usize,
+    },
+    /// Focused option index inside the open filter [`PopupPicker`].
+    Popup(usize),
 }
 
 /// Snapshot of Songs panel state laid out for one frame.
@@ -111,6 +131,14 @@ pub struct SongsPanelState {
     pub scroll: f32,
     /// Whether the user is actively dragging the results scrollbar thumb.
     pub dragging_thumb: bool,
+    /// Available title initials for the TV vertical letter rail (`#`, `A`..`Z`).
+    pub letters: Vec<FilterOption>,
+    /// Currently selected initial filter (`None` = All), highlighted in the TV letter rail.
+    pub active_initial: Option<char>,
+    /// Vertical scroll offset of the TV letter rail, in pixels.
+    pub rail_scroll: f32,
+    /// Currently focused control for D-pad navigation, if any.
+    pub focus: Option<SongsFocus>,
 }
 
 // Custom `Debug` so `Frame::fingerprint` hashes `caret_visible()` rather than the sub-period
@@ -134,6 +162,10 @@ impl std::fmt::Debug for SongsPanelState {
             .field("popup_scroll", &self.popup_scroll)
             .field("scroll", &self.scroll)
             .field("dragging_thumb", &self.dragging_thumb)
+            .field("letters", &self.letters)
+            .field("active_initial", &self.active_initial)
+            .field("rail_scroll", &self.rail_scroll)
+            .field("focus", &self.focus)
             .finish()
     }
 }
@@ -147,9 +179,12 @@ pub struct SongsPanel {
     search_field: FRect,
     package_chip: FRect,
     language_chip: FRect,
-    initial_chip: FRect,
+    initial_chip: Option<FRect>,
     queue_btn: FRect,
     close_btn: FRect,
+    rail_viewport: Option<FRect>,
+    rail_btn_h: f32,
+    rail_content_h: f32,
     viewport: FRect,
     row_h: f32,
     row_gap: f32,
@@ -224,10 +259,17 @@ impl SongsPanel {
         let queue_btn = FRect::new(rx, header_y, queue_w, target);
         rx -= gap;
 
-        let initial_w = scale.pt(if scale.is_tv() { 92.0 } else { 64.0 });
-        rx -= initial_w;
-        let initial_chip = FRect::new(rx, header_y, initial_w, target);
-        rx -= gap;
+        let initial_chip = if scale.is_tv() {
+            // On TV, the vertical letter rail replaces the A–Z header dropdown, leaving more room
+            // for the search field and larger 10-foot filter chips.
+            None
+        } else {
+            let initial_w = scale.pt(64.0);
+            rx -= initial_w;
+            let rect = FRect::new(rx, header_y, initial_w, target);
+            rx -= gap;
+            Some(rect)
+        };
 
         let lang_w = scale.pt(if scale.is_tv() { 148.0 } else { 110.0 });
         rx -= lang_w;
@@ -243,18 +285,38 @@ impl SongsPanel {
         let search_w = (rx - search_x).max(scale.pt(120.0));
         let search_field = FRect::new(search_x, header_y, search_w, target);
 
-        // Scrollable results viewport below the header row.
+        // Scrollable results viewport below the header row (plus a vertical letter rail on TV).
         let list_y = header_y + target + gap;
         let list_h = (card.y + card.h - pad_y - list_y).max(0.0);
-        let viewport = FRect::new(
-            card.x + pad_x,
-            list_y,
-            (card.w - 2.0 * pad_x).max(0.0),
-            list_h,
-        );
+        let row_gap = scale.pt(4.0).round();
+        let rail_btn_h = scale.pt(44.0).round();
+        let (rail_viewport, rail_content_h, viewport) = if scale.is_tv() {
+            let rail_w = scale.pt(92.0).round();
+            let rail_rect = FRect::new(card.x + pad_x, list_y, rail_w, list_h);
+            let rail_items = 1 + state.letters.len();
+            let rail_h =
+                rail_items as f32 * rail_btn_h + rail_items.saturating_sub(1) as f32 * row_gap;
+            let list_x = rail_rect.x + rail_rect.w + gap;
+            let list_w = (card.x + card.w - pad_x - list_x).max(0.0);
+            (
+                Some(rail_rect),
+                rail_h,
+                FRect::new(list_x, list_y, list_w, list_h),
+            )
+        } else {
+            (
+                None,
+                0.0,
+                FRect::new(
+                    card.x + pad_x,
+                    list_y,
+                    (card.w - 2.0 * pad_x).max(0.0),
+                    list_h,
+                ),
+            )
+        };
 
         let row_h = target;
-        let row_gap = scale.pt(4.0).round();
         let content_h = if state.rows.is_empty() {
             0.0
         } else {
@@ -271,6 +333,9 @@ impl SongsPanel {
             initial_chip,
             queue_btn,
             close_btn,
+            rail_viewport,
+            rail_btn_h,
+            rail_content_h,
             viewport,
             row_h,
             row_gap,
@@ -323,8 +388,20 @@ impl SongsPanel {
         match kind {
             SongsFilterKind::Package => self.package_chip,
             SongsFilterKind::Language => self.language_chip,
-            SongsFilterKind::Initial => self.initial_chip,
+            SongsFilterKind::Initial => self.initial_chip.unwrap_or(self.language_chip),
         }
+    }
+
+    /// Rectangle of the vertical TV letter rail, if shown at this scale.
+    #[must_use]
+    pub fn rail_viewport(&self) -> Option<FRect> {
+        self.rail_viewport
+    }
+
+    /// Total scrollable content height of the TV letter rail, in pixels.
+    #[must_use]
+    pub fn rail_content_h(&self) -> f32 {
+        self.rail_content_h
     }
 
     /// Builds the panel chrome and header [`Layer`].
@@ -385,20 +462,22 @@ impl SongsPanel {
             SongsHit::Filter(SongsFilterKind::Language),
         );
 
-        let init_default = catalog.msg(words::SONGS_FILTER_INITIAL);
-        let init_label = self
-            .state
-            .initial_label
-            .as_deref()
-            .unwrap_or(init_default.as_ref());
-        layer.button(
-            self.initial_chip,
-            (init_label, None),
-            Style::Chip,
-            self.state.initial_label.is_some()
-                || self.state.open_popup == Some(SongsFilterKind::Initial),
-            SongsHit::Filter(SongsFilterKind::Initial),
-        );
+        if let Some(initial_chip) = self.initial_chip {
+            let init_default = catalog.msg(words::SONGS_FILTER_INITIAL);
+            let init_label = self
+                .state
+                .initial_label
+                .as_deref()
+                .unwrap_or(init_default.as_ref());
+            layer.button(
+                initial_chip,
+                (init_label, None),
+                Style::Chip,
+                self.state.initial_label.is_some()
+                    || self.state.open_popup == Some(SongsFilterKind::Initial),
+                SongsHit::Filter(SongsFilterKind::Initial),
+            );
+        }
 
         let queue_label = catalog.msg(words::QUEUE_HEADING);
         layer.button(
@@ -417,7 +496,79 @@ impl SongsPanel {
             SongsHit::Close,
         );
 
+        if let Some(SongsFocus::Header(index)) = self.state.focus {
+            layer.restore_focus(Some(index));
+        }
+
         layer
+    }
+
+    /// Builds the vertical A–Z letter rail [`ScrollView`] on TV scale, or `None` on pointer/touch.
+    #[must_use]
+    pub fn rail_view(
+        &self,
+        catalog: &sm_locale::Catalog,
+        ui: UiTheme,
+    ) -> Option<ScrollView<SongsHit>> {
+        let vp = self.rail_viewport?;
+        let s = self.scale;
+        let mut content = Layer::new(s, ui);
+
+        let max_scroll = (self.rail_content_h - vp.h).max(0.0);
+        let scroll = if self.state.rail_scroll.is_finite() {
+            self.state.rail_scroll.clamp(0.0, max_scroll)
+        } else {
+            0.0
+        };
+
+        let sb_room = if self.rail_content_h > vp.h {
+            scrollbar_hit_width(s)
+        } else {
+            0.0
+        };
+        let btn_w = (vp.w - sb_room).max(0.0);
+
+        let all_label = catalog.msg(words::SONGS_FILTER_ALL);
+        let mut pressable_idx = 0usize;
+        let mut focused_pressable: Option<usize> = None;
+
+        let total = 1 + self.state.letters.len();
+        for idx in 0..total {
+            let ry = vp.y - scroll + idx as f32 * (self.rail_btn_h + self.row_gap);
+            if ry + self.rail_btn_h < vp.y || ry > vp.y + vp.h {
+                continue;
+            }
+            let rect = FRect::new(vp.x, ry, btn_w, self.rail_btn_h);
+            let (label, hit, on) = if idx == 0 {
+                (
+                    all_label.as_ref(),
+                    SongsHit::Letter(None),
+                    self.state.active_initial.is_none(),
+                )
+            } else {
+                let opt = &self.state.letters[idx - 1];
+                let ch = opt.value.chars().next();
+                (
+                    opt.label.as_str(),
+                    SongsHit::Letter(ch),
+                    self.state.active_initial.is_some() && self.state.active_initial == ch,
+                )
+            };
+            if self.state.focus == Some(SongsFocus::Rail(idx)) {
+                focused_pressable = Some(pressable_idx);
+            }
+            pressable_idx += 1;
+            content.button(rect, (label, None), Style::Chip, on, hit);
+        }
+
+        content.restore_focus(focused_pressable);
+        Some(ScrollView::new(
+            vp,
+            content,
+            self.rail_content_h,
+            scroll,
+            None,
+        ))
     }
 
     /// Builds the clipped scrollable results [`ScrollView`].
@@ -460,6 +611,9 @@ impl SongsPanel {
         } else {
             0.0
         };
+
+        let mut pressable_idx = 0usize;
+        let mut focused_pressable: Option<usize> = None;
 
         for (i, song) in self.state.rows.iter().enumerate() {
             let ry = self.viewport.y - scroll + i as f32 * (self.row_h + self.row_gap);
@@ -511,6 +665,10 @@ impl SongsPanel {
                 content.label(len_rect, &dur, Size::Small, ui.dim, Align::Right);
             }
 
+            if self.state.focus == Some(SongsFocus::Row { row: i, col: 0 }) {
+                focused_pressable = Some(pressable_idx);
+            }
+            pressable_idx += 1;
             content.button(
                 queue_rect,
                 (lbl_queue.as_ref(), None),
@@ -518,6 +676,10 @@ impl SongsPanel {
                 false,
                 SongsHit::Queue(i),
             );
+            if self.state.focus == Some(SongsFocus::Row { row: i, col: 1 }) {
+                focused_pressable = Some(pressable_idx);
+            }
+            pressable_idx += 1;
             content.button(
                 next_rect,
                 (lbl_next.as_ref(), None),
@@ -525,6 +687,10 @@ impl SongsPanel {
                 false,
                 SongsHit::Next(i),
             );
+            if self.state.focus == Some(SongsFocus::Row { row: i, col: 2 }) {
+                focused_pressable = Some(pressable_idx);
+            }
+            pressable_idx += 1;
             content.button(
                 now_rect,
                 (lbl_now.as_ref(), None),
@@ -534,6 +700,7 @@ impl SongsPanel {
             );
         }
 
+        content.restore_focus(focused_pressable);
         ScrollView::new(
             self.viewport,
             content,
@@ -571,7 +738,7 @@ impl SongsPanel {
             items.push(item);
         }
 
-        Some(PopupPicker::new(
+        let mut picker = PopupPicker::new(
             text,
             self.scale,
             ui,
@@ -580,10 +747,15 @@ impl SongsPanel {
             &items,
             SongsHit::PopupClose,
             self.state.popup_scroll,
-        ))
+        );
+        if let Some(SongsFocus::Popup(index)) = self.state.focus {
+            picker.restore_focus(Some(index));
+        }
+        Some(picker)
     }
 
-    /// Hit-tests `(x, y)` against the header and results list (without an open popup).
+    /// Hit-tests `(x, y)` against the header, optional TV letter rail, and results list (without
+    /// an open popup).
     ///
     /// Returns [`SongsHit::Outside`] when `(x, y)` lies outside [`Self::bounds`].
     #[must_use]
@@ -598,6 +770,11 @@ impl SongsPanel {
             return Some(SongsHit::Outside);
         }
         if let Some(hit) = self.header_layer(catalog, ui).hit(x, y) {
+            return Some(hit);
+        }
+        if let Some(rail) = self.rail_view(catalog, ui)
+            && let Some(hit) = rail.hit(x, y)
+        {
             return Some(hit);
         }
         self.results_view(catalog, ui).hit(x, y)
@@ -634,6 +811,10 @@ impl SongsPanel {
         let header = self.header_layer(catalog, ui);
         header.draw_cached(canvas, cache, text, underlying_pointer)?;
 
+        if let Some(rail) = self.rail_view(catalog, ui) {
+            rail.draw_cached(canvas, cache, text, underlying_pointer, false)?;
+        }
+
         let results = self.results_view(catalog, ui);
         results.draw_cached(
             canvas,
@@ -647,6 +828,261 @@ impl SongsPanel {
             popup.draw_cached(canvas, cache, text, self.pointer)?;
         }
         Ok(())
+    }
+
+    /// Ordered pressable header controls in exact left-to-right layout order.
+    #[must_use]
+    pub fn header_hits(&self) -> Vec<SongsHit> {
+        let mut hits = Vec::with_capacity(7);
+        hits.push(SongsHit::SearchField);
+        if !self.state.input.is_empty() {
+            hits.push(SongsHit::ClearSearch);
+        }
+        hits.push(SongsHit::Filter(SongsFilterKind::Package));
+        hits.push(SongsHit::Filter(SongsFilterKind::Language));
+        if self.initial_chip.is_some() {
+            hits.push(SongsHit::Filter(SongsFilterKind::Initial));
+        }
+        hits.push(SongsHit::OpenQueue);
+        hits.push(SongsHit::Close);
+        hits
+    }
+
+    /// Index of `hit` in [`Self::header_hits`], if present.
+    #[must_use]
+    pub fn header_index_of(&self, hit: SongsHit) -> Option<usize> {
+        self.header_hits().iter().position(|&h| h == hit)
+    }
+
+    /// Number of buttons in the TV letter rail (`0` when the rail is absent).
+    fn rail_len(&self) -> usize {
+        if self.rail_viewport.is_some() {
+            1 + self.state.letters.len()
+        } else {
+            0
+        }
+    }
+
+    /// Rail index corresponding to [`SongsPanelState::active_initial`] (`0` = All).
+    fn active_rail_index(&self) -> usize {
+        let Some(active) = self.state.active_initial else {
+            return 0;
+        };
+        self.state
+            .letters
+            .iter()
+            .position(|opt| opt.value.starts_with(active))
+            .map_or(0, |i| i + 1)
+    }
+
+    /// Clamps `focus` to a valid control in the current layout.
+    #[must_use]
+    pub fn clamp_focus(&self, focus: Option<SongsFocus>) -> Option<SongsFocus> {
+        let focus = focus?;
+        let header_len = self.header_hits().len();
+        let rail_len = self.rail_len();
+        let rows_len = self.state.rows.len();
+        Some(match focus {
+            SongsFocus::Header(i) => SongsFocus::Header(i.min(header_len.saturating_sub(1))),
+            SongsFocus::Rail(i) => {
+                if rail_len > 0 {
+                    SongsFocus::Rail(i.min(rail_len - 1))
+                } else {
+                    SongsFocus::Header(0)
+                }
+            }
+            SongsFocus::Row { row, col } => {
+                if rows_len > 0 {
+                    SongsFocus::Row {
+                        row: row.min(rows_len - 1),
+                        col: col.min(2),
+                    }
+                } else if rail_len > 0 {
+                    SongsFocus::Rail(self.active_rail_index())
+                } else {
+                    SongsFocus::Header(0)
+                }
+            }
+            SongsFocus::Popup(i) => {
+                if self.state.open_popup.is_some() {
+                    let count = 1 + self.state.popup_options.len();
+                    SongsFocus::Popup(i.min(count.saturating_sub(1)))
+                } else {
+                    SongsFocus::Header(0)
+                }
+            }
+        })
+    }
+
+    /// Moves D-pad focus in `direction` strictly inside the Songs panel (header, TV letter rail,
+    /// and results rows), auto-scrolling `scroll` or `rail_scroll` to keep the focused control in
+    /// view.
+    ///
+    /// When a filter popup is open, focus stays inside the popup (Up/Down moves among options).
+    #[must_use]
+    pub fn move_focus(
+        &self,
+        direction: Direction,
+        scroll: &mut ScrollState,
+        rail_scroll: &mut ScrollState,
+    ) -> SongsFocus {
+        let header_len = self.header_hits().len();
+        let rail_len = self.rail_len();
+        let rows_len = self.state.rows.len();
+        let current = self.clamp_focus(self.state.focus);
+
+        if self.state.open_popup.is_some() {
+            let count = 1 + self.state.popup_options.len();
+            let cur = match current {
+                Some(SongsFocus::Popup(i)) => i,
+                _ => 0,
+            };
+            let next = match direction {
+                Direction::Up => cur.saturating_sub(1),
+                Direction::Down => (cur + 1).min(count.saturating_sub(1)),
+                Direction::Left | Direction::Right => cur,
+            };
+            return SongsFocus::Popup(next);
+        }
+
+        let next = match current {
+            None => SongsFocus::Header(0),
+            Some(SongsFocus::Popup(_)) => SongsFocus::Header(0),
+            Some(SongsFocus::Header(i)) => match direction {
+                Direction::Left => SongsFocus::Header(i.saturating_sub(1)),
+                Direction::Right => SongsFocus::Header((i + 1).min(header_len.saturating_sub(1))),
+                Direction::Up => SongsFocus::Header(i),
+                Direction::Down => {
+                    if i == 0 && rail_len > 0 && rows_len == 0 {
+                        SongsFocus::Rail(self.active_rail_index())
+                    } else if rows_len > 0 {
+                        SongsFocus::Row { row: 0, col: 0 }
+                    } else if rail_len > 0 {
+                        SongsFocus::Rail(self.active_rail_index())
+                    } else {
+                        SongsFocus::Header(i)
+                    }
+                }
+            },
+            Some(SongsFocus::Rail(idx)) => match direction {
+                Direction::Up => {
+                    if idx > 0 {
+                        SongsFocus::Rail(idx - 1)
+                    } else {
+                        SongsFocus::Header(0)
+                    }
+                }
+                Direction::Down => {
+                    if idx + 1 < rail_len {
+                        SongsFocus::Rail(idx + 1)
+                    } else {
+                        SongsFocus::Rail(idx)
+                    }
+                }
+                Direction::Right => {
+                    if rows_len > 0 {
+                        let step = self.row_h + self.row_gap;
+                        let top_row = if step > 0.0 {
+                            (self.state.scroll / step).floor().max(0.0) as usize
+                        } else {
+                            0
+                        };
+                        SongsFocus::Row {
+                            row: top_row.min(rows_len - 1),
+                            col: 0,
+                        }
+                    } else {
+                        SongsFocus::Rail(idx)
+                    }
+                }
+                Direction::Left => SongsFocus::Rail(idx),
+            },
+            Some(SongsFocus::Row { row, col }) => match direction {
+                Direction::Left => {
+                    if col > 0 {
+                        SongsFocus::Row { row, col: col - 1 }
+                    } else if rail_len > 0 {
+                        SongsFocus::Rail(self.active_rail_index())
+                    } else {
+                        SongsFocus::Row { row, col }
+                    }
+                }
+                Direction::Right => SongsFocus::Row {
+                    row,
+                    col: (col + 1).min(2),
+                },
+                Direction::Up => {
+                    if row > 0 {
+                        SongsFocus::Row { row: row - 1, col }
+                    } else {
+                        SongsFocus::Header(0)
+                    }
+                }
+                Direction::Down => {
+                    if row + 1 < rows_len {
+                        SongsFocus::Row { row: row + 1, col }
+                    } else {
+                        SongsFocus::Row { row, col }
+                    }
+                }
+            },
+        };
+
+        match next {
+            SongsFocus::Row { row, .. } => {
+                scroll.set_bounds(self.viewport.h, self.content_h);
+                let top = row as f32 * (self.row_h + self.row_gap);
+                scroll.ensure_visible(top, self.row_h, self.scale.gap());
+            }
+            SongsFocus::Rail(idx) => {
+                if let Some(vp) = self.rail_viewport {
+                    rail_scroll.set_bounds(vp.h, self.rail_content_h);
+                    let top = idx as f32 * (self.rail_btn_h + self.row_gap);
+                    rail_scroll.ensure_visible(top, self.rail_btn_h, self.scale.gap());
+                }
+            }
+            SongsFocus::Header(_) | SongsFocus::Popup(_) => {}
+        }
+
+        next
+    }
+
+    /// Resolves the currently focused control into its [`SongsHit`], for D-pad OK activation.
+    #[must_use]
+    pub fn focused_hit(&self) -> Option<SongsHit> {
+        match self.clamp_focus(self.state.focus)? {
+            SongsFocus::Header(i) => self.header_hits().get(i).copied(),
+            SongsFocus::Rail(idx) => {
+                if idx == 0 {
+                    Some(SongsHit::Letter(None))
+                } else {
+                    self.state
+                        .letters
+                        .get(idx - 1)
+                        .map(|opt| SongsHit::Letter(opt.value.chars().next()))
+                }
+            }
+            SongsFocus::Row { row, col } => {
+                if row >= self.state.rows.len() {
+                    return None;
+                }
+                Some(match col {
+                    0 => SongsHit::Queue(row),
+                    1 => SongsHit::Next(row),
+                    _ => SongsHit::Now(row),
+                })
+            }
+            SongsFocus::Popup(idx) => {
+                let kind = self.state.open_popup?;
+                if idx == 0 {
+                    Some(SongsHit::PopupOption(kind, None))
+                } else if idx <= self.state.popup_options.len() {
+                    Some(SongsHit::PopupOption(kind, Some(idx - 1)))
+                } else {
+                    None
+                }
+            }
+        }
     }
 }
 
@@ -700,6 +1136,26 @@ mod tests {
             popup_scroll: 0.0,
             scroll: 0.0,
             dragging_thumb: false,
+            letters: vec![
+                FilterOption {
+                    value: "#".to_owned(),
+                    label: "0\u{2013}9".to_owned(),
+                    count: Some(4),
+                },
+                FilterOption {
+                    value: "B".to_owned(),
+                    label: "B".to_owned(),
+                    count: Some(12),
+                },
+                FilterOption {
+                    value: "E".to_owned(),
+                    label: "E".to_owned(),
+                    count: Some(8),
+                },
+            ],
+            active_initial: None,
+            rail_scroll: 0.0,
+            focus: None,
         }
     }
 
@@ -790,6 +1246,111 @@ mod tests {
                 .widgets
                 .iter()
                 .any(|w| w.hit == Some(SongsHit::Now(0)))
+        );
+    }
+
+    #[test]
+    fn tv_scale_shows_letter_rail_and_dpad_traverses_every_control_in_layout_order() {
+        let mut state = base_state(false);
+        let mut scroll = ScrollState::new();
+        let mut rail_scroll = ScrollState::new();
+
+        // TV scale lays out the vertical letter rail to the left of the results viewport.
+        let panel = SongsPanel::for_screen(1920.0, 1080.0, state.clone(), None, Mode::Tv);
+        let rail = panel.rail_viewport().expect("TV scale has letter rail");
+        assert!(rail.x + rail.w <= panel.viewport().x);
+
+        // Mouse scale has no letter rail.
+        let mouse_panel = SongsPanel::for_screen(1280.0, 720.0, state.clone(), None, Mode::Mouse);
+        assert!(mouse_panel.rail_viewport().is_none());
+
+        let step = |state: &mut SongsPanelState,
+                    scroll: &mut ScrollState,
+                    rail_scroll: &mut ScrollState,
+                    dir: Direction| {
+            state.scroll = scroll.offset();
+            state.rail_scroll = rail_scroll.offset();
+            let panel = SongsPanel::for_screen(1920.0, 1080.0, state.clone(), None, Mode::Tv);
+            let next = panel.move_focus(dir, scroll, rail_scroll);
+            state.focus = Some(next);
+            state.scroll = scroll.offset();
+            state.rail_scroll = rail_scroll.offset();
+            let panel = SongsPanel::for_screen(1920.0, 1080.0, state.clone(), None, Mode::Tv);
+            panel.focused_hit()
+        };
+
+        // Header order on TV (no Initial chip because the letter rail replaces it):
+        // SearchField -> Package -> Language -> OpenQueue -> Close.
+        assert_eq!(
+            step(&mut state, &mut scroll, &mut rail_scroll, Direction::Right),
+            Some(SongsHit::SearchField)
+        );
+        assert_eq!(
+            step(&mut state, &mut scroll, &mut rail_scroll, Direction::Right),
+            Some(SongsHit::Filter(SongsFilterKind::Package))
+        );
+        assert_eq!(
+            step(&mut state, &mut scroll, &mut rail_scroll, Direction::Right),
+            Some(SongsHit::Filter(SongsFilterKind::Language))
+        );
+        assert_eq!(
+            step(&mut state, &mut scroll, &mut rail_scroll, Direction::Right),
+            Some(SongsHit::OpenQueue)
+        );
+        assert_eq!(
+            step(&mut state, &mut scroll, &mut rail_scroll, Direction::Right),
+            Some(SongsHit::Close)
+        );
+
+        // Down from header enters Row 0 (Queue -> Next -> Now).
+        assert_eq!(
+            step(&mut state, &mut scroll, &mut rail_scroll, Direction::Down),
+            Some(SongsHit::Queue(0))
+        );
+        assert_eq!(
+            step(&mut state, &mut scroll, &mut rail_scroll, Direction::Right),
+            Some(SongsHit::Next(0))
+        );
+        assert_eq!(
+            step(&mut state, &mut scroll, &mut rail_scroll, Direction::Right),
+            Some(SongsHit::Now(0))
+        );
+
+        // Down moves to Row 1 keeping column; Left walks back into the TV letter rail.
+        assert_eq!(
+            step(&mut state, &mut scroll, &mut rail_scroll, Direction::Down),
+            Some(SongsHit::Now(1))
+        );
+        assert_eq!(
+            step(&mut state, &mut scroll, &mut rail_scroll, Direction::Left),
+            Some(SongsHit::Next(1))
+        );
+        assert_eq!(
+            step(&mut state, &mut scroll, &mut rail_scroll, Direction::Left),
+            Some(SongsHit::Queue(1))
+        );
+        assert_eq!(
+            step(&mut state, &mut scroll, &mut rail_scroll, Direction::Left),
+            Some(SongsHit::Letter(None))
+        );
+
+        // Down along the letter rail visits All -> # -> B -> E.
+        assert_eq!(
+            step(&mut state, &mut scroll, &mut rail_scroll, Direction::Down),
+            Some(SongsHit::Letter(Some('#')))
+        );
+        assert_eq!(
+            step(&mut state, &mut scroll, &mut rail_scroll, Direction::Down),
+            Some(SongsHit::Letter(Some('B')))
+        );
+        assert_eq!(
+            step(&mut state, &mut scroll, &mut rail_scroll, Direction::Down),
+            Some(SongsHit::Letter(Some('E')))
+        );
+        // Right from the rail returns to the results rows.
+        assert_eq!(
+            step(&mut state, &mut scroll, &mut rail_scroll, Direction::Right),
+            Some(SongsHit::Queue(0))
         );
     }
 }

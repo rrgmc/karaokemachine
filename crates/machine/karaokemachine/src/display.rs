@@ -2431,6 +2431,8 @@ fn run_with(
         None
     };
     let mut bar_until: Option<Instant> = None;
+    let mut bar_focus: Option<usize> = None;
+    let mut bar_seek_active = false;
     let mut seek_drag: Option<u32> = None;
     let mut bar_tooltip: km_display::TooltipDelay<km_display::BarHit> =
         km_display::TooltipDelay::default();
@@ -2592,11 +2594,45 @@ fn run_with(
                     repeat,
                     ..
                 } => {
-                    if songs.is_open() && songs.handle_key_down(key, keymod, &api, &runtime) {
-                        continue;
+                    if songs.is_open() {
+                        match songs.handle_key_down(
+                            key,
+                            keymod,
+                            last_songs_panel.as_ref(),
+                            &api,
+                            &runtime,
+                        ) {
+                            crate::songs_panel::SongsKeyOutcome::Consumed => continue,
+                            crate::songs_panel::SongsKeyOutcome::OpenQueue { dpad } => {
+                                show_queue = false;
+                                if dpad {
+                                    queue_panel.open_dpad();
+                                } else {
+                                    queue_panel.open();
+                                }
+                                continue;
+                            }
+                            crate::songs_panel::SongsKeyOutcome::Ignored => {}
+                        }
                     }
-                    if queue_panel.is_open() && queue_panel.handle_key_down(key) {
-                        continue;
+                    if queue_panel.is_open() {
+                        match queue_panel.handle_key_down(
+                            key,
+                            last_queue_panel.as_ref(),
+                            &api,
+                            &runtime,
+                        ) {
+                            crate::queue_panel::QueueKeyOutcome::Consumed => continue,
+                            crate::queue_panel::QueueKeyOutcome::OpenSongs { dpad } => {
+                                if dpad {
+                                    songs.open_dpad(&api, &runtime);
+                                } else {
+                                    songs.open(&api, &runtime, true);
+                                }
+                                continue;
+                            }
+                            crate::queue_panel::QueueKeyOutcome::Ignored => {}
+                        }
                     }
                     // Either Control key. SDL has no combined constant, and the two are the same
                     // key as far as any binding here is concerned.
@@ -2683,27 +2719,152 @@ fn run_with(
                     // needs the arrows to move a highlight and Return to press what is highlighted.
                     let action = match action {
                         DisplayAction::Focus(direction) => {
-                            // **Move first, then wake, and the order is the behavior.** While the
-                            // strip is hidden the cache holds `Keypad::empty()`, so this call does
-                            // nothing and the press only reveals the strip; the next one moves the
-                            // highlight. That is the same reveal-then-act rule `press` states for
-                            // touch, and for the same reason — a remote in a lap is as brushable as
-                            // a screen, and acting on the first press would skip a song. Confirmed
-                            // on a Google TV remote: three presses to press a button.
-                            //
-                            // So do not "fix" this by waking before moving, and do not let a change
-                            // to the cache quietly drop it. It reads like an off-by-one and is a
-                            // policy.
-                            keypad_cache.move_focus(direction);
+                            if last_playing && machine.display_panels() {
+                                // While a song plays with interactive panels enabled, the D-pad
+                                // drives the bottom transport bar (replacing the old strip on TV).
+                                if let Some(bar) = last_bar.as_ref() {
+                                    bar_until = Some(Instant::now() + STRIP_LINGER);
+                                    if bar_seek_active {
+                                        match direction {
+                                            km_display::Direction::Left => {
+                                                handle_bar_hit(
+                                                    &api,
+                                                    &machine,
+                                                    &mut entry,
+                                                    &mut show_queue,
+                                                    km_display::BarHit::Command(
+                                                        DisplayAction::SeekBy(
+                                                            -km_display::input::SEEK_STEP_SECS,
+                                                        ),
+                                                    ),
+                                                );
+                                            }
+                                            km_display::Direction::Right => {
+                                                handle_bar_hit(
+                                                    &api,
+                                                    &machine,
+                                                    &mut entry,
+                                                    &mut show_queue,
+                                                    km_display::BarHit::Command(
+                                                        DisplayAction::SeekBy(
+                                                            km_display::input::SEEK_STEP_SECS,
+                                                        ),
+                                                    ),
+                                                );
+                                            }
+                                            km_display::Direction::Up
+                                            | km_display::Direction::Down => {
+                                                bar_seek_active = false;
+                                            }
+                                        }
+                                    } else {
+                                        let words = km_display::words::messages(machine.locale());
+                                        bar_focus = if bar_focus.is_none() {
+                                            Some(bar.play_pause_focus_index())
+                                        } else {
+                                            let ui_dir = match direction {
+                                                km_display::Direction::Up => {
+                                                    km_display::UiDirection::Up
+                                                }
+                                                km_display::Direction::Down => {
+                                                    km_display::UiDirection::Down
+                                                }
+                                                km_display::Direction::Left => {
+                                                    km_display::UiDirection::Left
+                                                }
+                                                km_display::Direction::Right => {
+                                                    km_display::UiDirection::Right
+                                                }
+                                            };
+                                            bar.move_focus(ui_dir, words, theme.ui())
+                                        };
+                                    }
+                                } else {
+                                    // Reveal-then-act: first press brings the bar up at TV scale
+                                    // with Play/Pause highlighted.
+                                    bar_mode.get_or_insert(km_display::UiMode::Tv);
+                                    bar_until = Some(Instant::now() + STRIP_LINGER);
+                                    bar_focus = Some(1);
+                                }
+                                continue;
+                            }
+
+                            // Idle screen (or panels disabled): move focus on the keypad. Pressing
+                            // Up past the top row of the number pad opens the Songs panel at TV
+                            // scale.
+                            let had_focus = keypad_cache.keypad().focus().is_some();
+                            let has_pad = !keypad_cache.keypad().is_empty();
+                            let moved = keypad_cache.move_focus(direction);
+                            if !moved
+                                && !last_playing
+                                && direction == km_display::Direction::Up
+                                && had_focus
+                                && has_pad
+                                && machine.display_panels()
+                            {
+                                keypad_cache.clear_focus();
+                                show_queue = false;
+                                queue_panel.close();
+                                bar_mode.get_or_insert(km_display::UiMode::Tv);
+                                songs.open_dpad(&api, &runtime);
+                                continue;
+                            }
                             // Moving the highlight is the whole action. Also wake the transport
-                            // strip, so the D-pad can reach it during a song.
+                            // strip when panels are disabled.
                             strip_until = Some(Instant::now() + STRIP_LINGER);
                             continue;
                         }
-                        // With something highlighted, OK presses it. With nothing highlighted —
-                        // a desktop, where nobody has touched an arrow — Return still submits the
-                        // number that was typed.
-                        DisplayAction::Submit => keypad_cache.keypad().activate().unwrap_or(action),
+                        // With something highlighted, OK presses it. During a song with panels
+                        // enabled, OK reveals the transport bar (replacing the strip) and then
+                        // activates its focused control. With nothing highlighted on a desktop,
+                        // Return still submits the number that was typed.
+                        DisplayAction::Submit => {
+                            if last_playing && machine.display_panels() {
+                                if let Some(bar) = last_bar.as_ref()
+                                    && bar_focus.is_some()
+                                {
+                                    bar_until = Some(Instant::now() + STRIP_LINGER);
+                                    if bar_seek_active {
+                                        bar_seek_active = false;
+                                    } else {
+                                        let words = km_display::words::messages(machine.locale());
+                                        if let Some(hit) = bar.focused_hit(words, theme.ui()) {
+                                            if hit == km_display::BarHit::Seek {
+                                                bar_seek_active = true;
+                                            } else if hit
+                                                == km_display::BarHit::Command(
+                                                    DisplayAction::ToggleQueue,
+                                                )
+                                            {
+                                                bar_focus = None;
+                                                bar_until = None;
+                                                show_queue = false;
+                                                queue_panel.open_dpad();
+                                            } else {
+                                                handle_bar_hit(
+                                                    &api,
+                                                    &machine,
+                                                    &mut entry,
+                                                    &mut show_queue,
+                                                    hit,
+                                                );
+                                            }
+                                        }
+                                    }
+                                    continue;
+                                }
+                                if last_bar.is_none()
+                                    && entry.digits().is_empty()
+                                    && keypad_cache.keypad().focus().is_none()
+                                {
+                                    bar_mode.get_or_insert(km_display::UiMode::Tv);
+                                    bar_until = Some(Instant::now() + STRIP_LINGER);
+                                    bar_focus = Some(1);
+                                    continue;
+                                }
+                            }
+                            keypad_cache.keypad().activate().unwrap_or(action)
+                        }
                         // Needs the window, like the two below it and for the same reason.
                         DisplayAction::ToggleAlwaysOnTop => {
                             if WINDOW_STACKS {
@@ -2781,6 +2942,15 @@ fn run_with(
                                 queue_panel.close();
                                 continue;
                             }
+                            if bar_seek_active {
+                                bar_seek_active = false;
+                                continue;
+                            }
+                            if bar_focus.is_some() {
+                                bar_focus = None;
+                                bar_until = None;
+                                continue;
+                            }
                             DisplayAction::Back
                         }
                         DisplayAction::ToggleQueue => {
@@ -2796,6 +2966,15 @@ fn run_with(
                             // An open Menu closes first, as a menu does everywhere.
                             if menu_open {
                                 menu_open = false;
+                                continue;
+                            }
+                            if bar_seek_active {
+                                bar_seek_active = false;
+                                continue;
+                            }
+                            if FULLSCREEN_IS_FIXED && bar_focus.is_some() {
+                                bar_focus = None;
+                                bar_until = None;
                                 continue;
                             }
                             if !FULLSCREEN_IS_FIXED {
@@ -3031,8 +3210,15 @@ fn run_with(
                     }
                     // The Songs panel takes clicks while open, ahead of the bar and keypad.
                     if let Some(panel) = last_songs_panel.as_ref() {
+                        songs.clear_focus();
                         let words = km_display::words::messages(machine.locale());
-                        if let Some(hit) = panel.hit_with_text(x, y, &fonts.ui, words, theme.ui()) {
+                        if let Some(hit) = panel.hit_with_text(
+                            x,
+                            y,
+                            fonts.ui_for(panel.scale()),
+                            words,
+                            theme.ui(),
+                        ) {
                             if songs.handle_hit(hit, y, panel, &api, &runtime) {
                                 show_queue = false;
                                 queue_panel.open();
@@ -3046,6 +3232,7 @@ fn run_with(
                     }
                     // The Queue panel takes clicks while open, ahead of the bar and keypad.
                     if let Some(panel) = last_queue_panel.as_ref() {
+                        queue_panel.clear_focus();
                         let words = km_display::words::messages(machine.locale());
                         if let Some(hit) = panel.hit(x, y, words, theme.ui()) {
                             if queue_panel.handle_hit(hit, y, panel, &api, &runtime)
@@ -3062,6 +3249,8 @@ fn run_with(
                     }
                     // The bottom transport bar takes clicks when visible over a playing song.
                     if let Some(bar) = last_bar.as_ref() {
+                        bar_focus = None;
+                        bar_seek_active = false;
                         bar_until = Some(Instant::now() + BAR_LINGER);
                         if let Some(hit) = bar.hit(x, y) {
                             bar_tooltip.clear();
@@ -3137,6 +3326,10 @@ fn run_with(
                     ..
                 } if touch_id != MOUSE_TOUCHID => {
                     keypad_cache.clear_focus();
+                    songs.clear_focus();
+                    queue_panel.clear_focus();
+                    bar_focus = None;
+                    bar_seek_active = false;
                     bar_mode = Some(km_display::UiMode::Touch);
                     // The mouse arm's reasoning, one input over.
                     position_until = Some(Instant::now() + POSITION_LINGER);
@@ -3903,9 +4096,12 @@ fn run_with(
             && (strip_pinned
                 || !advancing
                 || seek_drag.is_some()
+                || bar_seek_active
                 || bar_until.is_some_and(|until| deadline_now < until));
         if !bar_visible {
             bar_tooltip.clear();
+            bar_focus = None;
+            bar_seek_active = false;
         }
         let transport_bar = bar_visible.then(|| {
             let mode = bar_mode.unwrap_or(km_display::UiMode::Mouse);
@@ -3916,7 +4112,7 @@ fn run_with(
                     playing: advancing,
                     position_ms: seek_drag.unwrap_or(snapshot.position_ms),
                     duration_ms,
-                    seeking: seek_drag.is_some(),
+                    seeking: seek_drag.is_some() || bar_seek_active,
                     adjustable,
                     transpose: adjustments.0,
                     tempo_ratio: adjustments.1,
@@ -3926,6 +4122,7 @@ fn run_with(
                     queue_open: show_queue || queue_panel.is_open(),
                     key_hints: KEY_HINTS && mode == km_display::UiMode::Mouse,
                     locale: machine.locale(),
+                    focus: bar_focus,
                 },
                 (mode == km_display::UiMode::Mouse)
                     .then_some(pointer)

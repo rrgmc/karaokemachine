@@ -52,6 +52,8 @@ pub struct TransportBarState {
     pub key_hints: bool,
     /// Locale for formatting decimals and labels.
     pub locale: sm_locale::Locale,
+    /// Focused pressable control index for D-pad navigation, if any.
+    pub focus: Option<usize>,
 }
 
 /// A stepper group (minus button, value readout, plus button) laid out horizontally.
@@ -391,7 +393,33 @@ impl TransportBar {
             BarHit::Command(DisplayAction::ToggleQueue),
         );
 
+        layer.restore_focus(self.state.focus);
         layer
+    }
+
+    /// Focus index of the Play/Pause button (always index `1`, between Restart and Next).
+    #[must_use]
+    pub const fn play_pause_focus_index(&self) -> usize {
+        1
+    }
+
+    /// Moves D-pad focus in `direction` across the bar's controls, returning the new focus index.
+    #[must_use]
+    pub fn move_focus(
+        &self,
+        direction: sm_ui::Direction,
+        words: &sm_locale::Catalog,
+        theme: UiTheme,
+    ) -> Option<usize> {
+        let mut layer = self.layer(words, theme);
+        layer.move_focus(direction);
+        layer.focus()
+    }
+
+    /// The control currently focused by the D-pad, if any.
+    #[must_use]
+    pub fn focused_hit(&self, words: &sm_locale::Catalog, theme: UiTheme) -> Option<BarHit> {
+        self.layer(words, theme).activate()
     }
 
     /// What a press or hover at `(x, y)` lands on, or `None` outside every control.
@@ -578,6 +606,7 @@ mod tests {
             queue_open: false,
             key_hints: true,
             locale: Locale::English,
+            focus: None,
         }
     }
 
@@ -656,6 +685,56 @@ mod tests {
             layer.activate(),
             Some(BarHit::Command(DisplayAction::TogglePause))
         );
+    }
+
+    #[test]
+    fn dpad_focus_traverses_every_bar_control_in_layout_order() {
+        let words = crate::words::messages(Locale::English);
+        let theme = Theme::default().ui();
+        let expected = [
+            BarHit::Command(DisplayAction::Restart),
+            BarHit::Command(DisplayAction::TogglePause),
+            BarHit::Command(DisplayAction::Skip),
+            BarHit::Seek,
+            BarHit::Command(DisplayAction::TransposeDown),
+            BarHit::Command(DisplayAction::TransposeUp),
+            BarHit::TempoDown,
+            BarHit::TempoUp,
+            BarHit::Command(DisplayAction::ToggleMelody),
+            BarHit::Command(DisplayAction::ToggleQueue),
+        ];
+
+        for (w, h, mode) in [(1280.0, 720.0, Mode::Mouse), (1920.0, 1080.0, Mode::Tv)] {
+            let mut state = sample_state();
+            state.focus = Some(0);
+            let mut visited = Vec::new();
+            loop {
+                let bar = TransportBar::for_screen(w, h, state, None, None, mode);
+                let hit = bar.focused_hit(words, theme).expect("focused hit");
+                visited.push(hit);
+                let next = bar.move_focus(Direction::Right, words, theme);
+                if next == state.focus {
+                    break;
+                }
+                state.focus = next;
+            }
+            assert_eq!(visited, expected, "{mode:?}: left-to-right focus order");
+
+            // Reverse back to Restart with Left.
+            let mut reversed = Vec::new();
+            loop {
+                let bar = TransportBar::for_screen(w, h, state, None, None, mode);
+                let hit = bar.focused_hit(words, theme).expect("focused hit");
+                reversed.push(hit);
+                let prev = bar.move_focus(Direction::Left, words, theme);
+                if prev == state.focus {
+                    break;
+                }
+                state.focus = prev;
+            }
+            reversed.reverse();
+            assert_eq!(reversed, expected, "{mode:?}: right-to-left focus order");
+        }
     }
 
     #[test]

@@ -175,13 +175,13 @@ them, then tag a new `songmachine-lib` release:
 
 ### 7. The television's remote
 
-- [ ] Focus in every panel and the bar, with arrows, OK, and Back. Focus order follows layout order,
+- [x] Focus in every panel and the bar, with arrows, OK, and Back. Focus order follows layout order,
       so each panel is checked by pressing through it.
-- [ ] The TV scale: larger targets and text, read from a sofa.
-- [ ] The letter rail in the Songs panel.
-- [ ] The system keyboard on Android TV through `SDL_StartTextInput`. Nothing in the machine calls
+- [x] The TV scale: larger targets and text, read from a sofa.
+- [x] The letter rail in the Songs panel.
+- [x] The system keyboard on Android TV through `SDL_StartTextInput`. Nothing in the machine calls
       it yet, so try it on the Streamer before building on it.
-- [ ] Up from the number pad opens the Songs panel. OK during a song brings the bar, which then
+- [x] Up from the number pad opens the Songs panel. OK during a song brings the bar, which then
       replaces the strip here too.
 
 ### 8. Tizen and webOS

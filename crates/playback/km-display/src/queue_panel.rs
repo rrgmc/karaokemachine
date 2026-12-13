@@ -17,8 +17,8 @@ use km_queue::wait::Wait;
 use sdl3::render::{Canvas, FRect, RenderTarget};
 use sm_text::{Text, TextCache};
 use sm_ui::{
-    Align, Glyph, Grid, Kind, Layer, Mode, Picture, Rgb, Scale, ScrollView, Shapes, Size, Style,
-    Theme as UiTheme, inside, scrollbar_hit_width,
+    Align, Direction, Glyph, Grid, Kind, Layer, Mode, Picture, Rgb, Scale, ScrollState, ScrollView,
+    Shapes, Size, Style, Theme as UiTheme, inside, scrollbar_hit_width,
 };
 use unicode_width::UnicodeWidthStr;
 
@@ -266,6 +266,27 @@ pub enum QueueHit {
     Outside,
 }
 
+/// Which interactive control in [`QueuePanel`] currently holds D-pad focus.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum QueueFocus {
+    /// Header button (`0` = Songs, `1` = Close).
+    Header(usize),
+    /// Action button on a waiting queue row (`row` in `0..queue.len()`, `col` in that row's buttons).
+    QueueRow {
+        /// Zero-based index in the queue.
+        row: usize,
+        /// Zero-based button index on that row (left to right among present buttons).
+        col: usize,
+    },
+    /// Action button on a waiting request row (`row` in `0..requests.len()`, `col` `0` = Accept, `1` = Decline).
+    RequestRow {
+        /// Zero-based index in the waiting requests list.
+        row: usize,
+        /// Zero-based button index (`0` = Accept, `1` = Decline).
+        col: usize,
+    },
+}
+
 /// Snapshot of Queue panel state laid out for one frame.
 #[derive(Debug, Clone, PartialEq)]
 pub struct QueuePanelState {
@@ -283,6 +304,8 @@ pub struct QueuePanelState {
     pub scroll: f32,
     /// Whether the user is actively dragging the scrollbar thumb.
     pub dragging_thumb: bool,
+    /// Currently focused control for D-pad navigation, if any.
+    pub focus: Option<QueueFocus>,
 }
 
 /// The Queue panel as laid out for one frame.
@@ -528,6 +551,10 @@ impl QueuePanel {
             QueueHit::Close,
         );
 
+        if let Some(QueueFocus::Header(index)) = self.state.focus {
+            layer.restore_focus(Some(index));
+        }
+
         layer
     }
 
@@ -574,6 +601,8 @@ impl QueuePanel {
         };
 
         let mut cursor_y = self.viewport.y - scroll;
+        let mut pressable_idx = 0usize;
+        let mut focused_pressable: Option<usize> = None;
 
         // -- Queue rows (laid out by the shared `layout_queue_rows`) ------------------------------
         if !self.state.queue.is_empty() {
@@ -646,7 +675,18 @@ impl QueuePanel {
                 rx -= icon_gap + icon_btn_w;
                 let up_rect = FRect::new(rx, ry + btn_inset, icon_btn_w, btn_h);
 
+                let mut col = 0usize;
                 if row_layout.index > 0 {
+                    if self.state.focus
+                        == Some(QueueFocus::QueueRow {
+                            row: row_layout.index,
+                            col,
+                        })
+                    {
+                        focused_pressable = Some(pressable_idx);
+                    }
+                    pressable_idx += 1;
+                    col += 1;
                     content.button(
                         up_rect,
                         ("", Some(QueueGlyph::ChevronUp)),
@@ -659,6 +699,16 @@ impl QueuePanel {
                     );
                 }
                 if row_layout.index + 1 < queue_len {
+                    if self.state.focus
+                        == Some(QueueFocus::QueueRow {
+                            row: row_layout.index,
+                            col,
+                        })
+                    {
+                        focused_pressable = Some(pressable_idx);
+                    }
+                    pressable_idx += 1;
+                    col += 1;
                     content.button(
                         down_rect,
                         ("", Some(QueueGlyph::Base(Glyph::ChevronDown))),
@@ -670,6 +720,15 @@ impl QueuePanel {
                         },
                     );
                 }
+                if self.state.focus
+                    == Some(QueueFocus::QueueRow {
+                        row: row_layout.index,
+                        col,
+                    })
+                {
+                    focused_pressable = Some(pressable_idx);
+                }
+                pressable_idx += 1;
                 content.button(
                     remove_rect,
                     ("", Some(QueueGlyph::Base(Glyph::Cross))),
@@ -709,7 +768,7 @@ impl QueuePanel {
             let action_btn_w = s.pt(if s.is_tv() { 118.0 } else { 82.0 });
             let singer_w = s.pt(if s.is_tv() { 180.0 } else { 130.0 });
 
-            for req in visible_requests {
+            for (req_idx, req) in visible_requests.iter().enumerate() {
                 let ry = cursor_y;
                 cursor_y += self.row_h + self.row_gap;
                 if ry + self.row_h < self.viewport.y || ry > self.viewport.y + self.viewport.h {
@@ -748,6 +807,15 @@ impl QueuePanel {
                 };
                 content.label(title_rect, &line, Size::Small, ui.ink, Align::Left);
 
+                if self.state.focus
+                    == Some(QueueFocus::RequestRow {
+                        row: req_idx,
+                        col: 0,
+                    })
+                {
+                    focused_pressable = Some(pressable_idx);
+                }
+                pressable_idx += 1;
                 content.button(
                     accept_rect,
                     (lbl_accept.as_ref(), None),
@@ -755,6 +823,15 @@ impl QueuePanel {
                     false,
                     QueueHit::AcceptRequest(req.id),
                 );
+                if self.state.focus
+                    == Some(QueueFocus::RequestRow {
+                        row: req_idx,
+                        col: 1,
+                    })
+                {
+                    focused_pressable = Some(pressable_idx);
+                }
+                pressable_idx += 1;
                 content.button(
                     decline_rect,
                     (lbl_decline.as_ref(), None),
@@ -765,6 +842,7 @@ impl QueuePanel {
             }
         }
 
+        content.restore_focus(focused_pressable);
         ScrollView::new(
             self.viewport,
             content,
@@ -809,6 +887,233 @@ impl QueuePanel {
         let list = self.list_view(catalog, ui);
         list.draw_cached(canvas, cache, text, self.pointer, self.state.dragging_thumb)?;
         Ok(())
+    }
+
+    /// Number of visible waiting requests in this layout.
+    fn visible_requests_len(&self) -> usize {
+        if self.state.accepting_requests {
+            self.state.requests.len()
+        } else {
+            0
+        }
+    }
+
+    /// Number of action buttons on queue row `row` (MoveUp if `row > 0`, MoveDown if not last,
+    /// Remove always).
+    fn queue_row_cols(&self, row: usize) -> usize {
+        let len = self.state.queue.len();
+        usize::from(row > 0) + usize::from(row + 1 < len) + 1
+    }
+
+    /// Clamps `focus` to a valid control in the current queue/requests snapshot.
+    #[must_use]
+    pub fn clamp_focus(&self, focus: Option<QueueFocus>) -> Option<QueueFocus> {
+        let focus = focus?;
+        let q_len = self.state.queue.len();
+        let r_len = self.visible_requests_len();
+        Some(match focus {
+            QueueFocus::Header(i) => QueueFocus::Header(i.min(1)),
+            QueueFocus::QueueRow { row, col } => {
+                if q_len > 0 {
+                    let row = row.min(q_len - 1);
+                    let cols = self.queue_row_cols(row);
+                    QueueFocus::QueueRow {
+                        row,
+                        col: col.min(cols - 1),
+                    }
+                } else if r_len > 0 {
+                    QueueFocus::RequestRow { row: 0, col: 0 }
+                } else {
+                    QueueFocus::Header(0)
+                }
+            }
+            QueueFocus::RequestRow { row, col } => {
+                if r_len > 0 {
+                    QueueFocus::RequestRow {
+                        row: row.min(r_len - 1),
+                        col: col.min(1),
+                    }
+                } else if q_len > 0 {
+                    let row = q_len - 1;
+                    QueueFocus::QueueRow { row, col: 0 }
+                } else {
+                    QueueFocus::Header(0)
+                }
+            }
+        })
+    }
+
+    /// Content-space `(top, height)` of `focus` inside the scrollable list, for auto-scrolling.
+    #[must_use]
+    fn row_y_span(&self, focus: QueueFocus) -> Option<(f32, f32)> {
+        let q_len = self.state.queue.len();
+        match focus {
+            QueueFocus::Header(_) => None,
+            QueueFocus::QueueRow { row, .. } => {
+                if row >= q_len {
+                    return None;
+                }
+                let top = row as f32 * (self.row_h + self.row_gap);
+                Some((top, self.row_h))
+            }
+            QueueFocus::RequestRow { row, .. } => {
+                if row >= self.visible_requests_len() {
+                    return None;
+                }
+                let mut y = 0.0_f32;
+                if q_len > 0 {
+                    y += q_len as f32 * self.row_h
+                        + (q_len - 1) as f32 * self.row_gap
+                        + self.section_gap;
+                }
+                y += self.section_head_h + self.row_gap + row as f32 * (self.row_h + self.row_gap);
+                Some((y, self.row_h))
+            }
+        }
+    }
+
+    /// Moves D-pad focus in `direction` strictly inside the Queue panel, auto-scrolling `scroll`
+    /// so the newly focused row stays in view.
+    #[must_use]
+    pub fn move_focus(&self, direction: Direction, scroll: &mut ScrollState) -> QueueFocus {
+        let q_len = self.state.queue.len();
+        let r_len = self.visible_requests_len();
+        let current = self.clamp_focus(self.state.focus);
+        let next = match current {
+            None => QueueFocus::Header(0),
+            Some(QueueFocus::Header(i)) => match direction {
+                Direction::Left => QueueFocus::Header(i.saturating_sub(1)),
+                Direction::Right => QueueFocus::Header((i + 1).min(1)),
+                Direction::Up => QueueFocus::Header(i),
+                Direction::Down => {
+                    if q_len > 0 {
+                        QueueFocus::QueueRow { row: 0, col: 0 }
+                    } else if r_len > 0 {
+                        QueueFocus::RequestRow { row: 0, col: 0 }
+                    } else {
+                        QueueFocus::Header(i)
+                    }
+                }
+            },
+            Some(QueueFocus::QueueRow { row, col }) => match direction {
+                Direction::Left => QueueFocus::QueueRow {
+                    row,
+                    col: col.saturating_sub(1),
+                },
+                Direction::Right => {
+                    let max_col = self.queue_row_cols(row).saturating_sub(1);
+                    QueueFocus::QueueRow {
+                        row,
+                        col: (col + 1).min(max_col),
+                    }
+                }
+                Direction::Up => {
+                    if row > 0 {
+                        let prev_row = row - 1;
+                        let max_col = self.queue_row_cols(prev_row).saturating_sub(1);
+                        QueueFocus::QueueRow {
+                            row: prev_row,
+                            col: col.min(max_col),
+                        }
+                    } else {
+                        QueueFocus::Header(0)
+                    }
+                }
+                Direction::Down => {
+                    if row + 1 < q_len {
+                        let next_row = row + 1;
+                        let max_col = self.queue_row_cols(next_row).saturating_sub(1);
+                        QueueFocus::QueueRow {
+                            row: next_row,
+                            col: col.min(max_col),
+                        }
+                    } else if r_len > 0 {
+                        QueueFocus::RequestRow {
+                            row: 0,
+                            col: col.min(1),
+                        }
+                    } else {
+                        QueueFocus::QueueRow { row, col }
+                    }
+                }
+            },
+            Some(QueueFocus::RequestRow { row, col }) => match direction {
+                Direction::Left => QueueFocus::RequestRow {
+                    row,
+                    col: col.saturating_sub(1),
+                },
+                Direction::Right => QueueFocus::RequestRow {
+                    row,
+                    col: (col + 1).min(1),
+                },
+                Direction::Up => {
+                    if row > 0 {
+                        QueueFocus::RequestRow { row: row - 1, col }
+                    } else if q_len > 0 {
+                        let last = q_len - 1;
+                        let max_col = self.queue_row_cols(last).saturating_sub(1);
+                        QueueFocus::QueueRow {
+                            row: last,
+                            col: col.min(max_col),
+                        }
+                    } else {
+                        QueueFocus::Header(0)
+                    }
+                }
+                Direction::Down => {
+                    if row + 1 < r_len {
+                        QueueFocus::RequestRow { row: row + 1, col }
+                    } else {
+                        QueueFocus::RequestRow { row, col }
+                    }
+                }
+            },
+        };
+
+        scroll.set_bounds(self.viewport.h, self.content_h);
+        if let Some((top, h)) = self.row_y_span(next) {
+            scroll.ensure_visible(top, h, self.scale.gap());
+        }
+        next
+    }
+
+    /// Resolves the currently focused control into its [`QueueHit`], for D-pad OK activation.
+    #[must_use]
+    pub fn focused_hit(&self) -> Option<QueueHit> {
+        match self.clamp_focus(self.state.focus)? {
+            QueueFocus::Header(0) => Some(QueueHit::OpenSongs),
+            QueueFocus::Header(_) => Some(QueueHit::Close),
+            QueueFocus::QueueRow { row, col } => {
+                let entry = self.state.queue.get(row)?;
+                let len = self.state.queue.len();
+                let mut buttons = Vec::with_capacity(3);
+                if row > 0 {
+                    buttons.push(QueueHit::MoveUp {
+                        entry_id: entry.id,
+                        index: row,
+                    });
+                }
+                if row + 1 < len {
+                    buttons.push(QueueHit::MoveDown {
+                        entry_id: entry.id,
+                        index: row,
+                    });
+                }
+                buttons.push(QueueHit::Remove(entry.id));
+                buttons.get(col).copied()
+            }
+            QueueFocus::RequestRow { row, col } => {
+                if !self.state.accepting_requests {
+                    return None;
+                }
+                let req = self.state.requests.get(row)?;
+                Some(if col == 0 {
+                    QueueHit::AcceptRequest(req.id)
+                } else {
+                    QueueHit::DeclineRequest(req.id)
+                })
+            }
+        }
     }
 }
 
@@ -868,6 +1173,7 @@ mod tests {
             requests: sample_requests(),
             scroll: 0.0,
             dragging_thumb: false,
+            focus: None,
         }
     }
 
@@ -1024,6 +1330,103 @@ mod tests {
         assert_eq!(
             panel.hit(cb.x + cb.w / 2.0, cb.y + cb.h / 2.0, catalog, ui),
             Some(QueueHit::Close)
+        );
+    }
+
+    #[test]
+    fn dpad_focus_traverses_header_queue_and_requests_in_layout_order() {
+        let mut state = base_state(false, true);
+        let mut scroll = ScrollState::new();
+        let step = |state: &mut QueuePanelState, scroll: &mut ScrollState, dir: Direction| {
+            state.scroll = scroll.offset();
+            let panel = QueuePanel::for_screen(1920.0, 1080.0, state.clone(), None, Mode::Tv);
+            let next = panel.move_focus(dir, scroll);
+            state.focus = Some(next);
+            state.scroll = scroll.offset();
+            let panel = QueuePanel::for_screen(1920.0, 1080.0, state.clone(), None, Mode::Tv);
+            panel.focused_hit()
+        };
+
+        // First press enters Header(0) = OpenSongs, Right reaches Close.
+        assert_eq!(
+            step(&mut state, &mut scroll, Direction::Down),
+            Some(QueueHit::OpenSongs)
+        );
+        assert_eq!(
+            step(&mut state, &mut scroll, Direction::Right),
+            Some(QueueHit::Close)
+        );
+        assert_eq!(
+            step(&mut state, &mut scroll, Direction::Left),
+            Some(QueueHit::OpenSongs)
+        );
+
+        // Down enters row 0 (MoveDown, Remove).
+        assert_eq!(
+            step(&mut state, &mut scroll, Direction::Down),
+            Some(QueueHit::MoveDown {
+                entry_id: 10,
+                index: 0
+            })
+        );
+        assert_eq!(
+            step(&mut state, &mut scroll, Direction::Right),
+            Some(QueueHit::Remove(10))
+        );
+
+        // Down to row 1 (middle row: MoveUp, MoveDown, Remove).
+        assert_eq!(
+            step(&mut state, &mut scroll, Direction::Down),
+            Some(QueueHit::MoveDown {
+                entry_id: 11,
+                index: 1
+            })
+        );
+        assert_eq!(
+            step(&mut state, &mut scroll, Direction::Left),
+            Some(QueueHit::MoveUp {
+                entry_id: 11,
+                index: 1
+            })
+        );
+        assert_eq!(
+            step(&mut state, &mut scroll, Direction::Right),
+            Some(QueueHit::MoveDown {
+                entry_id: 11,
+                index: 1
+            })
+        );
+        assert_eq!(
+            step(&mut state, &mut scroll, Direction::Right),
+            Some(QueueHit::Remove(11))
+        );
+
+        // Down to row 2 (last row: MoveUp, Remove).
+        assert_eq!(
+            step(&mut state, &mut scroll, Direction::Down),
+            Some(QueueHit::Remove(12))
+        );
+        assert_eq!(
+            step(&mut state, &mut scroll, Direction::Left),
+            Some(QueueHit::MoveUp {
+                entry_id: 12,
+                index: 2
+            })
+        );
+
+        // Down crosses into waiting requests (Accept, Decline).
+        assert_eq!(
+            step(&mut state, &mut scroll, Direction::Down),
+            Some(QueueHit::AcceptRequest(42))
+        );
+        assert_eq!(
+            step(&mut state, &mut scroll, Direction::Right),
+            Some(QueueHit::DeclineRequest(42))
+        );
+        // Further Down stays put (focus does not leave the panel).
+        assert_eq!(
+            step(&mut state, &mut scroll, Direction::Down),
+            Some(QueueHit::DeclineRequest(42))
         );
     }
 }

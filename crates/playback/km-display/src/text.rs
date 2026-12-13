@@ -49,6 +49,8 @@ pub struct Fonts {
     pub small: Font<'static>,
     /// Three-size `sm-text` face (`Large` / `Small` / `Tiny`) for `sm-ui` interactive panels.
     pub ui: Text,
+    /// Larger three-size `sm-text` face for `sm-ui` panels at 10-foot TV scale.
+    pub ui_tv: Text,
     /// Fallback faces standing behind each of the above; declared last so they drop after the
     /// primaries.
     fallbacks: Vec<Font<'static>>,
@@ -84,7 +86,9 @@ impl Fonts {
         }
         let text = with_fallbacks(theme.text_px(screen_height))?;
         let small = with_fallbacks(theme.small_px(screen_height))?;
-        let ui = Text::load(ttf, path, cjk, f32::from(theme.text_px(screen_height)))?;
+        let ui_px = f32::from(theme.text_px(screen_height));
+        let ui = Text::load(ttf, path, cjk, ui_px)?;
+        let ui_tv = Text::load(ttf, path, cjk, (ui_px * 1.25).min(400.0))?;
 
         Ok(Self {
             lyric,
@@ -94,6 +98,7 @@ impl Fonts {
             text,
             small,
             ui,
+            ui_tv,
             fallbacks,
         })
     }
@@ -122,6 +127,12 @@ impl Fonts {
     #[must_use]
     pub fn has_cjk(&self) -> bool {
         !self.fallbacks.is_empty()
+    }
+
+    /// Returns the `sm-text` face sized for `scale` (larger 10-foot face on TV).
+    #[must_use]
+    pub fn ui_for(&self, scale: sm_ui::Scale) -> &Text {
+        if scale.is_tv() { &self.ui_tv } else { &self.ui }
     }
 
     /// The largest lyric face this line fits in, and its metrics.
