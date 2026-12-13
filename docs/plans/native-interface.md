@@ -159,11 +159,11 @@ them, then tag a new `songmachine-lib` release:
 
 ### 5. The Queue panel
 
-- [ ] The queue with move and remove, through `ops::move_entry` and `ops::dequeue`, staying in the
+- [x] The queue with move and remove, through `ops::move_entry` and `ops::dequeue`, staying in the
       top band above `Theme::lyric_row_top` while a song plays (full safe height when idle).
-- [ ] Requests with accept and decline, through `ops::accept_request` and `ops::decline_request`,
+- [x] Requests with accept and decline, through `ops::accept_request` and `ops::decline_request`,
       shown only while the room takes requests.
-- [ ] The `Q` queue overlay's rows and the Queue panel's rows are laid out by one function.
+- [x] The `Q` queue overlay's rows and the Queue panel's rows are laid out by one function.
 
 ### 6. Phones, tablets, and the headset
 
