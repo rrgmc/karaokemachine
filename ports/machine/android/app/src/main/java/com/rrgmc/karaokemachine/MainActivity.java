@@ -340,6 +340,23 @@ public class MainActivity extends SDLActivity {
     private static native void nativeOpen(String path);
 
     /**
+     * Asks the machine's display loop to open the native Songs panel, on any thread.
+     *
+     * <p>Called by {@link PhoneShell} on phones and tablets and by {@code ImmersiveActivity} on
+     * headsets. Safe if {@code libkm_app.so} has not finished loading yet.
+     */
+    static void openSongs() {
+        try {
+            nativeOpenSongs();
+        } catch (UnsatisfiedLinkError error) {
+            Log.e(TAG, "the machine's library is not loaded; Songs panel was not opened", error);
+        }
+    }
+
+    /** Asks the display loop to open the Songs panel. In {@code libkm_app.so}, {@code opened.rs}. */
+    private static native void nativeOpenSongs();
+
+    /**
      * Empties the staging folder.
      *
      * <p>The side that makes this copy is the side that removes it: the machine never deletes a

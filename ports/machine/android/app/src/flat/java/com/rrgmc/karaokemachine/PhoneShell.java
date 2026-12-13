@@ -23,20 +23,21 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 
 /**
- * The controls a phone adds over the machine: its own remote, a way to install a package, and the
- * owner's setup page.
+ * The controls a phone adds over the machine: a button to open the native Songs panel, a way to
+ * install a package, and the owner's setup page in an embedded WebView.
  *
- * <p>On a phone the machine and the singer are one device. Switching to the remote application
- * takes the screen away, and the machine pauses when that happens. This shows the machine's own
- * remote over the screen instead, in the same window. The activity keeps both the screen and the
- * window focus, so SDL goes on drawing and nothing pauses. The page comes from this process over
- * loopback, so no network stands between the two.
+ * <p>On a phone the machine and the singer are one device. Choosing songs opens the machine's own
+ * SDL Songs panel directly (also reachable by swiping down from the top edge). Settings stay on
+ * the owner's page, shown over the screen in the same window so the activity keeps both the screen
+ * and the window focus and nothing pauses. The setup page comes from this process over loopback,
+ * so no network stands between the two.
  *
  * <p>Every view here is a plain Android view in the activity's own window. A popup menu or a
  * dialog is a window of its own and would take the focus, and SDL parks its thread when the focus
  * goes.
  *
- * <p>The headset flavour carries an empty twin, because its queue panel already does this job.
+ * <p>The headset flavour carries an empty twin, because its controls pill beside the screen handles
+ * opening the Songs panel.
  */
 final class PhoneShell {
 
@@ -70,10 +71,10 @@ final class PhoneShell {
     private final Button install;
     private final Button setup;
 
-    /** The page, built on first use and kept, so it keeps its place between openings. */
+    /** The setup page, built on first use and kept, so it keeps its place between openings. */
     private WebView page;
 
-    /** The address the page was last sent to: the remote's root, or the setup page. */
+    /** The setup page address on loopback, kept for retry on startup. */
     private String address;
 
     private boolean expanded;
@@ -109,12 +110,15 @@ final class PhoneShell {
         install = button(R.string.phone_install_package);
         setup = button(R.string.phone_set_up);
         menu.setOnClickListener(v -> expand(!expanded));
-        songs.setOnClickListener(v -> show(Loopback.root(activity)));
+        songs.setOnClickListener(v -> {
+            expand(false);
+            MainActivity.openSongs();
+        });
         install.setOnClickListener(v -> {
             expand(false);
             activity.choosePackage();
         });
-        setup.setOnClickListener(v -> show(Loopback.root(activity) + "admin"));
+        setup.setOnClickListener(v -> showSetup());
 
         // Top centre, because the machine draws in both top corners: the song's title on the left,
         // and the key, the melody and the queue counter on the right.
@@ -173,25 +177,22 @@ final class PhoneShell {
     /**
      * Shows or hides the items under the menu button.
      *
-     * <p>The owner can turn the machine's remote off, and then the page is not there to show. The
-     * setting is read at each opening, because the remote's own settings page can change it. The
-     * setup page is served either way.
+     * <p>The owner can turn interactive panels off ({@code display.panels}) for a hosted public
+     * night, and then *Choose songs* is hidden. The setting is read at each opening, because the
+     * setup page can change it. The setup page is served either way.
      */
     private void expand(boolean on) {
         expanded = on;
-        songs.setVisibility(on && Loopback.servesRemote(activity) ? View.VISIBLE : View.GONE);
+        songs.setVisibility(on && Loopback.displayPanels(activity) ? View.VISIBLE : View.GONE);
         install.setVisibility(on ? View.VISIBLE : View.GONE);
         setup.setVisibility(on ? View.VISIBLE : View.GONE);
         menu.setAlpha(on ? 1f : IDLE_ALPHA);
     }
 
-    /**
-     * Shows one of the machine's own pages over the screen.
-     *
-     * <p>One view serves both pages. Opening the page it already shows keeps its place.
-     */
-    private void show(String target) {
+    /** Shows the owner's setup page over the screen in the embedded WebView. */
+    private void showSetup() {
         expand(false);
+        String target = Loopback.root(activity) + "admin";
         if (page == null) {
             address = target;
             page = page();

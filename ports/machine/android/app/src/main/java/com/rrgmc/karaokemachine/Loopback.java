@@ -12,12 +12,13 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 
 /**
- * Where the machine in this process answers, as a WebView on this device reaches it.
+ * Settings the Android shells read out of the machine's {@code settings.json}: where the loopback
+ * HTTP server listens, and whether interactive on-screen panels are enabled.
  *
- * <p>Both shells show the machine's own remote: the headset beside the screen, and the phone over
- * it. Neither calls into Rust for the address. Each reads the {@code settings.json} the machine
- * writes, in the internal storage directory SDL reports to the machine. Java rather than Kotlin,
- * because the phone and television APK compiles no Kotlin.
+ * <p>The phone shell reaches the owner's setup page over loopback, and the headset shell polls
+ * {@code /api/v1/state}. Neither calls into Rust for the address. Each reads the
+ * {@code settings.json} the machine writes, in the internal storage directory SDL reports to the
+ * machine. Java rather than Kotlin, because the phone and television APK compiles no Kotlin.
  */
 final class Loopback {
 
@@ -25,7 +26,8 @@ final class Loopback {
     private static final String SETTINGS_FILE = "settings.json";
     private static final String API = "api";
     private static final String BIND = "bind";
-    private static final String SERVE_REMOTE = "serve_remote";
+    private static final String DISPLAY = "display";
+    private static final String PANELS = "panels";
 
     /** {@code km_api::DEFAULT_PORT}, which the machine binds when the file names none. */
     private static final int DEFAULT_PORT = 8177;
@@ -40,7 +42,8 @@ final class Loopback {
      */
     static String root(Context context) {
         int port = DEFAULT_PORT;
-        JSONObject api = api(context);
+        JSONObject root = settings(context);
+        JSONObject api = root == null ? null : root.optJSONObject(API);
         if (api != null) {
             String bind = api.optString(BIND, "");
             try {
@@ -52,13 +55,17 @@ final class Loopback {
         return "http://127.0.0.1:" + port + "/";
     }
 
-    /** Whether the owner serves the singer's remote at {@code /}. It is on unless turned off. */
-    static boolean servesRemote(Context context) {
-        JSONObject api = api(context);
-        return api == null || !Boolean.FALSE.equals(api.opt(SERVE_REMOTE));
+    /**
+     * Whether interactive on-screen panels ({@code display.panels}) are enabled. On unless turned
+     * off on the owner's page (for a hosted public night).
+     */
+    static boolean displayPanels(Context context) {
+        JSONObject root = settings(context);
+        JSONObject display = root == null ? null : root.optJSONObject(DISPLAY);
+        return display == null || !Boolean.FALSE.equals(display.opt(PANELS));
     }
 
-    private static JSONObject api(Context context) {
+    private static JSONObject settings(Context context) {
         File file = new File(context.getFilesDir(), SETTINGS_FILE);
         if (!file.isFile()) {
             return null;
@@ -74,7 +81,7 @@ final class Loopback {
                 read += n;
             }
             String text = new String(bytes, 0, read, StandardCharsets.UTF_8);
-            return new JSONObject(text).optJSONObject(API);
+            return new JSONObject(text);
         } catch (IOException | JSONException e) {
             return null;
         }

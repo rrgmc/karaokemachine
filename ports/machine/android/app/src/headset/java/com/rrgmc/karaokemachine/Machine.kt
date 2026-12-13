@@ -18,9 +18,6 @@ internal object Machine {
     /** The API's root on this device, such as `http://127.0.0.1:8177/`. See [Loopback]. */
     fun root(context: Context): String = Loopback.root(context)
 
-    /** Whether the owner serves the singer's remote at `/`. It is on unless turned off. */
-    fun servesRemote(context: Context): Boolean = Loopback.servesRemote(context)
-
     /**
      * Whether leaving now would lose nothing: no song loaded and nobody waiting.
      *

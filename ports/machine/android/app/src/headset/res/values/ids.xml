@@ -3,5 +3,4 @@
 <resources>
     <item name="machine_panel" type="id" />
     <item name="controls_panel" type="id" />
-    <item name="queue_panel" type="id" />
 </resources>
