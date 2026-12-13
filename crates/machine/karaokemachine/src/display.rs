@@ -281,6 +281,12 @@ const STRIP_LINGER: Duration = Duration::from_secs(6);
 /// stopped is a person watching the song, and the button is in the middle of the top edge.
 const MENU_LINGER: Duration = Duration::from_secs(3);
 
+/// How long the bottom transport bar stays on screen after pointer movement or touch stops.
+const BAR_LINGER: Duration = Duration::from_secs(3);
+
+/// One step of tempo adjustment on the transport bar (5%, matching the web remote).
+const TEMPO_STEP: f32 = 0.05;
+
 /// How long the position bar stays on screen after somebody asks for it.
 ///
 /// How far through the song it is is what somebody who has just pressed a transport key is asking.
@@ -2345,10 +2351,30 @@ fn run_with(
     // When the transport strip stops showing. `None` means it is not up.
     let mut strip_until: Option<Instant> = None;
     // The window's Menu: when the button fades, whether its items are listed, and where the mouse
-    // last was in backbuffer pixels. Only ever set where `WINDOW_MENU` is true.
+    // last was in backbuffer pixels.
     let mut menu_until: Option<Instant> = None;
     let mut menu_open = false;
     let mut pointer: Option<(f32, f32)> = None;
+    // On Linux a desktop and a mouseless appliance share one binary; pointer movement flips this on
+    // so the Menu and transport bar appear only where a mouse is actually used.
+    let mut pointer_seen = WINDOW_MENU;
+    // Interaction mode for the sm-ui transport bar. `None` on D-pad platforms until a pointer or
+    // touch arrives (the transport strip stays on D-pad platforms until milestone 7).
+    let mut bar_mode: Option<km_display::UiMode> = if WINDOW_MENU {
+        Some(km_display::UiMode::Mouse)
+    } else if cfg!(target_os = "ios") {
+        Some(km_display::UiMode::Touch)
+    } else {
+        None
+    };
+    let mut bar_until: Option<Instant> = None;
+    let mut seek_drag: Option<u32> = None;
+    let mut bar_tooltip: km_display::TooltipDelay<km_display::BarHit> =
+        km_display::TooltipDelay::default();
+    let mut last_bar: Option<km_display::TransportBar> = None;
+    let mut last_duration_ms: u32 = 0;
+    let mut last_playing = false;
+    let mut last_loop_at = Instant::now();
     // Whether the mouse pointer shows in a window and in fullscreen. `C` flips the one for the mode
     // the window is in. Written back at close, as `T` is.
     let mut cursor_windowed = config.cursor_windowed;
@@ -2778,16 +2804,29 @@ fn run_with(
                 // where the density is 1 — so on a Retina screen an unscaled click lands at half
                 // the height it looks like and misses the pad entirely...
                 // `which` filtered so a tap is not also counted as a click; see `TOUCH_MOUSEID`.
-                // The mouse moving over a Windows or macOS window brings the Menu button up, unless
-                // the owner turned it off. The setting is read here rather than once at start, so
-                // the owner's page takes effect without a restart.
-                SdlEvent::MouseMotion { x, y, which, .. }
-                    if WINDOW_MENU && which != TOUCH_MOUSEID =>
-                {
+                // The mouse moving over a desktop window brings the Menu button and transport bar up,
+                // unless turned off. On Linux this is also how a desktop reveals itself apart from a
+                // mouseless appliance.
+                SdlEvent::MouseMotion { x, y, which, .. } if which != TOUCH_MOUSEID => {
                     let (x, y) = window_to_pixels(x, y, density);
-                    pointer = Some(room.to_room(x, y));
-                    if machine.window_menu() {
+                    let (rx, ry) = room.to_room(x, y);
+                    pointer = Some((rx, ry));
+                    pointer_seen = true;
+                    bar_mode = Some(km_display::UiMode::Mouse);
+                    let menu_active = WINDOW_MENU || (cfg!(target_os = "linux") && pointer_seen);
+                    if menu_active && machine.window_menu() {
                         menu_until = Some(Instant::now() + MENU_LINGER);
+                    }
+                    bar_until = Some(Instant::now() + BAR_LINGER);
+                    if seek_drag.is_some()
+                        && let Some(bar) = last_bar.as_ref()
+                        && last_duration_ms > 0
+                    {
+                        seek_drag = Some(seek_ms_for(bar, rx, last_duration_ms));
+                        bar_tooltip.clear();
+                    } else {
+                        let hovered = last_bar.as_ref().and_then(|bar| bar.hit(rx, ry));
+                        bar_tooltip.set_hovered(hovered);
                     }
                 }
                 // A pointer that has left the window is over nothing in it, so the Menu's hover goes
@@ -2796,14 +2835,21 @@ fn run_with(
                 SdlEvent::Window {
                     win_event: sdl3::event::WindowEvent::MouseLeave,
                     ..
-                } => pointer = None,
+                } => {
+                    pointer = None;
+                    bar_tooltip.clear();
+                }
                 SdlEvent::MouseButtonDown { x, y, which, .. } if which != TOUCH_MOUSEID => {
                     // ...and then into the room, which is where the pad and the Menu were laid out
                     // and is the whole window everywhere but a phone.
                     let (x, y) = window_to_pixels(x, y, density);
                     let (x, y) = room.to_room(x, y);
+                    pointer = Some((x, y));
+                    pointer_seen = true;
+                    bar_mode = Some(km_display::UiMode::Mouse);
+                    let menu_active = WINDOW_MENU || (cfg!(target_os = "linux") && pointer_seen);
                     // The Menu takes the click first, because it is drawn over everything else.
-                    if menu_shown(menu_open, menu_until, Instant::now()) {
+                    if menu_active && menu_shown(menu_open, menu_until, Instant::now()) {
                         let menu = km_display::WindowMenu::new(
                             room.w as f32,
                             room.h as f32,
@@ -2842,6 +2888,24 @@ fn run_with(
                             None => {}
                         }
                     }
+                    // The bottom transport bar takes clicks when visible over a playing song.
+                    if let Some(bar) = last_bar.as_ref() {
+                        bar_until = Some(Instant::now() + BAR_LINGER);
+                        if let Some(hit) = bar.hit(x, y) {
+                            bar_tooltip.clear();
+                            if hit == km_display::BarHit::Seek {
+                                if last_duration_ms > 0 {
+                                    seek_drag = Some(seek_ms_for(bar, x, last_duration_ms));
+                                }
+                            } else {
+                                handle_bar_hit(&api, &machine, &mut entry, &mut show_queue, hit);
+                            }
+                            continue;
+                        }
+                        if bar.contains(x, y) {
+                            continue;
+                        }
+                    }
                     // Somebody at the machine, whether or not the press lands on a touch target —
                     // so the position bar comes back even where `display.keypad` has left `press`
                     // nothing to hit.
@@ -2860,15 +2924,51 @@ fn run_with(
                         break 'running;
                     }
                 }
+                SdlEvent::MouseButtonUp { x, y, which, .. } if which != TOUCH_MOUSEID => {
+                    if let Some(ms) = seek_drag.take() {
+                        let target_ms = if let Some(bar) = last_bar.as_ref()
+                            && last_duration_ms > 0
+                        {
+                            let (px, py) = window_to_pixels(x, y, density);
+                            let (rx, _) = room.to_room(px, py);
+                            seek_ms_for(bar, rx, last_duration_ms)
+                        } else {
+                            ms
+                        };
+                        commit_seek(&api, &mut entry, target_ms);
+                        bar_until = Some(Instant::now() + BAR_LINGER);
+                    }
+                }
                 // ...while touch coordinates are normalized 0..1 instead, which is the whole reason
                 // these are two arms. Treating a finger's x as a pixel would put every touch in the
                 // top-left corner, and on Android touch is the only input there is.
                 SdlEvent::FingerDown { x, y, touch_id, .. } if touch_id != MOUSE_TOUCHID => {
                     keypad_cache.clear_focus();
+                    bar_mode = Some(km_display::UiMode::Touch);
                     // The mouse arm's reasoning, one input over.
                     position_until = Some(Instant::now() + POSITION_LINGER);
                     // Into the room, as the mouse's press is, after the scale to pixels.
                     let (x, y) = room.to_room(x * width as f32, y * height as f32);
+                    if let Some(bar) = last_bar.as_ref() {
+                        bar_until = Some(Instant::now() + BAR_LINGER);
+                        if let Some(hit) = bar.hit(x, y) {
+                            if hit == km_display::BarHit::Seek {
+                                if last_duration_ms > 0 {
+                                    seek_drag = Some(seek_ms_for(bar, x, last_duration_ms));
+                                }
+                            } else {
+                                handle_bar_hit(&api, &machine, &mut entry, &mut show_queue, hit);
+                            }
+                            continue;
+                        }
+                        if bar.contains(x, y) {
+                            continue;
+                        }
+                    } else if last_playing && machine.display_panels() {
+                        // First tap over a playing song reveals the transport bar.
+                        bar_until = Some(Instant::now() + BAR_LINGER);
+                        continue;
+                    }
                     if let Some(action) =
                         press(keypad_cache.keypad(), x, y, &mut strip_until, config.keypad)
                         && handle(
@@ -2881,6 +2981,30 @@ fn run_with(
                         )
                     {
                         break 'running;
+                    }
+                }
+                SdlEvent::FingerMotion { x, y, touch_id, .. } if touch_id != MOUSE_TOUCHID => {
+                    if seek_drag.is_some()
+                        && let Some(bar) = last_bar.as_ref()
+                        && last_duration_ms > 0
+                    {
+                        let (rx, _) = room.to_room(x * width as f32, y * height as f32);
+                        seek_drag = Some(seek_ms_for(bar, rx, last_duration_ms));
+                        bar_until = Some(Instant::now() + BAR_LINGER);
+                    }
+                }
+                SdlEvent::FingerUp { x, y, touch_id, .. } if touch_id != MOUSE_TOUCHID => {
+                    if let Some(ms) = seek_drag.take() {
+                        let target_ms = if let Some(bar) = last_bar.as_ref()
+                            && last_duration_ms > 0
+                        {
+                            let (rx, _) = room.to_room(x * width as f32, y * height as f32);
+                            seek_ms_for(bar, rx, last_duration_ms)
+                        } else {
+                            ms
+                        };
+                        commit_seek(&api, &mut entry, target_ms);
+                        bar_until = Some(Instant::now() + BAR_LINGER);
                     }
                 }
                 // A package dragged onto the window. SDL sends one of these per file, bracketed by
@@ -2951,7 +3075,8 @@ fn run_with(
         // -- the window's Menu, and the pointer ---------------------------------------------------
         //
         // A switch turned off while the button is up takes it down at once.
-        if WINDOW_MENU
+        let menu_active = WINDOW_MENU || (cfg!(target_os = "linux") && pointer_seen);
+        if menu_active
             && menu_shown(menu_open, menu_until, Instant::now())
             && !machine.window_menu()
         {
@@ -2959,7 +3084,8 @@ fn run_with(
             menu_until = None;
         }
         // The pointer follows the switch for the mode the window is in, and shows while the Menu
-        // is up whatever that says, because a Menu nobody can point at is no Menu.
+        // or the transport bar is up whatever that says, because a control nobody can point at is
+        // no control.
         if POINTER {
             let mouse = sdl.mouse();
             let switch = if is_fullscreen(&canvas) {
@@ -2967,7 +3093,17 @@ fn run_with(
             } else {
                 cursor_windowed
             };
-            let cursor = cursor_shown(switch, menu_shown(menu_open, menu_until, Instant::now()));
+            let now_cursor = Instant::now();
+            let bar_up = last_playing
+                && machine.display_panels()
+                && bar_mode == Some(km_display::UiMode::Mouse)
+                && (strip_pinned
+                    || seek_drag.is_some()
+                    || bar_until.is_some_and(|until| now_cursor < until));
+            let cursor = cursor_shown(
+                switch,
+                (menu_active && menu_shown(menu_open, menu_until, now_cursor)) || bar_up,
+            );
             if mouse.is_cursor_showing() != cursor {
                 mouse.show_cursor(cursor);
             }
@@ -3367,13 +3503,27 @@ fn run_with(
             }
         }
 
+        let dt = deadline_now.saturating_duration_since(last_loop_at);
+        last_loop_at = deadline_now;
+        bar_tooltip.advance(dt);
+
+        let use_bar = machine.display_panels() && bar_mode.is_some();
+        if !playing || !use_bar {
+            seek_drag = None;
+        }
+
         let keypad = keypad_cache.get(
             &theme,
             room.w,
             room.h,
             playing,
             melody_available,
-            keypad_visible(config.keypad, config.number_pad, playing, strip_visible),
+            keypad_visible(
+                config.keypad,
+                config.number_pad,
+                playing,
+                !use_bar && strip_visible,
+            ),
         );
 
         // Read once: the bar's own length and the window that decides whether it is drawn are the
@@ -3387,7 +3537,7 @@ fn run_with(
         // answer from the same clock.
         let announced = machine.announcement_card(deadline_now);
         let window_menu =
-            (WINDOW_MENU && menu_shown(menu_open, menu_until, deadline_now)).then(|| {
+            (menu_active && menu_shown(menu_open, menu_until, deadline_now)).then(|| {
                 km_display::WindowMenu::new(
                     room.w as f32,
                     room.h as f32,
@@ -3396,6 +3546,49 @@ fn run_with(
                     pointer,
                 )
             });
+
+        let bar_visible = playing
+            && use_bar
+            && announced.is_none()
+            && (strip_pinned
+                || !advancing
+                || seek_drag.is_some()
+                || bar_until.is_some_and(|until| deadline_now < until));
+        if !bar_visible {
+            bar_tooltip.clear();
+        }
+        let transport_bar = bar_visible.then(|| {
+            let mode = bar_mode.unwrap_or(km_display::UiMode::Mouse);
+            km_display::TransportBar::for_screen(
+                room.w as f32,
+                room.h as f32,
+                km_display::TransportBarState {
+                    playing: advancing,
+                    position_ms: seek_drag.unwrap_or(snapshot.position_ms),
+                    duration_ms,
+                    seeking: seek_drag.is_some(),
+                    adjustable,
+                    transpose: adjustments.0,
+                    tempo_ratio: adjustments.1,
+                    melody: snapshot.now_playing.as_ref().and_then(|now| {
+                        now.melody_channel.map(|_| snapshot.settings.melody_enabled)
+                    }),
+                    queue_open: show_queue,
+                    key_hints: KEY_HINTS && mode == km_display::UiMode::Mouse,
+                    locale: machine.locale(),
+                },
+                (mode == km_display::UiMode::Mouse)
+                    .then_some(pointer)
+                    .flatten(),
+                (mode == km_display::UiMode::Mouse && seek_drag.is_none())
+                    .then(|| bar_tooltip.visible().copied())
+                    .flatten(),
+                mode,
+            )
+        });
+        last_bar = transport_bar.clone();
+        last_duration_ms = duration_ms;
+        last_playing = playing;
 
         let frame = Frame {
             // Read per frame rather than off `config`, so the /admin/ picker takes effect on the
@@ -3410,9 +3603,10 @@ fn run_with(
             timeline: song.as_ref().map(|song| &song.lyrics),
             lyrics,
             picture: has_own_picture,
-            // Never under the card. A held song sits stopped at zero, which the rule below reads as
-            // a paused song wanting its bar, and the bar would cross the card's last row.
+            // Never under the card, and suppressed while the interactive transport bar is up
+            // (the bar already carries the seek slider and timestamps along the bottom).
             show_position: announced.is_none()
+                && transport_bar.is_none()
                 && position_visible(
                     position_wanted(strip_pinned, position_until, deadline_now),
                     // A song that has stopped keeps its bar for as long as it is stopped: the position
@@ -3489,6 +3683,7 @@ fn run_with(
             // the only one that draws it.
             version: Some(VERSION),
             menu: window_menu.as_ref(),
+            bar: transport_bar.as_ref(),
             room: Some(room),
         };
 
@@ -3645,9 +3840,19 @@ fn run_with(
             // The meter measures frames, so a machine being measured draws every one.
             || frames.is_some();
         if !pacing.draw(Instant::now(), busy, shown) {
-            // Up to the next look, or to the wallpaper's next change if that is sooner: a crossfade
-            // starts on its timer, with no event to end the wait.
-            let wait = crate::pacing::quiet_wait(walls.schedule.until_next_change());
+            // Up to the next look, or to the soonest UI/wallpaper deadline if sooner: a crossfade,
+            // a fading bar/menu, or a tooltip delay fires on its timer with no event to wake us.
+            let now_wait = Instant::now();
+            let mut next_wake = walls.schedule.until_next_change();
+            for until in [bar_until, menu_until].into_iter().flatten() {
+                if until > now_wait {
+                    next_wake = next_wake.min(until.saturating_duration_since(now_wait));
+                }
+            }
+            if let Some(tip_in) = bar_tooltip.next_show_in() {
+                next_wake = next_wake.min(tip_in);
+            }
+            let wait = crate::pacing::quiet_wait(next_wake);
             waited = wait_for_event(&mut event_pump, wait, native_wait);
             continue 'running;
         }
@@ -4506,6 +4711,123 @@ fn seek_by(machine: &Machine, entry: &mut NumberEntry, seconds: i32) {
     let ceiling = u64::from(duration.saturating_sub(1_000));
     let ms = target.min(ceiling) as u32;
     report(entry, machine.transport(TransportCommand::Seek { ms }));
+}
+
+/// Converts a pointer `x` on the transport bar's seek slider into a song position in milliseconds,
+/// holding back the final second so dragging all the way right does not trip end-of-song advance.
+fn seek_ms_for(bar: &km_display::TransportBar, x: f32, duration_ms: u32) -> u32 {
+    let frac = bar.seek_value_at(x);
+    let target = (f64::from(frac) * f64::from(duration_ms)).round() as u32;
+    target.min(duration_ms.saturating_sub(1_000))
+}
+
+/// Commits a seek from the transport bar through `km_api::ops::transport` so every open phone
+/// stays in step.
+fn commit_seek(api: &ApiState, entry: &mut NumberEntry, ms: u32) {
+    if let Err(error) = km_api::ops::transport(api, TransportCommand::Seek { ms }) {
+        entry.show_message(error.to_string());
+    }
+}
+
+/// Steps a tempo ratio by `delta`, snapped to 5% increments and clamped to the allowed range.
+fn nudge_tempo(current: f32, delta: f32) -> f32 {
+    let stepped = ((current + delta) * 20.0).round() / 20.0;
+    stepped.clamp(km_queue::MIN_TEMPO_RATIO, km_queue::MAX_TEMPO_RATIO)
+}
+
+/// Acts on a click or tap on one of the transport bar's controls, routing mutations through
+/// `km_api::ops` so every connected phone remote sees the change.
+fn handle_bar_hit(
+    api: &ApiState,
+    machine: &Machine,
+    entry: &mut NumberEntry,
+    show_queue: &mut bool,
+    hit: km_display::BarHit,
+) {
+    match hit {
+        km_display::BarHit::Command(DisplayAction::TogglePause) => {
+            let cmd = if machine.snapshot().transport == Transport::Playing {
+                TransportCommand::Pause
+            } else {
+                TransportCommand::Play
+            };
+            if let Err(error) = km_api::ops::transport(api, cmd) {
+                entry.show_message(error.to_string());
+            }
+        }
+        km_display::BarHit::Command(DisplayAction::Restart) => {
+            if let Err(error) = km_api::ops::transport(api, TransportCommand::Restart) {
+                entry.show_message(error.to_string());
+            }
+        }
+        km_display::BarHit::Command(DisplayAction::Skip) => {
+            if let Err(error) = km_api::ops::transport(api, TransportCommand::Skip) {
+                entry.show_message(error.to_string());
+            }
+        }
+        km_display::BarHit::Command(DisplayAction::ToggleQueue) => {
+            *show_queue = !*show_queue;
+        }
+        km_display::BarHit::Command(DisplayAction::TransposeDown) => {
+            let cur = machine.snapshot().settings.transpose;
+            let next = cur
+                .saturating_sub(1)
+                .clamp(-km_queue::MAX_TRANSPOSE, km_queue::MAX_TRANSPOSE);
+            let patch = SettingsPatch {
+                transpose: Some(next),
+                ..Default::default()
+            };
+            if let Err(error) = km_api::ops::apply_settings(api, patch) {
+                entry.show_message(error.to_string());
+            }
+        }
+        km_display::BarHit::Command(DisplayAction::TransposeUp) => {
+            let cur = machine.snapshot().settings.transpose;
+            let next = cur
+                .saturating_add(1)
+                .clamp(-km_queue::MAX_TRANSPOSE, km_queue::MAX_TRANSPOSE);
+            let patch = SettingsPatch {
+                transpose: Some(next),
+                ..Default::default()
+            };
+            if let Err(error) = km_api::ops::apply_settings(api, patch) {
+                entry.show_message(error.to_string());
+            }
+        }
+        km_display::BarHit::Command(DisplayAction::ToggleMelody) => {
+            let enabled = machine.snapshot().settings.melody_enabled;
+            let patch = SettingsPatch {
+                melody_enabled: Some(!enabled),
+                ..Default::default()
+            };
+            if let Err(error) = km_api::ops::apply_settings(api, patch) {
+                entry.show_message(error.to_string());
+            }
+        }
+        km_display::BarHit::TempoDown => {
+            let cur = machine.snapshot().settings.tempo_ratio;
+            let tempo_milli = (nudge_tempo(cur, -TEMPO_STEP) * 1_000.0).round() as u32;
+            let patch = SettingsPatch {
+                tempo_milli: Some(tempo_milli),
+                ..Default::default()
+            };
+            if let Err(error) = km_api::ops::apply_settings(api, patch) {
+                entry.show_message(error.to_string());
+            }
+        }
+        km_display::BarHit::TempoUp => {
+            let cur = machine.snapshot().settings.tempo_ratio;
+            let tempo_milli = (nudge_tempo(cur, TEMPO_STEP) * 1_000.0).round() as u32;
+            let patch = SettingsPatch {
+                tempo_milli: Some(tempo_milli),
+                ..Default::default()
+            };
+            if let Err(error) = km_api::ops::apply_settings(api, patch) {
+                entry.show_message(error.to_string());
+            }
+        }
+        km_display::BarHit::Seek | km_display::BarHit::Command(_) => {}
+    }
 }
 
 fn nudge_transpose(machine: &Machine, entry: &mut NumberEntry, by: i8) {
