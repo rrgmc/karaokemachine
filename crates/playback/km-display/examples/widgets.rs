@@ -11,25 +11,14 @@ use std::path::PathBuf;
 
 use image::RgbaImage;
 use km_display::{
-    BarHit, DisplayAction, Fonts, Offscreen, Theme, TransportBar, TransportBarState, WindowMenu,
-    words,
+    BarHit, DisplayAction, FilterOption, Fonts, Offscreen, SongRow, SongsFilterKind, SongsPanel,
+    SongsPanelState, Theme, TransportBar, TransportBarState, WindowMenu, words,
 };
+use km_songcode::SongCode;
 use sdl3::pixels::Color;
 use sdl3::render::FRect;
 use sm_locale::Locale;
-use sm_ui::{
-    Align, Direction, Glyph, Kind, Layer, Mode, PopupItem, PopupPicker, Scale, ScrollView, Size,
-    Style, TextInput, Tooltip,
-};
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum DemoHit {
-    Search,
-    ClearSearch,
-    FilterLang,
-    FilterPkg,
-    Row(usize),
-}
+use sm_ui::{Direction, Mode, Scale, TextInput, Tooltip};
 
 struct Preset {
     name: &'static str,
@@ -140,158 +129,77 @@ fn render_preset(
                 bar_layer.move_focus(Direction::Right);
             }
 
-            // 3. Main panel card showcasing sm-ui widgets (search field, filters, scrollable list,
-            //    and popup picker) above the TransportBar.
-            let margin = s.pt(28.0);
-            let card_top = menu.items().last().map_or(s.pt(90.0), |(_, r)| r.y + r.h) + s.pt(20.0);
-            let card_bottom = bar.bounds().y - s.pt(16.0);
-            let card_h = (card_bottom - card_top).max(s.pt(220.0));
-            let card = FRect::new(margin, card_top, w - 2.0 * margin, card_h);
-            let pad = s.pt(16.0);
-            let gap = s.gap();
-            let target = s.target();
-
-            let mut panel: Layer<DemoHit> = Layer::new(s, ui);
-            panel.fill(card, ui.panel, s.pt(12.0));
-            panel.push(
-                card,
-                Kind::Outline {
-                    color: ui.line,
-                    radius: s.pt(12.0),
-                },
-                None,
-            );
-
-            // Header row: title + scale badge.
-            let mode_name = match s.mode {
-                Mode::Mouse => "Mouse scale",
-                Mode::Touch => "Touch scale",
-                Mode::Tv => "TV scale (D-pad focus)",
-            };
-            let header_y = card.y + pad;
-            panel.label(
-                FRect::new(card.x + pad, header_y, card.w - 2.0 * pad, target * 0.8),
-                &format!("KaraokeMachine UI — {mode_name}"),
-                Size::Large,
-                ui.ink,
-                Align::Left,
-            );
-
-            // Search row: TextField + two filter chips.
-            let search_y = header_y + target * 0.8 + gap;
-            let chip_w = s.pt(if s.is_tv() { 160.0 } else { 120.0 });
-            let search_w = (card.w - 2.0 * pad - 2.0 * chip_w - 2.0 * gap).max(s.pt(160.0));
+            // 3. Real SongsPanel in its playing top band (stopping above `Theme::lyric_row_top`)
+            //    with an open Language popup picker.
             let mut input = TextInput::new();
             input.insert("bohemian");
             input.activate();
-            panel.text_field(
-                FRect::new(card.x + pad, search_y, search_w, target),
-                &input,
-                "Search songs or artists...",
-                Some(Glyph::Magnifier),
-                Size::Small,
-                DemoHit::Search,
-                Some(DemoHit::ClearSearch),
-            );
-            let lang_rect = FRect::new(card.x + pad + search_w + gap, search_y, chip_w, target);
-            panel.button(
-                lang_rect,
-                ("English", None),
-                Style::Chip,
-                true,
-                DemoHit::FilterLang,
-            );
-            let pkg_rect = FRect::new(lang_rect.x + chip_w + gap, search_y, chip_w, target);
-            panel.button(
-                pkg_rect,
-                ("All packs", None),
-                Style::Chip,
-                false,
-                DemoHit::FilterPkg,
-            );
+            let songs_state = SongsPanelState {
+                playing: true,
+                input,
+                rows: vec![
+                    SongRow {
+                        code: SongCode::new(1042),
+                        title: "Bohemian Rhapsody".to_owned(),
+                        artist: Some("Queen".to_owned()),
+                        duration_ms: 355_000,
+                    },
+                    SongRow {
+                        code: SongCode::new(1108),
+                        title: "Don't Stop Me Now".to_owned(),
+                        artist: Some("Queen".to_owned()),
+                        duration_ms: 209_000,
+                    },
+                    SongRow {
+                        code: SongCode::new(2015),
+                        title: "Evidências".to_owned(),
+                        artist: Some("Chitãozinho & Xororó".to_owned()),
+                        duration_ms: 279_000,
+                    },
+                    SongRow {
+                        code: SongCode::new(3410),
+                        title: "Hotel California".to_owned(),
+                        artist: Some("Eagles".to_owned()),
+                        duration_ms: 390_000,
+                    },
+                    SongRow {
+                        code: SongCode::new(4220),
+                        title: "Garota de Ipanema".to_owned(),
+                        artist: Some("Tom Jobim".to_owned()),
+                        duration_ms: 192_000,
+                    },
+                ],
+                loading: false,
+                package_label: None,
+                language_label: Some("English".to_owned()),
+                initial_label: None,
+                open_popup: Some(SongsFilterKind::Language),
+                popup_options: vec![
+                    FilterOption {
+                        value: "en".to_owned(),
+                        label: "English".to_owned(),
+                        count: Some(1420),
+                    },
+                    FilterOption {
+                        value: "pt".to_owned(),
+                        label: "Português".to_owned(),
+                        count: Some(860),
+                    },
+                    FilterOption {
+                        value: "es".to_owned(),
+                        label: "Español".to_owned(),
+                        count: Some(210),
+                    },
+                ],
+                popup_selected: Some("en".to_owned()),
+                popup_scroll: 0.0,
+                scroll: 0.0,
+                dragging_thumb: false,
+            };
+            let songs_panel = SongsPanel::with_scale(w, h, songs_state, None, s);
+            songs_panel.draw_cached(canvas, cache, &fonts.ui, catalog, ui)?;
 
-            if preset.dpad_focus {
-                panel.move_focus(Direction::Down);
-            }
-            panel.draw_cached(canvas, cache, &fonts.ui, None)?;
-
-            // 4. ScrollView inside the panel card.
-            let list_top = search_y + target + gap * 1.5;
-            let list_h = (card.y + card.h - pad - list_top).max(target * 2.0);
-            let list_rect = FRect::new(card.x + pad, list_top, card.w - 2.0 * pad, list_h);
-            let row_h = target;
-            let songs = [
-                ("01042", "Bohemian Rhapsody — Queen", "5:55"),
-                ("01108", "Don't Stop Me Now — Queen", "3:29"),
-                ("02015", "Evidências — Chitãozinho & Xororó", "4:39"),
-                ("03410", "Hotel California — Eagles", "6:30"),
-                ("04220", "Garota de Ipanema — Tom Jobim", "3:12"),
-                ("05001", "Sweet Caroline — Neil Diamond", "3:21"),
-                ("06112", "Mr. Brightside — The Killers", "3:42"),
-                ("07300", "Livin' on a Prayer — Bon Jovi", "4:09"),
-            ];
-            let total_h = songs.len() as f32 * (row_h + gap);
-            let scroll = row_h * 0.5;
-
-            let mut content: Layer<DemoHit> = Layer::new(s, ui);
-            let content_w = list_rect.w - s.pt(18.0);
-            for (i, (code, title, len)) in songs.iter().enumerate() {
-                let ry = list_rect.y - scroll + i as f32 * (row_h + gap);
-                let row = FRect::new(list_rect.x, ry, content_w, row_h);
-                content.button(row, ("", None), Style::Plain, i == 1, DemoHit::Row(i));
-                let code_w = s.pt(if s.is_tv() { 110.0 } else { 78.0 });
-                let len_w = s.pt(if s.is_tv() { 90.0 } else { 64.0 });
-                content.label(
-                    FRect::new(row.x + s.pt(10.0), row.y, code_w, row.h),
-                    code,
-                    Size::Small,
-                    ui.accent,
-                    Align::Left,
-                );
-                content.label(
-                    FRect::new(
-                        row.x + s.pt(10.0) + code_w,
-                        row.y,
-                        (row.w - code_w - len_w - s.pt(20.0)).max(40.0),
-                        row.h,
-                    ),
-                    title,
-                    Size::Small,
-                    ui.ink,
-                    Align::Left,
-                );
-                content.label(
-                    FRect::new(row.x + row.w - len_w - s.pt(10.0), row.y, len_w, row.h),
-                    len,
-                    Size::Tiny,
-                    ui.dim,
-                    Align::Right,
-                );
-            }
-            let scroll_view = ScrollView::new(list_rect, content, total_h, scroll, None);
-            scroll_view.draw_cached(canvas, cache, &fonts.ui, None, false)?;
-
-            // 4. PopupPicker anchored to the language filter chip (right side of search row).
-            let items = [
-                PopupItem::option("All languages", 0usize),
-                PopupItem::option("English", 1usize).checked(true),
-                PopupItem::option("Português", 2usize),
-                PopupItem::option("Español", 3usize),
-                PopupItem::option("日本語", 4usize),
-            ];
-            let popup: PopupPicker<usize> = PopupPicker::new(
-                &fonts.ui,
-                s,
-                ui,
-                lang_rect,
-                FRect::new(0.0, 0.0, w, h),
-                &items,
-                usize::MAX,
-                0.0,
-            );
-            popup.draw_cached(canvas, cache, &fonts.ui, None)?;
-
-            // 5. Draw the real TransportBar and its hover Tooltip along the bottom.
+            // 4. Draw the real TransportBar and its hover Tooltip along the bottom.
             bar_layer.draw_cached(canvas, cache, &fonts.ui, bar.pointer())?;
             if let Some(hit) = bar.tooltip_hit()
                 && let Some(anchor) = bar.anchor_for(hit)

@@ -220,6 +220,13 @@ pub async fn search_songs(
     Params(params): Params<SearchParams>,
 ) -> ApiResult<Json<SearchResponse>> {
     let limit = effective_limit(params.limit);
+    let initial = params
+        .initial
+        .as_deref()
+        .map(str::trim)
+        .and_then(|value| value.chars().next())
+        .map(|ch| ch.to_ascii_uppercase())
+        .filter(|ch| ch.is_ascii_alphabetic() || *ch == '#');
     let query = SearchQuery {
         text: params.q.filter(|text| !text.trim().is_empty()),
         artist: params.artist.filter(|text| !text.trim().is_empty()),
@@ -236,13 +243,15 @@ pub async fn search_songs(
             .collect(),
         // Hiding a package belongs to one person's remote and is not a parameter of the API.
         exclude_packages: Vec::new(),
+        package_id: params.package.filter(|text| !text.trim().is_empty()),
+        initial,
         min_suitability: params.min_suitability,
         melody_only: params.melody_only.unwrap_or(false),
         sort: params.sort.unwrap_or_default().into(),
         limit,
         offset: params.offset.unwrap_or(0),
     };
-    let songs = state.catalog().search(&query)?;
+    let songs = crate::ops::search_songs(&state, &query)?;
     Ok(Json(SearchResponse::new(&songs, query.offset, limit)))
 }
 

@@ -168,3 +168,16 @@ connect-browser-key-ctrl = Ctrl+F11 abre o controle remoto no navegador
 ## O número que alguém está digitando
 
 number-invalid = número inválido
+
+## O painel de músicas
+
+songs-search-placeholder = Buscar músicas ou artistas...
+songs-filter-all = Todos
+songs-filter-packages = Pacote
+songs-filter-languages = Idioma
+songs-filter-initial = A–Z
+songs-action-queue = Fila
+songs-action-next = A seguir
+songs-action-now = Agora
+songs-empty = Nenhuma música encontrada
+songs-loading = Buscando...

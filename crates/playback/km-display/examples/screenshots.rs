@@ -216,6 +216,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         version: None,
         menu: None,
         bar: None,
+        songs_panel: None,
         room: None,
     };
 

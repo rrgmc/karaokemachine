@@ -480,6 +480,34 @@ impl Library {
         Ok(rows.collect::<Result<Vec<_>, _>>()?)
     }
 
+    /// Every folded title initial present in the catalog (`'#'` and `'A'..='Z'`), with how many
+    /// songs start with each.
+    ///
+    /// Ordered with `'#'` first and `'A'..='Z'` after, matching the A–Z picker and TV letter rail.
+    /// `hidden` leaves out the songs of packages a person hid, as in [`Self::languages`].
+    pub fn letters(&self, hidden: &[String]) -> Result<Vec<(char, usize)>, LibraryError> {
+        let mut sql = String::from(
+            "SELECT initial, COUNT(*) FROM songs WHERE initial IS NOT NULL AND initial != ''",
+        );
+        let mut bindings = Vec::new();
+        search::push_package_exclusion(&mut sql, &mut bindings, "package_id", hidden);
+        sql.push_str(" GROUP BY initial ORDER BY initial");
+        let mut statement = self.conn.prepare(&sql)?;
+        let rows = statement.query_map(rusqlite::params_from_iter(bindings.iter()), |row| {
+            let raw: String = row.get(0)?;
+            let count = usize::try_from(row.get::<_, i64>(1)?).unwrap_or(0);
+            Ok((raw.chars().next(), count))
+        })?;
+        let mut out = Vec::new();
+        for row in rows {
+            let (initial, count) = row?;
+            if let Some(ch) = initial {
+                out.push((ch, count));
+            }
+        }
+        Ok(out)
+    }
+
     /// Installed packages, most recent first.
     pub fn packages(&self) -> Result<Vec<InstalledPackage>, LibraryError> {
         let mut statement = self.conn.prepare(
@@ -586,10 +614,10 @@ impl Library {
                 "INSERT INTO songs (
                     number, package_id, title, artist, language, kind, file, duration_ms,
                     lyric_encoding, default_transpose, melody_channel, suitability, content_hash,
-                    lyric_preview, sort_key, sort_artist, tags, loudness_lufs, fixes,
+                    lyric_preview, sort_key, sort_artist, initial, tags, loudness_lufs, fixes,
                     lyrics_hidden
                  ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16,
-                           ?17, ?18, ?19, ?20)",
+                           ?17, ?18, ?19, ?20, ?21)",
             )?;
             // The join table `song_tags` is filled here rather than by a trigger, unlike
             // `songs_fts`: a trigger would have to split `songs.tags` on a comma, which SQL cannot
@@ -648,6 +676,7 @@ impl Library {
                     // where SQLite already sorted its NULL.
                     km_song::text::fold(&song.title),
                     km_song::text::fold(song.artist.as_deref().unwrap_or_default()),
+                    km_song::text::initial(&song.title).map(|first| first.to_string()),
                     km_kmpkg::tag::join(&tags),
                     // Only the loudness; the manifest also carries a true peak and the machine
                     // never reads one, since levelling only attenuates and no attenuation clips.
@@ -1003,6 +1032,7 @@ fn prepare_existing(conn: &Connection) -> Result<(), LibraryError> {
         "fixes",
         "sort_key",
         "sort_artist",
+        "initial",
         "lyrics_hidden",
     ] {
         current = current && has_column(conn, "songs", column)?;
@@ -1095,13 +1125,15 @@ fn backfill_sort_keys(conn: &Connection) -> Result<(), LibraryError> {
         tracing::info!(songs = rows.len(), "folding the catalog's sort keys");
     }
     {
-        let mut update = transaction
-            .prepare("UPDATE songs SET sort_key = ?2, sort_artist = ?3 WHERE id = ?1")?;
+        let mut update = transaction.prepare(
+            "UPDATE songs SET sort_key = ?2, sort_artist = ?3, initial = ?4 WHERE id = ?1",
+        )?;
         for (id, title, artist) in rows {
             update.execute(params![
                 id,
                 km_song::text::fold(&title),
                 km_song::text::fold(artist.as_deref().unwrap_or_default()),
+                km_song::text::initial(&title).map(|first| first.to_string()),
             ])?;
         }
     }

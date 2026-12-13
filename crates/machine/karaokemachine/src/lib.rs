@@ -69,6 +69,7 @@ mod power;
 mod register;
 mod remote;
 pub mod settings;
+mod songs_panel;
 mod soundfont;
 mod updates;
 // The run that draws for an encoder instead of a television. Behind `video` because it encodes with
@@ -665,6 +666,7 @@ pub fn run(paths: Paths, config: Settings, options: Options) -> anyhow::Result<(
                 api.clone(),
                 display_config.clone(),
                 Arc::clone(&shutdown),
+                runtime.handle().clone(),
             ) {
                 // The display ran and somebody closed it. An ordinary stop.
                 Ok(()) => break,

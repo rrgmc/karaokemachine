@@ -897,6 +897,19 @@ impl Catalog for TestMachine {
             })
             .filter(|song| !query.exclude_packages.contains(&song.package_id))
             .filter(|song| {
+                query
+                    .package_id
+                    .as_deref()
+                    .map(str::trim)
+                    .filter(|id| !id.is_empty())
+                    .is_none_or(|id| song.package_id == id)
+            })
+            .filter(|song| {
+                query.initial.is_none_or(|want| {
+                    km_song::text::initial(&song.title) == Some(want.to_ascii_uppercase())
+                })
+            })
+            .filter(|song| {
                 // **Any** tag, not every — the OR is the filter's whole design, and a fake that got
                 // this wrong would let a surface test pass over an intersection. Folded on the way
                 // in like the real one, so a query naming `ROCK` matches a song stored as `rock`.
@@ -1251,6 +1264,22 @@ impl Catalog for TestMachine {
         let mut tags: Vec<(String, usize)> = counted.into_iter().collect();
         tags.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
         Ok(tags)
+    }
+
+    fn letters(&self, hidden: &[String]) -> Result<Vec<(char, usize)>, CatalogError> {
+        let inner = self.lock();
+        let mut counted: std::collections::BTreeMap<char, usize> =
+            std::collections::BTreeMap::new();
+        for song in inner
+            .songs
+            .iter()
+            .filter(|song| !hidden.contains(&song.package_id))
+        {
+            if let Some(ch) = km_song::text::initial(&song.title) {
+                *counted.entry(ch).or_default() += 1;
+            }
+        }
+        Ok(counted.into_iter().collect())
     }
 }
 

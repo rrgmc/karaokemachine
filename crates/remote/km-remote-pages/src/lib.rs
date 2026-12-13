@@ -104,8 +104,8 @@ pub const ICON_REMOTE_PNG: &[u8] = include_bytes!("../../../../icon/km-remote-32
 pub struct Capabilities {
     /// Favorites, folders and the star. Offline only.
     pub favorites: bool,
-    /// The A–Z strip. Offline only: it needs an indexed folded-initial column, which the mirror
-    /// carries and `library.sqlite` does not.
+    /// The A–Z picker. Enabled in both modes now that `library.sqlite` carries the indexed
+    /// folded-initial column alongside the offline mirror.
     pub initial_filter: bool,
     /// The Setup tab's machine card, the offline banner and the catalog refresh. Offline only — in
     /// the online mode the machine is this process, so it cannot be absent.
@@ -151,7 +151,7 @@ impl Capabilities {
     pub fn online() -> Self {
         Self {
             favorites: false,
-            initial_filter: false,
+            initial_filter: true,
             connection: false,
             song_book: true,
             owner_page: true,

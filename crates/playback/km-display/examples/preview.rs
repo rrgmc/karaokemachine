@@ -1222,6 +1222,7 @@ fn playing<'a>(
         version: None,
         menu: None,
         bar: None,
+        songs_panel: None,
         room: None,
     }
 }

@@ -125,11 +125,14 @@ CREATE TABLE IF NOT EXISTS songs (
     -- empty string, which sorts before every name -- the same place `artist COLLATE NOCASE` put it,
     -- because SQLite sorts NULL first.
     --
-    -- **There is no `alpha` here, and its absence is a decision rather than an omission.** The
-    -- folded *initial* is what the A-Z strip needs, and that strip is deliberately offline-only.
-    -- See `km-remote-core`'s schema and `The two remotes` in `docs/decisions/remotes.md`.
+    -- The folded initial of the title (`A`..`Z`, or `#` for a digit, NULL when none).
+    --
+    -- Indexed for both the online web remote's A–Z picker and the machine's own Songs panel
+    -- (including the TV letter rail). See `Two remotes, and which is the smaller one` in
+    -- `docs/decisions/remotes.md`.
     sort_key          TEXT    NOT NULL DEFAULT '',
     sort_artist       TEXT    NOT NULL DEFAULT '',
+    initial           TEXT,
     -- The song's tags, sorted and comma-joined. A tag cannot contain a comma by construction -- see
     -- `km_kmpkg::Tag` -- so one column is enough, exactly the argument `lyric_preview` makes about
     -- newlines above.
@@ -170,6 +173,7 @@ CREATE INDEX IF NOT EXISTS songs_content_hash ON songs(content_hash);
 -- on the name somebody typed and not on the fold.
 CREATE INDEX IF NOT EXISTS songs_sort_key    ON songs(sort_key);
 CREATE INDEX IF NOT EXISTS songs_sort_artist ON songs(sort_artist);
+CREATE INDEX IF NOT EXISTS songs_initial     ON songs(initial);
 
 -- One row per tag a song carries: the index the tag filter and the vocabulary list seek through,
 -- rather than scanning a six-figure catalog and splitting a string per row.

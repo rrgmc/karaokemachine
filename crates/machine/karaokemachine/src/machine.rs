@@ -4660,6 +4660,10 @@ impl Catalog for Machine {
     fn tags(&self, hidden: &[String]) -> Result<Vec<(String, usize)>, CatalogError> {
         self.lock_library().tags(hidden).map_err(library_failed)
     }
+
+    fn letters(&self, hidden: &[String]) -> Result<Vec<(char, usize)>, CatalogError> {
+        self.lock_library().letters(hidden).map_err(library_failed)
+    }
 }
 
 impl Machine {

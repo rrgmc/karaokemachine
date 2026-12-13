@@ -270,6 +270,27 @@ pub const MENU_INSTALL_PACKAGE: &str = "menu-install-package";
 /// The Menu item that opens the owner's setup page.
 pub const MENU_SET_UP: &str = "menu-set-up";
 
+/// Placeholder text in the Songs panel search field.
+pub const SONGS_SEARCH_PLACEHOLDER: &str = "songs-search-placeholder";
+/// Option label that clears a filter in a Songs panel picker.
+pub const SONGS_FILTER_ALL: &str = "songs-filter-all";
+/// Default label on the package filter chip when no package is chosen.
+pub const SONGS_FILTER_PACKAGES: &str = "songs-filter-packages";
+/// Default label on the language filter chip when no language is chosen.
+pub const SONGS_FILTER_LANGUAGES: &str = "songs-filter-languages";
+/// Default label on the A–Z filter chip when no letter is chosen.
+pub const SONGS_FILTER_INITIAL: &str = "songs-filter-initial";
+/// Row action that appends a song to the queue.
+pub const SONGS_ACTION_QUEUE: &str = "songs-action-queue";
+/// Row action that inserts a song next in the queue.
+pub const SONGS_ACTION_NEXT: &str = "songs-action-next";
+/// Row action that starts a song immediately.
+pub const SONGS_ACTION_NOW: &str = "songs-action-now";
+/// Shown when a Songs panel query returns no matches.
+pub const SONGS_EMPTY: &str = "songs-empty";
+/// Shown while the first Songs panel query is loading.
+pub const SONGS_LOADING: &str = "songs-loading";
+
 /// Every id above, for the test that checks each is in the catalog.
 ///
 /// Written out rather than derived, because a constant nothing lists is a constant nothing checks.
@@ -278,6 +299,16 @@ pub const ALL_IDS: &[&str] = &[
     MENU_CHOOSE_SONGS,
     MENU_INSTALL_PACKAGE,
     MENU_SET_UP,
+    SONGS_SEARCH_PLACEHOLDER,
+    SONGS_FILTER_ALL,
+    SONGS_FILTER_PACKAGES,
+    SONGS_FILTER_LANGUAGES,
+    SONGS_FILTER_INITIAL,
+    SONGS_ACTION_QUEUE,
+    SONGS_ACTION_NEXT,
+    SONGS_ACTION_NOW,
+    SONGS_EMPTY,
+    SONGS_LOADING,
     KEYPAD_CLEAR,
     KEYPAD_SUBMIT,
     TRANSPORT_PLAY,

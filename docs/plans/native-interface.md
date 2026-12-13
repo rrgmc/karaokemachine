@@ -147,14 +147,14 @@ them, then tag a new `songmachine-lib` release:
 
 ### 4. Catalog A–Z, search in `ops`, and the Songs panel
 
-- [ ] Add an indexed folded `initial` column to `library.sqlite` (schema bump, auto-rebuilt) and add
+- [x] Add an indexed folded `initial` column to `library.sqlite` (schema bump, auto-rebuilt) and add
       `initial` and single-package filters to `SearchQuery`. Enable A–Z in the online web remote.
-- [ ] Move search, artists, and letters into `km_api::ops`, with `handlers.rs` calling them.
-- [ ] The Songs panel for pointer and touch: field, filters, rows, *Queue*, *Next*, *Now*.
+- [x] Move search, artists, and letters into `km_api::ops`, with `handlers.rs` calling them.
+- [x] The Songs panel for pointer and touch: field, filters, rows, *Queue*, *Next*, *Now*.
       Stays in the top band above `Theme::lyric_row_top` while a song plays (full safe height when
       idle). `/` or `Ctrl+F` on a desktop opens it with the field focused. On touch, the keyboard
       rises only after a tap on the field.
-- [ ] Results load off the frame thread (`ops::off_runtime`); the panel shows the last results
+- [x] Results load off the frame thread (`ops::off_runtime`); the panel shows the last results
       until new ones arrive, never an empty list in between.
 
 ### 5. The Queue panel
