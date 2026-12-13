@@ -262,12 +262,14 @@ arm exists only to nudge LaunchServices while a bundle is rebuilt in place, and 
 command. `--register` is unreachable there in any case. It arrives through `cli`, and `SDL_main`
 gets no argument vector.
 
-## The phone's own remote is a layer over SDL's view
+## The phone's menu and setup page are a layer over SDL's view
 
 **`KMPhoneShell.m` adds a Menu button and a `WKWebView` as subviews of SDL's view controller's
-view.** The page is the served remote on `http://127.0.0.1:<port>/`. The port comes from `api.bind`
-in the `settings.json` under Application Support, which `main.m` names to the shell. A missing file
-means 8177. The page retries every two seconds while the machine starts.
+view.** *Choose songs* calls `km_machine_open_songs()` to open the machine's native SDL Songs panel
+(also reachable by swiping down from the top edge), and the `WKWebView` stays for *Set up the
+machine* on `http://127.0.0.1:<port>/admin`. The port (`api.bind`) and `display.panels` come from
+`settings.json` under Application Support, which `main.m` names to the shell. A missing file means
+port 8177 and panels enabled. The setup page retries every two seconds while the machine starts.
 
 `NSAllowsLocalNetworking` already permits loopback. A transparent layer holds the controls, and it
 answers no touch itself, so a touch between them reaches SDL.

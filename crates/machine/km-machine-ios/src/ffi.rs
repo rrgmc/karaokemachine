@@ -1,9 +1,10 @@
-//! The C surface: three functions, and nothing that thinks.
+//! The C surface: four functions, and nothing that thinks.
 //!
 //! | C | What it does |
 //! |---|---|
 //! | `km_machine_configure(support, documents)` | records the container's two directories |
 //! | `km_machine_open_package(path)` | queues a package chosen in the shell's file browser |
+//! | `km_machine_open_songs()` | asks the display loop to open the native Songs panel |
 //! | `SDL_main(argc, argv)` | runs the machine, and does not return until it stops |
 //!
 //! Its pair is `include/km_machine.h`, which is hand-written and committed. `tests/header_matches.rs`
@@ -91,6 +92,19 @@ pub unsafe extern "C" fn km_machine_open_package(path: *const c_char) {
         Some(path) => km_app::ioscfg::open_package(path),
         None => tracing::warn!("the shell chose a package and passed no path"),
     });
+}
+
+/// Opens the machine's native Songs search panel.
+///
+/// Queued for the display loop, which opens it on the next frame if `display.panels` is on. Call
+/// it on any thread, while the machine runs.
+#[expect(
+    unsafe_code,
+    reason = "exporting the C symbol the shell calls; the body touches no raw pointers"
+)]
+#[unsafe(no_mangle)]
+pub extern "C" fn km_machine_open_songs() {
+    guard("open_songs", (), km_app::ioscfg::open_songs);
 }
 
 /// Runs the machine. Does not return until it stops.

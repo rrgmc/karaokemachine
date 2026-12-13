@@ -28,14 +28,12 @@ import com.meta.spatial.uiset.theme.icons.regular.OpenPanel
 import com.meta.spatial.uiset.theme.icons.regular.Reorient
 
 /** What the controls show, which the scene changes as it learns about the room and the machine. */
-internal class ControlsState(queueShown: Boolean) {
-    var queueShown by mutableStateOf(queueShown)
-
+internal class ControlsState {
     /** Whether a scanned room is loaded, which is what a wall needs. */
     var roomKnown by mutableStateOf(false)
 
-    /** Whether the machine serves a remote to put on the queue panel. */
-    var queueAvailable by mutableStateOf(false)
+    /** Whether the machine's interactive SDL panels (`display.panels`) are enabled. */
+    var panelsAvailable by mutableStateOf(true)
 
     /** Whether no song is loaded and the queue is empty, which is when a switch loses nothing. */
     var idle by mutableStateOf(false)
@@ -47,7 +45,7 @@ internal interface ControlsActions {
 
     fun toWindow()
 
-    fun toggleQueue()
+    fun openSongs()
 }
 
 /**
@@ -76,13 +74,13 @@ internal fun Controls(state: ControlsState, actions: ControlsActions) {
                         actions.toWall()
                     }
                 }
-                if (state.queueAvailable) {
+                if (state.panelsAvailable) {
                     Shelf(
                         SpatialIcons.Regular.BulletList,
-                        stringResource(R.string.headset_queue),
-                        state.queueShown,
+                        stringResource(R.string.headset_songs),
+                        false,
                     ) {
-                        actions.toggleQueue()
+                        actions.openSongs()
                     }
                 }
                 if (state.idle) {

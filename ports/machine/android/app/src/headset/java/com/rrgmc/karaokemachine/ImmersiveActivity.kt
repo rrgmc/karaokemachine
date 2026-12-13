@@ -46,9 +46,10 @@ import com.meta.spatial.vr.VRFeature
  * involved. See `What the machine *is*, on a headset` in docs/decisions/distribution.md.
  *
  * The wearer places the screen. It starts on the main wall of the scanned room, moves and resizes
- * by hand, and comes back where it was left. The singer's remote hangs beside it. A pill of controls
- * rides beside it and steps aside while a song plays. One of its buttons takes the machine into a
- * system window, which is [FlatActivity].
+ * by hand, and comes back where it was left. Songs, the queue, and the transport live on the screen
+ * itself as SDL panels driven by the controller ray. A pill of controls rides beside it and steps
+ * aside while a song plays. One of its buttons takes the machine into a system window, which is
+ * [FlatActivity].
  */
 class ImmersiveActivity : AppSystemActivity() {
 
@@ -56,13 +57,12 @@ class ImmersiveActivity : AppSystemActivity() {
 
     private val placement by lazy { Placement(prefs()) }
 
-    private val controls by lazy { ControlsState(queueShown = prefs().getBoolean(QUEUE_SHOWN, true)) }
+    private val controls = ControlsState()
 
     private val mruk by lazy { MRUKFeature(this, systemManager) }
 
     private var screenEntity: Entity? = null
     private var controlsEntity: Entity? = null
-    private var queueEntity: Entity? = null
 
     /** The scanned room, once the headset has handed it over. Null without the permission. */
     private var room: MRUKRoom? = null
@@ -71,9 +71,6 @@ class ImmersiveActivity : AppSystemActivity() {
 
     /** Whether the wearer held the screen on the last frame, so letting go is seen once. */
     private var handling = false
-
-    /** The remote's address, or null when the owner has turned the remote off. */
-    private val queueAddress by lazy { QueuePanel.address(this) }
 
     /**
      * Controllers and hands both, because a karaoke machine is pointed at rather than typed on.
@@ -99,7 +96,7 @@ class ImmersiveActivity : AppSystemActivity() {
         super.onCreate(savedInstanceState)
         // The machine on the panel plays the music; the volume keys here should move it.
         volumeControlStream = AudioManager.STREAM_MUSIC
-        controls.queueAvailable = queueAddress != null
+        controls.panelsAvailable = Loopback.displayPanels(this)
         if (!sceneAllowed()) {
             requestPermissions(arrayOf(USE_SCENE), SCENE_REQUEST)
         }
@@ -158,29 +155,6 @@ class ImmersiveActivity : AppSystemActivity() {
             Transform(Pose(ahead)),
             Visible(true),
         )
-        if (queueAddress != null) {
-            queueEntity = Entity.createPanelEntity(
-                R.id.queue_panel,
-                Transform(Pose(ahead)),
-                // Turns about the vertical to face the wearer while it is carried.
-                IsdkGrabbable(
-                    true,
-                    IsdkGrabState.NotGrabbed,
-                    IsdkGrabMovementType.AxialBillboard,
-                    GRAB_RESPONSIVENESS,
-                ),
-                // `Simple` for the same reason as the screen: the WebView keeps its layout and the
-                // page only grows.
-                IsdkPanelResize(
-                    true,
-                    ResizeMode.Simple,
-                    Vector2(QUEUE_WIDTH * QUEUE_SMALLEST, QUEUE_HEIGHT * QUEUE_SMALLEST),
-                    Vector2(QUEUE_WIDTH * QUEUE_LARGEST, QUEUE_HEIGHT * QUEUE_LARGEST),
-                    true,
-                ),
-                Visible(controls.queueShown),
-            )
-        }
         putAhead()
 
         sceneReady = true
@@ -206,6 +180,7 @@ class ImmersiveActivity : AppSystemActivity() {
 
     override fun onResume() {
         super.onResume()
+        controls.panelsAvailable = Loopback.displayPanels(this)
         watching = true
         main.post(watch)
     }
@@ -241,7 +216,7 @@ class ImmersiveActivity : AppSystemActivity() {
     }
 
     override fun registerPanels(): List<PanelRegistration> =
-        listOfNotNull(machinePanel(), controlsPanel(), queueAddress?.let(::queuePanel))
+        listOf(machinePanel(), controlsPanel())
 
     private fun sceneAllowed() =
         checkSelfPermission(USE_SCENE) == PackageManager.PERMISSION_GRANTED
@@ -276,22 +251,14 @@ class ImmersiveActivity : AppSystemActivity() {
     }
 
     /**
-     * The screen at [place] and at its width, with the controls to its right and the queue to its
-     * left.
+     * The screen at [place] and at its width, with the controls to its right.
      *
-     * The queue comes out towards the wearer by [NEARER], so a screen on a wall never swallows it.
-     * It stays grabbable and stays where the wearer leaves it. The controls belong to the screen,
-     * see [placeControls].
+     * The controls belong to the screen, see [placeControls].
      */
     private fun put(place: ScreenPlace) {
         val scale = place.width / SCREEN_WIDTH
         screenEntity?.setComponent(Scale(Vector3(scale)))
         screenEntity?.setComponent(Transform(place.pose))
-        // A panel's local negative Z points out of its face, towards whoever is looking at it.
-        val queueScale = queueEntity?.tryGetComponent<Scale>()?.scale?.x ?: 1.0f
-        val queueHalf = QUEUE_WIDTH * queueScale / 2.0f
-        val beside = Vector3(-(place.width / 2.0f + QUEUE_GAP + queueHalf), 0.0f, -NEARER)
-        queueEntity?.setComponent(Transform(facingViewer(place.pose.times(Pose(beside)).t)))
         placeControls()
     }
 
@@ -326,12 +293,7 @@ class ImmersiveActivity : AppSystemActivity() {
         put(ScreenPlace(facingViewer(at), SCREEN_WIDTH))
     }
 
-    /**
-     * A panel at [position], turned about the vertical to face the wearer.
-     *
-     * The queue stands off to one side of the screen, so the screen's own facing points it past the
-     * wearer rather than at them.
-     */
+    /** A panel at [position], turned about the vertical to face the wearer. */
     private fun facingViewer(position: Vector3): Pose {
         val toViewer = scene.getViewerPose().t - position
         val level = Vector3(toViewer.x, 0.0f, toViewer.z)
@@ -389,16 +351,11 @@ class ImmersiveActivity : AppSystemActivity() {
         // the last check and the press refuses the switch, and the next check hides the button.
         override fun toWindow() = Switch.toFlat(this@ImmersiveActivity) {}
 
-        override fun toggleQueue() {
-            val shown = !controls.queueShown
-            prefs().edit().putBoolean(QUEUE_SHOWN, shown).apply()
-            controls.queueShown = shown
-            queueEntity?.setComponent(Visible(shown))
-        }
+        override fun openSongs() = MainActivity.openSongs()
     }
 
     /**
-     * A vertical pill of buttons beside the screen: the wall, the queue and the window.
+     * A vertical pill of buttons beside the screen: the wall, the Songs panel, and the window.
      *
      * The panel is transparent, so only the pill drawn on it shows. That takes three things, and
      * any one missing paints the rest of the panel white: a window theme with no background, a view
@@ -432,25 +389,9 @@ class ImmersiveActivity : AppSystemActivity() {
         }
     }
 
-    /** The singer's remote, beside the screen, so a wearer needs no phone to queue a song. */
-    private fun queuePanel(address: String) =
-        PanelRegistration(R.id.queue_panel) {
-            view { context -> QueuePanel.view(context, address) }
-            config {
-                width = QUEUE_WIDTH
-                height = QUEUE_HEIGHT
-                layoutWidthInDp = 540f
-                layoutHeightInDp = 720f
-                layerConfig = LayerConfig()
-                enableTransparent = false
-                includeGlass = false
-            }
-        }
-
     private companion object {
         const val PREFS = "headset"
         const val TAG = "KaraokeHeadset"
-        const val QUEUE_SHOWN = "queue_shown"
 
         /** Horizon OS's permission for the room the headset scanned. */
         const val USE_SCENE = "com.oculus.permission.USE_SCENE"
@@ -462,9 +403,6 @@ class ImmersiveActivity : AppSystemActivity() {
 
         /** Metres. The widest a hand may stretch the screen. */
         const val WIDEST = 4.0f
-
-        /** Metres. How far the queue stands out in front of the screen. */
-        const val NEARER = 0.4f
 
         /** Metres between the screen's right edge and the controls' panel. */
         const val CONTROLS_GAP = 0.05f
@@ -481,16 +419,5 @@ class ImmersiveActivity : AppSystemActivity() {
          * so much that a panel trails the hand and keeps sliding after the pinch opens.
          */
         const val GRAB_RESPONSIVENESS = 0.5f
-
-        /** Metres between the screen's left edge and the queue's right edge. */
-        const val QUEUE_GAP = 0.1f
-
-        /** Metres. The queue's size before a hand stretches it. */
-        const val QUEUE_WIDTH = 0.9f
-        const val QUEUE_HEIGHT = 1.2f
-
-        /** The smallest and largest a hand may make the queue, as a share of its own size. */
-        const val QUEUE_SMALLEST = 0.5f
-        const val QUEUE_LARGEST = 2.0f
     }
 }

@@ -668,6 +668,65 @@ const TOUCH_MOUSEID: u32 = u32::MAX;
 /// than rediscovering this from a bug report.
 const MOUSE_TOUCHID: u64 = u64::MAX;
 
+/// Tracks a downward touch swipe starting near the top edge of the screen to open the Songs panel
+/// on phones, tablets, and touchscreens.
+#[derive(Debug, Default)]
+struct TopEdgeSwipe {
+    active: Option<(u64, f32, f32)>,
+}
+
+impl TopEdgeSwipe {
+    /// Top band (in room coordinates) where a swipe-down gesture may begin.
+    ///
+    /// Negative `y` values fall inside the top safe-area inset (notch/status bar) and are accepted
+    /// too, while the 15% band inside the safe area lets a finger start clear of the OS
+    /// notification-shade pull-down.
+    fn top_zone(room_h: f32) -> f32 {
+        (room_h * 0.15).max(80.0)
+    }
+
+    /// Minimum downward travel (in room pixels) required to trigger the gesture.
+    fn threshold(room_h: f32) -> f32 {
+        (room_h * 0.08).max(48.0)
+    }
+
+    fn begin(&mut self, finger_id: u64, x: f32, y: f32, room_h: f32) {
+        if y <= Self::top_zone(room_h) {
+            self.active = Some((finger_id, x, y));
+        } else {
+            self.active = None;
+        }
+    }
+
+    /// Advances the active swipe. Returns `true` once when downward travel crosses the threshold
+    /// and the gesture is predominantly vertical.
+    fn motion(&mut self, finger_id: u64, x: f32, y: f32, room_h: f32) -> bool {
+        let Some((id, start_x, start_y)) = self.active else {
+            return false;
+        };
+        if id != finger_id {
+            return false;
+        }
+        let dy = y - start_y;
+        let dx = (x - start_x).abs();
+        if dy >= Self::threshold(room_h) && dy > dx * 1.5 {
+            self.active = None;
+            return true;
+        }
+        false
+    }
+
+    fn end(&mut self, finger_id: u64) {
+        if self.active.is_some_and(|(id, _, _)| id == finger_id) {
+            self.active = None;
+        }
+    }
+
+    fn cancel(&mut self) {
+        self.active = None;
+    }
+}
+
 /// Goes fullscreen or comes back, and shows the cursor only when there is a window to point at.
 ///
 /// Reported rather than fatal: a machine that will not start because a compositor refused fullscreen
@@ -2382,6 +2441,7 @@ fn run_with(
     let mut queue_panel = crate::queue_panel::QueueController::new();
     let mut last_queue_panel: Option<km_display::QueuePanel> = None;
     let mut queue_touch_down: Option<(f32, f32)> = None;
+    let mut top_swipe = TopEdgeSwipe::default();
     let mut text_input_host = km_display::TextInputHost::new();
     let mut last_duration_ms: u32 = 0;
     let mut last_playing = false;
@@ -3069,13 +3129,27 @@ fn run_with(
                 // ...while touch coordinates are normalized 0..1 instead, which is the whole reason
                 // these are two arms. Treating a finger's x as a pixel would put every touch in the
                 // top-left corner, and on Android touch is the only input there is.
-                SdlEvent::FingerDown { x, y, touch_id, .. } if touch_id != MOUSE_TOUCHID => {
+                SdlEvent::FingerDown {
+                    x,
+                    y,
+                    touch_id,
+                    finger_id,
+                    ..
+                } if touch_id != MOUSE_TOUCHID => {
                     keypad_cache.clear_focus();
                     bar_mode = Some(km_display::UiMode::Touch);
                     // The mouse arm's reasoning, one input over.
                     position_until = Some(Instant::now() + POSITION_LINGER);
                     // Into the room, as the mouse's press is, after the scale to pixels.
                     let (x, y) = room.to_room(x * width as f32, y * height as f32);
+                    if last_songs_panel.is_none()
+                        && last_queue_panel.is_none()
+                        && machine.display_panels()
+                    {
+                        top_swipe.begin(finger_id, x, y, room.h as f32);
+                    } else {
+                        top_swipe.cancel();
+                    }
                     if let Some(panel) = last_songs_panel.as_ref() {
                         let words = km_display::words::messages(machine.locale());
                         if let Some(popup) = panel.popup(&fonts.ui, words, theme.ui()) {
@@ -3166,7 +3240,23 @@ fn run_with(
                         break 'running;
                     }
                 }
-                SdlEvent::FingerMotion { x, y, touch_id, .. } if touch_id != MOUSE_TOUCHID => {
+                SdlEvent::FingerMotion {
+                    x,
+                    y,
+                    touch_id,
+                    finger_id,
+                    ..
+                } if touch_id != MOUSE_TOUCHID => {
+                    if !songs.is_open() && !queue_panel.is_open() && machine.display_panels() {
+                        let (rx, ry) = room.to_room(x * width as f32, y * height as f32);
+                        if top_swipe.motion(finger_id, rx, ry, room.h as f32) {
+                            bar_mode = Some(km_display::UiMode::Touch);
+                            show_queue = false;
+                            queue_panel.close();
+                            songs.open(&api, &runtime, false);
+                            continue;
+                        }
+                    }
                     if songs_touch_down.is_some()
                         && let Some(panel) = last_songs_panel.as_ref()
                     {
@@ -3190,7 +3280,14 @@ fn run_with(
                         bar_until = Some(Instant::now() + BAR_LINGER);
                     }
                 }
-                SdlEvent::FingerUp { x, y, touch_id, .. } if touch_id != MOUSE_TOUCHID => {
+                SdlEvent::FingerUp {
+                    x,
+                    y,
+                    touch_id,
+                    finger_id,
+                    ..
+                } if touch_id != MOUSE_TOUCHID => {
+                    top_swipe.end(finger_id);
                     if let Some((tx, ty)) = songs_touch_down.take() {
                         let was_drag = songs.end_touch();
                         if !was_drag && let Some(panel) = last_songs_panel.as_ref() {
@@ -3257,6 +3354,15 @@ fn run_with(
             if let Some(refused) = installer.submit(path) {
                 flash = Some(Flashed::from(refused));
             }
+        }
+
+        // The Android, iOS, or headset shell asked to open the native Songs panel.
+        if crate::opened::take_open_songs() && machine.display_panels() {
+            top_swipe.cancel();
+            show_queue = false;
+            queue_panel.close();
+            bar_mode.get_or_insert(km_display::UiMode::Touch);
+            songs.open(&api, &runtime, false);
         }
 
         // -- packages dropped on the window --------------------------------------------------------
@@ -6282,5 +6388,43 @@ mod tests {
             texture: whole,
             name: String::new(),
         }));
+    }
+
+    #[test]
+    fn top_edge_swipe_triggers_on_vertical_pull_from_top_band() {
+        let mut swipe = TopEdgeSwipe::default();
+        let h = 1000.0;
+        // Starts inside the top 15% band (y = 40 <= 150) and moves down 90 px (>= 80).
+        swipe.begin(1, 500.0, 40.0, h);
+        assert!(!swipe.motion(1, 505.0, 100.0, h), "below threshold");
+        assert!(swipe.motion(1, 510.0, 130.0, h), "crossed threshold");
+        assert!(!swipe.motion(1, 510.0, 300.0, h), "fires once per gesture");
+    }
+
+    #[test]
+    fn top_edge_swipe_accepts_negative_y_in_notch_inset() {
+        let mut swipe = TopEdgeSwipe::default();
+        let h = 1000.0;
+        swipe.begin(7, 300.0, -20.0, h);
+        assert!(swipe.motion(7, 305.0, 70.0, h));
+    }
+
+    #[test]
+    fn top_edge_swipe_ignores_mid_screen_horizontal_and_other_fingers() {
+        let mut swipe = TopEdgeSwipe::default();
+        let h = 1000.0;
+        // Mid-screen start is ignored.
+        swipe.begin(1, 500.0, 400.0, h);
+        assert!(!swipe.motion(1, 500.0, 600.0, h));
+
+        // Mostly horizontal swipe from top band is ignored.
+        swipe.begin(2, 100.0, 20.0, h);
+        assert!(!swipe.motion(2, 300.0, 120.0, h));
+
+        // Other finger does not advance active swipe; ending the active finger cancels it.
+        swipe.begin(3, 200.0, 20.0, h);
+        assert!(!swipe.motion(4, 200.0, 200.0, h));
+        swipe.end(3);
+        assert!(!swipe.motion(3, 200.0, 200.0, h));
     }
 }

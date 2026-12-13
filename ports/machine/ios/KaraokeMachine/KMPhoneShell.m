@@ -1,12 +1,12 @@
 /*
- * The controls an iPhone or an iPad adds over the machine: its own remote, a way to install a
- * package, and the owner's setup page.
+ * The controls an iPhone or an iPad adds over the machine: a button to open the native Songs
+ * panel, a way to install a package, and the owner's setup page in an embedded WebView.
  *
- * On a phone the machine and the singer are one device. Switching to the remote application takes
- * the screen away, and iOS then suspends the machine and closes its listening socket. This shows the
- * machine's own remote over the screen instead, in the same window. The application stays in front,
- * so SDL goes on drawing and nothing pauses. The page comes from this process over loopback, so no
- * network stands between the two.
+ * On a phone the machine and the singer are one device. Choosing songs opens the machine's own
+ * SDL Songs panel directly (also reachable by swiping down from the top edge). Settings stay on
+ * the owner's page, shown over the screen in the same window so the application stays in front,
+ * SDL goes on drawing, and nothing pauses. The setup page comes from this process over loopback,
+ * so no network stands between the two.
  *
  * Every view here is a plain subview of SDL's own view. A second window would have to take the key
  * status for the page to receive typing.
@@ -59,13 +59,13 @@ static UIColor *km_page_color(void) {
 }
 
 /*
- * The `api` object of the settings.json the machine writes, or nil.
+ * The root object of the settings.json the machine writes, or nil.
  *
  * The file and keys are those `crates/machine/karaokemachine/src/settings.rs` writes. A missing or
  * unreadable file means the defaults: the machine writes the file on its first start, and that can
  * come after this.
  */
-static NSDictionary *km_api_settings(void) {
+static NSDictionary *km_settings(void) {
     if (km_support == nil) {
         return nil;
     }
@@ -75,17 +75,14 @@ static NSDictionary *km_api_settings(void) {
         return nil;
     }
     id root = [NSJSONSerialization JSONObjectWithData:data options:0 error:nil];
-    if (![root isKindOfClass:[NSDictionary class]]) {
-        return nil;
-    }
-    id api = root[@"api"];
-    return [api isKindOfClass:[NSDictionary class]] ? api : nil;
+    return [root isKindOfClass:[NSDictionary class]] ? root : nil;
 }
 
 /* The API's root on this device, such as `http://127.0.0.1:8177/`. */
 static NSURL *km_loopback_root(void) {
     NSInteger port = KMDefaultPort;
-    id bind = km_api_settings()[@"bind"];
+    id api = km_settings()[@"api"];
+    id bind = [api isKindOfClass:[NSDictionary class]] ? api[@"bind"] : nil;
     if ([bind isKindOfClass:[NSString class]]) {
         NSRange colon = [bind rangeOfString:@":" options:NSBackwardsSearch];
         if (colon.location != NSNotFound) {
@@ -98,10 +95,11 @@ static NSURL *km_loopback_root(void) {
     return [NSURL URLWithString:[NSString stringWithFormat:@"http://127.0.0.1:%ld/", (long)port]];
 }
 
-/* Whether the owner serves the singer's remote at `/`. It is on unless turned off. */
-static BOOL km_serves_remote(void) {
-    id serve = km_api_settings()[@"serve_remote"];
-    return !([serve isKindOfClass:[NSNumber class]] && ![serve boolValue]);
+/* Whether interactive on-screen panels (`display.panels`) are enabled. On unless turned off. */
+static BOOL km_display_panels(void) {
+    id display = km_settings()[@"display"];
+    id panels = [display isKindOfClass:[NSDictionary class]] ? display[@"panels"] : nil;
+    return !([panels isKindOfClass:[NSNumber class]] && ![panels boolValue]);
 }
 
 /* Whether a host is this process's own server. A URL with no host, such as `about:blank`, is. */
@@ -136,9 +134,9 @@ static BOOL km_is_ours(NSURL *url) {
     UIButton *_songs;
     UIButton *_install;
     UIButton *_setup;
-    /* The page, built on first use and kept, so it keeps its place between openings. */
+    /* The setup page, built on first use and kept, so it keeps its place between openings. */
     WKWebView *_page;
-    /* The address the page was last sent to: the remote's root, or the setup page. */
+    /* The setup page address on loopback, kept for retry on startup. */
     NSURL *_address;
     BOOL _expanded;
 }
@@ -156,7 +154,7 @@ static BOOL km_is_ours(NSURL *url) {
     [host addSubview:_layer];
 
     _menu = [self button:@"Menu" action:@selector(toggle)];
-    _songs = [self button:@"Choose songs" action:@selector(show)];
+    _songs = [self button:@"Choose songs" action:@selector(chooseSongs)];
     _install = [self button:@"Install packages" action:@selector(choosePackage)];
     _setup = [self button:@"Set up the machine" action:@selector(showSetup)];
 
@@ -217,33 +215,27 @@ static BOOL km_is_ours(NSURL *url) {
 /*
  * Shows or hides the items under the menu button.
  *
- * The owner can turn the machine's remote off, and then the page is not there to show. The setting
- * is read at each opening, because the remote's own settings page can change it. The setup page is
- * served either way.
+ * The owner can turn interactive panels off (`display.panels`) for a hosted public night, and then
+ * *Choose songs* is hidden. The setting is read at each opening, because the setup page can change
+ * it. The setup page is served either way.
  */
 - (void)expand:(BOOL)on {
     _expanded = on;
-    _songs.hidden = !(on && km_serves_remote());
+    _songs.hidden = !(on && km_display_panels());
     _install.hidden = !on;
     _setup.hidden = !on;
     _menu.alpha = on ? 1 : KMIdleAlpha;
 }
 
-- (void)show {
-    [self showAddress:km_loopback_root()];
-}
-
-- (void)showSetup {
-    [self showAddress:[NSURL URLWithString:@"admin" relativeToURL:km_loopback_root()].absoluteURL];
-}
-
-/*
- * Shows one of the machine's own pages over the screen.
- *
- * One view serves both pages. Opening the page it already shows keeps its place.
- */
-- (void)showAddress:(NSURL *)target {
+- (void)chooseSongs {
     [self expand:NO];
+    km_machine_open_songs();
+}
+
+/* Shows the owner's setup page over the screen in the embedded WebView. */
+- (void)showSetup {
+    [self expand:NO];
+    NSURL *target = [NSURL URLWithString:@"admin" relativeToURL:km_loopback_root()].absoluteURL;
     if (_page != nil && ![target isEqual:_address]) {
         _address = target;
         [_page loadRequest:[NSURLRequest requestWithURL:_address]];
