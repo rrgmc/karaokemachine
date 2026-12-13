@@ -13,11 +13,22 @@ use km_api::ApiState;
 use km_api::machine::TransportCommand;
 use km_catalog::{SearchQuery, SortOrder};
 use km_display::{
-    FilterOption, ScrollState, SongRow, SongsFilterKind, SongsHit, SongsPanel, SongsPanelState,
-    TextInput, TextInputEvent, UiMode,
+    FilterOption, ScrollState, SongRow, SongsFilterKind, SongsFocus, SongsHit, SongsPanel,
+    SongsPanelState, TextInput, TextInputEvent, UiDirection, UiMode,
 };
 use km_songcode::SongCode;
 use sdl3::keyboard::{Keycode, Mod};
+
+/// What a key press on [`SongsController`] asks the display loop to do next.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SongsKeyOutcome {
+    /// Key was not handled by the Songs panel.
+    Ignored,
+    /// Key was consumed inside the Songs panel.
+    Consumed,
+    /// User asked to switch to the Queue panel (with D-pad focus if `dpad` is true).
+    OpenQueue { dpad: bool },
+}
 
 /// Maximum rows fetched per Songs panel query.
 const PAGE_LIMIT: usize = 200;
@@ -49,7 +60,9 @@ pub struct SongsController {
     open: bool,
     input: TextInput,
     scroll: ScrollState,
+    rail_scroll: ScrollState,
     popup_scroll: ScrollState,
+    focus: Option<SongsFocus>,
     package_id: Option<String>,
     language: Option<String>,
     initial: Option<char>,
@@ -80,7 +93,9 @@ impl SongsController {
             open: false,
             input: TextInput::new(),
             scroll: ScrollState::new(),
+            rail_scroll: ScrollState::new(),
             popup_scroll: ScrollState::new(),
+            focus: None,
             package_id: None,
             language: None,
             initial: None,
@@ -132,6 +147,7 @@ impl SongsController {
     pub fn open(&mut self, api: &ApiState, rt: &tokio::runtime::Handle, focus_input: bool) {
         self.open = true;
         self.open_popup = None;
+        self.focus = None;
         if focus_input {
             self.input.activate();
         } else {
@@ -141,10 +157,23 @@ impl SongsController {
         self.trigger_search(api, rt);
     }
 
+    /// Opens the Songs panel for D-pad navigation: highlights the search field without raising
+    /// the system keyboard until OK is pressed on it.
+    pub fn open_dpad(&mut self, api: &ApiState, rt: &tokio::runtime::Handle) {
+        self.open(api, rt, false);
+        self.focus = Some(SongsFocus::Header(0));
+    }
+
+    /// Clears D-pad focus (e.g. when a mouse or touch interaction arrives).
+    pub fn clear_focus(&mut self) {
+        self.focus = None;
+    }
+
     /// Closes the Songs panel and releases any active text input or scroll drag.
     pub fn close(&mut self) {
         self.open = false;
         self.open_popup = None;
+        self.focus = None;
         self.input.deactivate();
         self.scroll.end_thumb_drag();
         self.scroll.end_touch();
@@ -218,55 +247,125 @@ impl SongsController {
         false
     }
 
-    /// Handles a key press while the Songs panel is open. Returns `true` if the event was consumed.
+    /// Handles a key press while the Songs panel is open.
     pub fn handle_key_down(
         &mut self,
         key: Keycode,
         keymod: Mod,
+        panel: Option<&SongsPanel>,
         api: &ApiState,
         rt: &tokio::runtime::Handle,
-    ) -> bool {
+    ) -> SongsKeyOutcome {
         if !self.open {
-            return false;
+            return SongsKeyOutcome::Ignored;
         }
-        if key == Keycode::Escape {
-            if self.open_popup.is_some() {
-                self.open_popup = None;
+        if matches!(key, Keycode::Escape | Keycode::AcBack) {
+            if let Some(kind) = self.open_popup.take() {
+                if self.focus.is_some()
+                    && let Some(p) = panel
+                {
+                    self.focus = p
+                        .header_index_of(SongsHit::Filter(kind))
+                        .map(SongsFocus::Header);
+                }
+            } else if self.input.is_active() {
+                self.input.deactivate();
             } else {
                 self.close();
             }
-            return true;
+            return SongsKeyOutcome::Consumed;
         }
         if self.input.is_active() {
+            if key == Keycode::Down {
+                self.input.deactivate();
+                if let Some(p) = panel {
+                    self.focus = Some(SongsFocus::Header(0));
+                    self.focus = Some(p.move_focus(
+                        UiDirection::Down,
+                        &mut self.scroll,
+                        &mut self.rail_scroll,
+                    ));
+                }
+                return SongsKeyOutcome::Consumed;
+            }
             match self.input.handle_key(key, keymod) {
                 TextInputEvent::Changed => {
                     self.trigger_search(api, rt);
-                    return true;
+                    return SongsKeyOutcome::Consumed;
                 }
-                TextInputEvent::Moved => return true,
+                TextInputEvent::Moved => return SongsKeyOutcome::Consumed,
                 TextInputEvent::Submitted => {
                     self.input.deactivate();
-                    return true;
+                    return SongsKeyOutcome::Consumed;
                 }
                 TextInputEvent::Cancelled => {
-                    self.close();
-                    return true;
+                    self.input.deactivate();
+                    return SongsKeyOutcome::Consumed;
                 }
                 TextInputEvent::Ignored => {
                     // Consume printable / editing keys while the search box is focused so bare
                     // letter hotkeys (`F`, `Q`, `N`, etc.) never fire while typing.
-                    return true;
+                    return SongsKeyOutcome::Consumed;
                 }
             }
+        }
+        // D-pad / arrow navigation inside the open Songs panel (focus stays inside the panel).
+        let dir = match key {
+            Keycode::Up => Some(UiDirection::Up),
+            Keycode::Down => Some(UiDirection::Down),
+            Keycode::Left => Some(UiDirection::Left),
+            Keycode::Right => Some(UiDirection::Right),
+            _ => None,
+        };
+        if let Some(dir) = dir {
+            if let Some(p) = panel {
+                let next = p.move_focus(dir, &mut self.scroll, &mut self.rail_scroll);
+                if let SongsFocus::Popup(idx) = next {
+                    let row_h = p.scale().target();
+                    self.popup_scroll
+                        .ensure_visible(idx as f32 * row_h, row_h, 0.0);
+                }
+                self.focus = Some(next);
+            }
+            return SongsKeyOutcome::Consumed;
+        }
+        if matches!(key, Keycode::Return | Keycode::Return2 | Keycode::KpEnter)
+            && let Some(p) = panel
+            && let Some(hit) = p.focused_hit()
+        {
+            match hit {
+                SongsHit::Filter(kind) => {
+                    let was_open = self.open_popup == Some(kind);
+                    self.handle_hit(hit, 0.0, p, api, rt);
+                    self.focus = if was_open {
+                        p.header_index_of(SongsHit::Filter(kind))
+                            .map(SongsFocus::Header)
+                    } else {
+                        Some(SongsFocus::Popup(0))
+                    };
+                }
+                SongsHit::PopupOption(kind, _) => {
+                    self.handle_hit(hit, 0.0, p, api, rt);
+                    self.focus = p
+                        .header_index_of(SongsHit::Filter(kind))
+                        .map(SongsFocus::Header);
+                }
+                _ => {
+                    if self.handle_hit(hit, 0.0, p, api, rt) {
+                        return SongsKeyOutcome::OpenQueue { dpad: true };
+                    }
+                }
+            }
+            return SongsKeyOutcome::Consumed;
         }
         // When the search box is not active, `/` or `Ctrl+F` focuses it again.
         let ctrl = keymod.intersects(Mod::LCTRLMOD | Mod::RCTRLMOD);
         if (key == Keycode::Slash && !ctrl) || (key == Keycode::F && ctrl) {
             self.input.activate();
             self.open_popup = None;
-            return true;
+            return SongsKeyOutcome::Consumed;
         }
-        false
+        SongsKeyOutcome::Ignored
     }
 
     /// Scrolls the open popup or the results list on a mouse wheel event.
@@ -366,6 +465,11 @@ impl SongsController {
                 self.open_popup = None;
                 self.trigger_search(api, rt);
             }
+            SongsHit::Letter(initial) => {
+                self.initial = initial;
+                self.open_popup = None;
+                self.trigger_search(api, rt);
+            }
             SongsHit::Scrollbar => {
                 self.scroll.begin_thumb_drag();
                 self.drag_thumb(y, panel);
@@ -443,6 +547,10 @@ impl SongsController {
             popup_scroll: self.popup_scroll.offset(),
             scroll: self.scroll.offset(),
             dragging_thumb: self.scroll.is_thumb_dragging(),
+            letters: self.letters.clone(),
+            active_initial: self.initial,
+            rail_scroll: self.rail_scroll.offset(),
+            focus: self.focus,
         };
         Some(SongsPanel::for_screen(room_w, room_h, state, pointer, mode))
     }

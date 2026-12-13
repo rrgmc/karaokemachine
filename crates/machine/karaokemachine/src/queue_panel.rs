@@ -9,10 +9,23 @@
 use std::sync::mpsc;
 
 use km_api::ApiState;
-use km_display::{QueueHit, QueuePanel, QueuePanelState, RequestRow, ScrollState, UiMode};
+use km_display::{
+    QueueFocus, QueueHit, QueuePanel, QueuePanelState, RequestRow, ScrollState, UiDirection, UiMode,
+};
 use km_queue::evening::RequestState;
 use km_queue::queue::QueueEntry;
 use sdl3::keyboard::Keycode;
+
+/// What a key press on [`QueueController`] asks the display loop to do next.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum QueueKeyOutcome {
+    /// Key was not handled by the Queue panel.
+    Ignored,
+    /// Key was consumed inside the Queue panel.
+    Consumed,
+    /// Switch to the Songs search panel (with D-pad focus if `dpad` is true).
+    OpenSongs { dpad: bool },
+}
 
 /// What a click or tap on [`QueueController`] asks the display loop to do next.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -27,6 +40,7 @@ pub enum QueueAction {
 pub struct QueueController {
     open: bool,
     scroll: ScrollState,
+    focus: Option<QueueFocus>,
     tx: mpsc::Sender<String>,
     rx: mpsc::Receiver<String>,
     last_error: Option<String>,
@@ -46,6 +60,7 @@ impl QueueController {
         Self {
             open: false,
             scroll: ScrollState::new(),
+            focus: None,
             tx,
             rx,
             last_error: None,
@@ -61,11 +76,24 @@ impl QueueController {
     /// Opens the Queue panel.
     pub fn open(&mut self) {
         self.open = true;
+        self.focus = None;
+    }
+
+    /// Opens the Queue panel for D-pad navigation with focus initialized on the header.
+    pub fn open_dpad(&mut self) {
+        self.open = true;
+        self.focus = Some(QueueFocus::Header(0));
+    }
+
+    /// Clears D-pad focus (e.g. when a mouse or touch interaction arrives).
+    pub fn clear_focus(&mut self) {
+        self.focus = None;
     }
 
     /// Closes the Queue panel and releases any active scroll drag.
     pub fn close(&mut self) {
         self.open = false;
+        self.focus = None;
         self.scroll.end_thumb_drag();
         self.scroll.end_touch();
     }
@@ -91,16 +119,44 @@ impl QueueController {
         changed
     }
 
-    /// Handles a key press while the Queue panel is open. Returns `true` if the event was consumed.
-    pub fn handle_key_down(&mut self, key: Keycode) -> bool {
+    /// Handles a key press while the Queue panel is open.
+    pub fn handle_key_down(
+        &mut self,
+        key: Keycode,
+        panel: Option<&QueuePanel>,
+        api: &ApiState,
+        rt: &tokio::runtime::Handle,
+    ) -> QueueKeyOutcome {
         if !self.open {
-            return false;
+            return QueueKeyOutcome::Ignored;
         }
-        if key == Keycode::Escape {
+        if matches!(key, Keycode::Escape | Keycode::AcBack) {
             self.close();
-            return true;
+            return QueueKeyOutcome::Consumed;
         }
-        false
+        let dir = match key {
+            Keycode::Up => Some(UiDirection::Up),
+            Keycode::Down => Some(UiDirection::Down),
+            Keycode::Left => Some(UiDirection::Left),
+            Keycode::Right => Some(UiDirection::Right),
+            _ => None,
+        };
+        if let Some(dir) = dir {
+            if let Some(p) = panel {
+                self.focus = Some(p.move_focus(dir, &mut self.scroll));
+            }
+            return QueueKeyOutcome::Consumed;
+        }
+        if matches!(key, Keycode::Return | Keycode::Return2 | Keycode::KpEnter)
+            && let Some(p) = panel
+            && let Some(hit) = p.focused_hit()
+        {
+            if self.handle_hit(hit, 0.0, p, api, rt) == QueueAction::OpenSongs {
+                return QueueKeyOutcome::OpenSongs { dpad: true };
+            }
+            return QueueKeyOutcome::Consumed;
+        }
+        QueueKeyOutcome::Ignored
     }
 
     /// Scrolls the list on a mouse wheel event.
@@ -238,11 +294,13 @@ impl QueueController {
             requests,
             scroll: self.scroll.offset(),
             dragging_thumb: self.scroll.is_thumb_dragging(),
+            focus: self.focus,
         };
         let panel = QueuePanel::for_screen(room_w, room_h, state, pointer, mode);
-        // Clamp scroll offset if entries were removed or requests accepted.
+        // Clamp scroll offset and focus if entries were removed or requests accepted.
         self.scroll
             .set_bounds(panel.viewport().h, panel.content_h());
+        self.focus = panel.clamp_focus(self.focus);
         Some(panel)
     }
 
