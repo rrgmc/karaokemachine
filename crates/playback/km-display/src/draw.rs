@@ -12,7 +12,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
-use km_queue::{QueueEntry, Wait};
+use km_queue::QueueEntry;
 use km_song::{KaraokeFlavor, LyricTimeline};
 use sdl3::pixels::Color;
 use sdl3::render::{BlendMode, Canvas, FRect, RenderTarget, Texture};
@@ -29,6 +29,7 @@ use crate::lyrics::{LyricFrame, ROWS, VisibleLine};
 use crate::menu::WindowMenu;
 use crate::numbers::NumberEntry;
 use crate::performance::FrameStats;
+use crate::queue_panel::{QueuePanel, layout_queue_rows, queue_count};
 use crate::safe_area::Room;
 use crate::song_stats::{GainSource, SongMedia, SongStats};
 use crate::songs_panel::SongsPanel;
@@ -466,6 +467,11 @@ pub struct Frame<'a> {
     /// Pulls down from the top, stopping above [`Theme::lyric_row_top`] while a song plays so
     /// lyrics stay uncovered, and expanding to the full safe height when idle.
     pub songs_panel: Option<&'a SongsPanel>,
+    /// The interactive Queue panel (reorder, remove, and accept/decline requests), when open.
+    ///
+    /// Pulls down from the top, stopping above [`Theme::lyric_row_top`] while a song plays so
+    /// lyrics stay uncovered, and expanding to the full safe height when idle.
+    pub queue_panel: Option<&'a QueuePanel>,
     /// The part of the canvas the system leaves clear of a notch, an island and a home indicator,
     /// which everything but the background is laid out in. See [`Room`].
     ///
@@ -530,6 +536,7 @@ impl<'a> Frame<'a> {
             menu: None,
             bar: None,
             songs_panel: None,
+            queue_panel: None,
             room: None,
         }
     }
@@ -911,6 +918,11 @@ fn draw_in_room<T: RenderTarget, C>(
 
     // The Songs search panel pulls down from the top (stopping above the lyrics while playing).
     if let Some(panel) = frame.songs_panel {
+        let _ = panel.draw_cached(canvas, cache, &fonts.ui, frame.words(), theme.ui());
+    }
+
+    // The Queue panel pulls down from the top (stopping above the lyrics while playing).
+    if let Some(panel) = frame.queue_panel {
         let _ = panel.draw_cached(canvas, cache, &fonts.ui, frame.words(), theme.ui());
     }
 
@@ -1940,63 +1952,38 @@ fn draw_queue_overlay<T: RenderTarget, C>(
         (shown, queue.len() - shown)
     };
 
-    // The wait column is as wide as the longest wait on show, so every wait ends on one edge and
-    // every singer's name ends on another.
-    let small_px = f32::from(theme.small_px(layout.h as u32));
-    let waits: Vec<String> = km_queue::wait::ahead_ms(queue)
-        .take(shown)
-        .map(|ahead_ms| wait_label(words, Wait::of(remaining_ms, ahead_ms)))
-        .collect();
-    let wait_chars = waits.iter().map(|wait| wait.width()).max().unwrap_or(0);
-    let wait_w = (wait_chars + QUEUE_COLUMN_GAP_CHARS) as f32 * small_px * 0.5;
-    let singer_x = right_x - wait_w;
-
-    // Characters that fit, from the point size — the same estimate the connect panel uses. The
-    // singer column is as wide as the longest name on show, up to a cap, and the title takes the
-    // rest. A short name therefore leaves the title most of the row.
     let inner_w = panel_w - pad * 2.0;
+    let small_px = f32::from(theme.small_px(layout.h as u32));
     let text_px = f32::from(theme.text_px(layout.h as u32));
-    let longest_singer = queue
-        .iter()
-        .take(shown)
-        .filter_map(|entry| entry.singer.as_deref())
-        .map(|singer| singer.width())
-        .max()
-        .unwrap_or(0);
-    let singer_chars = longest_singer.min(fit_chars(inner_w * QUEUE_SINGER_SHARE, small_px));
-    let singer_w = if singer_chars == 0 {
-        0.0
-    } else {
-        (singer_chars + QUEUE_COLUMN_GAP_CHARS) as f32 * small_px * 0.5
-    };
-    let left_chars = ((inner_w - wait_w - singer_w) / (text_px * 0.5)).max(12.0) as usize;
+    let rows = layout_queue_rows(
+        &queue[..shown],
+        remaining_ms,
+        text_x,
+        inner_w,
+        text_px,
+        small_px,
+        words,
+    );
 
-    for (index, (entry, wait)) in queue.iter().zip(&waits).enumerate() {
-        let row_y = first_row + row_h * index as f32;
+    for row in &rows {
+        let row_y = first_row + row_h * row.index as f32;
 
-        // The place and no song number. A singer looks for their turn, and a song number only
-        // queues a song.
-        let mut left = format!("{}.  {}", index + 1, entry.title);
-        if let Some(artist) = &entry.artist {
-            left.push_str(" — ");
-            left.push_str(artist);
-        }
         draw_text(
             canvas,
             cache,
             &fonts.text,
-            &ellipsize(&left, left_chars),
-            (text_x, row_y),
+            &row.song,
+            (row.song_x, row_y),
             &TextStyle::plain(theme.text, Align::Left),
         );
 
-        if let Some(singer) = &entry.singer {
+        if let Some(singer) = &row.singer {
             draw_text(
                 canvas,
                 cache,
                 &fonts.small,
-                &ellipsize(singer, singer_chars),
-                (singer_x, row_y),
+                singer,
+                (row.singer_right_x, row_y),
                 &TextStyle::plain(theme.accent, Align::Right),
             );
         }
@@ -2005,8 +1992,8 @@ fn draw_queue_overlay<T: RenderTarget, C>(
             canvas,
             cache,
             &fonts.small,
-            wait,
-            (right_x, row_y),
+            &row.wait,
+            (row.wait_right_x, row_y),
             &TextStyle::plain(theme.text_dim, Align::Right),
         );
     }
@@ -2023,46 +2010,6 @@ fn draw_queue_overlay<T: RenderTarget, C>(
             (text_x, first_row + row_h * shown as f32),
             &TextStyle::plain(theme.text_dim, Align::Left),
         );
-    }
-}
-
-/// The overlay's count: the songs in the queue, and the requests that wait behind them.
-///
-/// The second half is left out where nothing waits, so a machine with no requests reads as it
-/// always did.
-fn queue_count(words: &sm_locale::Catalog, queued: usize, requests_waiting: usize) -> String {
-    let queued = words.msg_with(
-        crate::words::QUEUE_WAITING,
-        &[("count", (queued as i64).into())],
-    );
-    if requests_waiting == 0 {
-        return queued.into_owned();
-    }
-    let behind = words.msg_with(
-        crate::words::QUEUE_REQUESTS,
-        &[("count", (requests_waiting as i64).into())],
-    );
-    format!("{queued}  ·  {behind}")
-}
-
-/// The most of the queue overlay's width that the singer's name may take.
-///
-/// The title and artist take whatever the singer and the wait leave.
-const QUEUE_SINGER_SHARE: f32 = 0.3;
-
-/// The gap between two columns of the queue overlay, in characters of the small face.
-const QUEUE_COLUMN_GAP_CHARS: usize = 2;
-
-/// A queued song's wait, as the overlay words it.
-fn wait_label(words: &sm_locale::Catalog, wait: Wait) -> String {
-    match wait {
-        Wait::Soon => words.msg(crate::words::QUEUE_WAIT_SOON).into_owned(),
-        Wait::Minutes(minutes) => words
-            .msg_with(
-                crate::words::QUEUE_WAIT_MINUTES,
-                &[("minutes", i64::from(minutes).into())],
-            )
-            .into_owned(),
     }
 }
 
@@ -2328,7 +2275,7 @@ impl<'f> AnnounceCard<'f> {
 /// Measured in columns, where a CJK character takes two, because the budget from [`fit_chars`] is
 /// in half-em columns. Cut only between graphemes, so an accent stays on its letter and an emoji
 /// stays whole.
-fn ellipsize(text: &str, max_columns: usize) -> String {
+pub(crate) fn ellipsize(text: &str, max_columns: usize) -> String {
     if text.width() <= max_columns {
         return text.to_owned();
     }
@@ -3263,7 +3210,7 @@ const PREVIEW_ARTIST_TOP: f32 = 0.575;
 /// column — rather than measuring, because measuring means building the texture to find out. A
 /// Latin letter takes one column and a CJK character two, which is what [`ellipsize`] and [`wrap`]
 /// count.
-fn fit_chars(width: f32, point_size: f32) -> usize {
+pub(crate) fn fit_chars(width: f32, point_size: f32) -> usize {
     (width / (point_size * 0.5)).max(8.0) as usize
 }
 

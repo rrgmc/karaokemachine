@@ -62,6 +62,8 @@ pub enum SongsHit {
     ClearSearch,
     /// One of the filter chips on the header row.
     Filter(SongsFilterKind),
+    /// Switch to the Queue panel.
+    OpenQueue,
     /// The close button on the header row.
     Close,
     /// The results list scrollbar gutter.
@@ -146,6 +148,7 @@ pub struct SongsPanel {
     package_chip: FRect,
     language_chip: FRect,
     initial_chip: FRect,
+    queue_btn: FRect,
     close_btn: FRect,
     viewport: FRect,
     row_h: f32,
@@ -208,12 +211,17 @@ impl SongsPanel {
         let card_h = (card_bottom - card_y).max(0.0);
         let card = FRect::new(card_x, card_y, card_w, card_h);
 
-        // Header row: search field (flexible) | Package | Language | A-Z | Close.
+        // Header row: search field (flexible) | Package | Language | A-Z | Queue | Close.
         let header_y = card.y + pad_y;
         let mut rx = card.x + card.w - pad_x;
 
         rx -= target;
         let close_btn = FRect::new(rx, header_y, target, target);
+        rx -= gap;
+
+        let queue_w = scale.pt(if scale.is_tv() { 132.0 } else { 96.0 });
+        rx -= queue_w;
+        let queue_btn = FRect::new(rx, header_y, queue_w, target);
         rx -= gap;
 
         let initial_w = scale.pt(if scale.is_tv() { 92.0 } else { 64.0 });
@@ -261,6 +269,7 @@ impl SongsPanel {
             package_chip,
             language_chip,
             initial_chip,
+            queue_btn,
             close_btn,
             viewport,
             row_h,
@@ -389,6 +398,15 @@ impl SongsPanel {
             self.state.initial_label.is_some()
                 || self.state.open_popup == Some(SongsFilterKind::Initial),
             SongsHit::Filter(SongsFilterKind::Initial),
+        );
+
+        let queue_label = catalog.msg(words::QUEUE_HEADING);
+        layer.button(
+            self.queue_btn,
+            (queue_label.as_ref(), Some(Glyph::List)),
+            Style::Chip,
+            false,
+            SongsHit::OpenQueue,
         );
 
         layer.button(

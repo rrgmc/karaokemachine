@@ -181,3 +181,10 @@ songs-action-next = A seguir
 songs-action-now = Agora
 songs-empty = Nenhuma música encontrada
 songs-loading = Buscando...
+
+## O painel da fila
+
+queue-panel-requests-heading = Pedidos
+queue-panel-accept = Aceitar
+queue-panel-decline = Recusar
+queue-panel-songs-tab = Músicas

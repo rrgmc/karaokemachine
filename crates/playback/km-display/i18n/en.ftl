@@ -233,3 +233,10 @@ songs-action-next = Next
 songs-action-now = Now
 songs-empty = No matching songs
 songs-loading = Searching...
+
+## The Queue panel
+
+queue-panel-requests-heading = Requests
+queue-panel-accept = Accept
+queue-panel-decline = Decline
+queue-panel-songs-tab = Songs
