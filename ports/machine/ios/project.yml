@@ -35,6 +35,9 @@ options:
 
 settings:
   base:
+    # Default marketing version when opened directly in Xcode; `tools/port/machine/ios/build.sh`
+    # overrides this on every build from `Cargo.toml` (stripping any `-rc.N` prerelease suffix).
+    MARKETING_VERSION: "1.32.0"
     # iPhone and iPad both. The television layout is a landscape one and an iPad is the device it
     # suits; a phone gets the same screen smaller, which is what the Android build already does on
     # a handset.
@@ -134,11 +137,10 @@ targets:
         # Both keys, so no surface that labels the icon reads the target's one-word name.
         CFBundleDisplayName: Karaoke Machine
         CFBundleName: Karaoke Machine
-        # Set here rather than left to XcodeGen, which quietly defaults both to 1.0 and 1 -- the same
-        # numbers by accident rather than on purpose, and nothing to notice when one of them should
-        # have moved. ShortVersionString tracks the workspace version; CFBundleVersion is the build
-        # within it, and is the one that must rise between uploads of the same version.
-        CFBundleShortVersionString: "1.31.0"
+        # Expands MARKETING_VERSION, which `tools/port/machine/ios/build.sh` passes from `Cargo.toml`
+        # (numeric X.Y.Z without any prerelease suffix). CFBundleVersion is the build within it, and
+        # is the one that must rise between uploads of the same version.
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "28"
         # **Landscape only, matching the Android manifest's `userLandscape`.** The lyric screen is a
         # television's shape: a now bar across the top and two lines of words under it, which a
