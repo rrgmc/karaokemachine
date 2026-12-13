@@ -97,6 +97,13 @@ pub const KEYPAD_CLEAR: &str = "keypad-clear";
 /// `OK` on the number pad.
 pub const KEYPAD_SUBMIT: &str = "keypad-submit";
 
+/// `PLAY` tooltip on the transport bar while paused.
+pub const TRANSPORT_PLAY: &str = "transport-play";
+/// `TEMPO -` tooltip on the transport bar.
+pub const TRANSPORT_TEMPO_DOWN: &str = "transport-tempo-down";
+/// `TEMPO +` tooltip on the transport bar.
+pub const TRANSPORT_TEMPO_UP: &str = "transport-tempo-up";
+
 /// The prompt under the title on the idle screen.
 pub const IDLE_PROMPT: &str = "idle-prompt";
 /// What a machine with nothing installed says.
@@ -273,6 +280,9 @@ pub const ALL_IDS: &[&str] = &[
     MENU_SET_UP,
     KEYPAD_CLEAR,
     KEYPAD_SUBMIT,
+    TRANSPORT_PLAY,
+    TRANSPORT_TEMPO_DOWN,
+    TRANSPORT_TEMPO_UP,
     IDLE_PROMPT,
     CATALOG_EMPTY,
     CATALOG_SUMMARY,

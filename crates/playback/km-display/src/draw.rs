@@ -21,6 +21,7 @@ use sm_locale::FluentValue;
 use unicode_segmentation::UnicodeSegmentation;
 use unicode_width::UnicodeWidthStr;
 
+use crate::bar::TransportBar;
 use crate::catalog::CatalogSummary;
 use crate::connect::{ConnectInfo, ConnectPanel, QrMatrix};
 use crate::keypad::{Keypad, Label};
@@ -455,6 +456,10 @@ pub struct Frame<'a> {
     /// `None` draws nothing, which is every other platform and a mouse left still. Drawn over
     /// everything, the keypad included: it is what the mouse is reaching for this instant.
     pub menu: Option<&'a WindowMenu>,
+    /// The bottom transport bar on pointer and touch platforms while a song is playing.
+    ///
+    /// Replaces the transport strip and the static position bar whenever present.
+    pub bar: Option<&'a TransportBar>,
     /// The part of the canvas the system leaves clear of a notch, an island and a home indicator,
     /// which everything but the background is laid out in. See [`Room`].
     ///
@@ -517,6 +522,7 @@ impl<'a> Frame<'a> {
             song_stats: None,
             version: None,
             menu: None,
+            bar: None,
             room: None,
         }
     }
@@ -891,9 +897,38 @@ fn draw_in_room<T: RenderTarget, C>(
         draw_keypad(canvas, cache, fonts, theme, keypad, layout, frame.words());
     }
 
+    // The sm-ui transport bar replaces the strip on pointer and touch platforms.
+    if let Some(bar) = frame.bar {
+        draw_transport_bar(canvas, cache, fonts, theme, bar, layout, frame.words());
+    }
+
     // Over the keypad too. The two never overlap, and the Menu is what the mouse is reaching for.
     if let Some(menu) = frame.menu {
         draw_menu(canvas, cache, fonts, theme, menu, frame.words());
+    }
+}
+
+/// Draws the bottom transport bar, plus a hover tooltip when one is active, via `sm-ui`.
+fn draw_transport_bar<T: RenderTarget, C>(
+    canvas: &mut Canvas<T>,
+    cache: &mut TextCache<C>,
+    fonts: &Fonts,
+    theme: &Theme,
+    bar: &TransportBar,
+    layout: Layout,
+    words: &sm_locale::Catalog,
+) {
+    let ui = theme.ui();
+    let layer = bar.layer(words, ui);
+    let _ = layer.draw_cached(canvas, cache, &fonts.ui, bar.pointer());
+
+    if let Some(hit) = bar.tooltip_hit()
+        && let Some(anchor) = bar.anchor_for(hit)
+        && let Some((label, shortcut)) = bar.tooltip_for(hit, words)
+    {
+        let within = FRect::new(0.0, 0.0, layout.w, layout.h);
+        let tip = sm_ui::Tooltip::new(&fonts.ui, bar.scale(), ui, anchor, within, &label, shortcut);
+        let _ = tip.draw_cached(canvas, cache, &fonts.ui);
     }
 }
 

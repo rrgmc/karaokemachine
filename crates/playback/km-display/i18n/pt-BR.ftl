@@ -38,6 +38,9 @@ transport-queue = FILA
 transport-key-down = TOM -
 transport-key-up = TOM +
 transport-melody = MELODIA
+transport-play = TOCAR
+transport-tempo-down = RITMO -
+transport-tempo-up = RITMO +
 
 ## A tela de espera
 

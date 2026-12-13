@@ -136,11 +136,11 @@ them, then tag a new `songmachine-lib` release:
 
 ### 3. The transport bar
 
-- [ ] `Bar` laid out into an `sm_ui::Layer`: the commands of `input::TRANSPORT_COMMANDS`, so the
+- [x] `Bar` laid out into an `sm_ui::Layer`: the commands of `input::TRANSPORT_COMMANDS`, so the
       bar, the keys, and the tooltips stay one table.
-- [ ] Replaces the strip on pointer and touch platforms (and on Linux once a pointer moves). The
+- [x] Replaces the strip on pointer and touch platforms (and on Linux once a pointer moves). The
       strip stays on D-pad platforms until milestone 7.
-- [ ] The seek bar drags; `ops::transport` does the seeking.
+- [x] The seek bar drags; `ops::transport` does the seeking.
 
 ### 4. Catalog A–Z, search in `ops`, and the Songs panel
 

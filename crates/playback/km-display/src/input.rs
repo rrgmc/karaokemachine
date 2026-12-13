@@ -334,6 +334,17 @@ pub const TRANSPORT_COMMANDS: &[TransportCommand] = &[
     },
 ];
 
+/// Looks up the [`TRANSPORT_COMMANDS`] entry for `action`, if one exists.
+///
+/// Used by both the transport bar and its tooltips so labels and key hints stay bound to the same
+/// table that drives the function-key mappings in [`action_for`].
+#[must_use]
+pub fn transport_command(action: DisplayAction) -> Option<&'static TransportCommand> {
+    TRANSPORT_COMMANDS
+        .iter()
+        .find(|command| command.action == action)
+}
+
 /// Which entry of [`TRANSPORT_COMMANDS`] a function key names, if it names one.
 ///
 /// `F1` is the first, and the run stops where the table does — `F10` and beyond are unbound rather

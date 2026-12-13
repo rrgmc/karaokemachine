@@ -1221,6 +1221,7 @@ fn playing<'a>(
         // A playing screen never draws it.
         version: None,
         menu: None,
+        bar: None,
         room: None,
     }
 }

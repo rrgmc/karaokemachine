@@ -183,6 +183,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             // A playing screen never draws it.
             version: None,
             menu: None,
+            bar: None,
             room: None,
         };
         let image = render_to_image(
