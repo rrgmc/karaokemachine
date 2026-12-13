@@ -297,6 +297,8 @@ dist_step "generating the Xcode project"
 # hundred lines of nothing anybody reads, and the one line that matters when it fails is buried in
 # them.
 if [ "$APP" = "1" ]; then
+  version="$(dist_manifest_version)"
+  short_version="${version%%-*}"
   case "$profile" in
     release) configuration=Release ;;
     *)       configuration=Debug   ;;
@@ -310,6 +312,7 @@ if [ "$APP" = "1" ]; then
           -configuration "$configuration" \
           -destination 'generic/platform=iOS' \
           -derivedDataPath build/dd \
+          MARKETING_VERSION="$short_version" \
           CODE_SIGNING_ALLOWED=NO \
           build) > "$app_log" 2>&1; then
     echo >&2
@@ -323,15 +326,15 @@ fi
 # -- The carrier -----------------------------------------------------------------------------------
 #
 # **Named from the manifest and checked against the bundle.** `tools/dist/release.sh` goes looking for
-# this file under the manifest's version, so that is the name it takes; the bundle's own
-# `CFBundleShortVersionString` is a copy nothing else reconciles, and a carrier is the one place the
-# two disagreeing costs anything.
+# this file under the manifest's full version (including any `-rc.N` suffix), while Apple's
+# `CFBundleShortVersionString` must be numeric `X.Y.Z` (`short_version`, passed via MARKETING_VERSION).
 if [ "$IPA" = "1" ]; then
   version="$(dist_manifest_version)"
+  short_version="${version%%-*}"
   bundled="$(dist_bundle_version "$APP_BUNDLE")"
-  if [ "$bundled" != "$version" ]; then
-    echo "$DIST_SCRIPT: the bundle says $bundled where the manifest says $version." >&2
-    echo "       CFBundleShortVersionString in ports/machine/ios/project.yml is the copy to fix." >&2
+  if [ "$bundled" != "$short_version" ]; then
+    echo "$DIST_SCRIPT: the bundle says $bundled where the manifest expects $short_version (from $version)." >&2
+    echo "       CFBundleShortVersionString in ports/machine/ios/project.yml should expand \$(MARKETING_VERSION)." >&2
     exit 1
   fi
   IPA_PATH="$(dist_dir karaokemachine ios)/karaokemachine-$version-ios-unsigned.ipa"

@@ -55,6 +55,14 @@
 #define AppName "KaraokeMachine"
 #define AppPublisher "Rangel Reale"
 #define AppUrl "https://github.com/rrgmc/karaokemachine"
+; Windows PE VersionInfoVersion only accepts dotted numeric X.Y.Z[.W], so strip any SemVer
+; pre-release suffix (`1.32.0-rc.1` -> `1.32.0`). AppVersion and AppVerName keep the full string.
+#define VersionDash Pos("-", Version)
+#if VersionDash > 0
+  #define VersionNumeric Copy(Version, 1, VersionDash - 1)
+#else
+  #define VersionNumeric Version
+#endif
 
 [Setup]
 ; **Never change AppId.** It is what makes a second run an upgrade of the first rather than a second
@@ -66,7 +74,7 @@ AppVerName={#AppName} {#Version}
 AppPublisher={#AppPublisher}
 AppPublisherURL={#AppUrl}
 AppSupportURL={#AppUrl}
-VersionInfoVersion={#Version}
+VersionInfoVersion={#VersionNumeric}
 
 ; Per-user. No UAC prompt, ever -- `lowest` makes {autopf} resolve to {localappdata}\Programs and
 ; {group} to this user's own Start Menu.

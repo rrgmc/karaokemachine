@@ -35,6 +35,9 @@ options:
 
 settings:
   base:
+    # Default marketing version when opened directly in Xcode; `tools/port/remote/ios/build.sh`
+    # overrides this on every build from `Cargo.toml` (stripping any `-rc.N` prerelease suffix).
+    MARKETING_VERSION: "1.32.0"
     SWIFT_VERSION: "5.0"
     # iPhone and iPad both. The page is a phone layout -- one fluid column with a bottom tab bar --
     # and it is perfectly readable on an iPad, which is the device the owner's Go remote actually
@@ -103,11 +106,10 @@ targets:
         # product's whole name, and on the macOS bundle and the desktop window title, neither of
         # which is short of room.
         CFBundleDisplayName: KM Remote
-        # Set here rather than left to XcodeGen, which quietly defaults both to 1.0 and 1 -- the same
-        # numbers by accident rather than on purpose, and nothing to notice when one of them should
-        # have moved. ShortVersionString tracks the workspace version; CFBundleVersion is the build
-        # within it, and is the one that must rise between uploads of the same version.
-        CFBundleShortVersionString: "1.31.0"
+        # Expands MARKETING_VERSION, which `tools/port/remote/ios/build.sh` passes from `Cargo.toml`
+        # (numeric X.Y.Z without any prerelease suffix). CFBundleVersion is the build within it, and
+        # is the one that must rise between uploads of the same version.
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "35"
         UILaunchScreen:
           UIColorName: LaunchBackground
