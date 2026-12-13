@@ -13,9 +13,13 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 /// Packages chosen since the display loop last looked, oldest first.
 static OPENED: Mutex<Vec<PathBuf>> = Mutex::new(Vec::new());
+
+/// Whether a mobile or headset shell asked to open the native Songs panel since the last frame.
+static OPEN_SONGS: AtomicBool = AtomicBool::new(false);
 
 /// Queues a package the person chose in a file browser.
 ///
@@ -35,6 +39,20 @@ pub(crate) fn take_opened() -> Vec<PathBuf> {
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
     std::mem::take(&mut *opened)
+}
+
+/// Asks the display loop to open the native Songs panel on the next frame.
+///
+/// Called by the Android, iOS, and Meta Quest shells when the user taps *Choose songs* (or the
+/// headset's *Songs* control). Call it on any thread.
+pub fn open_songs() {
+    tracing::debug!("the shell asked to open the Songs panel");
+    OPEN_SONGS.store(true, Ordering::Relaxed);
+}
+
+/// Whether a shell asked to open the Songs panel since the last call.
+pub(crate) fn take_open_songs() -> bool {
+    OPEN_SONGS.swap(false, Ordering::Relaxed)
 }
 
 /// Android's shell, handing over a document it staged.
@@ -57,5 +75,14 @@ mod tests {
             [PathBuf::from("first.kmpkg"), PathBuf::from("second.kmpkg")]
         );
         assert!(take_opened().is_empty());
+    }
+
+    #[test]
+    fn open_songs_request_is_taken_once() {
+        let _ = take_open_songs();
+        assert!(!take_open_songs());
+        open_songs();
+        assert!(take_open_songs());
+        assert!(!take_open_songs());
     }
 }

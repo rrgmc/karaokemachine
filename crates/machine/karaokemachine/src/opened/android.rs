@@ -23,3 +23,16 @@ pub extern "system" fn Java_com_rrgmc_karaokemachine_MainActivity_nativeOpen<'lo
         jni::Outcome::Panic(_) => tracing::error!("reading an opened document's path panicked"),
     }
 }
+
+/// `MainActivity.nativeOpenSongs()`, called by the Android phone and headset shells.
+#[expect(
+    unsafe_code,
+    reason = "exporting the C symbol the JVM looks up by name; the body touches no raw pointers"
+)]
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_rrgmc_karaokemachine_MainActivity_nativeOpenSongs<'local>(
+    _env: jni::EnvUnowned<'local>,
+    _class: jni::objects::JClass<'local>,
+) {
+    super::open_songs();
+}

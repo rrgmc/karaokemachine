@@ -6,6 +6,9 @@ pub use sm_ios::{Dirs, dirs, install_panic_logger, publish_dirs as publish};
 /// Queues a package the person chose in the shell's file browser.
 pub use crate::opened::open_package;
 
+/// Asks the display loop to open the native Songs panel.
+pub use crate::opened::open_songs;
+
 #[expect(
     unsafe_code,
     reason = "declaring the one function the shell defines for Rust to call"

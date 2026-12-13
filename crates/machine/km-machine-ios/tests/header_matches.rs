@@ -24,6 +24,7 @@ const SURFACE: &[(&str, &str, &str)] = &[
         "const char *support, const char *documents",
     ),
     ("km_machine_open_package", "void", "const char *path"),
+    ("km_machine_open_songs", "void", "void"),
     ("SDL_main", "int", "int argc, char *argv[]"),
 ];
 

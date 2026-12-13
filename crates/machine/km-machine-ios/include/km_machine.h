@@ -1,7 +1,7 @@
 /*
  * The machine, as an iOS application links it.
  *
- * Hand-written and committed, for three declarations kept as few as the shell can work with.
+ * Hand-written and committed, for four declarations kept as few as the shell can work with.
  * `tests/header_matches.rs` is what keeps this file and `src/ffi.rs` agreeing: a C symbol has
  * no mangling, so a changed signature still links and would go wrong only on a device.
  *
@@ -10,7 +10,8 @@
  * THREADING
  *   Call km_machine_configure on the main thread before SDL_main, and call SDL_main on the thread
  *   SDL is to own. SDL_RunApp arranges the second; `main.m` is where that happens.
- *   km_machine_open_package may be called on any thread while the machine runs.
+ *   km_machine_open_package and km_machine_open_songs may be called on any thread while the machine
+ *   runs.
  *
  * OWNERSHIP
  *   Every string passed in is copied before the call returns, so a caller may free it immediately.
@@ -49,6 +50,13 @@ void km_machine_configure(const char *support, const char *documents);
  * the screen. NULL is logged and ignored.
  */
 void km_machine_open_package(const char *path);
+
+/*
+ * Opens the machine's native Songs search panel.
+ *
+ * Queued, and taken by the display loop on the next frame if `display.panels` is enabled.
+ */
+void km_machine_open_songs(void);
 
 /*
  * Runs the machine. Does not return until it stops.
