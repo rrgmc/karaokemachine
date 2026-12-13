@@ -918,12 +918,14 @@ fn draw_in_room<T: RenderTarget, C>(
 
     // The Songs search panel pulls down from the top (stopping above the lyrics while playing).
     if let Some(panel) = frame.songs_panel {
-        let _ = panel.draw_cached(canvas, cache, &fonts.ui, frame.words(), theme.ui());
+        let ui_text = fonts.ui_for(panel.scale());
+        let _ = panel.draw_cached(canvas, cache, ui_text, frame.words(), theme.ui());
     }
 
     // The Queue panel pulls down from the top (stopping above the lyrics while playing).
     if let Some(panel) = frame.queue_panel {
-        let _ = panel.draw_cached(canvas, cache, &fonts.ui, frame.words(), theme.ui());
+        let ui_text = fonts.ui_for(panel.scale());
+        let _ = panel.draw_cached(canvas, cache, ui_text, frame.words(), theme.ui());
     }
 
     // Over the keypad too. The two never overlap, and the Menu is what the mouse is reaching for.
@@ -943,16 +945,17 @@ fn draw_transport_bar<T: RenderTarget, C>(
     words: &sm_locale::Catalog,
 ) {
     let ui = theme.ui();
+    let ui_text = fonts.ui_for(bar.scale());
     let layer = bar.layer(words, ui);
-    let _ = layer.draw_cached(canvas, cache, &fonts.ui, bar.pointer());
+    let _ = layer.draw_cached(canvas, cache, ui_text, bar.pointer());
 
     if let Some(hit) = bar.tooltip_hit()
         && let Some(anchor) = bar.anchor_for(hit)
         && let Some((label, shortcut)) = bar.tooltip_for(hit, words)
     {
         let within = FRect::new(0.0, 0.0, layout.w, layout.h);
-        let tip = sm_ui::Tooltip::new(&fonts.ui, bar.scale(), ui, anchor, within, &label, shortcut);
-        let _ = tip.draw_cached(canvas, cache, &fonts.ui);
+        let tip = sm_ui::Tooltip::new(ui_text, bar.scale(), ui, anchor, within, &label, shortcut);
+        let _ = tip.draw_cached(canvas, cache, ui_text);
     }
 }
 
@@ -966,7 +969,7 @@ fn draw_menu<T: RenderTarget, C>(
     words: &sm_locale::Catalog,
 ) {
     let layer = menu.layer(words, theme.ui());
-    let _ = layer.draw_cached(canvas, cache, &fonts.ui, menu.pointer());
+    let _ = layer.draw_cached(canvas, cache, fonts.ui_for(menu.scale()), menu.pointer());
 }
 
 /// Draws a [`Flash`] as a band across the top of the screen.

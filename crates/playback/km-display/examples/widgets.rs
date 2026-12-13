@@ -11,9 +11,9 @@ use std::path::PathBuf;
 
 use image::RgbaImage;
 use km_display::{
-    BarHit, DisplayAction, FilterOption, Fonts, Offscreen, QueuePanel, QueuePanelState, RequestRow,
-    SongRow, SongsFilterKind, SongsPanel, SongsPanelState, Theme, TransportBar, TransportBarState,
-    WindowMenu, words,
+    BarHit, DisplayAction, FilterOption, Fonts, Offscreen, QueueFocus, QueuePanel, QueuePanelState,
+    RequestRow, SongRow, SongsFilterKind, SongsFocus, SongsPanel, SongsPanelState, Theme,
+    TransportBar, TransportBarState, WindowMenu, words,
 };
 use km_queue::queue::QueueEntry;
 use km_songcode::SongCode;
@@ -121,6 +121,7 @@ fn render_preset(
                 queue_open: false,
                 key_hints: s.mode == Mode::Mouse,
                 locale: Locale::English,
+                focus: preset.dpad_focus.then_some(1),
             };
             let bar_probe = TransportBar::with_scale(w, h, bar_state, None, None, s);
             let bar_pointer = (!preset.dpad_focus).then(|| {
@@ -130,11 +131,7 @@ fn render_preset(
             let bar_tip =
                 (!preset.dpad_focus).then_some(BarHit::Command(DisplayAction::TogglePause));
             let bar = TransportBar::with_scale(w, h, bar_state, bar_pointer, bar_tip, s);
-            let mut bar_layer = bar.layer(catalog, ui);
-            if preset.dpad_focus {
-                bar_layer.move_focus(Direction::Right);
-                bar_layer.move_focus(Direction::Right);
-            }
+            let bar_layer = bar.layer(catalog, ui);
 
             // 3. Real SongsPanel in its playing top band (stopping above `Theme::lyric_row_top`)
             //    with an open Language popup picker.
@@ -202,18 +199,36 @@ fn render_preset(
                 popup_scroll: 0.0,
                 scroll: 0.0,
                 dragging_thumb: false,
+                letters: ["#", "A", "B", "C", "D", "E", "G"]
+                    .into_iter()
+                    .map(|ch| FilterOption {
+                        value: ch.to_owned(),
+                        label: if ch == "#" {
+                            "0\u{2013}9".to_owned()
+                        } else {
+                            ch.to_owned()
+                        },
+                        count: None,
+                    })
+                    .collect(),
+                active_initial: preset.dpad_focus.then_some('B'),
+                rail_scroll: 0.0,
+                focus: preset
+                    .dpad_focus
+                    .then_some(SongsFocus::Row { row: 0, col: 0 }),
             };
+            let ui_text = fonts.ui_for(s);
             let songs_panel = SongsPanel::with_scale(w, h, songs_state, None, s);
-            songs_panel.draw_cached(canvas, cache, &fonts.ui, catalog, ui)?;
+            songs_panel.draw_cached(canvas, cache, ui_text, catalog, ui)?;
 
             // 4. Draw the real TransportBar and its hover Tooltip along the bottom.
-            bar_layer.draw_cached(canvas, cache, &fonts.ui, bar.pointer())?;
+            bar_layer.draw_cached(canvas, cache, ui_text, bar.pointer())?;
             if let Some(hit) = bar.tooltip_hit()
                 && let Some(anchor) = bar.anchor_for(hit)
                 && let Some((label, shortcut)) = bar.tooltip_for(hit, catalog)
             {
                 let tooltip = Tooltip::new(
-                    &fonts.ui,
+                    ui_text,
                     s,
                     ui,
                     anchor,
@@ -221,11 +236,11 @@ fn render_preset(
                     &label,
                     shortcut,
                 );
-                tooltip.draw_cached(canvas, cache, &fonts.ui)?;
+                tooltip.draw_cached(canvas, cache, ui_text)?;
             }
 
             // Draw the WindowMenu on top of everything, just as `km-display::draw` does.
-            menu_layer.draw_cached(canvas, cache, &fonts.ui, menu.pointer())?;
+            menu_layer.draw_cached(canvas, cache, ui_text, menu.pointer())?;
             Ok(())
         })();
         if let Err(e) = res {
@@ -296,9 +311,13 @@ fn render_queue_preset(
                 }],
                 scroll: 0.0,
                 dragging_thumb: false,
+                focus: preset
+                    .dpad_focus
+                    .then_some(QueueFocus::QueueRow { row: 0, col: 0 }),
             };
+            let ui_text = fonts.ui_for(s);
             let panel = QueuePanel::with_scale(w, h, queue_state, None, s);
-            panel.draw_cached(canvas, cache, &fonts.ui, catalog, ui)?;
+            panel.draw_cached(canvas, cache, ui_text, catalog, ui)?;
 
             let bar_state = TransportBarState {
                 playing: true,
@@ -312,10 +331,11 @@ fn render_queue_preset(
                 queue_open: true,
                 key_hints: s.mode == Mode::Mouse,
                 locale: Locale::English,
+                focus: None,
             };
             let bar = TransportBar::with_scale(w, h, bar_state, None, None, s);
             bar.layer(catalog, ui)
-                .draw_cached(canvas, cache, &fonts.ui, None)?;
+                .draw_cached(canvas, cache, ui_text, None)?;
             Ok(())
         })();
         if let Err(e) = res {
