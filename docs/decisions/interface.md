@@ -3036,12 +3036,19 @@ the window forward must not.
 
 ## The machine's own panels for songs and the queue
 
-**The machine draws two interactive panels of its own over the screen: a Songs panel pulling down
-from the top and a Queue panel sliding in from the right.** The Songs panel holds a search field,
-package, language, and A–Z filters (with a vertical letter rail on D-pad screens where typing is
-slow), song rows with number, title, artist, and length, and per-row *Queue*, *Next*, and *Now*.
-The Queue panel shows the waiting queue with move up, move down, and remove, plus waiting requests
-with accept and decline while the room takes requests. The song plays on underneath both.
+**The machine draws two interactive panels of its own over the screen: a Songs panel and a Queue
+panel.** The Songs panel holds a search field, package, language, and A–Z filters (with a vertical
+letter rail on D-pad screens where typing is slow), song rows with number, title, artist, and
+length, and per-row *Queue*, *Next*, and *Now*. The Queue panel shows the waiting queue with move
+up, move down, and remove, plus waiting requests with accept and decline while the room takes
+requests. The song plays on underneath both.
+
+**While a song is playing, no interactive panel covers the lyrics.** Every interactive panel — Songs,
+Queue, and any future mid-song panel — pulls down from the top and **stops above
+`Theme::lyric_row_top`** (about 40% of screen height), leaving the singing words completely
+uncovered underneath (both timed lyrics starting at `lyric_row_top` and video or MP3+G words in the
+lower half). While idle (nothing playing), panels expand to use the full safe height of the screen
+so browsing and managing the queue have plenty of room.
 
 **Opaque scrimmed panels, not ringed text over photographs.** Ambient lyrics and corner furniture
 carry dark rings so they stay legible without blocking the wallpaper. A panel with filters and
