@@ -196,6 +196,10 @@ fi
 # looking for the artifacts and so has nothing to run yet. One number covers every product; see
 # `One version number for the whole repository` in docs/decisions/repository.md.
 VERSION="$(dist_manifest_version)"
+# cargo-deb maps SemVer's first `-` (pre-release) to Debian's `~` (`1.32.0-rc.2` -> `1.32.0~rc.2`)
+# so dpkg sorts pre-releases before the final version. We match the staged file with DEB_VERSION
+# and publish it under VERSION (no `~`), because GitHub rewrites `~` to `.` in release asset URLs.
+DEB_VERSION="${VERSION/-/\~}"
 TAG="v$VERSION"
 OUT="dist/release/$VERSION"
 
@@ -270,10 +274,10 @@ macos|dist/setup/macos|karaokemachine-setup-$VERSION-macos-*[0-9].pkg|=|task dis
 windows|dist/setup/windows|km-remote-setup-$VERSION-windows-*.exe|=|task dist:setup:remote
 windows|dist/portable/windows|karaokemachine-portable-$VERSION-windows-*[0-9].zip|=|task dist:portable
 macos|dist/setup/macos|km-remote-setup-$VERSION-macos-*[0-9].pkg|=|task dist:setup:remote:notarized
-linux|dist/karaokemachine/linux|karaokemachine_$VERSION-1_amd64.deb|=|task dist:deb
-linux-arm64|dist/karaokemachine/linux|karaokemachine_$VERSION-1_arm64.deb|=|task dist:deb
-linux|dist/karaokemachine-tools/linux|karaokemachine-tools_$VERSION-1_amd64.deb|=|task dist:deb:tools
-linux-arm64|dist/karaokemachine-tools/linux|karaokemachine-tools_$VERSION-1_arm64.deb|=|task dist:deb:tools
+linux|dist/karaokemachine/linux|karaokemachine_$DEB_VERSION-1_amd64.deb|karaokemachine_$VERSION-1_amd64.deb|task dist:deb
+linux-arm64|dist/karaokemachine/linux|karaokemachine_$DEB_VERSION-1_arm64.deb|karaokemachine_$VERSION-1_arm64.deb|task dist:deb
+linux|dist/karaokemachine-tools/linux|karaokemachine-tools_$DEB_VERSION-1_amd64.deb|karaokemachine-tools_$VERSION-1_amd64.deb|task dist:deb:tools
+linux-arm64|dist/karaokemachine-tools/linux|karaokemachine-tools_$DEB_VERSION-1_arm64.deb|karaokemachine-tools_$VERSION-1_arm64.deb|task dist:deb:tools
 linux|dist/karaokemachine/linux|karaokemachine-$VERSION-x86_64-*.tar.gz|=|task dist:tarball
 linux-arm64|dist/karaokemachine/linux|karaokemachine-$VERSION-aarch64-*.tar.gz|=|task dist:tarball
 linux|dist/portable/linux|karaokemachine-portable-$VERSION-linux-x86_64.tar.gz|=|task dist:portable
