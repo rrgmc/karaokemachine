@@ -195,4 +195,13 @@ mod tests {
             assert_eq!(suggested(&song), waits);
         }
     }
+
+    #[test]
+    fn a_return_shuffled_into_one_tick_that_ends_off_centre_is_suggested() {
+        use km_song::{ParseOptions, testing};
+
+        let bytes = testing::bend_return_shuffled_into_one_tick();
+        let song = Song::parse(&bytes, &ParseOptions::default()).expect("fixture parses");
+        assert_eq!(suggested(&song), vec![Fix::RecenterBend { channel: 4 }]);
+    }
 }
