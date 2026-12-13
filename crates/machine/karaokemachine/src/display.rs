@@ -2280,6 +2280,8 @@ fn run_with(
     // folder and go on watching it. `take_wallpaper_dir_stale` is what asks for the
     // question to be put again.
     let mut wallpaper_dir = config.wallpaper.dir.clone();
+    // Captured before `video` is shadowed by the decoded picture texture under `--features video`.
+    let text_util = video.text_input();
     #[cfg(feature = "video")]
     let mut video: Option<PictureTexture> = None;
     // No `cfg`: an MP3+G song draws in every build.
@@ -3612,7 +3614,6 @@ fn run_with(
             entry.show_message(err);
         }
         songs.advance_blink(dt);
-        let text_util = video.text_input();
         songs.sync_text_input(&mut text_input_host, &text_util, canvas.window());
 
         let use_bar = machine.display_panels() && bar_mode.is_some();
