@@ -1289,3 +1289,58 @@ fn a_song_with_no_corrections_reads_back_as_an_empty_list() {
     assert!(stored.fixes.is_empty());
     assert!(km_fixes::resolve(&stored.fixes).is_empty());
 }
+
+#[test]
+fn initial_and_package_filters_and_letters_work() {
+    let dir = Scratch::new("catalog-initial-and-package");
+    let pkg1 = build_package(
+        &dir,
+        VOL1,
+        vec![
+            song(1, "Águas de Março", Some("Tom Jobim")),
+            song(2, "1999", Some("Prince")),
+            song(3, "Bohemian Rhapsody", Some("Queen")),
+        ],
+    );
+    let pkg2 = build_package(&dir, VOL2, vec![song(1, "All Star", Some("Smash Mouth"))]);
+
+    let mut library = Library::open_in_memory().expect("open");
+    library.install(&pkg1, 1, NOW).expect("install 1");
+    library.install(&pkg2, 2, NOW).expect("install 2");
+
+    // Accent-folded initial matches Águas de Março and All Star under 'A'.
+    let under_a = library
+        .search(&SearchQuery {
+            initial: Some('A'),
+            ..Default::default()
+        })
+        .expect("search A");
+    assert_eq!(under_a.len(), 2);
+
+    // Digit bucket '#'.
+    let digits = library
+        .search(&SearchQuery {
+            initial: Some('#'),
+            ..Default::default()
+        })
+        .expect("search #");
+    assert_eq!(digits.len(), 1);
+    assert_eq!(digits[0].title, "1999");
+
+    // Single-package filter composes with initial.
+    let pkg1_a = library
+        .search(&SearchQuery {
+            package_id: Some(VOL1.to_owned()),
+            initial: Some('A'),
+            ..Default::default()
+        })
+        .expect("search pkg1 A");
+    assert_eq!(pkg1_a.len(), 1);
+    assert_eq!(pkg1_a[0].title, "Águas de Março");
+
+    // Letters returns '#' first, then A..Z, with counts, respecting hidden packages.
+    let all_letters = library.letters(&[]).expect("letters");
+    assert_eq!(all_letters, vec![('#', 1), ('A', 2), ('B', 1)]);
+    let filtered_letters = library.letters(&[VOL2.to_owned()]).expect("letters hidden");
+    assert_eq!(filtered_letters, vec![('#', 1), ('A', 1), ('B', 1)]);
+}

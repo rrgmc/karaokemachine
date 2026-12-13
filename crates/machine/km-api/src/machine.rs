@@ -1411,6 +1411,12 @@ pub trait Catalog: Send + Sync + 'static {
     /// anywhere, so this question asked of the songs is the only statement of what the vocabulary
     /// *is* — which is what the remotes draw their picker from.
     fn tags(&self, hidden: &[String]) -> Result<Vec<(String, usize)>, CatalogError>;
+
+    /// The folded title initials present (`'#'` and `'A'..='Z'`), with how many songs start with
+    /// each.
+    ///
+    /// Ordered with `'#'` first and `'A'..='Z'` after, for the A–Z picker and the TV letter rail.
+    fn letters(&self, hidden: &[String]) -> Result<Vec<(char, usize)>, CatalogError>;
 }
 
 /// What a curation tool has already settled about a song it is sending to be heard.

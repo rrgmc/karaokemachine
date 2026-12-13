@@ -124,9 +124,8 @@ fn api_failed(error: km_api::ApiError) -> RemoteError {
 #[async_trait::async_trait]
 impl Songs for OnlineSongs {
     async fn search(&self, query: &BrowseQuery) -> Result<SongPage, RemoteError> {
-        // The letter filter is absent from this mode's capabilities, so it never arrives here —
-        // `library.sqlite` has no indexed folded initial to serve one with. Everything else maps
-        // straight across, `language` included, which the catalog matches exactly on both sides.
+        // Everything maps straight across, `initial` and `language` included, since `library.sqlite`
+        // now indexes the folded title initial alongside `km-remote-core`'s mirror.
         let artist = match &query.artist {
             // The catalog's own artist filter is a substring match, which is right for a search box
             // and wrong for a drill-down. Narrowing an exact one afterwards costs nothing at the size
@@ -142,6 +141,8 @@ impl Songs for OnlineSongs {
             // reached the query, and the catalog folds again on its own way into SQL.
             tags: query.tags.clone(),
             exclude_packages: query.hidden_packages.clone(),
+            package_id: None,
+            initial: query.initial,
             min_suitability: None,
             melody_only: false,
             sort: match query.order {

@@ -71,6 +71,10 @@ pub struct SearchQuery {
     ///
     /// A person hiding packages they never sing from on their own remote. Empty hides nothing.
     pub exclude_packages: Vec<String>,
+    /// Restrict to songs from one package, by package id.
+    pub package_id: Option<String>,
+    /// Restrict to songs whose folded title initial is this (`'A'..='Z'` or `'#'`).
+    pub initial: Option<char>,
     /// Only songs whose suitability is at least this.
     pub min_suitability: Option<u8>,
     /// Only songs with a confidently detected melody channel.
@@ -91,6 +95,8 @@ impl Default for SearchQuery {
             language: None,
             tags: Vec::new(),
             exclude_packages: Vec::new(),
+            package_id: None,
+            initial: None,
             min_suitability: None,
             melody_only: false,
             sort: SortOrder::default(),
@@ -211,6 +217,16 @@ impl SearchQuery {
             "s.package_id",
             &self.exclude_packages,
         );
+        if let Some(package_id) = &self.package_id
+            && !package_id.trim().is_empty()
+        {
+            bindings.push(Binding::Text(package_id.trim().to_owned()));
+            let _ = write!(sql, " AND s.package_id = ?{}", bindings.len());
+        }
+        if let Some(initial) = self.initial {
+            bindings.push(Binding::Text(initial.to_ascii_uppercase().to_string()));
+            let _ = write!(sql, " AND s.initial = ?{}", bindings.len());
+        }
         if let Some(min_suitability) = self.min_suitability {
             bindings.push(Binding::Integer(i64::from(min_suitability)));
             let _ = write!(
@@ -550,5 +566,19 @@ mod tests {
     fn columns_are_qualified_with_the_table_alias() {
         let prefixed = prefix_columns("number, title, artist", "s");
         assert_eq!(prefixed, "s.number, s.title, s.artist");
+    }
+
+    #[test]
+    fn package_and_initial_filters_bind_as_parameters() {
+        let query = SearchQuery {
+            package_id: Some("pack-a".to_owned()),
+            initial: Some('a'),
+            ..Default::default()
+        };
+        let (sql, bindings) = query.to_sql();
+        assert!(sql.contains("s.package_id = ?"), "got {sql}");
+        assert!(sql.contains("s.initial = ?"), "got {sql}");
+        assert!(bindings.contains(&Binding::Text("pack-a".to_owned())));
+        assert!(bindings.contains(&Binding::Text("A".to_owned())));
     }
 }

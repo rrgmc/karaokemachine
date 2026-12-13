@@ -37,6 +37,7 @@ use crate::error::{ApiError, ApiResult};
 use crate::events::{EndReason, Event};
 use crate::machine::{SettingsPatch, TransportCommand};
 use crate::server::ApiState;
+use km_catalog::{CatalogSong, InstalledPackage, SearchQuery};
 use km_queue::evening::{Proof, Request, RequestedSong};
 use km_queue::queue::QueueRequest;
 use km_queue::seats::SeatName;
@@ -508,4 +509,36 @@ pub fn set_access_code(
     state.auth().set_code(level, hash);
     tracing::info!(%level, set = state.auth().code_set(level), "an access code was changed");
     Ok(())
+}
+
+/// Searches the catalog, returning matching songs.
+///
+/// Here rather than in [`crate::handlers`] so the JSON endpoint, the online web remote, and the
+/// machine's own Songs panel all go through one operation.
+pub fn search_songs(state: &ApiState, query: &SearchQuery) -> ApiResult<Vec<CatalogSong>> {
+    Ok(state.catalog().search(query)?)
+}
+
+/// Lists artists present in the catalog, optionally filtered by substring, with song counts.
+pub fn artists(
+    state: &ApiState,
+    contains: Option<&str>,
+    hidden: &[String],
+) -> ApiResult<Vec<(String, usize)>> {
+    Ok(state.catalog().artists(contains, hidden)?)
+}
+
+/// Lists folded title initials present in the catalog (`'#'`, `'A'..='Z'`), with song counts.
+pub fn letters(state: &ApiState, hidden: &[String]) -> ApiResult<Vec<(char, usize)>> {
+    Ok(state.catalog().letters(hidden)?)
+}
+
+/// Lists languages present in the catalog, ordered by song count descending.
+pub fn languages(state: &ApiState, hidden: &[String]) -> ApiResult<Vec<(String, usize)>> {
+    Ok(state.catalog().languages(hidden)?)
+}
+
+/// Lists installed packages.
+pub fn packages(state: &ApiState) -> ApiResult<Vec<InstalledPackage>> {
+    Ok(state.catalog().packages()?)
 }

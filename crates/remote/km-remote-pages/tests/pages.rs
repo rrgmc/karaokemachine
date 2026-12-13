@@ -2191,13 +2191,13 @@ async fn searching_for_a_song_code_finds_that_song() {
     assert_eq!(miss.matches("class=\"song-row\"").count(), 0);
 }
 
-/// Absent, not disabled. An offline-only feature is not something the online remote is withholding.
+/// Absent, not disabled. Favorites stay offline-only, while the A–Z picker serves both modes.
 #[tokio::test]
-async fn the_online_remote_has_no_star_and_no_letter_picker() {
+async fn the_online_remote_has_no_star_but_draws_the_letter_picker() {
     let online = Harness::online().get("/").await;
     assert!(!online.contains("Add to favorites"), "no star");
     assert!(!online.contains("mode=favorites"), "no favorites");
-    assert!(!online.contains("id=\"initial\""), "no A–Z picker");
+    assert!(online.contains("id=\"initial\""), "online has A–Z picker");
 
     let offline = Harness::offline().get("/").await;
     assert!(offline.contains("Add to favorites"));
@@ -2565,19 +2565,15 @@ async fn a_letter_with_no_artists_under_it_names_the_letter() {
     );
 }
 
-/// Online, the artists list has no picker — for the same reason the songs list has none.
-///
-/// The A–Z needs the indexed folded-initial column the mirror carries and `library.sqlite` does not,
-/// so `Capabilities::initial_filter` is off there. Drawing it on one of the two lists and not the
-/// other would read as a bug on whichever list somebody looked at second.
+/// Online, the A–Z picker appears on both the songs and artists lists, matching offline.
 #[tokio::test]
-async fn the_online_remote_draws_no_a_to_z_on_the_artists_list_either() {
+async fn the_online_remote_draws_a_to_z_on_both_songs_and_artists() {
     let harness = Harness::online();
 
     let artists = harness.get("/?mode=artists").await;
-    assert!(!artists.contains(r#"<select id="initial""#), "{artists}");
+    assert!(artists.contains(r#"<select id="initial""#), "{artists}");
     let songs = harness.get("/").await;
-    assert!(!songs.contains(r#"<select id="initial""#), "{songs}");
+    assert!(songs.contains(r#"<select id="initial""#), "{songs}");
 }
 
 /// **Clearing a search inside an artist used to drop the initial**, which is the very thing the

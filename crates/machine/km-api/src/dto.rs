@@ -727,6 +727,10 @@ pub struct SearchParams {
     pub artist: Option<String>,
     /// Restrict to one language, as an ISO 639-1 code (`pt`, `ja`, `und`). Matched exactly.
     pub language: Option<String>,
+    /// Restrict to one package, by package id.
+    pub package: Option<String>,
+    /// Restrict to songs whose folded title initial is this (`A`..`Z` or `#`).
+    pub initial: Option<String>,
     /// Restrict to songs carrying **any** one of these tags — `?tags=rock,brasil`.
     ///
     /// **One comma-joined value, never a repeated key.** `axum::extract::Query` is
