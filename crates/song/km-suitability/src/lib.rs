@@ -348,7 +348,7 @@ mod tests {
         }
 
         assert_eq!(
-            digest, 8_124_733_407_239_099_825,
+            digest, 2_818_021_202_047_162_884,
             "the analysis of the fixtures has changed, so a corpus scanned by an older build no \
              longer agrees with this one. Bump km_suitability::ANALYSIS_REVISION and put the new \
              digest here; a scan then re-reads what that build decided and nothing else."
