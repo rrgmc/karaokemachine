@@ -31,6 +31,7 @@ pub mod offscreen;
 pub mod performance;
 pub mod safe_area;
 pub mod song_stats;
+pub mod songs_panel;
 pub mod text;
 pub mod theme;
 pub mod wallpaper;
@@ -52,7 +53,12 @@ pub use crate::lyrics::{LyricFrame, LyricView, ROWS, VisibleLine};
 pub use crate::menu::{MenuHit, MenuItem, MenuRect, WindowMenu};
 pub use crate::numbers::{NumberAction, NumberEntry, SongPreview};
 pub use crate::offscreen::{Backdrop, Offscreen, OffscreenError, render_to_image};
-pub use sm_ui::{Mode as UiMode, TooltipDelay};
+pub use crate::songs_panel::{
+    FilterOption, SongRow, SongsFilterKind, SongsHit, SongsPanel, SongsPanelState,
+};
+pub use sm_ui::{
+    Mode as UiMode, ScrollState, TextInput, TextInputEvent, TextInputHost, TooltipDelay,
+};
 // **The picture type this crate's own surface names.** `Backdrop` and `Offscreen::set_picture`
 // both take one, so a caller that draws over a photograph would otherwise have to declare `image`
 // itself to say what it is handing over -- a dependency added to name a type, not to use a crate.

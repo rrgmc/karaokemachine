@@ -62,6 +62,8 @@ pub enum DisplayAction {
     ToggleConnect,
     /// Show or hide the queue.
     ToggleQueue,
+    /// Open the Songs search panel with the search field focused (`/` or `Ctrl+F` on desktop).
+    OpenSongs,
     /// Turn demo mode on or off, and ask for a song when it goes on.
     ///
     /// **`D`, a bare letter, because the function row has nothing left and nothing to pair with.**
@@ -412,6 +414,8 @@ pub fn action_for(key: Keycode, ctrl: bool) -> Option<DisplayAction> {
             // spelling for it — `km-tray` puts `⌘/Ctrl+Q` on its Quit item, so the machine now agrees
             // with the two tools that have a menu.
             K::Q => Some(DisplayAction::Quit),
+            // Desktop search: `Ctrl+F` opens the Songs panel with the search field focused.
+            K::F => Some(DisplayAction::OpenSongs),
             // Every other key with Control held is unbound rather than falling through to its
             // unmodified meaning. `Ctrl+Space` pausing the song would be a binding nobody wrote.
             _ => None,
@@ -466,6 +470,8 @@ pub fn action_for(key: Keycode, ctrl: bool) -> Option<DisplayAction> {
         // The third question about the same window: whether the pointer shows over it.
         K::C => DisplayAction::ToggleCursor,
         K::D => DisplayAction::ToggleDemo,
+        // Desktop search: `/` opens the Songs panel without stealing single-letter hotkeys.
+        K::Slash => DisplayAction::OpenSongs,
 
         K::Escape => DisplayAction::Escape,
         // A TV remote's BACK button and a phone's back gesture both arrive here. SDL's Android
@@ -709,7 +715,11 @@ mod tests {
         // is not a slot digit is unbound while it is held, rather than falling through.
         assert_eq!(action_for(Keycode::Space, true), None);
         assert_eq!(action_for(Keycode::N, true), None);
-        assert_eq!(action_for(Keycode::F, true), None);
+        assert_eq!(action_for(Keycode::F, true), Some(DisplayAction::OpenSongs));
+        assert_eq!(
+            action_for(Keycode::Slash, false),
+            Some(DisplayAction::OpenSongs)
+        );
         assert_eq!(action_for(Keycode::F1, true), None);
         // Demo mode is the newest of them and the one with the most to undo: `Ctrl+D` must not
         // start the machine singing by itself.

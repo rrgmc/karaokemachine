@@ -1,0 +1,740 @@
+//! The native Songs search panel, laid out into `sm-ui` [`Layer`]s and [`ScrollView`].
+//!
+//! **Pure layout, like [`crate::bar`], [`crate::menu`], and [`crate::keypad`].** Nothing here opens
+//! a font or touches SDL, so every layout test runs on a machine with no display.
+//!
+//! **Band rule.** While a song is playing, the panel pulls down from the top and stops above
+//! [`Theme::lyric_row_top`] so timed lyrics and video/MP3+G words underneath are never covered.
+//! While idle, it expands to the full safe height of the screen.
+
+use km_songcode::SongCode;
+use sdl3::render::{Canvas, FRect, RenderTarget};
+use sm_text::{Text, TextCache};
+use sm_ui::{
+    Align, Glyph, Kind, Layer, Mode, PopupItem, PopupPicker, Scale, ScrollView, Size, Style,
+    TextInput, Theme as UiTheme, inside, scrollbar_hit_width,
+};
+
+use crate::theme::Theme;
+use crate::words;
+
+/// One song row shown in the Songs panel.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SongRow {
+    /// Dialled song code.
+    pub code: SongCode,
+    /// Song title.
+    pub title: String,
+    /// Performer, if recorded.
+    pub artist: Option<String>,
+    /// Length in milliseconds (`0` when unknown).
+    pub duration_ms: u32,
+}
+
+/// One choice inside a filter popup picker.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FilterOption {
+    /// Stable filter value (package id, language code, or single-char initial).
+    pub value: String,
+    /// Human-readable label shown in the picker.
+    pub label: String,
+    /// Optional song count shown dimmed on the right.
+    pub count: Option<usize>,
+}
+
+/// Which filter chip on the Songs panel header a click or popup belongs to.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SongsFilterKind {
+    /// Single-package filter.
+    Package,
+    /// Language filter.
+    Language,
+    /// Folded title initial (`#`, `A`..`Z`).
+    Initial,
+}
+
+/// What a press or hover on the Songs panel landed on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SongsHit {
+    /// The search text field.
+    SearchField,
+    /// The clear `×` button inside the search field.
+    ClearSearch,
+    /// One of the filter chips on the header row.
+    Filter(SongsFilterKind),
+    /// The close button on the header row.
+    Close,
+    /// The results list scrollbar gutter.
+    Scrollbar,
+    /// Append row `usize` to the end of the queue.
+    Queue(usize),
+    /// Insert row `usize` as next in the queue.
+    Next(usize),
+    /// Start row `usize` immediately.
+    Now(usize),
+    /// Pick an option from an open filter popup (`None` = clear / All, `Some(i)` = option `i`).
+    PopupOption(SongsFilterKind, Option<usize>),
+    /// Click outside an open filter popup to dismiss it.
+    PopupClose,
+    /// Click outside the Songs panel card to dismiss the panel.
+    Outside,
+}
+
+/// Snapshot of Songs panel state laid out for one frame.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SongsPanelState {
+    /// Whether a song is currently playing (constrains the panel above `Theme::lyric_row_top`).
+    pub playing: bool,
+    /// Editable search input state (text, cursor, active, caret blink).
+    pub input: TextInput,
+    /// Current result rows (caller keeps the previous list while a new query is in flight).
+    pub rows: Vec<SongRow>,
+    /// Whether a background search is currently in flight.
+    pub loading: bool,
+    /// Label on the package filter chip (or `None` to show the default localized label).
+    pub package_label: Option<String>,
+    /// Label on the language filter chip (or `None` to show the default localized label).
+    pub language_label: Option<String>,
+    /// Label on the A–Z filter chip (or `None` to show the default localized label).
+    pub initial_label: Option<String>,
+    /// Which filter popup picker is currently open, if any.
+    pub open_popup: Option<SongsFilterKind>,
+    /// Options for [`Self::open_popup`].
+    pub popup_options: Vec<FilterOption>,
+    /// Currently selected value for [`Self::open_popup`], if any.
+    pub popup_selected: Option<String>,
+    /// Vertical scroll offset of the open popup picker, in pixels.
+    pub popup_scroll: f32,
+    /// Vertical scroll offset of the results list, in pixels.
+    pub scroll: f32,
+    /// Whether the user is actively dragging the results scrollbar thumb.
+    pub dragging_thumb: bool,
+}
+
+/// The Songs panel as laid out for one frame.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SongsPanel {
+    screen_w: f32,
+    screen_h: f32,
+    card: FRect,
+    search_field: FRect,
+    package_chip: FRect,
+    language_chip: FRect,
+    initial_chip: FRect,
+    close_btn: FRect,
+    viewport: FRect,
+    row_h: f32,
+    row_gap: f32,
+    content_h: f32,
+    state: SongsPanelState,
+    pointer: Option<(f32, f32)>,
+    scale: Scale,
+}
+
+impl SongsPanel {
+    /// Lays the Songs panel out for a screen of `width` by `height` in backbuffer pixels at the
+    /// default scale for `mode`.
+    #[must_use]
+    pub fn for_screen(
+        width: f32,
+        height: f32,
+        state: SongsPanelState,
+        pointer: Option<(f32, f32)>,
+        mode: Mode,
+    ) -> Self {
+        let px = (height / 720.0).max(1.0);
+        let scale = Scale::new(px, mode);
+        Self::with_scale(width, height, state, pointer, scale)
+    }
+
+    /// Lays the Songs panel out for a screen of `width` by `height` at an explicit `sm-ui`
+    /// [`Scale`].
+    #[must_use]
+    pub fn with_scale(
+        width: f32,
+        height: f32,
+        state: SongsPanelState,
+        pointer: Option<(f32, f32)>,
+        scale: Scale,
+    ) -> Self {
+        let theme = Theme::default();
+        let margin_x = (width * theme.margin).round();
+        let margin_y = (height * theme.margin).round();
+
+        let target = scale.target();
+        let gap = scale.gap();
+        let pad_x = scale.pt(14.0).round();
+        let pad_y = scale.pt(10.0).round();
+
+        let max_w = scale.pt(if scale.is_tv() { 1360.0 } else { 1120.0 });
+        let avail_w = (width - 2.0 * margin_x).max(0.0);
+        let card_w = avail_w.min(max_w);
+        let card_x = ((width - card_w) / 2.0).round();
+        let card_y = margin_y;
+
+        let card_bottom = if state.playing {
+            // Stop cleanly above the lyric band so lyrics underneath are never covered.
+            let lyric_top = (height * theme.lyric_row_top).floor();
+            let clearance = scale.pt(8.0).round();
+            (lyric_top - clearance).min(lyric_top).max(card_y)
+        } else {
+            (height - margin_y).max(card_y)
+        };
+        let card_h = (card_bottom - card_y).max(0.0);
+        let card = FRect::new(card_x, card_y, card_w, card_h);
+
+        // Header row: search field (flexible) | Package | Language | A-Z | Close.
+        let header_y = card.y + pad_y;
+        let mut rx = card.x + card.w - pad_x;
+
+        rx -= target;
+        let close_btn = FRect::new(rx, header_y, target, target);
+        rx -= gap;
+
+        let initial_w = scale.pt(if scale.is_tv() { 92.0 } else { 64.0 });
+        rx -= initial_w;
+        let initial_chip = FRect::new(rx, header_y, initial_w, target);
+        rx -= gap;
+
+        let lang_w = scale.pt(if scale.is_tv() { 148.0 } else { 110.0 });
+        rx -= lang_w;
+        let language_chip = FRect::new(rx, header_y, lang_w, target);
+        rx -= gap;
+
+        let pkg_w = scale.pt(if scale.is_tv() { 180.0 } else { 134.0 });
+        rx -= pkg_w;
+        let package_chip = FRect::new(rx, header_y, pkg_w, target);
+        rx -= gap;
+
+        let search_x = card.x + pad_x;
+        let search_w = (rx - search_x).max(scale.pt(120.0));
+        let search_field = FRect::new(search_x, header_y, search_w, target);
+
+        // Scrollable results viewport below the header row.
+        let list_y = header_y + target + gap;
+        let list_h = (card.y + card.h - pad_y - list_y).max(0.0);
+        let viewport = FRect::new(card.x + pad_x, list_y, (card.w - 2.0 * pad_x).max(0.0), list_h);
+
+        let row_h = target;
+        let row_gap = scale.pt(4.0).round();
+        let content_h = if state.rows.is_empty() {
+            0.0
+        } else {
+            state.rows.len() as f32 * row_h + (state.rows.len() - 1) as f32 * row_gap
+        };
+
+        Self {
+            screen_w: width,
+            screen_h: height,
+            card,
+            search_field,
+            package_chip,
+            language_chip,
+            initial_chip,
+            close_btn,
+            viewport,
+            row_h,
+            row_gap,
+            content_h,
+            state,
+            pointer,
+            scale,
+        }
+    }
+
+    /// Outer rectangle of the Songs panel card, in room pixels.
+    #[must_use]
+    pub fn bounds(&self) -> FRect {
+        self.card
+    }
+
+    /// Rectangle of the search text field, in room pixels.
+    #[must_use]
+    pub fn search_field_rect(&self) -> FRect {
+        self.search_field
+    }
+
+    /// Rectangle of the scrollable results viewport, in room pixels.
+    #[must_use]
+    pub fn viewport(&self) -> FRect {
+        self.viewport
+    }
+
+    /// Total scrollable content height of the results list, in pixels.
+    #[must_use]
+    pub fn content_h(&self) -> f32 {
+        self.content_h
+    }
+
+    /// The `sm-ui` scale this panel was laid out at.
+    #[must_use]
+    pub fn scale(&self) -> Scale {
+        self.scale
+    }
+
+    /// The pointer position this panel was laid out with, if any.
+    #[must_use]
+    pub fn pointer(&self) -> Option<(f32, f32)> {
+        self.pointer
+    }
+
+    /// Anchor rectangle for the given filter chip.
+    #[must_use]
+    pub fn filter_rect(&self, kind: SongsFilterKind) -> FRect {
+        match kind {
+            SongsFilterKind::Package => self.package_chip,
+            SongsFilterKind::Language => self.language_chip,
+            SongsFilterKind::Initial => self.initial_chip,
+        }
+    }
+
+    /// Builds the panel chrome and header [`Layer`].
+    #[must_use]
+    pub fn header_layer(&self, catalog: &sm_locale::Catalog, ui: UiTheme) -> Layer<SongsHit> {
+        let s = self.scale;
+        let radius = s.pt(12.0).round();
+        let mut layer = Layer::new(s, ui);
+
+        layer.fill(self.card, ui.panel, radius);
+        layer.push(
+            self.card,
+            Kind::Outline {
+                color: ui.line,
+                radius,
+            },
+            None,
+        );
+
+        let placeholder = catalog.msg(words::SONGS_SEARCH_PLACEHOLDER);
+        layer.text_field(
+            self.search_field,
+            &self.state.input,
+            &placeholder,
+            Some(Glyph::Magnifier),
+            Size::Small,
+            SongsHit::SearchField,
+            Some(SongsHit::ClearSearch),
+        );
+
+        let pkg_default = catalog.msg(words::SONGS_FILTER_PACKAGES);
+        let pkg_label = self
+            .state
+            .package_label
+            .as_deref()
+            .unwrap_or(pkg_default.as_ref());
+        layer.button(
+            self.package_chip,
+            (pkg_label, None),
+            Style::Chip,
+            self.state.package_label.is_some()
+                || self.state.open_popup == Some(SongsFilterKind::Package),
+            SongsHit::Filter(SongsFilterKind::Package),
+        );
+
+        let lang_default = catalog.msg(words::SONGS_FILTER_LANGUAGES);
+        let lang_label = self
+            .state
+            .language_label
+            .as_deref()
+            .unwrap_or(lang_default.as_ref());
+        layer.button(
+            self.language_chip,
+            (lang_label, None),
+            Style::Chip,
+            self.state.language_label.is_some()
+                || self.state.open_popup == Some(SongsFilterKind::Language),
+            SongsHit::Filter(SongsFilterKind::Language),
+        );
+
+        let init_default = catalog.msg(words::SONGS_FILTER_INITIAL);
+        let init_label = self
+            .state
+            .initial_label
+            .as_deref()
+            .unwrap_or(init_default.as_ref());
+        layer.button(
+            self.initial_chip,
+            (init_label, None),
+            Style::Chip,
+            self.state.initial_label.is_some()
+                || self.state.open_popup == Some(SongsFilterKind::Initial),
+            SongsHit::Filter(SongsFilterKind::Initial),
+        );
+
+        layer.button(
+            self.close_btn,
+            ("", Some(Glyph::Cross)),
+            Style::Plain,
+            false,
+            SongsHit::Close,
+        );
+
+        layer
+    }
+
+    /// Builds the clipped scrollable results [`ScrollView`].
+    #[must_use]
+    pub fn results_view(&self, catalog: &sm_locale::Catalog, ui: UiTheme) -> ScrollView<SongsHit> {
+        let s = self.scale;
+        let mut content = Layer::new(s, ui);
+
+        if self.state.rows.is_empty() {
+            let msg = if self.state.loading {
+                catalog.msg(words::SONGS_LOADING)
+            } else {
+                catalog.msg(words::SONGS_EMPTY)
+            };
+            content.label(self.viewport, &msg, Size::Small, ui.dim, Align::Center);
+            return ScrollView::new(self.viewport, content, 0.0, 0.0, Some(SongsHit::Scrollbar));
+        }
+
+        let sb_room = if self.content_h > self.viewport.h {
+            scrollbar_hit_width(s)
+        } else {
+            0.0
+        };
+        let row_w = (self.viewport.w - sb_room).max(0.0);
+        let gap = s.gap();
+        let pad_x = s.pt(8.0).round();
+        let code_w = s.pt(if s.is_tv() { 104.0 } else { 74.0 });
+        let len_w = s.pt(if s.is_tv() { 82.0 } else { 56.0 });
+        let btn_w = s.pt(if s.is_tv() { 96.0 } else { 66.0 });
+        let btn_h = (self.row_h - s.pt(6.0).round()).max(s.pt(24.0));
+        let btn_inset = ((self.row_h - btn_h) / 2.0).round();
+
+        let lbl_queue = catalog.msg(words::SONGS_ACTION_QUEUE);
+        let lbl_next = catalog.msg(words::SONGS_ACTION_NEXT);
+        let lbl_now = catalog.msg(words::SONGS_ACTION_NOW);
+
+        let max_scroll = (self.content_h - self.viewport.h).max(0.0);
+        let scroll = if self.state.scroll.is_finite() {
+            self.state.scroll.clamp(0.0, max_scroll)
+        } else {
+            0.0
+        };
+
+        for (i, song) in self.state.rows.iter().enumerate() {
+            let ry = self.viewport.y - scroll + i as f32 * (self.row_h + self.row_gap);
+            // Skip rows completely outside the visible viewport.
+            if ry + self.row_h < self.viewport.y || ry > self.viewport.y + self.viewport.h {
+                continue;
+            }
+            let row = FRect::new(self.viewport.x, ry, row_w, self.row_h);
+            content.fill(row, ui.raised, s.pt(6.0).round());
+
+            // Action buttons from right to left: Now, Next, Queue.
+            let mut rx = row.x + row.w - pad_x;
+            rx -= btn_w;
+            let now_rect = FRect::new(rx, row.y + btn_inset, btn_w, btn_h);
+            rx -= gap * 0.75;
+            rx -= btn_w;
+            let next_rect = FRect::new(rx, row.y + btn_inset, btn_w, btn_h);
+            rx -= gap * 0.75;
+            rx -= btn_w;
+            let queue_rect = FRect::new(rx, row.y + btn_inset, btn_w, btn_h);
+            rx -= gap;
+
+            // Duration readout left of the buttons.
+            let len_rect = FRect::new(rx - len_w, row.y, len_w, row.h);
+            rx -= len_w + gap;
+
+            // Song code on the left.
+            let code_rect = FRect::new(row.x + pad_x, row.y, code_w, row.h);
+            let title_x = code_rect.x + code_rect.w + gap;
+            let title_w = (rx - title_x).max(0.0);
+            let title_rect = FRect::new(title_x, row.y, title_w, row.h);
+
+            content.label(
+                code_rect,
+                &song.code.to_string(),
+                Size::Small,
+                ui.accent,
+                Align::Left,
+            );
+
+            let line = match &song.artist {
+                Some(artist) if !artist.is_empty() => format!("{} — {artist}", song.title),
+                _ => song.title.clone(),
+            };
+            content.label(title_rect, &line, Size::Small, ui.ink, Align::Left);
+
+            if song.duration_ms > 0 {
+                let dur = format_duration(song.duration_ms);
+                content.label(len_rect, &dur, Size::Small, ui.dim, Align::Right);
+            }
+
+            content.button(
+                queue_rect,
+                (lbl_queue.as_ref(), None),
+                Style::Primary,
+                false,
+                SongsHit::Queue(i),
+            );
+            content.button(
+                next_rect,
+                (lbl_next.as_ref(), None),
+                Style::Chip,
+                false,
+                SongsHit::Next(i),
+            );
+            content.button(
+                now_rect,
+                (lbl_now.as_ref(), None),
+                Style::Chip,
+                false,
+                SongsHit::Now(i),
+            );
+        }
+
+        ScrollView::new(
+            self.viewport,
+            content,
+            self.content_h,
+            scroll,
+            Some(SongsHit::Scrollbar),
+        )
+    }
+
+    /// Builds the open filter [`PopupPicker`], if one is open.
+    #[must_use]
+    pub fn popup(
+        &self,
+        text: &Text,
+        catalog: &sm_locale::Catalog,
+        ui: UiTheme,
+    ) -> Option<PopupPicker<SongsHit>> {
+        let kind = self.state.open_popup?;
+        let anchor = self.filter_rect(kind);
+        let within = FRect::new(0.0, 0.0, self.screen_w, self.screen_h);
+
+        let all_label = catalog.msg(words::SONGS_FILTER_ALL).into_owned();
+        let mut items = Vec::with_capacity(self.state.popup_options.len() + 1);
+        items.push(
+            PopupItem::option(all_label, SongsHit::PopupOption(kind, None))
+                .checked(self.state.popup_selected.is_none()),
+        );
+        for (i, opt) in self.state.popup_options.iter().enumerate() {
+            let mut item = PopupItem::option(opt.label.clone(), SongsHit::PopupOption(kind, Some(i)))
+                .checked(self.state.popup_selected.as_deref() == Some(opt.value.as_str()));
+            if let Some(count) = opt.count {
+                item = item.detail(count.to_string());
+            }
+            items.push(item);
+        }
+
+        Some(PopupPicker::new(
+            text,
+            self.scale,
+            ui,
+            anchor,
+            within,
+            &items,
+            SongsHit::PopupClose,
+            self.state.popup_scroll,
+        ))
+    }
+
+    /// Hit-tests `(x, y)` against the header and results list (without an open popup).
+    ///
+    /// Returns [`SongsHit::Outside`] when `(x, y)` lies outside [`Self::bounds`].
+    #[must_use]
+    pub fn hit(&self, x: f32, y: f32, catalog: &sm_locale::Catalog, ui: UiTheme) -> Option<SongsHit> {
+        if !inside(self.card, x, y) {
+            return Some(SongsHit::Outside);
+        }
+        if let Some(hit) = self.header_layer(catalog, ui).hit(x, y) {
+            return Some(hit);
+        }
+        self.results_view(catalog, ui).hit(x, y)
+    }
+
+    /// Hit-tests `(x, y)`, giving precedence to an open filter popup picker when present.
+    #[must_use]
+    pub fn hit_with_text(
+        &self,
+        x: f32,
+        y: f32,
+        text: &Text,
+        catalog: &sm_locale::Catalog,
+        ui: UiTheme,
+    ) -> Option<SongsHit> {
+        if let Some(popup) = self.popup(text, catalog, ui) {
+            return popup.hit(x, y);
+        }
+        self.hit(x, y, catalog, ui)
+    }
+
+    /// Draws the panel header, clipped results list, and any open filter popup.
+    pub fn draw_cached<T: RenderTarget, C>(
+        &self,
+        canvas: &mut Canvas<T>,
+        cache: &mut TextCache<C>,
+        text: &Text,
+        catalog: &sm_locale::Catalog,
+        ui: UiTheme,
+    ) -> Result<(), sdl3::Error> {
+        let popup = self.popup(text, catalog, ui);
+        let underlying_pointer = if popup.is_some() { None } else { self.pointer };
+
+        let header = self.header_layer(catalog, ui);
+        header.draw_cached(canvas, cache, text, underlying_pointer)?;
+
+        let results = self.results_view(catalog, ui);
+        results.draw_cached(
+            canvas,
+            cache,
+            text,
+            underlying_pointer,
+            self.state.dragging_thumb,
+        )?;
+
+        if let Some(popup) = popup {
+            popup.draw_cached(canvas, cache, text, self.pointer)?;
+        }
+        Ok(())
+    }
+}
+
+fn format_duration(duration_ms: u32) -> String {
+    let total_secs = duration_ms / 1000;
+    let mins = total_secs / 60;
+    let secs = total_secs % 60;
+    format!("{mins}:{secs:02}")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use sm_locale::Locale;
+
+    fn sample_rows() -> Vec<SongRow> {
+        vec![
+            SongRow {
+                code: SongCode::new(1001),
+                title: "Bohemian Rhapsody".to_owned(),
+                artist: Some("Queen".to_owned()),
+                duration_ms: 355_000,
+            },
+            SongRow {
+                code: SongCode::new(1002),
+                title: "Evidências".to_owned(),
+                artist: Some("Chitãozinho & Xororó".to_owned()),
+                duration_ms: 279_000,
+            },
+            SongRow {
+                code: SongCode::new(2001),
+                title: "Garota de Ipanema".to_owned(),
+                artist: Some("Tom Jobim".to_owned()),
+                duration_ms: 192_000,
+            },
+        ]
+    }
+
+    fn base_state(playing: bool) -> SongsPanelState {
+        SongsPanelState {
+            playing,
+            input: TextInput::new(),
+            rows: sample_rows(),
+            loading: false,
+            package_label: None,
+            language_label: None,
+            initial_label: None,
+            open_popup: None,
+            popup_options: Vec::new(),
+            popup_selected: None,
+            popup_scroll: 0.0,
+            scroll: 0.0,
+            dragging_thumb: false,
+        }
+    }
+
+    /// While a song is playing, the Songs panel must stop above `Theme::lyric_row_top` at every
+    /// resolution and input scale so the lyrics underneath are never covered.
+    #[test]
+    fn playing_panel_stops_above_lyric_row_top() {
+        let theme = Theme::default();
+        for (w, h, mode) in [
+            (1280.0, 720.0, Mode::Mouse),
+            (1280.0, 720.0, Mode::Touch),
+            (1920.0, 1080.0, Mode::Mouse),
+            (1920.0, 1080.0, Mode::Tv),
+        ] {
+            let panel = SongsPanel::for_screen(w, h, base_state(true), None, mode);
+            let bottom = panel.bounds().y + panel.bounds().h;
+            let lyric_top = h * theme.lyric_row_top;
+            assert!(
+                bottom <= lyric_top,
+                "{w}x{h} {mode:?}: panel bottom {bottom} intrudes into lyric_row_top {lyric_top}"
+            );
+            assert!(panel.bounds().h > 0.0);
+        }
+    }
+
+    /// When idle, the panel expands to use the full safe height (tallest possible browsing area).
+    #[test]
+    fn idle_panel_uses_full_safe_height() {
+        let playing = SongsPanel::for_screen(1280.0, 720.0, base_state(true), None, Mode::Mouse);
+        let idle = SongsPanel::for_screen(1280.0, 720.0, base_state(false), None, Mode::Mouse);
+        assert!(
+            idle.bounds().h > playing.bounds().h * 2.0,
+            "idle height {} should be much taller than playing height {}",
+            idle.bounds().h,
+            playing.bounds().h
+        );
+    }
+
+    #[test]
+    fn header_and_row_hits_resolve_cleanly() {
+        let theme = Theme::default();
+        let ui = theme.ui();
+        let catalog = words::messages(Locale::English);
+        let panel = SongsPanel::for_screen(1280.0, 720.0, base_state(false), None, Mode::Mouse);
+
+        // Outside the card -> Outside.
+        assert_eq!(panel.hit(2.0, 2.0, catalog, ui), Some(SongsHit::Outside));
+
+        // Search field center -> SearchField.
+        let sf = panel.search_field_rect();
+        assert_eq!(
+            panel.hit(sf.x + sf.w / 2.0, sf.y + sf.h / 2.0, catalog, ui),
+            Some(SongsHit::SearchField)
+        );
+
+        // Filter chips -> Filter(kind).
+        for kind in [
+            SongsFilterKind::Package,
+            SongsFilterKind::Language,
+            SongsFilterKind::Initial,
+        ] {
+            let r = panel.filter_rect(kind);
+            assert_eq!(
+                panel.hit(r.x + r.w / 2.0, r.y + r.h / 2.0, catalog, ui),
+                Some(SongsHit::Filter(kind))
+            );
+        }
+
+        // First row action buttons exist inside the results viewport.
+        let results = panel.results_view(catalog, ui);
+        assert!(
+            results
+                .content
+                .widgets
+                .iter()
+                .any(|w| w.hit == Some(SongsHit::Queue(0)))
+        );
+        assert!(
+            results
+                .content
+                .widgets
+                .iter()
+                .any(|w| w.hit == Some(SongsHit::Next(0)))
+        );
+        assert!(
+            results
+                .content
+                .widgets
+                .iter()
+                .any(|w| w.hit == Some(SongsHit::Now(0)))
+        );
+    }
+}

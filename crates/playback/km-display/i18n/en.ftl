@@ -220,3 +220,16 @@ connect-browser-key-ctrl = Ctrl+F11 opens the remote in a browser
 
 # What the keypad line says about a number that is not a song number at all — `000`.
 number-invalid = invalid number
+
+## The Songs panel
+
+songs-search-placeholder = Search songs or artists...
+songs-filter-all = All
+songs-filter-packages = Package
+songs-filter-languages = Language
+songs-filter-initial = A–Z
+songs-action-queue = Queue
+songs-action-next = Next
+songs-action-now = Now
+songs-empty = No matching songs
+songs-loading = Searching...

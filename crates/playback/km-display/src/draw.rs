@@ -23,6 +23,7 @@ use unicode_width::UnicodeWidthStr;
 
 use crate::bar::TransportBar;
 use crate::catalog::CatalogSummary;
+use crate::songs_panel::SongsPanel;
 use crate::connect::{ConnectInfo, ConnectPanel, QrMatrix};
 use crate::keypad::{Keypad, Label};
 use crate::lyrics::{LyricFrame, ROWS, VisibleLine};
@@ -460,6 +461,11 @@ pub struct Frame<'a> {
     ///
     /// Replaces the transport strip and the static position bar whenever present.
     pub bar: Option<&'a TransportBar>,
+    /// The Songs search panel when open.
+    ///
+    /// Pulls down from the top, stopping above [`Theme::lyric_row_top`] while a song plays so
+    /// lyrics stay uncovered, and expanding to the full safe height when idle.
+    pub songs_panel: Option<&'a SongsPanel>,
     /// The part of the canvas the system leaves clear of a notch, an island and a home indicator,
     /// which everything but the background is laid out in. See [`Room`].
     ///
@@ -523,6 +529,7 @@ impl<'a> Frame<'a> {
             version: None,
             menu: None,
             bar: None,
+            songs_panel: None,
             room: None,
         }
     }
@@ -900,6 +907,11 @@ fn draw_in_room<T: RenderTarget, C>(
     // The sm-ui transport bar replaces the strip on pointer and touch platforms.
     if let Some(bar) = frame.bar {
         draw_transport_bar(canvas, cache, fonts, theme, bar, layout, frame.words());
+    }
+
+    // The Songs search panel pulls down from the top (stopping above the lyrics while playing).
+    if let Some(panel) = frame.songs_panel {
+        let _ = panel.draw_cached(canvas, cache, &fonts.ui, frame.words(), theme.ui());
     }
 
     // Over the keypad too. The two never overlap, and the Menu is what the mouse is reaching for.
