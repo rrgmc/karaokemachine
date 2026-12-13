@@ -171,6 +171,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             menu: None,
             bar: None,
             songs_panel: None,
+            queue_panel: None,
             room: None,
         };
         let image = render_to_image(

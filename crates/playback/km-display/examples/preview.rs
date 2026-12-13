@@ -1223,6 +1223,7 @@ fn playing<'a>(
         menu: None,
         bar: None,
         songs_panel: None,
+        queue_panel: None,
         room: None,
     }
 }

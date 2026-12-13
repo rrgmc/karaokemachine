@@ -66,6 +66,7 @@ mod notify;
 pub mod opened;
 mod pacing;
 mod power;
+mod queue_panel;
 mod register;
 mod remote;
 pub mod settings;

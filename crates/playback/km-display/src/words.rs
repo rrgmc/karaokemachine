@@ -291,6 +291,15 @@ pub const SONGS_EMPTY: &str = "songs-empty";
 /// Shown while the first Songs panel query is loading.
 pub const SONGS_LOADING: &str = "songs-loading";
 
+/// Heading for the waiting requests section in the Queue panel.
+pub const QUEUE_PANEL_REQUESTS_HEADING: &str = "queue-panel-requests-heading";
+/// Action button that accepts a waiting request into the queue.
+pub const QUEUE_PANEL_ACCEPT: &str = "queue-panel-accept";
+/// Action button that declines a waiting request.
+pub const QUEUE_PANEL_DECLINE: &str = "queue-panel-decline";
+/// Header button on the Queue panel that switches to the Songs panel.
+pub const QUEUE_PANEL_SONGS_TAB: &str = "queue-panel-songs-tab";
+
 /// Every id above, for the test that checks each is in the catalog.
 ///
 /// Written out rather than derived, because a constant nothing lists is a constant nothing checks.
@@ -309,6 +318,10 @@ pub const ALL_IDS: &[&str] = &[
     SONGS_ACTION_NOW,
     SONGS_EMPTY,
     SONGS_LOADING,
+    QUEUE_PANEL_REQUESTS_HEADING,
+    QUEUE_PANEL_ACCEPT,
+    QUEUE_PANEL_DECLINE,
+    QUEUE_PANEL_SONGS_TAB,
     KEYPAD_CLEAR,
     KEYPAD_SUBMIT,
     TRANSPORT_PLAY,

@@ -2379,6 +2379,9 @@ fn run_with(
     let mut songs = crate::songs_panel::SongsController::new();
     let mut last_songs_panel: Option<km_display::SongsPanel> = None;
     let mut songs_touch_down: Option<(f32, f32)> = None;
+    let mut queue_panel = crate::queue_panel::QueueController::new();
+    let mut last_queue_panel: Option<km_display::QueuePanel> = None;
+    let mut queue_touch_down: Option<(f32, f32)> = None;
     let mut text_input_host = km_display::TextInputHost::new();
     let mut last_duration_ms: u32 = 0;
     let mut last_playing = false;
@@ -2530,6 +2533,9 @@ fn run_with(
                     ..
                 } => {
                     if songs.is_open() && songs.handle_key_down(key, keymod, &api, &runtime) {
+                        continue;
+                    }
+                    if queue_panel.is_open() && queue_panel.handle_key_down(key) {
                         continue;
                     }
                     // Either Control key. SDL has no combined constant, and the two are the same
@@ -2706,6 +2712,26 @@ fn run_with(
                         // `KEYCODE_ESCAPE` reproduces the exact log signature a real BACK press
                         // leaves. So where fullscreen is fixed, Escape *is* the remote's back button
                         // and must mean the same thing.
+                        DisplayAction::Back => {
+                            if songs.is_open() {
+                                songs.close();
+                                continue;
+                            }
+                            if queue_panel.is_open() {
+                                queue_panel.close();
+                                continue;
+                            }
+                            DisplayAction::Back
+                        }
+                        DisplayAction::ToggleQueue => {
+                            if queue_panel.is_open() {
+                                queue_panel.close();
+                            }
+                            if songs.is_open() {
+                                songs.close();
+                            }
+                            DisplayAction::ToggleQueue
+                        }
                         DisplayAction::Escape => {
                             // An open Menu closes first, as a menu does everywhere.
                             if menu_open {
@@ -2767,6 +2793,8 @@ fn run_with(
                         DisplayAction::OpenSongs => {
                             if machine.display_panels() {
                                 menu_open = false;
+                                show_queue = false;
+                                queue_panel.close();
                                 bar_mode = Some(km_display::UiMode::Mouse);
                                 songs.open(&api, &runtime, true);
                             }
@@ -2847,6 +2875,10 @@ fn run_with(
                         && let Some(panel) = last_songs_panel.as_ref()
                     {
                         songs.drag_thumb(ry, panel);
+                    } else if queue_panel.is_thumb_dragging()
+                        && let Some(panel) = last_queue_panel.as_ref()
+                    {
+                        queue_panel.drag_thumb(ry, panel);
                     } else if seek_drag.is_some()
                         && let Some(bar) = last_bar.as_ref()
                         && last_duration_ms > 0
@@ -2875,6 +2907,10 @@ fn run_with(
                             .popup(&fonts.ui, words, theme.ui())
                             .map(|p| p.max_scroll());
                         songs.handle_wheel(y, panel, popup_max);
+                        continue;
+                    }
+                    if let Some(panel) = last_queue_panel.as_ref() {
+                        queue_panel.handle_wheel(y, panel);
                         continue;
                     }
                 }
@@ -2908,6 +2944,8 @@ fn run_with(
                                 match item {
                                     km_display::MenuItem::ChooseSongs => {
                                         if machine.display_panels() {
+                                            show_queue = false;
+                                            queue_panel.close();
                                             songs.open(&api, &runtime, true);
                                         } else {
                                             show_remote(&api, config.remote_served, &opened_tx);
@@ -2935,7 +2973,26 @@ fn run_with(
                     if let Some(panel) = last_songs_panel.as_ref() {
                         let words = km_display::words::messages(machine.locale());
                         if let Some(hit) = panel.hit_with_text(x, y, &fonts.ui, words, theme.ui()) {
-                            songs.handle_hit(hit, y, panel, &api, &runtime);
+                            if songs.handle_hit(hit, y, panel, &api, &runtime) {
+                                show_queue = false;
+                                queue_panel.open();
+                            }
+                            continue;
+                        }
+                        let b = panel.bounds();
+                        if x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h {
+                            continue;
+                        }
+                    }
+                    // The Queue panel takes clicks while open, ahead of the bar and keypad.
+                    if let Some(panel) = last_queue_panel.as_ref() {
+                        let words = km_display::words::messages(machine.locale());
+                        if let Some(hit) = panel.hit(x, y, words, theme.ui()) {
+                            if queue_panel.handle_hit(hit, y, panel, &api, &runtime)
+                                == crate::queue_panel::QueueAction::OpenSongs
+                            {
+                                songs.open(&api, &runtime, true);
+                            }
                             continue;
                         }
                         let b = panel.bounds();
@@ -2951,6 +3008,15 @@ fn run_with(
                             if hit == km_display::BarHit::Seek {
                                 if last_duration_ms > 0 {
                                     seek_drag = Some(seek_ms_for(bar, x, last_duration_ms));
+                                }
+                            } else if hit == km_display::BarHit::Command(DisplayAction::ToggleQueue)
+                            {
+                                if queue_panel.is_open() {
+                                    queue_panel.close();
+                                } else {
+                                    songs.close();
+                                    show_queue = false;
+                                    queue_panel.open();
                                 }
                             } else {
                                 handle_bar_hit(&api, &machine, &mut entry, &mut show_queue, hit);
@@ -2983,6 +3049,9 @@ fn run_with(
                     if songs.is_thumb_dragging() {
                         songs.end_thumb_drag();
                     }
+                    if queue_panel.is_thumb_dragging() {
+                        queue_panel.end_thumb_drag();
+                    }
                     if let Some(ms) = seek_drag.take() {
                         let target_ms = if let Some(bar) = last_bar.as_ref()
                             && last_duration_ms > 0
@@ -3011,7 +3080,7 @@ fn run_with(
                         let words = km_display::words::messages(machine.locale());
                         if let Some(popup) = panel.popup(&fonts.ui, words, theme.ui()) {
                             if let Some(hit) = popup.hit(x, y) {
-                                songs.handle_hit(hit, y, panel, &api, &runtime);
+                                let _ = songs.handle_hit(hit, y, panel, &api, &runtime);
                             }
                             continue;
                         }
@@ -3022,7 +3091,31 @@ fn run_with(
                             continue;
                         }
                         if let Some(hit) = panel.hit(x, y, words, theme.ui()) {
-                            songs.handle_hit(hit, y, panel, &api, &runtime);
+                            if songs.handle_hit(hit, y, panel, &api, &runtime) {
+                                show_queue = false;
+                                queue_panel.open();
+                            }
+                            continue;
+                        }
+                        let b = panel.bounds();
+                        if x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h {
+                            continue;
+                        }
+                    }
+                    if let Some(panel) = last_queue_panel.as_ref() {
+                        let words = km_display::words::messages(machine.locale());
+                        let vp = panel.viewport();
+                        if x >= vp.x && x < vp.x + vp.w && y >= vp.y && y < vp.y + vp.h {
+                            queue_panel.begin_touch(y, panel);
+                            queue_touch_down = Some((x, y));
+                            continue;
+                        }
+                        if let Some(hit) = panel.hit(x, y, words, theme.ui()) {
+                            if queue_panel.handle_hit(hit, y, panel, &api, &runtime)
+                                == crate::queue_panel::QueueAction::OpenSongs
+                            {
+                                songs.open(&api, &runtime, false);
+                            }
                             continue;
                         }
                         let b = panel.bounds();
@@ -3036,6 +3129,15 @@ fn run_with(
                             if hit == km_display::BarHit::Seek {
                                 if last_duration_ms > 0 {
                                     seek_drag = Some(seek_ms_for(bar, x, last_duration_ms));
+                                }
+                            } else if hit == km_display::BarHit::Command(DisplayAction::ToggleQueue)
+                            {
+                                if queue_panel.is_open() {
+                                    queue_panel.close();
+                                } else {
+                                    songs.close();
+                                    show_queue = false;
+                                    queue_panel.open();
                                 }
                             } else {
                                 handle_bar_hit(&api, &machine, &mut entry, &mut show_queue, hit);
@@ -3072,6 +3174,13 @@ fn run_with(
                         songs.move_touch(ry, panel);
                         continue;
                     }
+                    if queue_touch_down.is_some()
+                        && let Some(panel) = last_queue_panel.as_ref()
+                    {
+                        let (_, ry) = room.to_room(x * width as f32, y * height as f32);
+                        queue_panel.move_touch(ry, panel);
+                        continue;
+                    }
                     if seek_drag.is_some()
                         && let Some(bar) = last_bar.as_ref()
                         && last_duration_ms > 0
@@ -3086,8 +3195,24 @@ fn run_with(
                         let was_drag = songs.end_touch();
                         if !was_drag && let Some(panel) = last_songs_panel.as_ref() {
                             let words = km_display::words::messages(machine.locale());
-                            if let Some(hit) = panel.hit(tx, ty, words, theme.ui()) {
-                                songs.handle_hit(hit, ty, panel, &api, &runtime);
+                            if let Some(hit) = panel.hit(tx, ty, words, theme.ui())
+                                && songs.handle_hit(hit, ty, panel, &api, &runtime)
+                            {
+                                show_queue = false;
+                                queue_panel.open();
+                            }
+                        }
+                        continue;
+                    }
+                    if let Some((tx, ty)) = queue_touch_down.take() {
+                        let was_drag = queue_panel.end_touch();
+                        if !was_drag && let Some(panel) = last_queue_panel.as_ref() {
+                            let words = km_display::words::messages(machine.locale());
+                            if let Some(hit) = panel.hit(tx, ty, words, theme.ui())
+                                && queue_panel.handle_hit(hit, ty, panel, &api, &runtime)
+                                    == crate::queue_panel::QueueAction::OpenSongs
+                            {
+                                songs.open(&api, &runtime, false);
                             }
                         }
                         continue;
@@ -3202,7 +3327,8 @@ fn run_with(
                 switch,
                 (menu_active && menu_shown(menu_open, menu_until, now_cursor))
                     || bar_up
-                    || songs.is_open(),
+                    || songs.is_open()
+                    || queue_panel.is_open(),
             );
             if mouse.is_cursor_showing() != cursor {
                 mouse.show_cursor(cursor);
@@ -3606,11 +3732,20 @@ fn run_with(
         let dt = deadline_now.saturating_duration_since(last_loop_at);
         last_loop_at = deadline_now;
         bar_tooltip.advance(dt);
-        if !machine.display_panels() && songs.is_open() {
-            songs.close();
+        if !machine.display_panels() {
+            if songs.is_open() {
+                songs.close();
+            }
+            if queue_panel.is_open() {
+                queue_panel.close();
+            }
         }
         songs.poll();
         if let Some(err) = songs.take_error() {
+            entry.show_message(err);
+        }
+        queue_panel.poll();
+        if let Some(err) = queue_panel.take_error() {
             entry.show_message(err);
         }
         songs.advance_blink(dt);
@@ -3682,7 +3817,7 @@ fn run_with(
                     melody: snapshot.now_playing.as_ref().and_then(|now| {
                         now.melody_channel.map(|_| snapshot.settings.melody_enabled)
                     }),
-                    queue_open: show_queue,
+                    queue_open: show_queue || queue_panel.is_open(),
                     key_hints: KEY_HINTS && mode == km_display::UiMode::Mouse,
                     locale: machine.locale(),
                 },
@@ -3707,6 +3842,25 @@ fn run_with(
             songs_mode,
         );
         last_songs_panel = songs_panel.clone();
+        let remaining_ms = if playing {
+            km_queue::wait::remaining_ms(snapshot.position_ms, duration_ms)
+        } else {
+            0
+        };
+        let built_queue_panel = queue_panel.build_panel(
+            room.w as f32,
+            room.h as f32,
+            playing,
+            remaining_ms,
+            queue.clone(),
+            config.remote_served,
+            &api,
+            (songs_mode == km_display::UiMode::Mouse)
+                .then_some(pointer)
+                .flatten(),
+            songs_mode,
+        );
+        last_queue_panel = built_queue_panel.clone();
         last_duration_ms = duration_ms;
         last_playing = playing;
 
@@ -3805,6 +3959,7 @@ fn run_with(
             menu: window_menu.as_ref(),
             bar: transport_bar.as_ref(),
             songs_panel: songs_panel.as_ref(),
+            queue_panel: built_queue_panel.as_ref(),
             room: Some(room),
         };
 

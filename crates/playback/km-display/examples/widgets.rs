@@ -11,9 +11,11 @@ use std::path::PathBuf;
 
 use image::RgbaImage;
 use km_display::{
-    BarHit, DisplayAction, FilterOption, Fonts, Offscreen, SongRow, SongsFilterKind, SongsPanel,
-    SongsPanelState, Theme, TransportBar, TransportBarState, WindowMenu, words,
+    BarHit, DisplayAction, FilterOption, Fonts, Offscreen, QueuePanel, QueuePanelState, RequestRow,
+    SongRow, SongsFilterKind, SongsPanel, SongsPanelState, Theme, TransportBar, TransportBarState,
+    WindowMenu, words,
 };
+use km_queue::queue::QueueEntry;
 use km_songcode::SongCode;
 use sdl3::pixels::Color;
 use sdl3::render::FRect;
@@ -68,6 +70,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let path = out_dir.join(format!("{}.png", preset.name));
         image.save(&path)?;
         println!("wrote {}", path.display());
+
+        let queue_image = render_queue_preset(preset, &fonts, &theme, catalog)?;
+        let queue_path = out_dir.join(format!("{}-queue.png", preset.name));
+        queue_image.save(&queue_path)?;
+        println!("wrote {}", queue_path.display());
     }
 
     Ok(())
@@ -219,6 +226,96 @@ fn render_preset(
 
             // Draw the WindowMenu on top of everything, just as `km-display::draw` does.
             menu_layer.draw_cached(canvas, cache, &fonts.ui, menu.pointer())?;
+            Ok(())
+        })();
+        if let Err(e) = res {
+            draw_err = Some(e);
+        }
+    });
+    if let Some(e) = draw_err {
+        return Err(e.into());
+    }
+    Ok(offscreen.to_image()?)
+}
+
+fn render_queue_preset(
+    preset: &Preset,
+    fonts: &Fonts,
+    theme: &Theme,
+    catalog: &sm_locale::Catalog,
+) -> Result<RgbaImage, Box<dyn std::error::Error>> {
+    let mut offscreen = Offscreen::new(preset.width, preset.height)?;
+    let ui = theme.ui();
+    let (w, h) = (preset.width as f32, preset.height as f32);
+    let s = preset.scale;
+
+    let mut draw_err: Option<sdl3::Error> = None;
+    offscreen.paint(|canvas, cache| {
+        let res = (|| -> Result<(), sdl3::Error> {
+            canvas.set_draw_color(Color::RGB(ui.stage.0, ui.stage.1, ui.stage.2));
+            canvas.clear();
+
+            let queue_state = QueuePanelState {
+                playing: true,
+                remaining_ms: 92_000,
+                queue: vec![
+                    QueueEntry {
+                        id: 1,
+                        number: SongCode::new(1042),
+                        title: "Bohemian Rhapsody".to_owned(),
+                        artist: Some("Queen".to_owned()),
+                        singer: Some("Ana".to_owned()),
+                        duration_ms: 355_000,
+                        seat: Some(1),
+                    },
+                    QueueEntry {
+                        id: 2,
+                        number: SongCode::new(2015),
+                        title: "Evidências".to_owned(),
+                        artist: Some("Chitãozinho & Xororó".to_owned()),
+                        singer: Some("Bruno".to_owned()),
+                        duration_ms: 279_000,
+                        seat: Some(2),
+                    },
+                    QueueEntry {
+                        id: 3,
+                        number: SongCode::new(3410),
+                        title: "Hotel California".to_owned(),
+                        artist: Some("Eagles".to_owned()),
+                        singer: None,
+                        duration_ms: 390_000,
+                        seat: None,
+                    },
+                ],
+                accepting_requests: true,
+                requests: vec![RequestRow {
+                    id: 99,
+                    title: "Garota de Ipanema".to_owned(),
+                    artist: Some("Tom Jobim".to_owned()),
+                    singer: Some("Clara".to_owned()),
+                }],
+                scroll: 0.0,
+                dragging_thumb: false,
+            };
+            let panel = QueuePanel::with_scale(w, h, queue_state, None, s);
+            panel.draw_cached(canvas, cache, &fonts.ui, catalog, ui)?;
+
+            let bar_state = TransportBarState {
+                playing: true,
+                position_ms: 92_000,
+                duration_ms: 240_000,
+                seeking: false,
+                adjustable: true,
+                transpose: 0,
+                tempo_ratio: 1.0,
+                melody: Some(true),
+                queue_open: true,
+                key_hints: s.mode == Mode::Mouse,
+                locale: Locale::English,
+            };
+            let bar = TransportBar::with_scale(w, h, bar_state, None, None, s);
+            bar.layer(catalog, ui)
+                .draw_cached(canvas, cache, &fonts.ui, None)?;
             Ok(())
         })();
         if let Err(e) = res {

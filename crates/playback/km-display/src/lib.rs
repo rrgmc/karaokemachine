@@ -29,6 +29,7 @@ pub mod menu;
 pub mod numbers;
 pub mod offscreen;
 pub mod performance;
+pub mod queue_panel;
 pub mod safe_area;
 pub mod song_stats;
 pub mod songs_panel;
@@ -53,6 +54,10 @@ pub use crate::lyrics::{LyricFrame, LyricView, ROWS, VisibleLine};
 pub use crate::menu::{MenuHit, MenuItem, MenuRect, WindowMenu};
 pub use crate::numbers::{NumberAction, NumberEntry, SongPreview};
 pub use crate::offscreen::{Backdrop, Offscreen, OffscreenError, render_to_image};
+pub use crate::queue_panel::{
+    QueueGlyph, QueueHit, QueuePanel, QueuePanelState, QueueRowLayout, RequestRow,
+    layout_queue_rows,
+};
 pub use crate::songs_panel::{
     FilterOption, SongRow, SongsFilterKind, SongsHit, SongsPanel, SongsPanelState,
 };
