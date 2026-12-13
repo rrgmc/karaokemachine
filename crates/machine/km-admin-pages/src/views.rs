@@ -818,6 +818,8 @@ pub struct MachinePage {
     pub adjust_recordings: bool,
     /// Whether the window shows its Menu button, or `None` to draw no card.
     pub window_menu: Option<bool>,
+    /// Whether the screen shows interactive panels, or `None` to draw no card.
+    pub display_panels: Option<bool>,
     /// Whether the evening outlives the machine's process, or `None` to draw no card.
     pub keep_evening: Option<bool>,
     /// Whether a newer release is out, or `None` to draw no card.

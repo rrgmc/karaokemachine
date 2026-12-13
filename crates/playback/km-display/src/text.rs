@@ -10,8 +10,8 @@ use sdl3::pixels::Color;
 use sdl3::ttf::{Font, Sdl3TtfContext};
 
 pub use sm_text::{
-    Align, LineMetrics, TextCache, TextError, TextStyle, WipeStyle, WipedLine, argb8888, draw_text,
-    draw_wiped_line, find_font, first_fitting, measure_line,
+    Align, LineMetrics, Text, TextCache, TextError, TextStyle, WipeStyle, WipedLine, argb8888,
+    draw_text, draw_wiped_line, find_font, first_fitting, measure_line,
 };
 
 use crate::theme::Theme;
@@ -47,6 +47,8 @@ pub struct Fonts {
     pub text: Font<'static>,
     /// Secondary detail.
     pub small: Font<'static>,
+    /// Three-size `sm-text` face (`Large` / `Small` / `Tiny`) for `sm-ui` interactive panels.
+    pub ui: Text,
     /// Fallback faces standing behind each of the above; declared last so they drop after the
     /// primaries.
     fallbacks: Vec<Font<'static>>,
@@ -82,6 +84,7 @@ impl Fonts {
         }
         let text = with_fallbacks(theme.text_px(screen_height))?;
         let small = with_fallbacks(theme.small_px(screen_height))?;
+        let ui = Text::load(ttf, path, cjk, f32::from(theme.text_px(screen_height)))?;
 
         Ok(Self {
             lyric,
@@ -90,6 +93,7 @@ impl Fonts {
             announce_narrow,
             text,
             small,
+            ui,
             fallbacks,
         })
     }

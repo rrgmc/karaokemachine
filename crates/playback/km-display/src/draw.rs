@@ -25,7 +25,7 @@ use crate::catalog::CatalogSummary;
 use crate::connect::{ConnectInfo, ConnectPanel, QrMatrix};
 use crate::keypad::{Keypad, Label};
 use crate::lyrics::{LyricFrame, ROWS, VisibleLine};
-use crate::menu::{MenuHit, WindowMenu};
+use crate::menu::WindowMenu;
 use crate::numbers::NumberEntry;
 use crate::performance::FrameStats;
 use crate::safe_area::Room;
@@ -897,10 +897,7 @@ fn draw_in_room<T: RenderTarget, C>(
     }
 }
 
-/// Draws the window's Menu button, and its items when it is open.
-///
-/// The keypad's treatment: a panel fill, a border, an outlined label, and the accent fill on the
-/// one the mouse is over. A mouse user reads the highlight as *this is what a click presses*.
+/// Draws the window's Menu button, and its items when it is open, via `sm-ui`.
 fn draw_menu<T: RenderTarget, C>(
     canvas: &mut Canvas<T>,
     cache: &mut TextCache<C>,
@@ -909,30 +906,8 @@ fn draw_menu<T: RenderTarget, C>(
     menu: &WindowMenu,
     words: &sm_locale::Catalog,
 ) {
-    let button = (MenuHit::Button, menu.button(), crate::words::MENU_BUTTON);
-    let items = menu
-        .items()
-        .iter()
-        .map(|(item, rect)| (MenuHit::Item(*item), *rect, item.label()));
-    canvas.set_blend_mode(BlendMode::Blend);
-    for (hit, rect, label) in std::iter::once(button).chain(items) {
-        let hovered = menu.hover() == Some(hit);
-        let area = FRect::new(rect.x, rect.y, rect.w, rect.h);
-        canvas.set_draw_color(if hovered { theme.accent } else { theme.panel });
-        let _ = canvas.fill_rect(area);
-        canvas.set_draw_color(if hovered { theme.text } else { theme.text_dim });
-        let _ = canvas.draw_rect(area);
-        let label = words.msg(label);
-        let font = &fonts.small;
-        let (center_x, center_y) = rect.center();
-        let top = center_y - f32::from(font.height() as i16) / 2.0;
-        let style = if hovered {
-            TextStyle::plain(theme.background, Align::Center)
-        } else {
-            crate::text::outlined(theme.text, theme, Align::Center)
-        };
-        draw_text(canvas, cache, font, &label, (center_x, top), &style);
-    }
+    let layer = menu.layer(words, theme.ui());
+    let _ = layer.draw_cached(canvas, cache, &fonts.ui, menu.pointer());
 }
 
 /// Draws a [`Flash`] as a band across the top of the screen.

@@ -318,6 +318,28 @@ impl Theme {
         (screen_width as f32 * self.margin).round()
     }
 
+    /// Palette for `sm-ui` interactive panels: dark scrimmed surfaces with the sung-lyric amber
+    /// accent and focus ring.
+    #[must_use]
+    pub fn ui(&self) -> sm_ui::Theme {
+        let rgb = |c: Color| (c.r, c.g, c.b);
+        sm_ui::Theme {
+            stage: rgb(self.background),
+            panel: rgb(self.panel),
+            raised: (0x1A, 0x1E, 0x2C),
+            line: (0x2E, 0x35, 0x48),
+            chosen: (0x3A, 0x42, 0x56),
+            ink: rgb(self.text),
+            dim: rgb(self.text_dim),
+            accent: rgb(self.lyric_sung),
+            on_accent: rgb(self.background),
+            notice: (0x2A, 0x24, 0x12),
+            notice_line: (0x5C, 0x4A, 0x12),
+            problem: rgb(self.alert),
+            focus: rgb(self.lyric_sung),
+        }
+    }
+
     fn px(&self, fraction: f32, screen_height: u32) -> u16 {
         let size = (screen_height as f32 * fraction).round();
         // Clamped so a tiny window still gets a loadable font size rather than zero.
@@ -490,5 +512,22 @@ mod tests {
         let theme = Theme::default();
         assert_eq!(theme.margin_px(1000), 50.0);
         assert!(theme.margin_px(3840) > theme.margin_px(1920));
+    }
+
+    #[test]
+    fn ui_theme_derives_dark_panels_and_amber_accent_from_display_theme() {
+        let theme = Theme::default();
+        let ui = theme.ui();
+        assert_eq!(ui.panel, (theme.panel.r, theme.panel.g, theme.panel.b));
+        assert_eq!(
+            ui.accent,
+            (theme.lyric_sung.r, theme.lyric_sung.g, theme.lyric_sung.b)
+        );
+        assert_eq!(ui.focus, ui.accent);
+        assert_eq!(ui.ink, (theme.text.r, theme.text.g, theme.text.b));
+        assert_eq!(
+            ui.on_accent,
+            (theme.background.r, theme.background.g, theme.background.b)
+        );
     }
 }

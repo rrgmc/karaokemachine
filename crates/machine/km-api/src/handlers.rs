@@ -1642,6 +1642,35 @@ pub async fn put_window_menu(
     }))
 }
 
+/// `GET /api/v1/display/panels`
+///
+/// Whether the machine's screen shows interactive panels. Public, like the switches above.
+pub async fn get_display_panels(
+    State(state): State<ApiState>,
+) -> Json<crate::dto::DisplayPanelsDto> {
+    Json(crate::dto::DisplayPanelsDto {
+        enabled: state.controller().display_panels(),
+        available: state.controller().has_display_panels(),
+    })
+}
+
+/// `PUT /api/v1/admin/display/panels`
+///
+/// Under `/admin/` because it is installation configuration and is written down. The reply is what
+/// the machine stored. See [`Controller::set_display_panels`].
+///
+/// [`Controller::set_display_panels`]: crate::machine::Controller::set_display_panels
+pub async fn put_display_panels(
+    State(state): State<ApiState>,
+    Body(body): Body<crate::dto::DisplayPanelsRequest>,
+) -> ApiResult<Json<crate::dto::DisplayPanelsDto>> {
+    let enabled = state.controller().set_display_panels(body.enabled)?;
+    Ok(Json(crate::dto::DisplayPanelsDto {
+        enabled,
+        available: state.controller().has_display_panels(),
+    }))
+}
+
 /// `GET /api/v1/evening/keep`
 ///
 /// Whether the evening outlives the machine's process. Public, like the switches above.

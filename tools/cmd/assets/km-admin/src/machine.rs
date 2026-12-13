@@ -37,14 +37,14 @@ use km_api::discover::Discovery;
 use km_api::dto::{
     AccessCodeRequest, AccessDto, AdjustRecordingsDto, AdjustRecordingsRequest, AdminPasswordDto,
     AdminPasswordRequest, AnnouncementDto, AudioLevelRequest, AudioOutputRequest, AudioOutputsDto,
-    BankDto, BankRequest, DebugDto, DemoDto, DevRemoteDto, DevRemoteRequest, EndOnSilenceDto,
-    EndOnSilenceRequest, KeepEveningDto, KeepEveningRequest, LinkedFolderDto, LinkedFolderRequest,
-    LinkedPackagesDto, LinkedPackagesRequest, LoginRequest, LoginResponse, MachineLocaleRequest,
-    MachineNameRequest, PackagesDto, PerformanceDto, PerformanceRequest, RoomAccessRequest,
-    SetAnnouncementRequest, SetDemoDelayRequest, SetDemoRequest, SettingsDto, SettingsPatchDto,
-    SingerRulesDto, SkipUpdateRequest, SoundFontDto, SoundFontRequest, SoundFontsDto, UninstallDto,
-    UpdateCheckRequest, UpdatesDto, UploadReportDto, WallpapersDto, WindowMenuDto,
-    WindowMenuRequest,
+    BankDto, BankRequest, DebugDto, DemoDto, DevRemoteDto, DevRemoteRequest, DisplayPanelsDto,
+    DisplayPanelsRequest, EndOnSilenceDto, EndOnSilenceRequest, KeepEveningDto, KeepEveningRequest,
+    LinkedFolderDto, LinkedFolderRequest, LinkedPackagesDto, LinkedPackagesRequest, LoginRequest,
+    LoginResponse, MachineLocaleRequest, MachineNameRequest, PackagesDto, PerformanceDto,
+    PerformanceRequest, RoomAccessRequest, SetAnnouncementRequest, SetDemoDelayRequest,
+    SetDemoRequest, SettingsDto, SettingsPatchDto, SingerRulesDto, SkipUpdateRequest, SoundFontDto,
+    SoundFontRequest, SoundFontsDto, UninstallDto, UpdateCheckRequest, UpdatesDto, UploadReportDto,
+    WallpapersDto, WindowMenuDto, WindowMenuRequest,
 };
 
 /// The machine's own default port, so "a bare host means 8177" is not written down twice.
@@ -122,6 +122,10 @@ pub enum Call<'a> {
     WindowMenu,
     /// `PUT` — say whether a Windows or macOS window shows its Menu button.
     SetWindowMenu,
+    /// `GET` — whether the machine's screen shows interactive panels.
+    DisplayPanels,
+    /// `PUT` — say whether the machine's screen shows interactive panels.
+    SetDisplayPanels,
     /// `GET` — whether the evening outlives the machine's process.
     KeepEvening,
     /// `PUT` — say whether the evening outlives the machine's process.
@@ -278,6 +282,8 @@ impl<'a> Call<'a> {
         Call::SetAdjustRecordings,
         Call::WindowMenu,
         Call::SetWindowMenu,
+        Call::DisplayPanels,
+        Call::SetDisplayPanels,
         Call::KeepEvening,
         Call::SetKeepEvening,
         Call::Updates,
@@ -332,6 +338,7 @@ impl<'a> Call<'a> {
             | Self::EndOnSilence
             | Self::AdjustRecordings
             | Self::WindowMenu
+            | Self::DisplayPanels
             | Self::KeepEvening
             | Self::Updates
             | Self::LinkedPackages
@@ -357,6 +364,7 @@ impl<'a> Call<'a> {
             | Self::SetEndOnSilence
             | Self::SetAdjustRecordings
             | Self::SetWindowMenu
+            | Self::SetDisplayPanels
             | Self::SetKeepEvening
             | Self::SetUpdateCheck
             | Self::SkipUpdate
@@ -443,6 +451,8 @@ impl<'a> Call<'a> {
             Self::SetAdjustRecordings => "/admin/playback/adjust-recordings",
             Self::WindowMenu => "/display/window-menu",
             Self::SetWindowMenu => "/admin/display/window-menu",
+            Self::DisplayPanels => "/display/panels",
+            Self::SetDisplayPanels => "/admin/display/panels",
             Self::KeepEvening => "/evening/keep",
             Self::SetKeepEvening => "/admin/evening/keep",
             // The read is public and the three acts are the owner's, as everywhere else here.
@@ -908,6 +918,17 @@ impl Client {
     /// Says whether a Windows or macOS window shows its Menu button. The machine writes it down.
     pub async fn set_window_menu(&self, enabled: bool) -> Result<WindowMenuDto, Refused> {
         self.json_with(Call::SetWindowMenu, &WindowMenuRequest { enabled })
+            .await
+    }
+
+    /// Whether the machine's screen shows interactive panels, and whether it has a screen.
+    pub async fn display_panels(&self) -> Result<DisplayPanelsDto, Refused> {
+        self.get_json(Call::DisplayPanels).await
+    }
+
+    /// Says whether the machine's screen shows interactive panels. The machine writes it down.
+    pub async fn set_display_panels(&self, enabled: bool) -> Result<DisplayPanelsDto, Refused> {
+        self.json_with(Call::SetDisplayPanels, &DisplayPanelsRequest { enabled })
             .await
     }
 

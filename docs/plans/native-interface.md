@@ -125,13 +125,13 @@ them, then tag a new `songmachine-lib` release:
 
 ### 2. `km-display` on `sm-ui`
 
-- [ ] Bump `songmachine-lib` to the tag carrying milestone 1 and add `sm-ui` to `km-display`
+- [x] Bump `songmachine-lib` to the tag carrying milestone 1 and add `sm-ui` to `km-display`
       (`sm-text` is already in place).
-- [ ] KaraokeMachine's `sm_ui::Theme` value (dark scrimmed panels, amber accent) and `sm_text::Text`
+- [x] KaraokeMachine's `sm_ui::Theme` value (dark scrimmed panels, amber accent) and `sm_text::Text`
       bridge alongside `Fonts`.
-- [ ] Redraw `menu.rs` with `sm-ui` widgets, as the first consumer and to prove the integration.
-- [ ] Add `display.panels` to settings and the owner's page.
-- [ ] Add a `widgets` example to `km-display` that draws every panel into a picture, at mouse,
+- [x] Redraw `menu.rs` with `sm-ui` widgets, as the first consumer and to prove the integration.
+- [x] Add `display.panels` to settings and the owner's page.
+- [x] Add a `widgets` example to `km-display` that draws every panel into a picture, at mouse,
       touch, and TV scale, so a reviewer sees each one.
 
 ### 3. The transport bar

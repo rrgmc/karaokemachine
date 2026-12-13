@@ -2137,6 +2137,31 @@ pub trait Controller: Send + Sync + 'static {
         ))
     }
 
+    /// Whether this host draws a screen where interactive panels can be shown.
+    ///
+    /// A page draws the switch only where this is true. Defaulted false, for a headless host.
+    fn has_display_panels(&self) -> bool {
+        false
+    }
+
+    /// Whether the screen shows interactive panels (Songs, Queue, Transport bar).
+    ///
+    /// Defaulted on, until an owner turns it off for a hosted public night.
+    fn display_panels(&self) -> bool {
+        true
+    }
+
+    /// Say whether the screen shows interactive panels.
+    ///
+    /// Installation configuration, written down at once. The answer is what the machine stored.
+    /// Has a default that refuses, for a headless host.
+    fn set_display_panels(&self, enabled: bool) -> Result<bool, ControlError> {
+        let _ = enabled;
+        Err(ControlError::Unavailable(
+            "this host has no display to configure".into(),
+        ))
+    }
+
     /// What the settings file says about the two developer switches.
     ///
     /// **The stored side of both, in one call.** A running machine's own values are on

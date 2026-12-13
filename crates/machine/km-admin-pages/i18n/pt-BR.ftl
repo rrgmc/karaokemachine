@@ -210,6 +210,13 @@ window-menu-save = Salvar
 window-menu-on = A janela mostra o Menu quando o mouse se move.
 window-menu-off = A janela não mostra o Menu.
 
+display-panels-heading = Painéis interativos na tela
+display-panels-hint = Permite buscar, colocar na fila e controlar a reprodução diretamente na tela da máquina. Desligue para uma noite pública com apresentador onde convidados alcançam a tela ou o mouse e as ações de apresentador devem ficar atrás do código.
+display-panels-enabled = Mostrar painéis interativos na tela
+display-panels-save = Salvar
+display-panels-on = A tela mostra os painéis interativos.
+display-panels-off = Os painéis interativos na tela estão desligados.
+
 updates-heading = Versões novas
 updates-hint = A máquina lê um arquivo pequeno da página de versões para saber se saiu uma versão nova. Ela nunca instala nada: você instala uma versão nova do mesmo jeito que instalou esta.
 updates-found = Saiu a versão { $version }.

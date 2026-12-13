@@ -1060,6 +1060,7 @@ pub async fn machine_page(
             end_on_silence: switches.end_on_silence,
             adjust_recordings: switches.adjust_recordings,
             window_menu: switches.window_menu,
+            display_panels: switches.display_panels,
             keep_evening: switches.keep_evening,
             updates,
             power: identity.power,
@@ -2310,6 +2311,24 @@ pub async fn set_window_menu(
     }
 }
 
+/// `POST /admin/machine/display-panels` — whether the screen shows interactive panels.
+pub async fn set_display_panels(
+    State(state): State<Admin>,
+    headers: HeaderMap,
+    Form(form): Form<DisplayPanelsForm>,
+) -> Response {
+    let words = crate::words::messages(state.locale(&headers));
+    match state
+        .switches
+        .set_display_panels(form.display_panels.is_some())
+        .await
+    {
+        Err(error) => refusal_on(&state, Pane::General, &error, state.locale(&headers)),
+        Ok(true) => back_to_pane(Pane::General, "good", &words.msg("display-panels-on")),
+        Ok(false) => back_to_pane(Pane::General, "good", &words.msg("display-panels-off")),
+    }
+}
+
 /// `POST /admin/machine/sessions` — sign out everywhere.
 ///
 /// **Password-independent, and that is the point.** An owner who wants every phone in the house
@@ -2492,6 +2511,13 @@ pub struct AdjustRecordingsForm {
 pub struct WindowMenuForm {
     /// Present when the box is ticked, absent when it is not.
     pub window_menu: Option<String>,
+}
+
+/// Whether the machine's screen shows interactive panels.
+#[derive(Debug, Clone, Default, serde::Deserialize)]
+pub struct DisplayPanelsForm {
+    /// Present when the box is ticked, absent when it is not.
+    pub display_panels: Option<String>,
 }
 
 /// Whether the machine checks once a day for a newer release.

@@ -26,6 +26,7 @@ km-queue = { workspace = true }
 sm-locale = { workspace = true }
 sm-qr = { workspace = true }
 sm-text = { workspace = true }
+sm-ui = { workspace = true }
 sdl3-ttf-sys = { workspace = true }
 image = { workspace = true }
 # `Fit` and `WallpaperConfig` are configuration: they are what `settings.json` holds, so they carry

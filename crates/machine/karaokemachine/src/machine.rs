@@ -5719,6 +5719,21 @@ impl Controller for Machine {
         Ok(enabled)
     }
 
+    fn has_display_panels(&self) -> bool {
+        self.lock_settings().display.enabled
+    }
+
+    fn display_panels(&self) -> bool {
+        self.lock_settings().display.panels
+    }
+
+    fn set_display_panels(&self, enabled: bool) -> Result<bool, ControlError> {
+        self.lock_settings().display.panels = enabled;
+        self.save_settings();
+        tracing::info!(enabled, "interactive display panels were switched");
+        Ok(enabled)
+    }
+
     fn developer_switches(&self) -> km_api::machine::DeveloperSwitches {
         // Read off the settings rather than off the running `ApiConfig`, which is the whole point of
         // this call: both switches take effect at the next start, so what a page can usefully draw
@@ -8335,6 +8350,18 @@ mod tests {
         assert!(!Controller::set_window_menu(machine.as_ref(), false).expect("switch"));
         assert!(!Controller::window_menu(machine.as_ref()));
         assert!(!machine.lock_settings().display.window_menu);
+    }
+
+    #[test]
+    fn switching_display_panels_is_stored() {
+        let (_scratch, machine, _log, _codes) = a_machine_with_eight_songs("display-panels-switch");
+        assert!(
+            Controller::display_panels(machine.as_ref()),
+            "on is the default"
+        );
+        assert!(!Controller::set_display_panels(machine.as_ref(), false).expect("switch"));
+        assert!(!Controller::display_panels(machine.as_ref()));
+        assert!(!machine.lock_settings().display.panels);
     }
 
     fn a_key_and_a_tempo(transpose: i8, tempo_milli: u32) -> SettingsPatch {

@@ -528,6 +528,10 @@ pub fn router(state: Admin) -> Router {
             post(handlers::set_adjust_recordings),
         )
         .route("/machine/window-menu", post(handlers::set_window_menu))
+        .route(
+            "/machine/display-panels",
+            post(handlers::set_display_panels),
+        )
         .route("/machine/keep-evening", post(handlers::set_keep_evening))
         .route("/machine/updates/check", post(handlers::check_for_updates))
         .route(

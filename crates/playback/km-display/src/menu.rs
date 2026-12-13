@@ -1,13 +1,17 @@
-//! The window's Menu button and its items, as geometry.
+//! The window's Menu button and its items, laid out into an [`sm_ui::Layer`].
 //!
 //! **Pure layout, like [`crate::keypad`].** Nothing here opens a font or touches SDL, so the tests
-//! run on a machine with no display. `draw` reads a [`WindowMenu`] and paints it, and the caller
-//! hit-tests the same value, so what is drawn and what is pressed cannot disagree.
+//! run on a machine with no display. [`WindowMenu::layer`] builds an [`sm_ui::Layer`] from the
+//! same geometry [`WindowMenu::hit`] tests against, so what is drawn and what is pressed cannot
+//! disagree.
 //!
 //! **Top centre, where a phone's Menu button is.** The playing screen writes the song's title into
 //! the top left and the badges into the top right. The middle of the top edge is the one place a
 //! button covers neither. See `On Windows and macOS, the window has a Menu` in
 //! `docs/decisions/remotes.md`.
+
+use sdl3::render::FRect;
+use sm_ui::{Kind, Layer, Scale, Style, Theme as UiTheme};
 
 /// One of the Menu's items.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -63,6 +67,12 @@ impl MenuRect {
     pub fn center(&self) -> (f32, f32) {
         (self.x + self.w / 2.0, self.y + self.h / 2.0)
     }
+
+    /// This rectangle as an SDL [`FRect`].
+    #[must_use]
+    pub fn frect(&self) -> FRect {
+        FRect::new(self.x, self.y, self.w, self.h)
+    }
 }
 
 /// The button's height as a share of the screen's height.
@@ -83,10 +93,12 @@ pub struct WindowMenu {
     button: MenuRect,
     items: Vec<(MenuItem, MenuRect)>,
     hover: Option<MenuHit>,
+    pointer: Option<(f32, f32)>,
+    scale: Scale,
 }
 
 impl WindowMenu {
-    /// Lays the Menu out on a screen of this size.
+    /// Lays the Menu out on a screen of this size at the default mouse scale.
     ///
     /// `open` draws the items under the button. `choose_songs` is false where the remote is turned
     /// off, and the item is then left out, as a phone leaves it out. `pointer` is where the mouse
@@ -98,7 +110,22 @@ impl WindowMenu {
         choose_songs: bool,
         pointer: Option<(f32, f32)>,
     ) -> Self {
-        let h = (height * BUTTON_SHARE).max(MIN_BUTTON_PX);
+        let scale = Scale::mouse((height / 720.0).max(1.0));
+        Self::with_scale(width, height, open, choose_songs, pointer, scale)
+    }
+
+    /// Lays the Menu out on a screen of this size at an explicit `sm-ui` [`Scale`].
+    pub fn with_scale(
+        width: f32,
+        height: f32,
+        open: bool,
+        choose_songs: bool,
+        pointer: Option<(f32, f32)>,
+        scale: Scale,
+    ) -> Self {
+        let h = (height * BUTTON_SHARE)
+            .max(MIN_BUTTON_PX)
+            .max(scale.target());
         let gap = h * 0.2;
         let button = MenuRect {
             x: (width - h * BUTTON_WIDTH) / 2.0,
@@ -133,9 +160,57 @@ impl WindowMenu {
             button,
             items,
             hover: None,
+            pointer,
+            scale,
         };
         menu.hover = pointer.and_then(|(x, y)| menu.hit(x, y));
         menu
+    }
+
+    /// Builds the `sm-ui` [`Layer`] that draws this Menu and answers hits from the same rectangles.
+    #[must_use]
+    pub fn layer(&self, words: &sm_locale::Catalog, theme: UiTheme) -> Layer<MenuHit> {
+        let mut layer = Layer::new(self.scale, theme);
+        let button_label = words.msg(crate::words::MENU_BUTTON);
+        layer.button(
+            self.button.frect(),
+            (&button_label, None),
+            Style::Chip,
+            self.is_open(),
+            MenuHit::Button,
+        );
+
+        if let (Some((_, first)), Some((_, last))) = (self.items.first(), self.items.last()) {
+            let pad = self.scale.pt(4.0);
+            let card = FRect::new(
+                first.x - pad,
+                first.y - pad,
+                first.w + 2.0 * pad,
+                (last.y + last.h - first.y) + 2.0 * pad,
+            );
+            let radius = self.scale.pt(10.0);
+            layer.fill(card, theme.panel, radius);
+            layer.push(
+                card,
+                Kind::Outline {
+                    color: theme.line,
+                    radius,
+                },
+                None,
+            );
+            for (item, rect) in &self.items {
+                let label = words.msg(item.label());
+                layer.button(
+                    rect.frect(),
+                    (&label, None),
+                    Style::Plain,
+                    false,
+                    MenuHit::Item(*item),
+                );
+            }
+        }
+
+        layer
     }
 
     /// What a press at this point lands on, or `None` for a press outside the Menu.
@@ -167,6 +242,18 @@ impl WindowMenu {
     /// What the mouse is over, which is drawn highlighted.
     pub fn hover(&self) -> Option<MenuHit> {
         self.hover
+    }
+
+    /// The pointer coordinates, in backbuffer pixels, passed into [`Self::new`].
+    #[must_use]
+    pub fn pointer(&self) -> Option<(f32, f32)> {
+        self.pointer
+    }
+
+    /// The `sm-ui` [`Scale`] this Menu was laid out at.
+    #[must_use]
+    pub fn scale(&self) -> Scale {
+        self.scale
     }
 }
 
@@ -241,5 +328,26 @@ mod tests {
         let at = probe.items()[1].1.center();
         let menu = WindowMenu::new(1280.0, 720.0, true, true, Some(at));
         assert_eq!(menu.hover(), Some(MenuHit::Item(MenuItem::InstallPackage)));
+    }
+
+    #[test]
+    fn layer_hits_match_menu_hits_and_support_dpad_focus() {
+        let words = crate::words::messages(sm_locale::Locale::English);
+        let theme = crate::Theme::default().ui();
+        let menu = WindowMenu::new(1280.0, 720.0, true, true, None);
+        let mut layer = menu.layer(words, theme);
+
+        let (bx, by) = menu.button().center();
+        assert_eq!(layer.hit(bx, by), Some(MenuHit::Button));
+        for (item, rect) in menu.items() {
+            let (x, y) = rect.center();
+            assert_eq!(layer.hit(x, y), Some(MenuHit::Item(*item)));
+        }
+        assert_eq!(layer.hit(5.0, 700.0), None);
+
+        assert!(layer.move_focus(sm_ui::Direction::Down));
+        assert_eq!(layer.activate(), Some(MenuHit::Button));
+        assert!(layer.move_focus(sm_ui::Direction::Down));
+        assert_eq!(layer.activate(), Some(MenuHit::Item(MenuItem::ChooseSongs)));
     }
 }

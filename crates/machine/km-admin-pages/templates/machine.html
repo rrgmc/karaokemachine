@@ -145,6 +145,24 @@
     {% when None %}
     {% endmatch %}
 
+    {# Interactive panels drawn on the machine's own screen (Songs, Queue, Transport bar). Turn off
+       for a hosted public night where guests can reach the screen or mouse. #}
+    {% match display_panels %}
+    {% when Some with (shown) %}
+    <section class="card">
+      <h2>{{ "display-panels-heading"|t }}</h2>
+      <p class="hint">{{ "display-panels-hint"|t }}</p>
+      <form method="post" action="/admin/machine/display-panels">
+        <label class="check">
+          <input type="checkbox" name="display_panels" value="yes"{% if shown %} checked{% endif %}>
+          {{ "display-panels-enabled"|t }}
+        </label>
+        <button type="submit">{{ "display-panels-save"|t }}</button>
+      </form>
+    </section>
+    {% when None %}
+    {% endmatch %}
+
     {# **Whether a newer release is out**, beside the version the information panel names. It
        offers a download and the release page and installs nothing: installing stays the person's,
        through the carrier they used. Check now answers when the check has started, so the notice
