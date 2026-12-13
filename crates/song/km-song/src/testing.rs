@@ -2298,6 +2298,52 @@ pub fn bend_left_off_centre() -> Vec<u8> {
     smf(vec![track.finish()])
 }
 
+/// A bend gesture whose return lands in one tick, shuffled, and ends short of centre.
+///
+/// Channel 4 bends a note up and returns in a single tick, the bends in the order
+/// `+3520, +576, 0, +1792` from centre. Only the last bend at a tick sounds, so the notes a beat
+/// later play 44 cents sharp. The step from 0 to +1792 moves *away* from centre, which is what hid
+/// it from a detector that judged each bend against the one before it in the file. Channel 2 makes
+/// the same gesture and its shuffled tick ends at centre.
+pub fn bend_return_shuffled_into_one_tick() -> Vec<u8> {
+    let step = TPQN as u32 / 4;
+    let up = |offset: u16| 8192 + offset;
+    let mut track = TrackWriter::new();
+    track
+        .track_name(0, b"Shuffled bend")
+        .tempo(0, TEMPO_120)
+        .program_change(0, 4, 69)
+        .program_change(0, 2, 73)
+        .note_on(TPQN as u32, 4, 64, 100)
+        .note_on(0, 2, 64, 100)
+        .pitch_bend(step, 4, up(1792))
+        .pitch_bend(0, 2, up(1792))
+        .pitch_bend(step, 4, up(4096))
+        .pitch_bend(0, 2, up(4096))
+        // The return, all in one tick and out of order.
+        .pitch_bend(step, 4, up(3520))
+        .pitch_bend(0, 4, up(576))
+        .pitch_bend(0, 4, up(0))
+        .pitch_bend(0, 4, up(1792))
+        .pitch_bend(0, 2, up(3520))
+        .pitch_bend(0, 2, up(1792))
+        .pitch_bend(0, 2, up(576))
+        .pitch_bend(0, 2, up(0))
+        .note_off(0, 4, 64)
+        .note_off(0, 2, 64)
+        // Two note starts a beat and more after the last bend.
+        .note_on(TPQN as u32, 4, 67, 100)
+        .note_on(0, 2, 67, 100)
+        .note_off(TPQN as u32, 4, 67)
+        .note_off(0, 2, 67)
+        .note_on(0, 4, 69, 100)
+        .note_on(0, 2, 69, 100)
+        .note_off(TPQN as u32, 4, 69)
+        .note_off(0, 2, 69)
+        .lyric(0, b"bend");
+    smf(vec![track.finish()])
+}
+
 /// A well-formed file whose note-on simply never gets a note-off.
 ///
 /// Nothing is malformed here — every byte parses, the `MTrk` length is honest and the terminator is
@@ -2379,6 +2425,10 @@ pub const FIXTURES: &[Fixture] = &[
         kit_bank_on_a_melodic_channel,
     ),
     ("bend_left_off_centre.mid", bend_left_off_centre),
+    (
+        "bend_return_shuffled_into_one_tick.mid",
+        bend_return_shuffled_into_one_tick,
+    ),
     ("track_without_end_of_track.mid", track_without_end_of_track),
     ("melody_and_accompaniment.mid", melody_and_accompaniment),
     ("melody_on_channel_fifteen.mid", melody_on_channel_fifteen),
