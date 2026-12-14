@@ -1681,6 +1681,41 @@ So a refusal cannot be a status. It arrives after the answer has gone, as a jour
 operating system's own sentence. *"Interactive authentication required."* is something somebody can
 search for; "power off failed" is not.
 
+## `KM_QUIT=none` keeps a box that hosts other services switched on
+
+**A supervised box may say it is not to be powered off.** The appliance assumed the machine *is*
+the box. A box that also runs a home hub, a message broker or anything else is not that box:
+switching it off ends those too, and nobody at the television meant that.
+
+| `KM_QUIT` | `Ctrl+Q` | `POST /admin/power/off`, *Shut down* | Restart |
+|---|---|---|---|
+| unset, `poweroff` | powers the box off | mounted, drawn | yes |
+| `none` | does nothing | absent, 404 | yes |
+| `exit` | reserved for a launcher, not built; behaves as `none` | | |
+
+**An environment variable in the unit, set by whoever deploys the box.** The same position as
+[`The appliance's power button is a deploy decision, not an install one`](distribution.md#the-appliances-power-button-is-a-deploy-decision-not-an-install-one)
+and `KM_NO_MDNS`: what else the box hosts is known to the person deploying it, not to anybody at
+the television, so it is not a setting on the owner's page. A systemd drop-in sets it.
+
+**Anything set and not understood means `none`, with a warning.** A deployer who wrote something
+asked not to be the plain appliance, and a typo that switches a home's other services off is the
+failure worth avoiding.
+
+**`Ctrl+Q` does nothing rather than quitting.** Quitting would still be the console flash
+[`The machine can be shut down from in front of it and from a phone`](interface.md#the-machine-can-be-shut-down-from-in-front-of-it-and-from-a-phone)
+avoids on the appliance, and *Restart* is on the owner's page.
+
+**One trait method, `Power::can_shut_down`, required rather than defaulted.** `GET /admin/power`
+answers `shutdown: false`, a field kept apart from `restart` for this case. `/admin/power/off` is not
+mounted, by [this section's](#power-is-a-capability-of-the-host-not-a-method-on-the-machine) rule
+that a control which can only refuse is absent.
+
+**`exit` is reserved, not built.** It is for a launcher on the television: `Ctrl+Q` closes the
+machine and the unit does not start it again. It needs its own decision when a launcher exists. The
+logind power key is not this setting's business: a drop-in setting `HandlePowerKey=ignore` after the
+deploy's own does that.
+
 ## The machine's own log is a route, and it is the owner's
 
 `GET /api/v1/admin/logs` answers the last few hundred lines the machine said. `GET

@@ -3002,8 +3002,18 @@ fn run_with(
                         // **It does not also break the loop.** Asking logind to power off ends this
                         // process the ordinary way, through the SIGTERM systemd sends — one exit
                         // rather than a race between two. The same reasoning as the API route's.
+                        //
+                        // **On a box that hosts other services (`KM_QUIT=none`) it does nothing.**
+                        // Powering off would take those services down, and quitting would only be
+                        // the console flash above. Restart stays on the owner's page.
                         DisplayAction::Quit => {
                             if let Some(power) = api.power() {
+                                if !power.can_shut_down() {
+                                    tracing::debug!(
+                                        "Ctrl+Q ignored: this box is set not to power off"
+                                    );
+                                    continue;
+                                }
                                 if let Err(error) = power.shut_down() {
                                     // The operating system's own sentence, on the band the rest of
                                     // this loop reports refusals on: the machine is still up, so

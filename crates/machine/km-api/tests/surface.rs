@@ -5000,6 +5000,36 @@ async fn the_power_routes_exist_only_on_a_host_that_can_do_something_about_its_p
     }
 }
 
+/// A box that hosts other services (`KM_QUIT=none`) keeps the restart and loses the power-off: the
+/// path is not there, and `GET /admin/power` says so in the field kept for it.
+#[tokio::test(start_paused = true)]
+async fn a_box_that_may_not_power_off_has_the_restart_and_not_the_power_off() {
+    let harness = Harness::new().with_power(TestPower::restart_only());
+
+    let (status, body) = harness.request(Method::GET, "/admin/power", None).await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["shutdown"], false, "{body}");
+    assert_eq!(body["restart"], true, "{body}");
+
+    let (status, body) = harness
+        .request(Method::POST, "/admin/power/off", None)
+        .await;
+    assert_eq!(status, StatusCode::NOT_FOUND, "{body}");
+    assert_eq!(body["error"], "unknown_endpoint", "{body}");
+
+    let (status, body) = harness
+        .request(Method::POST, "/admin/power/restart", None)
+        .await;
+    assert_eq!(status, StatusCode::ACCEPTED, "{body}");
+    for _ in 0..100 {
+        if !harness.power_recorded().is_empty() {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+    }
+    assert_eq!(harness.power_recorded(), vec![Recorded::RestartApplication]);
+}
+
 /// The most important test in the change: switching the television off must never be reachable
 /// without the password, on the one machine where the routes exist at all.
 #[tokio::test]

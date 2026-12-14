@@ -308,6 +308,12 @@ distinguishes the appliance from a developer's Linux desktop, where logind *woul
 and must not be asked. The reasoning is in
 [`Power is a capability of the host, not a method on the machine`](../decisions/api-and-network.md#power-is-a-capability-of-the-host-not-a-method-on-the-machine).
 
+**`KM_QUIT=none` in the unit's environment narrows it to Restart.** `power::detect` reads it beside
+`INVOCATION_ID` and installs a `Power` whose `can_shut_down` is `false`. The router then does not
+mount `/admin/power/off`, the owner's page draws no *Shut down*, and the `Ctrl+Q` arm does nothing.
+Unknown values, and the reserved `exit`, mean `none`. See
+[`KM_QUIT=none keeps a box that hosts other services switched on`](../decisions/api-and-network.md#km_quitnone-keeps-a-box-that-hosts-other-services-switched-on).
+
 **`TimeoutStopSec=30s`, and what is in the budget.** The block is bounded everywhere but its tail.
 `persist()` is a single settings write and runs first. The API stop is an explicit 3 s, and the wait
 for the poll thread is an explicit 5 s.

@@ -408,6 +408,11 @@ pub struct Identity {
     /// A capability of the *host* rather than a method on the machine: a desktop build has no
     /// business shutting the computer down, and the appliance does.
     pub power: bool,
+    /// Whether that includes switching the box off, and not only restarting the machine.
+    ///
+    /// `false` with [`Identity::power`] on is a box that hosts other services (`KM_QUIT=none`):
+    /// the card offers Restart and no Shut down.
+    pub shutdown: bool,
 }
 
 /// What the machine is, and the two names an owner gives it.

@@ -2222,6 +2222,9 @@ struct PowerInner {
     /// status and a sentence, and that mapping cannot differ between the two calls — a second field
     /// would be structure for a variation with no instances.
     refusal: Option<crate::power::PowerError>,
+    /// A host that restarts the application but may not be powered off. `false`, the default, is
+    /// the appliance that may do both.
+    restart_only: bool,
 }
 
 impl TestPower {
@@ -2230,12 +2233,23 @@ impl TestPower {
         Self::default()
     }
 
+    /// A host that may restart the application and may not be powered off: a box that hosts other
+    /// services beside the machine.
+    pub fn restart_only() -> Self {
+        Self {
+            inner: Mutex::new(PowerInner {
+                restart_only: true,
+                ..PowerInner::default()
+            }),
+        }
+    }
+
     /// A host whose operating system refuses, in its own words.
     pub fn refusing(refusal: crate::power::PowerError) -> Self {
         Self {
             inner: Mutex::new(PowerInner {
-                recorded: Vec::new(),
                 refusal: Some(refusal),
+                ..PowerInner::default()
             }),
         }
     }
@@ -2262,6 +2276,10 @@ impl TestPower {
 }
 
 impl crate::power::Power for TestPower {
+    fn can_shut_down(&self) -> bool {
+        !self.lock().restart_only
+    }
+
     fn shut_down(&self) -> Result<(), crate::power::PowerError> {
         self.record(Recorded::ShutDown)
     }

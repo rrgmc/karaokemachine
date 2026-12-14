@@ -1064,6 +1064,7 @@ pub async fn machine_page(
             keep_evening: switches.keep_evening,
             updates,
             power: identity.power,
+            shutdown: identity.shutdown,
         },
         locale,
     )
@@ -1083,7 +1084,7 @@ pub async fn confirm_shut_down(
 ) -> Response {
     let locale = state.locale(&headers);
     let words = crate::words::messages(locale);
-    if !state.machine.identity().await.is_ok_and(|it| it.power) {
+    if !state.machine.identity().await.is_ok_and(|it| it.shutdown) {
         return back_to("machine", "bad", "This machine cannot switch itself off.");
     }
     views::page(

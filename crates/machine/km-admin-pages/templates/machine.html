@@ -230,8 +230,10 @@
       <p class="hint">{{ "power-restart-hint"|t }}</p>
       {# A link and not a form, because `GET` asks and `POST` does — the same pair every removal on
          these pages uses, so the confirmation adds no second URL for anything to learn. #}
+      {% if shutdown %}
       <p><a href="/admin/machine/power/off" class="danger">{{ "power-shutdown"|t }}</a></p>
       <p class="hint">{{ "power-shutdown-hint"|t }}</p>
+      {% endif %}
     </section>
     {% endif %}
   </div>

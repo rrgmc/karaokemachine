@@ -35,12 +35,68 @@ pub fn detect(shutdown: Arc<AtomicBool>) -> Option<Arc<dyn Power>> {
         );
         return None;
     }
-    tracing::info!("supervised by systemd: the machine can be shut down and restarted remotely");
-    Some(Arc::new(Systemd { shutdown }))
+    let quit = Quit::from_env(std::env::var("KM_QUIT").ok().as_deref());
+    match quit {
+        Quit::PowerOff => tracing::info!(
+            "supervised by systemd: the machine can be shut down and restarted remotely"
+        ),
+        Quit::None => tracing::info!(
+            "supervised by systemd, KM_QUIT=none: the machine can be restarted and never powers \
+             the box off"
+        ),
+    }
+    Some(Arc::new(Systemd {
+        shutdown,
+        powers_off: quit == Quit::PowerOff,
+    }))
+}
+
+/// What quitting means on this box, from `KM_QUIT`.
+///
+/// **A deploy decision, set in the unit's environment**, the same position `KM_NO_MDNS` and the
+/// power-key drop-in take: whether the box may be switched off is a fact about what else it hosts,
+/// which the person deploying it knows and nobody at the television does.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Quit {
+    /// Unset, or `poweroff`: the appliance. `Ctrl+Q`, the admin page and the API turn the box off.
+    PowerOff,
+    /// `none`: the box hosts other services. Restart stays; nothing here powers it off.
+    None,
+}
+
+impl Quit {
+    /// **Anything set and not understood is `None`**, with a warning, rather than the default. A
+    /// box whose deployer wrote *something* asked not to be the plain appliance, and the failure
+    /// worth avoiding is a typo that switches a home's other services off.
+    ///
+    /// `exit` is reserved: closing the machine back to a launcher, which is not built. Until it is,
+    /// it gets `None`'s behavior and says so.
+    fn from_env(value: Option<&str>) -> Self {
+        match value.map(str::trim) {
+            None | Some("") | Some("poweroff") => Self::PowerOff,
+            Some("none") => Self::None,
+            Some("exit") => {
+                tracing::warn!(
+                    "KM_QUIT=exit is reserved for a launcher and not built yet: behaving as none"
+                );
+                Self::None
+            }
+            Some(other) => {
+                tracing::warn!(
+                    value = other,
+                    "KM_QUIT is not poweroff or none: behaving as none, so the box is never \
+                     powered off"
+                );
+                Self::None
+            }
+        }
+    }
 }
 
 /// A machine running as a systemd unit.
 struct Systemd {
+    /// Whether this box may be powered off, from [`Quit`].
+    powers_off: bool,
     /// The one stop flag the display loop and the watchdog already watch.
     ///
     /// A restart sets *this* rather than inventing a second way out, which is what keeps the
@@ -49,7 +105,17 @@ struct Systemd {
 }
 
 impl Power for Systemd {
+    fn can_shut_down(&self) -> bool {
+        self.powers_off
+    }
+
     fn shut_down(&self) -> Result<(), PowerError> {
+        // Nothing draws or mounts a power-off on such a box, so this is the belt to those braces.
+        if !self.powers_off {
+            return Err(PowerError::Refused(
+                "This machine is set not to power the box off (KM_QUIT=none).".to_owned(),
+            ));
+        }
         // **`systemctl poweroff` rather than a D-Bus call, and it is not the lazier of the two.**
         // It calls `org.freedesktop.login1.Manager.PowerOff` on the system bus — the same method a
         // client would, checked against the same `org.freedesktop.login1.power-off` polkit action,
@@ -117,5 +183,34 @@ mod tests {
             return;
         }
         assert!(detect(Arc::new(AtomicBool::new(false))).is_none());
+    }
+
+    /// Unset and `poweroff` are today's appliance; everything else keeps the box on.
+    #[test]
+    fn km_quit_powers_off_only_when_unset_or_asked() {
+        assert_eq!(Quit::from_env(None), Quit::PowerOff);
+        assert_eq!(Quit::from_env(Some("")), Quit::PowerOff);
+        assert_eq!(Quit::from_env(Some("poweroff")), Quit::PowerOff);
+        assert_eq!(Quit::from_env(Some("none")), Quit::None);
+        assert_eq!(Quit::from_env(Some(" none ")), Quit::None);
+        // Reserved for the launcher, and not built: it must not power the box off meanwhile.
+        assert_eq!(Quit::from_env(Some("exit")), Quit::None);
+        // A typo is a deployer who asked for something other than the appliance.
+        assert_eq!(Quit::from_env(Some("nonw")), Quit::None);
+        assert_eq!(Quit::from_env(Some("PowerOff")), Quit::None);
+    }
+
+    #[test]
+    fn a_box_that_may_not_power_off_refuses_and_still_restarts() {
+        let shutdown = Arc::new(AtomicBool::new(false));
+        let power = Systemd {
+            shutdown: Arc::clone(&shutdown),
+            powers_off: false,
+        };
+        assert!(!power.can_shut_down());
+        // Refused before any `systemctl` runs, so this test cannot switch anything off.
+        assert!(matches!(power.shut_down(), Err(PowerError::Refused(_))));
+        assert!(power.restart_application().is_ok());
+        assert!(shutdown.load(Ordering::Acquire));
     }
 }
