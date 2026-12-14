@@ -2312,11 +2312,10 @@ pub struct DebugDto {
 
 /// `GET /admin/power`.
 ///
-/// **Both fields are `true` whenever this answers at all**, and it is still two fields rather than
-/// an empty body. A machine with no power control does not have this route — it answers 404, which
-/// is what tells a client there is nothing here — so the body exists to be *read* by a client that
-/// already knows the route is there, and a shape with room for one of the two to become false is
-/// what stops that client having to be rewritten if one ever does.
+/// **`restart` is `true` whenever this answers at all; `shutdown` is `false` on a box that hosts
+/// more than the machine** (`KM_QUIT=none`), where `POST /admin/power/off` is not mounted. A machine
+/// with no power control does not have this route — it answers 404, which is what tells a client
+/// there is nothing here. The two fields were kept apart for exactly this case.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PowerDto {
     /// Whether the box can be asked to turn itself off.

@@ -1401,9 +1401,9 @@ const POWER_GRACE: std::time::Duration = std::time::Duration::from_millis(250);
 /// button, where whether this box can be switched off remotely is not something the LAN needs to be
 /// told before it has a password.
 pub async fn get_power(State(state): State<ApiState>) -> ApiResult<Json<PowerDto>> {
-    power_of(&state)?;
+    let power = power_of(&state)?;
     Ok(Json(PowerDto {
-        shutdown: true,
+        shutdown: power.can_shut_down(),
         restart: true,
     }))
 }
@@ -1458,7 +1458,14 @@ fn power_of(state: &ApiState) -> ApiResult<&dyn crate::power::Power> {
 fn act_on_power(state: &ApiState, action: PowerAction) -> ApiResult<Response> {
     // Resolved before answering, so a machine with no power control answers 404 rather than 202 and
     // then silently doing nothing. This is the only part that cannot be deferred.
-    power_of(state)?;
+    let power = power_of(state)?;
+    // The route is not mounted on a host that may not be powered off, so this is the race
+    // `power_of` describes, answered with the same 404 the unmounted router gives.
+    if matches!(action, PowerAction::Off) && !power.can_shut_down() {
+        return Err(ApiError::UnknownEndpoint(
+            "this machine may not be powered off".to_owned(),
+        ));
+    }
     let (said, log) = match action {
         PowerAction::Off => (
             "the machine is shutting down",

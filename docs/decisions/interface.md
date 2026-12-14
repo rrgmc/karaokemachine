@@ -2992,6 +2992,10 @@ under a television there is no desktop to return to, and `Restart=always` brings
 seconds later. So quitting would show a console briefly and then the machine again, a quit that
 visibly does not quit. Turning the box off is what somebody at that keyboard meant.
 
+**On a box that hosts other services, `Ctrl+Q` does nothing**, and the owner's page offers Restart
+without Shut down. That is
+[`KM_QUIT=none keeps a box that hosts other services switched on`](api-and-network.md#km_quitnone-keeps-a-box-that-hosts-other-services-switched-on).
+
 Which of the two it is, is a **runtime capability and not a build**. There is no compile-time notion
 of "appliance" on Linux, and gating on one would leave a developer's `cargo run` able to switch their
 own desktop off. See

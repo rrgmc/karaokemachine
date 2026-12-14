@@ -548,6 +548,19 @@ and **Restart**, which ends the application and lets systemd start it again. Res
 reach for after changing a setting the machine reads only at startup. `Ctrl+Q` on a keyboard plugged
 into the box does what the power button does.
 
+**A box that runs other services too** should not be switched off from the machine. Set
+`KM_QUIT=none` in a drop-in, and the machine keeps Restart and drops Shut down and `Ctrl+Q`. The
+power button is logind's, so a second logind drop-in turns that off. Both survive a redeploy:
+
+```sh
+sudo systemctl edit karaokemachine        # add the two lines below, then save
+#   [Service]
+#   Environment=KM_QUIT=none
+sudo install -d /etc/systemd/logind.conf.d
+printf '[Login]\nHandlePowerKey=ignore\n' | sudo tee /etc/systemd/logind.conf.d/20-shared-box.conf
+sudo systemctl restart karaokemachine     # logind reads its drop-in at the next boot
+```
+
 ```sh
 ssh user@box 'sudo journalctl -t karaokemachine -f'
 ssh user@box 'sudo systemctl restart karaokemachine'

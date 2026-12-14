@@ -32,4 +32,5 @@ device, and the television stays black.
 | See whether it runs | `sudo systemctl status karaokemachine` |
 | See what happened | `sudo journalctl -t karaokemachine` |
 
-`Ctrl+Q` on the appliance switches the box off, as its power button does.
+`Ctrl+Q` on the appliance switches the box off, as its power button does. On a box set up to run
+other services as well, it does nothing, and the admin page offers Restart but not Shut down.

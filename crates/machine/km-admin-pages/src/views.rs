@@ -831,6 +831,9 @@ pub struct MachinePage {
     /// appliance* — is not something anybody can do from this page. On a desktop or a phone the
     /// section is simply not part of the document.
     pub power: bool,
+    /// Whether the card also offers *Shut down*. Absent, for the rule above, on a box that hosts
+    /// other services and may only restart the machine.
+    pub shutdown: bool,
 }
 
 /// The card that says whether a newer release is out.

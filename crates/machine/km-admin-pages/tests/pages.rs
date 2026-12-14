@@ -2990,11 +2990,16 @@ async fn a_language_this_build_does_not_have_is_refused_rather_than_saved() {
 /// **Not the default for this file**, deliberately: every other test here should be running against
 /// the machine an owner most likely has, which is one with no power controls at all.
 fn nested_with_power(guard: Arc<SpyGuard>) -> (Router, Arc<TestPower>) {
+    nested_with(TestPower::new(), guard)
+}
+
+/// The same router over a given host power control.
+fn nested_with(power: TestPower, guard: Arc<SpyGuard>) -> (Router, Arc<TestPower>) {
     let state = ApiState::from_machine(
         TestMachine::with_catalog(6).shared(),
         ApiConfig::default().without_mdns(),
     );
-    let power = Arc::new(TestPower::new());
+    let power = Arc::new(power);
     assert!(state.set_power(power.clone()), "power installs once");
     let app = Router::new().nest("/admin", router(admin_over(state, guard)));
     (app, power)
@@ -3019,6 +3024,35 @@ async fn the_power_card_is_absent_on_a_machine_that_cannot_switch_itself_off() {
     assert_eq!(status, StatusCode::OK);
     assert!(body.contains("/admin/machine/power/off"), "{body}");
     assert!(body.contains("/admin/machine/power/restart"), "{body}");
+}
+
+/// A box that hosts other services (`KM_QUIT=none`): the card offers Restart and no Shut down, and
+/// the confirmation and the `POST` both refuse rather than reaching the host.
+#[tokio::test]
+async fn a_box_that_may_not_power_off_offers_restart_and_no_shut_down() {
+    let (app, power) = nested_with(TestPower::restart_only(), Arc::new(SpyGuard::default()));
+
+    let (status, body) = get(&app, "/admin/machine").await;
+    assert_eq!(status, StatusCode::OK);
+    assert!(body.contains("/admin/machine/power/restart"), "{body}");
+    assert!(
+        !body.contains("/admin/machine/power/off"),
+        "a box that may not power off offered to: {body}"
+    );
+
+    let (status, body) = get(&app, "/admin/machine/power/off").await;
+    assert_ne!(status, StatusCode::OK, "no confirmation page here: {body}");
+    assert!(
+        !body.contains(r#"action="/admin/machine/power/off""#),
+        "{body}"
+    );
+
+    let _ = post_form(&app, "/admin/machine/power/off", "").await;
+    assert!(
+        power.recorded().is_empty(),
+        "a power-off reached a box that may not power off: {:?}",
+        power.recorded()
+    );
 }
 
 /// Shutting down asks first; restarting does not. The asymmetry is the assertion — see

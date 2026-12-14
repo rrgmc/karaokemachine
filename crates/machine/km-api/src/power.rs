@@ -26,6 +26,17 @@
 /// can report how it went, because by the time it has gone the process asking is not there to hear.
 /// A handler therefore answers `202 Accepted` and means it.
 pub trait Power: Send + Sync + 'static {
+    /// Whether this host may be powered off at all, as opposed to only restarted.
+    ///
+    /// **`false` on a box that hosts more than the machine**, where switching the box off would take
+    /// those services down with it. A restart still makes sense there; a power-off does not. So
+    /// `POST /admin/power/off` is not mounted, [`crate::dto::PowerDto::shutdown`] reads `false`,
+    /// and nothing that draws a *Shut down* control draws it.
+    ///
+    /// Required rather than defaulted, on [`crate::machine::Controller`]'s rule: a default would be a
+    /// claim a test double then made without anybody deciding it.
+    fn can_shut_down(&self) -> bool;
+
     /// Asks the operating system to power the whole box off.
     ///
     /// **Nothing here stops the machine itself, deliberately.** The supervisor notices the box going

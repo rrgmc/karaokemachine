@@ -368,6 +368,11 @@ pub const LEVEL_SURFACE: &[(&str, &str)] = &[("PUT", "/admin/audio/level")];
 pub struct Capabilities {
     /// Whether this host can do something about its own power.
     pub power: bool,
+    /// Whether that includes powering the box off, which mounts `/admin/power/off`.
+    ///
+    /// Meaningful only with [`Capabilities::power`]. `false` with `power` on is a box that hosts
+    /// other services: it restarts the machine and is never switched off from here.
+    pub power_off: bool,
     /// Whether this machine keeps its own recent log in memory.
     pub logs: bool,
     /// Whether this host can reach the operating system's mixer at all.
@@ -445,6 +450,7 @@ pub fn router_with(state: ApiState, extras: Extras) -> Router {
                 &config,
                 Capabilities {
                     power: state.power().is_some(),
+                    power_off: state.power().is_some_and(|power| power.can_shut_down()),
                     logs: state.log_tap().is_some(),
                     output_level: state.controller().output_level_supported(),
                 },
@@ -475,6 +481,7 @@ pub fn router_with(state: ApiState, extras: Extras) -> Router {
                 &config,
                 Capabilities {
                     power: false,
+                    power_off: false,
                     logs: state.log_tap().is_some(),
                     output_level: state.controller().output_level_supported(),
                 },
@@ -863,11 +870,14 @@ fn api_router(config: &crate::ApiConfig, capabilities: Capabilities) -> Router<A
     if capabilities.power {
         admin = admin
             .route("/power", get(handlers::get_power))
-            // Two paths under `/power/` rather than one taking a verb in its body. They are
-            // different acts with different consequences — one ends the evening and one interrupts
-            // it for ten seconds — and a body field would make the difference invisible in a log.
-            .route("/power/off", post(handlers::power_off))
             .route("/power/restart", post(handlers::power_restart));
+        // Two paths under `/power/` rather than one taking a verb in its body. They are different
+        // acts with different consequences — one ends the evening and one interrupts it for ten
+        // seconds — and a body field would make the difference invisible in a log. That is also
+        // what lets a box hosting other services have the restart without the power-off.
+        if capabilities.power_off {
+            admin = admin.route("/power/off", post(handlers::power_off));
+        }
     }
 
     // What the machine has said about itself, for a surface that shows it. Mounted only where the

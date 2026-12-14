@@ -142,6 +142,7 @@ impl Machine for RemoteMachine {
             // machine off is a thing to do beside it, not from a laptop across the room -- and the
             // page that offers it is the one somebody reaches on the machine's own address.
             power: false,
+            shutdown: false,
         })
     }
 

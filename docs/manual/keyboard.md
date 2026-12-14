@@ -119,4 +119,4 @@ machine starts the next song.
 that works on this computer.
 
 **`Ctrl+Q`** closes the application. On the Linux appliance it switches the box off, as its power
-button does.
+button does. On a box set up to run other services too, it does nothing.
