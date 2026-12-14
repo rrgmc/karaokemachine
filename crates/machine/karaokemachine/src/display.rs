@@ -4158,7 +4158,10 @@ fn run_with(
         // answer from the same clock.
         let announced = machine.announcement_card(deadline_now);
         let show_songs = machine.display_panels();
-        let show_settings = settings_allowed;
+        let show_settings = settings_allowed && bar_mode != Some(km_display::UiMode::Tv);
+        if !show_settings {
+            settings_open = false;
+        }
         let bar_visible = use_bar
             && announced.is_none()
             && if playing {

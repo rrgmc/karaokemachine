@@ -161,7 +161,14 @@ impl SongsController {
     }
 
     /// Closes the Songs panel if it has been idle for [`AUTO_HIDE`]. Returns `true` if it closed.
+    ///
+    /// Paused while the search text input is active so typing with a TV remote on-screen keyboard
+    /// cannot auto-hide the panel mid-word.
     pub fn check_auto_hide(&mut self, now: Instant) -> bool {
+        if self.open && self.input.is_active() {
+            self.last_activity = now;
+            return false;
+        }
         if self.open && now.saturating_duration_since(self.last_activity) >= AUTO_HIDE {
             self.close();
             return true;
@@ -203,8 +210,11 @@ impl SongsController {
             return None;
         }
         let mut wake = self.input.next_blink_in();
-        let hide_in = AUTO_HIDE.saturating_sub(now.saturating_duration_since(self.last_activity));
-        wake = Some(wake.map_or(hide_in, |d| d.min(hide_in)));
+        if !self.input.is_active() {
+            let hide_in =
+                AUTO_HIDE.saturating_sub(now.saturating_duration_since(self.last_activity));
+            wake = Some(wake.map_or(hide_in, |d| d.min(hide_in)));
+        }
         if self.loading {
             let poll = Duration::from_millis(16);
             wake = Some(wake.map_or(poll, |d| d.min(poll)));
