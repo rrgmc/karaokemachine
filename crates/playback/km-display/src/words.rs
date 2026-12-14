@@ -103,6 +103,10 @@ pub const TRANSPORT_PLAY: &str = "transport-play";
 pub const TRANSPORT_TEMPO_DOWN: &str = "transport-tempo-down";
 /// `TEMPO +` tooltip on the transport bar.
 pub const TRANSPORT_TEMPO_UP: &str = "transport-tempo-up";
+/// `SONGS` tooltip on the bottom toolbar.
+pub const TRANSPORT_SONGS: &str = "transport-songs";
+/// `SETTINGS` tooltip on the bottom toolbar.
+pub const TRANSPORT_SETTINGS: &str = "transport-settings";
 
 /// The prompt under the title on the idle screen.
 pub const IDLE_PROMPT: &str = "idle-prompt";
@@ -274,18 +278,26 @@ pub const MENU_SET_UP: &str = "menu-set-up";
 pub const SONGS_SEARCH_PLACEHOLDER: &str = "songs-search-placeholder";
 /// Option label that clears a filter in a Songs panel picker.
 pub const SONGS_FILTER_ALL: &str = "songs-filter-all";
-/// Default label on the package filter chip when no package is chosen.
-pub const SONGS_FILTER_PACKAGES: &str = "songs-filter-packages";
+/// Search scope option: search across title, artist, and song code (default).
+pub const SONGS_FILTER_EVERYTHING: &str = "songs-filter-everything";
+/// Search scope option: search song title only.
+pub const SONGS_FILTER_TITLE: &str = "songs-filter-title";
+/// Search scope option: search artist only.
+pub const SONGS_FILTER_ARTIST: &str = "songs-filter-artist";
+/// Search scope option: search song code only.
+pub const SONGS_FILTER_CODE: &str = "songs-filter-code";
 /// Default label on the language filter chip when no language is chosen.
 pub const SONGS_FILTER_LANGUAGES: &str = "songs-filter-languages";
 /// Default label on the A–Z filter chip when no letter is chosen.
 pub const SONGS_FILTER_INITIAL: &str = "songs-filter-initial";
+/// Table column heading for the song code.
+pub const SONGS_COL_CODE: &str = "songs-col-code";
+/// Table column heading for the song title.
+pub const SONGS_COL_TITLE: &str = "songs-col-title";
+/// Table column heading for the artist.
+pub const SONGS_COL_ARTIST: &str = "songs-col-artist";
 /// Row action that appends a song to the queue.
 pub const SONGS_ACTION_QUEUE: &str = "songs-action-queue";
-/// Row action that inserts a song next in the queue.
-pub const SONGS_ACTION_NEXT: &str = "songs-action-next";
-/// Row action that starts a song immediately.
-pub const SONGS_ACTION_NOW: &str = "songs-action-now";
 /// Shown when a Songs panel query returns no matches.
 pub const SONGS_EMPTY: &str = "songs-empty";
 /// Shown while the first Songs panel query is loading.
@@ -310,12 +322,16 @@ pub const ALL_IDS: &[&str] = &[
     MENU_SET_UP,
     SONGS_SEARCH_PLACEHOLDER,
     SONGS_FILTER_ALL,
-    SONGS_FILTER_PACKAGES,
+    SONGS_FILTER_EVERYTHING,
+    SONGS_FILTER_TITLE,
+    SONGS_FILTER_ARTIST,
+    SONGS_FILTER_CODE,
     SONGS_FILTER_LANGUAGES,
     SONGS_FILTER_INITIAL,
+    SONGS_COL_CODE,
+    SONGS_COL_TITLE,
+    SONGS_COL_ARTIST,
     SONGS_ACTION_QUEUE,
-    SONGS_ACTION_NEXT,
-    SONGS_ACTION_NOW,
     SONGS_EMPTY,
     SONGS_LOADING,
     QUEUE_PANEL_REQUESTS_HEADING,
@@ -327,6 +343,8 @@ pub const ALL_IDS: &[&str] = &[
     TRANSPORT_PLAY,
     TRANSPORT_TEMPO_DOWN,
     TRANSPORT_TEMPO_UP,
+    TRANSPORT_SONGS,
+    TRANSPORT_SETTINGS,
     IDLE_PROMPT,
     CATALOG_EMPTY,
     CATALOG_SUMMARY,

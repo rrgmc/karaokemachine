@@ -59,6 +59,13 @@ void km_machine_open_package(const char *path);
 void km_machine_open_songs(void);
 
 /*
+ * Takes the next pending shell action requested by the display loop's bottom toolbar Settings menu.
+ *
+ * Returns 0 when nothing is pending, 1 to open the package picker, or 2 to show the setup page.
+ */
+int km_machine_take_shell_action(void);
+
+/*
  * Runs the machine. Does not return until it stops.
  *
  * SDL's own entry point, with SDL's signature. The arguments are ignored: there is no command line

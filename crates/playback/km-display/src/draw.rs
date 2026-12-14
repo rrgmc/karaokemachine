@@ -946,10 +946,14 @@ fn draw_transport_bar<T: RenderTarget, C>(
 ) {
     let ui = theme.ui();
     let ui_text = fonts.ui_for(bar.scale());
+    let popup = bar.settings_popup(ui_text, words, ui);
+    let underlying_pointer = if popup.is_some() { None } else { bar.pointer() };
     let layer = bar.layer(words, ui);
-    let _ = layer.draw_cached(canvas, cache, ui_text, bar.pointer());
+    let _ = layer.draw_cached(canvas, cache, ui_text, underlying_pointer);
 
-    if let Some(hit) = bar.tooltip_hit()
+    if let Some(popup) = popup {
+        let _ = popup.draw_cached(canvas, cache, ui_text, bar.pointer());
+    } else if let Some(hit) = bar.tooltip_hit()
         && let Some(anchor) = bar.anchor_for(hit)
         && let Some((label, shortcut)) = bar.tooltip_for(hit, words)
     {

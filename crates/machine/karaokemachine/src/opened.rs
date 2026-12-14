@@ -21,6 +21,12 @@ static OPENED: Mutex<Vec<PathBuf>> = Mutex::new(Vec::new());
 /// Whether a mobile or headset shell asked to open the native Songs panel since the last frame.
 static OPEN_SONGS: AtomicBool = AtomicBool::new(false);
 
+/// Whether the display loop asked the mobile shell to open its native package picker.
+static REQUEST_INSTALL_PACKAGE: AtomicBool = AtomicBool::new(false);
+
+/// Whether the display loop asked the mobile shell to open its embedded setup page.
+static REQUEST_OPEN_SETUP: AtomicBool = AtomicBool::new(false);
+
 /// Queues a package the person chose in a file browser.
 ///
 /// The display loop takes it within a frame. Call it on any thread.
@@ -55,6 +61,31 @@ pub(crate) fn take_open_songs() -> bool {
     OPEN_SONGS.swap(false, Ordering::Relaxed)
 }
 
+/// Asks the Android or iOS shell to open its native package picker.
+#[cfg_attr(not(any(target_os = "android", target_os = "ios")), allow(dead_code))]
+pub(crate) fn request_install_package() {
+    REQUEST_INSTALL_PACKAGE.store(true, Ordering::Relaxed);
+}
+
+/// Asks the Android or iOS shell to open the owner's setup page in its embedded WebView.
+#[cfg_attr(not(any(target_os = "android", target_os = "ios")), allow(dead_code))]
+pub(crate) fn request_open_setup() {
+    REQUEST_OPEN_SETUP.store(true, Ordering::Relaxed);
+}
+
+/// Takes the next pending shell action requested by the display loop:
+/// `0` = none, `1` = install package, `2` = open setup page.
+#[must_use]
+pub fn take_shell_action() -> i32 {
+    if REQUEST_INSTALL_PACKAGE.swap(false, Ordering::Relaxed) {
+        1
+    } else if REQUEST_OPEN_SETUP.swap(false, Ordering::Relaxed) {
+        2
+    } else {
+        0
+    }
+}
+
 /// Android's shell, handing over a document it staged.
 #[cfg(target_os = "android")]
 #[path = "opened/android.rs"]
@@ -84,5 +115,16 @@ mod tests {
         open_songs();
         assert!(take_open_songs());
         assert!(!take_open_songs());
+    }
+
+    #[test]
+    fn shell_actions_are_taken_once() {
+        while take_shell_action() != 0 {}
+        request_install_package();
+        assert_eq!(take_shell_action(), 1);
+        assert_eq!(take_shell_action(), 0);
+        request_open_setup();
+        assert_eq!(take_shell_action(), 2);
+        assert_eq!(take_shell_action(), 0);
     }
 }

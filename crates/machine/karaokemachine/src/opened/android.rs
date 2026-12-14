@@ -36,3 +36,16 @@ pub extern "system" fn Java_com_rrgmc_karaokemachine_MainActivity_nativeOpenSong
 ) {
     super::open_songs();
 }
+
+/// `MainActivity.nativeTakeShellAction()`, polled by `PhoneShell` to trigger native install/setup.
+#[expect(
+    unsafe_code,
+    reason = "exporting the C symbol the JVM looks up by name; the body touches no raw pointers"
+)]
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_rrgmc_karaokemachine_MainActivity_nativeTakeShellAction<'local>(
+    _env: jni::EnvUnowned<'local>,
+    _class: jni::objects::JClass<'local>,
+) -> jni::sys::jint {
+    super::take_shell_action()
+}

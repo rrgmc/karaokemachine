@@ -107,6 +107,17 @@ pub extern "C" fn km_machine_open_songs() {
     guard("open_songs", (), km_app::ioscfg::open_songs);
 }
 
+/// Takes the next pending shell action requested by the display loop (`0` = none, `1` = install
+/// package, `2` = open setup page).
+#[expect(
+    unsafe_code,
+    reason = "exporting the C symbol the shell calls; the body touches no raw pointers"
+)]
+#[unsafe(no_mangle)]
+pub extern "C" fn km_machine_take_shell_action() -> c_int {
+    guard("take_shell_action", 0, km_app::ioscfg::take_shell_action)
+}
+
 /// Runs the machine. Does not return until it stops.
 ///
 /// `SDL_RunApp` in `main.m` calls this, which is what makes the calling thread the one SDL owns.

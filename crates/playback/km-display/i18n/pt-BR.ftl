@@ -41,6 +41,8 @@ transport-melody = MELODIA
 transport-play = TOCAR
 transport-tempo-down = RITMO -
 transport-tempo-up = RITMO +
+transport-songs = MÚSICAS
+transport-settings = CONFIGURAÇÕES
 
 ## A tela de espera
 
@@ -171,14 +173,18 @@ number-invalid = número inválido
 
 ## O painel de músicas
 
-songs-search-placeholder = Buscar músicas ou artistas...
+songs-search-placeholder = Buscar músicas, artistas ou números...
 songs-filter-all = Todos
-songs-filter-packages = Pacote
+songs-filter-everything = Tudo
+songs-filter-title = Música
+songs-filter-artist = Artista
+songs-filter-code = Código
 songs-filter-languages = Idioma
 songs-filter-initial = A–Z
+songs-col-code = #
+songs-col-title = Música
+songs-col-artist = Artista
 songs-action-queue = Fila
-songs-action-next = A seguir
-songs-action-now = Agora
 songs-empty = Nenhuma música encontrada
 songs-loading = Buscando...
 

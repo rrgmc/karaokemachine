@@ -9,6 +9,9 @@ pub use crate::opened::open_package;
 /// Asks the display loop to open the native Songs panel.
 pub use crate::opened::open_songs;
 
+/// Takes the next pending shell action (`0` = none, `1` = install package, `2` = open setup).
+pub use crate::opened::take_shell_action;
+
 #[expect(
     unsafe_code,
     reason = "declaring the one function the shell defines for Rust to call"

@@ -45,6 +45,8 @@ transport-melody = MELODY
 transport-play = PLAY
 transport-tempo-down = TEMPO -
 transport-tempo-up = TEMPO +
+transport-songs = SONGS
+transport-settings = SETTINGS
 
 ## The idle screen
 
@@ -223,14 +225,18 @@ number-invalid = invalid number
 
 ## The Songs panel
 
-songs-search-placeholder = Search songs or artists...
+songs-search-placeholder = Search songs, artists, or numbers...
 songs-filter-all = All
-songs-filter-packages = Package
+songs-filter-everything = Everything
+songs-filter-title = Song
+songs-filter-artist = Artist
+songs-filter-code = Code
 songs-filter-languages = Language
 songs-filter-initial = A–Z
+songs-col-code = #
+songs-col-title = Song
+songs-col-artist = Artist
 songs-action-queue = Queue
-songs-action-next = Next
-songs-action-now = Now
 songs-empty = No matching songs
 songs-loading = Searching...
 

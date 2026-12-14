@@ -229,6 +229,7 @@ pub async fn search_songs(
         .filter(|ch| ch.is_ascii_alphabetic() || *ch == '#');
     let query = SearchQuery {
         text: params.q.filter(|text| !text.trim().is_empty()),
+        field: km_catalog::SearchField::Everything,
         artist: params.artist.filter(|text| !text.trim().is_empty()),
         language: params.language.filter(|text| !text.trim().is_empty()),
         // Split here rather than in `SearchQuery`, so the catalog takes a list and the wire spelling

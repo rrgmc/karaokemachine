@@ -11,12 +11,45 @@ use km_songcode::SongCode;
 use sdl3::render::{Canvas, FRect, RenderTarget};
 use sm_text::{Text, TextCache};
 use sm_ui::{
-    Align, Direction, Glyph, Kind, Layer, Mode, PopupItem, PopupPicker, Scale, ScrollState,
-    ScrollView, Size, Style, TextInput, Theme as UiTheme, inside, scrollbar_hit_width,
+    Align, Direction, Glyph, Grid, Kind, Layer, Mode, Picture, PopupItem, PopupPicker, Rgb, Scale,
+    ScrollState, ScrollView, Shapes, Size, Style, TextInput, Theme as UiTheme, inside,
+    scrollbar_hit_width,
 };
 
 use crate::theme::Theme;
 use crate::words;
+
+/// Picture set for [`SongsPanel`]: all standard `sm-ui` glyphs plus a queued checkmark.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SongsGlyph {
+    /// Any built-in `sm-ui` glyph.
+    Base(Glyph),
+    /// A checkmark indicating the song is already queued (or playing).
+    Check,
+}
+
+impl From<Glyph> for SongsGlyph {
+    fn from(glyph: Glyph) -> Self {
+        Self::Base(glyph)
+    }
+}
+
+impl Picture for SongsGlyph {
+    fn draw(self, pen: &mut Shapes, r: FRect, color: Rgb) {
+        match self {
+            Self::Base(glyph) => glyph.draw(pen, r, color),
+            Self::Check => {
+                let g = Grid::new(r);
+                pen.stroke(
+                    &[g.p(4.0, 12.5), g.p(9.5, 18.0), g.p(20.0, 6.5)],
+                    false,
+                    g.line(),
+                    color,
+                );
+            }
+        }
+    }
+}
 
 /// One song row shown in the Songs panel.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -29,12 +62,14 @@ pub struct SongRow {
     pub artist: Option<String>,
     /// Length in milliseconds (`0` when unknown).
     pub duration_ms: u32,
+    /// Whether this song is already in the queue (or currently playing).
+    pub queued: bool,
 }
 
 /// One choice inside a filter popup picker.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FilterOption {
-    /// Stable filter value (package id, language code, or single-char initial).
+    /// Stable filter value (search field id, language code, or single-char initial).
     pub value: String,
     /// Human-readable label shown in the picker.
     pub label: String,
@@ -45,8 +80,8 @@ pub struct FilterOption {
 /// Which filter chip on the Songs panel header a click or popup belongs to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SongsFilterKind {
-    /// Single-package filter.
-    Package,
+    /// Search scope filter (everything, song title, artist, or song code).
+    Field,
     /// Language filter.
     Language,
     /// Folded title initial (`#`, `A`..`Z`).
@@ -70,11 +105,7 @@ pub enum SongsHit {
     Scrollbar,
     /// Append row `usize` to the end of the queue.
     Queue(usize),
-    /// Insert row `usize` as next in the queue.
-    Next(usize),
-    /// Start row `usize` immediately.
-    Now(usize),
-    /// Pick an option from an open filter popup (`None` = clear / All, `Some(i)` = option `i`).
+    /// Pick an option from an open filter popup (`None` = clear / default, `Some(i)` = option `i`).
     PopupOption(SongsFilterKind, Option<usize>),
     /// Click outside an open filter popup to dismiss it.
     PopupClose,
@@ -91,13 +122,8 @@ pub enum SongsFocus {
     Header(usize),
     /// Focused letter button in the vertical TV letter rail (`0` = All, `1..` = catalog letters).
     Rail(usize),
-    /// Focused action button on a results row (`row` in `0..rows.len()`, `col` 0=Queue, 1=Next, 2=Now).
-    Row {
-        /// Zero-based row index.
-        row: usize,
-        /// Zero-based action button index (`0` = Queue, `1` = Next, `2` = Now).
-        col: usize,
-    },
+    /// Focused Queue button on a results row (`0..rows.len()`).
+    Row(usize),
     /// Focused option index inside the open filter [`PopupPicker`].
     Popup(usize),
 }
@@ -113,8 +139,8 @@ pub struct SongsPanelState {
     pub rows: Vec<SongRow>,
     /// Whether a background search is currently in flight.
     pub loading: bool,
-    /// Label on the package filter chip (or `None` to show the default localized label).
-    pub package_label: Option<String>,
+    /// Label on the search-scope filter chip (or `None` to show the default Everything label).
+    pub field_label: Option<String>,
     /// Label on the language filter chip (or `None` to show the default localized label).
     pub language_label: Option<String>,
     /// Label on the A–Z filter chip (or `None` to show the default localized label).
@@ -153,7 +179,7 @@ impl std::fmt::Debug for SongsPanelState {
             .field("caret_visible", &self.input.caret_visible())
             .field("rows", &self.rows)
             .field("loading", &self.loading)
-            .field("package_label", &self.package_label)
+            .field("field_label", &self.field_label)
             .field("language_label", &self.language_label)
             .field("initial_label", &self.initial_label)
             .field("open_popup", &self.open_popup)
@@ -177,11 +203,12 @@ pub struct SongsPanel {
     screen_h: f32,
     card: FRect,
     search_field: FRect,
-    package_chip: FRect,
+    field_chip: FRect,
     language_chip: FRect,
     initial_chip: Option<FRect>,
     queue_btn: FRect,
     close_btn: FRect,
+    col_header: FRect,
     rail_viewport: Option<FRect>,
     rail_btn_h: f32,
     rail_content_h: f32,
@@ -276,23 +303,31 @@ impl SongsPanel {
         let language_chip = FRect::new(rx, header_y, lang_w, target);
         rx -= gap;
 
-        let pkg_w = scale.pt(if scale.is_tv() { 180.0 } else { 134.0 });
-        rx -= pkg_w;
-        let package_chip = FRect::new(rx, header_y, pkg_w, target);
+        let field_w = scale.pt(if scale.is_tv() { 164.0 } else { 118.0 });
+        rx -= field_w;
+        let field_chip = FRect::new(rx, header_y, field_w, target);
         rx -= gap;
 
         let search_x = card.x + pad_x;
         let search_w = (rx - search_x).max(scale.pt(120.0));
         let search_field = FRect::new(search_x, header_y, search_w, target);
 
-        // Scrollable results viewport below the header row (plus a vertical letter rail on TV).
-        let list_y = header_y + target + gap;
+        // Table column header + scrollable results viewport below the header row (plus a vertical
+        // letter rail on TV).
+        let col_header_y = header_y + target + (gap * 0.75).round();
+        let col_header_h = scale.pt(if scale.is_tv() { 26.0 } else { 20.0 }).round();
+        let list_y = col_header_y + col_header_h + scale.pt(4.0).round();
         let list_h = (card.y + card.h - pad_y - list_y).max(0.0);
         let row_gap = scale.pt(4.0).round();
         let rail_btn_h = scale.pt(44.0).round();
-        let (rail_viewport, rail_content_h, viewport) = if scale.is_tv() {
+        let (rail_viewport, rail_content_h, viewport, col_header) = if scale.is_tv() {
             let rail_w = scale.pt(92.0).round();
-            let rail_rect = FRect::new(card.x + pad_x, list_y, rail_w, list_h);
+            let rail_rect = FRect::new(
+                card.x + pad_x,
+                col_header_y,
+                rail_w,
+                (card.y + card.h - pad_y - col_header_y).max(0.0),
+            );
             let rail_items = 1 + state.letters.len();
             let rail_h =
                 rail_items as f32 * rail_btn_h + rail_items.saturating_sub(1) as f32 * row_gap;
@@ -302,17 +337,16 @@ impl SongsPanel {
                 Some(rail_rect),
                 rail_h,
                 FRect::new(list_x, list_y, list_w, list_h),
+                FRect::new(list_x, col_header_y, list_w, col_header_h),
             )
         } else {
+            let list_x = card.x + pad_x;
+            let list_w = (card.w - 2.0 * pad_x).max(0.0);
             (
                 None,
                 0.0,
-                FRect::new(
-                    card.x + pad_x,
-                    list_y,
-                    (card.w - 2.0 * pad_x).max(0.0),
-                    list_h,
-                ),
+                FRect::new(list_x, list_y, list_w, list_h),
+                FRect::new(list_x, col_header_y, list_w, col_header_h),
             )
         };
 
@@ -328,11 +362,12 @@ impl SongsPanel {
             screen_h: height,
             card,
             search_field,
-            package_chip,
+            field_chip,
             language_chip,
             initial_chip,
             queue_btn,
             close_btn,
+            col_header,
             rail_viewport,
             rail_btn_h,
             rail_content_h,
@@ -386,7 +421,7 @@ impl SongsPanel {
     #[must_use]
     pub fn filter_rect(&self, kind: SongsFilterKind) -> FRect {
         match kind {
-            SongsFilterKind::Package => self.package_chip,
+            SongsFilterKind::Field => self.field_chip,
             SongsFilterKind::Language => self.language_chip,
             SongsFilterKind::Initial => self.initial_chip.unwrap_or(self.language_chip),
         }
@@ -432,19 +467,19 @@ impl SongsPanel {
             Some(SongsHit::ClearSearch),
         );
 
-        let pkg_default = catalog.msg(words::SONGS_FILTER_PACKAGES);
-        let pkg_label = self
+        let field_default = catalog.msg(words::SONGS_FILTER_EVERYTHING);
+        let field_label = self
             .state
-            .package_label
+            .field_label
             .as_deref()
-            .unwrap_or(pkg_default.as_ref());
+            .unwrap_or(field_default.as_ref());
         layer.button(
-            self.package_chip,
-            (pkg_label, None),
+            self.field_chip,
+            (field_label, None),
             Style::Chip,
-            self.state.package_label.is_some()
-                || self.state.open_popup == Some(SongsFilterKind::Package),
-            SongsHit::Filter(SongsFilterKind::Package),
+            self.state.field_label.is_some()
+                || self.state.open_popup == Some(SongsFilterKind::Field),
+            SongsHit::Filter(SongsFilterKind::Field),
         );
 
         let lang_default = catalog.msg(words::SONGS_FILTER_LANGUAGES);
@@ -496,11 +531,104 @@ impl SongsPanel {
             SongsHit::Close,
         );
 
+        // Table column headings aligned with the row columns below.
+        let cols = self.row_columns();
+        let col_code = catalog.msg(words::SONGS_COL_CODE);
+        let col_title = catalog.msg(words::SONGS_COL_TITLE);
+        let col_artist = catalog.msg(words::SONGS_COL_ARTIST);
+        layer.label(
+            FRect::new(
+                cols.code_x,
+                self.col_header.y,
+                cols.code_w,
+                self.col_header.h,
+            ),
+            &col_code,
+            Size::Tiny,
+            ui.dim,
+            Align::Left,
+        );
+        layer.label(
+            FRect::new(
+                cols.title_x,
+                self.col_header.y,
+                cols.title_w,
+                self.col_header.h,
+            ),
+            &col_title,
+            Size::Tiny,
+            ui.dim,
+            Align::Left,
+        );
+        layer.label(
+            FRect::new(
+                cols.artist_x,
+                self.col_header.y,
+                cols.artist_w,
+                self.col_header.h,
+            ),
+            &col_artist,
+            Size::Tiny,
+            ui.dim,
+            Align::Left,
+        );
+
         if let Some(SongsFocus::Header(index)) = self.state.focus {
             layer.restore_focus(Some(index));
         }
 
         layer
+    }
+
+    /// Horizontal column layout shared by the table header and every result row.
+    fn row_columns(&self) -> RowColumns {
+        let s = self.scale;
+        let sb_room = if self.content_h > self.viewport.h {
+            scrollbar_hit_width(s)
+        } else {
+            0.0
+        };
+        let row_w = (self.viewport.w - sb_room).max(0.0);
+        let gap = s.gap();
+        let pad_x = s.pt(8.0).round();
+        let code_w = s.pt(if s.is_tv() { 104.0 } else { 74.0 });
+        let len_w = s.pt(if s.is_tv() { 82.0 } else { 56.0 });
+        let check_w = s.pt(if s.is_tv() { 28.0 } else { 22.0 });
+        let btn_w = s.pt(if s.is_tv() { 104.0 } else { 72.0 });
+
+        let mut rx = self.viewport.x + row_w - pad_x;
+        rx -= btn_w;
+        let queue_x = rx;
+        rx -= gap * 0.75;
+        rx -= check_w;
+        let check_x = rx;
+        rx -= gap * 0.5;
+        rx -= len_w;
+        let len_x = rx;
+        rx -= gap;
+
+        let code_x = self.viewport.x + pad_x;
+        let title_x = code_x + code_w + gap;
+        let mid_w = (rx - title_x).max(0.0);
+        let title_w = ((mid_w - gap).max(0.0) * 0.56).round();
+        let artist_x = title_x + title_w + gap;
+        let artist_w = (rx - artist_x).max(0.0);
+
+        RowColumns {
+            row_w,
+            code_x,
+            code_w,
+            title_x,
+            title_w,
+            artist_x,
+            artist_w,
+            len_x,
+            len_w,
+            check_x,
+            check_w,
+            queue_x,
+            btn_w,
+        }
     }
 
     /// Builds the vertical A–Z letter rail [`ScrollView`] on TV scale, or `None` on pointer/touch.
@@ -573,7 +701,11 @@ impl SongsPanel {
 
     /// Builds the clipped scrollable results [`ScrollView`].
     #[must_use]
-    pub fn results_view(&self, catalog: &sm_locale::Catalog, ui: UiTheme) -> ScrollView<SongsHit> {
+    pub fn results_view(
+        &self,
+        catalog: &sm_locale::Catalog,
+        ui: UiTheme,
+    ) -> ScrollView<SongsHit, SongsGlyph> {
         let s = self.scale;
         let mut content = Layer::new(s, ui);
 
@@ -587,23 +719,11 @@ impl SongsPanel {
             return ScrollView::new(self.viewport, content, 0.0, 0.0, Some(SongsHit::Scrollbar));
         }
 
-        let sb_room = if self.content_h > self.viewport.h {
-            scrollbar_hit_width(s)
-        } else {
-            0.0
-        };
-        let row_w = (self.viewport.w - sb_room).max(0.0);
-        let gap = s.gap();
-        let pad_x = s.pt(8.0).round();
-        let code_w = s.pt(if s.is_tv() { 104.0 } else { 74.0 });
-        let len_w = s.pt(if s.is_tv() { 82.0 } else { 56.0 });
-        let btn_w = s.pt(if s.is_tv() { 96.0 } else { 66.0 });
+        let cols = self.row_columns();
         let btn_h = (self.row_h - s.pt(6.0).round()).max(s.pt(24.0));
         let btn_inset = ((self.row_h - btn_h) / 2.0).round();
 
         let lbl_queue = catalog.msg(words::SONGS_ACTION_QUEUE);
-        let lbl_next = catalog.msg(words::SONGS_ACTION_NEXT);
-        let lbl_now = catalog.msg(words::SONGS_ACTION_NOW);
 
         let max_scroll = (self.content_h - self.viewport.h).max(0.0);
         let scroll = if self.state.scroll.is_finite() {
@@ -621,30 +741,15 @@ impl SongsPanel {
             if ry + self.row_h < self.viewport.y || ry > self.viewport.y + self.viewport.h {
                 continue;
             }
-            let row = FRect::new(self.viewport.x, ry, row_w, self.row_h);
+            let row = FRect::new(self.viewport.x, ry, cols.row_w, self.row_h);
             content.fill(row, ui.raised, s.pt(6.0).round());
 
-            // Action buttons from right to left: Now, Next, Queue.
-            let mut rx = row.x + row.w - pad_x;
-            rx -= btn_w;
-            let now_rect = FRect::new(rx, row.y + btn_inset, btn_w, btn_h);
-            rx -= gap * 0.75;
-            rx -= btn_w;
-            let next_rect = FRect::new(rx, row.y + btn_inset, btn_w, btn_h);
-            rx -= gap * 0.75;
-            rx -= btn_w;
-            let queue_rect = FRect::new(rx, row.y + btn_inset, btn_w, btn_h);
-            rx -= gap;
-
-            // Duration readout left of the buttons.
-            let len_rect = FRect::new(rx - len_w, row.y, len_w, row.h);
-            rx -= len_w + gap;
-
-            // Song code on the left.
-            let code_rect = FRect::new(row.x + pad_x, row.y, code_w, row.h);
-            let title_x = code_rect.x + code_rect.w + gap;
-            let title_w = (rx - title_x).max(0.0);
-            let title_rect = FRect::new(title_x, row.y, title_w, row.h);
+            let code_rect = FRect::new(cols.code_x, row.y, cols.code_w, row.h);
+            let title_rect = FRect::new(cols.title_x, row.y, cols.title_w, row.h);
+            let artist_rect = FRect::new(cols.artist_x, row.y, cols.artist_w, row.h);
+            let len_rect = FRect::new(cols.len_x, row.y, cols.len_w, row.h);
+            let check_rect = FRect::new(cols.check_x, row.y, cols.check_w, row.h);
+            let queue_rect = FRect::new(cols.queue_x, row.y + btn_inset, cols.btn_w, btn_h);
 
             content.label(
                 code_rect,
@@ -653,19 +758,26 @@ impl SongsPanel {
                 ui.accent,
                 Align::Left,
             );
-
-            let line = match &song.artist {
-                Some(artist) if !artist.is_empty() => format!("{} — {artist}", song.title),
-                _ => song.title.clone(),
-            };
-            content.label(title_rect, &line, Size::Small, ui.ink, Align::Left);
-
+            content.label(title_rect, &song.title, Size::Small, ui.ink, Align::Left);
+            if let Some(artist) = song.artist.as_deref().filter(|a| !a.is_empty()) {
+                content.label(artist_rect, artist, Size::Small, ui.dim, Align::Left);
+            }
             if song.duration_ms > 0 {
                 let dur = format_duration(song.duration_ms);
                 content.label(len_rect, &dur, Size::Small, ui.dim, Align::Right);
             }
+            if song.queued {
+                content.push(
+                    check_rect,
+                    Kind::Picture {
+                        glyph: SongsGlyph::Check,
+                        color: ui.accent,
+                    },
+                    None,
+                );
+            }
 
-            if self.state.focus == Some(SongsFocus::Row { row: i, col: 0 }) {
+            if self.state.focus == Some(SongsFocus::Row(i)) {
                 focused_pressable = Some(pressable_idx);
             }
             pressable_idx += 1;
@@ -675,28 +787,6 @@ impl SongsPanel {
                 Style::Primary,
                 false,
                 SongsHit::Queue(i),
-            );
-            if self.state.focus == Some(SongsFocus::Row { row: i, col: 1 }) {
-                focused_pressable = Some(pressable_idx);
-            }
-            pressable_idx += 1;
-            content.button(
-                next_rect,
-                (lbl_next.as_ref(), None),
-                Style::Chip,
-                false,
-                SongsHit::Next(i),
-            );
-            if self.state.focus == Some(SongsFocus::Row { row: i, col: 2 }) {
-                focused_pressable = Some(pressable_idx);
-            }
-            pressable_idx += 1;
-            content.button(
-                now_rect,
-                (lbl_now.as_ref(), None),
-                Style::Chip,
-                false,
-                SongsHit::Now(i),
             );
         }
 
@@ -722,10 +812,15 @@ impl SongsPanel {
         let anchor = self.filter_rect(kind);
         let within = FRect::new(0.0, 0.0, self.screen_w, self.screen_h);
 
-        let all_label = catalog.msg(words::SONGS_FILTER_ALL).into_owned();
+        let default_label = match kind {
+            SongsFilterKind::Field => catalog.msg(words::SONGS_FILTER_EVERYTHING).into_owned(),
+            SongsFilterKind::Language | SongsFilterKind::Initial => {
+                catalog.msg(words::SONGS_FILTER_ALL).into_owned()
+            }
+        };
         let mut items = Vec::with_capacity(self.state.popup_options.len() + 1);
         items.push(
-            PopupItem::option(all_label, SongsHit::PopupOption(kind, None))
+            PopupItem::option(default_label, SongsHit::PopupOption(kind, None))
                 .checked(self.state.popup_selected.is_none()),
         );
         for (i, opt) in self.state.popup_options.iter().enumerate() {
@@ -838,7 +933,7 @@ impl SongsPanel {
         if !self.state.input.is_empty() {
             hits.push(SongsHit::ClearSearch);
         }
-        hits.push(SongsHit::Filter(SongsFilterKind::Package));
+        hits.push(SongsHit::Filter(SongsFilterKind::Field));
         hits.push(SongsHit::Filter(SongsFilterKind::Language));
         if self.initial_chip.is_some() {
             hits.push(SongsHit::Filter(SongsFilterKind::Initial));
@@ -891,12 +986,9 @@ impl SongsPanel {
                     SongsFocus::Header(0)
                 }
             }
-            SongsFocus::Row { row, col } => {
+            SongsFocus::Row(row) => {
                 if rows_len > 0 {
-                    SongsFocus::Row {
-                        row: row.min(rows_len - 1),
-                        col: col.min(2),
-                    }
+                    SongsFocus::Row(row.min(rows_len - 1))
                 } else if rail_len > 0 {
                     SongsFocus::Rail(self.active_rail_index())
                 } else {
@@ -956,7 +1048,7 @@ impl SongsPanel {
                     if i == 0 && rail_len > 0 && rows_len == 0 {
                         SongsFocus::Rail(self.active_rail_index())
                     } else if rows_len > 0 {
-                        SongsFocus::Row { row: 0, col: 0 }
+                        SongsFocus::Row(0)
                     } else if rail_len > 0 {
                         SongsFocus::Rail(self.active_rail_index())
                     } else {
@@ -987,49 +1079,41 @@ impl SongsPanel {
                         } else {
                             0
                         };
-                        SongsFocus::Row {
-                            row: top_row.min(rows_len - 1),
-                            col: 0,
-                        }
+                        SongsFocus::Row(top_row.min(rows_len - 1))
                     } else {
                         SongsFocus::Rail(idx)
                     }
                 }
                 Direction::Left => SongsFocus::Rail(idx),
             },
-            Some(SongsFocus::Row { row, col }) => match direction {
+            Some(SongsFocus::Row(row)) => match direction {
                 Direction::Left => {
-                    if col > 0 {
-                        SongsFocus::Row { row, col: col - 1 }
-                    } else if rail_len > 0 {
+                    if rail_len > 0 {
                         SongsFocus::Rail(self.active_rail_index())
                     } else {
-                        SongsFocus::Row { row, col }
+                        SongsFocus::Row(row)
                     }
                 }
-                Direction::Right => SongsFocus::Row {
-                    row,
-                    col: (col + 1).min(2),
-                },
+                Direction::Right => SongsFocus::Row(row),
                 Direction::Up => {
                     if row > 0 {
-                        SongsFocus::Row { row: row - 1, col }
+                        SongsFocus::Row(row - 1)
                     } else {
                         SongsFocus::Header(0)
                     }
                 }
                 Direction::Down => {
                     if row + 1 < rows_len {
-                        SongsFocus::Row { row: row + 1, col }
+                        SongsFocus::Row(row + 1)
                     } else {
-                        SongsFocus::Row { row, col }
+                        SongsFocus::Row(row)
                     }
                 }
             },
         };
 
         match next {
-            SongsFocus::Row { row, .. } => {
+            SongsFocus::Row(row) => {
                 scroll.set_bounds(self.viewport.h, self.content_h);
                 let top = row as f32 * (self.row_h + self.row_gap);
                 scroll.ensure_visible(top, self.row_h, self.scale.gap());
@@ -1062,16 +1146,7 @@ impl SongsPanel {
                         .map(|opt| SongsHit::Letter(opt.value.chars().next()))
                 }
             }
-            SongsFocus::Row { row, col } => {
-                if row >= self.state.rows.len() {
-                    return None;
-                }
-                Some(match col {
-                    0 => SongsHit::Queue(row),
-                    1 => SongsHit::Next(row),
-                    _ => SongsHit::Now(row),
-                })
-            }
+            SongsFocus::Row(row) => (row < self.state.rows.len()).then_some(SongsHit::Queue(row)),
             SongsFocus::Popup(idx) => {
                 let kind = self.state.open_popup?;
                 if idx == 0 {
@@ -1084,6 +1159,23 @@ impl SongsPanel {
             }
         }
     }
+}
+
+#[derive(Debug, Clone, Copy)]
+struct RowColumns {
+    row_w: f32,
+    code_x: f32,
+    code_w: f32,
+    title_x: f32,
+    title_w: f32,
+    artist_x: f32,
+    artist_w: f32,
+    len_x: f32,
+    len_w: f32,
+    check_x: f32,
+    check_w: f32,
+    queue_x: f32,
+    btn_w: f32,
 }
 
 fn format_duration(duration_ms: u32) -> String {
@@ -1105,18 +1197,21 @@ mod tests {
                 title: "Bohemian Rhapsody".to_owned(),
                 artist: Some("Queen".to_owned()),
                 duration_ms: 355_000,
+                queued: true,
             },
             SongRow {
                 code: SongCode::new(1002),
                 title: "Evidências".to_owned(),
                 artist: Some("Chitãozinho & Xororó".to_owned()),
                 duration_ms: 279_000,
+                queued: false,
             },
             SongRow {
                 code: SongCode::new(2001),
                 title: "Garota de Ipanema".to_owned(),
                 artist: Some("Tom Jobim".to_owned()),
                 duration_ms: 192_000,
+                queued: false,
             },
         ]
     }
@@ -1127,7 +1222,7 @@ mod tests {
             input: TextInput::new(),
             rows: sample_rows(),
             loading: false,
-            package_label: None,
+            field_label: None,
             language_label: None,
             initial_label: None,
             open_popup: None,
@@ -1213,7 +1308,7 @@ mod tests {
 
         // Filter chips -> Filter(kind).
         for kind in [
-            SongsFilterKind::Package,
+            SongsFilterKind::Field,
             SongsFilterKind::Language,
             SongsFilterKind::Initial,
         ] {
@@ -1224,7 +1319,7 @@ mod tests {
             );
         }
 
-        // First row action buttons exist inside the results viewport.
+        // Results have Queue action, separate title/artist labels, and a checkmark on queued rows.
         let results = panel.results_view(catalog, ui);
         assert!(
             results
@@ -1233,19 +1328,29 @@ mod tests {
                 .iter()
                 .any(|w| w.hit == Some(SongsHit::Queue(0)))
         );
-        assert!(
+        assert!(results.content.widgets.iter().any(|w| matches!(
+            &w.kind,
+            Kind::Label { text, .. } if text == "Bohemian Rhapsody"
+        )));
+        assert!(results.content.widgets.iter().any(|w| matches!(
+            &w.kind,
+            Kind::Label { text, .. } if text == "Queen"
+        )));
+        assert_eq!(
             results
                 .content
                 .widgets
                 .iter()
-                .any(|w| w.hit == Some(SongsHit::Next(0)))
-        );
-        assert!(
-            results
-                .content
-                .widgets
-                .iter()
-                .any(|w| w.hit == Some(SongsHit::Now(0)))
+                .filter(|w| matches!(
+                    w.kind,
+                    Kind::Picture {
+                        glyph: SongsGlyph::Check,
+                        ..
+                    }
+                ))
+                .count(),
+            1,
+            "only the one queued row carries a checkmark"
         );
     }
 
@@ -1280,14 +1385,14 @@ mod tests {
         };
 
         // Header order on TV (no Initial chip because the letter rail replaces it):
-        // SearchField -> Package -> Language -> OpenQueue -> Close.
+        // SearchField -> Field -> Language -> OpenQueue -> Close.
         assert_eq!(
             step(&mut state, &mut scroll, &mut rail_scroll, Direction::Right),
             Some(SongsHit::SearchField)
         );
         assert_eq!(
             step(&mut state, &mut scroll, &mut rail_scroll, Direction::Right),
-            Some(SongsHit::Filter(SongsFilterKind::Package))
+            Some(SongsHit::Filter(SongsFilterKind::Field))
         );
         assert_eq!(
             step(&mut state, &mut scroll, &mut rail_scroll, Direction::Right),
@@ -1302,31 +1407,13 @@ mod tests {
             Some(SongsHit::Close)
         );
 
-        // Down from header enters Row 0 (Queue -> Next -> Now).
+        // Down from header enters Row 0 (Queue); Down moves to Row 1; Left walks into the TV rail.
         assert_eq!(
             step(&mut state, &mut scroll, &mut rail_scroll, Direction::Down),
             Some(SongsHit::Queue(0))
         );
         assert_eq!(
-            step(&mut state, &mut scroll, &mut rail_scroll, Direction::Right),
-            Some(SongsHit::Next(0))
-        );
-        assert_eq!(
-            step(&mut state, &mut scroll, &mut rail_scroll, Direction::Right),
-            Some(SongsHit::Now(0))
-        );
-
-        // Down moves to Row 1 keeping column; Left walks back into the TV letter rail.
-        assert_eq!(
             step(&mut state, &mut scroll, &mut rail_scroll, Direction::Down),
-            Some(SongsHit::Now(1))
-        );
-        assert_eq!(
-            step(&mut state, &mut scroll, &mut rail_scroll, Direction::Left),
-            Some(SongsHit::Next(1))
-        );
-        assert_eq!(
-            step(&mut state, &mut scroll, &mut rail_scroll, Direction::Left),
             Some(SongsHit::Queue(1))
         );
         assert_eq!(

@@ -42,11 +42,27 @@ pub enum SortOrder {
 /// build a response nobody can use.
 pub const MAX_LIMIT: usize = 500;
 
+/// Which field(s) [`SearchQuery::text`] matches against.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum SearchField {
+    /// Song title, artist, and (when typing digits) song code.
+    #[default]
+    Everything,
+    /// Song title only.
+    Title,
+    /// Artist only.
+    Artist,
+    /// Song code / number only.
+    Code,
+}
+
 /// What to search for.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SearchQuery {
-    /// Free text, matched against title and artist.
+    /// Free text, matched against the field(s) selected by [`Self::field`].
     pub text: Option<String>,
+    /// Which field(s) [`Self::text`] searches.
+    pub field: SearchField,
     /// Restrict to one artist, matched as a substring, case-insensitively.
     pub artist: Option<String>,
     /// Restrict to one language, as an ISO 639-1 code.
@@ -91,6 +107,7 @@ impl Default for SearchQuery {
     fn default() -> Self {
         Self {
             text: None,
+            field: SearchField::default(),
             artist: None,
             language: None,
             tags: Vec::new(),
@@ -129,32 +146,99 @@ impl SearchQuery {
         let mut sql = String::new();
         let columns = crate::song_columns();
 
-        let match_query = self
+        let trimmed_text = self
             .text
             .as_deref()
-            .map(fts_match_query)
-            .filter(|q| !q.is_empty());
+            .map(str::trim)
+            .filter(|s| !s.is_empty());
+        let numeric_digits = trimmed_text
+            .filter(|s| s.chars().all(|c| c.is_ascii_digit()))
+            .map(|s| {
+                let stripped = s.trim_start_matches('0');
+                if stripped.is_empty() { "0" } else { stripped }
+            });
+        let exact_number = numeric_digits.and_then(|d| d.parse::<i64>().ok());
 
-        match &match_query {
-            Some(query) => {
-                // Joined against the FTS table so `rank` is available for relevance ordering.
-                let _ = write!(
-                    sql,
-                    "SELECT {} FROM songs s \
-                     JOIN songs_fts f ON f.rowid = s.id \
-                     WHERE songs_fts MATCH ?{}",
-                    prefix_columns(columns, "s"),
-                    bindings.len() + 1
-                );
-                bindings.push(Binding::Text(query.clone()));
-            }
-            None => {
+        let fts_column = match self.field {
+            SearchField::Title => Some("title"),
+            SearchField::Artist => Some("artist"),
+            SearchField::Everything | SearchField::Code => None,
+        };
+        let match_query = match self.field {
+            SearchField::Code => None,
+            SearchField::Everything | SearchField::Title | SearchField::Artist => trimmed_text
+                .map(|t| fts_match_query_for_column(t, fts_column))
+                .filter(|q| !q.is_empty()),
+        };
+
+        let mut has_fts_rank = false;
+        let mut number_priority_binding: Option<usize> = None;
+
+        match self.field {
+            SearchField::Code => {
                 let _ = write!(
                     sql,
                     "SELECT {} FROM songs s WHERE 1 = 1",
                     prefix_columns(columns, "s")
                 );
+                if trimmed_text.is_some() {
+                    if let Some(digits) = numeric_digits {
+                        bindings.push(Binding::Text(format!("{digits}%")));
+                        let _ = write!(sql, " AND CAST(s.number AS TEXT) LIKE ?{}", bindings.len());
+                        if let Some(exact) = exact_number {
+                            bindings.push(Binding::Integer(exact));
+                            number_priority_binding = Some(bindings.len());
+                        }
+                    } else {
+                        sql.push_str(" AND 1 = 0");
+                    }
+                }
             }
+            SearchField::Everything if numeric_digits.is_some() => {
+                let digits = numeric_digits.unwrap_or_default();
+                let _ = write!(
+                    sql,
+                    "SELECT {} FROM songs s WHERE (CAST(s.number AS TEXT) LIKE ?{}",
+                    prefix_columns(columns, "s"),
+                    bindings.len() + 1
+                );
+                bindings.push(Binding::Text(format!("{digits}%")));
+                if let Some(query) = &match_query {
+                    bindings.push(Binding::Text(query.clone()));
+                    let _ = write!(
+                        sql,
+                        " OR s.id IN (SELECT rowid FROM songs_fts WHERE songs_fts MATCH ?{})",
+                        bindings.len()
+                    );
+                }
+                sql.push(')');
+                if let Some(exact) = exact_number {
+                    bindings.push(Binding::Integer(exact));
+                    number_priority_binding = Some(bindings.len());
+                }
+            }
+            _ => match &match_query {
+                Some(query) => {
+                    // Joined against the FTS table so `rank` is available for relevance ordering.
+                    let _ = write!(
+                        sql,
+                        "SELECT {} FROM songs s \
+                         JOIN songs_fts f ON f.rowid = s.id \
+                         WHERE songs_fts MATCH ?{}",
+                        prefix_columns(columns, "s"),
+                        bindings.len() + 1
+                    );
+                    bindings.push(Binding::Text(query.clone()));
+                    has_fts_rank = true;
+                }
+                None => {
+                    let _ = write!(
+                        sql,
+                        "SELECT {} FROM songs s WHERE 1 = 1",
+                        prefix_columns(columns, "s")
+                    );
+                }
+            },
         }
 
         if let Some(artist) = &self.artist
@@ -239,10 +323,24 @@ impl SearchQuery {
             sql.push_str(" AND s.melody_channel IS NOT NULL");
         }
 
-        sql.push_str(match (self.sort, match_query.is_some()) {
+        match (self.sort, has_fts_rank, number_priority_binding) {
+            // Exact song-number match comes first, then other number matches / text matches.
+            (SortOrder::Relevance, false, Some(exact_idx)) => {
+                if let Some(digits) = numeric_digits {
+                    bindings.push(Binding::Text(format!("{digits}%")));
+                    let prefix_idx = bindings.len();
+                    let _ = write!(
+                        sql,
+                        " ORDER BY (s.number = ?{exact_idx}) DESC, \
+                         (CAST(s.number AS TEXT) LIKE ?{prefix_idx}) DESC, s.number"
+                    );
+                } else {
+                    sql.push_str(" ORDER BY s.number");
+                }
+            }
             // Relevance is only meaningful when there is something to match against.
-            (SortOrder::Relevance, true) => " ORDER BY f.rank, s.number",
-            (SortOrder::Relevance, false) => " ORDER BY s.number",
+            (SortOrder::Relevance, true, _) => sql.push_str(" ORDER BY f.rank, s.number"),
+            (SortOrder::Relevance, false, None) => sql.push_str(" ORDER BY s.number"),
             // The folded key, not `title COLLATE NOCASE`: `NOCASE` is ASCII-only, so it filed every
             // accented title *after* `Z` and `É o amor` came last in a catalog of eleven thousand
             // songs. The same order the offline mirror has been in all along.
@@ -251,22 +349,24 @@ impl SearchQuery {
             // them** — a song number is not an order anybody can read. `sort_artist` is
             // `NOT NULL DEFAULT ''` here, so `= ''` is what sends a song nobody named a performer
             // for to the end of its title rather than to the front of it.
-            (SortOrder::Title, _) => {
-                " ORDER BY s.sort_key, s.sort_artist = '', s.sort_artist, s.number"
+            (SortOrder::Title, _, _) => {
+                sql.push_str(" ORDER BY s.sort_key, s.sort_artist = '', s.sort_artist, s.number")
             }
             // A song with no artist keeps its place at the top. `artist COLLATE NOCASE` put NULLs
             // first because SQLite sorts NULL first; `fold` of no artist is the empty string, which
             // sorts first too.
-            (SortOrder::Artist, _) => " ORDER BY s.sort_artist, s.sort_key, s.number",
-            (SortOrder::Number, _) => " ORDER BY s.number",
+            (SortOrder::Artist, _, _) => {
+                sql.push_str(" ORDER BY s.sort_artist, s.sort_key, s.number")
+            }
+            (SortOrder::Number, _, _) => sql.push_str(" ORDER BY s.number"),
             // NULLs last, so unrated songs do not sit above rated ones.
-            (SortOrder::Suitability, _) => {
-                " ORDER BY s.suitability IS NULL, s.suitability DESC, s.number"
+            (SortOrder::Suitability, _, _) => {
+                sql.push_str(" ORDER BY s.suitability IS NULL, s.suitability DESC, s.number")
             }
             // No tie-break on `number`: a stable second key would make the same song win every
             // draw among equals, which is the one thing this order exists to avoid.
-            (SortOrder::Random, _) => " ORDER BY RANDOM()",
-        });
+            (SortOrder::Random, _, _) => sql.push_str(" ORDER BY RANDOM()"),
+        }
 
         bindings.push(Binding::Integer(self.effective_limit() as i64));
         let _ = write!(sql, " LIMIT ?{}", bindings.len());
@@ -313,6 +413,12 @@ fn prefix_columns(columns: &str, alias: &str) -> String {
 /// syntax, and internal quotes are doubled. A `*` is appended to the final token so a partial word
 /// still matches — somebody typing "beatl" expects to find the Beatles.
 pub fn fts_match_query(text: &str) -> String {
+    fts_match_query_for_column(text, None)
+}
+
+/// Turns typed text into a safe FTS5 `MATCH` expression, optionally restricting every token to a
+/// single FTS5 column (`title` or `artist`).
+fn fts_match_query_for_column(text: &str, column: Option<&str>) -> String {
     let tokens: Vec<String> = text
         .split_whitespace()
         // Punctuation-only tokens contribute nothing and can leave an empty quoted string, which
@@ -323,7 +429,11 @@ pub fn fts_match_query(text: &str) -> String {
                 .chars()
                 .filter(|c| c.is_alphanumeric() || c.is_whitespace() || *c == '\'')
                 .collect();
-            format!("\"{}\"", cleaned.replace('"', "\"\""))
+            let quoted = format!("\"{}\"", cleaned.replace('"', "\"\""));
+            match column {
+                Some(col) => format!("{col}:{quoted}"),
+                None => quoted,
+            }
         })
         .collect();
 

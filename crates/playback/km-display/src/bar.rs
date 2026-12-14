@@ -7,8 +7,10 @@
 //! bar, the keys, and the tooltips stay one table.
 
 use sdl3::render::FRect;
+use sm_text::Text;
 use sm_ui::{
-    Align, Glyph, Kind, Layer, Mode, Scale, Size, Style, Theme as UiTheme, inside, slider_value_at,
+    Align, Glyph, Kind, Layer, Mode, PopupItem, PopupPicker, Scale, Size, Style, Theme as UiTheme,
+    inside, slider_value_at,
 };
 
 use crate::input::{DisplayAction, transport_command};
@@ -25,11 +27,23 @@ pub enum BarHit {
     TempoDown,
     /// Raise the playback tempo by one step.
     TempoUp,
+    /// Open or toggle the native Songs search panel.
+    Songs,
+    /// Open or close the Settings popup menu.
+    Settings,
+    /// Install packages (item inside the Settings popup menu).
+    InstallPackage,
+    /// Set up the machine (item inside the Settings popup menu).
+    SetUp,
+    /// Click outside the open Settings popup menu to dismiss it.
+    SettingsClose,
 }
 
 /// Snapshot of playback state the transport bar draws from.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct TransportBarState {
+    /// Whether a song is currently on the deck (`false` on the idle screen -> compact toolbar).
+    pub has_song: bool,
     /// Whether playback is currently advancing (`false` while paused).
     pub playing: bool,
     /// Current playback position in milliseconds (or the preview position while dragging).
@@ -48,6 +62,14 @@ pub struct TransportBarState {
     pub melody: Option<bool>,
     /// Whether the queue overlay is open.
     pub queue_open: bool,
+    /// Whether the Songs panel is currently open.
+    pub songs_open: bool,
+    /// Whether the Songs button is shown (when interactive panels are enabled).
+    pub show_songs: bool,
+    /// Whether the Settings cog button is shown (desktop, Android, iOS).
+    pub show_settings: bool,
+    /// Whether the Settings popup menu is currently open.
+    pub settings_open: bool,
     /// Whether desktop key hints (`F1`, `F4`, ...) appear in hover tooltips.
     pub key_hints: bool,
     /// Locale for formatting decimals and labels.
@@ -67,17 +89,21 @@ struct StepperRects {
 /// The transport bar as laid out for one frame.
 #[derive(Debug, Clone, PartialEq)]
 pub struct TransportBar {
+    screen_w: f32,
+    screen_h: f32,
     card: FRect,
-    restart: FRect,
-    play_pause: FRect,
-    next: FRect,
+    restart: Option<FRect>,
+    play_pause: Option<FRect>,
+    next: Option<FRect>,
     elapsed: Option<FRect>,
-    seek: FRect,
+    seek: Option<FRect>,
     total: Option<FRect>,
     key: Option<StepperRects>,
     tempo: Option<StepperRects>,
     melody: Option<FRect>,
     queue: FRect,
+    songs: Option<FRect>,
+    settings: Option<FRect>,
     state: TransportBarState,
     pointer: Option<(f32, f32)>,
     tooltip_hit: Option<BarHit>,
@@ -124,8 +150,58 @@ impl TransportBar {
         let pad_x = scale.pt(14.0).round();
         let pad_y = scale.pt(10.0).round();
 
+        if !state.has_song {
+            // Compact idle toolbar: centered pill with Songs, Queue, and Settings cog.
+            let btn_count = 1 + usize::from(state.show_songs) + usize::from(state.show_settings);
+            let card_w = (2.0 * pad_x
+                + btn_count as f32 * target
+                + btn_count.saturating_sub(1) as f32 * gap)
+                .min((width - 2.0 * margin_x).max(0.0));
+            let card_h = target + 2.0 * pad_y;
+            let card_x = ((width - card_w) / 2.0).round();
+            let card_y = (height - margin_y - card_h).max(margin_y).round();
+            let card = FRect::new(card_x, card_y, card_w, card_h);
+            let btn_y = (card.y + pad_y).round();
+
+            let mut x = card.x + pad_x;
+            let songs = if state.show_songs {
+                let r = FRect::new(x, btn_y, target, target);
+                x += target + gap;
+                Some(r)
+            } else {
+                None
+            };
+            let queue = FRect::new(x, btn_y, target, target);
+            x += target + gap;
+            let settings = state
+                .show_settings
+                .then(|| FRect::new(x, btn_y, target, target));
+
+            return Self {
+                screen_w: width,
+                screen_h: height,
+                card,
+                restart: None,
+                play_pause: None,
+                next: None,
+                elapsed: None,
+                seek: None,
+                total: None,
+                key: None,
+                tempo: None,
+                melody: None,
+                queue,
+                songs,
+                settings,
+                state,
+                pointer,
+                tooltip_hit,
+                scale,
+            };
+        }
+
         let card_h = play_size + 2.0 * pad_y;
-        let max_w = scale.pt(if scale.is_tv() { 1320.0 } else { 1080.0 });
+        let max_w = scale.pt(if scale.is_tv() { 1320.0 } else { 1140.0 });
         let avail_w = (width - 2.0 * margin_x).max(0.0);
         let card_w = avail_w.min(max_w);
         let card_x = ((width - card_w) / 2.0).round();
@@ -145,10 +221,28 @@ impl TransportBar {
         let next = FRect::new(lx, btn_y, target, target);
         let left_end = next.x + next.w + group_gap;
 
-        // Right group: Queue, optional Melody, optional Tempo stepper, optional Key stepper.
+        // Right group: Settings, Songs, Queue, optional Melody, optional Tempo, optional Key.
         // Allocated from right to left while keeping at least `min_seek_w` for the seek bar.
         let mut rx = card.x + card.w - pad_x;
         let min_seek_w = scale.pt(if scale.is_tv() { 160.0 } else { 96.0 });
+
+        let settings = if state.show_settings {
+            rx -= target;
+            let r = FRect::new(rx, btn_y, target, target);
+            rx -= gap;
+            Some(r)
+        } else {
+            None
+        };
+
+        let songs = if state.show_songs {
+            rx -= target;
+            let r = FRect::new(rx, btn_y, target, target);
+            rx -= gap;
+            Some(r)
+        } else {
+            None
+        };
 
         rx -= target;
         let queue = FRect::new(rx, btn_y, target, target);
@@ -220,17 +314,21 @@ impl TransportBar {
         };
 
         Self {
+            screen_w: width,
+            screen_h: height,
             card,
-            restart,
-            play_pause,
-            next,
+            restart: Some(restart),
+            play_pause: Some(play_pause),
+            next: Some(next),
             elapsed,
-            seek,
+            seek: Some(seek),
             total,
             key,
             tempo,
             melody,
             queue,
+            songs,
+            settings,
             state,
             pointer,
             tooltip_hit,
@@ -254,35 +352,41 @@ impl TransportBar {
             None,
         );
 
-        // Left transport buttons.
-        layer.button(
-            self.restart,
-            ("", Some(Glyph::Undo)),
-            Style::Round,
-            false,
-            BarHit::Command(DisplayAction::Restart),
-        );
-        layer.button(
-            self.play_pause,
-            (
-                "",
-                Some(if self.state.playing {
-                    Glyph::Pause
-                } else {
-                    Glyph::Play
-                }),
-            ),
-            Style::Primary,
-            true,
-            BarHit::Command(DisplayAction::TogglePause),
-        );
-        layer.button(
-            self.next,
-            ("", Some(Glyph::DoubleChevronRight)),
-            Style::Round,
-            false,
-            BarHit::Command(DisplayAction::Skip),
-        );
+        // Left transport buttons (present while a song is on the deck).
+        if let Some(restart) = self.restart {
+            layer.button(
+                restart,
+                ("", Some(Glyph::Undo)),
+                Style::Round,
+                false,
+                BarHit::Command(DisplayAction::Restart),
+            );
+        }
+        if let Some(play_pause) = self.play_pause {
+            layer.button(
+                play_pause,
+                (
+                    "",
+                    Some(if self.state.playing {
+                        Glyph::Pause
+                    } else {
+                        Glyph::Play
+                    }),
+                ),
+                Style::Primary,
+                true,
+                BarHit::Command(DisplayAction::TogglePause),
+            );
+        }
+        if let Some(next) = self.next {
+            layer.button(
+                next,
+                ("", Some(Glyph::DoubleChevronRight)),
+                Style::Round,
+                false,
+                BarHit::Command(DisplayAction::Skip),
+            );
+        }
 
         // Center seek slider and timestamps.
         if let Some(el) = self.elapsed {
@@ -294,12 +398,14 @@ impl TransportBar {
                 Align::Right,
             );
         }
-        let progress = if self.state.duration_ms > 0 {
-            (self.state.position_ms as f32 / self.state.duration_ms as f32).clamp(0.0, 1.0)
-        } else {
-            0.0
-        };
-        layer.slider(self.seek, progress, self.state.seeking, BarHit::Seek);
+        if let Some(seek) = self.seek {
+            let progress = if self.state.duration_ms > 0 {
+                (self.state.position_ms as f32 / self.state.duration_ms as f32).clamp(0.0, 1.0)
+            } else {
+                0.0
+            };
+            layer.slider(seek, progress, self.state.seeking, BarHit::Seek);
+        }
         if let Some(tot) = self.total {
             let total_text = if self.state.duration_ms > 0 {
                 format_time(self.state.duration_ms)
@@ -393,8 +499,87 @@ impl TransportBar {
             BarHit::Command(DisplayAction::ToggleQueue),
         );
 
+        if let Some(songs) = self.songs {
+            layer.button(
+                songs,
+                ("", Some(Glyph::Magnifier)),
+                if self.state.songs_open {
+                    Style::Chip
+                } else {
+                    Style::Round
+                },
+                self.state.songs_open,
+                BarHit::Songs,
+            );
+        }
+
+        if let Some(settings) = self.settings {
+            layer.button(
+                settings,
+                ("", Some(Glyph::Gear)),
+                if self.state.settings_open {
+                    Style::Chip
+                } else {
+                    Style::Round
+                },
+                self.state.settings_open,
+                BarHit::Settings,
+            );
+        }
+
         layer.restore_focus(self.state.focus);
         layer
+    }
+
+    /// Builds the Settings popup menu anchored to the Settings cog button, when open.
+    #[must_use]
+    pub fn settings_popup(
+        &self,
+        text: &Text,
+        words: &sm_locale::Catalog,
+        theme: UiTheme,
+    ) -> Option<PopupPicker<BarHit>> {
+        if !self.state.settings_open {
+            return None;
+        }
+        let anchor = self.settings?;
+        let within = FRect::new(0.0, 0.0, self.screen_w, self.screen_h);
+        let items = [
+            PopupItem::option(
+                words.msg(crate::words::MENU_INSTALL_PACKAGE).into_owned(),
+                BarHit::InstallPackage,
+            ),
+            PopupItem::option(
+                words.msg(crate::words::MENU_SET_UP).into_owned(),
+                BarHit::SetUp,
+            ),
+        ];
+        Some(PopupPicker::new(
+            text,
+            self.scale,
+            theme,
+            anchor,
+            within,
+            &items,
+            BarHit::SettingsClose,
+            0.0,
+        ))
+    }
+
+    /// Hit-tests `(x, y)`, giving precedence to the open Settings popup menu when present.
+    #[must_use]
+    pub fn hit_with_text(
+        &self,
+        x: f32,
+        y: f32,
+        text: &Text,
+        words: &sm_locale::Catalog,
+        theme: UiTheme,
+    ) -> Option<BarHit> {
+        if let Some(popup) = self.settings_popup(text, words, theme) {
+            return popup.hit(x, y);
+        }
+        self.hit(x, y)
     }
 
     /// Focus index of the Play/Pause button (always index `1`, between Restart and Next).
@@ -425,16 +610,24 @@ impl TransportBar {
     /// What a press or hover at `(x, y)` lands on, or `None` outside every control.
     #[must_use]
     pub fn hit(&self, x: f32, y: f32) -> Option<BarHit> {
-        if inside(self.restart, x, y) {
+        if let Some(restart) = self.restart
+            && inside(restart, x, y)
+        {
             return Some(BarHit::Command(DisplayAction::Restart));
         }
-        if inside(self.play_pause, x, y) {
+        if let Some(play_pause) = self.play_pause
+            && inside(play_pause, x, y)
+        {
             return Some(BarHit::Command(DisplayAction::TogglePause));
         }
-        if inside(self.next, x, y) {
+        if let Some(next) = self.next
+            && inside(next, x, y)
+        {
             return Some(BarHit::Command(DisplayAction::Skip));
         }
-        if inside(self.seek, x, y) {
+        if let Some(seek) = self.seek
+            && inside(seek, x, y)
+        {
             return Some(BarHit::Seek);
         }
         if let Some(key) = self.key {
@@ -461,6 +654,16 @@ impl TransportBar {
         if inside(self.queue, x, y) {
             return Some(BarHit::Command(DisplayAction::ToggleQueue));
         }
+        if let Some(songs) = self.songs
+            && inside(songs, x, y)
+        {
+            return Some(BarHit::Songs);
+        }
+        if let Some(settings) = self.settings
+            && inside(settings, x, y)
+        {
+            return Some(BarHit::Settings);
+        }
         None
     }
 
@@ -476,21 +679,21 @@ impl TransportBar {
         self.card
     }
 
-    /// The seek slider's rectangle, in backbuffer pixels.
+    /// The seek slider's rectangle, in backbuffer pixels (`None` on the compact idle toolbar).
     #[must_use]
-    pub fn seek_rect(&self) -> FRect {
+    pub fn seek_rect(&self) -> Option<FRect> {
         self.seek
     }
 
     /// Maps a pointer `x` coordinate onto the seek bar's normalized `0.0..=1.0` range.
     #[must_use]
     pub fn seek_value_at(&self, x: f32) -> f32 {
-        slider_value_at(self.seek, x)
+        self.seek.map_or(0.0, |seek| slider_value_at(seek, x))
     }
 
-    /// The Play/Pause button's rectangle (the largest button on the bar).
+    /// The Play/Pause button's rectangle (the largest button on the bar while playing).
     #[must_use]
-    pub fn play_pause_rect(&self) -> FRect {
+    pub fn play_pause_rect(&self) -> Option<FRect> {
         self.play_pause
     }
 
@@ -498,17 +701,20 @@ impl TransportBar {
     #[must_use]
     pub fn anchor_for(&self, hit: BarHit) -> Option<FRect> {
         match hit {
-            BarHit::Command(DisplayAction::Restart) => Some(self.restart),
-            BarHit::Command(DisplayAction::TogglePause) => Some(self.play_pause),
-            BarHit::Command(DisplayAction::Skip) => Some(self.next),
+            BarHit::Command(DisplayAction::Restart) => self.restart,
+            BarHit::Command(DisplayAction::TogglePause) => self.play_pause,
+            BarHit::Command(DisplayAction::Skip) => self.next,
             BarHit::Command(DisplayAction::TransposeDown) => self.key.map(|k| k.minus),
             BarHit::Command(DisplayAction::TransposeUp) => self.key.map(|k| k.plus),
             BarHit::Command(DisplayAction::ToggleMelody) => self.melody,
             BarHit::Command(DisplayAction::ToggleQueue) => Some(self.queue),
             BarHit::Command(_) => None,
-            BarHit::Seek => Some(self.seek),
+            BarHit::Seek => self.seek,
             BarHit::TempoDown => self.tempo.map(|t| t.minus),
             BarHit::TempoUp => self.tempo.map(|t| t.plus),
+            BarHit::Songs => self.songs,
+            BarHit::Settings => self.settings,
+            BarHit::InstallPackage | BarHit::SetUp | BarHit::SettingsClose => None,
         }
     }
 
@@ -540,7 +746,15 @@ impl TransportBar {
                 words.msg(crate::words::TRANSPORT_TEMPO_UP).into_owned(),
                 None,
             )),
-            BarHit::Seek => None,
+            BarHit::Songs => Some((
+                words.msg(crate::words::TRANSPORT_SONGS).into_owned(),
+                self.state.key_hints.then_some("/"),
+            )),
+            BarHit::Settings => Some((
+                words.msg(crate::words::TRANSPORT_SETTINGS).into_owned(),
+                None,
+            )),
+            BarHit::Seek | BarHit::InstallPackage | BarHit::SetUp | BarHit::SettingsClose => None,
         }
     }
 
@@ -595,6 +809,7 @@ mod tests {
 
     fn sample_state() -> TransportBarState {
         TransportBarState {
+            has_song: true,
             playing: true,
             position_ms: 92_000,
             duration_ms: 240_000,
@@ -604,6 +819,10 @@ mod tests {
             tempo_ratio: 1.0,
             melody: Some(true),
             queue_open: false,
+            songs_open: false,
+            show_songs: true,
+            show_settings: true,
+            settings_open: false,
             key_hints: true,
             locale: Locale::English,
             focus: None,
@@ -635,7 +854,7 @@ mod tests {
                 "{mode:?}: bottom margin"
             );
 
-            let play = bar.play_pause_rect();
+            let play = bar.play_pause_rect().expect("play/pause while playing");
             let restart = bar
                 .anchor_for(BarHit::Command(DisplayAction::Restart))
                 .expect("restart");
@@ -665,6 +884,8 @@ mod tests {
             BarHit::TempoUp,
             BarHit::Command(DisplayAction::ToggleMelody),
             BarHit::Command(DisplayAction::ToggleQueue),
+            BarHit::Songs,
+            BarHit::Settings,
         ];
         for hit in expected {
             let rect = bar.anchor_for(hit).expect("control present at 1280x720");
@@ -702,6 +923,8 @@ mod tests {
             BarHit::TempoUp,
             BarHit::Command(DisplayAction::ToggleMelody),
             BarHit::Command(DisplayAction::ToggleQueue),
+            BarHit::Songs,
+            BarHit::Settings,
         ];
 
         for (w, h, mode) in [(1280.0, 720.0, Mode::Mouse), (1920.0, 1080.0, Mode::Tv)] {
@@ -796,9 +1019,27 @@ mod tests {
     #[test]
     fn seek_value_clamps_across_slider_bounds() {
         let bar = TransportBar::for_screen(1280.0, 720.0, sample_state(), None, None, Mode::Mouse);
-        let s = bar.seek_rect();
+        let s = bar.seek_rect().expect("seek bar while playing");
         assert_eq!(bar.seek_value_at(s.x - 50.0), 0.0);
         assert_eq!(bar.seek_value_at(s.x + s.w + 50.0), 1.0);
         assert!((bar.seek_value_at(s.x + s.w * 0.5) - 0.5).abs() < 0.01);
+    }
+
+    #[test]
+    fn idle_toolbar_shows_only_songs_queue_and_settings() {
+        let mut state = sample_state();
+        state.has_song = false;
+        let bar = TransportBar::for_screen(1280.0, 720.0, state, None, None, Mode::Touch);
+        assert!(bar.play_pause_rect().is_none());
+        assert!(bar.seek_rect().is_none());
+        for hit in [
+            BarHit::Songs,
+            BarHit::Command(DisplayAction::ToggleQueue),
+            BarHit::Settings,
+        ] {
+            let rect = bar.anchor_for(hit).expect("idle utility button");
+            let (x, y) = center(rect);
+            assert_eq!(bar.hit(x, y), Some(hit));
+        }
     }
 }

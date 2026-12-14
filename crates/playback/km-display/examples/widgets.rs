@@ -110,6 +110,7 @@ fn render_preset(
 
             // 2. Real TransportBar along the bottom at this preset's scale.
             let bar_state = TransportBarState {
+                has_song: true,
                 playing: true,
                 position_ms: 92_000,
                 duration_ms: 240_000,
@@ -119,13 +120,19 @@ fn render_preset(
                 tempo_ratio: 1.0,
                 melody: Some(true),
                 queue_open: false,
+                songs_open: true,
+                show_songs: true,
+                show_settings: true,
+                settings_open: false,
                 key_hints: s.mode == Mode::Mouse,
                 locale: Locale::English,
                 focus: preset.dpad_focus.then_some(1),
             };
             let bar_probe = TransportBar::with_scale(w, h, bar_state, None, None, s);
             let bar_pointer = (!preset.dpad_focus).then(|| {
-                let r = bar_probe.play_pause_rect();
+                let r = bar_probe
+                    .play_pause_rect()
+                    .expect("play/pause while playing");
                 (r.x + r.w / 2.0, r.y + r.h / 2.0)
             });
             let bar_tip =
@@ -147,34 +154,39 @@ fn render_preset(
                         title: "Bohemian Rhapsody".to_owned(),
                         artist: Some("Queen".to_owned()),
                         duration_ms: 355_000,
+                        queued: true,
                     },
                     SongRow {
                         code: SongCode::new(1108),
                         title: "Don't Stop Me Now".to_owned(),
                         artist: Some("Queen".to_owned()),
                         duration_ms: 209_000,
+                        queued: false,
                     },
                     SongRow {
                         code: SongCode::new(2015),
                         title: "Evidências".to_owned(),
                         artist: Some("Chitãozinho & Xororó".to_owned()),
                         duration_ms: 279_000,
+                        queued: false,
                     },
                     SongRow {
                         code: SongCode::new(3410),
                         title: "Hotel California".to_owned(),
                         artist: Some("Eagles".to_owned()),
                         duration_ms: 390_000,
+                        queued: false,
                     },
                     SongRow {
                         code: SongCode::new(4220),
                         title: "Garota de Ipanema".to_owned(),
                         artist: Some("Tom Jobim".to_owned()),
                         duration_ms: 192_000,
+                        queued: false,
                     },
                 ],
                 loading: false,
-                package_label: None,
+                field_label: None,
                 language_label: Some("English".to_owned()),
                 initial_label: None,
                 open_popup: Some(SongsFilterKind::Language),
@@ -213,9 +225,7 @@ fn render_preset(
                     .collect(),
                 active_initial: preset.dpad_focus.then_some('B'),
                 rail_scroll: 0.0,
-                focus: preset
-                    .dpad_focus
-                    .then_some(SongsFocus::Row { row: 0, col: 0 }),
+                focus: preset.dpad_focus.then_some(SongsFocus::Row(0)),
             };
             let ui_text = fonts.ui_for(s);
             let songs_panel = SongsPanel::with_scale(w, h, songs_state, None, s);
@@ -320,6 +330,7 @@ fn render_queue_preset(
             panel.draw_cached(canvas, cache, ui_text, catalog, ui)?;
 
             let bar_state = TransportBarState {
+                has_song: true,
                 playing: true,
                 position_ms: 92_000,
                 duration_ms: 240_000,
@@ -329,6 +340,10 @@ fn render_queue_preset(
                 tempo_ratio: 1.0,
                 melody: Some(true),
                 queue_open: true,
+                songs_open: false,
+                show_songs: true,
+                show_settings: true,
+                settings_open: false,
                 key_hints: s.mode == Mode::Mouse,
                 locale: Locale::English,
                 focus: None,

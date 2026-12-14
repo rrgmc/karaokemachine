@@ -6,18 +6,21 @@
 //! [`km_api::ops::off_runtime`], and the previous result list stays on screen until the new one
 //! arrives so the panel never flashes empty between keystrokes.
 
+use std::collections::HashSet;
 use std::sync::mpsc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use km_api::ApiState;
-use km_api::machine::TransportCommand;
-use km_catalog::{SearchQuery, SortOrder};
+use km_catalog::{SearchField, SearchQuery, SortOrder};
 use km_display::{
     FilterOption, ScrollState, SongRow, SongsFilterKind, SongsFocus, SongsHit, SongsPanel,
     SongsPanelState, TextInput, TextInputEvent, UiDirection, UiMode,
 };
 use km_songcode::SongCode;
 use sdl3::keyboard::{Keycode, Mod};
+
+/// How long without interaction before the Songs panel auto-hides itself.
+const AUTO_HIDE: Duration = Duration::from_secs(20);
 
 /// What a key press on [`SongsController`] asks the display loop to do next.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -40,35 +43,26 @@ enum Reply {
         rows: Vec<SongRow>,
     },
     Filters {
-        packages: Vec<FilterOption>,
         languages: Vec<FilterOption>,
         letters: Vec<FilterOption>,
     },
     ActionError(String),
 }
 
-/// Which queue action a row button asked for.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum RowAction {
-    Queue,
-    Next,
-    Now,
-}
-
 /// Application state for the native Songs search panel.
 pub struct SongsController {
     open: bool,
+    last_activity: Instant,
     input: TextInput,
     scroll: ScrollState,
     rail_scroll: ScrollState,
     popup_scroll: ScrollState,
     focus: Option<SongsFocus>,
-    package_id: Option<String>,
+    search_field: SearchField,
     language: Option<String>,
     initial: Option<char>,
     open_popup: Option<SongsFilterKind>,
     rows: Vec<SongRow>,
-    packages: Vec<FilterOption>,
     languages: Vec<FilterOption>,
     letters: Vec<FilterOption>,
     loading: bool,
@@ -91,17 +85,17 @@ impl SongsController {
         let (tx, rx) = mpsc::channel();
         Self {
             open: false,
+            last_activity: Instant::now(),
             input: TextInput::new(),
             scroll: ScrollState::new(),
             rail_scroll: ScrollState::new(),
             popup_scroll: ScrollState::new(),
             focus: None,
-            package_id: None,
+            search_field: SearchField::Everything,
             language: None,
             initial: None,
             open_popup: None,
             rows: Vec::new(),
-            packages: Vec::new(),
             languages: Vec::new(),
             letters: Vec::new(),
             loading: false,
@@ -146,6 +140,7 @@ impl SongsController {
     /// `/` or `Ctrl+F`, false on touch so the on-screen keyboard waits for a tap on the field).
     pub fn open(&mut self, api: &ApiState, rt: &tokio::runtime::Handle, focus_input: bool) {
         self.open = true;
+        self.last_activity = Instant::now();
         self.open_popup = None;
         self.focus = None;
         if focus_input {
@@ -155,6 +150,23 @@ impl SongsController {
         }
         self.fetch_filters(api, rt);
         self.trigger_search(api, rt);
+    }
+
+    /// Resets the inactivity auto-hide timer (called on pointer movement or interaction inside
+    /// the Songs panel).
+    pub fn note_activity(&mut self) {
+        if self.open {
+            self.last_activity = Instant::now();
+        }
+    }
+
+    /// Closes the Songs panel if it has been idle for [`AUTO_HIDE`]. Returns `true` if it closed.
+    pub fn check_auto_hide(&mut self, now: Instant) -> bool {
+        if self.open && now.saturating_duration_since(self.last_activity) >= AUTO_HIDE {
+            self.close();
+            return true;
+        }
+        false
     }
 
     /// Opens the Songs panel for D-pad navigation: highlights the search field without raising
@@ -184,13 +196,15 @@ impl SongsController {
         self.open && self.input.advance_blink(dt)
     }
 
-    /// Soonest wake-up needed by the Songs panel (caret blink or in-flight query polling).
+    /// Soonest wake-up needed by the Songs panel (caret blink, in-flight query, or auto-hide).
     #[must_use]
-    pub fn next_wake_in(&self) -> Option<Duration> {
+    pub fn next_wake_in(&self, now: Instant) -> Option<Duration> {
         if !self.open {
             return None;
         }
         let mut wake = self.input.next_blink_in();
+        let hide_in = AUTO_HIDE.saturating_sub(now.saturating_duration_since(self.last_activity));
+        wake = Some(wake.map_or(hide_in, |d| d.min(hide_in)));
         if self.loading {
             let poll = Duration::from_millis(16);
             wake = Some(wake.map_or(poll, |d| d.min(poll)));
@@ -211,12 +225,7 @@ impl SongsController {
                         changed = true;
                     }
                 }
-                Reply::Filters {
-                    packages,
-                    languages,
-                    letters,
-                } => {
-                    self.packages = packages;
+                Reply::Filters { languages, letters } => {
                     self.languages = languages;
                     self.letters = letters;
                     changed = true;
@@ -241,6 +250,7 @@ impl SongsController {
             return false;
         }
         if self.input.insert(text) {
+            self.last_activity = Instant::now();
             self.trigger_search(api, rt);
             return true;
         }
@@ -259,6 +269,7 @@ impl SongsController {
         if !self.open {
             return SongsKeyOutcome::Ignored;
         }
+        self.last_activity = Instant::now();
         if matches!(key, Keycode::Escape | Keycode::AcBack) {
             if let Some(kind) = self.open_popup.take() {
                 if self.focus.is_some()
@@ -375,6 +386,7 @@ impl SongsController {
         panel: &SongsPanel,
         popup_max_scroll: Option<f32>,
     ) {
+        self.last_activity = Instant::now();
         let step = panel.scale().target() * 1.5;
         if let Some(max_scroll) = popup_max_scroll {
             self.popup_scroll.set_bounds(1.0, 1.0 + max_scroll);
@@ -388,6 +400,7 @@ impl SongsController {
 
     /// Begins a touch gesture inside the results viewport.
     pub fn begin_touch(&mut self, y: f32, panel: &SongsPanel) {
+        self.last_activity = Instant::now();
         self.scroll
             .set_bounds(panel.viewport().h, panel.content_h());
         self.scroll.begin_touch(y);
@@ -395,6 +408,7 @@ impl SongsController {
 
     /// Updates a touch gesture; returns `true` while actively dragging to scroll.
     pub fn move_touch(&mut self, y: f32, panel: &SongsPanel) -> bool {
+        self.last_activity = Instant::now();
         let slop = panel.scale().pt(10.0);
         self.scroll.move_touch(y, slop)
     }
@@ -406,6 +420,7 @@ impl SongsController {
 
     /// Updates scrollbar thumb drag position.
     pub fn drag_thumb(&mut self, y: f32, panel: &SongsPanel) {
+        self.last_activity = Instant::now();
         self.scroll
             .set_bounds(panel.viewport().h, panel.content_h());
         let pad = panel.scale().pt(3.0);
@@ -430,6 +445,7 @@ impl SongsController {
         api: &ApiState,
         rt: &tokio::runtime::Handle,
     ) -> bool {
+        self.last_activity = Instant::now();
         match hit {
             SongsHit::SearchField => {
                 self.open_popup = None;
@@ -476,17 +492,7 @@ impl SongsController {
             }
             SongsHit::Queue(idx) => {
                 if let Some(row) = self.rows.get(idx) {
-                    self.run_row_action(row.code, RowAction::Queue, api, rt);
-                }
-            }
-            SongsHit::Next(idx) => {
-                if let Some(row) = self.rows.get(idx) {
-                    self.run_row_action(row.code, RowAction::Next, api, rt);
-                }
-            }
-            SongsHit::Now(idx) => {
-                if let Some(row) = self.rows.get(idx) {
-                    self.run_row_action(row.code, RowAction::Now, api, rt);
+                    self.enqueue_song(row.code, api, rt);
                 }
             }
         }
@@ -497,21 +503,30 @@ impl SongsController {
     #[must_use]
     pub fn build_panel(
         &self,
-        room_w: f32,
-        room_h: f32,
+        (room_w, room_h): (f32, f32),
         playing: bool,
         pointer: Option<(f32, f32)>,
         mode: UiMode,
+        queued_codes: &HashSet<SongCode>,
+        words: &sm_locale::Catalog,
     ) -> Option<SongsPanel> {
         if !self.open {
             return None;
         }
-        let package_label = self.package_id.as_deref().map(|id| {
-            self.packages
-                .iter()
-                .find(|p| p.value == id)
-                .map_or_else(|| id.to_owned(), |p| p.label.clone())
-        });
+        let field_label = match self.search_field {
+            SearchField::Everything => None,
+            SearchField::Title => Some(
+                words
+                    .msg(km_display::words::SONGS_FILTER_TITLE)
+                    .into_owned(),
+            ),
+            SearchField::Artist => Some(
+                words
+                    .msg(km_display::words::SONGS_FILTER_ARTIST)
+                    .into_owned(),
+            ),
+            SearchField::Code => Some(words.msg(km_display::words::SONGS_FILTER_CODE).into_owned()),
+        };
         let language_label = self.language.as_deref().map(|code| {
             self.languages
                 .iter()
@@ -526,19 +541,55 @@ impl SongsController {
             }
         });
         let (popup_options, popup_selected) = match self.open_popup {
-            Some(SongsFilterKind::Package) => (self.packages.clone(), self.package_id.clone()),
+            Some(SongsFilterKind::Field) => (
+                vec![
+                    FilterOption {
+                        value: "title".to_owned(),
+                        label: words
+                            .msg(km_display::words::SONGS_FILTER_TITLE)
+                            .into_owned(),
+                        count: None,
+                    },
+                    FilterOption {
+                        value: "artist".to_owned(),
+                        label: words
+                            .msg(km_display::words::SONGS_FILTER_ARTIST)
+                            .into_owned(),
+                        count: None,
+                    },
+                    FilterOption {
+                        value: "code".to_owned(),
+                        label: words.msg(km_display::words::SONGS_FILTER_CODE).into_owned(),
+                        count: None,
+                    },
+                ],
+                match self.search_field {
+                    SearchField::Everything => None,
+                    SearchField::Title => Some("title".to_owned()),
+                    SearchField::Artist => Some("artist".to_owned()),
+                    SearchField::Code => Some("code".to_owned()),
+                },
+            ),
             Some(SongsFilterKind::Language) => (self.languages.clone(), self.language.clone()),
             Some(SongsFilterKind::Initial) => {
                 (self.letters.clone(), self.initial.map(|ch| ch.to_string()))
             }
             None => (Vec::new(), None),
         };
+        let rows = self
+            .rows
+            .iter()
+            .map(|r| SongRow {
+                queued: queued_codes.contains(&r.code),
+                ..r.clone()
+            })
+            .collect();
         let state = SongsPanelState {
             playing,
             input: self.input.clone(),
-            rows: self.rows.clone(),
+            rows,
             loading: self.loading,
-            package_label,
+            field_label,
             language_label,
             initial_label,
             open_popup: self.open_popup,
@@ -557,10 +608,14 @@ impl SongsController {
 
     fn apply_filter_choice(&mut self, kind: SongsFilterKind, choice: Option<usize>) {
         match kind {
-            SongsFilterKind::Package => {
-                self.package_id = choice
-                    .and_then(|idx| self.packages.get(idx))
-                    .map(|opt| opt.value.clone());
+            SongsFilterKind::Field => {
+                self.search_field = match choice {
+                    None => SearchField::Everything,
+                    Some(0) => SearchField::Title,
+                    Some(1) => SearchField::Artist,
+                    Some(2) => SearchField::Code,
+                    _ => SearchField::Everything,
+                };
             }
             SongsFilterKind::Language => {
                 self.language = choice
@@ -590,7 +645,7 @@ impl SongsController {
         };
         let query = SearchQuery {
             text,
-            package_id: self.package_id.clone(),
+            field: self.search_field,
             language: self.language.clone(),
             initial: self.initial,
             sort,
@@ -615,6 +670,7 @@ impl SongsController {
                             title: s.title,
                             artist: s.artist,
                             duration_ms: s.duration_ms,
+                            queued: false,
                         })
                         .collect();
                     let _ = tx.send(Reply::Search { generation, rows });
@@ -631,32 +687,13 @@ impl SongsController {
         let tx = self.tx.clone();
         rt.spawn(async move {
             let result = km_api::ops::off_runtime(&api, |state| {
-                let mut pkgs = km_api::ops::packages(state)?;
-                pkgs.sort_by(|a, b| {
-                    a.name
-                        .to_lowercase()
-                        .cmp(&b.name.to_lowercase())
-                        .then_with(|| a.id.cmp(&b.id))
-                });
                 let langs = km_api::ops::languages(state, &[])?;
                 let lets = km_api::ops::letters(state, &[])?;
-                Ok((pkgs, langs, lets))
+                Ok((langs, lets))
             })
             .await;
 
-            if let Ok((pkgs, langs, lets)) = result {
-                let packages = pkgs
-                    .into_iter()
-                    .map(|p| FilterOption {
-                        label: if p.name.is_empty() {
-                            p.id.clone()
-                        } else {
-                            p.name
-                        },
-                        value: p.id,
-                        count: Some(p.song_count),
-                    })
-                    .collect();
+            if let Ok((langs, lets)) = result {
                 let languages = langs
                     .into_iter()
                     .map(|(code, count)| FilterOption {
@@ -677,44 +714,18 @@ impl SongsController {
                         count: Some(count),
                     })
                     .collect();
-                let _ = tx.send(Reply::Filters {
-                    packages,
-                    languages,
-                    letters,
-                });
+                let _ = tx.send(Reply::Filters { languages, letters });
             }
         });
     }
 
-    fn run_row_action(
-        &self,
-        code: SongCode,
-        action: RowAction,
-        api: &ApiState,
-        rt: &tokio::runtime::Handle,
-    ) {
+    fn enqueue_song(&self, code: SongCode, api: &ApiState, rt: &tokio::runtime::Handle) {
         let api = api.clone();
         let tx = self.tx.clone();
         rt.spawn(async move {
-            let result = km_api::ops::off_runtime(&api, move |state| match action {
-                RowAction::Queue => {
-                    km_api::ops::enqueue(state, code)?;
-                    Ok(())
-                }
-                RowAction::Next => {
-                    let added = km_api::ops::enqueue(state, code)?;
-                    // If the machine was idle, `enqueue` already started the song on the deck, so
-                    // `move_entry` answering NotFound means it is already playing.
-                    let _ = km_api::ops::move_entry(state, added.entry_id, 0);
-                    Ok(())
-                }
-                RowAction::Now => {
-                    let added = km_api::ops::enqueue(state, code)?;
-                    if km_api::ops::move_entry(state, added.entry_id, 0).is_ok() {
-                        km_api::ops::transport(state, TransportCommand::Skip)?;
-                    }
-                    Ok(())
-                }
+            let result = km_api::ops::off_runtime(&api, move |state| {
+                km_api::ops::enqueue(state, code)?;
+                Ok(())
             })
             .await;
             if let Err(error) = result {

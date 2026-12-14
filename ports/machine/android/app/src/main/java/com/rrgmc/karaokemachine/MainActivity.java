@@ -357,6 +357,21 @@ public class MainActivity extends SDLActivity {
     private static native void nativeOpenSongs();
 
     /**
+     * Takes the next pending shell action requested by the SDL bottom toolbar Settings menu:
+     * {@code 0} = none, {@code 1} = install package, {@code 2} = open setup page.
+     */
+    static int takeShellAction() {
+        try {
+            return nativeTakeShellAction();
+        } catch (UnsatisfiedLinkError error) {
+            return 0;
+        }
+    }
+
+    /** Polls the next pending shell action. In {@code libkm_app.so}, {@code opened.rs}. */
+    private static native int nativeTakeShellAction();
+
+    /**
      * Empties the staging folder.
      *
      * <p>The side that makes this copy is the side that removes it: the machine never deletes a

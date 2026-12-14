@@ -9,6 +9,8 @@ import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -20,24 +22,16 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Button;
 import android.widget.FrameLayout;
-import android.widget.LinearLayout;
 
 /**
- * The controls a phone adds over the machine: a button to open the native Songs panel, a way to
- * install a package, and the owner's setup page in an embedded WebView.
+ * The native shell a phone adds over the machine: the embedded WebView for the owner's setup page
+ * and the bridge to the system package picker, triggered from the SDL bottom toolbar's Settings
+ * cog.
  *
- * <p>On a phone the machine and the singer are one device. Choosing songs opens the machine's own
- * SDL Songs panel directly (also reachable by swiping down from the top edge). Settings stay on
- * the owner's page, shown over the screen in the same window so the activity keeps both the screen
- * and the window focus and nothing pauses. The setup page comes from this process over loopback,
- * so no network stands between the two.
+ * <p>Choosing songs is handled directly by the SDL UI (bottom toolbar Songs button or top-edge
+ * swipe down). There is no floating top Menu button.
  *
- * <p>Every view here is a plain Android view in the activity's own window. A popup menu or a
- * dialog is a window of its own and would take the focus, and SDL parks its thread when the focus
- * goes.
- *
- * <p>The headset flavour carries an empty twin, because its controls pill beside the screen handles
- * opening the Songs panel.
+ * <p>The headset flavour carries an empty twin.
  */
 final class PhoneShell {
 
@@ -46,30 +40,40 @@ final class PhoneShell {
     /** How long a page that did not load waits before it tries again. */
     private static final long RETRY_MS = 2000L;
 
+    /** How often the shell polls Rust for Settings menu actions (install package / setup). */
+    private static final long POLL_MS = 200L;
+
     private static final int TEXT_SP = 14;
     private static final int PAD_X_DP = 14;
     private static final int PAD_Y_DP = 6;
     private static final int RADIUS_DP = 16;
     private static final int MARGIN_DP = 8;
-    private static final int GAP_DP = 6;
 
-    /** The strip beside the open remote that holds Close, so the button covers none of the page. */
+    /** The strip beside the open setup page that holds Close, so the button covers none of it. */
     private static final int RAIL_DP = 88;
-
-    /** The menu button over a song: visible enough to find, faint enough not to cover words. */
-    private static final float IDLE_ALPHA = 0.55f;
 
     private static final String BUTTON_COLOR = "#1F6FEB";
     private static final String PAGE_COLOR = "#101418";
 
     private final MainActivity activity;
     private final FrameLayout layer;
-    private final LinearLayout column;
     private final FrameLayout rail;
-    private final Button menu;
-    private final Button songs;
-    private final Button install;
-    private final Button setup;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Runnable poll = new Runnable() {
+        @Override
+        public void run() {
+            if (activity.isFinishing() || activity.isDestroyed()) {
+                return;
+            }
+            int action = MainActivity.takeShellAction();
+            if (action == 1) {
+                activity.choosePackage();
+            } else if (action == 2) {
+                showSetup();
+            }
+            handler.postDelayed(this, POLL_MS);
+        }
+    };
 
     /** The setup page, built on first use and kept, so it keeps its place between openings. */
     private WebView page;
@@ -77,7 +81,6 @@ final class PhoneShell {
     /** The setup page address on loopback, kept for retry on startup. */
     private String address;
 
-    private boolean expanded;
     private boolean open;
 
     /**
@@ -101,42 +104,11 @@ final class PhoneShell {
     private PhoneShell(MainActivity activity) {
         this.activity = activity;
 
-        // One layer over the SDL surface, holding the page and the buttons. It handles no touch
-        // itself, so a touch that misses every view in it reaches the machine below.
+        // One layer over the SDL surface, holding the setup page and its Close rail. It handles
+        // no touch itself, so every touch reaches the SDL machine below until setup is opened.
         layer = new FrameLayout(activity);
 
-        menu = button(R.string.phone_menu);
-        songs = button(R.string.phone_choose_songs);
-        install = button(R.string.phone_install_package);
-        setup = button(R.string.phone_set_up);
-        menu.setOnClickListener(v -> expand(!expanded));
-        songs.setOnClickListener(v -> {
-            expand(false);
-            MainActivity.openSongs();
-        });
-        install.setOnClickListener(v -> {
-            expand(false);
-            activity.choosePackage();
-        });
-        setup.setOnClickListener(v -> showSetup());
-
-        // Top centre, because the machine draws in both top corners: the song's title on the left,
-        // and the key, the melody and the queue counter on the right.
-        column = new LinearLayout(activity);
-        column.setOrientation(LinearLayout.VERTICAL);
-        column.setGravity(Gravity.CENTER_HORIZONTAL);
-        column.addView(menu, item(0));
-        column.addView(songs, item(dp(GAP_DP)));
-        column.addView(install, item(dp(GAP_DP)));
-        column.addView(setup, item(dp(GAP_DP)));
-        FrameLayout.LayoutParams top = new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                Gravity.TOP | Gravity.CENTER_HORIZONTAL);
-        top.topMargin = dp(MARGIN_DP);
-        layer.addView(column, top);
-
-        // The open remote's own controls fill its edges, so Close stands beside the page and not
+        // The setup page's own controls fill its edges, so Close stands beside the page and not
         // on it. A phone held sideways has width to spare and little height.
         rail = new FrameLayout(activity);
         rail.setBackgroundColor(Color.parseColor(PAGE_COLOR));
@@ -152,46 +124,26 @@ final class PhoneShell {
         layer.addView(rail, new FrameLayout.LayoutParams(
                 dp(RAIL_DP), ViewGroup.LayoutParams.MATCH_PARENT, Gravity.END));
 
-        expand(false);
         activity.addContentView(layer, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        handler.postDelayed(poll, POLL_MS);
     }
 
     /**
-     * Closes whatever is open, and answers whether there was anything.
+     * Closes the embedded setup page if open, and answers whether it was.
      *
-     * <p>Back closes the remote before it leaves the machine, because leaving pauses the song.
+     * <p>Back closes setup before it leaves the machine, because leaving pauses the song.
      */
     boolean back() {
         if (open) {
             close();
             return true;
         }
-        if (expanded) {
-            expand(false);
-            return true;
-        }
         return false;
-    }
-
-    /**
-     * Shows or hides the items under the menu button.
-     *
-     * <p>The owner can turn interactive panels off ({@code display.panels}) for a hosted public
-     * night, and then *Choose songs* is hidden. The setting is read at each opening, because the
-     * setup page can change it. The setup page is served either way.
-     */
-    private void expand(boolean on) {
-        expanded = on;
-        songs.setVisibility(on && Loopback.displayPanels(activity) ? View.VISIBLE : View.GONE);
-        install.setVisibility(on ? View.VISIBLE : View.GONE);
-        setup.setVisibility(on ? View.VISIBLE : View.GONE);
-        menu.setAlpha(on ? 1f : IDLE_ALPHA);
     }
 
     /** Shows the owner's setup page over the screen in the embedded WebView. */
     private void showSetup() {
-        expand(false);
         String target = Loopback.root(activity) + "admin";
         if (page == null) {
             address = target;
@@ -206,7 +158,6 @@ final class PhoneShell {
         }
         page.setVisibility(View.VISIBLE);
         rail.setVisibility(View.VISIBLE);
-        column.setVisibility(View.GONE);
         open = true;
     }
 
@@ -215,7 +166,6 @@ final class PhoneShell {
             page.setVisibility(View.GONE);
         }
         rail.setVisibility(View.GONE);
-        column.setVisibility(View.VISIBLE);
         open = false;
     }
 
@@ -286,13 +236,6 @@ final class PhoneShell {
         // between buttons instead of reaching the machine's keypad.
         button.setFocusable(false);
         return button;
-    }
-
-    private static LinearLayout.LayoutParams item(int top) {
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        params.topMargin = top;
-        return params;
     }
 
     private int dp(int value) {
