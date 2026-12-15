@@ -30,6 +30,10 @@ literal, and `every_call_this_program_makes_is_a_route_the_machine_mounts` sweep
 machine's own route table. **An id in a path goes through `one_segment`**: formatting an id straight
 into a path lets a delete address another route entirely.
 
+**A song library is opened too**, on `Capabilities::desktop_library`'s fewer tabs. `owner_pages`
+builds both trees and picks one per request from what `/discover` said. A call made of a library goes
+in `Call::OF_A_LIBRARY`, swept against `km_api::routes::SHARED_SURFACE`.
+
 **Everything it serves is under `/admin`**, because that is where the shared markup's links point.
 `/` redirects to `/admin/connect`, which is this program's front door: which machine. Its second
 page, `/admin/connect/password`, asks for the password when one has to be typed. **Nothing else answers until a machine is chosen.** `to_the_door` in `src/server.rs`

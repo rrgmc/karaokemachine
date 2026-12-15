@@ -317,7 +317,8 @@ machine's own sentence names a path. So this host words a vaguer one itself. A p
 not cross at all, because `PackageDto` carries no byte count. So that column is empty on a tool and
 holds a number on the machine's own page.
 
-`Capabilities::library()` is the third set, and the next section has it.
+`Capabilities::library()` is the third set, and the next section has it. `desktop_library()` is the
+fourth, `km-admin` pointed at a library, and the section after it has that.
 
 `Chrome::program` is the one thing the shared layout says on one host and not the other.
 `What the tool calls itself` requires km-admin's pages to say *KaraokeMachine Admin*. A layout showing
@@ -364,6 +365,35 @@ second in-process host. Two copies of one authorization path is what the guard w
 **The read password does not cover `/admin/`.** The library's read gate lets the owner's page
 through, because the page's own guard demands the admin password on every route but the login and
 the two assets, and whoever may change the library may read it.
+
+## The fourth set: `km-admin` pointed at a library
+
+`Capabilities::desktop_library()` is `desktop()` with `library` on and the Problems tab and screen
+language off: Library, Songs and Pictures, the strip's way back to the front door, and the picture
+search. It is the same host, `RemoteMachine`, over the same client; only the set differs.
+
+| | `km-admin` on a library |
+|---|---|
+| Finds it | the door browses `_kmlibrary._tcp` beside `_karaokemachine._tcp` and labels a library's row; a typed address works for either, with the library's port |
+| Tells it apart | `Discovery::is_library`, which is `app: "km-library"` in `/discover` on a host advertising `LIBRARY_SERVICE` |
+| Its calls | `Call::OF_A_LIBRARY`, swept against `km_api::routes::SHARED_SURFACE` and `LIBRARY_SUMMARY_PATH` |
+| The Library tab | `GET /library/v1/admin/summary`, the one call under the library's own prefix (`Call::prefix`) |
+| Rename | `PUT /api/v1/admin/machine/name`, which moved into `shared_admin` so a library answers it |
+| Not drawn | Sound, *This machine*, Problems, screen language, rotation's *On screen* card, the password reset |
+
+**Two trees, picked per request.** A capability set is fixed when a router is built, so
+`server::owner_pages` builds both and a `tower::service_fn` hands each request to the one for what is
+at the chosen address. The client remembers the kind from the first `/discover` it reads, and a new
+address is a new client, so the answer cannot outlive its host. The door, its assets and every
+`POST` are routed by what is already known without asking; a page drawing itself asks once.
+
+**The strip asks a library for no switches.** `chrome()` skips `Switches::read` when `library` is
+on, because a library has none of the four routes it reads and the strip draws none of them there.
+
+**A library is tested against a stub, not `km-library`.** That crate brings SQLite and an HTTP
+client into the second workspace, which its `exclude` refuses. `km-admin/tests/library.rs` serves
+the routes a library answers from `wiremock`; `km-library/tests/surface.rs` holds the real library
+to the same names.
 
 ## What the seam absorbed
 
