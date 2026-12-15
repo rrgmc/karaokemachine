@@ -456,6 +456,67 @@ fn the_keypad_queues_a_library_song_without_waiting_on_the_fetch() {
     assert!(cached(&machine, &base, "Alpha"));
 }
 
+/// A library with a read password serves a song's bytes to the token the owner's page kept, and
+/// refuses them, saying why, without it. A token that comes back while the machine runs counts
+/// from the next song, and the cache survives the change.
+#[test]
+fn a_library_with_a_read_password_serves_songs_to_the_token_and_refuses_them_without_it() {
+    let scratch = Scratch::new("library-songs-password");
+    let served = Served::open(&scratch.join("library"));
+    served.install(&scratch, VOL1, &["Alpha", "Bravo"]);
+    crate::library_copy::tests::set_read_password(&served, "family-room");
+    let base = served.base.clone();
+    let root = scratch.join("machine");
+
+    // The owner gives the password on the owner's page, which keeps the token.
+    let chooser = crate::library_copy::tests::started(&root, Settings::default());
+    crate::library_source::choose_now(
+        &chooser,
+        &km_admin_pages::machine::LibraryChoice {
+            address: crate::library_copy::address_of(&base),
+            id: Some(served.id()),
+            password: Some("family-room".to_owned()),
+        },
+    )
+    .expect("the right password");
+    drop(chooser);
+
+    let machine = a_machine_on(&root, &served, small(256));
+    let alpha = row(&machine, "Alpha").number;
+    machine
+        .prepare_song(alpha)
+        .expect("the token reads the song");
+    assert!(cached(&machine, &base, "Alpha"), "queueing fetched it");
+
+    // The token gone, the library refuses the next song, and the refusal names the password.
+    let token = crate::library_copy::tests::files_of(&machine).token;
+    let kept = std::fs::read_to_string(&token).expect("the kept token");
+    std::fs::remove_file(&token).expect("take the token away");
+    let bravo = row(&machine, "Bravo").number;
+    match machine.prepare_song(bravo) {
+        Err(ControlError::Unavailable(Refusal {
+            code: None,
+            message,
+        })) => assert!(
+            message.contains("read password") && message.contains("missing or no longer taken"),
+            "{message}"
+        ),
+        other => panic!("refused for its read password, not {other:?}"),
+    }
+    assert!(!cached(&machine, &base, "Bravo"));
+
+    // Given again while the machine runs: what was cached is still cached, and the song queues.
+    std::fs::write(&token, kept).expect("keep the token again");
+    assert!(
+        cached(&machine, &base, "Alpha"),
+        "a new token keeps the cache"
+    );
+    machine
+        .prepare_song(bravo)
+        .expect("the token reads the song again");
+    assert!(cached(&machine, &base, "Bravo"));
+}
+
 /// The lyrics route reads a song's words out of its package, and on a library that is the
 /// library's package through the cache: the copy of the catalog names no file.
 #[test]
