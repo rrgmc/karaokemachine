@@ -51,6 +51,12 @@ pub struct Fonts {
     pub ui: Text,
     /// Larger three-size `sm-text` face for `sm-ui` panels at 10-foot TV scale.
     pub ui_tv: Text,
+    /// The `ui` face grown by [`crate::touch_growth`], for panels on a touch screen whose own point
+    /// is larger than a 720th of its height -- a phone. `None` where touch needs no growth, so a
+    /// television and a desktop open no extra face. See [`Fonts::with_touch_growth`].
+    ui_touch: Option<Text>,
+    /// What [`Fonts::with_touch_growth`] reopens the face from.
+    ui_source: (PathBuf, Vec<PathBuf>, f32),
     /// Fallback faces standing behind each of the above; declared last so they drop after the
     /// primaries.
     fallbacks: Vec<Font<'static>>,
@@ -99,6 +105,8 @@ impl Fonts {
             small,
             ui,
             ui_tv,
+            ui_touch: None,
+            ui_source: (path.to_path_buf(), cjk.to_vec(), ui_px),
             fallbacks,
         })
     }
@@ -129,10 +137,35 @@ impl Fonts {
         !self.fallbacks.is_empty()
     }
 
-    /// Returns the `sm-text` face sized for `scale` (larger 10-foot face on TV).
+    /// Returns the `sm-text` face sized for `scale`: the larger 10-foot face on TV, the grown face on
+    /// a touch screen that has one, and [`Fonts::ui`] otherwise.
     #[must_use]
     pub fn ui_for(&self, scale: sm_ui::Scale) -> &Text {
-        if scale.is_tv() { &self.ui_tv } else { &self.ui }
+        if scale.is_tv() {
+            &self.ui_tv
+        } else if scale.is_touch() {
+            self.ui_touch.as_ref().unwrap_or(&self.ui)
+        } else {
+            &self.ui
+        }
+    }
+
+    /// Opens the touch face at `growth` times [`Fonts::ui`], or drops it where `growth` is one.
+    ///
+    /// `growth` is [`crate::touch_growth`] for the screen, the same number [`crate::ui_scale`] grows
+    /// a touch layout by, so the words keep their size against the targets they sit in.
+    pub fn with_touch_growth(
+        mut self,
+        ttf: &Sdl3TtfContext,
+        growth: f32,
+    ) -> Result<Self, TextError> {
+        let (path, cjk, ui_px) = &self.ui_source;
+        self.ui_touch = if growth > 1.0 + 1e-3 {
+            Some(Text::load(ttf, path, cjk, (ui_px * growth).min(400.0))?)
+        } else {
+            None
+        };
+        Ok(self)
     }
 
     /// The largest lyric face this line fits in, and its metrics.
