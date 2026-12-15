@@ -549,9 +549,13 @@ answers.
 |---|---|---|
 | Controller | `Machine` | `LibraryHost`: wallpaper packs, uploads, the admin password and name; everything else is a 409 |
 | Wallpaper listing | the display's `Playlist`, and the cycle | the packs in `wallpapers/`, counted by `km_install::wallpapers::pictures_in`; no cycle |
-| Its own routes | the rest of `api_router` | `/library/v1/packages/{id}` (`sm-range`), `…/linked/{path}` (`linked::open_in` first), `/library/v1/wallpapers` (`sm-mirror`), `POST /library/v1/login`, `PUT /library/v1/admin/read-password` |
+| Its own routes | the rest of `api_router` | `/library/v1/catalog` (every column, for a machine's copy), `/library/v1/packages/{id}` (`sm-range`), `…/linked/{path}` (`linked::open_in` first), `/library/v1/wallpapers` (`sm-mirror`), `POST /library/v1/login`, `PUT /library/v1/admin/read-password` |
 | Advert | `SERVICE`, `_karaokemachine._tcp` | `LIBRARY_SERVICE`, `_kmlibrary._tcp`, with an `auth` TXT record through `HostAdvert` |
 | Admin password | the factory PIN on the display | a PIN generated at the first start, printed to stdout and logged at every start until changed |
+
+**`km_api::library` holds both ends of the library's own routes**: the paths, the version header and
+the bodies, `CopiedSongDto`, `ReadToken` and `PasswordRequest`. The library serves them and the
+machine reads them, and neither crate may depend on the other.
 
 **The read password is a layer over the whole router**, `sm_web_guard::PasswordGate::read()`. With
 none set every request passes. With one set, discovery, both logins and the admin routes stay
