@@ -975,8 +975,11 @@ pub(crate) fn announcement_for(
 /// height change would leave those at the old screen's size. Width is deliberately absent and stays
 /// so: the ladder's sizes come from the height like every other face, and only the *choice* between
 /// them is about width — which `Fonts::fit_lyric` makes per line, per frame, opening nothing.
-pub(crate) fn font_sizes_for(theme: &Theme, height: u32) -> FontSizes {
+/// `touch_growth` is [`km_display::touch_growth`] for the screen: one everywhere but a phone, and a
+/// program with no touch panels passes one.
+pub(crate) fn font_sizes_for(theme: &Theme, height: u32, touch_growth: f32) -> FontSizes {
     FontSizes {
+        touch_ui: (f32::from(theme.text_px(height)) * touch_growth).round() as u16,
         lyric: theme.lyric_px(height),
         lyric_narrow: theme.lyric_fallback_px(height),
         announce: theme.announce_px(height),
@@ -991,12 +994,18 @@ pub(crate) fn font_sizes_for(theme: &Theme, height: u32) -> FontSizes {
 /// The two loops that hold one only ask whether it changed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct FontSizes {
+    touch_ui: u16,
     lyric: u16,
     lyric_narrow: [u16; 3],
     announce: u16,
     announce_narrow: [u16; 3],
     text: u16,
     small: u16,
+}
+
+/// [`km_display::touch_growth`] for a room `height` pixels tall.
+fn touch_growth(height: u32, display_scale: f32) -> f32 {
+    km_display::touch_growth(height as f32, display_scale)
 }
 
 /// Smooths a counter the audio thread only updates once per callback.
@@ -2301,6 +2310,10 @@ fn run_with(
     // indicator, in pixels; the whole window everywhere else. Read again every frame, because a
     // rotation moves it without resizing anything. See `km_display::Room`.
     let mut room = safe_room(&canvas, width, height);
+    // Pixels the platform spends on a point: the Android density, the iOS and macOS backing scale.
+    // Touch lays out at no smaller a point than this; see `km_display::ui_scale`. Read again every
+    // frame with the room, because a move to another display changes it.
+    let mut display_scale = canvas.window().display_scale();
 
     let theme = Theme::default();
     // **Without CJK faces to start with**, whatever this machine's catalog holds. Opening them is
@@ -2317,12 +2330,13 @@ fn run_with(
         &theme,
         room.h,
     )
+    .and_then(|fonts| fonts.with_touch_growth(&ttf, touch_growth(room.h, display_scale)))
     .map_err(|error| {
         anyhow::anyhow!("no usable font: {error}. Set display.font in settings.json")
     })?;
     // What `fonts` was built for, in the room's height. Compared once a frame so the common case — a
     // drag that moves the height without moving any rounded point size — does no work.
-    let mut font_sizes = font_sizes_for(&theme, room.h);
+    let mut font_sizes = font_sizes_for(&theme, room.h, touch_growth(room.h, display_scale));
 
     let mut walls = Walls::start(&config.wallpaper);
     let mut rescan = Rescan::start(Arc::clone(&machine));
@@ -2335,6 +2349,8 @@ fn run_with(
     let mut wallpaper_dir = config.wallpaper.dir.clone();
     // Captured before `video` is shadowed by the decoded picture texture under `--features video`.
     let text_util = video.text_input();
+    // The search field's copy, cut and paste; taken here because `video` names a picture below.
+    let clipboard = video.clipboard();
     #[cfg(feature = "video")]
     let mut video: Option<PictureTexture> = None;
     // No `cfg`: an MP3+G song draws in every build.
@@ -2587,6 +2603,29 @@ fn run_with(
                     repeat,
                     ..
                 } => {
+                    // Copy, cut and paste in the search field. `sm-ui`'s field has no clipboard of
+                    // its own, and only this loop holds SDL's.
+                    if let Some(op) = crate::songs_panel::clipboard_key(key, keymod)
+                        && let Some(text) = songs.active_search_text()
+                    {
+                        use crate::songs_panel::ClipboardKey;
+                        match op {
+                            ClipboardKey::Paste => {
+                                if let Ok(pasted) = clipboard.clipboard_text() {
+                                    songs.paste(&pasted, &api, &runtime);
+                                }
+                            }
+                            ClipboardKey::Copy | ClipboardKey::Cut => {
+                                let copied =
+                                    !text.is_empty() && clipboard.set_clipboard_text(text).is_ok();
+                                if copied && op == ClipboardKey::Cut {
+                                    songs.clear_search(&api, &runtime);
+                                }
+                            }
+                        }
+                        pacing.redraw();
+                        continue;
+                    }
                     if songs.is_open() {
                         match songs.handle_key_down(
                             key,
@@ -3160,7 +3199,7 @@ fn run_with(
                     if let Some(panel) = last_songs_panel.as_ref() {
                         let words = km_display::words::messages(machine.locale());
                         let popup_max = panel
-                            .popup(&fonts.ui, words, theme.ui())
+                            .popup(fonts.ui_for(panel.scale()), words, theme.ui())
                             .map(|p| p.max_scroll());
                         songs.handle_wheel(y, panel, popup_max);
                         continue;
@@ -3390,7 +3429,9 @@ fn run_with(
                     }
                     if let Some(panel) = last_songs_panel.as_ref() {
                         let words = km_display::words::messages(machine.locale());
-                        if let Some(popup) = panel.popup(&fonts.ui, words, theme.ui()) {
+                        if let Some(popup) =
+                            panel.popup(fonts.ui_for(panel.scale()), words, theme.ui())
+                        {
                             if let Some(hit) = popup.hit(x, y) {
                                 let _ = songs.handle_hit(hit, y, panel, &api, &runtime);
                             }
@@ -4071,11 +4112,12 @@ fn run_with(
         // reaches this binding as nothing. It is a rect copied out of the window, so it costs no
         // more than reading the size.
         room = safe_room(&canvas, width, height);
+        display_scale = canvas.window().display_scale();
         // Rebuilding opens font files, which this thread is otherwise careful never to do — but the
         // room's height moves only on a resize or a rotation, and the guard means a drag does it
         // once rather than per frame. The alternative is visible: leaving fullscreen would draw
         // glyphs sized for the big screen into the small one.
-        let wanted = font_sizes_for(&theme, room.h);
+        let wanted = font_sizes_for(&theme, room.h, touch_growth(room.h, display_scale));
         if wanted != font_sizes {
             match Fonts::discover(
                 &ttf,
@@ -4085,7 +4127,9 @@ fn run_with(
                 with_cjk,
                 &theme,
                 room.h,
-            ) {
+            )
+            .and_then(|fonts| fonts.with_touch_growth(&ttf, touch_growth(room.h, display_scale)))
+            {
                 Ok(rebuilt) => {
                     fonts = rebuilt;
                     font_sizes = wanted;
@@ -4184,7 +4228,7 @@ fn run_with(
         }
         let transport_bar = bar_visible.then(|| {
             let mode = bar_mode.unwrap_or(km_display::UiMode::Mouse);
-            km_display::TransportBar::for_screen(
+            km_display::TransportBar::with_scale(
                 room.w as f32,
                 room.h as f32,
                 km_display::TransportBarState {
@@ -4214,7 +4258,7 @@ fn run_with(
                 (mode == km_display::UiMode::Mouse && seek_drag.is_none() && !settings_open)
                     .then(|| bar_tooltip.visible().copied())
                     .flatten(),
-                mode,
+                km_display::ui_scale(room.h as f32, display_scale, mode),
             )
         });
         last_bar = transport_bar.clone();
@@ -4234,7 +4278,7 @@ fn run_with(
             (songs_mode == km_display::UiMode::Mouse)
                 .then_some(pointer)
                 .flatten(),
-            songs_mode,
+            km_display::ui_scale(room.h as f32, display_scale, songs_mode),
             &queued_codes,
             km_display::words::messages(machine.locale()),
         );
@@ -4255,7 +4299,7 @@ fn run_with(
             (songs_mode == km_display::UiMode::Mouse)
                 .then_some(pointer)
                 .flatten(),
-            songs_mode,
+            km_display::ui_scale(room.h as f32, display_scale, songs_mode),
         );
         last_queue_panel = built_queue_panel.clone();
         last_duration_ms = duration_ms;
@@ -4596,7 +4640,9 @@ fn run_with(
                 with_cjk,
                 &theme,
                 room.h,
-            ) {
+            )
+            .and_then(|fonts| fonts.with_touch_growth(&ttf, touch_growth(room.h, display_scale)))
+            {
                 Ok(rebuilt) => {
                     let found = rebuilt.has_cjk();
                     fonts = rebuilt;

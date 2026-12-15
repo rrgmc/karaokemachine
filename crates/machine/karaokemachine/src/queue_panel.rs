@@ -10,7 +10,7 @@ use std::sync::mpsc;
 
 use km_api::ApiState;
 use km_display::{
-    QueueFocus, QueueHit, QueuePanel, QueuePanelState, RequestRow, ScrollState, UiDirection, UiMode,
+    QueueFocus, QueueHit, QueuePanel, QueuePanelState, RequestRow, ScrollState, UiDirection,
 };
 use km_queue::evening::RequestState;
 use km_queue::queue::QueueEntry;
@@ -273,7 +273,7 @@ impl QueueController {
         remote_served: bool,
         api: &ApiState,
         pointer: Option<(f32, f32)>,
-        mode: UiMode,
+        scale: km_display::UiScale,
     ) -> Option<QueuePanel> {
         if !self.open {
             return None;
@@ -296,7 +296,7 @@ impl QueueController {
             dragging_thumb: self.scroll.is_thumb_dragging(),
             focus: self.focus,
         };
-        let panel = QueuePanel::for_screen(room_w, room_h, state, pointer, mode);
+        let panel = QueuePanel::with_scale(room_w, room_h, state, pointer, scale);
         // Clamp scroll offset and focus if entries were removed or requests accepted.
         self.scroll
             .set_bounds(panel.viewport().h, panel.content_h());

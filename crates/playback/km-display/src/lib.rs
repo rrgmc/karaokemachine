@@ -31,6 +31,7 @@ pub mod offscreen;
 pub mod performance;
 pub mod queue_panel;
 pub mod safe_area;
+pub mod scale;
 pub mod song_stats;
 pub mod songs_panel;
 pub mod text;
@@ -38,7 +39,7 @@ pub mod theme;
 pub mod wallpaper;
 pub mod words;
 
-pub use crate::bar::{BarHit, TransportBar, TransportBarState};
+pub use crate::bar::{BarGlyph, BarHit, TransportBar, TransportBarState};
 pub use crate::catalog::CatalogSummary;
 pub use crate::connect::{BrowserKey, ConnectInfo, ConnectPanel, ConnectProblem, QrMatrix};
 pub use crate::draw::{
@@ -62,14 +63,15 @@ pub use crate::songs_panel::{
     FilterOption, SongRow, SongsFilterKind, SongsFocus, SongsHit, SongsPanel, SongsPanelState,
 };
 pub use sm_ui::{
-    Direction as UiDirection, Mode as UiMode, ScrollState, TextInput, TextInputEvent,
-    TextInputHost, TooltipDelay,
+    Direction as UiDirection, Mode as UiMode, Scale as UiScale, ScrollState, TextInput,
+    TextInputEvent, TextInputHost, TooltipDelay,
 };
 // **The picture type this crate's own surface names.** `Backdrop` and `Offscreen::set_picture`
 // both take one, so a caller that draws over a photograph would otherwise have to declare `image`
 // itself to say what it is handing over -- a dependency added to name a type, not to use a crate.
 pub use crate::performance::FrameStats;
 pub use crate::safe_area::Room;
+pub use crate::scale::{touch_growth, ui_scale};
 pub use crate::song_stats::{GainSource, SongMedia, SongStats};
 pub use crate::text::{
     Align, Fonts, LineMetrics, TextError, TextStyle, WipeStyle, WipedLine, find_font, measure_line,

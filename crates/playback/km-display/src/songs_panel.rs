@@ -165,6 +165,10 @@ pub struct SongsPanelState {
     pub rail_scroll: f32,
     /// Currently focused control for D-pad navigation, if any.
     pub focus: Option<SongsFocus>,
+    /// The row whose Queue button was just pressed, and how much of the flash is left
+    /// (`1.0` at the press, fading to `0.0`). Keyed by song code so it stays on its row
+    /// when the list scrolls or is replaced.
+    pub flash: Option<(SongCode, f32)>,
 }
 
 // Custom `Debug` so `Frame::fingerprint` hashes `caret_visible()` rather than the sub-period
@@ -192,6 +196,7 @@ impl std::fmt::Debug for SongsPanelState {
             .field("active_initial", &self.active_initial)
             .field("rail_scroll", &self.rail_scroll)
             .field("focus", &self.focus)
+            .field("flash", &self.flash)
             .finish()
     }
 }
@@ -232,8 +237,8 @@ impl SongsPanel {
         pointer: Option<(f32, f32)>,
         mode: Mode,
     ) -> Self {
-        let px = (height / 720.0).max(1.0);
-        let scale = Scale::new(px, mode);
+        // At a display scale of one: the height alone, as a television and a test lay it out.
+        let scale = crate::scale::ui_scale(height, 1.0, mode);
         Self::with_scale(width, height, state, pointer, scale)
     }
 
@@ -315,7 +320,13 @@ impl SongsPanel {
         // Table column header + scrollable results viewport below the header row (plus a vertical
         // letter rail on TV).
         let col_header_y = header_y + target + (gap * 0.75).round();
-        let col_header_h = scale.pt(if scale.is_tv() { 26.0 } else { 20.0 }).round();
+        let col_header_h = scale
+            .pt(if scale.is_tv() || scale.is_touch() {
+                26.0
+            } else {
+                20.0
+            })
+            .round();
         let list_y = col_header_y + col_header_h + scale.pt(4.0).round();
         let list_h = (card.y + card.h - pad_y - list_y).max(0.0);
         let row_gap = scale.pt(4.0).round();
@@ -536,6 +547,12 @@ impl SongsPanel {
         let col_code = catalog.msg(words::SONGS_COL_CODE);
         let col_title = catalog.msg(words::SONGS_COL_TITLE);
         let col_artist = catalog.msg(words::SONGS_COL_ARTIST);
+        // One step up from tiny on touch, as the rows below it are.
+        let header_size = if self.scale.is_touch() {
+            Size::Small
+        } else {
+            Size::Tiny
+        };
         layer.label(
             FRect::new(
                 cols.code_x,
@@ -544,7 +561,7 @@ impl SongsPanel {
                 self.col_header.h,
             ),
             &col_code,
-            Size::Tiny,
+            header_size,
             ui.dim,
             Align::Left,
         );
@@ -556,7 +573,7 @@ impl SongsPanel {
                 self.col_header.h,
             ),
             &col_title,
-            Size::Tiny,
+            header_size,
             ui.dim,
             Align::Left,
         );
@@ -568,7 +585,7 @@ impl SongsPanel {
                 self.col_header.h,
             ),
             &col_artist,
-            Size::Tiny,
+            header_size,
             ui.dim,
             Align::Left,
         );
@@ -578,6 +595,21 @@ impl SongsPanel {
         }
 
         layer
+    }
+
+    /// The face a result row's words are drawn in, and how much wider that is than
+    /// [`Size::Small`].
+    ///
+    /// A touch row is the 44 pt finger target rather than the mouse's 30 pt, so on a phone the
+    /// small face sat in rows half again its height and read as too small. Touch draws the row in
+    /// the full face instead, which is `1 / 0.7` the small one in `sm-text` -- about the ratio the
+    /// row itself grew by.
+    fn row_text(&self) -> (Size, f32) {
+        if self.scale.is_touch() {
+            (Size::Large, 1.0 / 0.7)
+        } else {
+            (Size::Small, 1.0)
+        }
     }
 
     /// Horizontal column layout shared by the table header and every result row.
@@ -591,8 +623,9 @@ impl SongsPanel {
         let row_w = (self.viewport.w - sb_room).max(0.0);
         let gap = s.gap();
         let pad_x = s.pt(8.0).round();
-        let code_w = s.pt(if s.is_tv() { 104.0 } else { 74.0 });
-        let len_w = s.pt(if s.is_tv() { 82.0 } else { 56.0 });
+        let (_, grow) = self.row_text();
+        let code_w = s.pt(if s.is_tv() { 104.0 } else { 74.0 * grow });
+        let len_w = s.pt(if s.is_tv() { 82.0 } else { 56.0 * grow });
         let check_w = s.pt(if s.is_tv() { 28.0 } else { 22.0 });
         let btn_w = s.pt(if s.is_tv() { 104.0 } else { 72.0 });
 
@@ -724,6 +757,7 @@ impl SongsPanel {
         let btn_inset = ((self.row_h - btn_h) / 2.0).round();
 
         let lbl_queue = catalog.msg(words::SONGS_ACTION_QUEUE);
+        let (row_size, _) = self.row_text();
 
         let max_scroll = (self.content_h - self.viewport.h).max(0.0);
         let scroll = if self.state.scroll.is_finite() {
@@ -735,6 +769,14 @@ impl SongsPanel {
         let mut pressable_idx = 0usize;
         let mut focused_pressable: Option<usize> = None;
 
+        // With a mouse the whole row queues its song, not only the Queue button: the row is a
+        // pressable fill under the button, so the button still wins where the two overlap. Touch
+        // keeps the button alone, because a finger flicking the list lands on rows.
+        let row_pressable = self.scale.mode == Mode::Mouse;
+        let hover = self
+            .pointer
+            .filter(|&(x, y)| self.state.open_popup.is_none() && inside(self.viewport, x, y));
+
         for (i, song) in self.state.rows.iter().enumerate() {
             let ry = self.viewport.y - scroll + i as f32 * (self.row_h + self.row_gap);
             // Skip rows completely outside the visible viewport.
@@ -742,7 +784,20 @@ impl SongsPanel {
                 continue;
             }
             let row = FRect::new(self.viewport.x, ry, cols.row_w, self.row_h);
-            content.fill(row, ui.raised, s.pt(6.0).round());
+            if row_pressable {
+                let lit = hover.is_some_and(|(x, y)| inside(row, x, y));
+                content.push(
+                    row,
+                    Kind::Fill {
+                        color: if lit { ui.line } else { ui.raised },
+                        radius: s.pt(6.0).round(),
+                    },
+                    Some(SongsHit::Queue(i)),
+                );
+                pressable_idx += 1;
+            } else {
+                content.fill(row, ui.raised, s.pt(6.0).round());
+            }
 
             let code_rect = FRect::new(cols.code_x, row.y, cols.code_w, row.h);
             let title_rect = FRect::new(cols.title_x, row.y, cols.title_w, row.h);
@@ -754,17 +809,17 @@ impl SongsPanel {
             content.label(
                 code_rect,
                 &song.code.to_string(),
-                Size::Small,
+                row_size,
                 ui.accent,
                 Align::Left,
             );
-            content.label(title_rect, &song.title, Size::Small, ui.ink, Align::Left);
+            content.label(title_rect, &song.title, row_size, ui.ink, Align::Left);
             if let Some(artist) = song.artist.as_deref().filter(|a| !a.is_empty()) {
-                content.label(artist_rect, artist, Size::Small, ui.dim, Align::Left);
+                content.label(artist_rect, artist, row_size, ui.dim, Align::Left);
             }
             if song.duration_ms > 0 {
                 let dur = format_duration(song.duration_ms);
-                content.label(len_rect, &dur, Size::Small, ui.dim, Align::Right);
+                content.label(len_rect, &dur, row_size, ui.dim, Align::Right);
             }
             if song.queued {
                 content.push(
@@ -788,6 +843,34 @@ impl SongsPanel {
                 false,
                 SongsHit::Queue(i),
             );
+            // The press answers at once, before the queue does: the button lights to the ink
+            // color and fades back to the accent, over the button and without a hit of its own.
+            if let Some((code, left)) = self.state.flash
+                && code == song.code
+                && left > 0.0
+            {
+                let fill = sm_ui::color::mix(ui.accent, ui.ink, left.clamp(0.0, 1.0));
+                // Inside a D-pad focus ring, so the flash does not hide where focus is.
+                let ring = if self.state.focus == Some(SongsFocus::Row(i)) {
+                    s.pt(if s.is_tv() { 3.0 } else { 2.0 })
+                } else {
+                    0.0
+                };
+                let lit = FRect::new(
+                    queue_rect.x + ring,
+                    queue_rect.y + ring,
+                    (queue_rect.w - 2.0 * ring).max(0.0),
+                    (queue_rect.h - 2.0 * ring).max(0.0),
+                );
+                content.fill(lit, fill, lit.h.min(lit.w) / 2.0);
+                content.label(
+                    queue_rect,
+                    &lbl_queue,
+                    Size::Small,
+                    sm_ui::color::text_on(fill),
+                    Align::Center,
+                );
+            }
         }
 
         content.restore_focus(focused_pressable);
@@ -1251,7 +1334,68 @@ mod tests {
             active_initial: None,
             rail_scroll: 0.0,
             focus: None,
+            flash: None,
         }
+    }
+
+    /// A pressed Queue button lights over its own row only, fades back to the accent, and never
+    /// takes the press away from the button underneath it.
+    #[test]
+    fn a_pressed_queue_button_flashes_on_its_row() {
+        let theme = Theme::default();
+        let ui = theme.ui();
+        let catalog = words::messages(Locale::English);
+        let fills = |flash: Option<(SongCode, f32)>| {
+            let state = SongsPanelState {
+                flash,
+                ..base_state(false)
+            };
+            let panel = SongsPanel::for_screen(1280.0, 720.0, state, None, Mode::Mouse);
+            let results = panel.results_view(catalog, ui);
+            let lit: Vec<(FRect, Rgb)> = results
+                .content
+                .widgets
+                .iter()
+                .filter_map(|w| match w.kind {
+                    Kind::Fill { color, .. } if w.hit.is_none() && color != ui.raised => {
+                        Some((w.rect, color))
+                    }
+                    _ => None,
+                })
+                .collect();
+            let button = results
+                .content
+                .widgets
+                .iter()
+                // The button, not the row: with a mouse the row answers the same hit.
+                .find(|w| {
+                    w.hit == Some(SongsHit::Queue(1)) && matches!(w.kind, Kind::Button { .. })
+                })
+                .map(|w| w.rect)
+                .expect("row 1 has a Queue button");
+            (lit, button, results)
+        };
+
+        let (none, _, _) = fills(None);
+        assert!(none.is_empty(), "no flash, no overlay");
+
+        let second = sample_rows()[1].code;
+        let (lit, button, results) = fills(Some((second, 1.0)));
+        assert_eq!(lit.len(), 1, "one row lights");
+        assert_eq!(lit[0].0, button, "over that row's own button");
+        assert_eq!(lit[0].1, ui.ink, "a fresh press is the ink color");
+        let centre = (button.x + button.w / 2.0, button.y + button.h / 2.0);
+        assert_eq!(
+            results.content.hit(centre.0, centre.1),
+            Some(SongsHit::Queue(1)),
+            "the overlay must not swallow a second press"
+        );
+
+        let (half, _, _) = fills(Some((second, 0.5)));
+        assert_eq!(half[0].1, sm_ui::color::mix(ui.accent, ui.ink, 0.5));
+
+        let (spent, _, _) = fills(Some((second, 0.0)));
+        assert!(spent.is_empty(), "a spent flash draws nothing");
     }
 
     /// While a song is playing, the Songs panel must stop above `Theme::lyric_row_top` at every
@@ -1352,6 +1496,58 @@ mod tests {
             1,
             "only the one queued row carries a checkmark"
         );
+    }
+
+    /// With a mouse, a click anywhere on a result row queues it; touch keeps the button alone.
+    #[test]
+    fn a_mouse_click_anywhere_on_a_row_queues_it() {
+        let ui = Theme::default().ui();
+        let catalog = words::messages(Locale::English);
+        for (mode, expected) in [(Mode::Mouse, Some(SongsHit::Queue(1))), (Mode::Touch, None)] {
+            let panel = SongsPanel::for_screen(1280.0, 720.0, base_state(false), None, mode);
+            let cols = panel.row_columns();
+            let vp = panel.viewport();
+            let row_y = vp.y + panel.row_h + panel.row_gap + panel.row_h / 2.0;
+            for x in [
+                cols.code_x + 2.0,
+                cols.title_x + cols.title_w / 2.0,
+                cols.artist_x + 2.0,
+            ] {
+                assert_eq!(
+                    panel.hit(x, row_y, catalog, ui),
+                    expected,
+                    "{mode:?} at x={x}"
+                );
+            }
+            // The button itself queues in every mode.
+            let bx = cols.queue_x + cols.btn_w / 2.0;
+            assert_eq!(
+                panel.hit(bx, row_y, catalog, ui),
+                Some(SongsHit::Queue(1)),
+                "{mode:?}: the Queue button"
+            );
+        }
+    }
+
+    /// A touch row is taller than a mouse row, so its words are drawn in the larger face.
+    #[test]
+    fn touch_rows_draw_their_words_in_the_full_face() {
+        let ui = Theme::default().ui();
+        let catalog = words::messages(Locale::English);
+        for (mode, expected) in [(Mode::Mouse, Size::Small), (Mode::Touch, Size::Large)] {
+            let panel = SongsPanel::for_screen(1280.0, 720.0, base_state(false), None, mode);
+            let results = panel.results_view(catalog, ui);
+            let title = results
+                .content
+                .widgets
+                .iter()
+                .find_map(|w| match &w.kind {
+                    Kind::Label { text, size, .. } if text == "Bohemian Rhapsody" => Some(*size),
+                    _ => None,
+                })
+                .expect("title label");
+            assert_eq!(title, expected, "{mode:?}");
+        }
     }
 
     #[test]

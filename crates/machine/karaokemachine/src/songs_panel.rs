@@ -14,13 +14,64 @@ use km_api::ApiState;
 use km_catalog::{SearchField, SearchQuery, SortOrder};
 use km_display::{
     FilterOption, ScrollState, SongRow, SongsFilterKind, SongsFocus, SongsHit, SongsPanel,
-    SongsPanelState, TextInput, TextInputEvent, UiDirection, UiMode,
+    SongsPanelState, TextInput, TextInputEvent, UiDirection,
 };
 use km_songcode::SongCode;
 use sdl3::keyboard::{Keycode, Mod};
 
 /// How long without interaction before the Songs panel auto-hides itself.
 const AUTO_HIDE: Duration = Duration::from_secs(20);
+
+/// How long a pressed Queue button takes to fade from the flash back to its own color.
+const FLASH: Duration = Duration::from_millis(450);
+
+/// The frame interval a fading flash asks for.
+const FLASH_FRAME: Duration = Duration::from_millis(16);
+
+/// A clipboard shortcut in the search field.
+///
+/// The field has no selection, so copy and cut take the whole of it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ClipboardKey {
+    /// Put the field's words on the clipboard.
+    Copy,
+    /// Put them there and empty the field.
+    Cut,
+    /// Insert the clipboard's first line at the caret.
+    Paste,
+}
+
+/// Which clipboard shortcut `key` under `keymod` is, if any.
+///
+/// The platform's own modifier with C, X or V -- Command on macOS, Ctrl elsewhere -- and the older
+/// Ctrl+Insert, Shift+Delete and Shift+Insert that Windows and Linux fields still answer.
+#[must_use]
+pub fn clipboard_key(key: Keycode, keymod: Mod) -> Option<ClipboardKey> {
+    let primary = if cfg!(target_os = "macos") {
+        Mod::LGUIMOD | Mod::RGUIMOD
+    } else {
+        Mod::LCTRLMOD | Mod::RCTRLMOD
+    };
+    let shift = keymod.intersects(Mod::LSHIFTMOD | Mod::RSHIFTMOD);
+    let ctrl = keymod.intersects(Mod::LCTRLMOD | Mod::RCTRLMOD);
+    if keymod.intersects(primary) {
+        match key {
+            Keycode::C => return Some(ClipboardKey::Copy),
+            Keycode::X => return Some(ClipboardKey::Cut),
+            Keycode::V => return Some(ClipboardKey::Paste),
+            _ => {}
+        }
+    }
+    match key {
+        Keycode::Insert if ctrl => Some(ClipboardKey::Copy),
+        Keycode::Insert if shift => Some(ClipboardKey::Paste),
+        Keycode::Delete if shift => Some(ClipboardKey::Cut),
+        Keycode::Paste => Some(ClipboardKey::Paste),
+        Keycode::Copy => Some(ClipboardKey::Copy),
+        Keycode::Cut => Some(ClipboardKey::Cut),
+        _ => None,
+    }
+}
 
 /// What a key press on [`SongsController`] asks the display loop to do next.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -70,6 +121,8 @@ pub struct SongsController {
     tx: mpsc::Sender<Reply>,
     rx: mpsc::Receiver<Reply>,
     last_error: Option<String>,
+    /// The song whose Queue button was last pressed, and when.
+    flash: Option<(SongCode, Instant)>,
 }
 
 impl Default for SongsController {
@@ -103,7 +156,15 @@ impl SongsController {
             tx,
             rx,
             last_error: None,
+            flash: None,
         }
+    }
+
+    /// How much of the Queue button's flash is left at `now`: `1.0` at the press, `0.0` once spent.
+    fn flash_left(&self, now: Instant) -> Option<(SongCode, f32)> {
+        let (code, at) = self.flash?;
+        let gone = now.saturating_duration_since(at);
+        (gone < FLASH).then(|| (code, 1.0 - gone.as_secs_f32() / FLASH.as_secs_f32()))
     }
 
     /// Whether the Songs panel is currently open.
@@ -219,6 +280,14 @@ impl SongsController {
             let poll = Duration::from_millis(16);
             wake = Some(wake.map_or(poll, |d| d.min(poll)));
         }
+        // A fading flash wants frames until it is spent, and one more to draw it gone.
+        if let Some((_, at)) = self.flash {
+            let left = FLASH.saturating_sub(now.saturating_duration_since(at));
+            if !left.is_zero() {
+                let next = left.min(FLASH_FRAME);
+                wake = Some(wake.map_or(next, |d| d.min(next)));
+            }
+        }
         wake
     }
 
@@ -265,6 +334,30 @@ impl SongsController {
             return true;
         }
         false
+    }
+
+    /// The search field's words while it is taking typing, for a clipboard shortcut to act on.
+    #[must_use]
+    pub fn active_search_text(&self) -> Option<&str> {
+        (self.open && self.input.is_active()).then(|| self.input.text())
+    }
+
+    /// Pastes `clipboard` at the caret: its first line with words on it, so a copied list does not
+    /// run together into one search. Returns whether the search changed.
+    pub fn paste(&mut self, clipboard: &str, api: &ApiState, rt: &tokio::runtime::Handle) -> bool {
+        let line = clipboard
+            .lines()
+            .find(|line| !line.trim().is_empty())
+            .unwrap_or_default();
+        self.handle_text_input(line, api, rt)
+    }
+
+    /// Empties the search field after a cut, and searches again for everything.
+    pub fn clear_search(&mut self, api: &ApiState, rt: &tokio::runtime::Handle) {
+        self.last_activity = Instant::now();
+        if self.input.clear() {
+            self.trigger_search(api, rt);
+        }
     }
 
     /// Handles a key press while the Songs panel is open.
@@ -502,7 +595,8 @@ impl SongsController {
             }
             SongsHit::Queue(idx) => {
                 if let Some(row) = self.rows.get(idx) {
-                    self.enqueue_song(row.code, api, rt);
+                    self.flash = Some((row.code, Instant::now()));
+                    self.toggle_song(row.code, api, rt);
                 }
             }
         }
@@ -516,7 +610,7 @@ impl SongsController {
         (room_w, room_h): (f32, f32),
         playing: bool,
         pointer: Option<(f32, f32)>,
-        mode: UiMode,
+        scale: km_display::UiScale,
         queued_codes: &HashSet<SongCode>,
         words: &sm_locale::Catalog,
     ) -> Option<SongsPanel> {
@@ -612,8 +706,11 @@ impl SongsController {
             active_initial: self.initial,
             rail_scroll: self.rail_scroll.offset(),
             focus: self.focus,
+            flash: self.flash_left(Instant::now()),
         };
-        Some(SongsPanel::for_screen(room_w, room_h, state, pointer, mode))
+        Some(SongsPanel::with_scale(
+            room_w, room_h, state, pointer, scale,
+        ))
     }
 
     fn apply_filter_choice(&mut self, kind: SongsFilterKind, choice: Option<usize>) {
@@ -729,18 +826,130 @@ impl SongsController {
         });
     }
 
-    fn enqueue_song(&self, code: SongCode, api: &ApiState, rt: &tokio::runtime::Handle) {
+    /// Queues `code`, or takes it back out when it is the queue's last entry.
+    ///
+    /// **The queue is read where the change is made**, on the blocking thread, rather than from
+    /// the checkmark on the frame: a phone may have queued or removed a song since that frame was
+    /// drawn, and the last entry is exactly what that changes.
+    fn toggle_song(&self, code: SongCode, api: &ApiState, rt: &tokio::runtime::Handle) {
         let api = api.clone();
         let tx = self.tx.clone();
         rt.spawn(async move {
             let result = km_api::ops::off_runtime(&api, move |state| {
-                km_api::ops::enqueue(state, code)?;
-                Ok(())
+                match entry_to_unqueue(&state.controller().queue(), code) {
+                    Some(entry_id) => km_api::ops::dequeue(state, entry_id).map(|_| ()),
+                    None => km_api::ops::enqueue(state, code).map(|_| ()),
+                }
             })
             .await;
             if let Err(error) = result {
                 let _ = tx.send(Reply::ActionError(error.to_string()));
             }
         });
+    }
+}
+
+/// The entry a press of a row's Queue button takes away instead of queueing `code` again.
+///
+/// **Only the queue's last entry, and only when it is this song**: a second press straight after
+/// the first undoes it. A song waiting further up is queued again, because a room may want the
+/// same song twice — and a song that is only playing is queued again too, so the button never
+/// stops the song on the deck.
+fn entry_to_unqueue(queue: &[km_queue::queue::QueueEntry], code: SongCode) -> Option<u64> {
+    queue
+        .last()
+        .filter(|entry| entry.number == code)
+        .map(|entry| entry.id)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use km_queue::queue::QueueEntry;
+
+    fn entry(id: u64, number: u32) -> QueueEntry {
+        QueueEntry {
+            id,
+            number: SongCode::new(number),
+            title: format!("Song {number}"),
+            artist: None,
+            singer: None,
+            duration_ms: 0,
+            seat: None,
+        }
+    }
+
+    #[test]
+    fn a_song_not_waiting_is_queued() {
+        let queue = [entry(1, 1001)];
+        assert_eq!(entry_to_unqueue(&queue, SongCode::new(2002)), None);
+        assert_eq!(entry_to_unqueue(&[], SongCode::new(2002)), None);
+    }
+
+    #[test]
+    fn the_last_entry_is_taken_back() {
+        let queue = [entry(1, 2002), entry(2, 1001)];
+        assert_eq!(entry_to_unqueue(&queue, SongCode::new(1001)), Some(2));
+    }
+
+    #[test]
+    fn a_song_further_up_is_queued_again() {
+        let queue = [entry(1, 1001), entry(2, 2002)];
+        assert_eq!(entry_to_unqueue(&queue, SongCode::new(1001)), None);
+    }
+
+    #[test]
+    fn of_two_copies_only_the_last_goes() {
+        let queue = [entry(1, 1001), entry(2, 2002), entry(3, 1001)];
+        assert_eq!(entry_to_unqueue(&queue, SongCode::new(1001)), Some(3));
+    }
+
+    /// The platform's modifier: what a person reaches for to copy.
+    fn primary() -> Mod {
+        if cfg!(target_os = "macos") {
+            Mod::LGUIMOD
+        } else {
+            Mod::LCTRLMOD
+        }
+    }
+
+    #[test]
+    fn the_platform_modifier_copies_cuts_and_pastes() {
+        assert_eq!(
+            clipboard_key(Keycode::C, primary()),
+            Some(ClipboardKey::Copy)
+        );
+        assert_eq!(
+            clipboard_key(Keycode::X, primary()),
+            Some(ClipboardKey::Cut)
+        );
+        assert_eq!(
+            clipboard_key(Keycode::V, primary()),
+            Some(ClipboardKey::Paste)
+        );
+    }
+
+    #[test]
+    fn the_older_insert_and_delete_shortcuts_still_answer() {
+        assert_eq!(
+            clipboard_key(Keycode::Insert, Mod::LSHIFTMOD),
+            Some(ClipboardKey::Paste)
+        );
+        assert_eq!(
+            clipboard_key(Keycode::Insert, Mod::RCTRLMOD),
+            Some(ClipboardKey::Copy)
+        );
+        assert_eq!(
+            clipboard_key(Keycode::Delete, Mod::LSHIFTMOD),
+            Some(ClipboardKey::Cut)
+        );
+    }
+
+    #[test]
+    fn bare_letters_and_plain_delete_are_typing() {
+        assert_eq!(clipboard_key(Keycode::V, Mod::NOMOD), None);
+        assert_eq!(clipboard_key(Keycode::C, Mod::LSHIFTMOD), None);
+        assert_eq!(clipboard_key(Keycode::Delete, Mod::NOMOD), None);
+        assert_eq!(clipboard_key(Keycode::F, primary()), None);
     }
 }
