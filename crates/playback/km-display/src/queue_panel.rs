@@ -46,6 +46,9 @@ pub struct QueueRowLayout {
     pub index: usize,
     /// Formatted `"{place}.  {title} — {artist}"`, ellipsized to fit the song column.
     pub song: String,
+    /// Where the title sits in [`Self::song`], in bytes, so it can be drawn in its own color. Runs
+    /// to the end of [`Self::song`] when the ellipsis fell inside the title.
+    pub title: std::ops::Range<usize>,
     /// Optional singer name, ellipsized to fit the singer column.
     pub singer: Option<String>,
     /// Formatted wait label (e.g. `"~5 min"` or `"< 1 min"`).
@@ -158,17 +161,20 @@ pub fn layout_queue_rows(
         .map(|(index, (entry, wait))| {
             // The place and no song number. A singer looks for their turn, and a song number only
             // queues a song.
-            let mut left = format!("{}.  {}", index + 1, entry.title);
+            let place = format!("{}.  ", index + 1);
+            let mut left = format!("{place}{}", entry.title);
             if let Some(artist) = &entry.artist
                 && !artist.is_empty()
             {
                 left.push_str(" — ");
                 left.push_str(artist);
             }
+            let song = ellipsize(&left, left_chars);
             QueueRowLayout {
                 id: entry.id,
                 index,
-                song: ellipsize(&left, left_chars),
+                title: title_range(&song, &place, &entry.title),
+                song,
                 singer: entry
                     .singer
                     .as_deref()
@@ -185,6 +191,39 @@ pub fn layout_queue_rows(
             }
         })
         .collect()
+}
+
+/// Where `title` sits in `song`, which opens with `place`: the whole title when it survived the
+/// ellipsis, and everything after the place when the ellipsis fell inside it.
+fn title_range(song: &str, place: &str, title: &str) -> std::ops::Range<usize> {
+    if !song.starts_with(place) {
+        return 0..0;
+    }
+    let start = place.len();
+    if song[start..].starts_with(title) {
+        start..start + title.len()
+    } else {
+        start..song.len()
+    }
+}
+
+impl QueueRowLayout {
+    /// The row's words as three runs: the place, the title, and the rest (` — artist`).
+    ///
+    /// The title is the one a person scans for, so both the overlay and the panel draw it in the
+    /// highlight color and the other two around it.
+    #[must_use]
+    pub fn song_runs(&self) -> [&str; 3] {
+        let title = self.title.clone();
+        match (
+            self.song.get(..title.start),
+            self.song.get(title.clone()),
+            self.song.get(title.end..),
+        ) {
+            (Some(place), Some(title), Some(rest)) => [place, title, rest],
+            _ => ["", self.song.as_str(), ""],
+        }
+    }
 }
 
 /// Vector glyphs for [`QueuePanel`]: every built-in [`Glyph`] plus an upward chevron for moving a
@@ -559,11 +598,24 @@ impl QueuePanel {
     }
 
     /// Builds the clipped scrollable queue + requests [`ScrollView`].
+    ///
+    /// Each song is one label here, which is all a hit needs; [`Self::draw_cached`] lays the list out
+    /// again with its face, to draw the title in its own color.
     #[must_use]
     pub fn list_view(
         &self,
         catalog: &sm_locale::Catalog,
         ui: UiTheme,
+    ) -> ScrollView<QueueHit, QueueGlyph> {
+        self.list_view_measured(catalog, ui, None)
+    }
+
+    /// [`Self::list_view`], with each song split into runs measured in `text` when it is given.
+    fn list_view_measured(
+        &self,
+        catalog: &sm_locale::Catalog,
+        ui: UiTheme,
+        text: Option<&Text>,
     ) -> ScrollView<QueueHit, QueueGlyph> {
         let s = self.scale;
         let mut content = Layer::new(s, ui);
@@ -634,13 +686,29 @@ impl QueuePanel {
 
                 // Song, singer, and wait from the shared row layout.
                 let song_rect = FRect::new(row_layout.song_x, ry, row_layout.song_w, self.row_h);
-                content.label(
-                    song_rect,
-                    &row_layout.song,
-                    Size::Small,
-                    ui.ink,
-                    Align::Left,
-                );
+                if let Some(text) = text {
+                    // Place, title in the highlight, then the artist dimmed: the title is what a
+                    // person scans the list for.
+                    let right = song_rect.x + song_rect.w;
+                    let mut x = song_rect.x;
+                    let runs = row_layout.song_runs();
+                    for (run, color) in runs.into_iter().zip([ui.ink, ui.accent, ui.dim]) {
+                        let w = text.small().width(run).min(right - x).max(0.0);
+                        if !run.is_empty() && w > 0.0 {
+                            let rect = FRect::new(x, ry, w, self.row_h);
+                            content.label(rect, run, Size::Small, color, Align::Left);
+                        }
+                        x += w;
+                    }
+                } else {
+                    content.label(
+                        song_rect,
+                        &row_layout.song,
+                        Size::Small,
+                        ui.ink,
+                        Align::Left,
+                    );
+                }
 
                 if let Some(singer) = &row_layout.singer {
                     let singer_rect = FRect::new(
@@ -884,7 +952,7 @@ impl QueuePanel {
         let header = self.header_layer(catalog, ui);
         header.draw_cached(canvas, cache, text, self.pointer)?;
 
-        let list = self.list_view(catalog, ui);
+        let list = self.list_view_measured(catalog, ui, Some(text));
         list.draw_cached(canvas, cache, text, self.pointer, self.state.dragging_thumb)?;
         Ok(())
     }
@@ -1212,6 +1280,27 @@ mod tests {
             idle.bounds().h,
             playing.bounds().h
         );
+    }
+
+    /// A row splits into place, title and the rest, so the title can take the highlight color.
+    #[test]
+    fn a_row_splits_its_title_out_for_the_highlight() {
+        let catalog = words::messages(Locale::English);
+        let rows = layout_queue_rows(&sample_queue(), 90_000, 100.0, 700.0, 20.0, 14.0, catalog);
+        assert_eq!(
+            rows[1].song_runs(),
+            ["2.  ", "Evidências", " — Chitãozinho & Xororó"]
+        );
+
+        // Narrow enough that the ellipsis lands inside the title: the title runs to the end.
+        let narrow = layout_queue_rows(&sample_queue(), 90_000, 0.0, 60.0, 20.0, 14.0, catalog);
+        let [place, title, rest] = narrow[0].song_runs();
+        assert_eq!(place, "1.  ");
+        assert!(
+            title.starts_with("Bohemia") && title.ends_with('…'),
+            "{title}"
+        );
+        assert_eq!(rest, "");
     }
 
     /// The shared row layout computes place, title + artist, singer, wait, and aligned columns.

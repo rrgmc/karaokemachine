@@ -2364,6 +2364,10 @@ across a room.
 **The singer's name takes only the room it needs, up to 30% of the row.** The title takes the rest.
 A fixed share would leave empty space beside a short name while the title is cut.
 
+**The title is drawn in the highlight and the artist dimmed**, in the overlay and the Queue panel
+alike: the title is what a person scans the list for. The overlay's title takes the sung-lyric
+amber, since its singer column already has the blue accent.
+
 ## What the machine does when nobody is singing
 
 **Demo mode: after a minute of silence, the machine starts a random song.** **When that song ends, it

@@ -1975,14 +1975,25 @@ fn draw_queue_overlay<T: RenderTarget, C>(
     for row in &rows {
         let row_y = first_row + row_h * row.index as f32;
 
-        draw_text(
-            canvas,
-            cache,
-            &fonts.text,
-            &row.song,
-            (row.song_x, row_y),
-            &TextStyle::plain(theme.text, Align::Left),
-        );
+        // Place, title in the sung-lyric amber, then the artist dimmed, as the Queue panel draws
+        // them: the title is what a person scans the list for. The singer keeps the blue accent.
+        let mut song_x = row.song_x;
+        let runs = row.song_runs();
+        for (run, color) in runs
+            .into_iter()
+            .zip([theme.text, theme.lyric_sung, theme.text_dim])
+        {
+            if !run.is_empty() {
+                song_x += draw_text(
+                    canvas,
+                    cache,
+                    &fonts.text,
+                    run,
+                    (song_x, row_y),
+                    &TextStyle::plain(color, Align::Left),
+                );
+            }
+        }
 
         if let Some(singer) = &row.singer {
             draw_text(
