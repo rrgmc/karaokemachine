@@ -15,6 +15,83 @@ What the next release gives is one file per change in [`changelog.d/`](changelog
 pull requests never edit the same lines here. A release gathers them into a section below; see
 [`RELEASE.md`](RELEASE.md). `bash tools/dist/changelog.sh preview` prints that section now.
 
+## [1.33.0] - 2026-12-15
+
+### Added
+
+- **The Songs search field takes copy, cut and paste from a keyboard.** Ctrl+V (⌘V on a Mac)
+  pastes, and Ctrl+C or Ctrl+X copies or cuts what is typed.
+- **A song library server, `km-library`.** One computer can now hold the household's song packages
+  and wallpaper packs, with its own admin PIN and an optional password for reading. It answers the
+  same song search and package pages as a machine.
+- **The song library has an owner's page.** Open the library's address in a browser and sign in
+  with its admin password: the Library tab shows its name, its addresses, its PIN while it is still
+  the generated one, and how many packages and wallpaper packs it holds. The Songs, Pictures and
+  Problems tabs install, list and remove packages and wallpaper packs, and show what the library
+  could not install, exactly as on a machine.
+- **On Windows and macOS the song library lives in the icon bar.** Its icon offers Show window,
+  Open in browser and Quit, its window is the library's own page, and closing that window leaves the
+  library serving the machines that depend on it. Quit on the icon stops it.
+- **The song library can start when you sign in.** `km-library --autostart on` arranges it on
+  Windows and macOS and starts it to its icon with no window; `--autostart off` takes it back. The
+  first start on macOS asks once. On Linux the library starts with the computer instead, through
+  `systemctl enable`.
+- **KaraokeMachine Admin and the package builder find song libraries beside machines.** Both list
+  the libraries on the network with a label, and an address typed in works for a library as for a
+  machine. The package builder sends a package to a library as it sends one to a machine.
+- **KaraokeMachine Admin manages a song library.** Opened on a library, it shows the Library, Songs
+  and Pictures tabs: the library's name, addresses and PIN, its packages and wallpaper packs to
+  install, list and remove, and the picture search, which sends to the library. A machine's Sound
+  and screen controls are not shown.
+- **The song library comes with the setup programs.** The Windows setup installs KM Library and
+  starts it whenever you sign in, unless you untick that; the macOS installer puts KM Library in
+  Applications; and Linux has a package of its own, `karaokemachine-library`, which installs alone
+  on a box with no machine and starts at boot once you run `sudo systemctl enable --now km-library`.
+  It is in the portable copy too.
+- **A machine can take its songs from the song library.** On the owner's page, This machine has a
+  card, Where the songs come from: choose a library found on the network or type its address, give
+  its read password if it asks for one, and the machine uses it from its next start. The machine
+  keeps only what the library gives back for the password, never the password. Use this machine's
+  own songs goes back, and brings back exactly the songs, numbers and queue it had.
+- **Start when I sign in is a box on the song library's own page.** It reads and sets whether the
+  library starts when you sign in on its computer, from its window or from KaraokeMachine Admin. On
+  Linux the page says how to start it with the computer instead.
+- **The manual has a chapter on the song library.** *A song library for every machine in the house*
+  says how to install it on Windows, macOS and Linux, put packages and pictures on it, put a
+  machine on it and back, and what a machine does while the library is switched off.
+- **A song library's read password is set on its Library tab.** The tab says whether reading is
+  open or needs a password, takes a new one, and opens reading again with one button, in the
+  library's own window and in KaraokeMachine Admin.
+- **The Linux `.tar.gz` holds the song library beside the machine.** Run `./km-library` from the
+  unpacked folder; nothing starts it for you. The machine's Debian package now suggests
+  `karaokemachine-library`, so `apt show karaokemachine` names it without installing it.
+
+### Changed
+
+- **With a mouse, clicking anywhere on a song in the Songs list queues it.** The row lights under
+  the pointer; the *Queue* button still works, and touch keeps it as the only target.
+- **The toolbar's Songs button is two music notes, and it now sits before Queue.** The magnifier it
+  replaces looked like a search box rather than the way to pick a song.
+- **On a phone the toolbar and the Songs and Queue panels are sized for a finger.** Buttons, rows
+  and their words follow the phone's own screen density instead of shrinking with its small size;
+  the Songs list's words also step up to match its taller touch rows.
+- **In the queue, each song's title stands out in the highlight color**, with the artist dimmed
+  beside it, so the list reads at a glance. The Queue panel and the `Q` overlay both do it.
+- **Pressing *Queue* again on the song just queued takes it back out**, while that song is still
+  the last one in the queue. Further up the queue, the press adds the song again as before. The
+  button flashes when pressed, so a press is seen to land even before the checkmark changes.
+
+### Fixed
+
+- **A short filter option no longer goes blank.** The Songs panel's language list could draw the
+  checked row's count with no name beside it, at some sizes and positions on screen.
+- **The admin page counts the pictures in each wallpaper pack.** Every pack used to say it held one
+  picture, however many it had.
+- **A machine plays songs from a song library that has a read password.** It fetches them with what
+  it kept from the password, as it already did the catalog and the pictures, and a password given
+  again on its owner's page counts from the next song. A song the library refuses for its read
+  password says so, instead of only that the library cannot serve it.
+
 ## [1.32.1] - 2026-12-15
 
 ### Fixed
