@@ -135,7 +135,12 @@ async fn the_owners_page_is_served_behind_the_admin_password() {
     let library = open(&scratch);
     let app = library.router();
 
-    for path in ["/admin", "/admin/songs", "/admin/library", "/admin/problems"] {
+    for path in [
+        "/admin",
+        "/admin/songs",
+        "/admin/library",
+        "/admin/problems",
+    ] {
         let refused = http::send(app.clone(), http::get(path)).await;
         assert!(
             refused.status.is_redirection(),
@@ -189,7 +194,11 @@ async fn a_read_password_does_not_close_the_owners_page() {
 
     let login = http::send(app.clone(), http::get("/admin/login")).await;
     assert_eq!(login.status, StatusCode::OK, "the admin password guards it");
-    let tab = http::send(app.clone(), page(Method::GET, "/admin/library", &admin, None)).await;
+    let tab = http::send(
+        app.clone(),
+        page(Method::GET, "/admin/library", &admin, None),
+    )
+    .await;
     assert_eq!(tab.status, StatusCode::OK, "{}", tab.text());
 }
 
@@ -228,7 +237,10 @@ async fn the_library_tab_says_what_the_library_is_and_nothing_of_a_machine() {
     assert!(text.contains(&pin), "the PIN while it is the generated one");
     assert!(text.contains("Wallpaper packs"), "the counts");
     assert!(text.contains(r#"href="/admin/library""#), "the Library tab");
-    assert!(text.contains(r#"href="/admin/problems""#), "the Problems tab");
+    assert!(
+        text.contains(r#"href="/admin/problems""#),
+        "the Problems tab"
+    );
     for absent in [r#"href="/admin/sound""#, r#"href="/admin/machine""#] {
         assert!(!text.contains(absent), "a library has no {absent}");
     }
@@ -244,7 +256,11 @@ async fn the_library_tab_says_what_the_library_is_and_nothing_of_a_machine() {
     let songs = http::send(app.clone(), page(Method::GET, "/admin/songs", &admin, None)).await;
     assert!(songs.text().contains("Volume One"), "{}", songs.text());
     assert!(songs.text().contains("In this library"));
-    let pictures = http::send(app.clone(), page(Method::GET, "/admin/pictures", &admin, None)).await;
+    let pictures = http::send(
+        app.clone(),
+        page(Method::GET, "/admin/pictures", &admin, None),
+    )
+    .await;
     assert!(pictures.text().contains("beach.zip"), "{}", pictures.text());
     assert!(
         !pictures.text().contains(r#"action="/admin/pictures/next""#),
@@ -281,8 +297,15 @@ async fn the_library_tab_says_what_the_library_is_and_nothing_of_a_machine() {
     assert!(changed.location().starts_with("/admin/library?kind=good"));
     assert_eq!(library.factory_pin(), None);
     let fresh = admin_token(&library);
-    let after = http::send(app.clone(), page(Method::GET, "/admin/library", &fresh, None)).await;
-    assert!(!after.text().contains(&pin), "the PIN is gone with the password");
+    let after = http::send(
+        app.clone(),
+        page(Method::GET, "/admin/library", &fresh, None),
+    )
+    .await;
+    assert!(
+        !after.text().contains(&pin),
+        "the PIN is gone with the password"
+    );
 }
 
 #[tokio::test]
@@ -293,7 +316,11 @@ async fn the_summary_route_answers_an_admin_with_the_name_the_pin_and_the_counts
     let admin = admin_token(&library);
 
     let refused = http::send(app.clone(), bearer("/library/v1/admin/summary", None)).await;
-    assert_eq!(refused.status, StatusCode::UNAUTHORIZED, "it carries the PIN");
+    assert_eq!(
+        refused.status,
+        StatusCode::UNAUTHORIZED,
+        "it carries the PIN"
+    );
 
     let empty = summary(&app, &admin).await;
     assert_eq!(empty["name"], "Song library");
@@ -346,7 +373,11 @@ async fn the_problems_tab_lists_a_broken_package_and_deletes_it() {
     let admin = admin_token(&library);
     assert_eq!(summary(&app, &admin).await["problems"], 1);
 
-    let tab = http::send(app.clone(), page(Method::GET, "/admin/problems", &admin, None)).await;
+    let tab = http::send(
+        app.clone(),
+        page(Method::GET, "/admin/problems", &admin, None),
+    )
+    .await;
     assert_eq!(tab.status, StatusCode::OK, "{}", tab.text());
     let text = tab.text();
     assert!(text.contains("broken.kmpkg"), "{text}");
@@ -365,7 +396,12 @@ async fn the_problems_tab_lists_a_broken_package_and_deletes_it() {
         ),
     )
     .await;
-    assert_eq!(asked.status, StatusCode::OK, "the question: {}", asked.text());
+    assert_eq!(
+        asked.status,
+        StatusCode::OK,
+        "the question: {}",
+        asked.text()
+    );
 
     let deleted = http::send(
         app.clone(),
