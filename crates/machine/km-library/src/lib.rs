@@ -11,6 +11,8 @@
 //! `km_install::HostCatalog` — the same two pieces the machine serves them from. What this crate
 //! adds is beside them, under [`LIBRARY_PREFIX`]:
 //!
+//! * `GET /library/v1/catalog` — the whole catalog, page by page, every column a machine plays
+//!   from, for the copy each machine keeps (`km_api::library::CopiedSongDto`).
 //! * `GET /library/v1/packages/{id}` — a package's file, by byte range (`sm-range`).
 //! * `GET /library/v1/packages/{id}/linked/{path}` — one file of a linked package, read only from
 //!   inside the library's folder for linked packages.
@@ -32,7 +34,7 @@ use axum::http::{HeaderMap, StatusCode, header};
 use axum::middleware::{Next, from_fn_with_state};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post, put};
-use km_api::handlers::{Body, Peer, Segment};
+use km_api::handlers::{Body, Params, Peer, Segment};
 use km_api::{Access, ApiConfig, ApiError, ApiState, Events};
 use km_install::{HostCatalog, Installer};
 use serde::{Deserialize, Serialize};
@@ -48,8 +50,10 @@ pub use crate::settings::{Dirs, Settings};
 /// the order they arrived`.
 pub const DEFAULT_PORT: u16 = km_api::LIBRARY_DEFAULT_PORT;
 
-/// Where the library's own routes live.
-pub const LIBRARY_PREFIX: &str = "/library/v1";
+/// Where the library's own routes live. `km_api::library` holds them, for the machine to read.
+pub const LIBRARY_PREFIX: &str = km_api::library::PREFIX;
+
+pub use km_api::library::{PasswordRequest, ReadToken};
 
 /// The TXT record saying whether reading needs a password.
 pub const AUTH_TXT: &str = "auth";
@@ -164,6 +168,7 @@ impl Library {
     /// Every route the library answers.
     pub fn router(&self) -> Router {
         let own = Router::new()
+            .route(km_api::library::CATALOG_PATH, get(catalog_page))
             .route(
                 &format!("{LIBRARY_PREFIX}/packages/{{id}}"),
                 get(package_file),
@@ -261,6 +266,55 @@ async fn read_gate(State(library): State<Library>, request: Request, next: Next)
         .into_response()
 }
 
+/// `GET /library/v1/catalog` — one page of the whole catalog, for a machine's copy.
+///
+/// **`export_after`, as `/api/v1/songs/export` pages it**, with the same cap and the same version
+/// header, but every column a machine plays from rather than what a remote lists. The version is
+/// read under the same lock as the page, so a page and the number it carries cannot straddle an
+/// install.
+async fn catalog_page(
+    State(library): State<Library>,
+    Params(params): Params<km_api::dto::ExportParams>,
+) -> Response {
+    let limit = km_api::dto::export_limit(params.limit);
+    let read = {
+        let catalog = km_install::CatalogHost::installer(library.host.as_ref()).lock_library();
+        catalog
+            .export_after(params.after, limit)
+            .and_then(|songs| Ok((songs, catalog.catalog_version()?)))
+    };
+    let (songs, version) = match read {
+        Ok(read) => read,
+        Err(error) => return ApiError::Internal(error.to_string()).into_response(),
+    };
+    let mut body = String::with_capacity(songs.len() * 300);
+    for song in &songs {
+        match serde_json::to_string(&km_api::library::CopiedSongDto::from(song)) {
+            Ok(line) => {
+                body.push_str(&line);
+                body.push('\n');
+            }
+            // A row that will not serialize fails the page, for the export's reason: a copy quietly
+            // missing one song is worse than a copy that waits for the next try.
+            Err(error) => {
+                return ApiError::Internal(format!("serializing song {}: {error}", song.number))
+                    .into_response();
+            }
+        }
+    }
+    (
+        [
+            (header::CONTENT_TYPE, "application/x-ndjson".to_owned()),
+            (
+                header::HeaderName::from_static(km_api::library::CATALOG_VERSION_HEADER),
+                version.to_string(),
+            ),
+        ],
+        body,
+    )
+        .into_response()
+}
+
 /// `GET /library/v1/packages/{id}` — the package's file, whole or by range.
 async fn package_file(
     State(library): State<Library>,
@@ -294,22 +348,6 @@ async fn linked_file(
         None => folder,
     };
     sm_range::serve_file(base.join(&relative), &headers).await
-}
-
-/// A password, for `POST /library/v1/login` and the read password's route.
-#[derive(Debug, Clone, Deserialize)]
-pub struct PasswordRequest {
-    /// The password, or `None` to clear the read password.
-    pub password: Option<String>,
-}
-
-/// A read token.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct ReadToken {
-    /// The bearer token. A machine keeps it, keyed by the library's id.
-    pub token: String,
-    /// `None`: a read token lasts until the read password changes.
-    pub expires_in_secs: Option<u64>,
 }
 
 /// Whether reading needs a password, as the read password's route answers.
