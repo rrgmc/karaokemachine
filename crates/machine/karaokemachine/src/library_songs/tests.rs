@@ -369,3 +369,131 @@ fn a_video_played_to_its_end_is_wholly_cached() {
         .prepare_song(tone)
         .expect("a wholly cached video queues without the library");
 }
+
+/// A server that takes connections and never answers until it is let go.
+struct Stalled {
+    address: String,
+    release: std::sync::mpsc::Sender<()>,
+}
+
+impl Stalled {
+    fn open() -> Self {
+        let listener =
+            std::net::TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, 0)).expect("bind loopback");
+        let address = listener.local_addr().expect("its address").to_string();
+        let (release, released) = std::sync::mpsc::channel::<()>();
+        listener.set_nonblocking(true).expect("non-blocking");
+        std::thread::spawn(move || {
+            let mut held = Vec::new();
+            loop {
+                if let Ok((stream, _)) = listener.accept() {
+                    held.push(stream);
+                }
+                match released.recv_timeout(std::time::Duration::from_millis(10)) {
+                    Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {}
+                    // Dropping the connections answers every request still waiting with nothing.
+                    _ => return,
+                }
+            }
+        });
+        Self { address, release }
+    }
+}
+
+/// Waits for the keypad's fetch to end.
+fn fetch_ends(machine: &Machine) {
+    let until = std::time::Instant::now() + std::time::Duration::from_secs(20);
+    while machine.keypad_fetching().is_some() && std::time::Instant::now() < until {
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    assert_eq!(machine.keypad_fetching(), None, "the fetch ended");
+}
+
+/// The keypad is the display thread's, and a fetch from the library must never hold it.
+#[test]
+fn the_keypad_queues_a_library_song_without_waiting_on_the_fetch() {
+    let scratch = Scratch::new("library-songs-keypad");
+    let served = Served::open(&scratch.join("library"));
+    served.install(&scratch, VOL1, &["Alpha", "Bravo"]);
+    let base = served.base.clone();
+    let machine = a_machine_on(&scratch.join("machine"), &served, small(256));
+    let alpha = row(&machine, "Alpha").number;
+
+    // A library that has taken the connection and not answered: a fetch waits on it.
+    let stalled = Stalled::open();
+    machine.set_library_address(&stalled.address);
+    let started = std::time::Instant::now();
+    assert_eq!(machine.queue_keyed(alpha), crate::machine::Keyed::Fetching);
+    assert!(
+        started.elapsed() < std::time::Duration::from_secs(1),
+        "the keypad came back at once, not after the fetch: {:?}",
+        started.elapsed()
+    );
+    assert_eq!(
+        machine.keypad_fetching(),
+        Some(alpha),
+        "the screen can say so"
+    );
+    assert_eq!(
+        machine.take_keypad_refusal(),
+        None,
+        "nothing has answered yet"
+    );
+
+    // The library answers with nothing: the refusal arrives for the keypad to show.
+    drop(stalled.release);
+    fetch_ends(&machine);
+    assert!(
+        machine.take_keypad_refusal().is_some(),
+        "a refusal is waiting for the keypad"
+    );
+
+    // And from a library that answers, the song is fetched and queued.
+    machine.set_library_address(base.trim_start_matches("http://"));
+    assert_eq!(machine.queue_keyed(alpha), crate::machine::Keyed::Fetching);
+    fetch_ends(&machine);
+    assert_eq!(machine.take_keypad_refusal(), None, "it was queued");
+    assert!(cached(&machine, &base, "Alpha"));
+}
+
+/// The lyrics route reads a song's words out of its package, and on a library that is the
+/// library's package through the cache: the copy of the catalog names no file.
+#[test]
+fn a_library_songs_words_are_read_through_the_cache() {
+    let scratch = Scratch::new("library-songs-lyrics");
+    let mut served = Served::open(&scratch.join("library"));
+    served.install(&scratch, VOL1, &["Alpha", "Bravo"]);
+    served.install(&scratch, VOL2, &["Charlie"]);
+    let machine = a_machine_on(&scratch.join("machine"), &served, small(256));
+    let alpha = row(&machine, "Alpha").number;
+
+    let words = machine
+        .catalog()
+        .load(alpha)
+        .expect("the lyrics route answers")
+        .expect("Alpha has words");
+    let expected = km_song::Song::parse(
+        &km_song::testing::soft_karaoke(),
+        &km_song::ParseOptions::default(),
+    )
+    .expect("the fixture parses");
+    assert_eq!(words.lyrics, expected.lyrics, "the package's own words");
+
+    // Read once, cached, and read again with the library gone.
+    served.stop();
+    assert!(
+        machine
+            .catalog()
+            .load(alpha)
+            .expect("a cached song's words")
+            .is_some()
+    );
+    // A song never read needs the library, and says so.
+    assert!(matches!(
+        machine.catalog().load(row(&machine, "Charlie").number),
+        Err(km_api::machine::CatalogError::Unavailable(Refusal {
+            code: Some(LIBRARY_OFFLINE),
+            ..
+        }))
+    ));
+}

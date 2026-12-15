@@ -290,6 +290,24 @@ impl SongSource {
     }
 }
 
+/// What the keypad gets back when it queues a number. See [`Machine::queue_keyed`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum Keyed {
+    /// It is in the queue.
+    Queued,
+    /// It is being fetched from the library, and joins the queue when that answers.
+    Fetching,
+    /// It was refused, and this says why.
+    Refused(String),
+}
+
+/// Numbers the keypad is fetching from the library, and the refusals waiting to be shown.
+#[derive(Debug, Default)]
+struct KeypadFetches {
+    fetching: Vec<SongCode>,
+    refusals: VecDeque<String>,
+}
+
 /// Who asked for a song to be loaded, which decides whether a library that cannot serve it owes
 /// the screen "The song library stopped answering".
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -298,6 +316,8 @@ pub(crate) enum Asked {
     ByTheQueue,
     /// Demo mode, which nobody asked for, and which tries another song when one will not load.
     ByTheDemo,
+    /// A route reading the song's words, which is answered with a refusal and plays nothing.
+    ForItsWords,
 }
 
 /// A song loaded from the catalog and ready to hand to the engine.
@@ -787,6 +807,9 @@ pub struct Machine {
     /// On a library, its songs: the packages opened over the network and the bounded cache in
     /// `library/<id>/cache/`. `None` on the machine's own songs. See [`Machine::song_source`].
     library_songs: Option<crate::library_songs::LibrarySongs>,
+    /// Numbers typed on the keypad being fetched from the library, and what refused them. See
+    /// [`Machine::queue_keyed`].
+    keypad: Mutex<KeypadFetches>,
     /// What `evening.json` holds, as far as this process knows.
     ///
     /// One lock for the write, the switch and the shutdown, so a write that began before the
@@ -1067,6 +1090,7 @@ impl Machine {
             paths,
             mode,
             library_songs,
+            keypad: Mutex::new(KeypadFetches::default()),
             settings: Mutex::new(settings),
             installer: km_install::Installer::new(library),
             // Slot 1 unless a slot was remembered, and the two are read from the same place
@@ -2999,7 +3023,7 @@ impl Machine {
         let base = self.library_base();
         let ready = match asked {
             Asked::ByTheQueue => songs.for_its_turn(base.as_deref(), &row),
-            Asked::ByTheDemo => match &base {
+            Asked::ByTheDemo | Asked::ForItsWords => match &base {
                 Some(base) => songs.prepare(base, &row),
                 None => Err(crate::library_songs::Unservable::Offline(
                     "this machine has not found the song library yet".to_owned(),
@@ -3038,6 +3062,76 @@ impl Machine {
     fn library_base(&self) -> Option<String> {
         self.library_address()
             .map(|address| crate::library_copy::base_url(&address))
+    }
+
+    /// Queues a number typed on the television's keypad.
+    ///
+    /// **Never waits on the network**, because the caller is the display thread and a fetch of a
+    /// video's opening takes seconds. On the machine's own songs the song is queued here. On a
+    /// library a thread, `keypad-fetch`, fetches it and queues it, as the API's `prepare_song` and
+    /// `queue_add` do for a phone, and the answer is [`Keyed::Fetching`]. While it fetches,
+    /// [`Machine::keypad_fetching`] names the number; a refusal arrives through
+    /// [`Machine::take_keypad_refusal`].
+    pub(crate) fn queue_keyed(self: &Arc<Self>, number: SongCode) -> Keyed {
+        let song = match self.lock_library().song(number) {
+            Ok(Some(song)) => song,
+            // The message a real machine gives when somebody punches in a number nobody has.
+            Ok(None) => return Keyed::Refused(format!("no song {number}")),
+            Err(error) => return Keyed::Refused(error.to_string()),
+        };
+        let request = QueueRequest {
+            number,
+            title: song.title,
+            artist: song.artist,
+            singer: None,
+            duration_ms: song.duration_ms,
+            seat: None,
+        };
+        if self.library_songs.is_none() {
+            return match self.queue_add(request) {
+                Ok(_) => Keyed::Queued,
+                Err(error) => Keyed::Refused(error.to_string()),
+            };
+        }
+        self.lock_keypad().fetching.push(number);
+        let machine = Arc::clone(self);
+        let spawned = std::thread::Builder::new()
+            .name("keypad-fetch".to_owned())
+            .spawn(move || {
+                let queued = machine
+                    .prepare_song(number)
+                    .and_then(|()| machine.queue_add(request).map(drop));
+                let mut keypad = machine.lock_keypad();
+                if let Some(at) = keypad.fetching.iter().position(|n| *n == number) {
+                    keypad.fetching.remove(at);
+                }
+                if let Err(error) = queued {
+                    keypad.refusals.push_back(error.to_string());
+                }
+            });
+        match spawned {
+            Ok(_) => Keyed::Fetching,
+            Err(error) => {
+                self.lock_keypad().fetching.retain(|n| *n != number);
+                Keyed::Refused(format!("could not start fetching song {number}: {error}"))
+            }
+        }
+    }
+
+    /// The number the keypad is fetching from the library, the latest when there are several.
+    pub(crate) fn keypad_fetching(&self) -> Option<SongCode> {
+        self.lock_keypad().fetching.last().copied()
+    }
+
+    /// The next refusal of a number the keypad fetched, to show where the number was typed.
+    pub(crate) fn take_keypad_refusal(&self) -> Option<String> {
+        self.lock_keypad().refusals.pop_front()
+    }
+
+    fn lock_keypad(&self) -> MutexGuard<'_, KeypadFetches> {
+        self.keypad
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
     /// Whether the screen owes "The song library stopped answering": a song ended or was skipped
@@ -3991,6 +4085,20 @@ impl CatalogHost for Machine {
     /// **Moving a bank carries [`LIBRARY_OWNS_BANKS`]**: the library assigns the banks, and this
     /// machine does not own the number. The rest is owner-facing prose, by `A refusal travels as a
     /// code`. A rescan is refused quietly: [`km_install::HostCatalog`] answers it with an empty pass.
+    /// On a library, the library's package read through the cache, by [`Machine::song_source`].
+    /// The lyrics route reads a song's words through this.
+    fn song_package(
+        &self,
+        number: SongCode,
+    ) -> Result<Option<(CatalogSong, Arc<Package>)>, CatalogError> {
+        if self.library_songs.is_none() {
+            return self.installer.package_for(self, number);
+        }
+        Ok(self
+            .song_source(number, Asked::ForItsWords)?
+            .map(|(row, source)| (row, Arc::clone(source.package()))))
+    }
+
     fn refuse(&self, change: km_install::Change) -> Option<Refusal> {
         let what = match change {
             km_install::Change::Install => "installing a package",

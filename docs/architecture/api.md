@@ -687,8 +687,9 @@ refusal rather than nothing.
 | `unavailable` | everything else, including anything owner-only | `error-unavailable` |
 
 **`library_offline` is raised before the queue changes.** `Controller::prepare_song` runs ahead of
-every road into it, `ops::enqueue`, `ops::add_request` and `ops::accept_request`, and the television's
-keypad calls it too. On a library it fetches the song into the cache, so the wait is at the
+every road into it, `ops::enqueue`, `ops::add_request` and `ops::accept_request`. The television's
+keypad calls it too, through `Machine::queue_keyed` on a thread of its own, because the display
+thread never waits on the network. On a library it fetches the song into the cache, so the wait is at the
 phone that asked and never at the microphone. On the machine's own songs it does nothing. See
 [`A song's bytes are fetched when it is queued`](../decisions/library.md#a-songs-bytes-are-fetched-when-it-is-queued).
 

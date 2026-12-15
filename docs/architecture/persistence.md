@@ -263,6 +263,17 @@ refused in prose and the open package forgotten, so the next ask opens it again.
 `RemoteFile`s of its own, so a video playing from the same package never waits behind it. A catalog
 copy replaced by the round forgets every open package.
 
+**The keypad never waits on the fetch.** The display thread draws the screen, and a video's opening
+takes seconds. `Machine::queue_keyed` queues a local song at once, and on a library hands the fetch
+and the queueing to a `keypad-fetch` thread. The keypad clears, the screen says "Fetching song …
+from the song library" while `Machine::keypad_fetching` names the number, and a refusal comes back
+through `Machine::take_keypad_refusal` to show where the number was typed, as a phone shows its own.
+
+**The lyrics route reads the same package.** `CatalogHost::song_package` defaults to the installer's
+file, and a machine on a library answers with `song_source`, so `GET /songs/{n}/lyrics` reads a
+MIDI file or a timeline through the cache. A song not cached while the library does not answer is
+`library_offline` there too.
+
 **As its turn comes, the song is readied again**, so a video further down the queue that the library
 cannot serve is skipped rather than playing only its opening. A song skipped there, or ended by a
 reader whose lead ran out, sets one flag. The display drains it with `Machine::take_library_notice`

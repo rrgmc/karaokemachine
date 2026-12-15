@@ -250,3 +250,4 @@ queue-panel-songs-tab = Songs
 ## A machine on a song library
 
 library-stopped-answering = The song library stopped answering
+library-fetching = Fetching song { $number } from the song library
