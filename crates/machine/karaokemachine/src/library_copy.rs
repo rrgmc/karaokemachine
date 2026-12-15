@@ -234,11 +234,15 @@ impl Follower {
 
     /// Finds the library: at the address it last answered on, then on the network by its id.
     fn reach(&mut self, machine: &Machine) -> Option<Discovery> {
-        let cached = self
-            .base
-            .clone()
-            .or_else(|| machine.library_address().map(|address| base_url(&address)));
-        if let Some(base) = cached {
+        // Where it answered last this run, then where the settings say, which the owner may have
+        // changed by hand since.
+        let mut cached: Vec<String> = self.base.iter().cloned().collect();
+        if let Some(address) = machine.library_address().map(|address| base_url(&address))
+            && !cached.contains(&address)
+        {
+            cached.push(address);
+        }
+        for base in cached {
             match self.discover(&base) {
                 Some(discovery) if discovery.id == self.id => {
                     machine.set_library_address(&address_of(&base));
