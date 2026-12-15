@@ -1502,6 +1502,13 @@ about every kind added afterwards. The picture also has to be right the moment t
 video finishing hands the screen back. A wallpaper skipped for three videos would hand it back
 the same image the room last saw.
 
+**The interval does not run under a video or MP3+G picture.** The song start's change still
+happens, for the reason above. The half-minute cycle under the song does not, because nobody sees
+it. On the appliance each change is a 4K decode, a core at about 10% for five seconds, and a demo
+evening of videos made one every thirty seconds for nothing. A crossfade under way still finishes,
+and the interval resumes where it stopped once the picture is uncovered
+(`Schedule::tick_hidden`).
+
 **A song ending changes nothing.** The idle screen keeps what the last song was given, because a song
 ending is not a song starting. A change with nothing to mark is the interval's job.
 

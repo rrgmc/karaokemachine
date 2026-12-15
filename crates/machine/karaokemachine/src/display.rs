@@ -3879,7 +3879,20 @@ fn run_with(
         // advanced the playlist a second time for one change — rare while only a person could ask,
         // and ordinary now that a song starting asks.
         let asked = machine.take_wallpaper_request();
-        let due = walls.schedule.tick(delta);
+        // **The slideshow's timer stops while a video or MP3+G picture covers it**, which is the
+        // whole background (see `draw_live` below), so a change would be a decode nobody sees. An
+        // ask still goes through: a song starting, or somebody pressing Next, wants the picture
+        // the song will uncover. See `Schedule::tick_hidden`.
+        #[cfg(feature = "video")]
+        let covered = video.is_some() || cdg.is_some();
+        #[cfg(not(feature = "video"))]
+        let covered = cdg.is_some();
+        let due = if covered {
+            walls.schedule.tick_hidden(delta);
+            false
+        } else {
+            walls.schedule.tick(delta)
+        };
         if due || asked {
             // Stops the interval timing for as long as the decode is in flight. `tick` does this
             // for itself when it fires; a request from anywhere else needs telling.
