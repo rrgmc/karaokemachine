@@ -3024,12 +3024,13 @@ owner's. The Android release keystore is one set of secrets. The SignPath token 
 
 **The two macOS packages are built on a runner when the macOS signing secrets are set.** They are
 published notarized or not at all. Notarizing takes the Developer ID Application and Installer
-identities, as one `.p12`, and an Apple ID with an app-specific password. The job imports them into
-a keychain it makes for itself and deletes when it ends. It runs the same
-`installer.sh --notarize` a Mac runs. `KM_NOTARY_KEYCHAIN` tells `pkg_notarize` which keychain holds
-the notarytool profile.
+identities, as one `.p12`, and an Apple ID with an app-specific password. Each macOS job imports them
+into a keychain it makes for itself and deletes when it ends. The programs are staged and signed in
+parallel parts, and the packaging job runs the same `installer.sh --notarize` a Mac runs, with
+`--no-build` over what the parts staged. `KM_NOTARY_KEYCHAIN` tells `pkg_notarize` which keychain
+holds the notarytool profile.
 
-**Without those secrets the job warns and builds nothing, and a Mac adds the packages.** A package
+**Without those secrets the workflow warns and builds nothing for macOS, and a Mac adds the packages.** A package
 Gatekeeper refuses is worse than no package, so there is no unsigned fallback. The workflow then runs
 `release.sh --platforms windows,linux,linux-arm64,android,quest,ios --elsewhere macos`. The page
 names the packages from its first draft, and the Mac adds them with

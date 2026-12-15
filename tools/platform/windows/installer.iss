@@ -362,10 +362,10 @@ Filename: "{tmp}\MicrosoftEdgeWebview2Setup.exe"; Parameters: "/silent /install"
 
 Filename: "{app}\karaokemachine.exe"; Description: "Start KaraokeMachine now"; \
   Components: machine; Flags: nowait postinstall skipifsilent
-; Unticked: the computer the library is installed on is often not the one it will run on, and the
-; sign-in task above already starts it at the next sign-in where it is.
-Filename: "{app}\km-library.exe"; Description: "Start the song library now"; \
-  Components: library; Flags: nowait postinstall skipifsilent unchecked
+; **No "Start the song library now" here.** The library is an advanced program, and the finish page
+; is read by somebody who just wants to sing. The sign-in task above starts it at the next sign-in,
+; and the Start menu has it. See `The library can start when its owner signs in` in
+; docs/decisions/library.md.
 
 [UninstallRun]
 Filename: "{app}\km-package-builder.exe"; Parameters: "--unregister"; Tasks: assoc; \
