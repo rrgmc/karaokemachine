@@ -100,16 +100,17 @@ PianoMachine adopts them in milestone 8. That milestone is part of this plan, no
 
 - [x] `library.source` in settings.
 - [ ] A card on the owner's page to choose a library from those found or by address, and to
-      switch back to `local`.
+      switch back to `local`. It takes the read password too. Until it does, the
+      password goes in `library.read_password`.
 - [x] Every library-mode file under `library/<library id>/`, the kept evening per mode, and a test
       that switching to a library and back leaves the local catalog, folders and banks as they
       were.
-- [ ] The catalog copy, following `catalog_version`.
+- [x] The catalog copy, following `catalog_version`.
 - [ ] Fetching at queue time, the bounded cache, and refusing with `library_offline`.
 - [ ] A video: its first 32 MiB at queue time, a background reader 16 MiB ahead while it plays,
       ending the song with a notice when the library stops answering, and skipping a later video
       the library cannot serve. A test plays a video from a library that goes away mid-song.
-- [ ] Wallpaper packs copied into the machine's own folder.
+- [x] Wallpaper packs copied into the machine's own folder.
 - [x] `PUT /packages/{id}/bank` refused on a machine using a library.
 
 ### 6. The tools

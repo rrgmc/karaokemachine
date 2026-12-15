@@ -61,6 +61,7 @@ mod evening_store;
 mod fetch;
 mod firstrun;
 mod handed;
+mod library_copy;
 #[cfg(test)]
 mod library_parity;
 mod machine;
@@ -378,6 +379,10 @@ pub fn run(paths: Paths, config: Settings, options: Options) -> anyhow::Result<(
     // The daily check for a newer release. Here and not in `Machine::new`, so no test that builds a
     // machine reaches the network; its first check waits a minute, behind the catalog.
     machine.start_update_check();
+    // On a library, the copies of its catalog and wallpaper packs. Here for the same reason: no
+    // test that builds a machine reaches the network. Its first round runs at once, so a copy that
+    // is behind catches up before anybody has opened the song list.
+    machine.start_following_library();
     // Decided here as well as below, because the message about an empty catalog offers a route
     // that only exists when there is a window to drag onto — and a headless machine told to drag
     // something onto a window it does not have is worse than one that never mentioned it.
