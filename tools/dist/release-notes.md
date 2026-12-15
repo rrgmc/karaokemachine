@@ -35,7 +35,7 @@ the portable copies and the remote on its own.
 | File | For |
 |---|---|
 | `karaokemachine-setup-@VERSION@-windows-x86_64.exe` | Windows 10 or 11, 64-bit. One installer for every program, with a checkbox per part. It installs for your account only and does not ask for an administrator password. |
-| `karaokemachine-setup-@VERSION@-macos-aarch64.pkg` | macOS on Apple Silicon. The same eight programs behind seven checkboxes. Applications go to `/Applications` and the command-line tools to `/usr/local/bin`. It asks for your administrator password once and downloads nothing. |
+| `karaokemachine-setup-@VERSION@-macos-aarch64.pkg` | macOS on Apple Silicon. Every program, the song library included, behind checkboxes. Applications go to `/Applications` and the command-line tools to `/usr/local/bin`. It asks for your administrator password once and downloads nothing. |
 | `km-remote-setup-@VERSION@-windows-x86_64.exe` | Windows 10 or 11, 64-bit — **the remote on its own**, for a computer that is not the karaoke machine. About 5 MB. The installer above already contains it; this one is for a computer that wants nothing else. |
 | `karaokemachine-portable-@VERSION@-windows-x86_64.zip` | Windows 10 or 11, 64-bit — **a portable copy**. Unzip it anywhere and run it. Every program is in it, and each keeps its settings and songs in the `data` folder inside. It reads and writes nothing in your user profile, so it runs beside an installed copy without touching it. |
 | `km-remote-setup-@VERSION@-macos-aarch64.pkg` | macOS on Apple Silicon — **the remote on its own**. KM Remote goes to `/Applications` and nothing is put on your `PATH`. |
@@ -45,8 +45,8 @@ the portable copies and the remote on its own.
 | `karaokemachine-tools_@VERSION@-1_arm64.deb` | The same tools for arm64. Install both at once: `sudo apt install ./karaokemachine_@VERSION@-1_arm64.deb ./karaokemachine-tools_@VERSION@-1_arm64.deb`. |
 | `karaokemachine-library_@VERSION@-1_amd64.deb` | The song library, for a Debian box that holds the household's songs for every machine. It needs nothing else: `sudo apt install ./karaokemachine-library_@VERSION@-1_amd64.deb`, then `sudo systemctl enable --now km-library` to start it now and at every boot. |
 | `karaokemachine-library_@VERSION@-1_arm64.deb` | The same library for arm64, a Raspberry Pi included. |
-| `karaokemachine-@VERSION@-x86_64-unknown-linux-gnu.tar.gz` | Any other 64-bit Linux. Unpack it anywhere and run it. It includes the libraries it needs. |
-| `karaokemachine-@VERSION@-aarch64-unknown-linux-gnu.tar.gz` | Any other 64-bit Linux on ARM. Unpack it anywhere and run it. It includes the libraries it needs. |
+| `karaokemachine-@VERSION@-x86_64-unknown-linux-gnu.tar.gz` | Any other 64-bit Linux. Unpack it anywhere and run it. It includes the libraries it needs, and the song library beside the machine. |
+| `karaokemachine-@VERSION@-aarch64-unknown-linux-gnu.tar.gz` | Any other 64-bit Linux on ARM. Unpack it anywhere and run it. It includes the libraries it needs, and the song library beside the machine. |
 | `karaokemachine-portable-@VERSION@-linux-x86_64.tar.gz` | Any 64-bit Linux — **a portable copy**. Unpack it anywhere and run it. It holds the machine and every tool, and each keeps its settings and songs in the `data` folder inside. It reads and writes nothing in your home directory. |
 | `karaokemachine-portable-@VERSION@-linux-aarch64.tar.gz` | Any 64-bit Linux on ARM — **a portable copy**, with the same contents as the one above. |
 | `karaokemachine-@VERSION@-android.apk` | The machine on Android and Google TV. One file covers 32-bit and 64-bit ARM. |
