@@ -44,6 +44,7 @@ body:
         - km-package-simple
         - km-song-sync
         - km-admin
+        - km-library
         - km-pack or another command-line tool
         - The HTTP API
     validations:
