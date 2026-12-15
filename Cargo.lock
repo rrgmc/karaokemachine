@@ -2242,6 +2242,7 @@ dependencies = [
  "km-display",
  "km-ecapplog",
  "km-fixes",
+ "km-install",
  "km-kmpkg",
  "km-logfile",
  "km-logsettings",
@@ -2502,6 +2503,20 @@ dependencies = [
  "km-song",
  "serde_json",
  "sm-fixes",
+]
+
+[[package]]
+name = "km-install"
+version = "1.32.1"
+dependencies = [
+ "km-api",
+ "km-catalog",
+ "km-kmpkg",
+ "km-song",
+ "km-songcode",
+ "km-testkit",
+ "time",
+ "tracing",
 ]
 
 [[package]]

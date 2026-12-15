@@ -168,6 +168,14 @@ machine hang with nothing said, when the answer is a different directory.
 because an empty one there disguises "nothing installed". This folder is the place an owner is
 *meant* to find.
 
+**The scan, the install, bank allocation and the reconcile live in `km-install`, not in
+`Machine`.** The library server installs the same way for every machine in the house, and it
+cannot link SDL or the audio engine. `km_install::Installer` holds the catalog, the open archives
+and the refused packages. What is the machine's reaches it through `km_install::Host`: the bank
+record in `settings.json`, `debug.packages` and the folders, the linked-packages gate, the queue
+that makes pruning wait, and `not_mine_to_delete`. No `Host` method is called while one of the
+installer's locks is held, so the machine's "one lock at a time" rule still holds.
+
 **`packages_to_install` sorts by file name, and that sort now carries the whole stability guarantee
 on its own.** Order decides which of two packages wanting one bank keeps it and which takes the
 next. An unsorted scan would therefore give the same folder different numbers on two starts. A
@@ -178,9 +186,9 @@ produces.
 **A package there that will not open is logged, skipped and reported above the title.** That is a
 fault to fix, and it should keep saying so at every pass until somebody does.
 
-**Deduplication moved out of the scan and became a question about ids.** `machine::startup_plan` is
-the deciding half now. It takes the candidates, `debug.packages` first and then each scanned folder.
-It drops any candidate whose **package id** it has already offered this pass.
+**Deduplication moved out of the scan and became a question about ids.** `km_install::startup_plan`
+is the deciding half now. It takes the candidates, `debug.packages` first and then each scanned
+folder. It drops any candidate whose **package id** it has already offered this pass.
 
 It works by id rather than by path, because the same package can be present twice under two names.
 It can sit in two folders, or be one of the `-2` copies the drop route mints. `Library::install`
@@ -221,11 +229,11 @@ the machine's to remove.
 or which of three reasons refuses a linked package. They are off, no folder is set, or the folder is
 not there.
 
-**Three callers ask it, and none keeps the answer.** `Machine::install` asks before it reserves a
-bank. `dropped::adopt` asks before it copies a handed-in file. `Machine::open_package` asks at every
-load, for a cached package too, and then attaches the folder with `Package::with_linked_dir`. The
-cache keeps a linked package only for the folder it was given, so a changed `dir` holds for the next
-song.
+**Three callers ask it, and none keeps the answer.** The installer asks, through `Host::admit`,
+before it reserves a bank. `dropped::adopt` asks before it copies a handed-in file.
+`Installer::open_package` asks at every load, through `Host::linked_folder`, for a cached package
+too, and then attaches the folder with `Package::with_linked_dir`. The cache keeps a linked package
+only for the folder it was given, so a changed `dir` holds for the next song.
 
 **Nothing is deleted from that folder.** It is not among the folders `Paths::is_mine_to_delete`
 names, and `km_kmpkg::linked::open` returns an open file and no path.

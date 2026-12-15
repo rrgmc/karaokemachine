@@ -1041,7 +1041,7 @@ impl Catalog for TestMachine {
     ///
     /// Recorded, so a test can assert the route reached the machine at all — which is the only
     /// thing about it a fake can honestly answer. Whether pruning waits for an idle machine is
-    /// `prunable`'s business and is tested there, against no machine at all.
+    /// `km_install`'s business and is tested there, against no machine at all.
     fn rescan(&self) -> Result<crate::machine::RescanReport, CatalogError> {
         let mut inner = self.lock();
         inner.recorded.push(Recorded::Rescan);
