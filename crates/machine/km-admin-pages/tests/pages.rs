@@ -314,6 +314,10 @@ async fn every_page_route_is_asked_about_before_it_runs() {
         ("GET", "/admin/machine/power/off"),
         ("POST", "/admin/machine/power/off"),
         ("POST", "/admin/machine/power/restart"),
+        // A library's tab, mounted on every host and redirecting on a machine.
+        ("GET", "/admin/library"),
+        ("POST", "/admin/library/name"),
+        ("POST", "/admin/library/password"),
     ];
 
     for (method, path) in cases {
@@ -3644,4 +3648,45 @@ async fn a_small_rise_does_not_ask() {
         location.contains("kind=good"),
         "a nudge should not be questioned: {location}"
     );
+}
+
+/// The library's capability set over a host that cannot say what it is, and a machine asked for a
+/// library's tab.
+///
+/// **`km-library`'s own tests drive the real third host**; what is asserted here is the shared
+/// page's half: the strip a library draws, the tab's refusal to invent zeros, and a machine sending
+/// the typed address to a tab it has.
+#[tokio::test]
+async fn a_librarys_strip_has_no_machine_or_sound_and_a_machine_has_no_library_tab() {
+    let state = ApiState::from_machine(
+        TestMachine::with_catalog(6).shared(),
+        ApiConfig::default().without_mdns(),
+    );
+    let this = Arc::new(km_admin_pages::in_process::ThisMachine::new(state));
+    let library = Router::new().nest(
+        "/admin",
+        router(
+            Admin::over(
+                km_admin_pages::machine::Capabilities::library(),
+                km_admin_pages::ICON_LIBRARY_PNG,
+                Arc::new(SpyGuard::default()),
+                this.clone(),
+            )
+            .with_problems(this),
+        ),
+    );
+    let (status, text) = get(&library, "/admin").await;
+    assert_eq!(status, StatusCode::OK, "{text}");
+    assert!(text.contains(r#"href="/admin/library""#));
+    assert!(!text.contains(r#"href="/admin/sound""#));
+    assert!(!text.contains(r#"href="/admin/machine""#));
+    assert!(
+        text.contains("could not be read"),
+        "no summary is said, not drawn as zeros: {text}"
+    );
+
+    let (machine, _) = nested(Arc::new(SpyGuard::default()));
+    let answer = http::send(machine, http::get("/admin/library")).await;
+    assert!(answer.status.is_redirection());
+    assert_eq!(answer.location(), "/admin/machine");
 }
