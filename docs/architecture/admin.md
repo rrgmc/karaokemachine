@@ -362,6 +362,15 @@ place. A tool draws the same card over the route: the registration is the librar
 the route is the admin's. Pressing it is tested against a stub in `km-admin-pages`, because a test
 must not change what starts when the person running it signs in.
 
+**The tab's *Who may read* card is `Library::set_read_password`**, posted to
+`/admin/library/read-password`: the typed password sets it, and *Open reading again* sends `clear`,
+which clears it. Whether one is set is the summary's `read_password`, so the card says *open* or
+*needs a password* from the read it already made, and the clear button is drawn only while there is
+one. The library answers through `Library::change_read_password`, the function
+`PUT /library/v1/admin/read-password` answers from; a tool calls that route, at
+`LIBRARY_READ_PASSWORD_PATH`, and reads `km_api::library::ReadPasswordDto`. Both are admin, by
+`A library's password is optional for reading and never for changing it`.
+
 **The tab keeps the two settings a library has of a machine's**, the name and the password, as forms
 of its own at `/admin/library/name` and `/admin/library/password`. They call `Machine::set_name` and
 `Machine::set_password`, so a rename moves both the running name and `settings.json`, and a new
@@ -385,8 +394,8 @@ search. It is the same host, `RemoteMachine`, over the same client; only the set
 |---|---|
 | Finds it | the door browses `_kmlibrary._tcp` beside `_karaokemachine._tcp` and labels a library's row; a typed address works for either, with the library's port |
 | Tells it apart | `Discovery::is_library`, which is `app: "km-library"` in `/discover` on a host advertising `LIBRARY_SERVICE` |
-| Its calls | `Call::OF_A_LIBRARY`, swept against `km_api::routes::SHARED_SURFACE`, `LIBRARY_SUMMARY_PATH` and `LIBRARY_AUTOSTART_PATH` |
-| The Library tab | `GET /library/v1/admin/summary` and `GET`/`PUT /library/v1/admin/autostart`, the calls under the library's own prefix (`Call::prefix`) |
+| Its calls | `Call::OF_A_LIBRARY`, swept against `km_api::routes::SHARED_SURFACE`, `LIBRARY_SUMMARY_PATH`, `LIBRARY_AUTOSTART_PATH` and `LIBRARY_READ_PASSWORD_PATH` |
+| The Library tab | `GET /library/v1/admin/summary`, `GET`/`PUT /library/v1/admin/autostart` and `PUT /library/v1/admin/read-password`, the calls under the library's own prefix (`Call::prefix`) |
 | Rename | `PUT /api/v1/admin/machine/name`, which moved into `shared_admin` so a library answers it |
 | Not drawn | Sound, *This machine*, Problems, screen language, rotation's *On screen* card, the password reset |
 
