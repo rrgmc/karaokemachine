@@ -304,6 +304,166 @@ fn data_len(status: u8) -> usize {
     }
 }
 
+/// Repairs text events whose length has one bit set that should be clear, returning the repaired
+/// file and how many events it repaired, or `None` when there was nothing to repair.
+///
+/// The damage this answers is a lyric event declaring 0x24 bytes for the four of `" the"`: one
+/// flipped bit. The event then swallows the lyric events after it, and the bytes where its text
+/// claims to end are no event at all, so a reader that is not strict drops the rest of the track
+/// and every word in it.
+///
+/// A length is changed only on evidence. Clearing one of its set bits must end the text exactly
+/// where a well-formed text event begins, the text left must be printable and not empty, and the
+/// repaired track must walk to its end. That holds whether or not the track walked as written: the
+/// same damage in another file happened to land on bytes that walk, and showed the swallowed
+/// events as text. A length over 127, or one where two candidates pass, is left alone. The repair
+/// rewrites one byte in place, so no chunk changes size and nothing else in the file moves.
+pub fn repair_text_lengths(bytes: &[u8]) -> Option<(Vec<u8>, usize)> {
+    if bytes.len() < 14 || &bytes[0..4] != b"MThd" {
+        return None;
+    }
+    let mut out: Option<Vec<u8>> = None;
+    let mut repaired = 0usize;
+    let mut at = 8 + be_len(&bytes[4..8]);
+    while at.saturating_add(8) <= bytes.len() {
+        let len = be_len(&bytes[at + 4..at + 8]);
+        let start = at + 8;
+        let Some(end) = start.checked_add(len).filter(|end| *end <= bytes.len()) else {
+            break;
+        };
+        if &bytes[at..at + 4] == b"MTrk" {
+            let body = &bytes[start..end];
+            let fixes = text_length_fixes(body);
+            // And the repair must leave a track that walks to its end, or it is not the answer.
+            let walks = !fixes.is_empty() && {
+                let mut fixed = body.to_vec();
+                for (offset, value) in &fixes {
+                    fixed[*offset] = *value;
+                }
+                parse_track(&fixed).is_ok()
+            };
+            if walks {
+                let file = out.get_or_insert_with(|| bytes.to_vec());
+                for (offset, value) in &fixes {
+                    file[start + offset] = *value;
+                }
+                repaired += fixes.len();
+            }
+        }
+        at = end;
+    }
+    out.map(|file| (file, repaired))
+}
+
+/// The length bytes to rewrite in one track body, as (offset, new value).
+fn text_length_fixes(body: &[u8]) -> Vec<(usize, u8)> {
+    let mut body = body.to_vec();
+    let mut fixes = Vec::new();
+    let mut at = 0usize;
+    let mut running: Option<u8> = None;
+    while at < body.len() {
+        if read_vlq(&body, &mut at).is_err() {
+            break;
+        }
+        let Some(&first) = body.get(at) else { break };
+        match first {
+            0xFF => {
+                let kind = body.get(at + 1).copied();
+                let len_at = at + 2;
+                if matches!(kind, Some(0x01 | 0x05))
+                    && let Some(&declared) = body.get(len_at)
+                    && declared < 0x80
+                    && let Some(fixed) = flipped_length(&body, len_at + 1, declared)
+                {
+                    body[len_at] = fixed;
+                    fixes.push((len_at, fixed));
+                }
+                at += 2;
+                let Ok(len) = vlq_len(&body, &mut at) else {
+                    break;
+                };
+                at = at.saturating_add(len);
+                running = None;
+            }
+            0xF0 | 0xF7 => {
+                at += 1;
+                let Ok(len) = vlq_len(&body, &mut at) else {
+                    break;
+                };
+                at = at.saturating_add(len);
+                running = None;
+            }
+            status if status >= 0xF0 => break,
+            status if status >= 0x80 => {
+                running = Some(status);
+                at += 1 + data_len(status);
+            }
+            _ => {
+                let Some(status) = running else { break };
+                at += data_len(status);
+            }
+        }
+    }
+    fixes
+}
+
+/// The one length, `declared` with a single set bit cleared, that ends the text at a text event
+/// and lets the rest of the track walk to its end. `text` is where the text starts.
+fn flipped_length(body: &[u8], text: usize, declared: u8) -> Option<u8> {
+    let mut found = None;
+    for bit in 0..7 {
+        if declared & (1 << bit) == 0 {
+            continue;
+        }
+        let candidate = declared & !(1 << bit);
+        let next = text + usize::from(candidate);
+        // What is kept must read as text. A shorter text still holding 0xFF still holds a swallowed
+        // event, because the candidate landed on a later one. Control bytes, or nothing at all, mean
+        // the "text event" was never text: a track that walks as written can hold note data that
+        // looks like a swallowing lyric, and re-cutting it would change the music. And it must end
+        // below 0x80: a last byte above that may be the first byte of the next event's delta, so a
+        // text one byte longer than the truth would pass every other test and move the next word.
+        if body.get(text..next).is_none_or(|kept| {
+            kept.is_empty()
+                || kept.last().is_some_and(|&b| b >= 0x80)
+                || !kept.iter().all(|&b| b >= 0x20 && b != 0x7F && b != 0xFF)
+        }) {
+            continue;
+        }
+        // The cheap test first: text rarely holds 0xFF, so this rejects nearly every candidate
+        // before the track is walked.
+        if !starts_text_event(body, next, text + usize::from(declared))
+            || parse_track(&body[next..]).is_err()
+        {
+            continue;
+        }
+        if found.is_some() {
+            return None;
+        }
+        found = Some(candidate);
+    }
+    found
+}
+
+/// Whether `at` holds a delta and then a text or lyric event that fits in the track, with the
+/// event's header before `swallowed_to`, where the damaged text claimed to end.
+///
+/// That bound is what tells damage from an ordinary file. A lyric ending in a Latin-1 letter such as
+/// `é` (0xE9), followed by a zero delta and the next lyric, reads from its last byte as a two-byte
+/// delta and then a text event: one byte short, every other test passes, and the accent would be
+/// cut off. Its next event starts after its text. A swallowed event starts inside it.
+fn starts_text_event(body: &[u8], at: usize, swallowed_to: usize) -> bool {
+    let mut at = at;
+    if read_vlq(body, &mut at).is_err() || at + 1 >= swallowed_to {
+        return false;
+    }
+    if body.get(at) != Some(&0xFF) || !matches!(body.get(at + 1), Some(0x01 | 0x05)) {
+        return false;
+    }
+    at += 2;
+    vlq_len(body, &mut at).is_ok_and(|len| at + len <= body.len())
+}
+
 /// Copies a range, or reports the truncation.
 fn slice(body: &[u8], from: usize, to: usize) -> Result<Vec<u8>, SmfError> {
     body.get(from..to)
@@ -314,6 +474,71 @@ fn slice(body: &[u8], from: usize, to: usize) -> Result<Vec<u8>, SmfError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A lyric ending in a Latin-1 letter, then a zero delta and the next lyric, is not damage.
+    ///
+    /// Read from its last byte, `ol\xE9` one byte short is a two-byte delta and then a lyric event,
+    /// so every test but where that event starts would pass, and the accent would be cut off. This
+    /// shape is in thousands of real files.
+    #[test]
+    fn an_accented_lyric_before_a_zero_delta_is_left_alone() {
+        let mut file = b"MThd\x00\x00\x00\x06\x00\x00\x00\x01\x01\xE0".to_vec();
+        file.extend(emit_track(&[
+            Event::meta(0x05, b"ol\xE9"),
+            Event::meta(0x05, b" x"),
+            Event::meta(0x2F, b""),
+        ]));
+        assert!(repair_text_lengths(&file).is_none());
+    }
+
+    /// A text one byte longer than the truth, its last byte the start of the next delta, is refused.
+    ///
+    /// `tch\xEA` is four bytes and declares 0x15, two bits from 0x04. Clearing one bit gives five,
+    /// keeping 0x81 from the delta `81 49` as a letter: the next event still parses, at 0x49 ticks
+    /// instead of 0xC9. Shaped on a real file.
+    #[test]
+    fn a_text_ending_in_a_delta_byte_is_not_a_repair() {
+        let mut track = vec![0x00, 0xFF, 0x05, 0x15, b't', b'c', b'h', 0xEA, 0x81, 0x49];
+        track.extend([0xFF, 0x05, 0x06, b't', b'c', b'h', 0xEA, b',', b' ']);
+        track.extend([0x00, 0xFF, 0x05, 0x02, b'a', b'b']);
+        track.extend([0x00, 0xFF, 0x2F, 0x00]);
+        let mut file = b"MThd\x00\x00\x00\x06\x00\x00\x00\x01\x01\xE0".to_vec();
+        file.extend(emit_chunk(&track));
+        assert!(repair_text_lengths(&file).is_none());
+    }
+
+    /// The flipped bit is cleared and nothing else changes: the file comes back byte for byte.
+    #[cfg(feature = "testing")]
+    #[test]
+    fn a_flipped_length_bit_is_repaired_to_the_original_bytes() {
+        let clean = crate::testing::lyric_events();
+        let damaged = crate::testing::swallowed_lyrics();
+        let (_, tracks) = split_chunks(&damaged).expect("chunks");
+        assert!(parse_track(tracks[1]).is_err(), "damaged as written");
+
+        let (repaired, count) = repair_text_lengths(&damaged).expect("a repair");
+        assert_eq!(count, 1);
+        assert_eq!(repaired, clean);
+    }
+
+    /// A clean file, and one whose damage is not a single flipped bit, are left alone.
+    #[cfg(feature = "testing")]
+    #[test]
+    fn nothing_is_repaired_without_evidence() {
+        for (name, build) in crate::testing::FIXTURES {
+            if !name.starts_with("swallowed_") {
+                assert!(repair_text_lengths(&build()).is_none(), "{name}");
+            }
+        }
+        // Two bits too long: no single cleared bit ends the text at an event.
+        let mut bytes = crate::testing::lyric_events();
+        let at = bytes
+            .windows(7)
+            .position(|w| w == [0xFF, 0x05, 0x04, b'h', b'a', b'd', b' '])
+            .expect("the fixture holds `had `");
+        bytes[at + 2] |= 0x22;
+        assert!(repair_text_lengths(&bytes).is_none());
+    }
 
     /// Dropping an event must not move anything after it.
     #[test]

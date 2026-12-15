@@ -54,7 +54,7 @@ pub use crate::thresholds::Thresholds;
 /// does not.
 ///
 /// **A bump adds an entry to [`REVISIONS`] saying which rows it can change.**
-pub const ANALYSIS_REVISION: u32 = 16;
+pub const ANALYSIS_REVISION: u32 = 17;
 
 /// Which stored rows one revision of the analysis can answer differently.
 ///
@@ -190,6 +190,13 @@ pub const REVISIONS: &[Revision] = &[
     // song with no lyric line can read differently too.
     Revision {
         number: 16,
+        reach: Reach::EverySong,
+    },
+    // A text or lyric length with one flipped bit is repaired before the file is read, so the
+    // events it swallowed read again: more lines, more syllables, and possibly a title. Those are
+    // the counts a narrower reach would name, and they are what changes.
+    Revision {
+        number: 17,
         reach: Reach::EverySong,
     },
 ];
@@ -348,7 +355,7 @@ mod tests {
         }
 
         assert_eq!(
-            digest, 2_818_021_202_047_162_884,
+            digest, 8_900_600_126_113_269_278,
             "the analysis of the fixtures has changed, so a corpus scanned by an older build no \
              longer agrees with this one. Bump km_suitability::ANALYSIS_REVISION and put the new \
              digest here; a scan then re-reads what that build decided and nothing else."
