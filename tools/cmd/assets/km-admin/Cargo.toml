@@ -101,6 +101,10 @@ image = { workspace = true }
 # `StreamExt`, for reading a gigabyte bank off the socket a chunk at a time rather than into memory
 # whole. The same reason `km-wallpaper-pack` takes it.
 futures-util = { workspace = true }
+# `service_fn` and `oneshot`, for the owner pages: two routers, one for a machine and one for a
+# song library, and each request handed to the one for what is at the chosen address. Already in the
+# tree through axum. Also what the tests drive the router with, without a listening socket.
+tower = { workspace = true }
 
 # The desktop shell, behind the `desktop` feature. `tao` owns the window and the event loop, `wry`
 # puts a platform webview in it: WebView2 on Windows, WKWebView on macOS.
@@ -113,9 +117,6 @@ sm-webshell = { workspace = true, optional = true }
 
 [dev-dependencies]
 km-testkit = { workspace = true, features = ["http"] }
-# Driving the real router as a service, without a listening socket. The pattern `km-api`'s and
-# `km-package-builder`'s page tests both use.
-tower = { workspace = true }
 tempfile = { workspace = true }
 # Recorded provider and machine responses, so nothing here reaches the network.
 wiremock = { workspace = true }

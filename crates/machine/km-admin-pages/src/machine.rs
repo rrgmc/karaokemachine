@@ -256,6 +256,38 @@ impl Capabilities {
             library: false,
         }
     }
+
+    /// What `km-admin` serves when the host it is pointed at is a song library.
+    ///
+    /// **The fourth set: [`Self::library`]'s tabs, drawn by a tool over HTTP.** Songs, Pictures and
+    /// Library, by `km-admin manages a library too, with fewer tabs than a machine` in
+    /// `docs/decisions/library.md`: installing, listing and removing packages and wallpaper packs
+    /// through the routes a library shares with a machine, and the Library tab from
+    /// `GET /library/v1/admin/summary`. None of a machine's Sound, screen language, microphones,
+    /// rotation or password reset, because [`Self::library`] draws none of them.
+    ///
+    /// **[`Self::desktop`]'s half otherwise**, because it is the same program pointed somewhere
+    /// else: the way back to its front door, the link to its picture search — which sends a pack to
+    /// a library as it sends one to a machine — and no guard of its own.
+    ///
+    /// **Problems is off**, for [`Self::desktop`]'s reason rather than [`Self::library`]'s: the
+    /// library's own page reads its own disk and can name the folder a refused file was in, and a
+    /// tool across the network has only `PackageProblemDto`, which refuses to publish it.
+    #[must_use]
+    pub fn desktop_library() -> Self {
+        Self {
+            installed_packages: true,
+            rotation: true,
+            installed_banks: false,
+            problems: false,
+            screen_language: false,
+            password_reset: false,
+            choose_machine: true,
+            searching: true,
+            gate_every_route: false,
+            library: true,
+        }
+    }
 }
 
 /// Why an operation did not happen, in a form either host can produce.

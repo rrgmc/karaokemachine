@@ -18,18 +18,20 @@
 
 door-heading = Qual máquina?
 door-password = A senha da máquina
-door-explained = Tudo o que este programa envia vai para a máquina escolhida aqui. Ela precisa estar ligada, para poder conferir a senha.
+door-explained = Tudo o que este programa envia vai para a máquina ou a biblioteca de músicas escolhida aqui. Ela precisa estar ligada, para poder conferir a senha.
 door-chosen-unnamed = A última máquina escolhida
 door-last-used = usada por último
 door-another = Usar outro endereço
 door-typed = Usar este endereço
 door-address = O endereço da máquina
 door-address-example = 192.168.1.50
+door-library-address = Uma biblioteca de músicas responde em uma porta própria, então digite-a junto com o endereço: 192.168.1.50:8181.
 door-looking = Procurando máquinas nesta rede…
-door-none-found = Nenhuma máquina respondeu. Procure de novo quando a máquina estiver ligada, ou use outro endereço.
+door-none-found = Nenhuma máquina ou biblioteca de músicas respondeu. Procure de novo quando a máquina estiver ligada, ou use outro endereço.
 door-look-again = Procurar de novo
 door-this-one = esta
 door-badge-saved = senha salva
+door-badge-library = biblioteca de músicas
 door-badge-logged-in = conectado
 door-use = Conectar
 door-other-password = Digitar outra senha
