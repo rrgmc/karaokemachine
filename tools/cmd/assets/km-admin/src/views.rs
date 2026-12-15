@@ -781,8 +781,8 @@ mod tests {
     fn the_door_lists_libraries_beside_machines() {
         let rows = found_rows(
             vec![heard("Living Room", "m-1", "http://192.168.1.10:8177")],
-            vec![heard("Upstairs", "lib-1", "http://192.168.1.20:8181")],
-            Some("http://192.168.1.20:8181"),
+            vec![heard("Upstairs", "lib-1", "http://192.168.1.20:8183")],
+            Some("http://192.168.1.20:8183"),
             |id| id == "lib-1",
         );
         let summary: Vec<_> = rows

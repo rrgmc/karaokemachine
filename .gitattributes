@@ -123,6 +123,8 @@ crates/machine/karaokemachine/debian/* text eol=lf
 # path and nothing else, so a second package's scripts are a second line -- the failure it prevents
 # is silent on the machine that commits them and fatal on the one that installs them.
 tools/cmd/km-package-builder/debian-tools/* text eol=lf
+# ...and the library package's, a third line for the same reason.
+crates/machine/km-library/debian/* text eol=lf
 
 # Dockerfiles. A trailing CR turns a line-continuation backslash into an argument, so the long
 # `RUN apt-get install … \` blocks in tools/platform/linux/Dockerfile fail on a CRLF checkout.

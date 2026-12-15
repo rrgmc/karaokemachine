@@ -628,11 +628,13 @@ to answer.
 
 ## The ports are adjacent, and the order is the order they arrived
 
-**8177 the machine, 8178 the package builder, 8179 the offline remote, 8180 KaraokeMachine Admin.**
-Each new program takes the next number. The constant lives in the crate that serves on it, not in a
-table all four read.
+**8177 the machine, 8178 the package builder, 8179 the offline remote, 8180 KaraokeMachine Admin,
+8181 the simple package builder, 8182 song sync, 8183 the song library.** Each new program takes
+the next number. The constant lives in the crate that serves on it, not in a table they all read.
+The library's is `km_api::discover::LIBRARY_DEFAULT_PORT`, because the machines that look for it
+need it too.
 
-**Adjacency is the whole feature.** All four can run on one desk at once, and what somebody has in
+**Adjacency is the whole feature.** All of them can run on one desk at once, and what somebody has in
 front of them is a URL in a browser's address bar. `:8180` answers "which of these am I looking at?"
 without a lookup, and that is worth more than any scheme that grouped them by kind.
 
@@ -640,8 +642,9 @@ without a lookup, and that is worth more than any scheme that grouped them by ki
 thing that would buy is the freedom to insert a program between two others, which would immediately
 break the property above.
 
-Three of the four bind **loopback** unless asked otherwise. The machine is the exception, because a
-karaoke machine no phone can reach is not one. `km-admin`'s `--lan` prints a warning when used, since
+The tools bind **loopback** unless asked otherwise. The machine and the song library are the
+exceptions, because a karaoke machine no phone can reach is not one, and a library no machine can
+reach serves nobody. `km-admin`'s `--lan` prints a warning when used, since
 that program has no password and holds whatever API keys it has been given.
 
 ## A second machine on one box

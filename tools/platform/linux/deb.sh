@@ -6,6 +6,7 @@
 #   tools/platform/linux/deb.sh --no-video      # ...with the optional video feature turned off
 #   tools/platform/linux/deb.sh --system-ffmpeg # ...linking the distribution's ffmpeg, not carrying one
 #   tools/platform/linux/deb.sh --tools         # karaokemachine-tools instead: the three web tools
+#   tools/platform/linux/deb.sh --library       # karaokemachine-library instead: km-library and its unit
 #   tools/platform/linux/deb.sh --rebuild       # rebuild the image from scratch first
 #   tools/platform/linux/deb.sh --shell         # a shell in the build image, for poking at it
 #   tools/platform/linux/deb.sh -v              # watch the image build and the package build
@@ -64,6 +65,7 @@ CMD=(tools/platform/linux/deb-in-container.sh)
 VIDEO=1
 SYSTEM_FFMPEG=0
 TOOLS=0
+LIBRARY=0
 
 for arg in "$@"; do
   case "$arg" in
@@ -79,6 +81,11 @@ for arg in "$@"; do
     # km-admin in one package, which the machine's Recommends. Defined in
     # tools/cmd/km-package-builder/Cargo.toml.
     --tools) TOOLS=1 ;;
+    # Build `karaokemachine-library` instead: km-library and its systemd unit, shipped disabled.
+    # Defined in crates/machine/km-library/Cargo.toml. A package of its own rather than a sixth
+    # program in the tools package, which Depends on the machine -- see `On Linux the library is a
+    # package of its own` in docs/decisions/library.md.
+    --library) LIBRARY=1 ;;
     # The build logs, which are quiet by default -- here that is `docker build`'s layer stream and,
     # inside the container, cargo's. It travels in as an environment variable below for the same
     # reason KM_VIDEO does: deb-in-container.sh takes no arguments at all.
@@ -100,6 +107,12 @@ fi
 # one wearing a flag.
 if [ "$TOOLS" -eq 1 ] && [ "$SYSTEM_FFMPEG" -eq 1 ]; then
   echo "deb: --tools builds against the machine's own ffmpeg; --system-ffmpeg leaves it none." >&2
+  exit 2
+fi
+# The library links no ffmpeg at all, so it has one shape, and a flag choosing between video builds
+# would describe nothing.
+if [ "$LIBRARY" -eq 1 ] && { [ "$TOOLS" -eq 1 ] || [ "$SYSTEM_FFMPEG" -eq 1 ] || [ "$VIDEO" -eq 0 ]; }; then
+  echo "deb: --library builds one package of one shape; it takes none of --tools, --system-ffmpeg or --no-video." >&2
   exit 2
 fi
 
@@ -149,6 +162,7 @@ OUT="$(dist_dir karaokemachine linux)"
 # different names, so nothing forces the separation the way the variants need it, and a reader
 # looking for one artifact should not have to read filenames to find it.
 [ "$TOOLS" -eq 1 ] && OUT="$(dist_dir karaokemachine-tools linux)"
+[ "$LIBRARY" -eq 1 ] && OUT="$(dist_dir karaokemachine-library linux)"
 [ "$VIDEO" -eq 0 ] && OUT="$OUT/no-video"
 # The same answer the declined build gets, for the same reason: all three builds carry one package
 # name, one version and one file name, so the folder is the only thing that tells them apart on disk.
@@ -177,6 +191,7 @@ docker run --rm -i \
   -e "KM_VIDEO=$VIDEO" \
   -e "KM_SYSTEM_FFMPEG=$SYSTEM_FFMPEG" \
   -e "KM_TOOLS=$TOOLS" \
+  -e "KM_LIBRARY=$LIBRARY" \
   -e "DIST_VERBOSE=$DIST_VERBOSE" \
   -e "KM_CHECKOUT=$(host_path "$PWD")" \
   -v "$(host_path "$PWD")":/src \

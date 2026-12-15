@@ -48,7 +48,7 @@ async fn library() -> (MockServer, State, tempfile::TempDir) {
             ResponseTemplate::new(200).set_body_json(km_api::dto::LibrarySummaryDto {
                 id: "lib-1".to_owned(),
                 name: "Upstairs".to_owned(),
-                urls: vec!["http://192.168.1.20:8181".to_owned()],
+                urls: vec!["http://192.168.1.20:8183".to_owned()],
                 factory_pin: None,
                 packages: 1,
                 songs: 1,
@@ -142,7 +142,7 @@ async fn a_library_opens_on_its_own_tabs_and_its_summary() {
     assert_eq!(status, StatusCode::OK, "{text}");
     assert!(text.contains("Upstairs"), "the library's name: {text}");
     assert!(
-        text.contains("http://192.168.1.20:8181"),
+        text.contains("http://192.168.1.20:8183"),
         "the library's address: {text}"
     );
     for present in [

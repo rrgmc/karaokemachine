@@ -135,6 +135,7 @@ Name: "simple"; Description: "KM Simple Package -- makes a package straight from
 Name: "sync"; Description: "KM Song Sync -- puts words on a MIDI file, with the machine's sync editor"; Types: full
 Name: "remote"; Description: "KM Remote -- search and queue from this computer"; Types: full
 Name: "assets"; Description: "KM Admin -- find pictures and instrument banks for the machine"; Types: full
+Name: "library"; Description: "KM Library -- holds the household's songs for every machine"; Types: full
 Name: "tools"; Description: "Command-line tools (km-pack, km-lyrics, km-site-pack, km-wallpaper-pack)"; Types: full
 
 [Tasks]
@@ -161,6 +162,12 @@ Name: "desktopicon"; Description: "Create a desktop shortcut for KaraokeMachine"
 ; exactly who this is for. The size is in the description and the terms are on the Ready page, so it
 ; is declined by somebody who has been told what it costs rather than skipped in ignorance.
 Name: "soundfont"; Description: "Download the recommended instrument bank ({#BankSize}) when {#AppName} first starts"; GroupDescription: "Set up:"; Components: machine
+; **Ticked by default, because a library that has to be started by hand is off on the evening it is
+; needed.** The setup asks the program, as it asks the machine and the builder for their associations:
+; `km-library --autostart on` writes the `Run` value, and the library's own window shows and changes
+; the same registration. See `The library can start when its owner signs in` in
+; docs/decisions/library.md.
+Name: "libraryautostart"; Description: "Start the song library when I sign in"; GroupDescription: "Set up:"; Components: library
 
 [Files]
 ; -- the programs. One per component; no console twins, see the header. ---------------------------
@@ -170,6 +177,7 @@ Source: "{#Payload}\km-package-simple.exe"; DestDir: "{app}"; Components: simple
 Source: "{#Payload}\km-song-sync.exe";      DestDir: "{app}"; Components: sync;    Flags: ignoreversion
 Source: "{#Payload}\km-remote.exe";      DestDir: "{app}"; Components: remote;  Flags: ignoreversion
 Source: "{#Payload}\km-admin.exe";      DestDir: "{app}"; Components: assets;  Flags: ignoreversion
+Source: "{#Payload}\km-library.exe";    DestDir: "{app}"; Components: library; Flags: ignoreversion
 Source: "{#Payload}\km-pack.exe";            DestDir: "{app}"; Components: tools;   Flags: ignoreversion
 Source: "{#Payload}\km-lyrics.exe";          DestDir: "{app}"; Components: tools;   Flags: ignoreversion
 Source: "{#Payload}\km-site-pack.exe";       DestDir: "{app}"; Components: tools;   Flags: ignoreversion
@@ -306,6 +314,7 @@ Name: "{group}\KM Simple Package";  Filename: "{app}\km-package-simple.exe";  Co
 Name: "{group}\KM Song Sync";       Filename: "{app}\km-song-sync.exe";       Components: sync
 Name: "{group}\KM Remote";          Filename: "{app}\km-remote.exe";      Components: remote
 Name: "{group}\KM Admin";          Filename: "{app}\km-admin.exe";      Components: assets
+Name: "{group}\KM Library";        Filename: "{app}\km-library.exe";    Components: library
 Name: "{group}\Read me first";                  Filename: "{app}\README.txt"
 Name: "{group}\Uninstall {#AppName}";           Filename: "{uninstallexe}"
 Name: "{autodesktop}\Karaoke Machine";          Filename: "{app}\karaokemachine.exe";     Components: machine; Tasks: desktopicon
@@ -339,6 +348,13 @@ Filename: "{app}\km-package-builder.exe"; Parameters: "--register"; Tasks: assoc
 Filename: "{app}\karaokemachine.exe"; Parameters: "--register"; Tasks: assocpkg; \
   StatusMsg: "Associating .kmpkg files..."; Flags: runhidden
 
+; Starting at sign-in, made by the program for the reason the two associations above are:
+; crates/machine/km-library/src/autostart.rs owns the `Run` value and what it starts -- the windowed
+; km-library.exe with `--background`, so a sign-in puts the icon in the bar and no window. No `nowait`,
+; so a failure is at least an exit code Inno collects. Taking it back out is in [Code], at uninstall.
+Filename: "{app}\km-library.exe"; Parameters: "--autostart on"; Tasks: libraryautostart; \
+  StatusMsg: "Starting the song library when you sign in..."; Flags: runhidden
+
 ; The WebView2 bootstrapper, when [Code] decided one was needed and managed to fetch it. Per-user and
 ; silent, so this raises no prompt of its own.
 Filename: "{tmp}\MicrosoftEdgeWebview2Setup.exe"; Parameters: "/silent /install"; \
@@ -346,6 +362,10 @@ Filename: "{tmp}\MicrosoftEdgeWebview2Setup.exe"; Parameters: "/silent /install"
 
 Filename: "{app}\karaokemachine.exe"; Description: "Start KaraokeMachine now"; \
   Components: machine; Flags: nowait postinstall skipifsilent
+; Unticked: the computer the library is installed on is often not the one it will run on, and the
+; sign-in task above already starts it at the next sign-in where it is.
+Filename: "{app}\km-library.exe"; Description: "Start the song library now"; \
+  Components: library; Flags: nowait postinstall skipifsilent unchecked
 
 [UninstallRun]
 Filename: "{app}\km-package-builder.exe"; Parameters: "--unregister"; Tasks: assoc; \
@@ -383,8 +403,8 @@ const
 { Shared with the remote's own setup program, which puts the same runtime behind the same window.
   The two sentences that differ are defines; the apostrophe in each is doubled because the text lands
   inside a Pascal string literal. }
-#define WebView2Need "The Package Builder, KM Simple Package, KM Song Sync and the Remote need Microsoft''s WebView2 runtime, which is not on this computer."
-#define WebView2Fallback "The Package Builder, KM Simple Package, KM Song Sync and the Remote will open their pages in your normal web browser instead of in a window of their own."
+#define WebView2Need "The Package Builder, KM Simple Package, KM Song Sync, the Remote and KM Library need Microsoft''s WebView2 runtime, which is not on this computer."
+#define WebView2Fallback "The Package Builder, KM Simple Package, KM Song Sync, the Remote and KM Library will open their pages in your normal web browser instead of in a window of their own."
 #include "webview2.iss"
 
 { Only the programs that put a webview in a window care. The machine draws with SDL and the
@@ -392,8 +412,38 @@ const
 function NeedsWebView2: Boolean;
 begin
   Result := (WizardIsComponentSelected('builder') or WizardIsComponentSelected('simple') or
-             WizardIsComponentSelected('sync') or
-             WizardIsComponentSelected('remote')) and not WebView2Installed;
+             WizardIsComponentSelected('sync') or WizardIsComponentSelected('remote') or
+             WizardIsComponentSelected('library')) and not WebView2Installed;
+end;
+
+{ ---- the library's start at sign-in ------------------------------------------------------------ }
+
+{ **Taken back out at uninstall whether or not the setup's task made it**, because the library's own
+  window has the same checkbox, and a `Run` value left naming a program that is gone fails silently at
+  every sign-in. The program still does the removing: `--autostart off` is the one definition of what
+  that takes.
+
+  **Only when the value starts this install's copy.** `off` removes the value whatever it names, and
+  this uninstaller must not take away a registration that belongs to another copy of the library --
+  a portable one, or the owner's own install while installer.sh's round trip removes its scratch one.
+  The value name is `RUN_VALUE` in crates/machine/km-library/src/autostart.rs. }
+const
+  RunKey = 'Software\Microsoft\Windows\CurrentVersion\Run';
+  LibraryRunValue = 'KaraokeMachine Library';
+
+procedure StopStartingLibraryHere;
+var
+  Command, Exe: String;
+  ResultCode: Integer;
+begin
+  Exe := ExpandConstant('{app}\km-library.exe');
+  if not FileExists(Exe) then
+    exit;
+  if not RegQueryStringValue(HKCU, RunKey, LibraryRunValue, Command) then
+    exit;
+  if Pos(Uppercase(Exe), Uppercase(Command)) = 0 then
+    exit;
+  Exec(Exe, '--autostart off', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
 end;
 
 { ---- PATH ------------------------------------------------------------------------------------ }
@@ -509,7 +559,10 @@ end;
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
   if CurUninstallStep = usUninstall then
+  begin
     RemoveFromPath;
+    StopStartingLibraryHere;
+  end;
 
   { Said once, at the end, because the thing people fear about an uninstaller is that it takes the
     songs with it. It does not, and where they are is not guessable. }
@@ -521,7 +574,8 @@ begin
            ExpandConstant('{userappdata}\km-package-simple') + #13#10 +
            ExpandConstant('{userappdata}\km-song-sync') + #13#10 +
            ExpandConstant('{userappdata}\km-remote') + #13#10 +
-           ExpandConstant('{userappdata}\km-admin') + #13#10#13#10 +
+           ExpandConstant('{userappdata}\km-admin') + #13#10 +
+           ExpandConstant('{userappdata}\km-library') + #13#10#13#10 +
            'Any .kmbuild file in a folder of songs, and any .kmpkg package, has been left alone ' +
            'too. Delete these by hand if you want them gone.',
            mbInformation, MB_OK);

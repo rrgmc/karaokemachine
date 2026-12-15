@@ -114,7 +114,8 @@ app_candidates() {
     "/Applications/KM Simple Package.app" \
     "/Applications/KM Song Sync.app" \
     "/Applications/KM Remote.app" \
-    "/Applications/KM Admin.app"
+    "/Applications/KM Admin.app" \
+    "/Applications/KM Library.app"
 }
 
 # **Read from a here-document rather than a pipe**, so the loop runs in this shell. `take` counts
@@ -135,6 +136,20 @@ remote_is_theirs() { # <path to a bundle>
   id=$(plutil -extract CFBundleIdentifier raw -o - "$1/Contents/Info.plist" 2>/dev/null) || return 1
   [ "$id" = "$REMOTE_APP_ID" ]
 }
+
+# **The library's login item goes before the library does**, and the library takes it away itself:
+# `--autostart off` is the one definition of what starting at login wrote. A login item belongs to one
+# user and this script runs as root, so it is asked as the user who ran sudo -- which covers the Mac's
+# owner and nobody else, and says so. Best effort: an app that is not there, or a run with no sudo
+# user behind it, leaves macOS to drop a login item whose app has gone.
+LIBRARY_EXE="/Applications/KM Library.app/Contents/MacOS/km-library"
+if [ -x "$LIBRARY_EXE" ] && [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != root ]; then
+  if [ "$DRY" -eq 1 ]; then
+    say "  would ask     KM Library to stop starting at login for $SUDO_USER"
+  elif sudo -u "$SUDO_USER" "$LIBRARY_EXE" --autostart off >/dev/null 2>&1; then
+    say "  stopped       KM Library starting at login for $SUDO_USER"
+  fi
+fi
 
 while IFS= read -r app; do
   [ -n "$app" ] || continue
@@ -197,7 +212,7 @@ done
 # /usr/local/bin/km-pack is Homebrew's, or somebody else's build, rather than assuming the uninstall
 # missed it. Anything taken above no longer exists, so this only ever speaks about what stayed.
 for name in karaokemachine km-pack km-lyrics km-site-pack km-wallpaper-pack \
-            km-package-builder km-package-simple km-song-sync km-remote km-admin
+            km-package-builder km-package-simple km-song-sync km-remote km-admin km-library
 do
   entry="$BINDIR/$name"
   { [ -e "$entry" ] || [ -L "$entry" ]; } || continue

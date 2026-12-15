@@ -37,6 +37,12 @@ SYSTEM_FFMPEG="${KM_SYSTEM_FFMPEG:-0}"
 # the report -- and differ in which manifest cargo-deb is pointed at.
 TOOLS="${KM_TOOLS:-0}"
 
+# **...or `karaokemachine-library`**, km-library and its systemd unit. It links no ffmpeg and reads
+# no asset, so the ffmpeg build and the asset check below are the machine's and the tools' only.
+LIBRARY="${KM_LIBRARY:-0}"
+MACHINE=1
+if [ "$TOOLS" -eq 1 ] || [ "$LIBRARY" -eq 1 ]; then MACHINE=0; fi
+
 # The prefix carries the build's identity, exactly as it does for the tarball: `$FF_SRC_ID` is a hash
 # of the release and the configure flags, so one pin resolves to one directory and two pins do not
 # delete each other's work.
@@ -52,7 +58,7 @@ FFSTAGE="${CARGO_TARGET_DIR:-/build/target}/release/kmffmpeg"
 # The same release-step rule as the Windows folder: the package ships the instrument bank because the
 # build put it there, not because somebody remembered to fetch it. The script caches per machine, and
 # /src is the developer's own checkout, so this normally prints "cached" and copies nothing.
-if ! ls assets/soundfont/*.sf2 >/dev/null 2>&1; then
+if [ "$LIBRARY" -eq 0 ] && ! ls assets/soundfont/*.sf2 >/dev/null 2>&1; then
   dist_step "assets (none found; fetching)"
   dist_run "fetch-assets" tools/setup/fetch-assets.sh
   echo
@@ -62,7 +68,7 @@ fi
 # crates/machine/karaokemachine/Cargo.toml -- so the check that every other carrier inherits from that helper has to
 # be asked for here. This is the carrier the two-bank rule is really about: `assets/soundfont/*.sf2`
 # would ship every bank it matched.
-tools/dist/check-assets.sh
+[ "$LIBRARY" -eq 1 ] || tools/dist/check-assets.sh
 
 # -- the package ---------------------------------------------------------------------------------
 
@@ -112,13 +118,13 @@ fi
 # PKG_CONFIG_PATH points ffmpeg-sys-next at the prefix, so the binary is compiled against exactly the
 # headers of the libraries it ships with. Building against Debian's and shipping ours would probably
 # work, and "probably" there means an undefined symbol at load time on somebody else's machine.
-if [ "$VIDEO" -eq 1 ] && [ "$SYSTEM_FFMPEG" -eq 0 ]; then
+if [ "$LIBRARY" -eq 0 ] && [ "$VIDEO" -eq 1 ] && [ "$SYSTEM_FFMPEG" -eq 0 ]; then
   tools/platform/linux/ffmpeg-lgpl.sh "$FFPREFIX"
   export PKG_CONFIG_PATH="$FFPREFIX/lib/pkgconfig"
   echo
 fi
 
-dist_step "build$( [ "$VIDEO" -eq 1 ] && printf ' (video%s)' "$( [ "$SYSTEM_FFMPEG" -eq 1 ] && printf ', system ffmpeg' )" )"
+dist_step "build$( [ "$VIDEO" -eq 1 ] && [ "$LIBRARY" -eq 0 ] && printf ' (video%s)' "$( [ "$SYSTEM_FFMPEG" -eq 1 ] && printf ', system ffmpeg' )" )"
 build_started=$SECONDS
 # Wrapped rather than given cargo-deb's own `--quiet`, which is a different flag doing a different
 # job: cargo's `-q` drops its status lines and leaves rustc's diagnostics, while cargo-deb's is
@@ -161,6 +167,18 @@ if [ "$TOOLS" -eq 1 ]; then
     patchelf --set-rpath '$ORIGIN/../lib' "$T/release/km-package-builder"
     patchelf --set-rpath '$ORIGIN/../lib' "$T/release/km-package-simple"
   fi
+elif [ "$LIBRARY" -eq 1 ]; then
+  # No features: the library has no `video`, and `desktop` is the feature a Linux build never takes.
+  dist_run "cargo build (km-library)" cargo build --release --locked -p km-library
+  if [ ! -x "$T/release/km-library" ]; then
+    echo "deb-in-container: the build produced no $T/release/km-library" >&2
+    exit 1
+  fi
+  # The tools' check, for the same reason: the twin is `required-features = ["desktop"]`.
+  if [ -e "$T/release/km-library-console" ]; then
+    echo "deb-in-container: km-library-console exists, so the desktop feature reached a Linux build." >&2
+    exit 1
+  fi
 else
   # **cargo builds and cargo-deb packages what was built, for all three rather than for one.**
   # Letting cargo-deb build itself is one step fewer, and it leaves nowhere to stand between
@@ -172,7 +190,7 @@ else
 fi
 
 EXE="$T/release/karaokemachine"
-if [ "$TOOLS" -eq 0 ] && [ ! -x "$EXE" ]; then
+if [ "$MACHINE" -eq 1 ] && [ ! -x "$EXE" ]; then
   echo "deb-in-container: the build produced no $EXE" >&2
   exit 1
 fi
@@ -181,7 +199,7 @@ fi
 
 # The machine's package carries the libraries; the tools package reaches them through it, so this
 # whole block is the machine's.
-if [ "$TOOLS" -eq 0 ] && [ "$VIDEO" -eq 1 ] && [ "$SYSTEM_FFMPEG" -eq 0 ]; then
+if [ "$MACHINE" -eq 1 ] && [ "$VIDEO" -eq 1 ] && [ "$SYSTEM_FFMPEG" -eq 0 ]; then
   # Cleared rather than written over, so a pin change cannot leave last pin's soname behind for the
   # glob to find and ship beside the new one.
   rm -rf "$FFSTAGE"
@@ -227,6 +245,10 @@ if [ "$TOOLS" -eq 1 ]; then
   dist_run "cargo deb" \
     cargo deb --no-build -p km-package-builder \
       "${FEATURES[@]+"${FEATURES[@]}"}" --output /out
+elif [ "$LIBRARY" -eq 1 ]; then
+  # The metadata is on km-library itself, and the package is `karaokemachine-library`.
+  dist_run "cargo deb" \
+    cargo deb --no-build -p km-library --output /out
 else
   dist_run "cargo deb" \
     cargo deb --no-build -p karaokemachine \
@@ -294,6 +316,30 @@ if [ "$TOOLS" -eq 1 ]; then
   fi
   echo
   echo "-- tools: three binaries, no libraries, and a Depends on the machine that holds them --"
+elif [ "$LIBRARY" -eq 1 ]; then
+  # **What this package is**: one binary and its unit, and nothing that ties it to the machine. A
+  # Depends on karaokemachine or on ffmpeg would put a display and audio stack on a box in a cupboard,
+  # which is the reason it is a package of its own. Nothing under /etc either: a link in
+  # multi-user.target.wants would be the unit shipped enabled.
+  for want in 'usr/bin/km-library$' 'lib/systemd/system/km-library\.service$'; do
+    if ! printf '%s\n' "$deb_contents" | grep -qE "$want"; then
+      echo >&2
+      echo "deb-in-container: the library package carries nothing matching $want." >&2
+      exit 1
+    fi
+  done
+  if printf '%s\n' "$deb_contents" | grep -qE '\./etc/'; then
+    echo >&2
+    echo "deb-in-container: the library package ships files under /etc; its unit is meant to ship disabled." >&2
+    exit 1
+  fi
+  if printf '%s\n' "$deb_depends" | grep -qE 'karaokemachine|libav'; then
+    echo >&2
+    echo "deb-in-container: the library package Depends on the machine or on ffmpeg: $deb_depends" >&2
+    exit 1
+  fi
+  echo
+  echo "-- library: one binary and its unit, shipped disabled, and no Depends on the machine --"
 elif [ "$VIDEO" -eq 1 ] && [ "$SYSTEM_FFMPEG" -eq 0 ]; then
   if ! deb_carries 'libavcodec\.so\.'; then
     echo >&2
@@ -359,6 +405,8 @@ fi
 # prevent, and one that shows up as a program that will not start rather than as a build error.
 if [ "$TOOLS" -eq 1 ]; then
   CHECK=("$T/release/km-package-builder" "$T/release/km-package-simple" "$T/release/km-song-sync" "$T/release/km-remote" "$T/release/km-admin")
+elif [ "$LIBRARY" -eq 1 ]; then
+  CHECK=("$T/release/km-library")
 else
   CHECK=("$EXE")
 fi

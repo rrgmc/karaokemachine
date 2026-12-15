@@ -129,3 +129,33 @@ km-song = { workspace = true, features = ["testing"] }
 km-api = { workspace = true, features = ["testing"] }
 km-kmpkg = { workspace = true }
 zip = { workspace = true }
+
+# **`karaokemachine-library`, a Debian package of its own**, and not a sixth program in
+# `karaokemachine-tools`: that package Depends on the machine, and a library box is a computer in a
+# cupboard with no screen and no sound, which the machine's display and audio stack would be dead
+# weight on. See `On Linux the library is a package of its own` in docs/decisions/library.md.
+#
+# `$auto` here, unlike the machine and the tools: the binary links nothing it does not name in its
+# dynamic section, so dpkg-shlibdeps sees everything it needs.
+[package.metadata.deb]
+name = "karaokemachine-library"
+maintainer = "Rangel Reale <rangelspam@gmail.com>"
+section = "sound"
+priority = "optional"
+depends = "$auto"
+extended-description = """\
+km-library holds a household's karaoke song packages and wallpaper packs on one \
+computer, and every karaoke machine on the network can take its songs from it. \
+It has no screen and no sound; its owner's page is at http://<this computer>:8183/admin/.
+.
+It includes a systemd service, shipped disabled: \
+`sudo systemctl enable --now km-library' starts it now and at every boot, as the \
+system user km-library, with its files in /var/lib/km-library. Installing this \
+package opens no port by itself."""
+assets = [
+    # /usr/bin, unlike the machine and the tools: the library reads no assets beside itself and
+    # links no library the machine's package carries, so nothing ties it to /opt.
+    ["target/release/km-library", "usr/bin/km-library", "755"],
+    ["linux/km-library.service", "lib/systemd/system/km-library.service", "644"],
+]
+maintainer-scripts = "debian"

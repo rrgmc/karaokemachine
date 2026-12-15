@@ -1,0 +1,39 @@
+#!/bin/sh
+# Creates the account km-library.service runs as, and tells systemd the unit is there.
+#
+# **It does not enable or start the unit.** Enabling it opens port 8183 on every interface, and
+# installing a package should not by itself do that; `sudo systemctl enable --now km-library` is the
+# owner's decision. An upgrade of a library somebody already enabled is the other case: the old
+# process is still running the old binary, so an enabled unit is restarted here.
+set -e
+
+case "$1" in
+  configure)
+    # useradd rather than adduser, for the reason the machine's postinst gives: adduser is not
+    # essential on a current Debian, and `passwd`, which carries useradd, is Priority: required.
+    # No home of its own to create: the unit's StateDirectory makes /var/lib/km-library, owned by
+    # this account, on the first start.
+    if ! getent passwd km-library >/dev/null; then
+      useradd --system --user-group --no-create-home --home-dir /var/lib/km-library \
+              --shell /usr/sbin/nologin --comment "KM Library" km-library
+    fi
+
+    if [ -d /run/systemd/system ]; then
+      systemctl daemon-reload >/dev/null 2>&1 || true
+      if systemctl is-enabled --quiet km-library.service 2>/dev/null; then
+        systemctl restart km-library.service >/dev/null 2>&1 || true
+      fi
+    fi
+    ;;
+
+  abort-upgrade | abort-remove | abort-deconfigure) ;;
+
+  *)
+    echo "postinst called with unknown argument \`$1'" >&2
+    exit 1
+    ;;
+esac
+
+#DEBHELPER#
+
+exit 0

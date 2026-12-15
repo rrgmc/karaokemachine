@@ -1,7 +1,7 @@
 //! `km-library`: the song library server.
 //!
 //! ```sh
-//! km-library                                  # every interface, port 8181, the per-user folders
+//! km-library                                  # every interface, port 8183, the per-user folders
 //! km-library --api-bind 127.0.0.1:8381 --data-dir ./local/km-library-claude
 //! km-library --autostart on                   # start at sign-in (Windows, macOS)
 //! ```

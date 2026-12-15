@@ -726,15 +726,17 @@ tasks:
     cmds:
       - '"{{.SH}}" tools/platform/macos/app-bundle.sh {{if .NO_VIDEO}}--no-video{{end}} {{if .ZIP}}--zip{{end}} {{if .VERBOSE}}--verbose{{end}} {{.CLI_ARGS}}'
 
-  # All three Linux carriers, because all three are releases: the .deb is the supported appliance
-  # install, the tools package is the curation tools on a system with a package manager, and the
-  # tarball is the portable folder.
+  # All four Linux carriers, because all four are releases: the .deb is the supported appliance
+  # install, the tools package is the curation tools on a system with a package manager, the library
+  # package is the household's song library on a box of its own, and the tarball is the portable
+  # folder.
   dist:app:linux:
     internal: true
     platforms: [linux]
     cmds:
       - task: dist:deb
       - task: dist:deb:tools
+      - task: dist:deb:library
       - task: dist:tarball
 
   # ...and the same two, reachable by name from any host, which the arm above is not. Both build
@@ -762,6 +764,14 @@ tasks:
     desc: 'Build the karaokemachine-tools Debian package in Docker -- runs from any host (VERBOSE=1)'
     cmds:
       - '"{{.SH}}" tools/platform/linux/deb.sh --tools {{if .VERBOSE}}--verbose{{end}} {{.CLI_ARGS}}'
+
+  # `karaokemachine-library`, the third Debian package: km-library and its systemd unit, shipped
+  # disabled. A task of its own for the reason `dist:deb:tools` is, and no NO_VIDEO for a simpler one:
+  # the library links no ffmpeg, so there is one shape of it.
+  dist:deb:library:
+    desc: 'Build the karaokemachine-library Debian package in Docker -- runs from any host (VERBOSE=1)'
+    cmds:
+      - '"{{.SH}}" tools/platform/linux/deb.sh --library {{if .VERBOSE}}--verbose{{end}} {{.CLI_ARGS}}'
 
   dist:tarball:
     desc: 'Build the portable Linux folder and its tar.gz in Docker -- from any host (NO_VIDEO=1 VERBOSE=1)'
@@ -1234,6 +1244,33 @@ tasks:
           BUNDLE: 'dist/km-admin/macos/KM Admin.app'
           BIN: km-admin
           STAGE: 'dist:tools -- km-admin'
+
+  # The song library, on the same two shapes. A server rather than a command, so it is worth starting.
+  run:library:
+    desc: 'Run the staged song library -- `task run:library -- --data-dir <folder>` (WAIT=1 CONSOLE=1)'
+    cmds:
+      - task: run:library:folder
+      - task: run:library:bundle
+
+  run:library:folder:
+    internal: true
+    platforms: [windows, linux]
+    cmds:
+      - task: _staged
+        vars:
+          APP: km-library
+          BIN: '{{if .CONSOLE}}km-library-console{{else}}km-library{{end}}'
+          STAGE: 'dist:tools -- km-library'
+
+  run:library:bundle:
+    internal: true
+    platforms: [darwin]
+    cmds:
+      - task: _staged_bundle
+        vars:
+          BUNDLE: 'dist/km-library/macos/KM Library.app'
+          BIN: km-library
+          STAGE: 'dist:tools -- km-library'
 
   # macOS is the one carrier with no version in its path -- a `.app` is what the Finder shows, and
   # `KaraokeMachine 1.2.0.app` would read as a different application every release, so the number

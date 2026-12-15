@@ -604,6 +604,12 @@ the machine's `.deb` rather than something `apt` fetches, there being no reposit
 from. `task dist:deb:tools` stages it, and the release page names both files in one `apt install`
 line.
 
+**...and a fourth, `karaokemachine-library`**: `km-library` and its systemd unit, shipped disabled.
+It Depends on nothing of the machine's, so a box in a cupboard installs it alone.
+`task dist:deb:library` stages it and `task verify:deb -- --library` installs it in a clean
+container. See
+[`On Linux the library is a package of its own`](docs/decisions/library.md#on-linux-the-library-is-a-package-of-its-own).
+
 **The portable copy is a carrier on Windows and on Linux.** `task dist:portable` stages it. It is
 every program in one folder, with a marker file that makes each keep its files in `data/` there.
 On Linux the whole folder is built in Docker, tools included. The rule is
@@ -750,6 +756,7 @@ dist/karaokemachine/linux/karaokemachine_1.32.1-1_amd64.deb
 dist/karaokemachine/linux/karaokemachine_1.32.1-1_arm64.deb                    (on an arm64 host, as is every Linux carrier)
 dist/karaokemachine/linux/no-video/karaokemachine_1.32.1-1_amd64.deb
 dist/karaokemachine-tools/linux/karaokemachine-tools_1.32.1-1_amd64.deb
+dist/karaokemachine-library/linux/karaokemachine-library_1.32.1-1_amd64.deb
 dist/karaokemachine/linux/karaokemachine-1.32.1-x86_64-unknown-linux-gnu/   (+ .tar.gz)
 dist/km-pack/windows/km-pack-1.32.1-x86_64-pc-windows-msvc/
 dist/km-lyrics/windows/km-lyrics-1.32.1-x86_64-pc-windows-msvc/

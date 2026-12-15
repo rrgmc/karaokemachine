@@ -23,6 +23,7 @@
         <include path="km-song-sync.exe"/>
         <include path="km-remote.exe"/>
         <include path="km-admin.exe"/>
+        <include path="km-library.exe"/>
         <include path="km-pack.exe"/>
         <include path="km-lyrics.exe"/>
         <include path="km-site-pack.exe"/>

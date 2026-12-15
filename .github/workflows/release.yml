@@ -115,7 +115,7 @@ jobs:
           - part: tools
             stage: tools/dist/cmd.sh --no-console km-pack km-lyrics km-site-pack km-package-builder
           - part: remote
-            stage: tools/dist/cmd.sh --no-console km-package-simple km-song-sync km-remote
+            stage: tools/dist/cmd.sh --no-console km-package-simple km-song-sync km-remote km-library
           - part: assets
             stage: tools/dist/cmd.sh --no-console km-admin km-wallpaper-pack
     defaults:
@@ -307,12 +307,14 @@ jobs:
 
       - run: bash tools/platform/linux/deb.sh
       - run: bash tools/platform/linux/deb.sh --tools
+      - run: bash tools/platform/linux/deb.sh --library
       - run: bash tools/platform/linux/tarball.sh
       # Copies the tarball's folder and builds the tools beside it, in the same image and volume.
       - run: bash tools/platform/linux/portable.sh --no-build
 
       - run: bash tools/platform/linux/verify-deb.sh
       - run: bash tools/platform/linux/verify-deb.sh --tools
+      - run: bash tools/platform/linux/verify-deb.sh --library
       - run: bash tools/platform/linux/verify-tarball.sh
 
       # The container writes as root through the bind mount; reading is all that follows.
@@ -323,6 +325,7 @@ jobs:
             dist/karaokemachine/linux/*.deb
             dist/karaokemachine/linux/*.tar.gz
             dist/karaokemachine-tools/linux/*.deb
+            dist/karaokemachine-library/linux/*.deb
             dist/portable/linux/*.tar.gz
           if-no-files-found: error
 
@@ -346,11 +349,13 @@ jobs:
 
       - run: bash tools/platform/linux/deb.sh
       - run: bash tools/platform/linux/deb.sh --tools
+      - run: bash tools/platform/linux/deb.sh --library
       - run: bash tools/platform/linux/tarball.sh
       - run: bash tools/platform/linux/portable.sh --no-build
 
       - run: bash tools/platform/linux/verify-deb.sh
       - run: bash tools/platform/linux/verify-deb.sh --tools
+      - run: bash tools/platform/linux/verify-deb.sh --library
       - run: bash tools/platform/linux/verify-tarball.sh
 
       - uses: actions/upload-artifact@v7
@@ -360,6 +365,7 @@ jobs:
             dist/karaokemachine/linux/*.deb
             dist/karaokemachine/linux/*.tar.gz
             dist/karaokemachine-tools/linux/*.deb
+            dist/karaokemachine-library/linux/*.deb
             dist/portable/linux/*.tar.gz
           if-no-files-found: error
 

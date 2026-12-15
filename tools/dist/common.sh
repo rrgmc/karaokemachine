@@ -761,7 +761,7 @@ HEAD
     windows)
       cat <<'BODY'
 This folder holds the programs you chose when you installed them. What is actually in it depends on
-what you ticked; there are seven things the setup program can install, and running it again is how
+what you ticked; there are eight things the setup program can install, and running it again is how
 you add one you left out:
 
     KaraokeMachine      plays the songs
@@ -770,6 +770,7 @@ you add one you left out:
     KM Song Sync        puts words on a MIDI file, with the sync editor
     KM Remote           search and queue from this computer
     KM Admin            finds pictures and instrument banks for the machine
+    KM Library          holds the household's songs for every machine
     Command-line tools  km-pack, km-lyrics, km-site-pack, km-wallpaper-pack
 
 Each one has a README of its own beside this file, named for it -- README-karaokemachine.txt,
@@ -816,10 +817,10 @@ BODY
       cat <<'BODY'
 This folder, /usr/local/karaokemachine, holds the command-line tools and the uninstaller. The
 applications went to /Applications -- KaraokeMachine, KM Package Builder, KM Simple Package, KM Song Sync,
-KM Remote and KM Admin -- and the commands here are on your PATH through /usr/local/bin, so they can
+KM Remote, KM Admin and KM Library -- and the commands here are on your PATH through /usr/local/bin, so they can
 be typed from anywhere.
 
-What is actually here depends on what you ticked. There are seven things the installer can place,
+What is actually here depends on what you ticked. There are eight things the installer can place,
 and running it again is how you add one you left out:
 
     KaraokeMachine      plays the songs                         /Applications
@@ -828,10 +829,11 @@ and running it again is how you add one you left out:
     KM Song Sync        puts words on a MIDI file               /Applications
     KM Remote           search and queue from this Mac          /Applications
     KM Admin            finds pictures and instrument banks     /Applications
-    Command-line tools  nine names you can type                 here
+    KM Library          holds the household's songs             /Applications
+    Command-line tools  ten names you can type                  here
 
-The nine are km-pack, km-lyrics, km-site-pack, km-wallpaper-pack, km-package-builder, km-package-simple,
-km-song-sync, km-remote and km-admin -- so the last five are each an application *and* a command, and the command comes with
+The ten are km-pack, km-lyrics, km-site-pack, km-wallpaper-pack, km-package-builder, km-package-simple,
+km-song-sync, km-remote, km-admin and km-library -- so the last six are each an application *and* a command, and the command comes with
 the tools tick rather than with the application's own. The machine has a command too,
 karaokemachine, and that one comes with the application.
 
