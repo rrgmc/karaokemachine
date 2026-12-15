@@ -111,6 +111,9 @@ pub struct LibraryFiles {
     pub root: PathBuf,
     /// The copy of the library's catalog. Never the machine's own `library.sqlite`.
     pub catalog: PathBuf,
+    /// Where a new copy of the catalog is gathered page by page, before it replaces [`Self::catalog`]
+    /// in one transaction. Removed once it has.
+    pub catalog_incoming: PathBuf,
     /// Song bytes fetched when a song is queued.
     pub cache: PathBuf,
     /// The copy of the library's wallpaper packs.
@@ -126,10 +129,11 @@ pub struct LibraryFiles {
 impl LibraryFiles {
     /// Every path above, for a check that walks them all.
     #[must_use]
-    pub fn all(&self) -> [&Path; 7] {
+    pub fn all(&self) -> [&Path; 8] {
         [
             &self.root,
             &self.catalog,
+            &self.catalog_incoming,
             &self.cache,
             &self.wallpapers,
             &self.token,
@@ -158,6 +162,7 @@ pub fn library_files(data: &Path, library_id: &str) -> Option<LibraryFiles> {
     let root = data.join(LIBRARY_FOLDER).join(library_id);
     Some(LibraryFiles {
         catalog: root.join("catalog.sqlite"),
+        catalog_incoming: root.join("catalog.incoming.sqlite"),
         cache: root.join("cache"),
         wallpapers: root.join("wallpapers"),
         token: root.join("token"),
