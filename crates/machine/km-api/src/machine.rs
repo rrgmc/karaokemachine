@@ -193,7 +193,7 @@ impl PackageProblem {
     /// A stable name for this refused file, for a page that offers to delete it.
     ///
     /// **Derived rather than stored**, which is the whole point: [`Self::path`] is also the key
-    /// `record_package_problem` de-dupes on, and an id kept beside it as a field would be free to
+    /// `km_install::Installer` de-dupes on, and an id kept beside it as a field would be free to
     /// disagree with it — including in a test double, which is handed whole `PackageProblem`s and
     /// could be given an id that names a different file than the one it holds.
     ///
@@ -1238,7 +1238,7 @@ pub trait Catalog: Send + Sync + 'static {
     /// every scan and goes away only by reaching the machine's filesystem, which is exactly what
     /// the appliance this is for cannot offer.
     ///
-    /// **Named for the file and not for the note**, because `Machine::forget_package_problem`
+    /// **Named for the file and not for the note**, because `km_install::Installer::forget_problem`
     /// already exists and means only the second: this deletes something off a disk, and a name the
     /// two could share would be the worst kind of neighbor.
     ///

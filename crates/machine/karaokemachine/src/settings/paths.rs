@@ -1,8 +1,8 @@
 //! Where everything lives on this machine, and how that is worked out per platform.
 //!
 //! `Paths` and the constants naming the folders under it, `WallpaperSource`, and the discovery
-//! helpers behind them — the checkout overlay, Android's internal and external storage, and the two
-//! tests (`holds_wallpapers`, `is_package`) that decide what a directory is by looking in it.
+//! helpers behind them — the checkout overlay, Android's internal and external storage, and the
+//! test (`holds_wallpapers`) that decides what a directory is by looking in it.
 //!
 //! **None of this is a setting**, which is why it is no longer in the file called `settings.rs`.
 //! The two halves change for opposite reasons: this one changes when a *platform's* filesystem
@@ -271,7 +271,7 @@ impl Paths {
     /// The two directories above, decided from arguments rather than from the environment.
     ///
     /// Kept apart from reading `current_exe` and `current_dir` so that the branches can be tested at
-    /// all — the same split, and for the same reason, as [`Settings::packages_to_install`] being
+    /// all — the same split, and for the same reason, as [`km_install::packages_to_install`] being
     /// kept apart from the installing.
     pub(super) fn asset_dirs_from(
         exe_dir: Option<&Path>,
@@ -553,7 +553,7 @@ impl Paths {
     /// [`Paths::extra_data_dir`] is a second.
     ///
     /// **The private folder is scanned first, and the order is load-bearing.**
-    /// [`crate::machine::startup_plan`] resolves a collision in favor of whatever was offered
+    /// [`km_install::startup_plan`] resolves a collision in favor of whatever was offered
     /// first, so scanning the public folder first would let a package dropped onto shared storage
     /// displace one the machine already has — silently, and differently depending on what happened
     /// to be there. The owner's own install wins.
@@ -757,82 +757,9 @@ fn holds_wallpapers(dir: &Path) -> bool {
 
 /// An absolute path fit to write into a file a person will read.
 ///
-/// `canonicalize` on Windows returns the extended-length form, `\\?\C:\…`. It is a valid path and
-/// every API accepts it, but `settings.json` is hand-edited, and a path nobody recognizes invites
-/// somebody to "fix" it into something that no longer matches. Stripped back to the plain form.
-pub(crate) fn tidy(path: &Path) -> PathBuf {
-    let canonical = path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
-    let text = canonical.to_string_lossy();
-    match text.strip_prefix(r"\\?\") {
-        Some(plain) => PathBuf::from(plain),
-        None => canonical,
-    }
-}
-
-/// The packages sitting in `dir`, in the order they should be installed.
-///
-/// The decision half of the packages folder, kept apart from the installing so that it can be tested
-/// against a real directory without an audio device, a catalog or a machine — the same split
-/// `androidassets` makes between [`crate::androidassets`]'s path checking and the unpacking that
-/// needs an APK.
-///
-/// Creates the folder when it is missing, and says so rather than failing when it cannot: a machine
-/// with nowhere to drop packages is still a machine, and every other route to installing one still
-/// works.
-///
-/// **Sorted by file name, and that sort carries the whole stability guarantee on its own.** Two
-/// packages claiming one song number is not a collision (see `Number collisions are impossible, not
-/// refused`), so install order does not decide what the catalog holds. What it does decide is which
-/// of two packages wanting one bank keeps it and which takes the next, so an unsorted scan gives the
-/// same folder different numbers on two starts — a printed book going stale for no reason anybody
-/// could see. Nothing else holds this up. Paths go through [`tidy`], because the spelling the
-/// catalog stored need not match the one a directory walk produces.
-///
-/// **This answers *what is in the folder*, and nothing else.** Deciding what to skip is the caller's
-/// job now, because the only honest answer is by package **id** rather than by path — the same file
-/// can be in two folders under two names — and that needs a manifest opened, which is exactly the
-/// work this function exists to stay out of.
-pub(crate) fn packages_to_install(dir: &Path) -> Vec<PathBuf> {
-    if let Err(error) = std::fs::create_dir_all(dir) {
-        tracing::warn!(
-            dir = %dir.display(),
-            %error,
-            "could not make the packages folder; nothing will be picked up from it"
-        );
-        return Vec::new();
-    }
-
-    let entries = match std::fs::read_dir(dir) {
-        Ok(entries) => entries,
-        Err(error) => {
-            tracing::warn!(dir = %dir.display(), %error, "could not read the packages folder");
-            return Vec::new();
-        }
-    };
-
-    let mut found: Vec<PathBuf> = entries
-        .filter_map(Result::ok)
-        .map(|entry| entry.path())
-        .filter(|path| path.is_file() && is_package(path))
-        .map(|path| tidy(&path))
-        .collect();
-
-    // By file name rather than by full path: they all share a parent, so the parent contributes
-    // nothing but would drag platform path separators into the ordering.
-    found.sort_by(|left, right| left.file_name().cmp(&right.file_name()));
-    found.dedup();
-    found
-}
-
-/// Whether a path names a package, by extension and ignoring case.
-///
-/// Case-insensitive because the folder is somewhere a person copies files into, and Windows will
-/// hand back whatever case the copy had.
-fn is_package(path: &Path) -> bool {
-    path.extension()
-        .and_then(|extension| extension.to_str())
-        .is_some_and(|extension| extension.eq_ignore_ascii_case("kmpkg"))
-}
+/// Its definition is in `km-install`, whose scan compares paths the same way; re-exported here so
+/// `settings::tidy` is still what every caller in this crate writes.
+pub(crate) use km_install::tidy;
 
 /// `<dir>/local/assets`, when `dir` is a checkout of this repository.
 ///
