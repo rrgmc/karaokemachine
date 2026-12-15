@@ -591,6 +591,21 @@ impl Schedule {
         false
     }
 
+    /// Advances by a frame's worth of time while something else covers the picture.
+    ///
+    /// **A video or MP3+G song's picture is the whole background**, so for as long as one plays
+    /// nobody can see the wallpaper. Timing the interval under it decoded a fresh 4K picture every
+    /// half minute that the room never saw. On the appliance that is a core at 10% for five seconds
+    /// in every thirty, through the whole of a video demo song.
+    ///
+    /// A crossfade already running still finishes, so the picture the song uncovers is a whole one
+    /// rather than the middle of a fade. The interval does not run: it resumes where it stopped.
+    pub fn tick_hidden(&mut self, delta: Duration) {
+        if self.fading.is_some() {
+            self.tick(delta);
+        }
+    }
+
     /// Starts the crossfade, which is what arriving with a decoded image looks like.
     ///
     /// The only thing that begins a fade — and it is called once the incoming image exists, so the
@@ -1241,6 +1256,28 @@ mod tests {
             schedule.tick(Duration::from_secs(1)),
             "the interval has elapsed, so it is time to change"
         );
+    }
+
+    #[test]
+    fn a_covered_picture_holds_the_interval_and_finishes_its_fade() {
+        let mut schedule = Schedule::new(Duration::from_secs(30), Duration::from_millis(1_200));
+        schedule.tick(Duration::from_secs(10));
+        schedule.tick_hidden(Duration::from_secs(600));
+        assert_eq!(
+            schedule.until_next_change(),
+            Duration::from_secs(20),
+            "ten minutes under a video took nothing off the interval"
+        );
+
+        assert!(schedule.tick(Duration::from_secs(20)));
+        schedule.start_crossfade();
+        schedule.tick(Duration::from_millis(300));
+        schedule.tick_hidden(Duration::from_secs(1));
+        assert!(
+            !schedule.presentation().crossfading,
+            "a fade under way finishes behind the song"
+        );
+        assert_eq!(schedule.until_next_change(), Duration::from_secs(30));
     }
 
     #[test]
