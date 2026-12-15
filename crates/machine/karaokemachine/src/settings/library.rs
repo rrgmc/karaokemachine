@@ -10,7 +10,7 @@ use super::*;
 ///
 /// ```json
 /// "library": { "source": "local" }
-/// "library": { "source": "3f9a0c21d4e5b6a7", "address": "192.168.1.x:8181" }
+/// "library": { "source": "3f9a0c21d4e5b6a7", "address": "192.168.1.x:8183" }
 /// ```
 ///
 /// **A new key, so no `settings_version` step.** A file without it reads as `local`, which is what
@@ -183,14 +183,14 @@ mod tests {
 
         let library = LibrarySettings {
             source: LibrarySource::Library("3f9a0c21d4e5b6a7".to_owned()),
-            address: Some("192.168.1.x:8181".to_owned()),
+            address: Some("192.168.1.x:8183".to_owned()),
             read_password: None,
             cache_mib: None,
         };
         let json = serde_json::to_value(&library).expect("serialize");
         assert_eq!(
             json,
-            serde_json::json!({ "source": "3f9a0c21d4e5b6a7", "address": "192.168.1.x:8181" })
+            serde_json::json!({ "source": "3f9a0c21d4e5b6a7", "address": "192.168.1.x:8183" })
         );
         let back: LibrarySettings = serde_json::from_value(json).expect("deserialize");
         assert_eq!(back, library);

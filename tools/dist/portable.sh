@@ -303,6 +303,7 @@ Where your files are
     data/km-package-simple           the simple package tool's settings
     data/km-song-sync                the song sync page's settings
     data/km-admin                    pictures and banks KM Admin downloaded
+    data/km-library                  the song library's packages, pictures and settings
 
 The first three folders are made already, each with a text file that says
 what goes in it. A program makes its own folder the first time it runs.
@@ -387,7 +388,8 @@ BODY
       "km-remote$twin"          8179 "km-remote$twin --port 8279" \
       "km-admin$twin"           8180 "km-admin$twin --port 8280" \
       "km-package-simple$twin"  8181 "km-package-simple$twin --port 8281" \
-      "km-song-sync$twin"       8182 "km-song-sync$twin --port 8282"
+      "km-song-sync$twin"       8182 "km-song-sync$twin --port 8282" \
+      "km-library$twin"         8183 "km-library$twin --port 8283"
     cat <<BODY
 
 If an installed machine is running on this computer too, give this one

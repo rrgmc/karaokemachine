@@ -104,7 +104,7 @@ fn a_package(scratch: &Scratch) -> Vec<u8> {
 
 #[test]
 fn a_port_alone_keeps_every_interface_and_an_address_is_taken_whole() {
-    assert_eq!(default_bind().port(), 8181);
+    assert_eq!(default_bind().port(), 8183);
     assert!(default_bind().ip().is_unspecified());
     assert_eq!(
         resolve_bind("8381", default_bind()).expect("a port"),
@@ -115,7 +115,7 @@ fn a_port_alone_keeps_every_interface_and_an_address_is_taken_whole() {
         "127.0.0.1:8381".parse::<SocketAddr>().expect("an address")
     );
     assert!(resolve_bind("nowhere", default_bind()).is_err());
-    assert!(resolve_bind("81810", default_bind()).is_err());
+    assert!(resolve_bind("81830", default_bind()).is_err());
 }
 
 #[test]

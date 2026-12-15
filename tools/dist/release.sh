@@ -278,6 +278,8 @@ linux|dist/karaokemachine/linux|karaokemachine_$DEB_VERSION-1_amd64.deb|karaokem
 linux-arm64|dist/karaokemachine/linux|karaokemachine_$DEB_VERSION-1_arm64.deb|karaokemachine_$VERSION-1_arm64.deb|task dist:deb
 linux|dist/karaokemachine-tools/linux|karaokemachine-tools_$DEB_VERSION-1_amd64.deb|karaokemachine-tools_$VERSION-1_amd64.deb|task dist:deb:tools
 linux-arm64|dist/karaokemachine-tools/linux|karaokemachine-tools_$DEB_VERSION-1_arm64.deb|karaokemachine-tools_$VERSION-1_arm64.deb|task dist:deb:tools
+linux|dist/karaokemachine-library/linux|karaokemachine-library_$DEB_VERSION-1_amd64.deb|karaokemachine-library_$VERSION-1_amd64.deb|task dist:deb:library
+linux-arm64|dist/karaokemachine-library/linux|karaokemachine-library_$DEB_VERSION-1_arm64.deb|karaokemachine-library_$VERSION-1_arm64.deb|task dist:deb:library
 linux|dist/karaokemachine/linux|karaokemachine-$VERSION-x86_64-*.tar.gz|=|task dist:tarball
 linux-arm64|dist/karaokemachine/linux|karaokemachine-$VERSION-aarch64-*.tar.gz|=|task dist:tarball
 linux|dist/portable/linux|karaokemachine-portable-$VERSION-linux-x86_64.tar.gz|=|task dist:portable

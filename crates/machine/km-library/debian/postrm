@@ -1,0 +1,20 @@
+#!/bin/sh
+# Tells systemd the unit has gone. prerm already stopped and disabled it.
+#
+# **Deliberately not removed, even on purge: the km-library user and /var/lib/km-library.** That
+# folder holds the household's packages, and a purge that silently discarded them would be the wrong
+# trade for tidiness. `sudo rm -r /var/lib/km-library && sudo userdel km-library` is one line for
+# anybody who means it.
+set -e
+
+case "$1" in
+  remove | purge)
+    if [ -d /run/systemd/system ]; then
+      systemctl daemon-reload >/dev/null 2>&1 || true
+    fi
+    ;;
+esac
+
+#DEBHELPER#
+
+exit 0

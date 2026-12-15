@@ -201,7 +201,7 @@ impl Seek for Handle {
 #[derive(Debug)]
 pub(crate) struct RemotePackage {
     client: Client,
-    /// The library's base URL, such as `http://192.168.1.x:8181`.
+    /// The library's base URL, such as `http://192.168.1.x:8183`.
     base: String,
     /// The package's id.
     id: String,

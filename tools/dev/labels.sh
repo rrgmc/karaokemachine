@@ -70,6 +70,7 @@ package-builder|d4c5f9|program|km-package-builder|The curation tool
 package-simple|d4c5f9|program|km-package-simple|The simple package builder
 song-sync|d4c5f9|program|km-song-sync|The page that starts the lyric sync editor
 admin|d4c5f9|program|km-admin|The picture and bank tool
+library|d4c5f9|program|km-library|The song library that serves every machine in the house
 tools|d4c5f9|program|km-pack or another command-line tool|km-pack and the other command-line tools
 api|d4c5f9|program|The HTTP API|The HTTP API
 ROWS
@@ -85,7 +86,7 @@ paths() {
 machine|crates/machine/karaokemachine/
 machine|crates/machine/km-queue/
 machine|crates/machine/km-install/
-machine|crates/machine/km-library/
+library|crates/machine/km-library/
 machine|crates/machine/km-admin-pages/
 machine|crates/machine/km-machine-ios/
 machine|crates/playback/

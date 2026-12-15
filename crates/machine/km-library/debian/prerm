@@ -1,0 +1,21 @@
+#!/bin/sh
+# Stops and disables the service while its unit file still exists.
+#
+# Here rather than in postrm for the machine's reason: dpkg removes the unit between the two, and a
+# `systemctl disable` with nothing to read leaves a dangling link in multi-user.target.wants that
+# would bring the next install up enabled without anybody asking. `remove` only; on `upgrade` the
+# service keeps running and postinst restarts it.
+set -e
+
+case "$1" in
+  remove)
+    if [ -d /run/systemd/system ]; then
+      systemctl stop km-library.service >/dev/null 2>&1 || true
+      systemctl disable km-library.service >/dev/null 2>&1 || true
+    fi
+    ;;
+esac
+
+#DEBHELPER#
+
+exit 0
