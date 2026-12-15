@@ -188,14 +188,43 @@ package holding only libraries, and it costs more than it returns while there ar
 What each opens is a browser, which is [`The package builder's
 window`](curation.md#the-package-builders-window) and its siblings unchanged.
 
+## The song library ships wherever the desktop programs do
+
+**`km-library` is in every setup program and package that carries the desktop programs.** An owner
+with several machines installs one library, on whichever computer they have: a Windows desktop, a
+Mac, a Linux box. The download they already have is the one that has to hold it.
+
+| Carrier | How it holds the library |
+|---|---|
+| The Windows setup | a component, ticked, with a sign-in task |
+| The Windows portable zip | `km-library.exe`, keeping its files in `data/km-library` |
+| The macOS `.pkg` | `KM Library.app`, behind a checkbox |
+| The Linux tarball | `km-library`, headless, beside the machine |
+| The Linux portable tarball | the same, keeping its files in `data/km-library` |
+| Debian | `karaokemachine-library`, a package of its own, which the machine Suggests |
+
+**Where it starts is the owner's choice on each.** The Windows setup registers a start at sign-in
+behind a box the owner can untick, and the macOS app asks the first time it is opened. The Debian
+unit is installed switched off. The tarball carries no unit, as it carries none for the machine,
+and its README names the package for a library that starts with the computer.
+
+**On Debian the machine Suggests the library, where it Recommends the tools.** `apt-get install`
+takes Recommends by default, and a household wants one library, not one per machine. Installing the
+package is not inert either: its postinst makes a system user. Suggests names the package to
+somebody reading `apt show` and installs nothing. The package stays separate for the reason in
+[`On Linux the library is a package of its own`](library.md#on-linux-the-library-is-a-package-of-its-own).
+
+**The remote's own setup stays the remote alone.** It is for a computer that only searches and
+queues. The phone and television carriers hold no desktop programs, so they hold no library.
+
 ## Every Linux carrier, for arm64 and a Raspberry Pi
 
 **A release carries each Linux carrier for arm64 beside the one for amd64.** That is the machine's
-`.deb`, the tools `.deb`, the tarball and the portable copy. A Raspberry Pi under a television is
+`.deb`, the tools `.deb`, the library `.deb`, the tarball and the portable copy. A Raspberry Pi under a television is
 the same product as the Debian appliance, on a board many people already own.
 
 **They are the same carriers from the same scripts.** `deb.sh`, `tarball.sh` and `portable.sh` name
-no architecture and build for the Docker host. An arm64 runner therefore produces all four with no
+no architecture and build for the Docker host. An arm64 runner therefore produces all five with no
 second build path to keep.
 
 **The floor is Debian 13, as it is for amd64.** Raspberry Pi OS follows Debian, so its release

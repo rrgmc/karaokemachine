@@ -11,6 +11,7 @@
 #
 #   karaokemachine-<version>-<triple>/
 #     karaokemachine            the binary, RPATH $ORIGIN/lib
+#     km-library                the song library, headless, linking no ffmpeg
 #     lib/                      ffmpeg and openh264, RPATH $ORIGIN          (video build only)
 #     assets/                   soundfont, wallpapers, and a font
 #     install.sh                menus and the .kmpkg type for this user; --uninstall takes it out
@@ -103,6 +104,23 @@ if [ ! -x "$EXE" ]; then
   exit 1
 fi
 
+# **The song library rides in every carrier that holds the desktop programs**, and this folder is
+# the Linux one somebody unpacks on a desktop. See `The song library ships wherever the desktop
+# programs do` in docs/decisions/distribution.md. A build of its own rather than a second `-p`
+# above, because `--features video` is the machine's and km-library has no such feature. No
+# `desktop` feature either: on Linux the library is headless, as its manifest says, so it links no
+# webkit and no ffmpeg and needs no RPATH.
+dist_step "build km-library"
+library_started=$SECONDS
+# shellcheck disable=SC2046  # dist_cargo_quiet prints one flag or nothing at all
+cargo build --release --locked $(dist_cargo_quiet) -p km-library
+printf '   built in %s\n' "$(dist_elapsed "$library_started")"
+LIBRARY_EXE="${CARGO_TARGET_DIR:-/build/target}/release/km-library"
+if [ ! -x "$LIBRARY_EXE" ]; then
+  echo "tarball: the build produced no $LIBRARY_EXE" >&2
+  exit 1
+fi
+
 # -- the folder ----------------------------------------------------------------------------------
 
 # The version comes out of the binary, which for a video build has to be able to find its libraries
@@ -134,6 +152,10 @@ chmod 755 "$DEST/karaokemachine"
 # cargo-deb strips the binary itself, so the .deb has always shipped a stripped one; nothing does
 # that here. It is worth about two thirds of the file.
 strip --strip-unneeded "$DEST/karaokemachine"
+
+cp "$LIBRARY_EXE" "$DEST/km-library"
+chmod 755 "$DEST/km-library"
+strip --strip-unneeded "$DEST/km-library"
 
 # -- the libraries -------------------------------------------------------------------------------
 
@@ -371,6 +393,25 @@ instead of this tarball.
 install.sh is a wrapper around the machine's own --register, which does the same job and can be run
 directly. Neither needs root.
 
+The song library
+----------------
+
+    ./km-library                        the household's song library, in this terminal
+    ./km-library --data-dir DIR         ...keeping its settings and packages in DIR
+
+km-library is the second program in this folder. With more than one machine in the house, it holds
+the song packages and wallpaper packs once, on one computer, and every machine set to use it shows
+the same songs. A machine chooses it on its own setup page. It has no window and no sound, so it
+runs on any computer on the network, and with one machine you do not need it.
+
+It listens on port 8183 on every network interface. Its own page is at
+http://<this computer>:8183/admin/, and it prints the PIN that page asks for when it starts.
+
+Nothing starts it for you, and install.sh leaves it alone. To have it start with the computer,
+install the Debian package karaokemachine-library instead: it carries a system service that stays
+switched off until `sudo systemctl enable --now km-library`. From this folder, start
+./km-library with whatever you use to start things at boot.
+
 What this needs from your system
 --------------------------------
 
@@ -421,6 +462,24 @@ else
   echo "tarball: the staged binary would not start in an empty environment." >&2
   echo "         Something it links is not in the folder; it will fail on another machine." >&2
   ( cd "$DEST" && env -i PATH=/usr/bin:/bin ldd ./karaokemachine | grep -i 'not found' >&2 ) || true
+  exit 1
+fi
+if ( cd "$DEST" && env -i HOME=/tmp PATH=/usr/bin:/bin ./km-library --version >/dev/null 2>&1 ); then
+  echo "yes: km-library starts the same way."
+else
+  echo >&2
+  echo "tarball: the staged km-library would not start in an empty environment." >&2
+  ( cd "$DEST" && env -i PATH=/usr/bin:/bin ldd ./km-library | grep -i 'not found' >&2 ) || true
+  exit 1
+fi
+# The library is headless here. A `desktop` build would link webkit and the tray, which the README
+# never asks anybody to install, and it links no ffmpeg -- which deb-in-container.sh asserts of the
+# library's own package too.
+desktop_links="$( cd "$DEST" && env -i PATH=/usr/bin:/bin ldd ./km-library | grep -E 'webkit|appindicator|libav' || true )"
+if [ -n "$desktop_links" ]; then
+  echo >&2
+  echo "tarball: km-library links a desktop or video library it should not:" >&2
+  printf '%s\n' "$desktop_links" >&2
   exit 1
 fi
 
@@ -496,6 +555,7 @@ echo
 echo "-- $NAME --"
 printf '   version   %s\n' "$VERSION"
 printf '   target    %s\n' "$TARGET"
+printf '   library   km-library, headless\n'
 printf '   assets    %s files\n' "$assets"
 printf '   ffmpeg    %s libraries%s\n' "$libs" "$( [ "$libs" -eq 0 ] && printf ' (no video)' || printf ' in lib/, LGPL and BSD' )"
 printf '   folder    %s bytes (~%s MiB)\n' "$folder_bytes" "$((folder_bytes / 1024 / 1024))"

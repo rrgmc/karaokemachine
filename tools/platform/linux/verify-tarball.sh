@@ -264,6 +264,23 @@ timeout 8 ./karaokemachine --headless --data-dir /tmp/kmdata 2>&1 \
   | grep -E "SoundFont:|no SoundFont|no audio output|the API is listening|wallpaper|video" \
   | head -12 || true
 
+# 5. The song library beside it: it resolves on the README's list, starts, and serves. On loopback,
+#    so the container needs no network, and stopped by SIGTERM the way a service manager stops it.
+echo
+echo "-- km-library --"
+if ldd ./km-library | grep -i 'not found'; then
+  echo "verify: km-library has unresolved libraries in this image." >&2
+  exit 1
+fi
+./km-library --version
+log=$(timeout --signal=TERM 8 ./km-library --data-dir /tmp/kmlibrary --api-bind 127.0.0.1:8183 2>&1 || true)
+if ! printf '%s\n' "$log" | grep -q 'the song library is serving'; then
+  echo "verify: km-library did not say it was serving. It said:" >&2
+  printf '%s\n' "$log" | tail -20 >&2
+  exit 1
+fi
+echo "km-library starts out of the folder and serves."
+
 echo
 echo "-- install.sh, for this user --"
 share=/tmp/kmhome/.local/share

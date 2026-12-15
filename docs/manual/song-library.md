@@ -18,6 +18,8 @@ any computer on the network: a desktop in another room, or a Linux box with no m
 | **Windows** | The full setup installs **KM Library**. Leave **Start the song library when I sign in** ticked, and it starts whenever you sign in. |
 | **macOS** | The installer puts **KM Library** in Applications. Open it once. It asks whether to start when you sign in; leave **Start when I sign in** ticked. |
 | **Debian, Ubuntu, Raspberry Pi OS** | Install the `karaokemachine-library` package. It installs alone, with no machine beside it. Then run `sudo systemctl enable --now km-library` so it starts with the computer. |
+| **Any other Linux** | The `.tar.gz` holds `km-library` beside the machine. Run `./km-library` from the unpacked folder. Nothing starts it for you; to have it start with the computer, use the package above. |
+| **A portable copy** | `km-library` is in the folder, on Windows and on Linux. It keeps its files in `data/km-library` there. |
 
 **The library listens on port 8183.** A machine and the tools find it on the network by themselves.
 Where one asks for an address, type the computer's address with that port, such as
