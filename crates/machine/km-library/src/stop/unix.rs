@@ -1,6 +1,6 @@
 //! Unix: SIGTERM, which is what `systemctl stop` sends, and SIGINT, which is Ctrl-C in a terminal.
 
-use tokio::signal::unix::{signal, SignalKind};
+use tokio::signal::unix::{SignalKind, signal};
 
 pub(super) async fn requested() {
     let terminate = listen(SignalKind::terminate(), "SIGTERM");
