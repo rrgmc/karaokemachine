@@ -226,6 +226,7 @@ fn render_preset(
                 active_initial: preset.dpad_focus.then_some('B'),
                 rail_scroll: 0.0,
                 focus: preset.dpad_focus.then_some(SongsFocus::Row(0)),
+                flash: None,
             };
             let ui_text = fonts.ui_for(s);
             let songs_panel = SongsPanel::with_scale(w, h, songs_state, None, s);

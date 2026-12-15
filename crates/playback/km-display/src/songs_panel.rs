@@ -165,6 +165,10 @@ pub struct SongsPanelState {
     pub rail_scroll: f32,
     /// Currently focused control for D-pad navigation, if any.
     pub focus: Option<SongsFocus>,
+    /// The row whose Queue button was just pressed, and how much of the flash is left
+    /// (`1.0` at the press, fading to `0.0`). Keyed by song code so it stays on its row
+    /// when the list scrolls or is replaced.
+    pub flash: Option<(SongCode, f32)>,
 }
 
 // Custom `Debug` so `Frame::fingerprint` hashes `caret_visible()` rather than the sub-period
@@ -192,6 +196,7 @@ impl std::fmt::Debug for SongsPanelState {
             .field("active_initial", &self.active_initial)
             .field("rail_scroll", &self.rail_scroll)
             .field("focus", &self.focus)
+            .field("flash", &self.flash)
             .finish()
     }
 }
@@ -788,6 +793,34 @@ impl SongsPanel {
                 false,
                 SongsHit::Queue(i),
             );
+            // The press answers at once, before the queue does: the button lights to the ink
+            // color and fades back to the accent, over the button and without a hit of its own.
+            if let Some((code, left)) = self.state.flash
+                && code == song.code
+                && left > 0.0
+            {
+                let fill = sm_ui::color::mix(ui.accent, ui.ink, left.clamp(0.0, 1.0));
+                // Inside a D-pad focus ring, so the flash does not hide where focus is.
+                let ring = if self.state.focus == Some(SongsFocus::Row(i)) {
+                    s.pt(if s.is_tv() { 3.0 } else { 2.0 })
+                } else {
+                    0.0
+                };
+                let lit = FRect::new(
+                    queue_rect.x + ring,
+                    queue_rect.y + ring,
+                    (queue_rect.w - 2.0 * ring).max(0.0),
+                    (queue_rect.h - 2.0 * ring).max(0.0),
+                );
+                content.fill(lit, fill, lit.h.min(lit.w) / 2.0);
+                content.label(
+                    queue_rect,
+                    &lbl_queue,
+                    Size::Small,
+                    sm_ui::color::text_on(fill),
+                    Align::Center,
+                );
+            }
         }
 
         content.restore_focus(focused_pressable);
@@ -1251,7 +1284,65 @@ mod tests {
             active_initial: None,
             rail_scroll: 0.0,
             focus: None,
+            flash: None,
         }
+    }
+
+    /// A pressed Queue button lights over its own row only, fades back to the accent, and never
+    /// takes the press away from the button underneath it.
+    #[test]
+    fn a_pressed_queue_button_flashes_on_its_row() {
+        let theme = Theme::default();
+        let ui = theme.ui();
+        let catalog = words::messages(Locale::English);
+        let fills = |flash: Option<(SongCode, f32)>| {
+            let state = SongsPanelState {
+                flash,
+                ..base_state(false)
+            };
+            let panel = SongsPanel::for_screen(1280.0, 720.0, state, None, Mode::Mouse);
+            let results = panel.results_view(catalog, ui);
+            let lit: Vec<(FRect, Rgb)> = results
+                .content
+                .widgets
+                .iter()
+                .filter_map(|w| match w.kind {
+                    Kind::Fill { color, .. } if w.hit.is_none() && color != ui.raised => {
+                        Some((w.rect, color))
+                    }
+                    _ => None,
+                })
+                .collect();
+            let button = results
+                .content
+                .widgets
+                .iter()
+                .find(|w| w.hit == Some(SongsHit::Queue(1)))
+                .map(|w| w.rect)
+                .expect("row 1 has a Queue button");
+            (lit, button, results)
+        };
+
+        let (none, _, _) = fills(None);
+        assert!(none.is_empty(), "no flash, no overlay");
+
+        let second = sample_rows()[1].code;
+        let (lit, button, results) = fills(Some((second, 1.0)));
+        assert_eq!(lit.len(), 1, "one row lights");
+        assert_eq!(lit[0].0, button, "over that row's own button");
+        assert_eq!(lit[0].1, ui.ink, "a fresh press is the ink color");
+        let centre = (button.x + button.w / 2.0, button.y + button.h / 2.0);
+        assert_eq!(
+            results.content.hit(centre.0, centre.1),
+            Some(SongsHit::Queue(1)),
+            "the overlay must not swallow a second press"
+        );
+
+        let (half, _, _) = fills(Some((second, 0.5)));
+        assert_eq!(half[0].1, sm_ui::color::mix(ui.accent, ui.ink, 0.5));
+
+        let (spent, _, _) = fills(Some((second, 0.0)));
+        assert!(spent.is_empty(), "a spent flash draws nothing");
     }
 
     /// While a song is playing, the Songs panel must stop above `Theme::lyric_row_top` at every
