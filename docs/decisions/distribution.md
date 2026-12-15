@@ -3112,3 +3112,19 @@ fetch unasked. **Check now** still works there, because somebody pressed it.
 `KM_NO_UPDATE_CHECK=0` in front of one command asks for the daily check back, and `KM_UPDATE_URL`
 points a run at a manifest of its own, a `file://` path included. Nothing an owner installs runs
 through cargo. Tests read a manifest on disk, never the network.
+
+## The appliance's machine comes first on a shared CPU
+
+**`CPUWeight=1000` in the packaged unit**, ten times the default every other service and every
+container gets. A box under a television may also run other services, and a song that stutters is
+the failure the room hears. A weight is a share under contention only. It reserves nothing while the
+CPU has room, which is nearly always: the idle screen is a few percent of one core and a song about a
+fifth (see
+[Beside other services on the same box](../architecture/appliance.md#beside-other-services-on-the-same-box)).
+
+**A weight rather than a nice value.** Under cgroup v2 `Nice=` orders threads only inside one cgroup,
+and each competing service sits in its own.
+
+**Real-time scheduling for the audio thread is not taken yet.** It is the stronger guarantee for
+sound, and it needs the application to ask for it as well as a `LimitRTPRIO=` that allows it. That is
+a change of its own, worth making only if a stutter is ever heard under load.
