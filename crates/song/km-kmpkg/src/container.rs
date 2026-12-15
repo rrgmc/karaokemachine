@@ -51,8 +51,9 @@ impl<R: Read + Seek> Container<R> {
         self.0.reader_mut()
     }
 
-    pub(crate) fn into_inner(self) -> R {
-        self.0.into_inner()
+    /// The reader the directory was read through, as a window over one stored entry.
+    pub(crate) fn into_window(self, entry: &Entry) -> Result<sm_pkg::Window<R>, ContainerError> {
+        self.0.into_window(entry)
     }
 }
 

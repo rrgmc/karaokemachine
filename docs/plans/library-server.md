@@ -65,7 +65,7 @@ PianoMachine adopts them in milestone 8. That milestone is part of this plan, no
 
 ### 2. KaraokeMachine on the shared crates
 
-- [ ] Raise the songmachine-lib tag. `km-api` advertises and browses through `sm-discover`, and
+- [x] Raise the songmachine-lib tag. `km-api` advertises and browses through `sm-discover`, and
       `km-kmpkg` opens through `sm-pkg`'s source.
 - [x] Move scan, install, banks and reconcile out of `Machine` into a crate of their own:
       `km-install`, with the machine as its `Host`.

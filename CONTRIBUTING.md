@@ -462,17 +462,18 @@ to explain it.**
 
 **`km_api::discover::watch::Watcher::start` is the second daemon constructor, and it is worse than
 the first.** It holds the socket open and goes on retransmitting, rather than shutting down after a
-timeout. It is split from [`Registry`](crates/machine/km-api/src/discover/watch.rs) for exactly this
-reason. The registry is the merge and the policy, and has no socket in it, so **every test drives a
+timeout. It is `sm-discover`'s, and split from its `Registry` for exactly this reason. The registry is the merge and the policy, and has no socket in it, so **every test drives a
 `Registry` and nothing constructs a `Watcher`**. A test that needs one is a test that wants a
 `Registry` and has not noticed.
 
-**Two things now enforce the multicast half rather than only the prose.** `km_api::discover::daemon`
-is the single constructor, and it answers `None` when `KM_NO_MDNS` is set. `.cargo/config.toml` sets
-that, so a `cargo test` binary opens no multicast socket whatever it reaches for.
+**Two things now enforce the multicast half rather than only the prose.** `sm-discover` has the
+single constructor, and it answers `None` when the `Service`'s opt-out is set, which for
+`km_api::discover::SERVICE` is `KM_NO_MDNS`. `.cargo/config.toml` sets that, so a `cargo test`
+binary opens no multicast socket whatever it reaches for.
 
-`tools/dev/check-mdns.sh`, run by `task check`, asserts that function is still the only caller, and
-that no test file names `Watcher::start` or `Mdns::new`. Both are a floor and not a pass. The check
+`tools/dev/check-mdns.sh`, run by `task check`, asserts that no file here opens a daemon itself, that
+only `km_api::discover` names `sm_discover`, and that no test file names `Watcher::start`, `Mdns::new`
+or `discover::browse`. Both are a floor and not a pass. The check
 matches by shape, and a variable is only as good as the one place that reads it. The standing
 decision is [`KM_NO_MDNS` declines the multicast socket, and one function honours it](docs/decisions/api-and-network.md#km_no_mdns-declines-the-multicast-socket-and-one-function-honours-it).
 

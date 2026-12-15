@@ -465,7 +465,11 @@ to be argued for at the call site.
 ## Discovery and events
 
 Discovery is `_karaokemachine._tcp.local` over mDNS/DNS-SD with `mdns-sd` (pure Rust, works on
-desktop and Android). Its TXT records carry the instance id, name and API prefix. They deliberately
+desktop and Android), through songmachine-lib's `sm-discover`. The advertiser, the browse, the
+watcher and the `known` record are that crate's, shared with the library server and PianoMachine.
+`km_api::discover` keeps the karaoke half: `SERVICE` (the service type, port 8177 and `KM_NO_MDNS`),
+the `Discovery` payload and its TXT records, and it is the one module here that names
+`sm_discover`. Its TXT records carry the instance id, name and API prefix. They deliberately
 carry nothing about the password. `GET /api/v1/discover` answers that to a client that asks, rather
 than broadcasting it to a segment that did not.
 

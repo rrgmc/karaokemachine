@@ -62,7 +62,9 @@ hmac = { workspace = true }
 ctutils = { workspace = true }
 sha2 = { workspace = true }
 getrandom = { workspace = true }
-mdns-sd = { workspace = true }
+# Advertising and finding the machine over mDNS, and the record of which machine a device talks to.
+# Shared with the library server and PianoMachine; `discover` names the service it is used for.
+sm-discover = { workspace = true }
 if-addrs = { workspace = true }
 
 serde = { workspace = true }

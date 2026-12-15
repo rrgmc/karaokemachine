@@ -428,7 +428,8 @@ when it does not — **a difference between hosts and not between platforms**, w
 `#[cfg(target_os)]` can express even where it guesses the platform right.
 
 **`Locator::look` answers a list of sightings, and `watch()` is what separates listening from
-asking.** `Mdns` owns a `km_api::discover::watch::Watcher` — one long-lived daemon, opened lazily so
+asking.** `Mdns` owns a `km_api::discover::watch::Watcher` — `sm-discover`'s, started with
+`km_api::discover::SERVICE`, and one long-lived daemon, opened lazily so
 that building a `Config` in a test opens nothing — and its `look` is a snapshot that waits only when
 the registry is still empty. `Sweep` and `NoLocator` answer `None` from `watch()`, so `Radar` polls
 them instead. **The registry lives inside the locator that can listen rather than above the trait**,
@@ -956,9 +957,9 @@ LAN.
 **...and `Mdns` was reading none of it.** The sweep locator ranks; the mDNS one took the first IPv4
 out of `get_addresses()`, which is a `HashSet` — so against a Windows machine carrying WSL and
 Hyper-V an Android remote latched onto `172.17.0.1` or `172.28.0.1` about as readily as the real LAN
-address, and picked a different one on each run. It reads `km_api::discover::resolved_url` now, which
-is the same function `browse` uses: the machine's own `url` TXT record, falling back to the
-best-ranked address. That record is also what keeps `Mdns` free to return at the **first** machine
+address, and picked a different one on each run. It reads the watcher's registry now, whose rows
+come from `sighting_url` as `browse`'s do, both being `sm-discover`'s: the machine's own `url` TXT
+record, falling back to the best-ranked address. That record is also what keeps `Mdns` free to return at the **first** machine
 that resolves, which is its documented job — an announcement carries only the addresses on the
 interface it left by, but it carries the whole TXT set every time. See `The advert names the address
 the machine chose` in `docs/decisions/api-and-network.md`.
