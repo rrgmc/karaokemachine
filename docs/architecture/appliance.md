@@ -796,3 +796,44 @@ period**, and held it with no xrun. That is a quarter of what the stock `default
 `dmix`. That is the clock
 the display rides. So this path comfortably answers the "the display is only as smooth as the audio
 period" defect.
+
+## Beside other services on the same box
+
+The box can also run containers (a home-automation hub, a message broker). The machine keeps the
+screen and the audio device under systemd, and the containers share the CPU and the network. Three
+questions came up, and all three were measured on the appliance on 2026-12-15, running 1.33.0 at a 4K
+mode.
+
+**What the machine costs depends on what it is playing, and demo mode means it is always playing.**
+Demo songs follow each other with no gap. `demo.delay_secs` counts only from the last deliberate act,
+so a box with demo on shows its idle screen for one minute after the room stops and then never
+again. The cost was sampled every 5 s and is a share of one core:
+
+| Playing | process | the biggest threads |
+|---|---|---|
+| a video song | ~13% | display 5%, audio out 2%, decoder 7% across six threads |
+| a MIDI song | 16–22% | display 5–10%, synthesizer (`cpal_alsa_out`) 11% |
+| either, on a wallpaper change | +10% for about 5 s | `wallpaper-loader`, decoding a 4K picture |
+| nothing: the idle screen, three windows of 45 s | 2.6–4.0% | display 1.2–1.4%, `wallpaper-loader` 1–2% |
+
+The idle screen is cheap: it is drawn only when it changes (see
+[An unchanged screen is not drawn again](video.md#an-unchanged-screen-is-not-drawn-again)). To
+reach it under demo mode, stop the song. A stop is a deliberate act, so it buys the full
+`delay_secs`. What a song costs is the machine doing its job. A song is drawn every refresh because the lyric wipe
+moves every refresh. The wallpaper was the waste: the slideshow went on decoding behind a video that
+covered it. It no longer does, per the
+[`A song starting changes the picture`](../decisions/interface.md#a-song-starting-changes-the-picture)
+decision.
+
+**The IO pressure is page flips, not the disk.** `/proc/pressure/io` read 1.5% on the idle screen,
+4% under a video song and 9–11% under a MIDI song, with the disk idle, and the task in `D` state was the i915 flip worker. A
+task waiting on a flip is counted as waiting on IO. So the figure follows how often the screen is
+presented, and it slows no other program's disk. It is a reading to discount, not a contention to
+fix.
+
+**UDP 5353 is shared, and both sides hear each other.** `mdns-sd` binds `0.0.0.0:5353` and
+`[::]:5353` with `SO_REUSEADDR` and `SO_REUSEPORT`, with multicast loop on, as python-zeroconf does.
+A second socket bound that way as another user beside the running machine bound cleanly. Its query
+reached the machine, the machine's answer reached it, and so did the rest of the LAN's mDNS traffic.
+Multicast goes to every socket on the port. Only unicast to 5353 lands on one of them, which is true
+of any two responders on one host. Nothing here needs avahi.

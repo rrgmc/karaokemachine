@@ -446,7 +446,7 @@ with the wallpaper changing twice:
 | every frame | 21.5% of one core | 14.9% |
 | only on change | **4.6%** | **1.6%** |
 
-The appliance has not been measured since.
+The appliance under demo songs is in [`appliance.md`](appliance.md#beside-other-services-on-the-same-box).
 
 ## The profile is checked before it is enforced
 
