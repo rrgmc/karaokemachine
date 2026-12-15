@@ -292,9 +292,10 @@ tasks:
     cmds:
       - '"{{.SH}}" tools/dev/check-script-modes.sh'
 
-  # A daemon binds UDP `0.0.0.0:5353`, so one function opens every one of them and `KM_NO_MDNS`
-  # means the same thing in every program. This asserts that function is still the only caller, and
-  # that no test reaches for a watcher or a real locator. The standing decision is `KM_NO_MDNS
+  # A daemon binds UDP `0.0.0.0:5353`, so one function opens every one of them -- `sm-discover`'s,
+  # handed `km_api::discover::SERVICE` -- and `KM_NO_MDNS` means the same thing in every program.
+  # This asserts nothing here opens a daemon itself, that only `km_api::discover` names
+  # `sm_discover`, and that no test reaches for a watcher or a real locator. The standing decision is `KM_NO_MDNS
   # declines the multicast socket, and one function honours it` in docs/decisions/api-and-network.md.
   # Reads the tracked Rust files and says one line.
   lint:mdns:

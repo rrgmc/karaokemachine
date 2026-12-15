@@ -770,8 +770,10 @@ after the bind rather than in `State::new`, because a great many tests build one
 **It goes through `km_api::discover`, which is already a dependency.**
 `_karaokemachine._tcp.local.` is written down once, in the crate that also advertises it.
 `km-package-builder` and `km-remote-core` make the same arrangement. It is the reason none of the
-three carries its own copy of the service name or of how to read an advertisement. It costs no new
-crate here: `mdns-sd` and `if-addrs` already resolve into this workspace's lockfile through `km-api`.
+three carries its own copy of the service name or of how to read an advertisement:
+`km_api::discover::SERVICE` is what `Watcher::start` is handed. It costs no new crate here:
+`sm-discover`, `mdns-sd` and `if-addrs` already resolve into this workspace's lockfile through
+`km-api`.
 That crate carries no HTTP client, so it cannot re-open the `reqwest` feature question the second
 workspace exists to settle.
 

@@ -8,8 +8,9 @@
 `.kmpkg` is a container of this project's own. `km-kmpkg`'s `container` module writes and reads it,
 and nothing else does. It holds `manifest.json`, the MIDI files, and every song's media as **stored**
 entries under `media/`. MIDI comes back whole, which is right for a few kilobytes. Media is reached
-through an `EntryWindow`: the package's own file handle with an offset and a length. A reader seeks
-into the window and never extracts it.
+through an `EntryWindow`: `sm-pkg`'s `Window` over the package's own file handle, an offset and a
+length, from `Container::into_window`, with the entry's name beside it. A reader seeks into the
+window and never extracts it.
 
 ```text
 0                header: magic `KMPKG\x1a\0\0`, container version (u16), flags (u32), two zero bytes

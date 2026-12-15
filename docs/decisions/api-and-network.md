@@ -718,7 +718,8 @@ the only client that wanted it.
 *is* what a UUID would be here. This one is already published, already persisted, and three programs
 already parse it.
 
-**The record is one type in `km_api::discover::known`, and the storage is deliberately not shared.**
+**The record is one type in `sm-discover`'s `known`, reached as `km_api::discover::known`, and the
+storage is deliberately not shared.**
 `Known` carries the id, the address, the name and when the machine last answered. The remote and
 `km-admin` keep one as JSON in their data directories. The package builder keeps the same fields in
 the *workspace* database, because that address is corpus-scoped. A second computer opening the same
@@ -842,11 +843,13 @@ curation tool, the offline remote and the picture-and-bank tool all bind `127.0.
 `--lan`. All three browse for machines regardless. The socket that asks is the multicast one, and it
 has no address to move.
 
-**One function in `km_api::discover` opens every daemon in this repository**, and it answers `None`
-when the variable is set. The browsing watcher, the one-shot browse and the advertisement all go
-through it. So a program inherits the switch without a flag of its own, and a test inherits it without
-knowing it exists. A switch honoured in three places out of four is not a switch. So
-`tools/dev/check-mdns.sh` asserts the function is the only caller.
+**One function opens every daemon, and it is `sm-discover`'s.** It answers `None` when the opt-out
+variable of the `Service` it is handed is set, and `km_api::discover::SERVICE` names `KM_NO_MDNS`.
+The browsing watcher, the one-shot browse and the advertisement all go through it. So a program
+inherits the switch without a flag of its own, and a test inherits it without knowing it exists. A
+switch honoured in three places out of four is not a switch. So `tools/dev/check-mdns.sh` asserts that
+no file in this repository opens a daemon itself, and that only `km_api::discover` names
+`sm_discover`, so every call carries that one `SERVICE`.
 
 **A declined daemon and a daemon that would not start are one state**, and the honest one. A network
 with multicast blocked answers an empty list, and so does this. `Watcher` already treats "no daemon"
