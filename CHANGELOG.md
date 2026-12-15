@@ -15,6 +15,45 @@ What the next release gives is one file per change in [`changelog.d/`](changelog
 pull requests never edit the same lines here. A release gathers them into a section below; see
 [`RELEASE.md`](RELEASE.md). `bash tools/dist/changelog.sh preview` prints that section now.
 
+## [1.32.0] - 2026-12-15
+
+### Added
+
+- **Songs can be chosen on the machine's own screen**, with a mouse, a touch screen or a television
+  remote. The Songs panel opens with `/` or `Ctrl+F`, from the toolbar, or with a downward swipe from
+  the top edge. It searches everything or only the song, the artist or the song number, and filters
+  by language and by first letter. A tick marks a song already in the queue. While a song plays the
+  panel stays above the lyrics, so the words being sung stay in view. It hides itself after twenty
+  seconds left alone, and a right-click opens or closes it on a computer.
+- **The queue can be changed on the screen as well.** The Queue panel moves a song up or down or
+  takes it out, and accepts or declines singers' requests while the room is taking them.
+- **A toolbar along the bottom of the screen**, idle or playing, with Songs, Queue and Settings
+  buttons. During a song it adds a bar to drag through the song. It shows when the mouse moves or the
+  screen is touched, and fades three seconds later unless the song is paused.
+- **The panels work from a television remote.** The arrows move between them, OK chooses and Back
+  closes. Text is larger on a television, the Songs panel has a letter rail down its side, and on
+  Android TV OK in the search box brings up the television's keyboard.
+- **The online web remote filters songs by first letter too.**
+- **The owner can switch the screen's panels off** for a public night, from *Interactive panels on
+  the screen* on the Machine page, so the room uses only phones.
+- **A Linux box can run the machine beside other services without the machine switching it off.**
+  With `KM_QUIT=none` in the service's environment, `Ctrl+Q` does nothing and the admin page offers
+  Restart but not Shut down.
+
+### Changed
+
+- **On a phone, a tablet or a Meta Quest, *Choose songs* opens the same Songs panel** as on every
+  other screen. The headset's separate side panel is gone, and its controller points at the panels
+  instead.
+- **The menu in the desktop window matches the machine's dark and amber look.**
+
+### Fixed
+
+- **A pitch bend whose return was squeezed into one tick and ended off centre is now offered for
+  recentring.** The curation tool suggests the fix, unticked, for a part that played sharp or flat to
+  the end of the song because its last bends all landed at the same moment; a rescan or rebuild
+  finds it.
+
 ## [1.31.0] - 2026-12-11
 
 ### Added

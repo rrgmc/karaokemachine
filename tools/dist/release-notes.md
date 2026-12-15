@@ -22,14 +22,13 @@ the portable copies and the remote on its own.
 
 ## What changed
 
-- **The machine and the remote say when a newer version is out.** Once a day each checks the release
-  page, and offers the download or the page. Nothing installs on its own, and a switch turns the
-  check off.
-- **Smoother on a slower tablet or television box.** A song starting or stopping, a new lyric line
-  appearing and a wallpaper changing no longer drop frames.
-- **Japanese songs that showed as garbled Latin text read as Japanese again**, after the next scan.
-- **Numbers in Portuguese use a decimal comma throughout.**
-- **The applications' icons show correctly after upgrading on a Mac.**
+- **Songs can be chosen and queued on the machine's own screen**, with a mouse, a touch screen or a
+  television remote. The panels stay above the lyrics while a song plays.
+- **A toolbar along the bottom of the screen** opens the songs, the queue and the settings, and
+  drags through the song that is playing.
+- **Phones, tablets and the Meta Quest use the same panels** as every other screen.
+- **The owner can switch the screen's panels off** for a public night, so the room uses only phones.
+- **A Linux box can run the machine beside other services** without the machine switching it off.
 
 ## Every file
 
