@@ -15,8 +15,8 @@
     <key>CFBundleDisplayName</key>
     <string>KM Library</string>
     <!-- Distinct from every other bundle here: LaunchServices keys its database on it. It is also
-         what the login item is registered against -- `SMAppService.mainAppService` names this
-         bundle -- so changing it orphans every login item a release before it made. -->
+         what the login item is registered against, since `SMAppService.mainAppService` names this
+         bundle, so changing it orphans every login item a release before it made. -->
     <key>CFBundleIdentifier</key>
     <string>com.karaokemachine.library</string>
     <key>CFBundleExecutable</key>
