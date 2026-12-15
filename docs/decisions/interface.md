@@ -3070,6 +3070,20 @@ Going through the same operations as the HTTP handlers keeps every open phone in
 happened on screen. A song queued from the screen carries the same origin as a song dialed on the
 number pad, with no singer; picking a singer on screen is left out for now.
 
+**With a mouse, a click anywhere on a song row queues it.** The *Queue* button stays, and the row
+lights under the pointer to say the whole of it answers. Touch keeps the button as the only target,
+because a finger flicking the list lands on rows, and a tap that queues where a flick was meant
+cannot be taken back from the same screen.
+
+**On touch, a row's words are drawn a size up.** A touch row is the 44 pt finger target rather than
+the mouse's 30 pt, so the mouse's small face left it half empty; the full face is about the same
+step up the row took.
+
+**On the transport bar, Songs stands before Queue and is drawn as two beamed notes.** Pick a song,
+then see where it went, left to right, on the idle toolbar and the playing one alike. A magnifier
+read as "search" rather than "songs" and was taken for a missing button; the Queue panel's *Songs*
+chip carries the same notes.
+
 ## The transport bar replaces the strip where a pointer or touch can reach it
 
 **Along the bottom of the playing screen sits a transport bar with Restart, Play/Pause (the

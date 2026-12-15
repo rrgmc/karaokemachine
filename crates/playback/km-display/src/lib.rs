@@ -38,7 +38,7 @@ pub mod theme;
 pub mod wallpaper;
 pub mod words;
 
-pub use crate::bar::{BarHit, TransportBar, TransportBarState};
+pub use crate::bar::{BarGlyph, BarHit, TransportBar, TransportBarState};
 pub use crate::catalog::CatalogSummary;
 pub use crate::connect::{BrowserKey, ConnectInfo, ConnectPanel, ConnectProblem, QrMatrix};
 pub use crate::draw::{

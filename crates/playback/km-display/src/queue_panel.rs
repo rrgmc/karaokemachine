@@ -195,6 +195,8 @@ pub enum QueueGlyph {
     Base(Glyph),
     /// A chevron pointing up: move earlier in the queue.
     ChevronUp,
+    /// Two beamed eighth notes: open the Songs panel, as on the toolbar.
+    Notes,
 }
 
 impl From<Glyph> for QueueGlyph {
@@ -216,6 +218,7 @@ impl Picture for QueueGlyph {
                     color,
                 );
             }
+            Self::Notes => crate::bar::draw_notes(pen, r, color),
         }
     }
 }
@@ -534,10 +537,7 @@ impl QueuePanel {
         let songs_label = catalog.msg(words::QUEUE_PANEL_SONGS_TAB);
         layer.button(
             self.songs_btn,
-            (
-                songs_label.as_ref(),
-                Some(QueueGlyph::Base(Glyph::Magnifier)),
-            ),
+            (songs_label.as_ref(), Some(QueueGlyph::Notes)),
             Style::Chip,
             false,
             QueueHit::OpenSongs,
