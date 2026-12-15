@@ -109,25 +109,6 @@
       </form>
     </section>
 
-    {# **Where the songs come from**: this machine's own folders, or one song library. Only the
-       machine's own host draws it, because only it can switch. Choosing is a page of its own,
-       because looking on the network takes seconds; going back to the machine's own songs is a
-       button here, because it asks nothing of the network. #}
-    {% match sources %}
-    {% when Some with (sources) %}
-    <section class="card" id="songs-from">
-      <h2>{{ "source-heading"|t }}</h2>
-      {% include "_sources.html" %}
-      <p><a href="/admin/machine/library">{{ "source-choose"|t }}</a></p>
-      {% if sources.next.is_library() %}
-      <form method="post" action="/admin/machine/library/local" class="inline">
-        <button type="submit">{{ "source-use-local"|t }}</button>
-      </form>
-      {% endif %}
-    </section>
-    {% when None %}
-    {% endmatch %}
-
     {# What the *television* speaks, which is not what this page is in. Both hosts draw it where
        they can set it: the machine sets it in process, and a tool sends
        `PUT /admin/machine/locale`. The heading says which of the two languages it means, because

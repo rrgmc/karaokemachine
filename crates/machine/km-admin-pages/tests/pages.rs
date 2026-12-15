@@ -4077,12 +4077,12 @@ fn a_found_library() -> km_admin_pages::machine::FoundLibrary {
     }
 }
 
-/// *This machine* says where the songs come from and links to choosing, and only where the host
-/// can switch.
+/// *Songs* says where the songs come from and links to choosing, and only where the host can
+/// switch. *This machine* no longer carries the card.
 #[tokio::test]
-async fn where_the_songs_come_from_is_a_card_on_the_machine_tab_where_the_host_can_switch() {
+async fn where_the_songs_come_from_is_a_card_on_the_songs_tab_where_the_host_can_switch() {
     let app = machine_with_source(StubSource::new(Some(Vec::new())));
-    let (status, text) = get(&app, "/admin/machine").await;
+    let (status, text) = get(&app, "/admin/songs").await;
     assert_eq!(status, StatusCode::OK, "{text}");
     assert!(text.contains(r#"id="songs-from""#), "{text}");
     assert!(
@@ -4095,11 +4095,69 @@ async fn where_the_songs_come_from_is_a_card_on_the_machine_tab_where_the_host_c
         "no way back offered while nothing is chosen: {text}"
     );
 
-    let (_, text) = get(&nested(Arc::new(SpyGuard::default())).0, "/admin/machine").await;
+    let (_, text) = get(&app, "/admin/machine").await;
+    assert!(
+        !text.contains(r#"id="songs-from""#),
+        "This machine no longer draws it: {text}"
+    );
+
+    let (_, text) = get(&nested(Arc::new(SpyGuard::default())).0, "/admin/songs").await;
     assert!(
         !text.contains(r#"id="songs-from""#),
         "a host that cannot switch draws no card: {text}"
     );
+}
+
+/// A machine running on a library lists the library's packages and offers nothing that would
+/// install, move or remove one, nor linked packages: every one of those is refused on a library.
+#[tokio::test]
+async fn on_a_library_the_songs_tab_offers_nothing_the_machine_would_refuse() {
+    let source = StubSource::new(Some(Vec::new()));
+    let library = km_admin_pages::machine::Source::Library {
+        id: STUB_LIBRARY.to_owned(),
+        address: Some(format!("192.168.1.20:{}", km_api::LIBRARY_DEFAULT_PORT)),
+    };
+    {
+        let mut sources = source.sources.lock().expect("lock");
+        sources.running = library.clone();
+        sources.next = library;
+    }
+    let app = machine_with_source(source);
+    let (status, text) = get(&app, "/admin/songs").await;
+    assert_eq!(status, StatusCode::OK, "{text}");
+    assert!(text.contains(r#"id="songs-from""#), "{text}");
+    assert!(text.contains("From the song library"), "{text}");
+    assert!(
+        text.contains("Volume 1"),
+        "the library's packages are still listed: {text}"
+    );
+    for absent in [
+        r#"action="/admin/songs/upload""#,
+        r#"action="/admin/songs/vol1/bank""#,
+        r#"href="/admin/songs/vol1/remove""#,
+        r#"action="/admin/machine/linked-packages""#,
+        "not in a folder this machine owns",
+    ] {
+        assert!(!text.contains(absent), "{absent} on a library: {text}");
+    }
+    assert!(
+        text.contains(r#"action="/admin/machine/library/local""#),
+        "the way back is still offered: {text}"
+    );
+
+    // The same machine on its own songs offers all of it.
+    let (_, text) = get(
+        &machine_with_source(StubSource::new(Some(Vec::new()))),
+        "/admin/songs",
+    )
+    .await;
+    for present in [
+        r#"action="/admin/songs/upload""#,
+        r#"action="/admin/songs/vol1/bank""#,
+        r#"action="/admin/machine/linked-packages""#,
+    ] {
+        assert!(text.contains(present), "{present} on its own songs: {text}");
+    }
 }
 
 /// The page for choosing lists what answered on the network, each sent back with the id it was
@@ -4154,7 +4212,7 @@ async fn a_chosen_library_waits_for_the_next_start_and_the_way_back_is_offered()
     assert_eq!(asked[0].id.as_deref(), Some(STUB_LIBRARY));
     assert_eq!(asked[0].password, None, "a blank box is no password");
 
-    let (_, text) = get(&app, "/admin/machine").await;
+    let (_, text) = get(&app, "/admin/songs").await;
     assert!(
         text.contains(STUB_LIBRARY),
         "the next start's library is named: {text}"
@@ -4169,7 +4227,7 @@ async fn a_chosen_library_waits_for_the_next_start_and_the_way_back_is_offered()
 
     let location = post_form_to(&app, "/admin/machine/library/local", "").await;
     assert!(location.contains("kind=good"), "{location}");
-    let (_, text) = get(&app, "/admin/machine").await;
+    let (_, text) = get(&app, "/admin/songs").await;
     assert!(
         !text.contains("starts again"),
         "nothing waits any more: {text}"

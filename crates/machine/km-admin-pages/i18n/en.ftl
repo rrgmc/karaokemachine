@@ -449,6 +449,8 @@ error-not-found = Not found.
 # tabs say differently on a host with no screen and no sound.
 tab-library = Library
 action-in-library = In this library
+action-from-library = From the song library
+songs-from-library-hint = This machine takes these packages from a song library. Add, move and remove them on the library; they are not this machine's to change.
 library-what = What this library is
 library-name = Library name
 library-packages = Packages
@@ -497,7 +499,7 @@ source-in-use = in use
 source-use = Use this library
 source-address-heading = By address
 source-address-hint = The library's window shows its addresses. An address without a port takes the library's own.
-source-back = Back to This machine
+source-back = Back to Songs
 source-blank-address = Type the library's address.
 source-chosen = From its next start, this machine takes its songs from { $name }.
 source-unreachable = Nothing answered at { $address }.

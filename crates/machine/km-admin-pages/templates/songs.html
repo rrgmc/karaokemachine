@@ -1,6 +1,29 @@
 {% extends "layout.html" %}
 {% block content %}
 
+{# **Where the songs come from**: this machine's own folders, or one song library. First on this tab,
+   because it decides what the rest of it is. Only the machine's own host draws it, because only it
+   can switch. Choosing is a page of its own, because looking on the network takes seconds; going
+   back to the machine's own songs is a button here, because it asks nothing of the network. #}
+{% match sources %}
+{% when Some with (sources) %}
+<section class="card" id="songs-from">
+  <h2>{{ "source-heading"|t }}</h2>
+  {% include "_sources.html" %}
+  <p><a href="/admin/machine/library">{{ "source-choose"|t }}</a></p>
+  {% if sources.next.is_library() %}
+  <form method="post" action="/admin/machine/library/local" class="inline">
+    <button type="submit">{{ "source-use-local"|t }}</button>
+  </form>
+  {% endif %}
+</section>
+{% when None %}
+{% endmatch %}
+
+{# **On a library nothing here installs, moves or removes**: every one of those is refused while the
+   machine runs on one, so the controls are left out rather than drawn to be refused. The packages
+   are added on the library. #}
+{% if !self.on_a_library() %}
 <section class="card">
   <h2>{{ "songs-add"|t }}</h2>
   <p class="hint">{{ "songs-add-hint"|t }}</p>
@@ -9,10 +32,14 @@
     <button type="submit">{{ "action-add"|t }}</button>
   </form>
 </section>
+{% endif %}
 
 <section class="card">
   {% if chrome.capabilities.library %}
   <h2>{{ "action-in-library"|t }}</h2>
+  {% else if self.on_a_library() %}
+  <h2>{{ "action-from-library"|t }}</h2>
+  <p class="hint">{{ "songs-from-library-hint"|t }}</p>
   {% else %}
   <h2>{{ "action-on-machine"|t }}</h2>
   {% endif %}
@@ -27,7 +54,7 @@
   {% if chrome.capabilities.installed_packages %}
   <table>
     <thead>
-      <tr><th>{{ "column-package"|t }}</th><th>{{ "column-version"|t }}</th><th>{{ "tab-songs"|t }}</th><th>{{ "column-numbers"|t }}</th><th></th></tr>
+      <tr><th>{{ "column-package"|t }}</th><th>{{ "column-version"|t }}</th><th>{{ "tab-songs"|t }}</th><th>{{ "column-numbers"|t }}</th>{% if !self.on_a_library() %}<th></th>{% endif %}</tr>
     </thead>
     <tbody>
     {% for package in packages %}
@@ -36,6 +63,9 @@
           {% match package.reads_from %}{% when Some with (said) %}<div class="hint">{{ said }}</div>{% when None %}{% endmatch %}</td>
         <td>{{ package.version }}</td>
         <td class="num">{{ package.songs }}</td>
+        {% if self.on_a_library() %}
+        <td class="num">{{ package.bank }}</td>
+        {% else %}
         <td class="num">
           <form method="post" action="/admin/songs/{{ package.id }}/bank" class="inline">
             <input type="number" name="bank" value="{{ package.bank }}" min="1" max="9999"
@@ -52,6 +82,7 @@
              aria-label="{{ package.remove_label }}">{{ "action-remove"|t }}</a>
           {% endmatch %}
         </td>
+        {% endif %}
       </tr>
     {% endfor %}
     </tbody>
@@ -62,7 +93,7 @@
 
 {# Below the packages, because it says whether a linked package reaches its folder. The folder is a
    path on the machine's disk, and the machine checks it. A machine with no such route answers
-   `None`, and the card is not drawn. #}
+   `None`, and so does one on a library; neither draws the card. #}
 {% match linked_packages %}
 {% when Some with (linked) %}
 <section class="card">

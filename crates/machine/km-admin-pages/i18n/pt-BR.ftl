@@ -397,6 +397,8 @@ error-not-found = Não encontrado.
 
 tab-library = Biblioteca
 action-in-library = Nesta biblioteca
+action-from-library = Da biblioteca de músicas
+songs-from-library-hint = Esta máquina recebe estes pacotes de uma biblioteca de músicas. Adicione, mova e remova os pacotes na biblioteca; não é esta máquina que os altera.
 library-what = O que é esta biblioteca
 library-name = Nome da biblioteca
 library-packages = Pacotes
@@ -445,7 +447,7 @@ source-in-use = em uso
 source-use = Usar esta biblioteca
 source-address-heading = Pelo endereço
 source-address-hint = A janela da biblioteca mostra os endereços dela. Um endereço sem porta usa a porta da própria biblioteca.
-source-back = Voltar para Esta máquina
+source-back = Voltar para Músicas
 source-blank-address = Digite o endereço da biblioteca.
 source-chosen = A partir do próximo início, esta máquina pega as músicas de { $name }.
 source-unreachable = Nada respondeu em { $address }.

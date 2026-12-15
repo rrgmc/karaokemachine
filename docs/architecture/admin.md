@@ -423,7 +423,7 @@ the card is not drawn; the routes redirect to the tab.
 
 | Where | What |
 |---|---|
-| *This machine*, General | the **Where the songs come from** card: now, from the next start when that differs, a restart where `identity.power`, a link to choose, and **Use this machine's own songs** |
+| *Songs*, first card | the **Where the songs come from** card: now, from the next start when that differs, a restart where `identity.power`, a link to choose, and **Use this machine's own songs**. While `running` is a library, `SongsPage::on_a_library` leaves out Add songs, Move, Remove and the linked-packages card |
 | `GET /admin/machine/library` | the libraries `look` found, each sending the id it was offered under; the address box; the read-password box when a redirect names the library that asked |
 | `POST /admin/machine/library` | `SongSource::choose`; every refusal comes back to the page as a notice, and the password never rides in the URL |
 | `POST /admin/machine/library/local` | `SongSource::use_own_songs` |
