@@ -24,14 +24,14 @@
 
 door-heading = Which machine?
 door-password = The machine's password
-door-explained = Everything this program sends goes to the machine or song library you pick here. It has to be switched on, so that it can check the password.
+door-explained = Everything this program sends goes here. It has to be on, so it can check the password.
 door-chosen-unnamed = The machine you last chose
 door-last-used = last used
 door-another = Use another address
 door-typed = Use this address
 door-address = The machine's address
 door-address-example = 192.168.1.50
-door-library-address = A song library answers on a port of its own, so type it with the address: 192.168.1.50:8183.
+door-library-address = A song library has a port of its own: 192.168.1.50:8183.
 door-looking = Looking for machines on this network…
 door-none-found = No machines or song libraries answered. Look again once the machine is on, or use another address.
 door-look-again = Look again
@@ -63,7 +63,7 @@ door-where = The password is a six-digit code on the machine's own screen until 
 # machine anywhere.
 door-locale-heading = What language this program is in
 door-locale-save = Save
-door-locale-note = This is about the pages you are reading, on this computer. What the machine's own screen says is Screen language, on the This machine tab.
+door-locale-note = The language of these pages. The machine's own screen is set under Screen language.
 door-locale-changed = These pages are now in this language.
 door-needs-an-address = Type an address, or pick a machine.
 door-no-machine = That address could not be used.
@@ -104,8 +104,8 @@ job-stop = Stop
 ## The bank table ------------------------------------------------------------
 
 sound-heading = Sound
-sound-lead = A sound bank supplies the instruments a MIDI song is played with. Download one here and send it to the machine.
-sound-note = The note on each row comes from listening to that bank. The license shown is what the bank's own file states. Downloads come from each publisher's own address; this project mirrors nothing. If your machine has its own internet connection, it can download banks itself.
+sound-lead = A sound bank is the set of instruments MIDI songs play with. Download one and send it to the machine.
+sound-note = Notes come from listening to each bank; licenses are what each file states. Downloads come from each publisher.
 
 banks-no-answer = The machine did not answer, so this list cannot show which banks it already has. You can still download banks; they are saved on this computer.
 
@@ -134,7 +134,7 @@ bank-remove-confirm = Remove { $bank } from this program's folder? The machine k
 
 packs-heading = Packs on this computer
 packs-empty = No packs yet. A finished search saves its pack here, and it stays until you remove it.
-packs-note = Each pack is a zip file you can send to any number of machines. Removing one deletes it from this computer only; a machine keeps what it has already been sent.
+packs-note = A pack is a zip you can send to any number of machines. Removing it here leaves the machines' copies.
 
 column-pack = Pack
 column-pictures = Pictures
@@ -145,7 +145,7 @@ pack-remove-confirm = Remove { $pack } from this program's folder? A machine you
 ## Finding pictures ----------------------------------------------------------
 
 pictures-heading = Pictures
-pictures-lead = Find background pictures with enough contrast for lyrics to stay readable, and send them to the machine. Contrast is measured in the part of the screen the lyrics occupy, against the colour they are drawn in and the dimming the machine applies.
+pictures-lead = Find backgrounds the lyrics stay readable over, and send them to the machine.
 
 providers-heading = Where to look
 provider-no-account = no account needed
@@ -164,7 +164,7 @@ key-remember-windows-lead = Written to this program's own folder.
 key-remember-windows-warning = Windows has no per-file owner-only setting this program can set, so your profile folder protects it and nothing more does.
 
 pack-name-field = Call the pack
-pack-name-hint = Goes into the zip's name, which is also what the machine will call it. Lowercase letters, digits and dashes; anything else is dropped, and what is left is shown back here.
+pack-name-hint = Also the name the machine shows. Lowercase letters, digits and dashes.
 pack-name-needed = Give this pack a name before searching. It goes into the file's name, which is how you will tell two packs apart.
 
 terms-field = What to search for, one per line
@@ -178,13 +178,13 @@ keep-width-field = Keep at least (px wide)
 # `too_small_on_disk` stays inside the sentence and unstyled: it is the exact word the Rejected list
 # above shows, so naming it is the point, and pulling it out into its own `<code>` would have split
 # the sentence around it.
-keep-width-hint = The width the downloaded file must actually have, which is often less than the provider reported. If results are all rejected as too_small_on_disk, lower this.
+keep-width-hint = What the downloaded file must really have. Lower it if everything is rejected as too_small_on_disk.
 
 action-save = Save
 action-forget-keys = Forget every remembered key
 
 search-heading = Search
-search-note = Only the search step downloads anything. Measuring and building reuse what has already been downloaded, so you can change the settings above and run again without searching again.
+search-note = Only searching downloads. Change the settings and run again without searching again.
 search-kept = The finished pack is saved on this computer. Send it to a machine from the list below.
 action-search = Search, measure and build
 

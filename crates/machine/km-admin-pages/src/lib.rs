@@ -58,6 +58,7 @@ mod handlers;
 pub mod in_process;
 /// What this crate needs from a machine, as traits a host implements.
 pub mod machine;
+mod place;
 pub mod views;
 pub mod words;
 
@@ -662,5 +663,8 @@ pub fn router(state: Admin) -> Router {
         router
     };
 
-    router.with_state(state)
+    // A save lands back on the section it was made in. See `place`.
+    router
+        .layer(axum::middleware::from_fn(place::keep_place))
+        .with_state(state)
 }

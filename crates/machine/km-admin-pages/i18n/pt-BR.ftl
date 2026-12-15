@@ -38,7 +38,7 @@ login-forgotten = Este computador esqueceu essa senha.
 ## A máquina
 
 machine-name = Nome da máquina
-machine-where = Onde encontrá-la
+machine-where = Endereço
 machine-unreachable = Máquina não está acessível na rede.
 machine-open-hint = { $addresses ->
     [0] Abra um destes num celular para procurar e escolher músicas.
@@ -46,7 +46,7 @@ machine-open-hint = { $addresses ->
    *[other] Abra um destes num celular para procurar e escolher músicas.
  }
 password-change = Trocar
-password-change-warning = Esta máquina tem senha. Trocá-la desconecta todos os navegadores, inclusive este.
+password-change-warning = Trocá-la desconecta todos os navegadores, inclusive este.
 
 ## Músicas
 
@@ -95,7 +95,6 @@ level-heading = Com que força a máquina envia o som
 level-hint = Ajuste uma vez e use o volume do próprio amplificador. Enviar no máximo costuma ser o certo.
 level-now = Enviando a { $db } dB.
 level-decibels = { $db } dB
-level-choose = Escolha o nível
 level-save = Usar este nível
 level-change = Mudar o nível
 level-hide = Deixar o nível como está
@@ -113,14 +112,12 @@ lyric-offset-hint = Adiante a letra quando ela acende depois da música nesta te
 lyric-offset-none = A letra acende junto com a música.
 lyric-offset-early = A letra acende { $ms } ms antes da música.
 lyric-offset-late = A letra acende { $ms } ms depois da música.
-lyric-offset-choose = Escolha quando a letra acende
 lyric-offset-save = Usar este tempo
 lyric-offset-unreadable = Não foi possível ler esse tempo.
 
 ## Imagens
 
 picture-add = Adicionar um conjunto
-picture-showing = Mostrando agora
 picture-next = Próxima
 picture-changes-every = Muda a cada
 picture-interval = { $seconds ->
@@ -161,77 +158,68 @@ no-such-locale = Esta versão não tem esse idioma.
 ## Modo demonstração
 
 demo-heading = Modo demonstração
-demo-hint = Quando ninguém está cantando, a máquina toca uma música que ela escolhe, e depois outra.
-demo-enabled = Habilitar modo demonstração
-demo-persist = Manter habilitado ao reiniciar
+demo-hint = Toca músicas sozinha quando ninguém está cantando.
+demo-enabled = Modo demonstração
+demo-persist = Manter depois de reiniciar
 demo-save = Salvar
 demo-on-run = Modo demonstração habilitado até reiniciar.
 demo-on-stored = Modo demonstração habilitado, inclusive depois de reiniciar.
 demo-off-run = Modo demonstração desabilitado até reiniciar.
 demo-off-stored = Modo demonstração desabilitado, inclusive depois de reiniciar.
-demo-delay-label = Começar depois de tantos segundos parado
+demo-delay-label = Começar depois de tantos segundos de silêncio
 demo-delay-save = Salvar
 demo-delay-saved = A máquina vai esperar { $seconds } segundos. Guardado para sempre, como toda espera.
 demo-delay-bad = Isso não é um número de segundos.
 
 ## O fim de uma música
 
-end-on-silence-heading = O fim de uma música
-end-on-silence-hint = Alguns arquivos de música continuam em silêncio depois que a música para. A máquina pode encerrar a música ali e começar a próxima.
-end-on-silence-enabled = Encerrar a música quando o resto dela é silêncio
-end-on-silence-save = Salvar
+end-on-silence-hint = Alguns arquivos continuam em silêncio depois que a música para.
+end-on-silence-enabled = Encerrar a música quando o resto é silêncio
 end-on-silence-on = A máquina encerra a música quando o resto dela é silêncio.
 end-on-silence-off = A máquina toca cada música até o fim do arquivo.
 
 ## Tom e ritmo das músicas gravadas
 
-adjust-recordings-heading = Tom e ritmo das músicas gravadas
-adjust-recordings-hint = Um vídeo, uma música MP3+G e uma música com áudio gravado podem mudar de tom e de ritmo. A mudança exige mais processamento. Desligue se essas músicas engasgam nesta máquina.
-adjust-recordings-enabled = Deixar as músicas gravadas mudarem de tom e de ritmo
-adjust-recordings-save = Salvar
+adjust-recordings-hint = Vídeos, MP3+G e áudio gravado. Desligue se engasgarem.
+adjust-recordings-enabled = Tom e andamento em músicas gravadas
 adjust-recordings-on = As músicas gravadas mudam de tom e de ritmo, a partir da próxima música.
 adjust-recordings-off = As músicas gravadas tocam no próprio tom e ritmo, a partir da próxima música.
 
 ## O anúncio
 
 announcement-heading = Anúncio
-announcement-hint = Antes de uma música da fila começar, a tela mostra o título e quem canta. Uma música com introdução longa toca por baixo do anúncio.
-announcement-enabled = Anunciar cada música da fila
-announcement-length-label = Mostrar o anúncio por tantos segundos
+announcement-hint = Mostra o título e o cantor antes de uma música da fila começar.
+announcement-enabled = Anunciar cada música
+announcement-length-label = Segundos na tela
 announcement-save = Salvar
 announcement-on = Cada música da fila é anunciada por { $seconds } segundos.
 announcement-off = As músicas da fila começam sem anúncio.
 announcement-length-bad = Isso não é um número de segundos.
 
-window-menu-heading = O Menu na tela
-window-menu-hint = Quando o mouse se move sobre a janela da máquina, um botão Menu aparece no alto. Ele abre o controle remoto num navegador, ou instala um pacote a partir de um arquivo. As teclas e soltar um arquivo continuam funcionando com ele desligado.
-window-menu-enabled = Mostrar o Menu quando o mouse se move
-window-menu-save = Salvar
+window-menu-heading = Menu na tela
+window-menu-hint = Um botão Menu aparece quando o mouse passa sobre a janela.
 window-menu-on = A janela mostra o Menu quando o mouse se move.
 window-menu-off = A janela não mostra o Menu.
 
-display-panels-heading = Painéis interativos na tela
-display-panels-hint = Permite buscar, colocar na fila e controlar a reprodução diretamente na tela da máquina. Desligue para uma noite pública com apresentador onde convidados alcançam a tela ou o mouse e as ações de apresentador devem ficar atrás do código.
-display-panels-enabled = Mostrar painéis interativos na tela
-display-panels-save = Salvar
+display-panels-heading = Painéis na tela
+display-panels-hint = Busca, fila e reprodução na tela da própria máquina. Desligue onde os convidados alcançam a tela.
 display-panels-on = A tela mostra os painéis interativos.
 display-panels-off = Os painéis interativos na tela estão desligados.
 
 updates-heading = Versões novas
-updates-hint = A máquina lê um arquivo pequeno da página de versões para saber se saiu uma versão nova. Ela nunca instala nada: você instala uma versão nova do mesmo jeito que instalou esta.
+updates-hint = Lê um arquivo pequeno da página de versões. Não instala nada.
 updates-found = Saiu a versão { $version }.
 updates-download = Baixar { $name }
 updates-release-page = O que há de novo, e todos os downloads
 updates-skip = Pular esta versão
-updates-checking = Verificando agora. Recarregue esta página daqui a pouco.
+updates-checking = Verificando agora. Recarregue daqui a pouco.
 updates-failed = Não foi possível acessar a página de versões. Verifique a rede e tente de novo.
 updates-current = Esta é a versão mais nova.
 updates-checked-on = Última verificação em { $date }.
 updates-check-now = Verificar agora
 updates-automatic = Verificar uma vez por dia
-updates-save = Salvar
 updates-declined = Esta execução não verifica sozinha. Verificar agora continua funcionando.
-updates-check-started = Verificando se há uma versão nova. Recarregue esta página daqui a pouco.
+updates-check-started = Procurando uma versão mais nova. Recarregue daqui a pouco.
 updates-automatic-on = A máquina verifica uma vez por dia se há uma versão nova.
 updates-automatic-off = A máquina só verifica quando você aperta Verificar agora.
 updates-skipped = A versão { $version } não será mais oferecida. Uma mais nova será.
@@ -240,9 +228,9 @@ updates-skipped = A versão { $version } não será mais oferecida. Uma mais nov
 
 power-heading = Energia
 power-restart = Reiniciar o aplicativo
-power-restart-hint = Alguns ajustes só valem quando a máquina inicia. Isto reinicia o aplicativo sem mexer no aparelho.
+power-restart-hint = Aplica as configurações que esperam uma reinicialização.
 power-shutdown = Desligar a máquina
-power-shutdown-hint = Faça isto antes de tirar da tomada, para não perder nada.
+power-shutdown-hint = Faça isto antes de tirar da tomada.
 
 confirm-shutdown-heading = Desligar esta máquina?
 confirm-shutdown = A máquina desliga. Alguém precisa apertar o botão de força dela para ligar de novo.
@@ -277,8 +265,7 @@ pictures-in-it = Imagens dentro
 ## O texto corrido das páginas
 
 password-new = Nova senha
-machine-name-hint = Nome da máquina. Até 63 caracteres.
-machine-name-field = Nome
+machine-name-hint = Celulares e ferramentas mostram este nome.
 pictures-bundled-hint = Estas são as imagens que vieram com a máquina. Ao adicionar uma, as imagens padrão não serão mais exibidas.
 picture-kinds-hint = Um zip de imagens. JPEG, PNG e WebP dentro dele.
 picture-showing-nothing = nenhuma ainda
@@ -323,32 +310,30 @@ confirm-delete-problem-rebuild = Se você puder gerar este pacote de novo, refaz
 pictures-from-setting = As imagens vêm da pasta definida por wallpaper.dir em settings.json, que tem prioridade. Imagens adicionadas aqui só aparecem depois que essa configuração for removida.
 factory-password-banner = Esta máquina ainda usa a senha padrão.
 factory-password-change = Mudar
-factory-password-explained = A senha abaixo é a senha padrão, e aparece na tela dela. Ao mudá-la, a tela deixa de mostrá-la.
+factory-password-explained = A máquina criou este PIN na primeira vez que ligou, e o mostra na tela até você mudá-lo.
 password-reset = Voltar a um PIN novo
 sessions-heading = Aparelhos conectados
-sessions-explained = Desconecta todos os telefones e navegadores, inclusive este, sem mudar a senha.
+sessions-explained = Desconecta todos os celulares e navegadores, inclusive este. A senha continua a mesma.
 sessions-reset = Sair em todos os aparelhos
 access-heading = Quem pode fazer o quê
-access-explained = Um celular sem código fica no nível da sala. Um código leva o celular ao nível dele. A senha acima abre tudo.
-access-room = Sem código, qualquer um pode
+access-explained = O que um celular sem código pode fazer. A senha abre tudo.
+access-room = Sem código
 access-view = Só assistir
 access-request = Pedir músicas
-access-queue = Pedir músicas, pôr uma música fora da vez, e mudar tom e andamento
+access-queue = Pedir, pôr fora da vez, mudar tom e andamento
 access-control = Tudo isso, pular e tocar agora
 singers-heading = Cantores
-singers-explained = Um celular pede músicas. Estes dizem em que ordem elas tocam, e o que a máquina pede de um cantor.
 singers-queue-order = Ordem da fila
 singers-order-arrival = Na ordem dos pedidos
-singers-order-turns = Os cantores se revezam: uma música de cada cantor na fila
+singers-order-turns = Os cantores se revezam
 singers-name-required = Todo cantor informa um nome
-singers-max-per-device = Cantores em um celular. Deixe vazio para não limitar.
-singers-max-waiting = Quando os cantores se revezam, músicas que um cantor pode ter em espera atrás da que está na fila
+singers-max-per-device = Cantores em um celular
+singers-max-waiting = Músicas em espera por cantor
 singers-save = Salvar
 singers-saved = A máquina agora pede isso de todo cantor.
-keep-evening-heading = A noite depois de reiniciar
-keep-evening-hint = Um bar liga isto, para que uma queda de energia não acabe com a noite. A máquina então inicia com a fila, os cantores e os pedidos que tinha. Ela não toca nada até alguém apertar tocar, e Começar uma nova noite esvazia tudo.
-keep-evening-enabled = Guardar a fila e os cantores quando a máquina reinicia
-keep-evening-save = Salvar
+keep-evening-heading = Depois de reiniciar
+keep-evening-hint = Para uma queda de energia não encerrar a noite. Nada toca até alguém apertar tocar.
+keep-evening-enabled = Manter a fila e os cantores
 keep-evening-on = A máquina guarda a noite quando reinicia.
 keep-evening-off = A máquina inicia sempre com a fila vazia.
 linked-packages-heading = Pacotes vinculados
@@ -362,33 +347,26 @@ linked-packages-folder-cleared = Nenhuma pasta está definida. A máquina não a
 linked-packages-folder-unset = Nenhuma pasta está definida, então a máquina ainda não aceita pacotes vinculados.
 linked-packages-folder-missing = A pasta definida não existe, então a máquina ainda não aceita pacotes vinculados.
 linked-packages-enabled = Aceitar pacotes vinculados
-linked-packages-save = Salvar
 linked-packages-on = A máquina aceita pacotes vinculados.
 linked-packages-on-no-folder = Salvo. A máquina não aceita pacotes vinculados até uma pasta ser definida.
 linked-packages-on-folder-missing = Salvo. A máquina não aceita pacotes vinculados até a pasta definida existir.
 linked-packages-off = A máquina não aceita pacotes vinculados. As músicas dos que ela tinha são removidas quando nada está tocando.
 singers-number-bad = Digite um número inteiro, ou deixe a primeira caixa vazia.
-access-queue-code = Código para pôr uma música fora da vez, e mudar tom e andamento
-access-control-code = Código para fazer tudo isso, pular e tocar agora
-access-host-code = Código para fazer tudo isso, e usar a aba do anfitrião
+access-queue-code = Código para pôr fora da vez
+access-control-code = Código para também pular e tocar agora
+access-host-code = Código para a aba do anfitrião
 access-code-set = definido
 access-code-unset = não definido
 access-code-clear = Apagar
 access-save = Salvar
 debug-heading = Depuração
-debug-explained = Permite que a máquina toque um arquivo direto do disco dela, e ativa as configurações de depuração que nomeiam arquivos. Vale a partir da próxima reinicialização.
-debug-turn-on = Ligar depuração
-debug-turn-off = Desligar depuração
-switch-after-restart = Está marcado, e vale a partir da próxima vez que a máquina iniciar.
+debug-explained = Toca arquivos direto do disco da máquina. Vale a partir da próxima reinicialização.
+switch-after-restart = Vale a partir da próxima reinicialização.
 console-heading = Console de desenvolvimento
-console-explained = Uma página para quem está trabalhando nesta máquina, em /dev/. A cópia dos controles da máquina que ela usa não pede senha, então qualquer pessoa nesta rede pode mudar qualquer coisa enquanto estiver ligada. Precisa da depuração ligada também. Vale a partir da próxima reinicialização.
+console-explained = Uma página em /dev/ que não pede senha enquanto está ligada. Precisa da depuração também. Vale a partir da próxima reinicialização.
 console-needs-debugging = O console está ligado, mas a depuração está desligada. Precisa dos dois.
-console-turn-on = Ligar o console
-console-turn-off = Desligar o console
 performance-heading = Estatísticas de quadros
-performance-explained = Desenha o que a máquina mede sobre a própria tela, sobre a imagem. O mesmo painel que a tecla F12 desenha, para uma máquina que não tem teclado. Vale imediatamente.
-performance-turn-on = Desenhar o painel
-performance-turn-off = Esconder o painel
+performance-explained = Desenha as estatísticas de quadros sobre a imagem, como a tecla F12.
 songs-uncounted = não foi possível contar
 
 error-offline = Esta máquina não está respondendo.
@@ -411,7 +389,6 @@ library-name-hint = As máquinas mostram este nome quando oferecem a biblioteca.
 autostart-heading = Iniciar quando eu entrar
 autostart-hint = No computador onde esta biblioteca roda, ela inicia como um ícone na barra, sem janela, quando você entra na sua conta. Assim as máquinas a encontram na noite em que precisam dela.
 autostart-enabled = Iniciar a biblioteca quando eu entrar
-autostart-save = Salvar
 autostart-on = A biblioteca inicia quando você entra.
 autostart-off = A biblioteca não inicia mais quando você entra.
 autostart-needs-approval = Permita o KaraokeMachine Library nos Ajustes do Sistema, em Geral, Itens de Início. Ela passa a iniciar quando você entrar.
@@ -445,7 +422,7 @@ source-in-use = em uso
 source-use = Usar esta biblioteca
 source-address-heading = Pelo endereço
 source-address-hint = A janela da biblioteca mostra os endereços dela. Um endereço sem porta usa a porta da própria biblioteca.
-source-back = Voltar para Esta máquina
+source-back = Voltar para Músicas
 source-blank-address = Digite o endereço da biblioteca.
 source-chosen = A partir do próximo início, esta máquina pega as músicas de { $name }.
 source-unreachable = Nada respondeu em { $address }.
@@ -456,3 +433,10 @@ source-wrong-password = { $name } não aceitou essa senha.
 source-failed = Não foi possível usar a biblioteca: { $why }
 source-local-chosen = A partir do próximo início, esta máquina volta a pegar as músicas das próprias pastas.
 factory-password-banner-library = Esta biblioteca ainda usa o PIN que gerou.
+action-close = Fechar
+group-screen = Tela
+group-songs = Durante a música
+singers-max-per-device-hint = Vazio para não limitar.
+singers-max-waiting-hint = Quando os cantores se revezam.
+action-from-library = Da biblioteca de músicas
+songs-from-library-hint = Estes vêm de uma biblioteca de músicas. Adicione, mova e remova lá.

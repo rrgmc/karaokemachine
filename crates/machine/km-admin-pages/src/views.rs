@@ -362,6 +362,29 @@ pub struct SongsPage {
     pub accepts: String,
     /// The linked-packages card, or `None` to draw none. Here beside the packages it is about.
     pub linked_packages: Option<LinkedPackagesCard>,
+    /// Where the songs come from now and from the next start, where the host can say. `None` draws
+    /// no card: a tool and a library have nothing to switch.
+    ///
+    /// **On this tab**, above the packages, because it decides what the packages are: on a library
+    /// the list is the library's, and nothing on this tab changes it.
+    pub sources: Option<crate::machine::Sources>,
+    /// Whether the machine can restart itself, for a choice waiting on the next start.
+    pub power: bool,
+}
+
+impl SongsPage {
+    /// Whether this run takes its songs from a library.
+    ///
+    /// **This run, not the next start**: the list below is what the running machine holds, and on a
+    /// library every road that installs, removes or moves is refused, by `The two modes write no
+    /// file in common` in `docs/decisions/library.md`. Adding, moving, removing and linked packages
+    /// are left out rather than drawn to be refused.
+    #[must_use]
+    pub fn on_a_library(&self) -> bool {
+        self.sources
+            .as_ref()
+            .is_some_and(|sources| sources.running.is_library())
+    }
 }
 
 /// The pictures tab.
@@ -857,9 +880,6 @@ pub struct MachinePage {
     /// Whether the card also offers *Shut down*. Absent, for the rule above, on a box that hosts
     /// other services and may only restart the machine.
     pub shutdown: bool,
-    /// Where the songs come from now and from the next start, where the host can say. `None` draws
-    /// no card: a tool and a library have nothing to switch.
-    pub sources: Option<crate::machine::Sources>,
 }
 
 /// `/admin/machine/library`: choosing a song library, or going back to the machine's own songs.

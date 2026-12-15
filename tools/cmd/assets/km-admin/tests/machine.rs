@@ -476,23 +476,28 @@ async fn the_owners_page_is_served_from_the_shared_crate() {
         "the strip and its links are the shared crate's: {body}"
     );
     assert!(
-        body.contains("Setting up the karaoke machine"),
+        body.contains("<h2>This machine</h2>"),
         "and its words come from the machine's own catalog: {body}"
     );
 
     // The control only this host draws, because only this host can be pointed elsewhere — in the
-    // information panel beside the name and the addresses, which is where it is reachable when the
-    // machine those facts describe has gone away.
+    // section about the machine beside the name and the addresses, which is where it is reachable
+    // when the machine those facts describe has gone away.
+    let about = body
+        .split_once(r#"<section class="card" id="name">"#)
+        .and_then(|(_, after)| after.split_once("</section>"))
+        .map(|(about, _)| about)
+        .expect("the section about the machine");
     assert!(
-        body.contains(r#"<div class="choose">"#),
-        "choosing a machine is this surface's, and it is in the panel: {body}"
+        about.contains(r#"href="/admin/connect""#),
+        "choosing a machine is this surface's, and it is in that section: {about}"
     );
 
     // *Screen language*, which this host draws because `PUT /admin/machine/locale` is a route it
     // can reach — a box that arrives speaking the wrong language is set right from the program
     // somebody has open while setting it up.
     assert!(
-        body.contains(r#"action="/admin/machine/locale""#),
+        body.contains(r#"action="/admin/machine/locale?at=screen""#),
         "the television's language is set from here too: {body}"
     );
     // ...and not the machine's own controls. The password *reset* draws a new PIN on the
@@ -1365,8 +1370,8 @@ async fn a_notice_meant_for_this_programs_own_page_is_drawn_on_it() {
         let (status, body) = get(&state, &format!("{page}?kind=bad&said=nope")).await;
         assert_eq!(status, StatusCode::OK, "{page}: {body}");
         assert!(
-            body.contains("banner-bad") && body.contains("nope"),
-            "{page} drew no banner"
+            body.contains(r#"class="notice notice-bad""#) && body.contains("nope"),
+            "{page} drew no notice"
         );
         assert_eq!(
             body.matches("nope").count(),
@@ -1781,8 +1786,8 @@ async fn the_access_card_is_drawn_from_the_machines_answer() {
     let (status, body) = get(&state, "/admin/machine").await;
     assert_eq!(status, StatusCode::OK, "{body}");
     assert!(
-        body.contains(r#"action="/admin/machine/access""#)
-            && body.contains(r#"action="/admin/machine/access-code""#),
+        body.contains(r#"action="/admin/machine/access?at=access""#)
+            && body.contains(r#"action="/admin/machine/access-code?at=access""#),
         "the room level and both codes are set from here: {body}"
     );
     assert!(
