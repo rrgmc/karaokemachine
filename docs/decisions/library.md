@@ -156,6 +156,22 @@ from there.** A MIDI file, a `.cdg` and a lyric timeline are fetched whole. An M
 fetched whole, because it is a few megabytes. A video's opening is fetched, and the rest is read by
 range while it plays.
 
+**A video's opening is its first 32 MiB, and playing keeps 16 MiB ahead.** That is about half a
+minute at a karaoke video's bit rate. The amounts are bytes, not seconds, because the cache and the
+range reads count bytes. While a video plays, a background reader stays that far ahead of the
+decoder, so the decoder never waits on the network itself. A slow read uses up the lead instead of
+showing as a stutter.
+
+**A video whose library stops answering ends there.** The reader keeps trying while the lead
+lasts. When it runs out, the song stops as if it had reached its last frame, the screen says "The
+song library stopped answering", and the evening goes on to the next song. A video further down the
+queue that the library cannot serve when its turn comes is skipped with the same notice, so it never
+plays only its opening.
+
+**A song counts as cached only when all of it is.** A video that has only its opening in the cache
+needs the library, and is refused with `library_offline` while the library does not answer. A video
+played to its end is wholly in the cache until the cache's bound evicts it.
+
 **A song the library cannot serve is refused at the queue, not at the microphone.** A failure that
 lands on a person standing up to sing is
 [the worst way for a karaoke machine to be wrong](packaging.md#the-catalog-is-what-the-folders-hold).

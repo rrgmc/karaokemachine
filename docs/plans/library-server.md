@@ -105,6 +105,9 @@ PianoMachine adopts them in milestone 8. That milestone is part of this plan, no
       were.
 - [ ] The catalog copy, following `catalog_version`.
 - [ ] Fetching at queue time, the bounded cache, and refusing with `library_offline`.
+- [ ] A video: its first 32 MiB at queue time, a background reader 16 MiB ahead while it plays,
+      ending the song with a notice when the library stops answering, and skipping a later video
+      the library cannot serve. A test plays a video from a library that goes away mid-song.
 - [ ] Wallpaper packs copied into the machine's own folder.
 - [ ] `PUT /packages/{id}/bank` refused on a machine using a library.
 
