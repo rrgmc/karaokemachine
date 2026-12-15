@@ -408,7 +408,14 @@ pub fn run(paths: Paths, config: Settings, options: Options) -> anyhow::Result<(
         );
     }
 
-    let api = ApiState::from_machine_with_events(Arc::clone(&machine), api_config, events);
+    // **The catalog is `km_install`'s, and the controller is the machine.** The catalog routes answer
+    // from the one implementation `km-library` serves too, so the two hosts cannot drift apart.
+    let api = ApiState::with_events(
+        Arc::new(machine.catalog()),
+        Arc::clone(&machine) as Arc<dyn km_api::Controller>,
+        api_config,
+        events,
+    );
 
     // **The machine is told how to ask for the port back**, which it cannot be handed any earlier:
     // the state is built around the machine, so this is the first line at which both exist. A

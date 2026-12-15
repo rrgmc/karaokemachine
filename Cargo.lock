@@ -2517,6 +2517,7 @@ dependencies = [
  "km-testkit",
  "time",
  "tracing",
+ "zip",
 ]
 
 [[package]]

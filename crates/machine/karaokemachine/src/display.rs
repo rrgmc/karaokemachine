@@ -5383,9 +5383,9 @@ fn look_up_preview(machine: &Machine, entry: &mut NumberEntry) {
 /// success case is what makes that color correct** — every caller of `show_message` is a failure, so
 /// the one channel carries one meaning.
 fn queue_number(machine: &Machine, entry: &mut NumberEntry, number: SongCode) {
-    use km_api::machine::Catalog as _;
+    use km_install::CatalogHost as _;
 
-    match machine.song(number) {
+    match machine.installer().lock_library().song(number) {
         Ok(Some(song)) => {
             let request = km_queue::QueueRequest {
                 number,
@@ -5731,9 +5731,11 @@ fn upload_band_rows(pitch: usize) -> u32 {
 
 /// The catalog lookup the keypad performs, exposed so `main` can report a cold catalog.
 pub fn catalog_is_empty(machine: &Machine) -> bool {
-    use km_api::machine::Catalog as _;
+    use km_install::CatalogHost as _;
 
     machine
+        .installer()
+        .lock_library()
         .search(&SearchQuery {
             limit: 1,
             ..Default::default()
