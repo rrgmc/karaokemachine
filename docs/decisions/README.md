@@ -394,6 +394,8 @@ it are the same entry. How the thing is built is [`ARCHITECTURE.md`](../ARCHITEC
 - [The library wears the machine's mark with a stack of discs](interface.md#the-library-wears-the-machines-mark-with-a-stack-of-discs)
 - [SoundFonts stay on each machine](library.md#soundfonts-stay-on-each-machine)
 - [A machine takes its songs from its own folders or from one library, never both](library.md#a-machine-takes-its-songs-from-its-own-folders-or-from-one-library-never-both)
+- [Switching takes effect when the machine starts again](library.md#switching-takes-effect-when-the-machine-starts-again)
+- [The owner gives a machine a library's read password on its owner's page](library.md#the-owner-gives-a-machine-a-librarys-read-password-on-its-owners-page)
 - [Each machine keeps a copy of the library's catalog, and searches the copy](library.md#each-machine-keeps-a-copy-of-the-librarys-catalog-and-searches-the-copy)
 - [The library assigns the banks](library.md#the-library-assigns-the-banks)
 - [A song's bytes are fetched when it is queued](library.md#a-songs-bytes-are-fetched-when-it-is-queued)

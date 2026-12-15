@@ -1041,18 +1041,54 @@ pub async fn library_page(
         return Redirect::to("/admin/machine").into_response();
     }
     let locale = state.locale(&headers);
-    let summary = match &state.library {
-        Some(library) => library.summary().await.ok(),
-        None => None,
+    // Two questions with no dependency between them, asked together for `chrome_from`'s reason.
+    let (summary, autostart) = match &state.library {
+        Some(library) => {
+            let (summary, autostart) = tokio::join!(library.summary(), library.autostart());
+            (summary.ok(), autostart.ok())
+        }
+        None => (None, None),
     };
     views::page(
         &views::LibraryPage {
             chrome: chrome(&state, Tab::Library, locale).await,
             notice: params.into_notice(),
             summary,
+            autostart,
         },
         locale,
     )
+}
+
+/// The *Start when I sign in* checkbox.
+#[derive(Debug, Clone, Default, serde::Deserialize)]
+pub struct AutostartForm {
+    /// Present when the box is ticked, absent when it is not.
+    pub on: Option<String>,
+}
+
+/// `POST /admin/library/autostart` — start the library when its owner signs in, or stop.
+///
+/// **The notice says what the system says afterwards**, not what was asked: macOS may hold the
+/// login item until the owner allows it, and that is a different sentence from *on*.
+pub async fn set_library_autostart(
+    State(state): State<Admin>,
+    headers: HeaderMap,
+    Form(form): Form<AutostartForm>,
+) -> Response {
+    let locale = state.locale(&headers);
+    let words = crate::words::messages(locale);
+    let Some(library) = &state.library else {
+        return Redirect::to("/admin/machine").into_response();
+    };
+    match library.set_autostart(form.on.is_some()).await {
+        Err(error) => refusal(&state, "library", &error, locale),
+        Ok(now) if now.needs_approval => {
+            back_to("library", "warn", &words.msg("autostart-needs-approval"))
+        }
+        Ok(now) if now.on => back_to("library", "good", &words.msg("autostart-on")),
+        Ok(_) => back_to("library", "good", &words.msg("autostart-off")),
+    }
 }
 
 /// `POST /admin/library/name`.
@@ -1134,10 +1170,11 @@ pub async fn machine_page(
     // two questions with no dependency between them, and over HTTP a page that waits out the first
     // before starting the second cannot say *the machine is not answering* until it has waited
     // twice.
-    let (identity, switches, access) = tokio::join!(
+    let (identity, switches, access, sources) = tokio::join!(
         state.machine.identity(),
         state.switches.read(),
-        state.machine.access()
+        state.machine.access(),
+        song_sources(&state)
     );
     let identity = identity.unwrap_or_default();
     let mut switches = switches.unwrap_or_default();
@@ -1183,9 +1220,210 @@ pub async fn machine_page(
             updates,
             power: identity.power,
             shutdown: identity.shutdown,
+            sources,
         },
         locale,
     )
+}
+
+/// Where the songs come from, where this host can say. `None` draws no card.
+async fn song_sources(state: &Admin) -> Option<crate::machine::Sources> {
+    match &state.song_source {
+        Some(source) => source.sources().await.ok(),
+        None => None,
+    }
+}
+
+/// What a redirect to the page for choosing a library carries.
+///
+/// **Every field is drawn back into the page as text and never into a URL of its own**, so nothing
+/// here can redirect anywhere: the address goes into a box and a hidden field, which askama escapes.
+#[derive(Debug, Clone, Default, serde::Deserialize)]
+pub struct SourceParams {
+    /// `good`, `warn` or `bad`.
+    #[serde(default)]
+    kind: Option<String>,
+    /// What to say.
+    #[serde(default)]
+    said: Option<String>,
+    /// The address last tried.
+    #[serde(default)]
+    address: Option<String>,
+    /// The library that asked for its read password, with `name`.
+    #[serde(default)]
+    id: Option<String>,
+    /// What it calls itself.
+    #[serde(default)]
+    name: Option<String>,
+}
+
+/// Back to the page for choosing a library, carrying something to say and what to draw again.
+fn back_to_sources(
+    kind: &str,
+    said: &str,
+    address: &str,
+    asking: Option<(&str, &str)>,
+) -> Response {
+    let mut location = format!(
+        "/admin/machine/library?kind={kind}&said={}&address={}",
+        urlencode(said),
+        urlencode(address)
+    );
+    if let Some((id, name)) = asking {
+        location.push_str(&format!("&id={}&name={}", urlencode(id), urlencode(name)));
+    }
+    Redirect::to(&location).into_response()
+}
+
+/// `GET /admin/machine/library` — the libraries on the network, an address box, and the way back
+/// to the machine's own songs.
+///
+/// **Only where the host can switch**, which is the machine's own. Anywhere else the tab it belongs
+/// to is where a typed address goes.
+pub async fn song_source_page(
+    State(state): State<Admin>,
+    axum::extract::Query(params): axum::extract::Query<SourceParams>,
+    headers: HeaderMap,
+) -> Response {
+    let Some(source) = state.song_source.clone() else {
+        return Redirect::to("/admin/machine").into_response();
+    };
+    let locale = state.locale(&headers);
+    // The look waits seconds; the rest is local. Together, so the page waits once.
+    let (sources, found, identity) =
+        tokio::join!(source.sources(), source.look(), state.machine.identity());
+    let notice = NoticeParams {
+        kind: params.kind,
+        said: params.said,
+        ..NoticeParams::default()
+    }
+    .into_notice();
+    let address = params.address.unwrap_or_default();
+    let asking = match (params.id, params.name) {
+        (Some(id), Some(name)) if !address.is_empty() => Some(views::PasswordAsk {
+            address: address.clone(),
+            id,
+            name,
+        }),
+        _ => None,
+    };
+    views::page(
+        &views::SongSourcePage {
+            chrome: chrome(&state, Tab::Machine, locale).await,
+            notice,
+            sources: sources.ok(),
+            found,
+            asking,
+            address,
+            default_port: km_api::LIBRARY_DEFAULT_PORT,
+            power: identity.is_ok_and(|identity| identity.power),
+        },
+        locale,
+    )
+}
+
+/// The form that chooses a library: found on the network, typed, or with its read password.
+#[derive(Debug, Clone, Default, serde::Deserialize)]
+pub struct LibraryChoiceForm {
+    /// Where it answers.
+    #[serde(default)]
+    pub address: String,
+    /// The id it was offered under, for a library found rather than typed.
+    #[serde(default)]
+    pub id: Option<String>,
+    /// Its read password, when it asked for one.
+    #[serde(default)]
+    pub password: Option<String>,
+}
+
+/// `POST /admin/machine/library` — use a library from the next start.
+///
+/// **Nothing is written unless the library answers as what it was offered as, and lets this
+/// machine read.** A library that wants its read password comes back to the page with a box for it,
+/// and the password is spent here on a token and kept nowhere.
+pub async fn choose_library(
+    State(state): State<Admin>,
+    headers: HeaderMap,
+    Form(form): Form<LibraryChoiceForm>,
+) -> Response {
+    let Some(source) = state.song_source.clone() else {
+        return Redirect::to("/admin/machine").into_response();
+    };
+    let words = crate::words::messages(state.locale(&headers));
+    let address = form.address.trim().to_owned();
+    if address.is_empty() {
+        return back_to_sources("bad", &words.msg("source-blank-address"), "", None);
+    }
+    let blank_to_none = |value: Option<String>| value.filter(|value| !value.trim().is_empty());
+    let choice = crate::machine::LibraryChoice {
+        address: address.clone(),
+        id: blank_to_none(form.id),
+        password: blank_to_none(form.password),
+    };
+    match source.choose(choice).await {
+        Ok(chosen) => back_to_sources(
+            "good",
+            &words.msg_with("source-chosen", &[("name", chosen.name.into())]),
+            "",
+            None,
+        ),
+        Err(crate::machine::ChoiceRefused::Unreachable) => back_to_sources(
+            "bad",
+            &words.msg_with("source-unreachable", &[("address", address.clone().into())]),
+            &address,
+            None,
+        ),
+        Err(crate::machine::ChoiceRefused::NotALibrary) => back_to_sources(
+            "bad",
+            &words.msg_with(
+                "source-not-a-library",
+                &[("address", address.clone().into())],
+            ),
+            &address,
+            None,
+        ),
+        Err(crate::machine::ChoiceRefused::NotTheOneOffered) => back_to_sources(
+            "bad",
+            &words.msg_with("source-not-the-one", &[("address", address.clone().into())]),
+            &address,
+            None,
+        ),
+        Err(crate::machine::ChoiceRefused::NeedsPassword { id, name }) => back_to_sources(
+            "warn",
+            &words.msg_with("source-needs-password", &[("name", name.clone().into())]),
+            &address,
+            Some((&id, &name)),
+        ),
+        Err(crate::machine::ChoiceRefused::WrongPassword { id, name }) => back_to_sources(
+            "bad",
+            &words.msg_with("source-wrong-password", &[("name", name.clone().into())]),
+            &address,
+            Some((&id, &name)),
+        ),
+        Err(crate::machine::ChoiceRefused::Failed(why)) => back_to_sources(
+            "bad",
+            &words.msg_with("source-failed", &[("why", why.into())]),
+            &address,
+            None,
+        ),
+    }
+}
+
+/// `POST /admin/machine/library/local` — the machine's own songs again, from the next start.
+pub async fn use_own_songs(State(state): State<Admin>, headers: HeaderMap) -> Response {
+    let Some(source) = state.song_source.clone() else {
+        return Redirect::to("/admin/machine").into_response();
+    };
+    let locale = state.locale(&headers);
+    match source.use_own_songs().await {
+        Ok(()) => back_to_sources(
+            "good",
+            &crate::words::messages(locale).msg("source-local-chosen"),
+            "",
+            None,
+        ),
+        Err(error) => back_to_sources("bad", &crate::machine::say(&error, locale), "", None),
+    }
 }
 
 /// `GET /admin/machine/power/off`.

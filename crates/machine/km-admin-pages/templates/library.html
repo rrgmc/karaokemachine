@@ -48,6 +48,38 @@
 {% when None %}
 {% endmatch %}
 
+{# **Start when I sign in**, by `The library can start when its owner signs in`. The tick is what the
+   operating system says, asked each time the tab is drawn, never a setting. The box is not drawn
+   where `available` is false -- Linux, where the library is a service started with the computer --
+   and what to do there instead is said in its place. A tool over the network draws the same card:
+   the registration is the library's computer's, and the route that sets it is the admin's. #}
+{% match autostart %}
+{% when Some with (autostart) %}
+<section class="card" id="autostart">
+  <h2>{{ "autostart-heading"|t }}</h2>
+  {% if autostart.available %}
+  <p class="hint">{{ "autostart-hint"|t }}</p>
+  <form method="post" action="/admin/library/autostart">
+    <label class="check">
+      <input type="checkbox" name="on" value="yes"{% if autostart.on %} checked{% endif %}>
+      {{ "autostart-enabled"|t }}
+    </label>
+    <button type="submit">{{ "autostart-save"|t }}</button>
+  </form>
+  {% endif %}
+  {% if autostart.needs_approval %}
+  <p class="note">{{ "autostart-needs-approval"|t }}</p>
+  {% else %}
+  {% match autostart.detail %}
+  {% when Some with (detail) %}
+  <p class="note">{{ detail }}</p>
+  {% when None %}
+  {% endmatch %}
+  {% endif %}
+</section>
+{% when None %}
+{% endmatch %}
+
 <section class="card" id="password">
   <h2>{{ "password-field"|t }}</h2>
   <p class="hint">{{ "library-password-warning"|t }}</p>

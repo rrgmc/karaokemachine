@@ -353,6 +353,15 @@ of packages, songs, wallpaper packs and refused files. The DTO is `km_api`'s so 
 opening a library over the network, reads the route into the type the page already draws, without
 taking the library's crate and its SQLite. The route is admin-only because of the PIN.
 
+**The tab's checkbox, *Start when I sign in*, is `Library::autostart` and `Library::set_autostart`.**
+The library answers them through `km_library::autostart::current` and `change`, the two functions
+its `GET` and `PUT /library/v1/admin/autostart` answer from, so the window and the route cannot
+disagree. The shape is `km_api::dto::AutostartDto` and the path `LIBRARY_AUTOSTART_PATH`, for the
+summary's reason. The box is not drawn where `available` is false, and `detail` is said in its
+place. A tool draws the same card over the route: the registration is the library computer's, and
+the route is the admin's. Pressing it is tested against a stub in `km-admin-pages`, because a test
+must not change what starts when the person running it signs in.
+
 **The tab keeps the two settings a library has of a machine's**, the name and the password, as forms
 of its own at `/admin/library/name` and `/admin/library/password`. They call `Machine::set_name` and
 `Machine::set_password`, so a rename moves both the running name and `settings.json`, and a new
@@ -376,8 +385,8 @@ search. It is the same host, `RemoteMachine`, over the same client; only the set
 |---|---|
 | Finds it | the door browses `_kmlibrary._tcp` beside `_karaokemachine._tcp` and labels a library's row; a typed address works for either, with the library's port |
 | Tells it apart | `Discovery::is_library`, which is `app: "km-library"` in `/discover` on a host advertising `LIBRARY_SERVICE` |
-| Its calls | `Call::OF_A_LIBRARY`, swept against `km_api::routes::SHARED_SURFACE` and `LIBRARY_SUMMARY_PATH` |
-| The Library tab | `GET /library/v1/admin/summary`, the one call under the library's own prefix (`Call::prefix`) |
+| Its calls | `Call::OF_A_LIBRARY`, swept against `km_api::routes::SHARED_SURFACE`, `LIBRARY_SUMMARY_PATH` and `LIBRARY_AUTOSTART_PATH` |
+| The Library tab | `GET /library/v1/admin/summary` and `GET`/`PUT /library/v1/admin/autostart`, the calls under the library's own prefix (`Call::prefix`) |
 | Rename | `PUT /api/v1/admin/machine/name`, which moved into `shared_admin` so a library answers it |
 | Not drawn | Sound, *This machine*, Problems, screen language, rotation's *On screen* card, the password reset |
 
@@ -394,6 +403,28 @@ on, because a library has none of the four routes it reads and the strip draws n
 client into the second workspace, which its `exclude` refuses. `km-admin/tests/library.rs` serves
 the routes a library answers from `wiremock`; `km-library/tests/surface.rs` holds the real library
 to the same names.
+
+## Where a machine's songs come from: the one trait only the machine answers
+
+**`SongSource` is `Option` on `Admin`, set by `with_song_source`, and only the machine sets it.**
+Choosing a song library writes the machine's settings and signs in to the library from the machine,
+and `ThisMachine` is an `ApiState`, which can do neither. So `karaokemachine/src/admin.rs` hands the
+page the machine itself, as `library_source::SourceCard`. A tool and a library leave it `None`, and
+the card is not drawn; the routes redirect to the tab.
+
+| Where | What |
+|---|---|
+| *This machine*, General | the **Where the songs come from** card: now, from the next start when that differs, a restart where `identity.power`, a link to choose, and **Use this machine's own songs** |
+| `GET /admin/machine/library` | the libraries `look` found, each sending the id it was offered under; the address box; the read-password box when a redirect names the library that asked |
+| `POST /admin/machine/library` | `SongSource::choose`; every refusal comes back to the page as a notice, and the password never rides in the URL |
+| `POST /admin/machine/library/local` | `SongSource::use_own_songs` |
+
+**The choosing is a page of its own because looking takes seconds.** `look` browses for three, and
+the tab is drawn far more often than anybody switches. The tab's card makes no network call.
+
+**`_sources.html` is included by both pages**, so *now* and *from the next start* are worded once.
+`km-admin-pages`' tests drive the page over a stub; `karaokemachine`'s `library_source` tests drive
+the choosing against a real library on loopback.
 
 ## What the seam absorbed
 

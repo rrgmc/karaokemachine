@@ -88,6 +88,12 @@ by itself open a port on the network.
 fact the operating system holds, and the owner can change it there too. A copy in `settings.json`
 would be a second answer that could disagree.
 
+**The checkbox is *Start when I sign in*, on the Library tab, and `km-admin` draws it too.** Opened
+on a library, `km-admin` manages it as the library's window does, so the same box reads and sets
+the registration on the computer the library runs on, through the library's admin route. Where that
+computer has no sign-in to start at, the box is not drawn, and the sentence saying what to do
+instead is.
+
 **What the registration starts is the run that made it.** On Windows the `Run` value is the windowed
 `km-library` with `--background`, which is what starts it to its icon, and with `--data-dir` when the
 run that registered had one, so the same library starts. A value Task Manager switched off counts as
@@ -139,7 +145,45 @@ ways. Switching back to `local` brings back exactly what the machine had.
 in the data directory: its catalog copy, its cache of song bytes, its wallpaper packs and its token.
 Nothing in library mode writes the local `library.sqlite`, the `packages` and `wallpapers` folders,
 or `settings.package_banks`, and local mode never writes below `library/`. A mode that wrote the
-other's files would make switching back a repair instead of a return.
+other's files would make switching back a repair instead of a return. The one write across the line
+is the switch itself: choosing a library keeps its token in that library's folder, below
+`library/`, at the moment of choosing.
+
+## Switching takes effect when the machine starts again
+
+**The owner chooses on the owner's page, and the machine goes on as it is until its next start.**
+*This machine* has a card, **Where the songs come from**. It says what the songs come from now and,
+when the owner has chosen something else, what they come from from the next start, with a line
+saying the change waits for the machine to start again. **Choose a song library** opens a page
+listing the libraries found on the network, with a box for an address, and **Use this machine's own
+songs** goes back.
+
+**A live switch was the alternative, and it was declined.** A song number means a different song
+in each mode, so switching under a running machine would have to replace the catalog, the queue,
+the kept evening and the copying all at once, in the middle of whatever was playing. A restart does
+all of that already, and the evening each mode keeps waits for it.
+
+**Where the machine can restart itself, the card offers it.** On the appliance, which runs under a
+supervisor, **Restart the application** sits beside the waiting line. Anywhere else the owner closes
+the machine and starts it again, as after any other change that is read at the start.
+
+**A library is asked before it is chosen, and nothing is written for one that is refused.** It has
+to answer as a song library. One picked from the list has to answer with the id it was found under,
+so a different library at that address is never adopted. One that wants its read password is not
+chosen until it has been given. Then `library.source` names it, and `library.address` holds where it
+answered.
+
+## The owner gives a machine a library's read password on its owner's page
+
+**The password box appears only when the chosen library says it wants one.** The machine spends the
+password at once, signing in to the library, and keeps only the token it gets back, in that
+library's folder. The password itself is written nowhere, so a settings file copied off the machine
+carries no password. A password the library refuses is said, and nothing is chosen.
+
+**A token the library stops taking asks for the password again.** When the owner changes the
+library's read password, a machine following it keeps the copy it has and says in its log that the
+library needs its password. Choosing the same library again on the card, with the new password,
+replaces the token.
 
 **What a song number refers to belongs to the mode, so the kept evening does too.** A queue saved by
 [`The machine can keep the evening across a restart`](api-and-network.md#the-machine-can-keep-the-evening-across-a-restart)

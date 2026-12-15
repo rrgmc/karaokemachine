@@ -880,6 +880,26 @@ impl Library for RemoteMachine {
     async fn summary(&self) -> Result<km_api::dto::LibrarySummaryDto, AdminError> {
         self.writing().await?.library_summary().await.map_err(fault)
     }
+
+    /// The library's own registration, read over its admin route.
+    ///
+    /// **Drawn here too**, by `km-admin manages a library too`: a library on another computer is
+    /// managed from here as its own window manages it, and the route is the admin's.
+    async fn autostart(&self) -> Result<km_api::dto::AutostartDto, AdminError> {
+        self.writing()
+            .await?
+            .library_autostart()
+            .await
+            .map_err(fault)
+    }
+
+    async fn set_autostart(&self, on: bool) -> Result<km_api::dto::AutostartDto, AdminError> {
+        self.writing()
+            .await?
+            .set_library_autostart(on)
+            .await
+            .map_err(fault)
+    }
 }
 
 #[async_trait::async_trait]

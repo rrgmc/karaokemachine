@@ -2911,6 +2911,38 @@ pub struct LibrarySummaryDto {
     pub read_password: bool,
 }
 
+/// `GET` and `PUT /library/v1/admin/autostart`: whether a song library starts when its owner signs
+/// in, as the operating system of the computer it runs on says.
+///
+/// **The Library tab's *Start when I sign in* checkbox**, by `The library can start when its owner
+/// signs in`. The route and the registration are `km-library`'s; the shape is here for
+/// [`LibrarySummaryDto`]'s reason, so a tool managing a library over the network draws the same
+/// checkbox without taking the library's crate.
+///
+/// **Admin only on both verbs.** A `PUT` the system refused answers 409 with the code
+/// `unavailable` and the system's own words.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AutostartDto {
+    /// Whether that computer has a sign-in to start at. `false` on Linux: the checkbox is not drawn.
+    pub available: bool,
+    /// Whether the library starts at sign-in. The checkbox's tick.
+    pub on: bool,
+    /// macOS has the login item and is waiting for the owner to allow it in System Settings.
+    #[serde(default)]
+    pub needs_approval: bool,
+    /// What to say beside the checkbox, in English, when there is something to say: what to do on
+    /// Linux, or that System Settings is waiting.
+    #[serde(default)]
+    pub detail: Option<String>,
+}
+
+/// The body of `PUT /library/v1/admin/autostart`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AutostartRequest {
+    /// Start at sign-in, or stop.
+    pub on: bool,
+}
+
 #[cfg(test)]
 mod tests {
     use km_queue::queue::QueueEntry;

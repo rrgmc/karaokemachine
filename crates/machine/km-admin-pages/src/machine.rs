@@ -751,6 +751,162 @@ pub trait Problems: Send + Sync + 'static {
 pub trait Library: Send + Sync + 'static {
     /// The name, the addresses, the PIN while it is the generated one, and the counts.
     async fn summary(&self) -> Result<km_api::dto::LibrarySummaryDto, AdminError>;
+
+    /// Whether the library starts when its owner signs in, as the operating system of the computer
+    /// it runs on says: the *Start when I sign in* checkbox.
+    ///
+    /// **Read from the registration every time, never from a setting**, by `The checkbox reads the
+    /// registration, not a setting`. The library answers it in process and a tool over
+    /// `GET /library/v1/admin/autostart`, so the checkbox is the same on both.
+    async fn autostart(&self) -> Result<km_api::dto::AutostartDto, AdminError>;
+
+    /// Makes or removes that registration, and answers with what the system says afterwards.
+    ///
+    /// A refusal is the system's own sentence, as [`AdminError::Refused`].
+    async fn set_autostart(&self, on: bool) -> Result<km_api::dto::AutostartDto, AdminError>;
+}
+
+/// Where a machine takes its songs from: its own folders, or one song library.
+///
+/// **The machine's own host answers it, and only that one**, so it is `Option` on the state for
+/// [`Problems`]' reason. `Switching is the owner's act, on the owner's page` in
+/// `docs/decisions/library.md` puts the control here; what it does is the host's: ask the library,
+/// sign in, and write `library.source` for the next start. A tool and a library draw no card.
+///
+/// **A choice takes effect at the next start**, by `Switching takes effect when the machine starts
+/// again`: a song number means a different song in each mode, so the running machine keeps the
+/// source it started with. [`Sources`] says both, so the page can say what is pending.
+#[async_trait::async_trait]
+pub trait SongSource: Send + Sync + 'static {
+    /// What this run takes its songs from, and what the next start will.
+    async fn sources(&self) -> Result<Sources, AdminError>;
+
+    /// The song libraries that answer on the network, by `_kmlibrary._tcp`. **Takes seconds**, so
+    /// only the page for choosing one asks. `None` when this machine was told not to look.
+    async fn look(&self) -> Option<Vec<FoundLibrary>>;
+
+    /// Asks the library at `choice.address` what it is, signs in when it wants its read password,
+    /// and makes it the source from the next start. Nothing is written unless it is used.
+    async fn choose(&self, choice: LibraryChoice) -> Result<Chosen, ChoiceRefused>;
+
+    /// Back to the machine's own folders, from the next start.
+    async fn use_own_songs(&self) -> Result<(), AdminError>;
+}
+
+/// What a machine takes its songs from now, and what its next start will.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Sources {
+    /// What this run uses. Fixed for the run.
+    pub running: Source,
+    /// What `library.source` says, which the next start will use.
+    pub next: Source,
+}
+
+impl Sources {
+    /// Whether a choice is waiting for the next start.
+    #[must_use]
+    pub fn pending(&self) -> bool {
+        self.running != self.next
+    }
+}
+
+/// One source of songs.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Source {
+    /// The machine's own folders, catalog and banks.
+    Local,
+    /// The library with this id, last found at `address`.
+    Library {
+        /// The library's id.
+        id: String,
+        /// Where it was last found, as the settings hold it.
+        address: Option<String>,
+    },
+}
+
+impl Source {
+    /// Whether this is a library.
+    #[must_use]
+    pub fn is_library(&self) -> bool {
+        matches!(self, Self::Library { .. })
+    }
+
+    /// The library's id, when this is one.
+    #[must_use]
+    pub fn id(&self) -> Option<&str> {
+        match self {
+            Self::Library { id, .. } => Some(id),
+            Self::Local => None,
+        }
+    }
+
+    /// Where the library was last found, when this is one and that is known.
+    #[must_use]
+    pub fn address(&self) -> Option<&str> {
+        match self {
+            Self::Library { address, .. } => address.as_deref(),
+            Self::Local => None,
+        }
+    }
+}
+
+/// A library seen on the network.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FoundLibrary {
+    /// Its id, from the advert. Sent back with the choice, so the machine adopts only the library
+    /// that was offered.
+    pub id: String,
+    /// What it calls itself.
+    pub name: String,
+    /// Where it answers.
+    pub url: String,
+}
+
+/// What the owner chose.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LibraryChoice {
+    /// An address as typed or as found: a host, a host and port, or a URL.
+    pub address: String,
+    /// The id the library was offered under, when it was found rather than typed.
+    pub id: Option<String>,
+    /// Its read password, when the owner typed one.
+    pub password: Option<String>,
+}
+
+/// The library a choice settled on.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Chosen {
+    /// Its id.
+    pub id: String,
+    /// What it calls itself.
+    pub name: String,
+}
+
+/// Why a library was not chosen. Nothing was written for any of these.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ChoiceRefused {
+    /// Nothing answered at the address.
+    Unreachable,
+    /// Something answered, and it is not a song library.
+    NotALibrary,
+    /// A song library answered, under another id than the one it was offered under.
+    NotTheOneOffered,
+    /// It wants its read password, and none was given.
+    NeedsPassword {
+        /// Its id.
+        id: String,
+        /// What it calls itself.
+        name: String,
+    },
+    /// It did not take the password given.
+    WrongPassword {
+        /// Its id.
+        id: String,
+        /// What it calls itself.
+        name: String,
+    },
+    /// Anything else, in words for the owner and the log.
+    Failed(String),
 }
 
 /// Taking a file a browser sent, whichever kind it is.

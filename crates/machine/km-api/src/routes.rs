@@ -399,6 +399,10 @@ pub const LIBRARY_PREFIX: &str = crate::library::PREFIX;
 /// here for that reason already. `km-library`'s own tests drive it.
 pub const LIBRARY_SUMMARY_PATH: &str = "/library/v1/admin/summary";
 
+/// `GET` and `PUT` — whether a library starts when its owner signs in, as
+/// [`crate::dto::AutostartDto`]. Admin. Here for [`LIBRARY_SUMMARY_PATH`]'s reason.
+pub const LIBRARY_AUTOSTART_PATH: &str = "/library/v1/admin/autostart";
+
 /// What this machine can do, read while the router is built and fixed for the run.
 ///
 /// **A named struct rather than two `bool` arguments**, on [`Extras`]' argument: a call site reading

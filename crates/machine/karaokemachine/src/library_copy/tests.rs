@@ -95,7 +95,7 @@ impl Served {
             .expect("install on the library");
     }
 
-    fn admin_token(&self) -> String {
+    pub(crate) fn admin_token(&self) -> String {
         self.library
             .state()
             .auth()
@@ -158,7 +158,7 @@ pub(crate) fn write_package(path: &Path, id: &str, titles: &[&str]) {
 }
 
 /// A machine whose `library.source` is `id`, last found at `address`.
-fn a_machine_on(root: &Path, id: &str, address: Option<&str>) -> Arc<Machine> {
+pub(crate) fn a_machine_on(root: &Path, id: &str, address: Option<&str>) -> Arc<Machine> {
     let mut settings = Settings::default();
     settings.announcement.enabled = false;
     settings.library.source = LibrarySource::Library(id.to_owned());
@@ -166,7 +166,7 @@ fn a_machine_on(root: &Path, id: &str, address: Option<&str>) -> Arc<Machine> {
     started(root, settings)
 }
 
-fn started(root: &Path, settings: Settings) -> Arc<Machine> {
+pub(crate) fn started(root: &Path, settings: Settings) -> Arc<Machine> {
     let (engine, _log) = Engine::recording();
     let machine = Arc::new(
         Machine::new(Paths::rooted_at(root), settings, engine, Events::new())
@@ -196,7 +196,7 @@ fn follower_finding(machine: &Machine, id: &str, found: Option<String>) -> Follo
     )
 }
 
-fn titles(machine: &Arc<Machine>) -> Vec<String> {
+pub(crate) fn titles(machine: &Arc<Machine>) -> Vec<String> {
     let mut titles: Vec<String> = machine
         .catalog()
         .export(None, 1_000)
@@ -209,7 +209,7 @@ fn titles(machine: &Arc<Machine>) -> Vec<String> {
 }
 
 /// Nothing of local mode's was made or written.
-fn assert_nothing_local(root: &Path) {
+pub(crate) fn assert_nothing_local(root: &Path) {
     let paths = Paths::rooted_at(root);
     assert!(!paths.library_file().exists(), "library.sqlite");
     assert!(!paths.packages_dir().exists(), "packages/");
@@ -377,60 +377,52 @@ fn a_library_that_moved_is_found_by_its_id_and_another_at_the_old_address_is_not
     );
 }
 
-#[test]
-fn a_read_password_is_exchanged_for_a_token_and_leaves_the_settings() {
-    let scratch = Scratch::new("library-copy-password");
-    let served = Served::open(&scratch.join("library"));
-    served.install(&scratch, VOL1, &["Alpha"]);
+/// Sets the library's read password, with its admin token.
+pub(crate) fn set_read_password(served: &Served, password: &str) {
     let set = ureq::put(format!("{}/library/v1/admin/read-password", served.base))
         .header("authorization", format!("Bearer {}", served.admin_token()))
         .header("content-type", "application/json")
-        .send(r#"{ "password": "family-room" }"#)
+        .send(serde_json::json!({ "password": password }).to_string())
         .expect("set the read password");
     assert_eq!(set.status(), 200);
+}
+
+#[test]
+fn a_library_with_a_read_password_is_read_with_the_token_the_owners_page_kept() {
+    let scratch = Scratch::new("library-copy-password");
+    let served = Served::open(&scratch.join("library"));
+    served.install(&scratch, VOL1, &["Alpha"]);
+    set_read_password(&served, "family-room");
     let id = served.id();
     let address = address_of(&served.base);
 
-    // A machine with neither the password nor a token keeps an empty copy, and says why.
+    // A machine with no token keeps an empty copy, and says why.
     let locked = a_machine_on(&scratch.join("locked"), &id, Some(&address));
     let round = follower(&locked, &id).round(&locked);
     assert!(round.reached);
     assert!(round.locked, "{round:?}");
     assert_eq!(locked.catalog().song_count(), Ok(0));
 
-    // A wrong password is not tried twice, and stays where the owner put it.
-    let mut settings = Settings::default();
-    settings.library.source = LibrarySource::Library(id.clone());
-    settings.library.address = Some(address.clone());
-    settings.library.read_password = Some("a guess".to_owned());
-    let wrong = started(&scratch.join("wrong"), settings.clone());
-    let mut wrong_follower = follower(&wrong, &id);
-    assert!(wrong_follower.round(&wrong).locked);
-    assert_eq!(wrong.library_read_password().as_deref(), Some("a guess"));
-
-    // The right one becomes a token, and the password leaves the file.
-    settings.library.read_password = Some("family-room".to_owned());
+    // The owner gives the password on the owner's page, which keeps the token and nothing else.
     let root = scratch.join("signed-in");
-    let machine = started(&root, settings);
+    let chooser = started(&root, Settings::default());
+    crate::library_source::choose_now(
+        &chooser,
+        &km_admin_pages::machine::LibraryChoice {
+            address: address.clone(),
+            id: Some(id.clone()),
+            password: Some("family-room".to_owned()),
+        },
+    )
+    .expect("the right password");
+    drop(chooser);
+
+    // The next start reads with the token alone.
+    let machine = a_machine_on(&root, &id, Some(&address));
     let round = follower(&machine, &id).round(&machine);
     assert!(round.reached && !round.locked, "{round:?}");
     assert_eq!(titles(&machine), ["Alpha"]);
-    let files = files_of(&machine);
-    assert!(
-        files.token.is_file(),
-        "the token is kept by the library's id"
-    );
-    assert_eq!(machine.library_read_password(), None);
-    let (on_disk, _) = Settings::load(&Paths::rooted_at(&root));
-    assert_eq!(
-        on_disk.library.read_password, None,
-        "not in the file either"
-    );
-
-    // A later run reads with the token alone.
     served.install(&scratch, VOL2, &["Bravo"]);
-    drop(machine);
-    let machine = a_machine_on(&root, &id, Some(&address));
     let round = follower(&machine, &id).round(&machine);
     assert!(round.catalog.is_some() && !round.locked, "{round:?}");
     assert_eq!(titles(&machine), ["Alpha", "Bravo"]);

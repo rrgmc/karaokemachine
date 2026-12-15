@@ -15,6 +15,9 @@ use std::sync::Arc;
 use km_admin_pages::in_process::{AclGuard, ThisMachine};
 use km_api::ApiState;
 
+use crate::library_source::SourceCard;
+use crate::machine::Machine;
+
 /// The owner's page, ready to be nested under `/admin`.
 ///
 /// Returns only a router, unlike [`crate::remote::build`], because there is nothing to pump: this
@@ -25,8 +28,13 @@ use km_api::ApiState;
 /// than several things: the seam is split by *tab* so the strip and the traits can be read against
 /// each other, not because a host might answer them from different places. A host that genuinely
 /// could — one talking to two machines — is not a thing this product has.
-pub fn build(state: ApiState) -> axum::Router {
+///
+/// **`machine` is for the one card no other host has**: where the songs come from. Switching to a
+/// song library writes this machine's settings and signs in to the library from here, which the
+/// `ApiState` the other tabs go through has no way to do.
+pub fn build(state: ApiState, machine: Arc<Machine>) -> axum::Router {
     let guard = Arc::new(AclGuard::new(state.clone()));
+    let this = machine;
     let machine = Arc::new(ThisMachine::new(state));
     km_admin_pages::router(
         km_admin_pages::Admin::over(
@@ -35,6 +43,7 @@ pub fn build(state: ApiState) -> axum::Router {
             guard,
             machine.clone(),
         )
-        .with_problems(machine),
+        .with_problems(machine)
+        .with_song_source(Arc::new(SourceCard::new(this))),
     )
 }

@@ -183,6 +183,12 @@ pub struct Admin {
     /// not one answers nothing rather than zeros. [`machine::Capabilities::library`] is what draws
     /// the tab; this is what fills it.
     pub library: Option<Arc<dyn machine::Library>>,
+    /// Where the machine takes its songs from, where the host is the machine itself.
+    ///
+    /// **`Option`, on [`Self::problems`]' footing**: switching between a machine's own folders and a
+    /// song library writes the machine's settings and signs in to the library from the machine, so
+    /// only the machine's own host answers it. The card is drawn only where this is `Some`.
+    pub song_source: Option<Arc<dyn machine::SongSource>>,
     /// What this host's surface can do. See [`machine::Capabilities`].
     pub capabilities: machine::Capabilities,
     /// Which program is drawing this page, where that is not the machine itself.
@@ -296,6 +302,8 @@ impl Admin {
             problems: None,
             // A library says so with `with_library`.
             library: None,
+            // The machine says so with `with_song_source`.
+            song_source: None,
             capabilities,
             icon_png,
             // The reader's browser decides, which is right for the machine. A host with an
@@ -406,6 +414,15 @@ impl Admin {
         self
     }
 
+    /// ...and this host is the machine, which can be switched to a song library and back.
+    ///
+    /// See [`Self::song_source`].
+    #[must_use]
+    pub fn with_song_source(mut self, source: Arc<dyn machine::SongSource>) -> Self {
+        self.song_source = Some(source);
+        self
+    }
+
     /// A host's front door: its own body, in this crate's `<head>` and stylesheet, and no chrome.
     ///
     /// # Why a second wrapper rather than a `Tab` of its own
@@ -487,6 +504,7 @@ pub fn router(state: Admin) -> Router {
         .route("/library", get(handlers::library_page))
         .route("/library/name", post(handlers::set_library_name))
         .route("/library/password", post(handlers::set_library_password))
+        .route("/library/autostart", post(handlers::set_library_autostart))
         .route("/songs", get(handlers::songs_page))
         .route(
             "/songs/upload",
@@ -578,6 +596,13 @@ pub fn router(state: Admin) -> Router {
             "/machine/linked-packages/folder",
             post(handlers::set_linked_packages_folder),
         )
+        // Choosing where the songs come from. `GET` draws the page that looks on the network, which
+        // takes seconds and so is a page of its own rather than part of the tab; `POST` chooses.
+        .route(
+            "/machine/library",
+            get(handlers::song_source_page).post(handlers::choose_library),
+        )
+        .route("/machine/library/local", post(handlers::use_own_songs))
         .route("/machine/password", post(handlers::set_password))
         .route("/machine/sessions", post(handlers::reset_sessions))
         .route("/machine/access", post(handlers::set_room_access))

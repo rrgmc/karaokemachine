@@ -150,8 +150,23 @@ the next section.
 where that library was last found. It is a new key with a local default, so it takes no
 `settings_version` step. `LibrarySettings::mode` turns it into a `Mode`, and `Machine::new` reads
 it **once**. The queue and the kept evening hold numbers, and a number means a different song in
-each mode, so the mode is held for the run and switching is a restart. The decision is
-[`A machine takes its songs from its own folders or from one library, never both`](../decisions/library.md#a-machine-takes-its-songs-from-its-own-folders-or-from-one-library-never-both).
+each mode, so the mode is held for the run and switching is a restart. The decisions are
+[`A machine takes its songs from its own folders or from one library, never both`](../decisions/library.md#a-machine-takes-its-songs-from-its-own-folders-or-from-one-library-never-both)
+and [`Switching takes effect when the machine starts again`](../decisions/library.md#switching-takes-effect-when-the-machine-starts-again).
+
+**The owner's page writes the choice, and nothing else changes in the run.**
+`karaokemachine/src/library_source.rs` is `km_admin_pages::machine::SongSource` for the machine,
+handed to the page by `admin::build` as `SourceCard`. `choose_now` asks the library's `/discover`
+(a song library, and the id it was found under when it was found), tries a read with any token kept
+for it, spends a password on `POST /library/v1/login` and writes only the token, then
+`Machine::choose_library_source` writes `library.source` and `library.address` at once. A refusal
+writes nothing. `sources_of` compares the running `Mode` with the settings, which is how the card
+says a choice is waiting. `Machine::library_address` is the run's own, read from the settings at
+the start, so the running library's copy rounds and queue-time fetches still reach it after the
+owner chooses another. `set_library_address` writes `library.address` only while the settings
+still name the running library, so those rounds cannot overwrite the address of the next choice. The page's list is a three-second browse of `_kmlibrary._tcp`,
+which `KM_NO_MDNS` declines; the page then says the machine does not look and offers the address
+box.
 
 **`km_dirs::library_files` names every file library mode writes**, all below
 `<data>/library/<library id>/`:
@@ -191,8 +206,9 @@ byte for byte, with `settings.json` compared by its banks.
 
 **One thread, `library-copy`, runs a round every 30 seconds** (`karaokemachine/src/library_copy.rs`).
 `run` starts it through `Machine::start_following_library`, beside the update check, so no test
-that builds a machine reaches the network. Its first round runs at once. A round finds the library,
-signs in if there is a password to use, then brings the catalog and the wallpaper packs into step.
+that builds a machine reaches the network. Its first round runs at once. A round finds the library
+and, reading with the token the owner's page kept if there is one, brings the catalog and the
+wallpaper packs into step.
 
 **The catalog copy follows `catalog_version`.** `GET /api/v1/discover` is public and carries the
 library's id and version. When the pair matches what `catalog.sqlite` records as `copy_of` and
@@ -230,14 +246,13 @@ the id `library.source` names, `_kmlibrary._tcp` is browsed for three seconds fo
 `KM_NO_MDNS` declines. A library found elsewhere is followed and `library.address` rewritten. A
 different library at the old address is never adopted.
 
-**The read token is `library/<id>/token`, and the password is `library.read_password` until it is
-used.** The decision says the machine keeps the token and not how the owner hands over the
-password, and the owner's page has no card for it yet. So the password is typed into the settings
-file. The round signs in with `POST /library/v1/login`, writes the token, and removes the key from
-the file. A library with no read password also clears it. A refused password stays where the owner
-can see it and is not tried again that run. Requests then carry `Authorization: Bearer <token>`,
-the wallpaper sync included. Without a token a protected library answers 401, and the copies stay
-as they are.
+**The read token is `library/<id>/token`, written by the owner's page and read by the round.**
+[`The owner gives a machine a library's read password on its owner's page`](../decisions/library.md#the-owner-gives-a-machine-a-librarys-read-password-on-its-owners-page):
+the card signs in when the library is chosen, so the round never holds a password. Requests carry
+`Authorization: Bearer <token>`, the wallpaper sync included. Without a token a protected library
+answers 401, the copies stay as they are, and the round logs once that the library needs its
+password on the owner's page. `library.read_password`, the settings key that held the password
+until the card existed, is gone; no release ever read it.
 
 ### A song's bytes
 

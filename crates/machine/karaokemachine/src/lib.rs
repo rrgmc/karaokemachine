@@ -65,6 +65,7 @@ mod library_copy;
 #[cfg(test)]
 mod library_parity;
 mod library_songs;
+mod library_source;
 mod machine;
 mod notify;
 pub mod opened;
@@ -517,7 +518,7 @@ pub fn run(paths: Paths, config: Settings, options: Options) -> anyhow::Result<(
     // for this and deliberately so: the machine's own configuration surface is not something an
     // owner should be able to turn off and then need it. It is gated by the access list like
     // everything else, which is the control that actually means something.
-    let admin_router = admin::build(api.clone());
+    let admin_router = admin::build(api.clone(), Arc::clone(&machine));
 
     let (stop_api, api_stopped) = tokio::sync::oneshot::channel::<()>();
     // The stream as fragments, for the watch page's socket. Made whether or not this run streams,

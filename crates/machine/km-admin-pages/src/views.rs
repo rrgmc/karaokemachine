@@ -768,6 +768,9 @@ pub struct LibraryPage {
     pub notice: Option<Notice>,
     /// The name, the addresses, the PIN while it is the generated one, and the counts.
     pub summary: Option<km_api::dto::LibrarySummaryDto>,
+    /// Whether the library starts when its owner signs in. `None` when it could not be asked, and
+    /// then no card is drawn rather than a checkbox that guesses.
+    pub autostart: Option<km_api::dto::AutostartDto>,
 }
 
 /// The machine tab.
@@ -854,6 +857,57 @@ pub struct MachinePage {
     /// Whether the card also offers *Shut down*. Absent, for the rule above, on a box that hosts
     /// other services and may only restart the machine.
     pub shutdown: bool,
+    /// Where the songs come from now and from the next start, where the host can say. `None` draws
+    /// no card: a tool and a library have nothing to switch.
+    pub sources: Option<crate::machine::Sources>,
+}
+
+/// `/admin/machine/library`: choosing a song library, or going back to the machine's own songs.
+///
+/// **A page of its own rather than a card on the tab, because looking takes seconds.** The browse
+/// for `_kmlibrary._tcp` waits three of them, and the tab is drawn far more often than anybody
+/// switches. The tab's card says where the songs come from and links here.
+#[derive(Template)]
+#[template(path = "song_source.html")]
+pub struct SongSourcePage {
+    /// The shared chrome.
+    pub chrome: Chrome,
+    /// What just happened, if anything.
+    pub notice: Option<Notice>,
+    /// Where the songs come from now and from the next start.
+    pub sources: Option<crate::machine::Sources>,
+    /// The libraries that answered on the network. `None` when this machine does not look.
+    pub found: Option<Vec<crate::machine::FoundLibrary>>,
+    /// The library that asked for its read password, when the last choice stopped there.
+    pub asking: Option<PasswordAsk>,
+    /// What to put in the address box: the address last tried, or nothing.
+    pub address: String,
+    /// The default port, for the box's hint, so a sample address cannot name a port the library
+    /// does not use.
+    pub default_port: u16,
+    /// Whether the machine can restart itself, for a choice waiting on the next start.
+    pub power: bool,
+}
+
+impl SongSourcePage {
+    /// Whether the library with this id is the one the next start will use.
+    #[must_use]
+    pub fn is_next(&self, id: &str) -> bool {
+        self.sources
+            .as_ref()
+            .is_some_and(|sources| sources.next.id() == Some(id))
+    }
+}
+
+/// A library waiting for its read password.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PasswordAsk {
+    /// Where it answered.
+    pub address: String,
+    /// Its id, sent back so the sign-in reaches the same library.
+    pub id: String,
+    /// What it calls itself.
+    pub name: String,
 }
 
 /// The card that says whether a newer release is out.
