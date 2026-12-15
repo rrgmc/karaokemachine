@@ -1,8 +1,9 @@
 # The library server
 
 A household with several machines installs every package on every one of them. These decisions
-put one copy on one computer instead. They are being built to
-[`docs/plans/library-server.md`](../plans/library-server.md).
+put one copy on one computer instead. How it is built is in
+[`api.md`](../architecture/api.md#the-routes-a-library-shares) and
+[`persistence.md`](../architecture/persistence.md#a-machine-on-a-library).
 
 ## One library serves every machine in the house
 

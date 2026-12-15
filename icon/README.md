@@ -216,7 +216,7 @@ system's, and a transparent pixel is a hole in it. The loose-size count did not 
 | `km-song-sync-256.png` | `crates/playback/km-display/src/icon.rs`'s test, which checks it is the builder's mark with three beats and nothing else. `tools/cmd/km-song-sync/src/desktop.rs` hands it to `km-tray` for the **macOS menu bar**, on the same terms as the package builder's |
 | `km-song-sync.ico` | `tools/cmd/km-song-sync/build.rs`, which puts it in the Windows executable. `km_webshell::with_icons` then reads it back out of the running process for the title bar and the taskbar |
 | `km-song-sync.icns` | `tools/dist/cmd.sh`, which puts it in `KM Song Sync.app/Contents/Resources`. Its name without the extension is what `tools/platform/macos/Info.song-sync.plist` holds in `CFBundleIconFile` |
-| `km-library-32.png` | `km-library` (`crates/machine/km-library`), as the favicon its own page serves. Written in milestone 4 of [the library-server plan](../docs/plans/library-server.md); nothing reads it yet |
+| `km-library-32.png` | `km-library` (`crates/machine/km-library`), as the favicon its own page serves; nothing reads it yet |
 | `km-library-256.png` | `crates/playback/km-display/src/icon.rs`'s test, which checks it is the machine's mark with a stack of discs and nothing else; and `km-library`'s tray, for the **macOS menu bar**, on the same terms as the package builder's, once milestone 4 writes it |
 | `km-library.ico` | `km-library`'s `build.rs`, to put it in the Windows executable, once milestone 4 writes it |
 | `km-library.icns` | `KM Library.app/Contents/Resources`, once milestone 7 of the plan packages it |

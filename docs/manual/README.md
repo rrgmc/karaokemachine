@@ -41,6 +41,7 @@ These chapters need the machine's screen, a phone, a browser or a double-click.
 
 - [The keyboard](keyboard.md)
 - [Getting songs in](songs.md)
+- [A song library for every machine in the house](song-library.md)
 - [The remotes](remotes.md)
 - [Running a public night](venue.md)
 - [Watching it in another room](streaming.md)
