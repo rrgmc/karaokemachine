@@ -12,7 +12,7 @@ it are the same entry. How the thing is built is [`ARCHITECTURE.md`](../ARCHITEC
 [Packages and song numbers](packaging.md) ·
 [Curation](curation.md) · [The remotes](remotes.md) ·
 [The API and the network](api-and-network.md) · [Streaming](streaming.md) ·
-[The interface](interface.md) ·
+[The library server](library.md) · [The interface](interface.md) ·
 [Distribution](distribution.md) · [The repository itself](repository.md)
 
 ## [Foundations](foundations.md)
@@ -385,6 +385,21 @@ it are the same entry. How the thing is built is [`ARCHITECTURE.md`](../ARCHITEC
 - [The machine's icon names the address a phone can reach](interface.md#the-machines-icon-names-the-address-a-phone-can-reach)
 - [The icon in a macOS menu bar is a silhouette, and the run behind it takes no Dock tile](interface.md#the-icon-in-a-macos-menu-bar-is-a-silhouette-and-the-run-behind-it-takes-no-dock-tile)
 
+## [The library server](library.md)
+
+- [One library serves every machine in the house](library.md#one-library-serves-every-machine-in-the-house)
+- [On a desktop the library lives in the icon bar, and its window manages it](library.md#on-a-desktop-the-library-lives-in-the-icon-bar-and-its-window-manages-it)
+- [The library can start when its owner signs in](library.md#the-library-can-start-when-its-owner-signs-in)
+- [SoundFonts stay on each machine](library.md#soundfonts-stay-on-each-machine)
+- [A machine takes its songs from its own folders or from one library, never both](library.md#a-machine-takes-its-songs-from-its-own-folders-or-from-one-library-never-both)
+- [Each machine keeps a copy of the library's catalog, and searches the copy](library.md#each-machine-keeps-a-copy-of-the-librarys-catalog-and-searches-the-copy)
+- [The library assigns the banks](library.md#the-library-assigns-the-banks)
+- [A song's bytes are fetched when it is queued](library.md#a-songs-bytes-are-fetched-when-it-is-queued)
+- [A library that does not answer leaves the copy in place](library.md#a-library-that-does-not-answer-leaves-the-copy-in-place)
+- [Wallpapers are copied to each machine](library.md#wallpapers-are-copied-to-each-machine)
+- [The library advertises under a name of its own](library.md#the-library-advertises-under-a-name-of-its-own)
+- [A library's password is optional for reading and never for changing it](library.md#a-librarys-password-is-optional-for-reading-and-never-for-changing-it)
+
 ## [The interface](interface.md)
 
 - [Windowed mode](interface.md#windowed-mode)
@@ -466,6 +481,7 @@ it are the same entry. How the thing is built is [`ARCHITECTURE.md`](../ARCHITEC
 - [The machine's own panels for songs and the queue](interface.md#the-machines-own-panels-for-songs-and-the-queue)
 - [The transport bar replaces the strip where a pointer or touch can reach it](interface.md#the-transport-bar-replaces-the-strip-where-a-pointer-or-touch-can-reach-it)
 - [Desktop search uses `/` and `Ctrl+F`, not bare letters](interface.md#desktop-search-uses--and-ctrlf-not-bare-letters)
+- [On touch, a point is never smaller than the display's own](interface.md#on-touch-a-point-is-never-smaller-than-the-displays-own)
 - [The `Q` queue overlay stays beside the Queue panel](interface.md#the-q-queue-overlay-stays-beside-the-queue-panel)
 - [On Linux, pointer movement reveals the desktop interface](interface.md#on-linux-pointer-movement-reveals-the-desktop-interface)
 - [`display.panels` turns interactive panels off for a hosted public night](interface.md#displaypanels-turns-interactive-panels-off-for-a-hosted-public-night)

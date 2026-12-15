@@ -187,23 +187,23 @@ fn render_preset(
                 ],
                 loading: false,
                 field_label: None,
-                language_label: Some("English".to_owned()),
+                language_label: Some("EN".to_owned()),
                 initial_label: None,
                 open_popup: Some(SongsFilterKind::Language),
                 popup_options: vec![
                     FilterOption {
                         value: "en".to_owned(),
-                        label: "English".to_owned(),
+                        label: "EN".to_owned(),
                         count: Some(1420),
                     },
                     FilterOption {
                         value: "pt".to_owned(),
-                        label: "Português".to_owned(),
+                        label: "PT".to_owned(),
                         count: Some(860),
                     },
                     FilterOption {
                         value: "es".to_owned(),
-                        label: "Español".to_owned(),
+                        label: "ES".to_owned(),
                         count: Some(210),
                     },
                 ],

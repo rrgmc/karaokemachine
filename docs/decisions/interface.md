@@ -1583,7 +1583,9 @@ nothing but Task Manager stops it.
 **Closing the window still quits**, and there is deliberately no minimize-to-tray. A program somebody
 believes they closed must not be left running behind an icon they may not have noticed. So the
 `Closing the window is the quit` position in `The package builder's window` and `The remote's window`
-stands unchanged. The icon adds a case rather than altering one.
+stands unchanged. The icon adds a case rather than altering one. **The library server is the one
+exception**: machines in other rooms depend on it for the evening, so its window closes to the icon.
+See [`On a desktop the library lives in the icon bar, and its window manages it`](library.md#on-a-desktop-the-library-lives-in-the-icon-bar-and-its-window-manages-it).
 
 **The icon belongs to the executable, not to the window.** It is the windowed executable of each
 pair, in every mode, and never the console twin. The console twin has a console in the taskbar and a
@@ -2364,6 +2366,10 @@ across a room.
 **The singer's name takes only the room it needs, up to 30% of the row.** The title takes the rest.
 A fixed share would leave empty space beside a short name while the title is cut.
 
+**The title is drawn in the highlight and the artist dimmed**, in the overlay and the Queue panel
+alike: the title is what a person scans the list for. The overlay's title takes the sung-lyric
+amber, since its singer column already has the blue accent.
+
 ## What the machine does when nobody is singing
 
 **Demo mode: after a minute of silence, the machine starts a random song.** **When that song ends, it
@@ -3070,10 +3076,24 @@ Going through the same operations as the HTTP handlers keeps every open phone in
 happened on screen. A song queued from the screen carries the same origin as a song dialed on the
 number pad, with no singer; picking a singer on screen is left out for now.
 
+**With a mouse, a click anywhere on a song row queues it.** The *Queue* button stays, and the row
+lights under the pointer to say the whole of it answers. Touch keeps the button as the only target,
+because a finger flicking the list lands on rows, and a tap that queues where a flick was meant
+cannot be taken back from the same screen.
+
+**On touch, a row's words are drawn a size up.** A touch row is the 44 pt finger target rather than
+the mouse's 30 pt, so the mouse's small face left it half empty; the full face is about the same
+step up the row took.
+
+**On the transport bar, Songs stands before Queue and is drawn as two beamed notes.** Pick a song,
+then see where it went, left to right, on the idle toolbar and the playing one alike. A magnifier
+read as "search" rather than "songs" and was taken for a missing button; the Queue panel's *Songs*
+chip carries the same notes.
+
 **A row's *Queue* takes the song back out only when it is the queue's last entry.** A second
 press straight after the first undoes it. Anywhere further up, the press queues the song again,
 because a room may want the same song twice. A song that is only playing is queued again too; the
-button never stops the song on the deck.
+button never stops the song on the deck. A mouse click on the row is the same press.
 
 **The press lights the button and fades back over about half a second**, at once and before the
 queue answers, so a press is visibly taken even when the checkmark does not move.
@@ -3104,6 +3124,29 @@ somebody already uses from a keyboard.
 **On a touch screen, the on-screen keyboard rises only after tapping the search field.** Opening
 the Songs panel alone does not raise it, because an on-screen keyboard covers half of a landscape
 tablet while somebody may only want to scroll or pick a filter.
+
+**The search field answers copy, cut and paste from a keyboard.** The platform's own modifier with
+C, X or V (Command on macOS, Ctrl elsewhere), and the older Ctrl+Insert, Shift+Delete and
+Shift+Insert. The field has no selection, so copy and cut take all of it; a paste takes the
+clipboard's first line with words on it, so a copied list does not run together into one search.
+
+## On touch, a point is never smaller than the display's own
+
+**The transport bar and the panels lay out in points of a 720th of the screen's height, and on
+touch that point grows to the display's own where the display's is larger.** Height alone is right
+for a television and a desktop window, whose physical size grows with their pixels. A landscape
+phone 1080 pixels tall was a 1080p television to it, and its 44 pt finger targets and their words
+came out near four millimetres. The display scale SDL reports, the Android density or the iOS and
+macOS backing scale, is how many pixels the platform itself spends on a point.
+
+**The words grow with the targets.** The interface face is opened a second time at the same growth
+for touch, so a larger button does not hold the same small label. Mouse and D-pad keep the height's
+rule, so a television never changes. A desktop touchscreen or a tablet, whose height already outruns
+its density, comes out where it was.
+
+**On a phone, fewer rows fit, and that is the trade.** While a song plays the Songs and Queue
+panels stop above the lyrics, so on a phone they show a row or two at finger size rather than
+several too small to hit.
 
 ## The `Q` queue overlay stays beside the Queue panel
 

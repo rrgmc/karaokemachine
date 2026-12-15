@@ -9,12 +9,66 @@
 use sdl3::render::FRect;
 use sm_text::Text;
 use sm_ui::{
-    Align, Glyph, Kind, Layer, Mode, PopupItem, PopupPicker, Scale, Size, Style, Theme as UiTheme,
-    inside, slider_value_at,
+    Align, Glyph, Grid, Kind, Layer, Mode, Picture, PopupItem, PopupPicker, Rgb, Scale, Shapes,
+    Size, Style, Theme as UiTheme, inside, slider_value_at,
 };
 
 use crate::input::{DisplayAction, transport_command};
 use crate::theme::Theme;
+
+/// Picture set for [`TransportBar`]: every `sm-ui` glyph plus the Songs button's notes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BarGlyph {
+    /// Any built-in `sm-ui` glyph.
+    Base(Glyph),
+    /// Two beamed eighth notes: pick a song. A magnifier read as "search" rather than "songs".
+    Notes,
+}
+
+impl From<Glyph> for BarGlyph {
+    fn from(glyph: Glyph) -> Self {
+        Self::Base(glyph)
+    }
+}
+
+impl Picture for BarGlyph {
+    fn draw(self, pen: &mut Shapes, r: FRect, color: Rgb) {
+        match self {
+            Self::Base(glyph) => glyph.draw(pen, r, color),
+            Self::Notes => draw_notes(pen, r, color),
+        }
+    }
+}
+
+/// Two beamed eighth notes in the square `r`: the picture for "Songs" wherever it is a button.
+pub(crate) fn draw_notes(pen: &mut Shapes, r: FRect, color: Rgb) {
+    let g = Grid::new(r);
+    // A note head: an ellipse tilted up to the right, in grid units.
+    let head = |cx: f32, cy: f32| -> Vec<_> {
+        let (sin, cos) = (-20.0_f32).to_radians().sin_cos();
+        (0..24)
+            .map(|i| {
+                let a = (i as f32 * 15.0).to_radians();
+                let (x, y) = (3.2 * a.cos(), 2.4 * a.sin());
+                g.p(cx + x * cos - y * sin, cy + x * sin + y * cos)
+            })
+            .collect()
+    };
+    pen.convex(&head(6.5, 18.0), color);
+    pen.convex(&head(17.0, 16.0), color);
+    let stem = g.line() * 0.75;
+    pen.stroke(&[g.p(9.4, 17.0), g.p(9.4, 6.0)], false, stem, color);
+    pen.stroke(&[g.p(19.9, 15.0), g.p(19.9, 4.0)], false, stem, color);
+    pen.convex(
+        &[
+            g.p(8.65, 4.0),
+            g.p(20.65, 1.8),
+            g.p(20.65, 5.0),
+            g.p(8.65, 7.2),
+        ],
+        color,
+    );
+}
 
 /// What a press or hover on the transport bar landed on.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -122,8 +176,8 @@ impl TransportBar {
         tooltip_hit: Option<BarHit>,
         mode: Mode,
     ) -> Self {
-        let px = (height / 720.0).max(1.0);
-        let scale = Scale::new(px, mode);
+        // At a display scale of one: the height alone, as a television and a test lay it out.
+        let scale = crate::scale::ui_scale(height, 1.0, mode);
         Self::with_scale(width, height, state, pointer, tooltip_hit, scale)
     }
 
@@ -221,8 +275,9 @@ impl TransportBar {
         let next = FRect::new(lx, btn_y, target, target);
         let left_end = next.x + next.w + group_gap;
 
-        // Right group: Settings, Songs, Queue, optional Melody, optional Tempo, optional Key.
-        // Allocated from right to left while keeping at least `min_seek_w` for the seek bar.
+        // Right group: Settings, Queue, Songs, optional Melody, optional Tempo, optional Key.
+        // Allocated from right to left while keeping at least `min_seek_w` for the seek bar, so
+        // on screen Songs reads before Queue, as it does on the idle toolbar.
         let mut rx = card.x + card.w - pad_x;
         let min_seek_w = scale.pt(if scale.is_tv() { 160.0 } else { 96.0 });
 
@@ -235,6 +290,10 @@ impl TransportBar {
             None
         };
 
+        rx -= target;
+        let queue = FRect::new(rx, btn_y, target, target);
+        rx -= gap;
+
         let songs = if state.show_songs {
             rx -= target;
             let r = FRect::new(rx, btn_y, target, target);
@@ -243,10 +302,6 @@ impl TransportBar {
         } else {
             None
         };
-
-        rx -= target;
-        let queue = FRect::new(rx, btn_y, target, target);
-        rx -= gap;
 
         let melody = if state.melody.is_some() {
             let mw = scale.pt(if scale.is_tv() { 128.0 } else { 88.0 });
@@ -339,7 +394,7 @@ impl TransportBar {
     /// Builds the `sm-ui` [`Layer`] that draws this bar and answers hits and D-pad focus from the
     /// same rectangles.
     #[must_use]
-    pub fn layer(&self, words: &sm_locale::Catalog, theme: UiTheme) -> Layer<BarHit> {
+    pub fn layer(&self, words: &sm_locale::Catalog, theme: UiTheme) -> Layer<BarHit, BarGlyph> {
         let mut layer = Layer::new(self.scale, theme);
         let radius = self.scale.pt(14.0);
         layer.fill(self.card, theme.panel, radius);
@@ -356,7 +411,7 @@ impl TransportBar {
         if let Some(restart) = self.restart {
             layer.button(
                 restart,
-                ("", Some(Glyph::Undo)),
+                ("", Some(Glyph::Undo.into())),
                 Style::Round,
                 false,
                 BarHit::Command(DisplayAction::Restart),
@@ -367,11 +422,14 @@ impl TransportBar {
                 play_pause,
                 (
                     "",
-                    Some(if self.state.playing {
-                        Glyph::Pause
-                    } else {
-                        Glyph::Play
-                    }),
+                    Some(
+                        if self.state.playing {
+                            Glyph::Pause
+                        } else {
+                            Glyph::Play
+                        }
+                        .into(),
+                    ),
                 ),
                 Style::Primary,
                 true,
@@ -381,7 +439,7 @@ impl TransportBar {
         if let Some(next) = self.next {
             layer.button(
                 next,
-                ("", Some(Glyph::DoubleChevronRight)),
+                ("", Some(Glyph::DoubleChevronRight.into())),
                 Style::Round,
                 false,
                 BarHit::Command(DisplayAction::Skip),
@@ -419,7 +477,7 @@ impl TransportBar {
         if let Some(key) = self.key {
             layer.button(
                 key.minus,
-                ("", Some(Glyph::Minus)),
+                ("", Some(Glyph::Minus.into())),
                 Style::Mini,
                 false,
                 BarHit::Command(DisplayAction::TransposeDown),
@@ -437,7 +495,7 @@ impl TransportBar {
             );
             layer.button(
                 key.plus,
-                ("", Some(Glyph::Plus)),
+                ("", Some(Glyph::Plus.into())),
                 Style::Mini,
                 false,
                 BarHit::Command(DisplayAction::TransposeUp),
@@ -447,7 +505,7 @@ impl TransportBar {
         if let Some(tempo) = self.tempo {
             layer.button(
                 tempo.minus,
-                ("", Some(Glyph::Minus)),
+                ("", Some(Glyph::Minus.into())),
                 Style::Mini,
                 false,
                 BarHit::TempoDown,
@@ -467,7 +525,7 @@ impl TransportBar {
             );
             layer.button(
                 tempo.plus,
-                ("", Some(Glyph::Plus)),
+                ("", Some(Glyph::Plus.into())),
                 Style::Mini,
                 false,
                 BarHit::TempoUp,
@@ -487,22 +545,11 @@ impl TransportBar {
             );
         }
 
-        layer.button(
-            self.queue,
-            ("", Some(Glyph::List)),
-            if self.state.queue_open {
-                Style::Chip
-            } else {
-                Style::Round
-            },
-            self.state.queue_open,
-            BarHit::Command(DisplayAction::ToggleQueue),
-        );
-
+        // Songs before Queue, left to right: pick a song, then see where it went.
         if let Some(songs) = self.songs {
             layer.button(
                 songs,
-                ("", Some(Glyph::Magnifier)),
+                ("", Some(BarGlyph::Notes)),
                 if self.state.songs_open {
                     Style::Chip
                 } else {
@@ -513,10 +560,22 @@ impl TransportBar {
             );
         }
 
+        layer.button(
+            self.queue,
+            ("", Some(Glyph::List.into())),
+            if self.state.queue_open {
+                Style::Chip
+            } else {
+                Style::Round
+            },
+            self.state.queue_open,
+            BarHit::Command(DisplayAction::ToggleQueue),
+        );
+
         if let Some(settings) = self.settings {
             layer.button(
                 settings,
-                ("", Some(Glyph::Gear)),
+                ("", Some(Glyph::Gear.into())),
                 if self.state.settings_open {
                     Style::Chip
                 } else {
@@ -883,8 +942,8 @@ mod tests {
             BarHit::TempoDown,
             BarHit::TempoUp,
             BarHit::Command(DisplayAction::ToggleMelody),
-            BarHit::Command(DisplayAction::ToggleQueue),
             BarHit::Songs,
+            BarHit::Command(DisplayAction::ToggleQueue),
             BarHit::Settings,
         ];
         for hit in expected {
@@ -922,8 +981,8 @@ mod tests {
             BarHit::TempoDown,
             BarHit::TempoUp,
             BarHit::Command(DisplayAction::ToggleMelody),
-            BarHit::Command(DisplayAction::ToggleQueue),
             BarHit::Songs,
+            BarHit::Command(DisplayAction::ToggleQueue),
             BarHit::Settings,
         ];
 

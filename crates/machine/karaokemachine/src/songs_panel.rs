@@ -14,7 +14,7 @@ use km_api::ApiState;
 use km_catalog::{SearchField, SearchQuery, SortOrder};
 use km_display::{
     FilterOption, ScrollState, SongRow, SongsFilterKind, SongsFocus, SongsHit, SongsPanel,
-    SongsPanelState, TextInput, TextInputEvent, UiDirection, UiMode,
+    SongsPanelState, TextInput, TextInputEvent, UiDirection,
 };
 use km_songcode::SongCode;
 use sdl3::keyboard::{Keycode, Mod};
@@ -27,6 +27,51 @@ const FLASH: Duration = Duration::from_millis(450);
 
 /// The frame interval a fading flash asks for.
 const FLASH_FRAME: Duration = Duration::from_millis(16);
+
+/// A clipboard shortcut in the search field.
+///
+/// The field has no selection, so copy and cut take the whole of it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ClipboardKey {
+    /// Put the field's words on the clipboard.
+    Copy,
+    /// Put them there and empty the field.
+    Cut,
+    /// Insert the clipboard's first line at the caret.
+    Paste,
+}
+
+/// Which clipboard shortcut `key` under `keymod` is, if any.
+///
+/// The platform's own modifier with C, X or V -- Command on macOS, Ctrl elsewhere -- and the older
+/// Ctrl+Insert, Shift+Delete and Shift+Insert that Windows and Linux fields still answer.
+#[must_use]
+pub fn clipboard_key(key: Keycode, keymod: Mod) -> Option<ClipboardKey> {
+    let primary = if cfg!(target_os = "macos") {
+        Mod::LGUIMOD | Mod::RGUIMOD
+    } else {
+        Mod::LCTRLMOD | Mod::RCTRLMOD
+    };
+    let shift = keymod.intersects(Mod::LSHIFTMOD | Mod::RSHIFTMOD);
+    let ctrl = keymod.intersects(Mod::LCTRLMOD | Mod::RCTRLMOD);
+    if keymod.intersects(primary) {
+        match key {
+            Keycode::C => return Some(ClipboardKey::Copy),
+            Keycode::X => return Some(ClipboardKey::Cut),
+            Keycode::V => return Some(ClipboardKey::Paste),
+            _ => {}
+        }
+    }
+    match key {
+        Keycode::Insert if ctrl => Some(ClipboardKey::Copy),
+        Keycode::Insert if shift => Some(ClipboardKey::Paste),
+        Keycode::Delete if shift => Some(ClipboardKey::Cut),
+        Keycode::Paste => Some(ClipboardKey::Paste),
+        Keycode::Copy => Some(ClipboardKey::Copy),
+        Keycode::Cut => Some(ClipboardKey::Cut),
+        _ => None,
+    }
+}
 
 /// What a key press on [`SongsController`] asks the display loop to do next.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -291,6 +336,30 @@ impl SongsController {
         false
     }
 
+    /// The search field's words while it is taking typing, for a clipboard shortcut to act on.
+    #[must_use]
+    pub fn active_search_text(&self) -> Option<&str> {
+        (self.open && self.input.is_active()).then(|| self.input.text())
+    }
+
+    /// Pastes `clipboard` at the caret: its first line with words on it, so a copied list does not
+    /// run together into one search. Returns whether the search changed.
+    pub fn paste(&mut self, clipboard: &str, api: &ApiState, rt: &tokio::runtime::Handle) -> bool {
+        let line = clipboard
+            .lines()
+            .find(|line| !line.trim().is_empty())
+            .unwrap_or_default();
+        self.handle_text_input(line, api, rt)
+    }
+
+    /// Empties the search field after a cut, and searches again for everything.
+    pub fn clear_search(&mut self, api: &ApiState, rt: &tokio::runtime::Handle) {
+        self.last_activity = Instant::now();
+        if self.input.clear() {
+            self.trigger_search(api, rt);
+        }
+    }
+
     /// Handles a key press while the Songs panel is open.
     pub fn handle_key_down(
         &mut self,
@@ -541,7 +610,7 @@ impl SongsController {
         (room_w, room_h): (f32, f32),
         playing: bool,
         pointer: Option<(f32, f32)>,
-        mode: UiMode,
+        scale: km_display::UiScale,
         queued_codes: &HashSet<SongCode>,
         words: &sm_locale::Catalog,
     ) -> Option<SongsPanel> {
@@ -639,7 +708,9 @@ impl SongsController {
             focus: self.focus,
             flash: self.flash_left(Instant::now()),
         };
-        Some(SongsPanel::for_screen(room_w, room_h, state, pointer, mode))
+        Some(SongsPanel::with_scale(
+            room_w, room_h, state, pointer, scale,
+        ))
     }
 
     fn apply_filter_choice(&mut self, kind: SongsFilterKind, choice: Option<usize>) {
@@ -831,5 +902,54 @@ mod tests {
     fn of_two_copies_only_the_last_goes() {
         let queue = [entry(1, 1001), entry(2, 2002), entry(3, 1001)];
         assert_eq!(entry_to_unqueue(&queue, SongCode::new(1001)), Some(3));
+    }
+
+    /// The platform's modifier: what a person reaches for to copy.
+    fn primary() -> Mod {
+        if cfg!(target_os = "macos") {
+            Mod::LGUIMOD
+        } else {
+            Mod::LCTRLMOD
+        }
+    }
+
+    #[test]
+    fn the_platform_modifier_copies_cuts_and_pastes() {
+        assert_eq!(
+            clipboard_key(Keycode::C, primary()),
+            Some(ClipboardKey::Copy)
+        );
+        assert_eq!(
+            clipboard_key(Keycode::X, primary()),
+            Some(ClipboardKey::Cut)
+        );
+        assert_eq!(
+            clipboard_key(Keycode::V, primary()),
+            Some(ClipboardKey::Paste)
+        );
+    }
+
+    #[test]
+    fn the_older_insert_and_delete_shortcuts_still_answer() {
+        assert_eq!(
+            clipboard_key(Keycode::Insert, Mod::LSHIFTMOD),
+            Some(ClipboardKey::Paste)
+        );
+        assert_eq!(
+            clipboard_key(Keycode::Insert, Mod::RCTRLMOD),
+            Some(ClipboardKey::Copy)
+        );
+        assert_eq!(
+            clipboard_key(Keycode::Delete, Mod::LSHIFTMOD),
+            Some(ClipboardKey::Cut)
+        );
+    }
+
+    #[test]
+    fn bare_letters_and_plain_delete_are_typing() {
+        assert_eq!(clipboard_key(Keycode::V, Mod::NOMOD), None);
+        assert_eq!(clipboard_key(Keycode::C, Mod::LSHIFTMOD), None);
+        assert_eq!(clipboard_key(Keycode::Delete, Mod::NOMOD), None);
+        assert_eq!(clipboard_key(Keycode::F, primary()), None);
     }
 }
