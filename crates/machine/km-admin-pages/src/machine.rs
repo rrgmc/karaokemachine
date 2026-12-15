@@ -751,6 +751,19 @@ pub trait Problems: Send + Sync + 'static {
 pub trait Library: Send + Sync + 'static {
     /// The name, the addresses, the PIN while it is the generated one, and the counts.
     async fn summary(&self) -> Result<km_api::dto::LibrarySummaryDto, AdminError>;
+
+    /// Whether the library starts when its owner signs in, as the operating system of the computer
+    /// it runs on says: the *Start when I sign in* checkbox.
+    ///
+    /// **Read from the registration every time, never from a setting**, by `The checkbox reads the
+    /// registration, not a setting`. The library answers it in process and a tool over
+    /// `GET /library/v1/admin/autostart`, so the checkbox is the same on both.
+    async fn autostart(&self) -> Result<km_api::dto::AutostartDto, AdminError>;
+
+    /// Makes or removes that registration, and answers with what the system says afterwards.
+    ///
+    /// A refusal is the system's own sentence, as [`AdminError::Refused`].
+    async fn set_autostart(&self, on: bool) -> Result<km_api::dto::AutostartDto, AdminError>;
 }
 
 /// Taking a file a browser sent, whichever kind it is.

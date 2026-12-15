@@ -60,6 +60,18 @@ async fn library() -> (MockServer, State, tempfile::TempDir) {
         .mount(&server)
         .await;
     Mock::given(method("GET"))
+        .and(path(km_api::routes::LIBRARY_AUTOSTART_PATH))
+        .respond_with(
+            ResponseTemplate::new(200).set_body_json(km_api::dto::AutostartDto {
+                available: true,
+                on: true,
+                needs_approval: false,
+                detail: None,
+            }),
+        )
+        .mount(&server)
+        .await;
+    Mock::given(method("GET"))
         .and(path(wire_path(Call::Packages)))
         .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
             "packages": [{
@@ -189,7 +201,10 @@ async fn songs_and_pictures_list_what_the_library_holds_and_ask_nothing_else() {
     let shared: Vec<String> = km_api::routes::SHARED_SURFACE
         .iter()
         .map(|(_, path)| format!("{}{path}", km_api::routes::API_PREFIX))
-        .chain([km_api::routes::LIBRARY_SUMMARY_PATH.to_owned()])
+        .chain([
+            km_api::routes::LIBRARY_SUMMARY_PATH.to_owned(),
+            km_api::routes::LIBRARY_AUTOSTART_PATH.to_owned(),
+        ])
         .collect();
     for path in asked(&server).await {
         assert!(
@@ -242,4 +257,59 @@ async fn the_door_asks_a_library_nothing() {
     let (status, _) = get(&state, "/admin/connect").await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(asked(&server).await.len(), before);
+}
+
+/// The Library tab's *Start when I sign in* checkbox reads and sets the library's own registration
+/// over its admin route, with the token.
+///
+/// **Drawn here as in the library's window**, by `km-admin manages a library too`: the registration
+/// is the library computer's, and the route that changes it is the admin's.
+#[tokio::test]
+async fn starting_at_sign_in_is_read_and_set_over_the_librarys_route() {
+    let (server, state, _dir) = library().await;
+    let (status, text) = get(&state, "/admin/library").await;
+    assert_eq!(status, StatusCode::OK, "{text}");
+    assert!(
+        text.contains(r#"action="/admin/library/autostart""#),
+        "the checkbox is drawn: {text}"
+    );
+    assert!(
+        text.contains(r#"name="on" value="yes" checked"#),
+        "ticked, as the library says: {text}"
+    );
+
+    Mock::given(method("PUT"))
+        .and(path(km_api::routes::LIBRARY_AUTOSTART_PATH))
+        .respond_with(
+            ResponseTemplate::new(200).set_body_json(km_api::dto::AutostartDto {
+                available: true,
+                on: false,
+                needs_approval: false,
+                detail: None,
+            }),
+        )
+        .mount(&server)
+        .await;
+    let (status, body) = post_form(&state, "/admin/library/autostart", "").await;
+    assert!(status.is_redirection(), "{status} {body}");
+    let sent = server
+        .received_requests()
+        .await
+        .expect("recorded")
+        .into_iter()
+        .find(|request| {
+            request.method.as_str() == "PUT"
+                && request.url.path() == km_api::routes::LIBRARY_AUTOSTART_PATH
+        })
+        .expect("the change never reached the library");
+    let body: km_api::dto::AutostartRequest =
+        serde_json::from_slice(&sent.body).expect("an autostart body");
+    assert!(!body.on, "an unticked box turns it off");
+    assert_eq!(
+        sent.headers
+            .get("authorization")
+            .map(|value| value.to_str().expect("text")),
+        Some(format!("Bearer {}", common::TOKEN).as_str()),
+        "the change is admin, and went without the token"
+    );
 }

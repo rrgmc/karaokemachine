@@ -487,6 +487,7 @@ pub fn router(state: Admin) -> Router {
         .route("/library", get(handlers::library_page))
         .route("/library/name", post(handlers::set_library_name))
         .route("/library/password", post(handlers::set_library_password))
+        .route("/library/autostart", post(handlers::set_library_autostart))
         .route("/songs", get(handlers::songs_page))
         .route(
             "/songs/upload",

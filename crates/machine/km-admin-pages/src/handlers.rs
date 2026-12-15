@@ -1041,18 +1041,54 @@ pub async fn library_page(
         return Redirect::to("/admin/machine").into_response();
     }
     let locale = state.locale(&headers);
-    let summary = match &state.library {
-        Some(library) => library.summary().await.ok(),
-        None => None,
+    // Two questions with no dependency between them, asked together for `chrome_from`'s reason.
+    let (summary, autostart) = match &state.library {
+        Some(library) => {
+            let (summary, autostart) = tokio::join!(library.summary(), library.autostart());
+            (summary.ok(), autostart.ok())
+        }
+        None => (None, None),
     };
     views::page(
         &views::LibraryPage {
             chrome: chrome(&state, Tab::Library, locale).await,
             notice: params.into_notice(),
             summary,
+            autostart,
         },
         locale,
     )
+}
+
+/// The *Start when I sign in* checkbox.
+#[derive(Debug, Clone, Default, serde::Deserialize)]
+pub struct AutostartForm {
+    /// Present when the box is ticked, absent when it is not.
+    pub on: Option<String>,
+}
+
+/// `POST /admin/library/autostart` — start the library when its owner signs in, or stop.
+///
+/// **The notice says what the system says afterwards**, not what was asked: macOS may hold the
+/// login item until the owner allows it, and that is a different sentence from *on*.
+pub async fn set_library_autostart(
+    State(state): State<Admin>,
+    headers: HeaderMap,
+    Form(form): Form<AutostartForm>,
+) -> Response {
+    let locale = state.locale(&headers);
+    let words = crate::words::messages(locale);
+    let Some(library) = &state.library else {
+        return Redirect::to("/admin/machine").into_response();
+    };
+    match library.set_autostart(form.on.is_some()).await {
+        Err(error) => refusal(&state, "library", &error, locale),
+        Ok(now) if now.needs_approval => {
+            back_to("library", "warn", &words.msg("autostart-needs-approval"))
+        }
+        Ok(now) if now.on => back_to("library", "good", &words.msg("autostart-on")),
+        Ok(_) => back_to("library", "good", &words.msg("autostart-off")),
+    }
 }
 
 /// `POST /admin/library/name`.

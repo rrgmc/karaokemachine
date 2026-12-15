@@ -95,7 +95,7 @@ PianoMachine adopts them in milestone 8. That milestone is part of this plan, no
 - [x] `--autostart on|off`: the `Run` value on Windows and `SMAppService` on macOS, and the first
       start on macOS asks once. `GET` and `PUT /library/v1/admin/autostart` read and set the
       registration itself.
-- [ ] The **Start when I sign in** checkbox on the Library tab, over those two routes: hidden when
+- [x] The **Start when I sign in** checkbox on the Library tab, over those two routes: hidden when
       `available` is false, with `detail` beside it.
 
 ### 5. A machine on a library

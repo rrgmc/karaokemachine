@@ -218,6 +218,11 @@ pub enum Call<'a> {
     /// [`Call::prefix`] is for. Made only of a library, and kept out of [`Call::ALL`] because a
     /// machine does not mount it; [`Call::OF_A_LIBRARY`] is its sweep.
     LibrarySummary,
+    /// `GET` — whether a song library starts when its owner signs in. Admin, under the library's
+    /// own prefix as [`Self::LibrarySummary`] is.
+    LibraryAutostart,
+    /// `PUT` — start a song library when its owner signs in, or stop. The same path.
+    SetLibraryAutostart,
 }
 
 /// One path segment, with everything that is not a plain character escaped.
@@ -350,6 +355,8 @@ impl<'a> Call<'a> {
         Call::SetPackageBank(SAMPLE_PACKAGE),
         Call::RemoveWallpaper(SAMPLE_WALLPAPER),
         Call::LibrarySummary,
+        Call::LibraryAutostart,
+        Call::SetLibraryAutostart,
     ];
 
     /// The prefix [`Self::path`] is relative to: `/api/v1`, or the library's own for the one call
@@ -357,7 +364,9 @@ impl<'a> Call<'a> {
     #[must_use]
     pub fn prefix(self) -> &'static str {
         match self {
-            Self::LibrarySummary => km_api::routes::LIBRARY_PREFIX,
+            Self::LibrarySummary | Self::LibraryAutostart | Self::SetLibraryAutostart => {
+                km_api::routes::LIBRARY_PREFIX
+            }
             _ => km_api::routes::API_PREFIX,
         }
     }
@@ -389,7 +398,8 @@ impl<'a> Call<'a> {
             | Self::Locale
             | Self::Access
             | Self::LoadedBank
-            | Self::LibrarySummary => reqwest::Method::GET,
+            | Self::LibrarySummary
+            | Self::LibraryAutostart => reqwest::Method::GET,
             Self::Login
             | Self::SetPassword
             | Self::ResetSessions
@@ -422,6 +432,7 @@ impl<'a> Call<'a> {
             | Self::SetControlCode
             | Self::SetHostCode
             | Self::SetPackageBank(_)
+            | Self::SetLibraryAutostart
             | Self::UseBank => reqwest::Method::PUT,
             Self::RemovePackage(_) | Self::RemoveWallpaper(_) | Self::RemoveBank(_) => {
                 reqwest::Method::DELETE
@@ -463,6 +474,7 @@ impl<'a> Call<'a> {
             }
             Self::LoadedBank => Cow::Borrowed("/audio/soundfont"),
             Self::LibrarySummary => Cow::Borrowed("/admin/summary"),
+            Self::LibraryAutostart | Self::SetLibraryAutostart => Cow::Borrowed("/admin/autostart"),
             other => Cow::Borrowed(other.fixed_path()),
         }
     }
@@ -539,7 +551,9 @@ impl<'a> Call<'a> {
             | Self::UseBank
             | Self::RemoveBank(_)
             | Self::LoadedBank
-            | Self::LibrarySummary => unreachable!("`path` builds these itself"),
+            | Self::LibrarySummary
+            | Self::LibraryAutostart
+            | Self::SetLibraryAutostart => unreachable!("`path` builds these itself"),
         }
     }
 }
@@ -860,6 +874,24 @@ impl Client {
     /// A library answers it at `km_api::routes::LIBRARY_SUMMARY_PATH`; a machine has no such route.
     pub async fn library_summary(&self) -> Result<km_api::dto::LibrarySummaryDto, Refused> {
         self.get_json(Call::LibrarySummary).await
+    }
+
+    /// Whether a song library starts when its owner signs in, as its computer says. Admin.
+    pub async fn library_autostart(&self) -> Result<km_api::dto::AutostartDto, Refused> {
+        self.get_json(Call::LibraryAutostart).await
+    }
+
+    /// Starts a song library when its owner signs in, or stops; the answer is what its computer
+    /// says afterwards.
+    pub async fn set_library_autostart(
+        &self,
+        on: bool,
+    ) -> Result<km_api::dto::AutostartDto, Refused> {
+        self.json_with(
+            Call::SetLibraryAutostart,
+            &km_api::dto::AutostartRequest { on },
+        )
+        .await
     }
 
     /// Whether this machine is still on the password it generated for itself.
@@ -1780,6 +1812,11 @@ mod tests {
                     method == reqwest::Method::GET
                         && format!("{}{path}", call.prefix())
                             == km_api::routes::LIBRARY_SUMMARY_PATH
+                }
+                Call::LibraryAutostart | Call::SetLibraryAutostart => {
+                    (method == reqwest::Method::GET || method == reqwest::Method::PUT)
+                        && format!("{}{path}", call.prefix())
+                            == km_api::routes::LIBRARY_AUTOSTART_PATH
                 }
                 _ => {
                     call.prefix() == km_api::routes::API_PREFIX

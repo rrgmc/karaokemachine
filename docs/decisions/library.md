@@ -88,6 +88,12 @@ by itself open a port on the network.
 fact the operating system holds, and the owner can change it there too. A copy in `settings.json`
 would be a second answer that could disagree.
 
+**The checkbox is *Start when I sign in*, on the Library tab, and `km-admin` draws it too.** Opened
+on a library, `km-admin` manages it as the library's window does, so the same box reads and sets
+the registration on the computer the library runs on, through the library's admin route. Where that
+computer has no sign-in to start at, the box is not drawn, and the sentence saying what to do
+instead is.
+
 **What the registration starts is the run that made it.** On Windows the `Run` value is the windowed
 `km-library` with `--background`, which is what starts it to its icon, and with `--data-dir` when the
 run that registered had one, so the same library starts. A value Task Manager switched off counts as

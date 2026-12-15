@@ -22,7 +22,7 @@ use axum::extract::State;
 use axum::http::HeaderMap;
 use km_admin_pages::in_process::{AclGuard, ThisMachine};
 use km_admin_pages::machine::{AdminError, Capabilities};
-use km_api::dto::LibrarySummaryDto;
+use km_api::dto::{AutostartDto, LibrarySummaryDto};
 use km_api::{Access, ApiError};
 
 use crate::Library;
@@ -53,6 +53,23 @@ impl km_admin_pages::machine::Library for Summary {
             .summary()
             .await
             .map_err(|error| AdminError::Failed(error.to_string()))
+    }
+
+    /// The window's checkbox, through the same two functions the route answers from.
+    async fn autostart(&self) -> Result<AutostartDto, AdminError> {
+        crate::autostart::current()
+            .await
+            .map_err(|error| AdminError::Failed(error.to_string()))
+    }
+
+    /// A refusal is the system's own sentence, which the page shows as it arrived.
+    async fn set_autostart(&self, on: bool) -> Result<AutostartDto, AdminError> {
+        crate::autostart::change(on)
+            .await
+            .map_err(|error| match error {
+                ApiError::Conflict { message, .. } => AdminError::Refused(message),
+                other => AdminError::Failed(other.to_string()),
+            })
     }
 }
 

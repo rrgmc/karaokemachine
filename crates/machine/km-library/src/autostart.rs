@@ -25,7 +25,6 @@ use axum::extract::State;
 use axum::http::HeaderMap;
 use km_api::handlers::Body;
 use km_api::{Access, ApiError};
-use serde::{Deserialize, Serialize};
 
 use crate::Library;
 
@@ -51,7 +50,7 @@ pub const RUN_VALUE: &str = "KaraokeMachine Library";
 pub const BACKGROUND_FLAG: &str = "--background";
 
 /// The route the window's checkbox reads and sets.
-pub const ROUTE: &str = "/library/v1/admin/autostart";
+pub const ROUTE: &str = km_api::routes::LIBRARY_AUTOSTART_PATH;
 
 /// Whether the first start asks about starting at sign-in.
 ///
@@ -236,19 +235,8 @@ pub fn note_asked(library: &Library) -> Result<(), km_api::machine::ControlError
         .change(|settings| settings.autostart_asked = true)
 }
 
-/// The checkbox's state, as both routes answer it.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct AutostartDto {
-    /// Whether this platform has a sign-in to start at. `false` on Linux: hide the checkbox.
-    pub available: bool,
-    /// Whether the library starts at sign-in. The checkbox's tick.
-    pub on: bool,
-    /// macOS has the login item but is waiting for the owner to allow it in System Settings.
-    pub needs_approval: bool,
-    /// What to say beside the checkbox, in English, when there is something to say: what to do on
-    /// Linux, or that System Settings is waiting.
-    pub detail: Option<String>,
-}
+/// The checkbox's state, as both routes answer it. `km_api`'s, so a tool reads the same shape.
+pub use km_api::dto::{AutostartDto, AutostartRequest};
 
 impl From<Registration> for AutostartDto {
     fn from(registration: Registration) -> Self {
@@ -284,13 +272,6 @@ impl From<Registration> for AutostartDto {
     }
 }
 
-/// The body of `PUT /library/v1/admin/autostart`.
-#[derive(Debug, Clone, Deserialize)]
-pub struct AutostartRequest {
-    /// Start at sign-in, or stop.
-    pub on: bool,
-}
-
 /// Refuses anybody but the admin.
 fn admin_only(library: &Library, headers: &HeaderMap) -> Result<(), ApiError> {
     if library.state().caller_access(headers) == Access::Admin {
@@ -302,27 +283,29 @@ fn admin_only(library: &Library, headers: &HeaderMap) -> Result<(), ApiError> {
     }
 }
 
-/// `GET /library/v1/admin/autostart` — whether the library starts at sign-in, asked of the system.
-pub(crate) async fn get_autostart(
-    State(library): State<Library>,
-    headers: HeaderMap,
-) -> Result<Json<AutostartDto>, ApiError> {
-    admin_only(&library, &headers)?;
+/// Whether the library starts at sign-in, asked of the system off the runtime.
+///
+/// **The one read both the route and the library's own page make**, so the checkbox in the window
+/// and the one a tool draws over the network cannot answer differently.
+///
+/// # Errors
+///
+/// The blocking task did not finish.
+pub async fn current() -> Result<AutostartDto, ApiError> {
     let registration = tokio::task::spawn_blocking(registration)
         .await
         .map_err(|error| ApiError::Internal(error.to_string()))?;
-    Ok(Json(registration.into()))
+    Ok(registration.into())
 }
 
-/// `PUT /library/v1/admin/autostart` — `{"on": true}` or `{"on": false}`. The same code as
-/// `--autostart`, and the answer is what the system says afterwards.
-pub(crate) async fn put_autostart(
-    State(library): State<Library>,
-    headers: HeaderMap,
-    Body(body): Body<AutostartRequest>,
-) -> Result<Json<AutostartDto>, ApiError> {
-    admin_only(&library, &headers)?;
-    let on = body.on;
+/// Makes or removes the registration off the runtime, with the same code as `--autostart`, and
+/// answers with what the system says afterwards.
+///
+/// # Errors
+///
+/// `409 unavailable` with the system's own words when it refused, or when this platform has
+/// nothing to register.
+pub async fn change(on: bool) -> Result<AutostartDto, ApiError> {
     let registration = tokio::task::spawn_blocking(move || {
         let launch = launch().map_err(|error| error.to_string())?;
         set(on, &launch).map_err(|error| error.to_string())
@@ -334,7 +317,26 @@ pub(crate) async fn put_autostart(
         message,
     })?;
     tracing::info!(on, "starting at sign-in changed");
-    Ok(Json(registration.into()))
+    Ok(registration.into())
+}
+
+/// `GET /library/v1/admin/autostart` — whether the library starts at sign-in, asked of the system.
+pub(crate) async fn get_autostart(
+    State(library): State<Library>,
+    headers: HeaderMap,
+) -> Result<Json<AutostartDto>, ApiError> {
+    admin_only(&library, &headers)?;
+    Ok(Json(current().await?))
+}
+
+/// `PUT /library/v1/admin/autostart` — `{"on": true}` or `{"on": false}`. See [`change`].
+pub(crate) async fn put_autostart(
+    State(library): State<Library>,
+    headers: HeaderMap,
+    Body(body): Body<AutostartRequest>,
+) -> Result<Json<AutostartDto>, ApiError> {
+    admin_only(&library, &headers)?;
+    Ok(Json(change(body.on).await?))
 }
 
 #[cfg(test)]

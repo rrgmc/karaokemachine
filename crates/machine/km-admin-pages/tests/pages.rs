@@ -318,6 +318,7 @@ async fn every_page_route_is_asked_about_before_it_runs() {
         ("GET", "/admin/library"),
         ("POST", "/admin/library/name"),
         ("POST", "/admin/library/password"),
+        ("POST", "/admin/library/autostart"),
     ];
 
     for (method, path) in cases {
@@ -3749,4 +3750,168 @@ async fn a_tool_pointed_at_a_library_draws_the_librarys_tabs_and_its_own_way_bac
         assert!(answer.status.is_redirection(), "{machine_only}");
         assert_eq!(answer.location(), "/admin/library", "{machine_only}");
     }
+}
+
+/// A library that says what it is, and whether it starts at sign-in, as a stub would have it.
+///
+/// **A stub here, because the real answer is the operating system's.** `km-library`'s tests must not
+/// change what starts when the person running them signs in, so the checkbox's half of the page is
+/// asserted against this, and the route's half against the library itself.
+struct StubLibrary {
+    autostart: Mutex<km_api::dto::AutostartDto>,
+    refuse: Option<String>,
+}
+
+impl StubLibrary {
+    fn saying(autostart: km_api::dto::AutostartDto) -> Arc<Self> {
+        Arc::new(Self {
+            autostart: Mutex::new(autostart),
+            refuse: None,
+        })
+    }
+}
+
+#[async_trait::async_trait]
+impl km_admin_pages::machine::Library for StubLibrary {
+    async fn summary(
+        &self,
+    ) -> Result<km_api::dto::LibrarySummaryDto, km_admin_pages::machine::AdminError> {
+        Ok(km_api::dto::LibrarySummaryDto {
+            id: "3f9a0c21d4e5b6a7".to_owned(),
+            name: "Upstairs".to_owned(),
+            urls: Vec::new(),
+            factory_pin: None,
+            packages: 0,
+            songs: 0,
+            wallpaper_packs: 0,
+            problems: 0,
+            read_password: false,
+        })
+    }
+
+    async fn autostart(
+        &self,
+    ) -> Result<km_api::dto::AutostartDto, km_admin_pages::machine::AdminError> {
+        Ok(self.autostart.lock().expect("the stub lock holds").clone())
+    }
+
+    async fn set_autostart(
+        &self,
+        on: bool,
+    ) -> Result<km_api::dto::AutostartDto, km_admin_pages::machine::AdminError> {
+        if let Some(said) = &self.refuse {
+            return Err(km_admin_pages::machine::AdminError::Refused(said.clone()));
+        }
+        let mut now = self.autostart.lock().expect("the stub lock holds");
+        now.on = on;
+        Ok(now.clone())
+    }
+}
+
+/// The library's own page over `library`.
+fn library_page(library: Arc<StubLibrary>) -> Router {
+    let state = ApiState::from_machine(
+        TestMachine::with_catalog(6).shared(),
+        ApiConfig::default().without_mdns(),
+    );
+    let this = Arc::new(km_admin_pages::in_process::ThisMachine::new(state));
+    Router::new().nest(
+        "/admin",
+        router(
+            Admin::over(
+                km_admin_pages::machine::Capabilities::library(),
+                km_admin_pages::ICON_LIBRARY_PNG,
+                Arc::new(SpyGuard::default()),
+                this.clone(),
+            )
+            .with_problems(this)
+            .with_library(library),
+        ),
+    )
+}
+
+fn autostart(available: bool, on: bool, detail: Option<&str>) -> km_api::dto::AutostartDto {
+    km_api::dto::AutostartDto {
+        available,
+        on,
+        needs_approval: false,
+        detail: detail.map(ToOwned::to_owned),
+    }
+}
+
+/// *Start when I sign in* is a box on the Library tab, ticked as the system says, and pressing
+/// Save changes the registration and says what the system says now.
+#[tokio::test]
+async fn starting_at_sign_in_is_a_box_on_the_library_tab() {
+    let library = StubLibrary::saying(autostart(true, false, None));
+    let app = library_page(library.clone());
+    let (status, text) = get(&app, "/admin/library").await;
+    assert_eq!(status, StatusCode::OK, "{text}");
+    assert!(text.contains("Start when I sign in"), "{text}");
+    assert!(
+        text.contains(r#"action="/admin/library/autostart""#),
+        "{text}"
+    );
+    assert!(
+        text.contains(r#"name="on" value="yes">"#),
+        "unticked, as the system says: {text}"
+    );
+
+    let location = post_form_to(&app, "/admin/library/autostart", "on=yes").await;
+    assert!(location.contains("kind=good"), "{location}");
+    assert!(
+        library.autostart.lock().expect("lock").on,
+        "the box turned it on"
+    );
+    let (_, text) = get(&app, "/admin/library").await;
+    assert!(
+        text.contains(r#"name="on" value="yes" checked"#),
+        "ticked once it is on: {text}"
+    );
+
+    // An unticked box sends nothing, and turns it off.
+    let location = post_form_to(&app, "/admin/library/autostart", "").await;
+    assert!(location.contains("kind=good"), "{location}");
+    assert!(!library.autostart.lock().expect("lock").on);
+}
+
+/// Where the computer has no sign-in to start at, the box is not drawn and the detail says what to
+/// do instead.
+#[tokio::test]
+async fn where_there_is_no_sign_in_the_box_is_hidden_and_the_detail_is_said() {
+    let instead = "sudo systemctl enable --now km-library";
+    let app = library_page(StubLibrary::saying(autostart(false, false, Some(instead))));
+    let (status, text) = get(&app, "/admin/library").await;
+    assert_eq!(status, StatusCode::OK, "{text}");
+    assert!(
+        !text.contains(r#"action="/admin/library/autostart""#),
+        "no box where nothing can be registered: {text}"
+    );
+    assert!(text.contains(instead), "the detail beside it: {text}");
+}
+
+/// macOS holding the login item for approval is said beside a ticked box, and a refusal is the
+/// system's own sentence.
+#[tokio::test]
+async fn waiting_for_approval_is_said_and_a_refusal_is_the_systems_own_words() {
+    let mut waiting = autostart(true, true, Some("Allow it in System Settings."));
+    waiting.needs_approval = true;
+    let app = library_page(StubLibrary::saying(waiting.clone()));
+    let (_, text) = get(&app, "/admin/library").await;
+    assert!(text.contains("Login Items"), "{text}");
+    let location = post_form_to(&app, "/admin/library/autostart", "on=yes").await;
+    assert!(location.contains("kind=warn"), "{location}");
+
+    let refusing = Arc::new(StubLibrary {
+        autostart: Mutex::new(autostart(true, false, None)),
+        refuse: Some("The system said no".to_owned()),
+    });
+    let location = post_form_to(
+        &library_page(refusing),
+        "/admin/library/autostart",
+        "on=yes",
+    )
+    .await;
+    assert!(location.contains("kind=bad"), "{location}");
+    assert!(location.contains("The+system+said+no"), "{location}");
 }

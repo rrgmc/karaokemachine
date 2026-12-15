@@ -422,3 +422,38 @@ async fn the_problems_tab_lists_a_broken_package_and_deletes_it() {
     assert!(!broken.exists(), "the file is gone");
     assert_eq!(summary(&app, &admin).await["problems"], 0);
 }
+
+/// The Library tab's *Start when I sign in* card draws what the system says, read and never set.
+///
+/// **Only read here**: a test must not change what starts when the person running it signs in, so
+/// pressing the box is asserted in `km-admin-pages` against a stub, and the route's refusal in
+/// `tests/library.rs`. What is asserted is that the window and the route agree.
+#[tokio::test]
+async fn the_library_tab_draws_starting_at_sign_in_as_the_system_says() {
+    let scratch = Scratch::new("library-tab-autostart");
+    let library = open(&scratch);
+    let token = admin_token(&library);
+    let app = library.router();
+    let answer = http::send(
+        app.clone(),
+        page(Method::GET, "/admin/library", &token, None),
+    )
+    .await;
+    assert_eq!(answer.status, StatusCode::OK, "{}", answer.text());
+    let text = answer.text();
+    assert!(text.contains(r#"id="autostart""#), "{text}");
+
+    let route = http::send(
+        app,
+        bearer(km_api::routes::LIBRARY_AUTOSTART_PATH, Some(&token)),
+    )
+    .await;
+    assert_eq!(route.status, StatusCode::OK, "{}", route.text());
+    let said: km_api::dto::AutostartDto =
+        serde_json::from_slice(&route.body).expect("an autostart body");
+    assert_eq!(
+        text.contains(r#"action="/admin/library/autostart""#),
+        said.available,
+        "the box is drawn exactly where the system has a sign-in: {text}"
+    );
+}

@@ -768,6 +768,9 @@ pub struct LibraryPage {
     pub notice: Option<Notice>,
     /// The name, the addresses, the PIN while it is the generated one, and the counts.
     pub summary: Option<km_api::dto::LibrarySummaryDto>,
+    /// Whether the library starts when its owner signs in. `None` when it could not be asked, and
+    /// then no card is drawn rather than a checkbox that guesses.
+    pub autostart: Option<km_api::dto::AutostartDto>,
 }
 
 /// The machine tab.
