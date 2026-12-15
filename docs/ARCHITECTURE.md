@@ -203,6 +203,7 @@ crates/
     km-dirs/               # where a program keeps its files: the per-user directories, or the
                            # `data` folder beside a portable copy. The one crate that names a
                            # per-user directory, and `clippy.toml` holds the rest to that.
+                           # Also every file a machine on a library writes, below `library/`.
     km-androidlog/         # tracing events into logcat, the only place a line goes on a device.
                            # Takes a tag, because there are two Android applications.
     km-logfile/            # ...and the desktop counterpart: those same events into a file, for the

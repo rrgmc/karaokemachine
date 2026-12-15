@@ -668,11 +668,9 @@ impl Paths {
     /// cannot be allowed to mean "show these". [`Paths::wallpaper_dir`] therefore tests contents
     /// rather than existence, and this line is why it has to.
     pub fn create(&self) -> std::io::Result<()> {
-        std::fs::create_dir_all(&self.config_dir)?;
-        std::fs::create_dir_all(&self.data_dir)?;
+        self.create_shared()?;
         std::fs::create_dir_all(self.packages_dir())?;
         std::fs::create_dir_all(self.wallpapers_dir())?;
-        std::fs::create_dir_all(self.soundfonts_dir())?;
 
         // The public one is made too, and by exactly the argument the doc comment above gives for
         // the private one: it is the place an owner is *meant* to find, and a folder that appears
@@ -698,6 +696,17 @@ impl Paths {
             }
         }
         Ok(())
+    }
+
+    /// Creates what both modes use: the two writable directories and the SoundFont folder.
+    ///
+    /// **What a machine on a library makes**, where [`Paths::create`] is a machine on its own
+    /// folders. Banks stay on each machine whichever mode it is in, and the `packages` and
+    /// `wallpapers` folders are local mode's alone.
+    pub fn create_shared(&self) -> std::io::Result<()> {
+        std::fs::create_dir_all(&self.config_dir)?;
+        std::fs::create_dir_all(&self.data_dir)?;
+        std::fs::create_dir_all(self.soundfonts_dir())
     }
 }
 
