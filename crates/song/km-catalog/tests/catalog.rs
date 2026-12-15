@@ -1344,3 +1344,82 @@ fn initial_and_package_filters_and_letters_work() {
     let filtered_letters = library.letters(&[VOL2.to_owned()]).expect("letters hidden");
     assert_eq!(filtered_letters, vec![('#', 1), ('A', 1), ('B', 1)]);
 }
+
+#[test]
+fn search_field_filters_title_artist_code_and_numeric_everything() {
+    let dir = Scratch::new("catalog-search-field");
+    let p1 = build_package(
+        &dir,
+        VOL1,
+        vec![
+            song(12, "Queen of Hearts", Some("Juice Newton")),
+            song(123, "Bohemian Rhapsody", Some("Queen")),
+            song(456, "1234", Some("Feist")),
+        ],
+    );
+    let mut library = Library::open_in_memory().expect("open");
+    library.install(&p1, 1, NOW).expect("install");
+
+    // Title-only matches "Queen of Hearts" (code 1012), not Queen's "Bohemian Rhapsody" (1123).
+    let by_title = library
+        .search(&SearchQuery {
+            text: Some("Queen".to_owned()),
+            field: km_catalog::SearchField::Title,
+            ..Default::default()
+        })
+        .expect("title search");
+    assert_eq!(by_title.len(), 1);
+    assert_eq!(by_title[0].title, "Queen of Hearts");
+
+    // Artist-only matches Queen's "Bohemian Rhapsody", not "Queen of Hearts".
+    let by_artist = library
+        .search(&SearchQuery {
+            text: Some("Queen".to_owned()),
+            field: km_catalog::SearchField::Artist,
+            ..Default::default()
+        })
+        .expect("artist search");
+    assert_eq!(by_artist.len(), 1);
+    assert_eq!(by_artist[0].title, "Bohemian Rhapsody");
+
+    // Code-only matches song number prefix (1123) and rejects non-digits.
+    let by_code = library
+        .search(&SearchQuery {
+            text: Some("112".to_owned()),
+            field: km_catalog::SearchField::Code,
+            ..Default::default()
+        })
+        .expect("code search");
+    assert_eq!(by_code.len(), 1);
+    assert_eq!(by_code[0].number, SongCode::new(1123));
+
+    let bad_code = library
+        .search(&SearchQuery {
+            text: Some("Queen".to_owned()),
+            field: km_catalog::SearchField::Code,
+            ..Default::default()
+        })
+        .expect("non-digit code search");
+    assert!(bad_code.is_empty());
+
+    // Everything mode with digits matches both song code (1123) and numeric titles (1234).
+    let num_everything = library
+        .search(&SearchQuery {
+            text: Some("1123".to_owned()),
+            field: km_catalog::SearchField::Everything,
+            ..Default::default()
+        })
+        .expect("numeric everything");
+    assert_eq!(num_everything.len(), 1);
+    assert_eq!(num_everything[0].number, SongCode::new(1123));
+
+    let num_title = library
+        .search(&SearchQuery {
+            text: Some("1234".to_owned()),
+            field: km_catalog::SearchField::Everything,
+            ..Default::default()
+        })
+        .expect("numeric title everything");
+    assert_eq!(num_title.len(), 1);
+    assert_eq!(num_title[0].title, "1234");
+}

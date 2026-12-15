@@ -25,7 +25,7 @@ use km_kmpkg::{Package, SongEntry};
 use rusqlite::types::ValueRef;
 use rusqlite::{Connection, OptionalExtension, params};
 
-pub use crate::search::{SearchQuery, SortOrder, fts_match_query};
+pub use crate::search::{SearchField, SearchQuery, SortOrder, fts_match_query};
 
 // Re-exported so callers can name a song's kind without depending on `km-kmpkg` directly: the
 // catalog is where most of them meet it.

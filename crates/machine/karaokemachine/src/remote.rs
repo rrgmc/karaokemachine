@@ -135,6 +135,7 @@ impl Songs for OnlineSongs {
         };
         let search = SearchQuery {
             text: query.text.clone(),
+            field: km_catalog::SearchField::Everything,
             artist,
             language: query.language.clone(),
             // Straight across: both sides are slugs, folded by `BrowseParams::tags` before they

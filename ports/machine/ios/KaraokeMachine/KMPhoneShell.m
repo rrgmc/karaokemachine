@@ -33,13 +33,9 @@ static const CGFloat KMTextPoints = 14;
 static const CGFloat KMPadX = 14;
 static const CGFloat KMPadY = 6;
 static const CGFloat KMMargin = 8;
-static const CGFloat KMGap = 6;
 
-/* The strip beside the open remote that holds Close, so the button covers none of the page. */
+/* The strip beside the open setup page that holds Close, so the button covers none of the page. */
 static const CGFloat KMRail = 88;
-
-/* The menu button over a song: visible enough to find, faint enough not to cover words. */
-static const CGFloat KMIdleAlpha = 0.55;
 
 /* `km_api::DEFAULT_PORT`, which the machine binds when settings.json names none. */
 static const NSInteger KMDefaultPort = 8177;
@@ -95,13 +91,6 @@ static NSURL *km_loopback_root(void) {
     return [NSURL URLWithString:[NSString stringWithFormat:@"http://127.0.0.1:%ld/", (long)port]];
 }
 
-/* Whether interactive on-screen panels (`display.panels`) are enabled. On unless turned off. */
-static BOOL km_display_panels(void) {
-    id display = km_settings()[@"display"];
-    id panels = [display isKindOfClass:[NSDictionary class]] ? display[@"panels"] : nil;
-    return !([panels isKindOfClass:[NSNumber class]] && ![panels boolValue]);
-}
-
 /* Whether a host is this process's own server. A URL with no host, such as `about:blank`, is. */
 static BOOL km_is_ours(NSURL *url) {
     NSString *host = url.host;
@@ -128,17 +117,12 @@ static BOOL km_is_ours(NSURL *url) {
 @implementation KMPhoneShell {
     UIViewController *_controller;
     KMPassThroughView *_layer;
-    UIStackView *_column;
     UIView *_rail;
-    UIButton *_menu;
-    UIButton *_songs;
-    UIButton *_install;
-    UIButton *_setup;
     /* The setup page, built on first use and kept, so it keeps its place between openings. */
     WKWebView *_page;
     /* The setup page address on loopback, kept for retry on startup. */
     NSURL *_address;
-    BOOL _expanded;
+    NSTimer *_pollTimer;
 }
 
 - (instancetype)initOver:(UIViewController *)controller {
@@ -153,21 +137,7 @@ static BOOL km_is_ours(NSURL *url) {
     _layer.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
     [host addSubview:_layer];
 
-    _menu = [self button:@"Menu" action:@selector(toggle)];
-    _songs = [self button:@"Choose songs" action:@selector(chooseSongs)];
-    _install = [self button:@"Install packages" action:@selector(choosePackage)];
-    _setup = [self button:@"Set up the machine" action:@selector(showSetup)];
-
-    // Top centre, because the machine draws in both top corners: the song's title on the left, and
-    // the key, the melody and the queue counter on the right.
-    _column = [[UIStackView alloc] initWithArrangedSubviews:@[ _menu, _songs, _install, _setup ]];
-    _column.axis = UILayoutConstraintAxisVertical;
-    _column.alignment = UIStackViewAlignmentCenter;
-    _column.spacing = KMGap;
-    _column.translatesAutoresizingMaskIntoConstraints = NO;
-    [_layer addSubview:_column];
-
-    // The open remote's own controls fill its edges, so Close stands beside the page and not on it.
+    // The setup page's own controls fill its edges, so Close stands beside the page and not on it.
     // The rail reaches the screen's edge, and its button stays inside the safe area.
     _rail = [[UIView alloc] init];
     _rail.backgroundColor = km_page_color();
@@ -179,8 +149,6 @@ static BOOL km_is_ours(NSURL *url) {
 
     UILayoutGuide *safe = _layer.safeAreaLayoutGuide;
     [NSLayoutConstraint activateConstraints:@[
-        [_column.topAnchor constraintEqualToAnchor:safe.topAnchor constant:KMMargin],
-        [_column.centerXAnchor constraintEqualToAnchor:safe.centerXAnchor],
         [_rail.topAnchor constraintEqualToAnchor:_layer.topAnchor],
         [_rail.bottomAnchor constraintEqualToAnchor:_layer.bottomAnchor],
         [_rail.trailingAnchor constraintEqualToAnchor:_layer.trailingAnchor],
@@ -189,8 +157,21 @@ static BOOL km_is_ours(NSURL *url) {
         [close.centerXAnchor constraintEqualToAnchor:_rail.leadingAnchor constant:KMRail / 2],
     ]];
 
-    [self expand:NO];
+    _pollTimer = [NSTimer scheduledTimerWithTimeInterval:0.2
+                                                  target:self
+                                                selector:@selector(pollShellAction)
+                                                userInfo:nil
+                                                 repeats:YES];
     return self;
+}
+
+- (void)pollShellAction {
+    int action = km_machine_take_shell_action();
+    if (action == 1) {
+        [self choosePackage];
+    } else if (action == 2) {
+        [self showSetup];
+    }
 }
 
 - (UIButton *)button:(NSString *)title action:(SEL)action {
@@ -208,33 +189,8 @@ static BOOL km_is_ours(NSURL *url) {
     return button;
 }
 
-- (void)toggle {
-    [self expand:!_expanded];
-}
-
-/*
- * Shows or hides the items under the menu button.
- *
- * The owner can turn interactive panels off (`display.panels`) for a hosted public night, and then
- * *Choose songs* is hidden. The setting is read at each opening, because the setup page can change
- * it. The setup page is served either way.
- */
-- (void)expand:(BOOL)on {
-    _expanded = on;
-    _songs.hidden = !(on && km_display_panels());
-    _install.hidden = !on;
-    _setup.hidden = !on;
-    _menu.alpha = on ? 1 : KMIdleAlpha;
-}
-
-- (void)chooseSongs {
-    [self expand:NO];
-    km_machine_open_songs();
-}
-
 /* Shows the owner's setup page over the screen in the embedded WebView. */
 - (void)showSetup {
-    [self expand:NO];
     NSURL *target = [NSURL URLWithString:@"admin" relativeToURL:km_loopback_root()].absoluteURL;
     if (_page != nil && ![target isEqual:_address]) {
         _address = target;
@@ -254,13 +210,11 @@ static BOOL km_is_ours(NSURL *url) {
     }
     _page.hidden = NO;
     _rail.hidden = NO;
-    _column.hidden = YES;
 }
 
 - (void)close {
     _page.hidden = YES;
     _rail.hidden = YES;
-    _column.hidden = NO;
 }
 
 /* The view for the machine's own pages. Both are htmx: they swap fragments with script. */
