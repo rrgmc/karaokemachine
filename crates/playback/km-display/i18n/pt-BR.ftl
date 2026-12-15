@@ -194,3 +194,8 @@ queue-panel-requests-heading = Pedidos
 queue-panel-accept = Aceitar
 queue-panel-decline = Recusar
 queue-panel-songs-tab = Músicas
+
+## A machine on a song library
+
+library-stopped-answering = A biblioteca de músicas parou de responder
+library-fetching = Buscando a música { $number } na biblioteca de músicas

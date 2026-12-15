@@ -17,19 +17,19 @@ use crate::settings::{LibrarySource, Mode, Paths, Settings};
 use km_api::events::Events;
 
 /// Two package ids of the generated shape.
-const VOL1: &str = "1f4a9c8e2b7d0356";
-const VOL2: &str = "a1b2c3d4e5f60789";
+pub(crate) const VOL1: &str = "1f4a9c8e2b7d0356";
+pub(crate) const VOL2: &str = "a1b2c3d4e5f60789";
 
 /// A library served on loopback until dropped.
-struct Served {
-    library: km_library::Library,
-    base: String,
+pub(crate) struct Served {
+    pub(crate) library: km_library::Library,
+    pub(crate) base: String,
     stop: Option<tokio::sync::oneshot::Sender<()>>,
     thread: Option<std::thread::JoinHandle<()>>,
 }
 
 impl Served {
-    fn open(dir: &Path) -> Self {
+    pub(crate) fn open(dir: &Path) -> Self {
         let library = km_library::Library::open(
             km_library::Dirs::at(dir),
             SocketAddr::from((Ipv4Addr::LOCALHOST, 0)),
@@ -71,12 +71,12 @@ impl Served {
         }
     }
 
-    fn id(&self) -> String {
+    pub(crate) fn id(&self) -> String {
         self.library.host().settings().id
     }
 
     /// The library is switched off.
-    fn stop(&mut self) {
+    pub(crate) fn stop(&mut self) {
         if let Some(stop) = self.stop.take() {
             let _ = stop.send(());
         }
@@ -85,7 +85,7 @@ impl Served {
         }
     }
 
-    fn install(&self, scratch: &Scratch, id: &str, titles: &[&str]) {
+    pub(crate) fn install(&self, scratch: &Scratch, id: &str, titles: &[&str]) {
         let path = scratch.join(format!("{id}.kmpkg"));
         write_package(&path, id, titles);
         self.library
@@ -111,7 +111,7 @@ impl Drop for Served {
     }
 }
 
-fn write_package(path: &Path, id: &str, titles: &[&str]) {
+pub(crate) fn write_package(path: &Path, id: &str, titles: &[&str]) {
     let mut builder = km_kmpkg::PackageBuilder::new(km_kmpkg::PackageMeta {
         id: id.to_owned(),
         name: format!("Package {id}"),
@@ -176,7 +176,7 @@ fn started(root: &Path, settings: Settings) -> Arc<Machine> {
     machine
 }
 
-fn files_of(machine: &Machine) -> LibraryFiles {
+pub(crate) fn files_of(machine: &Machine) -> LibraryFiles {
     match machine.mode() {
         Mode::Library { files, .. } => files.as_ref().clone(),
         Mode::Local => panic!("the machine follows a library"),
@@ -184,7 +184,7 @@ fn files_of(machine: &Machine) -> LibraryFiles {
 }
 
 /// A follower that finds nothing on the network.
-fn follower(machine: &Machine, id: &str) -> Follower {
+pub(crate) fn follower(machine: &Machine, id: &str) -> Follower {
     follower_finding(machine, id, None)
 }
 

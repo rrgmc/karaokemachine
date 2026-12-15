@@ -41,7 +41,7 @@ use sdl3::video::{FullscreenType, Window, WindowFlags, WindowPos};
 use km_songcode::SongCode;
 
 use crate::dropped::{DropInstaller, DropStatus};
-use crate::machine::{CatalogCounts, Machine, SongPreviewLookup};
+use crate::machine::{CatalogCounts, Keyed, Machine, SongPreviewLookup};
 use crate::settings::WindowRect;
 use km_api::machine::{Controller as _, NowPlaying, SettingsPatch, TransportCommand};
 
@@ -3704,6 +3704,47 @@ fn run_with(
             flash = Some(Flashed::from(notice));
         }
 
+        // -- and a song library that stopped answering --------------------------------------------
+        //
+        // A song that ended early or was skipped because of it. One atomic, and on the machine's own
+        // songs never anything else.
+        // A number typed on the keypad, fetched from the library on a thread of its own: said while
+        // it fetches, and its refusal shown where it was typed once the library answers. The flash
+        // is renewed each frame, so it goes within a moment of the fetch ending. It takes the place
+        // of nothing but itself: work still under way holds its flash with no end, and a result
+        // stays up for its time.
+        if let Some(number) = machine.keypad_fetching()
+            && flash.as_ref().is_none_or(|shown| {
+                shown.kind == km_display::FlashKind::Working && shown.until.is_some()
+            })
+        {
+            let words = km_display::words::messages(machine.locale());
+            flash = Some(Flashed {
+                text: words
+                    .msg_with(
+                        km_display::words::LIBRARY_FETCHING,
+                        &[("number", number.to_string().into())],
+                    )
+                    .into_owned(),
+                kind: km_display::FlashKind::Working,
+                until: Some(Instant::now() + Duration::from_millis(400)),
+            });
+        }
+        if let Some(refusal) = machine.take_keypad_refusal() {
+            entry.show_message(refusal);
+        }
+
+        if machine.take_library_notice() {
+            let words = km_display::words::messages(machine.locale());
+            flash = Some(Flashed {
+                text: words
+                    .msg(km_display::words::LIBRARY_STOPPED_ANSWERING)
+                    .into_owned(),
+                kind: km_display::FlashKind::Failed,
+                until: Some(Instant::now() + FLASH_FAILED),
+            });
+        }
+
         // -- and F10 ------------------------------------------------------------------------------
         //
         // Only failures arrive here: a folder that opened is a file manager window in front of the
@@ -5144,7 +5185,7 @@ fn toggle_demo<C: km_api::machine::Controller>(machine: &C) -> Flashed {
 
 /// Acts on a key. Returns whether the machine should stop.
 fn handle(
-    machine: &Machine,
+    machine: &Arc<Machine>,
     entry: &mut NumberEntry,
     walls: &mut Walls,
     show_connect: &mut bool,
@@ -5382,29 +5423,15 @@ fn look_up_preview(machine: &Machine, entry: &mut NumberEntry) {
 /// for things going wrong — a red strip naming the song, as reported from a sofa. **Having no
 /// success case is what makes that color correct** — every caller of `show_message` is a failure, so
 /// the one channel carries one meaning.
-fn queue_number(machine: &Machine, entry: &mut NumberEntry, number: SongCode) {
-    use km_install::CatalogHost as _;
-
-    match machine.installer().lock_library().song(number) {
-        Ok(Some(song)) => {
-            let request = km_queue::QueueRequest {
-                number,
-                title: song.title,
-                artist: song.artist,
-                singer: None,
-                duration_ms: song.duration_ms,
-                seat: None,
-            };
-            match machine.queue_add(request) {
-                Ok(_) => {
-                    entry.clear();
-                }
-                Err(error) => entry.show_message(error.to_string()),
-            }
+fn queue_number(machine: &Arc<Machine>, entry: &mut NumberEntry, number: SongCode) {
+    // On a song library the song is fetched first, on a thread of its own: the keypad clears, the
+    // screen says the number is being fetched, and a refusal comes back to the keypad when the
+    // library answers. See `Machine::queue_keyed`.
+    match machine.queue_keyed(number) {
+        Keyed::Queued | Keyed::Fetching => {
+            entry.clear();
         }
-        // The message a real machine gives when somebody punches in a number nobody has.
-        Ok(None) => entry.show_message(format!("no song {number}")),
-        Err(error) => entry.show_message(error.to_string()),
+        Keyed::Refused(message) => entry.show_message(message),
     }
 }
 

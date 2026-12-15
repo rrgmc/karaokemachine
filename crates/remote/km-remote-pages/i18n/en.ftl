@@ -65,6 +65,7 @@ error-nothing-playing = Nothing is playing.
 error-nothing-loaded = No song is loaded.
 error-nothing-queued = Nothing is queued. Find a song and add it first.
 error-no-sound = This machine is not making sound. Ask the administrator.
+error-library-offline = The song library is not reachable.
 
 error-no-favorites = This remote does not keep favorites.
 error-no-demo = This machine cannot start a demo song.

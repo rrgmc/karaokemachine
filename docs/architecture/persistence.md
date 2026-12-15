@@ -239,6 +239,61 @@ can see it and is not tried again that run. Requests then carry `Authorization: 
 the wallpaper sync included. Without a token a protected library answers 401, and the copies stay
 as they are.
 
+### A song's bytes
+
+**`Machine::song_source` is the one question**, answered from `karaokemachine/src/library_songs.rs`:
+the local package, or the library's read through the cache. A library's package is opened with
+`km_kmpkg::Package::open_source` over a `PackageSource` that reads `/library/v1/packages/{id}`, and a
+linked package's files from `…/linked/{path}`, by HTTP range. The reader for manifests, graphics,
+timelines and media windows is therefore the local one, and playback does not learn the difference.
+One `sm_range::RemoteFile` per file is shared by every reader of it, because the package opens its
+file again for every read and each open would otherwise be a request.
+
+**The cache is `sm-range`'s, in `cache/`**: blocks of the library's files, keyed by URL, ETag and
+length, evicted least recently used first. `library.cache_mib` bounds it, 4096 when absent.
+`Package::song_parts` lists the byte ranges a song needs, its file and its `.cdg` or timeline, and
+a song is cached when every block of them is.
+
+**Queueing fetches, through `Controller::prepare_song`.** A MIDI file, a `.cdg`, a timeline and an
+MP3+G song's audio are fetched whole, a video's first 32 MiB. A song wholly cached needs nothing
+more. Any other needs an answer from the library now: when the fetch asked it for nothing new, one
+block of the song not yet cached is fetched as the proof. A library that does not answer is
+`library_offline`. One that answers and cannot serve the song, a package gone or replaced, is
+refused in prose and the open package forgotten, so the next ask opens it again. The fetch uses
+`RemoteFile`s of its own, so a video playing from the same package never waits behind it. A catalog
+copy replaced by the round forgets every open package.
+
+**The keypad never waits on the fetch.** The display thread draws the screen, and a video's opening
+takes seconds. `Machine::queue_keyed` queues a local song at once, and on a library hands the fetch
+and the queueing to a `keypad-fetch` thread. The keypad clears, the screen says "Fetching song …
+from the song library" while `Machine::keypad_fetching` names the number, and a refusal comes back
+through `Machine::take_keypad_refusal` to show where the number was typed, as a phone shows its own.
+
+**The lyrics route reads the same package.** `CatalogHost::song_package` defaults to the installer's
+file, and a machine on a library answers with `song_source`, so `GET /songs/{n}/lyrics` reads a
+MIDI file or a timeline through the cache. A song not cached while the library does not answer is
+`library_offline` there too.
+
+**As its turn comes, the song is readied again**, so a video further down the queue that the library
+cannot serve is skipped rather than playing only its opening. A song skipped there, or ended by a
+reader whose lead ran out, sets one flag. The display drains it with `Machine::take_library_notice`
+into "The song library stopped answering". A song opened for demo mode sets nothing: demo mode
+tries another song.
+
+**A library video plays through a `LeadReader`.** It wraps the package's media window, and before
+each read, at most to the end of a cache block, waits until that block is cached. A thread,
+`library-read-ahead`, holds its own `RemoteFile` of the package and fetches the first block not
+cached in the 16 MiB ahead of where the reader last read. It rests while it is that far ahead, and
+retries every half second while a fetch fails. The decoder therefore never waits on the network. A
+read that finds the block missing while the last fetch failed ends the file there: ffmpeg sees an end
+of file, the track finishes as at its last frame, and the queue moves on. The thread stops when the
+song goes, through a guard `VideoSong` drops before it joins the decoder. A video played to its end
+has had every block fetched, so it is wholly cached until the bound evicts it.
+
+**`sm-range` sends no `Authorization` header**, so a library with a read password serves no song
+bytes yet. The catalog and the wallpapers carry the token; the song routes answer 401, and such a
+song is refused in prose at the queue.
+
 ## One machine per data directory
 
 **`machine.lock` in the data directory, held open for the life of the run.** `Claim::take` is the

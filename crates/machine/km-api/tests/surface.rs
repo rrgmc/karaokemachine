@@ -1265,6 +1265,38 @@ async fn a_full_queue_is_a_409_a_client_can_tell_apart_from_a_missing_song() {
     assert_eq!(body["error"], "queue_full");
 }
 
+/// A song the machine cannot ready is refused before it is queued or held, with the code the
+/// machine gave, and nothing enters the queue or the requests.
+#[tokio::test]
+async fn a_song_that_cannot_be_readied_is_refused_before_it_is_queued() {
+    let harness = a_room_in_turns();
+    let (ana, token) = register(&harness, "phone-a", Some("Ana")).await;
+    harness.machine.set_faults(Faults {
+        prepare: Some(km_api::machine::Refusal::coded(
+            "library_offline",
+            "the song library is not reachable",
+        )),
+        ..Default::default()
+    });
+
+    let (status, body) = harness.post("/queue", json!({ "number": "1001" })).await;
+    assert_eq!(status, StatusCode::CONFLICT, "{body}");
+    assert_eq!(body["error"], "library_offline");
+
+    let (status, body) = harness
+        .post(
+            "/requests",
+            json!({ "singer": ana, "token": token, "number": "1002" }),
+        )
+        .await;
+    assert_eq!(status, StatusCode::CONFLICT, "{body}");
+    assert_eq!(body["error"], "library_offline");
+
+    assert!(queued_numbers(&harness).await.is_empty());
+    let (_, list) = harness.get("/requests").await;
+    assert_eq!(list["requests"], json!([]));
+}
+
 #[tokio::test]
 async fn clearing_the_queue_empties_it() {
     let harness = Harness::new();
