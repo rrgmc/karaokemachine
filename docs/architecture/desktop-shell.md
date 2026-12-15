@@ -5,13 +5,13 @@
 
 ## The icon in the bar, and the event loop
 
-`km-tray` is the icon in the Windows notification area and the macOS menu bar. It serves the four
+`km-tray` is the icon in the Windows notification area and the macOS menu bar. It serves the five
 programs that start a web server and then get out of the way. They are `km-package-builder`,
-`km-remote`, `km-admin` and the karaoke machine on a streaming run. The crate is a library and two thin binaries.
+`km-remote`, `km-admin`, `km-library` and the karaoke machine on a streaming run. The crate is a library and two thin binaries.
 `tao` owns the main thread, and the shell builds the runtime by hand and hands it to whichever shape
 takes over.
 
-**Three of the four serve one page and the machine serves three**, and that is the whole of what
+**Four of the five serve one page and the machine serves three**, and that is the whole of what
 `Pages` is for. It says which of the two menus a run is asking for, and `items_for` turns that into
 the entries. The crate names the entries and never holds a second address. The shell knows where each
 one points, and that keeps this a crate about an icon.
@@ -125,6 +125,45 @@ three CI platforms could not otherwise check it.
 
 A double-clicked twin has somewhere to talk, so it prints its address instead of opening a browser
 tab.
+
+## The library's window closes to its icon
+
+**`km-library` is the one shell whose window hides rather than quits**, by
+[`On a desktop the library lives in the icon bar`](../decisions/library.md#on-a-desktop-the-library-lives-in-the-icon-bar-and-its-window-manages-it).
+The rest of the shape is `km-admin`'s: a library with two binaries, `km-library` GUI-subsystem on
+Windows and `km-library-console` beside it, and `tao` owning the main thread while the server runs on
+a runtime built by hand in `run.rs`. Its webview loads `/admin` on the library's own port, loopback
+when it listens everywhere.
+
+**The window opens signed in.** It is the owner's own process on the owner's computer, which is the
+library's equivalent of being in the room. So it mints an admin token in process, the one the login
+route would issue, and puts it in the webview's `km_token` cookie — the cookie `AclGuard` reads —
+through `WebView::set_cookie`, renewed at every showing. The first navigation also carries it as its
+own `Cookie` header, so it cannot race the cookie store to the login page. It is never in a URL.
+`Open in browser` is a plain link and meets the login page like any other browser.
+
+**The window is built hidden and shown on `StartCause::Init`**, beside the icon. A start at sign-in
+must open no window, and on macOS whether this is one is only knowable once the application has
+finished launching. `CloseRequested` then hides it; `Show window`, and the Dock tile's `Reopen`,
+bring it back; `Quit` sends the server its shutdown and waits up to three seconds for it, so the
+network hears the library leave.
+
+**Two cases quit anyway.** With no icon, because the bar refused one, the window shows whatever the
+flags say and closing it quits: hiding the only sign of a running library is what the icon exists to
+prevent. And when the server ends on its own, a task on the runtime wakes the loop and the icon goes
+with it.
+
+**A start at sign-in is told apart per platform, in `desktop/<platform>.rs`.** Windows' `Run` value
+carries `--background`. A macOS login item takes no arguments, so the launch's own Apple Event is
+read instead: an `oapp` whose `keyAEPropData` is `keyAELaunchedAsLogInItem`. Those two messages are
+sent by name, because `objc2-foundation` binds them only behind a CoreServices crate.
+
+**The registration is `autostart/<platform>.rs`**, one call each way, shared by `--autostart` and
+`GET`/`PUT /library/v1/admin/autostart`. Windows writes `HKCU\…\Run` and treats Task Manager's
+disabled mark under `StartupApproved\Run` as off, clearing it when turned on. macOS registers
+`SMAppService.mainAppService`, which wants the app running from its bundle. Linux answers with the
+`systemctl enable` sentence and an error. The macOS first start asks once, in an `NSAlert` whose
+checkbox is the window's own, and `settings.json` keeps only `autostart_asked`.
 
 ## Where a window opens
 

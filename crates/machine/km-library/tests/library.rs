@@ -489,3 +489,47 @@ async fn the_library_binds_where_it_is_told() {
     assert!(listening.local_addr.ip().is_loopback());
     assert_ne!(listening.local_addr.port(), 0);
 }
+
+/// **Only the refusal is driven here.** An admin's request reaches the operating system — the
+/// current user's `Run` key, or `SMAppService` — and a test must not change what starts when the
+/// person running it signs in. What the admin gets back is pinned in `autostart`'s own tests.
+#[tokio::test]
+async fn starting_at_sign_in_is_the_admins_to_see_and_change() {
+    let scratch = Scratch::new("library-autostart");
+    let library = open(&scratch);
+    let app = library.router();
+
+    let read = http::send(
+        app.clone(),
+        request(Method::GET, km_library::autostart::ROUTE, None, None),
+    )
+    .await;
+    assert_eq!(read.status, StatusCode::UNAUTHORIZED, "{}", read.text());
+
+    let change = http::send(
+        app.clone(),
+        request(
+            Method::PUT,
+            km_library::autostart::ROUTE,
+            None,
+            Some(json!({ "on": true })),
+        ),
+    )
+    .await;
+    assert_eq!(change.status, StatusCode::UNAUTHORIZED, "{}", change.text());
+}
+
+#[test]
+fn the_first_start_remembers_that_it_asked_across_a_restart() {
+    let scratch = Scratch::new("library-asked");
+    let library = open(&scratch);
+    assert!(!km_library::autostart::asked(&library));
+    km_library::autostart::note_asked(&library).expect("write it down");
+    drop(library);
+
+    let reopened = open(&scratch);
+    assert!(km_library::autostart::asked(&reopened));
+    let settings = Settings::load(&Dirs::at(scratch.join("library")).settings_file())
+        .expect("the settings file");
+    assert!(settings.autostart_asked);
+}
