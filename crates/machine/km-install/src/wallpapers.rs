@@ -88,6 +88,8 @@ pub fn is_pack(path: &Path) -> bool {
 /// How many pictures a pack holds, by the extensions the display draws.
 ///
 /// Counted from the archive's directory and never decoded. A pack that will not open holds none.
+/// The display's rule (`km_display::Playlist`), which this crate cannot take: its extensions, and
+/// nothing under `__MACOSX` or named `._*`, so a machine and a library count one pack alike.
 pub fn pictures_in(pack: &Path) -> usize {
     const PICTURES: [&str; 6] = ["jpg", "jpeg", "png", "webp", "bmp", "gif"];
     let Ok(file) = std::fs::File::open(pack) else {
@@ -100,6 +102,11 @@ pub fn pictures_in(pack: &Path) -> usize {
         .file_names()
         .filter_map(Result::ok)
         .filter(|name| !name.ends_with('/'))
+        .filter(|name| {
+            !name
+                .split('/')
+                .any(|part| part == "__MACOSX" || part.starts_with("._"))
+        })
         .filter(|name| {
             Path::new(name.as_ref())
                 .extension()
