@@ -210,6 +210,7 @@ discovered-none-lead = No machines found on this network. A machine is only foun
 discovered-none-tail = is on.
 discovered-select = Select
 discovered-already-set = already set
+discovered-library = song library
 
 ## Settings: this tool's language ---------------------------------------------
 #

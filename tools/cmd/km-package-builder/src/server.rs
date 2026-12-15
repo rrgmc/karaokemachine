@@ -344,6 +344,11 @@ pub struct State {
     /// after the bind means a test that never serves never listens, and the discover handler answers
     /// an empty list — which is the same answer it gives on a network with no mDNS.
     watcher: Arc<RwLock<Option<km_api::discover::watch::Watcher>>>,
+    /// The song libraries advertising themselves (`_kmlibrary._tcp`), beside the machines.
+    ///
+    /// **A second watcher rather than a second service on one**, because which browse heard a
+    /// host is what labels it a library. `None` until [`crate::start`], for `watcher`'s reason.
+    library_watcher: Arc<RwLock<Option<km_api::discover::watch::Watcher>>>,
     /// What language to draw in while the settings name none, negotiated from the browser.
     ///
     /// **In memory, and never written.** A tag in `settings.json` is a choice somebody made; this is
@@ -385,6 +390,7 @@ impl State {
             similar_narrowing: Arc::new(RwLock::new(SimilarNarrowing::default())),
             words_narrowing: Arc::new(RwLock::new(SimilarNarrowing::for_words())),
             watcher: Arc::new(RwLock::new(None)),
+            library_watcher: Arc::new(RwLock::new(None)),
             negotiated: Arc::new(RwLock::new(sm_locale::Locale::default())),
             read_wait: READ_WAIT,
         }
@@ -397,19 +403,24 @@ impl State {
         self
     }
 
-    /// Starts listening for machines. Called once, from [`crate::start`], after the socket is bound.
+    /// Starts listening for machines and song libraries. Called once, from [`crate::start`], after
+    /// the socket is bound.
     pub fn start_watching(&self) {
-        if let Ok(mut slot) = self.watcher.write() {
-            slot.get_or_insert_with(|| {
-                km_api::discover::watch::Watcher::start(km_api::discover::SERVICE)
-            });
+        for (slot, service) in [
+            (&self.watcher, km_api::discover::SERVICE),
+            (&self.library_watcher, km_api::discover::LIBRARY_SERVICE),
+        ] {
+            if let Ok(mut slot) = slot.write() {
+                slot.get_or_insert_with(|| km_api::discover::watch::Watcher::start(service));
+            }
         }
     }
 
-    /// The machines advertising themselves right now. Empty before [`Self::start_watching`].
-    pub fn machines_seen(&self) -> Vec<km_api::discover::Sighting> {
-        self.watcher
-            .read()
+    /// What one watcher has heard, or nothing before [`Self::start_watching`].
+    fn seen_by(
+        slot: &RwLock<Option<km_api::discover::watch::Watcher>>,
+    ) -> Vec<km_api::discover::Sighting> {
+        slot.read()
             .ok()
             .and_then(|slot| {
                 slot.as_ref()
@@ -418,12 +429,24 @@ impl State {
             .unwrap_or_default()
     }
 
+    /// The machines advertising themselves right now. Empty before [`Self::start_watching`].
+    pub fn machines_seen(&self) -> Vec<km_api::discover::Sighting> {
+        Self::seen_by(&self.watcher)
+    }
+
+    /// The song libraries advertising themselves right now. Empty before [`Self::start_watching`].
+    pub fn libraries_seen(&self) -> Vec<km_api::discover::Sighting> {
+        Self::seen_by(&self.library_watcher)
+    }
+
     /// Ask the network again now, because somebody just pressed the button.
     pub fn look_again(&self) {
-        if let Ok(slot) = self.watcher.read()
-            && let Some(watcher) = slot.as_ref()
-        {
-            watcher.poke();
+        for slot in [&self.watcher, &self.library_watcher] {
+            if let Ok(slot) = slot.read()
+                && let Some(watcher) = slot.as_ref()
+            {
+                watcher.poke();
+            }
         }
     }
 
@@ -936,15 +959,22 @@ impl State {
     }
 
     /// What the network is saying, with presence, as [`km_api::discover::known::choose`] wants it.
+    ///
+    /// **Machines and libraries together**, because the chosen host is followed by its id and a
+    /// library moves address overnight as a machine does. The two never share an id.
     fn machines_observed(&self) -> Vec<km_api::discover::watch::Observed> {
-        self.watcher
-            .read()
-            .ok()
-            .and_then(|slot| {
-                slot.as_ref()
-                    .map(km_api::discover::watch::Watcher::observed)
+        [&self.watcher, &self.library_watcher]
+            .into_iter()
+            .flat_map(|slot| {
+                slot.read()
+                    .ok()
+                    .and_then(|slot| {
+                        slot.as_ref()
+                            .map(km_api::discover::watch::Watcher::observed)
+                    })
+                    .unwrap_or_default()
             })
-            .unwrap_or_default()
+            .collect()
     }
 
     /// Whether a scan is running right now.

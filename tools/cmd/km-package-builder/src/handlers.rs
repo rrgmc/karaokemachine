@@ -24,12 +24,12 @@ use crate::model::{PackageRow, SongKind};
 use crate::scan::ScanOptions;
 use crate::server::{DEFAULT_APP_URL, LAST_PLAYED_SETTING, SimilarNarrowing, State};
 use crate::views::{
-    ActiveFilter, Choice, Chrome, DiscoveredFragment, DiscoveredMachine, DuplicatesPage,
-    FavoritesPage, FilterForm, FoldersPage, LyricHits, LyricSearchPage, LyricsFragment,
-    MachineAccessFragment, MessageFragment, OpenFolders, OpenListing, OpenPage, OpenProgress,
-    PackagePage, PackagesPage, PlayedFragment, ProgressFragment, RawFragment, RecentView, ScanPage,
-    SettingsPage, SimilarHits, SimilarPage, SimilarWordsHits, SimilarWordsPage, SongPage,
-    SongRowFragment, SongRows, SongsPage, Toast, page,
+    ActiveFilter, Choice, Chrome, DiscoveredFragment, DuplicatesPage, FavoritesPage, FilterForm,
+    FoldersPage, LyricHits, LyricSearchPage, LyricsFragment, MachineAccessFragment,
+    MessageFragment, OpenFolders, OpenListing, OpenPage, OpenProgress, PackagePage, PackagesPage,
+    PlayedFragment, ProgressFragment, RawFragment, RecentView, ScanPage, SettingsPage, SimilarHits,
+    SimilarPage, SimilarWordsHits, SimilarWordsPage, SongPage, SongRowFragment, SongRows,
+    SongsPage, Toast, page,
 };
 
 /// Encodings offered when re-decoding lyrics by hand.
@@ -8098,15 +8098,13 @@ pub async fn discover_machines(AxumState(state): AxumState<State>) -> Response {
     let current = state.app_client().await.base().to_owned();
     page(
         &DiscoveredFragment {
-            machines: state
-                .machines_seen()
-                .into_iter()
-                .map(|sighting| DiscoveredMachine {
-                    current: sighting.url == current,
-                    name: sighting.name,
-                    url: sighting.url,
-                })
-                .collect(),
+            // **Libraries beside machines**: a package sent to a library is installed there, over
+            // the same routes, and every machine using that library picks it up.
+            machines: crate::views::discovered_rows(
+                state.machines_seen(),
+                state.libraries_seen(),
+                &current,
+            ),
         },
         state.locale(),
     )

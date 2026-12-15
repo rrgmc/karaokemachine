@@ -205,6 +205,7 @@ discovered-none-lead = Nenhuma máquina foi encontrada nesta rede. Uma máquina 
 discovered-none-tail = estiver ligado.
 discovered-select = Usar
 discovered-already-set = já é a atual
+discovered-library = biblioteca de músicas
 
 ## Ajustes: a língua deste programa -------------------------------------------
 
