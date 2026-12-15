@@ -11,7 +11,11 @@
 </section>
 
 <section class="card">
+  {% if chrome.capabilities.library %}
+  <h2>{{ "action-in-library"|t }}</h2>
+  {% else %}
   <h2>{{ "action-on-machine"|t }}</h2>
+  {% endif %}
   {% if packages.is_empty() %}
   <p class="empty">{{ "songs-empty"|t }}</p>
   {% else %}

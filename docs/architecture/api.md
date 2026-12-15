@@ -549,13 +549,13 @@ answers.
 |---|---|---|
 | Controller | `Machine` | `LibraryHost`: wallpaper packs, uploads, the admin password and name; everything else is a 409 |
 | Wallpaper listing | the display's `Playlist`, and the cycle | the packs in `wallpapers/`, counted by `km_install::wallpapers::pictures_in`; no cycle |
-| Its own routes | the rest of `api_router` | `/library/v1/packages/{id}` (`sm-range`), `…/linked/{path}` (`linked::open_in` first), `/library/v1/wallpapers` (`sm-mirror`), `POST /library/v1/login`, `PUT /library/v1/admin/read-password` |
+| Its own routes | the rest of `api_router` | `/library/v1/packages/{id}` (`sm-range`), `…/linked/{path}` (`linked::open_in` first), `/library/v1/wallpapers` (`sm-mirror`), `POST /library/v1/login`, `PUT /library/v1/admin/read-password`, `GET /library/v1/admin/summary`, and the owner's page at `/admin/` ([`admin.md`](admin.md#the-third-host-a-song-library)) |
 | Advert | `SERVICE`, `_karaokemachine._tcp` | `LIBRARY_SERVICE`, `_kmlibrary._tcp`, with an `auth` TXT record through `HostAdvert` |
 | Admin password | the factory PIN on the display | a PIN generated at the first start, printed to stdout and logged at every start until changed |
 
 **The read password is a layer over the whole router**, `sm_web_guard::PasswordGate::read()`. With
-none set every request passes. With one set, discovery, both logins and the admin routes stay
-open, and a read token or an admin token passes the rest. The library's `auth` TXT record says
+none set every request passes. With one set, discovery, both logins, the admin routes and the
+owner's page stay open, and a read token or an admin token passes the rest. The library's `auth` TXT record says
 whether one is set. That is the one place the machine's rule about TXT records and passwords does
 not apply, by `docs/decisions/library.md`.
 

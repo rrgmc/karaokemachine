@@ -225,6 +225,13 @@ async fn refused_count(state: &Admin) -> usize {
 async fn faults(state: &Admin) -> Vec<FaultRow> {
     let mut faults = Vec::new();
 
+    // **A library has no sound to be wrong**, and its controller answers the sound questions with a
+    // default that reads as *no sound: no audio device* -- true, and not a fault. Its Problems tab
+    // is the refused packages and nothing else.
+    if state.capabilities.library {
+        return faults;
+    }
+
     // `SoundFontStatus::complaint` and not this crate's own reading of `problem` and `fallback`:
     // the difference between "there is no bank" and "the bank you chose is gone and the bundled one
     // is playing" is exactly the thing a second copy would get wrong, and the idle screen already
@@ -327,6 +334,7 @@ fn back_tab(asked: Option<&str>, fallback: &'static str) -> &'static str {
         Some("pictures") => "pictures",
         Some("songs") => "songs",
         Some("machine") => "machine",
+        Some("library") => "library",
         _ => fallback,
     }
 }
@@ -501,14 +509,20 @@ pub async fn songs_page(
         )
         .into_owned();
 
-    // A host with no such switch, or one that cannot be read, draws no card.
-    let linked_packages = state
-        .switches
-        .read()
-        .await
-        .ok()
-        .and_then(|switches| switches.linked_packages)
-        .map(views::LinkedPackagesCard::from);
+    // A host with no such switch, or one that cannot be read, draws no card. **Nor does a library**,
+    // whose folder for linked packages is a line in its `settings.json` rather than a switch: its
+    // controller has no `set_linked_packages`, and a card whose Save can only be refused is left out.
+    let linked_packages = if state.capabilities.library {
+        None
+    } else {
+        state
+            .switches
+            .read()
+            .await
+            .ok()
+            .and_then(|switches| switches.linked_packages)
+            .map(views::LinkedPackagesCard::from)
+    };
     // The folder is a second read, admin only. A machine that cannot answer it leaves the box empty.
     let linked_packages = match linked_packages {
         Some(card) => Some(views::LinkedPackagesCard {
@@ -785,6 +799,10 @@ pub async fn sound_page(
     axum::extract::Query(params): axum::extract::Query<NoticeParams>,
     headers: axum::http::HeaderMap,
 ) -> Response {
+    // A library has no sound, and no Sound tab: `SoundFonts stay on each machine`.
+    if state.capabilities.library {
+        return Redirect::to("/admin/library").into_response();
+    }
     let locale = state.locale(&headers);
     // Every bank, not only the offered ones: this page is where somebody manages what is installed.
     let status = state.sound.banks().await.unwrap_or_default();
@@ -988,6 +1006,94 @@ fn mib(bytes: u64, locale: sm_locale::Locale) -> String {
     said.replace('.', &locale.decimal_separator().to_string())
 }
 
+/// `GET /admin/`: the first tab in the strip, which is *This machine* on a machine and *Library* on a
+/// library.
+pub async fn home(
+    state: State<Admin>,
+    params: axum::extract::Query<NoticeParams>,
+    peer: PeerAddr,
+    headers: axum::http::HeaderMap,
+) -> Response {
+    if state.capabilities.library {
+        return library_page(state, params, headers).await;
+    }
+    machine_page(state, params, peer, headers).await
+}
+
+/// `GET /admin/library` — what a song library is, and the two settings it has of a machine's.
+///
+/// **Only on a library.** Anywhere else the strip has no such tab, and a typed address is sent to
+/// the tab that is there rather than shown a page about a library that is not.
+pub async fn library_page(
+    State(state): State<Admin>,
+    axum::extract::Query(params): axum::extract::Query<NoticeParams>,
+    headers: axum::http::HeaderMap,
+) -> Response {
+    if !state.capabilities.library {
+        return Redirect::to("/admin/machine").into_response();
+    }
+    let locale = state.locale(&headers);
+    let summary = match &state.library {
+        Some(library) => library.summary().await.ok(),
+        None => None,
+    };
+    views::page(
+        &views::LibraryPage {
+            chrome: chrome(&state, Tab::Library, locale).await,
+            notice: params.into_notice(),
+            summary,
+        },
+        locale,
+    )
+}
+
+/// `POST /admin/library/name`.
+///
+/// [`set_name`]'s rule and the machine's own tidying, answered on the Library tab: a library has no
+/// panes to come back to.
+pub async fn set_library_name(
+    State(state): State<Admin>,
+    headers: HeaderMap,
+    Form(form): Form<NameForm>,
+) -> Response {
+    let Some(name) = km_api::discover::tidy_name(&form.name) else {
+        return back_to("library", "bad", "A library's name cannot be blank.");
+    };
+    if let Err(error) = state.machine.set_name(&name).await {
+        return refusal(&state, "library", &error, state.locale(&headers));
+    }
+    back_to("library", "good", &format!("This library is now {name}."))
+}
+
+/// `POST /admin/library/password` — change the password. Never reset it.
+///
+/// [`set_password`]'s floor and its implementation, answered on the Library tab. **No reset**: a
+/// reset's new PIN is drawn on a screen, and `Capabilities::library` turns `password_reset` off for
+/// that reason, so a `clear` field here is ignored rather than obeyed.
+pub async fn set_library_password(
+    State(state): State<Admin>,
+    headers: HeaderMap,
+    Form(form): Form<PasswordForm>,
+) -> Response {
+    let password = form.password.trim();
+    let min = km_api::MIN_PASSWORD_CHARS;
+    if password.chars().count() < min {
+        return back_to(
+            "library",
+            "bad",
+            &format!("A password wants at least {min} characters."),
+        );
+    }
+    if let Err(error) = state.machine.set_password(Some(password)).await {
+        return refusal(&state, "library", &error, state.locale(&headers));
+    }
+    back_to(
+        "library",
+        "good",
+        "The password is changed. Sign in again to carry on.",
+    )
+}
+
 /// `GET /admin/machine`.
 pub async fn machine_page(
     State(state): State<Admin>,
@@ -995,6 +1101,10 @@ pub async fn machine_page(
     PeerAddr(peer): PeerAddr,
     headers: axum::http::HeaderMap,
 ) -> Response {
+    // A library has no *This machine* tab; its first tab is *Library*.
+    if state.capabilities.library {
+        return Redirect::to("/admin/library").into_response();
+    }
     let locale = state.locale(&headers);
     // **The one place a page asks the guard a question rather than the middleware asking it.** On a
     // host that gates every route, a caller without a token never reaches this handler, so the

@@ -162,6 +162,24 @@ pub struct Capabilities {
     /// `a_refused_guard_stops_a_write_on_the_machine_and_the_machine_decides_for_a_tool` asserts both
     /// sides: the machine's write must not happen, and a tool's must reach the machine.
     pub gate_every_route: bool,
+    /// That the host is a **song library**, with no screen and no sound: the *Library* tab in place
+    /// of *This machine* and *Sound*.
+    ///
+    /// # One flag rather than one per thing a library lacks
+    ///
+    /// **What a library leaves out is everything that belongs to a machine with a screen and
+    /// sound**, which is `The window is the owner's page, served by the library` in
+    /// `docs/decisions/library.md`: no Sound tab, no output or bank faults on Problems, no *On
+    /// screen* card on Pictures, and none of the *This machine* tab's panes — demo mode, the
+    /// announcement, the singers, the developer switches. A flag per control would be eight flags
+    /// that are only ever set together, and a template reading them could set seven of them.
+    ///
+    /// **What it adds is one tab.** The Library tab says what the library is — its name, its
+    /// addresses, its PIN while it is the generated one, and how many packages and wallpaper packs
+    /// it holds — and keeps the two settings a library has of the machine's: the name and the
+    /// password. It is answered by [`Admin::library`](crate::Admin), and the flag without it draws a
+    /// tab that says it could not read anything.
+    pub library: bool,
 }
 
 impl Capabilities {
@@ -178,6 +196,38 @@ impl Capabilities {
             choose_machine: false,
             searching: false,
             gate_every_route: true,
+            library: false,
+        }
+    }
+
+    /// What `km-library` serves at its own `/admin/`.
+    ///
+    /// **Songs, Pictures and Problems, and the Library tab**, by `The window is the owner's page,
+    /// served by the library`. The installed packages are on, banks moving included, because *The
+    /// library assigns the banks*. The wallpaper packs are on as a folder of files and not as a
+    /// rotation, because nothing is on a screen.
+    ///
+    /// **Problems is on, and for the machine's reason**: the page runs inside the library's own
+    /// process and reads its own disk, so the refused list can name the folder each file was found
+    /// in. The guard is the library's admin password on every route, because the library binds the
+    /// home network as a machine does.
+    ///
+    /// Off: the installed banks (`SoundFonts stay on each machine`), the screen language, the
+    /// password reset — a reset's PIN would be shown on a screen the library does not have — and the
+    /// two that make a host a tool pointed somewhere else.
+    #[must_use]
+    pub fn library() -> Self {
+        Self {
+            installed_packages: true,
+            rotation: true,
+            installed_banks: false,
+            problems: true,
+            screen_language: false,
+            password_reset: false,
+            choose_machine: false,
+            searching: false,
+            gate_every_route: true,
+            library: true,
         }
     }
 
@@ -203,6 +253,7 @@ impl Capabilities {
             searching: true,
             // Loopback, and no password of its own. See the field.
             gate_every_route: false,
+            library: false,
         }
     }
 }
@@ -652,6 +703,22 @@ pub trait Problems: Send + Sync + 'static {
     /// `id` is resolved against a **freshly read** list rather than trusted from the page, because
     /// the page a person is looking at may be minutes old and the thing it named may have gone.
     async fn delete(&self, id: &str) -> Result<(), AdminError>;
+}
+
+/// The Library tab: what a song library is, and whether it is well.
+///
+/// **Only a library answers it**, and only where [`Capabilities::library`] is on; the machine and a
+/// tool pointed at a machine have no such tab. `Option` on the state for [`Problems`]' reason: a
+/// host with nothing to answer is `None` rather than a stub drawing zeros.
+///
+/// **One read, and `km_api`'s own shape**, `LibrarySummaryDto`, which is what
+/// `GET /library/v1/admin/summary` answers. The library answers it in its own process, and a tool
+/// managing a library over the network reads that route into the same type — so the tab has one
+/// shape whichever host draws it, by the argument `Sound` makes for `AudioOutputs`.
+#[async_trait::async_trait]
+pub trait Library: Send + Sync + 'static {
+    /// The name, the addresses, the PIN while it is the generated one, and the counts.
+    async fn summary(&self) -> Result<km_api::dto::LibrarySummaryDto, AdminError>;
 }
 
 /// Taking a file a browser sent, whichever kind it is.

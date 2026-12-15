@@ -26,6 +26,9 @@ km-install = { workspace = true }
 # The routes. The library serves the machine's catalog, package and wallpaper routes with the
 # machine's handlers -- `km_api::routes::shared_router` -- and adds its own beside them.
 km-api = { workspace = true }
+# The owner's page at `/admin/`: the machine's page set, as its third host.
+km-admin-pages = { workspace = true }
+async-trait = { workspace = true }
 km-queue = { workspace = true }
 km-song = { workspace = true }
 sm-locale = { workspace = true }

@@ -2873,6 +2873,44 @@ fn to_milli(value: f32) -> u32 {
     (value * 1000.0).round() as u32
 }
 
+/// `GET /library/v1/admin/summary`: what a song library is, and whether it is well.
+///
+/// **What the library's window shows**, by `On a desktop the library lives in the icon bar, and its
+/// window manages it`: its name, its address, its PIN while it is the generated one, and how many
+/// packages and wallpaper packs it holds. The route is `km-library`'s; the shape is here so that a
+/// tool managing a library over the network reads it into the same type the library's own page
+/// draws from, without taking the library's crate.
+///
+/// **Admin only, because it carries the PIN.** Everything else in it is public somewhere already —
+/// the name and the addresses in `/discover`, the packages in `/packages` — and the PIN is the
+/// admin password while nobody has set one.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LibrarySummaryDto {
+    /// The library's id, which every machine following it anchors on.
+    pub id: String,
+    /// What it is called.
+    pub name: String,
+    /// Every address it can be reached on, in its own order of preference.
+    #[serde(default)]
+    pub urls: Vec<String>,
+    /// The PIN it generated, while that is still the admin password, and `None` once the owner has
+    /// set their own.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub factory_pin: Option<String>,
+    /// How many packages are installed.
+    pub packages: usize,
+    /// How many songs those hold.
+    pub songs: usize,
+    /// How many wallpaper packs it serves.
+    pub wallpaper_packs: usize,
+    /// How many package files it found and could not install.
+    #[serde(default)]
+    pub problems: usize,
+    /// Whether reading the catalog needs the read password.
+    #[serde(default)]
+    pub read_password: bool,
+}
+
 #[cfg(test)]
 mod tests {
     use km_queue::queue::QueueEntry;

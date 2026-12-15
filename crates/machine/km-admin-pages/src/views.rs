@@ -91,6 +91,11 @@ pub enum Tab {
     Sound,
     /// Everything the machine found and could not use.
     Problems,
+    /// What a song library is, in the place *This machine* takes on a machine.
+    ///
+    /// Drawn only where `Capabilities::library` is on, and first in the strip there, for
+    /// `Machine`'s reason: it is the tab about the host rather than about something put on it.
+    Library,
 }
 
 impl Tab {
@@ -748,6 +753,21 @@ pub struct ProblemsPage {
     pub refused: Vec<RefusedRow>,
     /// Everything else that is wrong, reported and not actionable here.
     pub faults: Vec<FaultRow>,
+}
+
+/// The Library tab, on a song library's own page.
+///
+/// **The summary is `Option`** for the chrome's reason: a host that cannot read it still draws the
+/// name and the password cards, and says the facts could not be read rather than drawing zeros.
+#[derive(Template)]
+#[template(path = "library.html")]
+pub struct LibraryPage {
+    /// The shared chrome.
+    pub chrome: Chrome,
+    /// What just happened, if anything.
+    pub notice: Option<Notice>,
+    /// The name, the addresses, the PIN while it is the generated one, and the counts.
+    pub summary: Option<km_api::dto::LibrarySummaryDto>,
 }
 
 /// The machine tab.
