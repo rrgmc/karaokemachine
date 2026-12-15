@@ -54,6 +54,7 @@ pub mod host;
 pub mod pages;
 pub mod run;
 pub mod settings;
+mod stop;
 
 pub use crate::host::LibraryHost;
 pub use crate::settings::{Dirs, Settings};

@@ -220,8 +220,10 @@ if [ "$library" = "1" ]; then
   fi
   # As the service's own account and in the service's own shape, on loopback so the container
   # needs no network: the log line is the proof that the catalog opened and the listener bound.
+  # `timeout` sends SIGTERM, which is what `systemctl stop` sends, so the same run proves the stop:
+  # a library that handled it says it has stopped, and one that did not just dies on the signal.
   mkdir -p /tmp/kml && chown km-library:km-library /tmp/kml
-  log=$(timeout 8 setpriv --reuid=km-library --regid=km-library --init-groups \
+  log=$(timeout --signal=TERM 8 setpriv --reuid=km-library --regid=km-library --init-groups \
           km-library --data-dir /tmp/kml --api-bind 127.0.0.1:8183 2>&1 || true)
   if ! printf '%s\n' "$log" | grep -q 'the song library is serving'; then
     echo "  FAIL: the library did not say it was serving. It said:"
@@ -229,6 +231,12 @@ if [ "$library" = "1" ]; then
     exit 1
   fi
   echo "  PASS: it serves as km-library, from its own data folder"
+  if ! printf '%s\n' "$log" | grep -q 'the song library has stopped'; then
+    echo "  FAIL: SIGTERM did not stop the library cleanly. It said:"
+    printf '%s\n' "$log" | tail -20 | sed 's/^/    /'
+    exit 1
+  fi
+  echo "  PASS: SIGTERM stops it cleanly, as systemctl stop will"
   echo
 
   echo "== removing it keeps the account and the household's packages"

@@ -119,6 +119,13 @@ pub fn owner_page(listening: SocketAddr) -> String {
     format!("http://{}/admin", SocketAddr::new(ip, listening.port()))
 }
 
+/// How long a headless library asked to stop gives the requests in flight to finish.
+///
+/// Longer than `Quit`'s three seconds, because nobody is watching an icon and an upload of a package
+/// is worth letting land; well inside systemd's default `TimeoutStopSec` of ninety, so the service
+/// manager never has to kill what is already stopping.
+const HEADLESS_STOP_GRACE: Duration = Duration::from_secs(20);
+
 /// The server, running, and how to stop it.
 pub(crate) struct Running {
     runtime: tokio::runtime::Runtime,
@@ -157,18 +164,42 @@ impl Running {
         }
     }
 
-    /// Waits for the server, which a headless run does until it is killed.
+    /// Serves until the server ends or the library is asked to stop, which is a headless run's
+    /// whole life.
+    ///
+    /// **Asked to stop, it stops the way `Quit` does**: the server is told to shut down, the
+    /// requests in flight get [`HEADLESS_STOP_GRACE`] to finish, and the advertisement is withdrawn
+    /// as the server returns. This is what `systemctl stop` reaches, through SIGTERM.
     fn wait(self) -> anyhow::Result<()> {
         let Self {
             runtime,
-            server,
-            stop: _stop,
+            mut server,
+            stop,
             ended: _ended,
         } = self;
-        runtime
-            .block_on(server)
-            .context("the server task ended unexpectedly")??;
-        Ok(())
+        runtime.block_on(async move {
+            tokio::select! {
+                served = &mut server => {
+                    served.context("the server task ended unexpectedly")??;
+                    return Ok(());
+                }
+                () = crate::stop::requested() => {}
+            }
+            if let Some(stop) = stop {
+                let _ = stop.send(());
+            }
+            match tokio::time::timeout(HEADLESS_STOP_GRACE, &mut server).await {
+                Ok(served) => {
+                    served.context("the server task ended unexpectedly")??;
+                    tracing::info!("the song library has stopped");
+                }
+                Err(_) => tracing::warn!(
+                    grace = ?HEADLESS_STOP_GRACE,
+                    "requests were still running when the time to finish them ran out; stopping anyway"
+                ),
+            }
+            Ok(())
+        })
     }
 }
 

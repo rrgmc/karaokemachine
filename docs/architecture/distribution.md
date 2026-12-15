@@ -1058,9 +1058,11 @@ it on both architectures. `verify-deb.sh --library` installs it **alone**, with
 that nothing enabled the unit, that `--autostart on` refuses, and that the program serves when run as
 that user. It removes the package last and asserts the user survives it.
 
-**The headless library installs no SIGTERM handler**, so `systemctl stop` ends it on the signal's
-default: no mDNS goodbye, and a package upload in flight is cut off. A known limit rather than a
-choice; a handler that drains the server belongs in `km-library`, not in the unit.
+**`systemctl stop` stops it the way `Quit` does.** The headless run handles SIGTERM and SIGINT
+(`km-library/src/stop/unix.rs`): it shuts the server down, gives requests in flight twenty seconds,
+well inside systemd's default stop timeout, and withdraws the mDNS advertisement. So the unit keeps
+systemd's defaults. The verifier's run ends on a SIGTERM and fails unless the library says it
+stopped.
 
 ### The warm cache lies when there is more than one checkout
 
