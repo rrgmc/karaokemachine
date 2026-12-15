@@ -313,3 +313,62 @@ async fn starting_at_sign_in_is_read_and_set_over_the_librarys_route() {
         "the change is admin, and went without the token"
     );
 }
+
+/// The Library tab's read-password box sets the library's read password over its admin route, with
+/// the token, and its Open reading button clears it with `null`.
+#[tokio::test]
+async fn the_read_password_is_set_and_cleared_over_the_librarys_route() {
+    let (server, state, _dir) = library().await;
+    let (status, text) = get(&state, "/admin/library").await;
+    assert_eq!(status, StatusCode::OK, "{text}");
+    assert!(
+        text.contains(r#"action="/admin/library/read-password""#),
+        "the box is drawn: {text}"
+    );
+    assert!(
+        text.contains("Reading is open"),
+        "as the library says: {text}"
+    );
+
+    Mock::given(method("PUT"))
+        .and(path(km_api::routes::LIBRARY_READ_PASSWORD_PATH))
+        .respond_with(
+            ResponseTemplate::new(200).set_body_json(km_api::library::ReadPasswordDto {
+                read_password_set: true,
+            }),
+        )
+        .mount(&server)
+        .await;
+    let (status, body) = post_form(&state, "/admin/library/read-password", "password=family").await;
+    assert!(status.is_redirection(), "{status} {body}");
+    let (status, body) = post_form(&state, "/admin/library/read-password", "clear=yes").await;
+    assert!(status.is_redirection(), "{status} {body}");
+
+    let sent: Vec<_> = server
+        .received_requests()
+        .await
+        .expect("recorded")
+        .into_iter()
+        .filter(|request| {
+            request.method.as_str() == "PUT"
+                && request.url.path() == km_api::routes::LIBRARY_READ_PASSWORD_PATH
+        })
+        .collect();
+    assert_eq!(sent.len(), 2, "both changes reach the library");
+    let bodies: Vec<km_api::library::PasswordRequest> = sent
+        .iter()
+        .map(|request| serde_json::from_slice(&request.body).expect("a password body"))
+        .collect();
+    assert_eq!(bodies[0].password.as_deref(), Some("family"));
+    assert_eq!(bodies[1].password, None, "opening reading sends null");
+    for request in &sent {
+        assert_eq!(
+            request
+                .headers
+                .get("authorization")
+                .map(|value| value.to_str().expect("text")),
+            Some(format!("Bearer {}", common::TOKEN).as_str()),
+            "the change is admin, and went without the token"
+        );
+    }
+}
