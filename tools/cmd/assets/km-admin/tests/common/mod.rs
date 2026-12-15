@@ -32,7 +32,7 @@ pub const TOKEN: &str = "a-token";
 /// machine's own route table. This just has to follow the client wherever that says it goes.
 #[must_use]
 pub fn wire_path(call: km_admin::machine::Call<'_>) -> String {
-    format!("{}{}", km_api::routes::API_PREFIX, call.path())
+    format!("{}{}", call.prefix(), call.path())
 }
 
 /// The path a file of this kind is sent to.

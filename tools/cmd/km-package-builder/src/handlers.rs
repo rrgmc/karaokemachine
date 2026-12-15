@@ -24,12 +24,12 @@ use crate::model::{PackageRow, SongKind};
 use crate::scan::ScanOptions;
 use crate::server::{DEFAULT_APP_URL, LAST_PLAYED_SETTING, SimilarNarrowing, State};
 use crate::views::{
-    ActiveFilter, Choice, Chrome, DiscoveredFragment, DiscoveredMachine, DuplicatesPage,
-    FavoritesPage, FilterForm, FoldersPage, LyricHits, LyricSearchPage, LyricsFragment,
-    MachineAccessFragment, MessageFragment, OpenFolders, OpenListing, OpenPage, OpenProgress,
-    PackagePage, PackagesPage, PlayedFragment, ProgressFragment, RawFragment, RecentView, ScanPage,
-    SettingsPage, SimilarHits, SimilarPage, SimilarWordsHits, SimilarWordsPage, SongPage,
-    SongRowFragment, SongRows, SongsPage, Toast, page,
+    ActiveFilter, Choice, Chrome, DiscoveredFragment, DuplicatesPage, FavoritesPage, FilterForm,
+    FoldersPage, LyricHits, LyricSearchPage, LyricsFragment, MachineAccessFragment,
+    MessageFragment, OpenFolders, OpenListing, OpenPage, OpenProgress, PackagePage, PackagesPage,
+    PlayedFragment, ProgressFragment, RawFragment, RecentView, ScanPage, SettingsPage, SimilarHits,
+    SimilarPage, SimilarWordsHits, SimilarWordsPage, SongPage, SongRowFragment, SongRows,
+    SongsPage, Toast, page,
 };
 
 /// Encodings offered when re-decoding lyrics by hand.
@@ -4576,6 +4576,31 @@ fn read_zipped(zip: &std::path::Path) -> Result<ZippedPlay, String> {
     })
 }
 
+/// Whether the chosen host is a song library, asking it only if nothing has said yet.
+///
+/// What this run already knows first — a `/discover` it read, or the library browse — and then the
+/// host itself, once, the answer kept. A host that does not answer is not a library as far as this
+/// knows, and the play that follows fails with its own sentence about that.
+async fn chosen_is_a_library(state: &State) -> bool {
+    let client = state.app_client().await;
+    if client.base().is_empty() {
+        return false;
+    }
+    if let Some(said) = state.kind_said(client.base()) {
+        return said;
+    }
+    if state.is_library_at(client.base()) {
+        return true;
+    }
+    match client.discover().await {
+        Ok(info) => {
+            state.note_kind(client.base(), &info);
+            info.is_library()
+        }
+        Err(_) => false,
+    }
+}
+
 /// `POST /songs/{id}/play`
 pub async fn play(
     AxumState(state): AxumState<State>,
@@ -4583,6 +4608,18 @@ pub async fn play(
     Query(reply): Query<ReplyQuery>,
     body: String,
 ) -> Response {
+    // **A song library has no screen and no sound**, by `One library serves every machine in the
+    // house`, so a song sent to one would play nowhere. The page hides Play once it knows; this is
+    // the answer for a page drawn before it knew, and it is asked before a file is read.
+    if chosen_is_a_library(&state).await {
+        return said(
+            &reply,
+            false,
+            crate::words::messages(state.locale())
+                .msg("play-library-refused")
+                .into_owned(),
+        );
+    }
     let lookup = id.clone();
     // The song's own row as well as its file, because a preview that worked everything out for
     // itself would play the song as it was found — which is the one thing somebody pressing Play to
@@ -7934,6 +7971,7 @@ pub async fn settings(AxumState(state): AxumState<State>) -> Response {
     let (status, reachable) = match client.discover().await {
         Ok(info) => {
             state.machine_answered(&info.id, &info.name).await;
+            state.note_kind(client.base(), &info);
             debug_enabled = info.debug_enabled;
             let words = crate::words::messages(state.locale());
             let mut said = words
@@ -8098,15 +8136,13 @@ pub async fn discover_machines(AxumState(state): AxumState<State>) -> Response {
     let current = state.app_client().await.base().to_owned();
     page(
         &DiscoveredFragment {
-            machines: state
-                .machines_seen()
-                .into_iter()
-                .map(|sighting| DiscoveredMachine {
-                    current: sighting.url == current,
-                    name: sighting.name,
-                    url: sighting.url,
-                })
-                .collect(),
+            // **Libraries beside machines**: a package sent to a library is installed there, over
+            // the same routes, and every machine using that library picks it up.
+            machines: crate::views::discovered_rows(
+                state.machines_seen(),
+                state.libraries_seen(),
+                &current,
+            ),
         },
         state.locale(),
     )
@@ -8305,6 +8341,7 @@ pub async fn save_settings(AxumState(state): AxumState<State>, body: String) -> 
     match Client::new(&url).discover().await {
         Ok(info) => {
             state.machine_answered(&info.id, &info.name).await;
+            state.note_kind(&url, &info);
             MessageFragment::ok(crate::words::messages(state.locale()).msg_with(
                 "said-machine-reached",
                 &[
@@ -8511,7 +8548,9 @@ async fn chrome(state: &State, tab: &'static str) -> Result<Chrome, DbError> {
         // and a machine that is switched off is the normal state here.
         state.machine_shown().await,
         state.songs_filter(),
-    ))
+    )
+    // No network either: what this run has already heard. See `State::chosen_is_library`.
+    .on_library(state.chosen_is_library().await))
 }
 
 /// Turns a database failure into a page rather than a blank response.

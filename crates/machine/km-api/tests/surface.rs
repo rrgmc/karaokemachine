@@ -507,6 +507,96 @@ async fn every_documented_route_is_actually_mounted() {
     }
 }
 
+/// What a library serves under `/api/v1` is exactly `SHARED_SURFACE`, and all of it is a machine's.
+///
+/// **The table `km-admin` sweeps its library calls against**, so it has to be true of the router
+/// rather than of a belief about it. Each entry is driven through `shared_router` with a token, as
+/// the sweep above drives `SURFACE`; a route a machine has and a library does not is the last row,
+/// asserted the other way round so this test can tell the two answers apart.
+#[tokio::test]
+async fn the_shared_surface_is_what_the_shared_router_mounts() {
+    let mut harness = Harness::with_password(SWEEP_PASSWORD).at_the_machine();
+    harness.log_in(SWEEP_PASSWORD).await;
+
+    let shared = |harness: &Harness, method: &str, path: &str| {
+        let mut builder = Request::builder()
+            .method(method_of(method))
+            .uri(format!("{API_PREFIX}{path}"));
+        if let Some(token) = &harness.token {
+            builder = builder.header("authorization", format!("Bearer {token}"));
+        }
+        let mut request = match sample_body(path) {
+            Some(body) => builder
+                .header("content-type", "application/json")
+                .body(Body::from(body.to_string()))
+                .expect("request"),
+            None => builder.body(Body::empty()).expect("request"),
+        };
+        request
+            .extensions_mut()
+            .insert(axum::extract::ConnectInfo(harness.peer));
+        let router = km_api::routes::shared_router(harness.state.clone());
+        async move {
+            let answer = http::send(router, request).await;
+            let body: Value = serde_json::from_slice(&answer.body).unwrap_or(Value::Null);
+            (answer.status, body)
+        }
+    };
+
+    for (method, path) in km_api::routes::SHARED_SURFACE {
+        assert!(
+            SURFACE.contains(&(*method, *path)),
+            "{method} {path} is shared but not in SURFACE, so a machine would not answer it"
+        );
+        let (status, body) = shared(&harness, method, path).await;
+        assert_ne!(
+            body["error"],
+            km_api::ApiError::UNKNOWN_ENDPOINT,
+            "{method} {path} is not mounted on the shared router: {body}"
+        );
+        assert_ne!(
+            status,
+            StatusCode::METHOD_NOT_ALLOWED,
+            "{method} {path} does not accept {method} on the shared router: {body}"
+        );
+        if *path == "/admin/password" {
+            harness.log_in(SWEEP_PASSWORD).await;
+        }
+    }
+
+    let (_, body) = shared(&harness, "PUT", "/admin/machine/locale").await;
+    assert_eq!(
+        body["error"],
+        km_api::ApiError::UNKNOWN_ENDPOINT,
+        "a machine's screen language answered on the shared router: {body}"
+    );
+}
+
+/// A host advertising as a library says so in `/discover`, and a machine still says it is one.
+///
+/// **The only way an address typed into a tool tells the two apart**: the payload is otherwise the
+/// machine's. See `km_api::discover::LIBRARY_APP`.
+#[test]
+fn a_library_says_it_is_one_and_a_machine_does_not() {
+    let machine = ApiState::from_machine(
+        TestMachine::with_catalog(1).shared(),
+        ApiConfig::default().on_ephemeral_port(),
+    );
+    assert_eq!(machine.discovery().app, km_api::discover::APP);
+    assert!(!machine.discovery().is_library());
+
+    let library = ApiState::from_machine(
+        TestMachine::with_catalog(1).shared(),
+        ApiConfig::default().on_ephemeral_port(),
+    );
+    assert!(library.advertise_as(km_api::HostAdvert {
+        service: &km_api::LIBRARY_SERVICE,
+        txt: Arc::new(Vec::<(String, String)>::new),
+    }));
+    assert_eq!(library.discovery().app, km_api::discover::LIBRARY_APP);
+    assert!(library.discovery().is_library());
+}
+
 /// Every route admits exactly the callers whose level reaches what it needs.
 ///
 /// **The whole permission system, swept.** Each room level is tried with no token and with a token

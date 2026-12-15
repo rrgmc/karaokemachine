@@ -211,6 +211,13 @@ pub enum Call<'a> {
     RemoveBank(&'a str),
     /// `GET` — which bank is loaded, and whether all of it loaded.
     LoadedBank,
+    /// `GET` — what a song library is: its name, addresses, PIN while it is the generated one, and
+    /// its counts. Admin.
+    ///
+    /// **The one call under the library's own prefix rather than `/api/v1`**, which is what
+    /// [`Call::prefix`] is for. Made only of a library, and kept out of [`Call::ALL`] because a
+    /// machine does not mount it; [`Call::OF_A_LIBRARY`] is its sweep.
+    LibrarySummary,
 }
 
 /// One path segment, with everything that is not a plain character escaped.
@@ -321,6 +328,40 @@ impl<'a> Call<'a> {
         Call::LoadedBank,
     ];
 
+    /// Every call this program makes of a **song library**, for the test that checks them against
+    /// what a library mounts.
+    ///
+    /// **A list of its own, because a library answers fewer routes than a machine** and a call a
+    /// machine mounts is not thereby one a library does. These are what
+    /// `Capabilities::desktop_library` draws controls for: who it is, the password and the name,
+    /// the packages and the wallpaper packs, and the Library tab's summary. Every one but the last
+    /// must be in `km_api::routes::SHARED_SURFACE`, which is what `shared_router` mounts; the last
+    /// is `km_api::routes::LIBRARY_SUMMARY_PATH`.
+    pub const OF_A_LIBRARY: &'static [Call<'static>] = &[
+        Call::Discover,
+        Call::Login,
+        Call::Packages,
+        Call::Wallpapers,
+        Call::Rename,
+        Call::SetPassword,
+        Call::Send(km_api::machine::Upload::Package),
+        Call::Send(km_api::machine::Upload::Wallpaper),
+        Call::RemovePackage(SAMPLE_PACKAGE),
+        Call::SetPackageBank(SAMPLE_PACKAGE),
+        Call::RemoveWallpaper(SAMPLE_WALLPAPER),
+        Call::LibrarySummary,
+    ];
+
+    /// The prefix [`Self::path`] is relative to: `/api/v1`, or the library's own for the one call
+    /// under it.
+    #[must_use]
+    pub fn prefix(self) -> &'static str {
+        match self {
+            Self::LibrarySummary => km_api::routes::LIBRARY_PREFIX,
+            _ => km_api::routes::API_PREFIX,
+        }
+    }
+
     /// The verb the machine mounts this path under.
     #[must_use]
     pub fn method(self) -> reqwest::Method {
@@ -347,7 +388,8 @@ impl<'a> Call<'a> {
             | Self::Settings
             | Self::Locale
             | Self::Access
-            | Self::LoadedBank => reqwest::Method::GET,
+            | Self::LoadedBank
+            | Self::LibrarySummary => reqwest::Method::GET,
             Self::Login
             | Self::SetPassword
             | Self::ResetSessions
@@ -420,6 +462,7 @@ impl<'a> Call<'a> {
                 Cow::Owned(format!("/admin/audio/soundfonts/{}", one_segment(id)))
             }
             Self::LoadedBank => Cow::Borrowed("/audio/soundfont"),
+            Self::LibrarySummary => Cow::Borrowed("/admin/summary"),
             other => Cow::Borrowed(other.fixed_path()),
         }
     }
@@ -495,7 +538,8 @@ impl<'a> Call<'a> {
             | Self::RemoveWallpaper(_)
             | Self::UseBank
             | Self::RemoveBank(_)
-            | Self::LoadedBank => unreachable!("`path` builds these itself"),
+            | Self::LoadedBank
+            | Self::LibrarySummary => unreachable!("`path` builds these itself"),
         }
     }
 }
@@ -542,6 +586,32 @@ pub enum Refused {
 /// disagree about where a port goes.
 pub use km_api::discover::normalize;
 
+/// What is answering at an address: a karaoke machine, or a song library.
+///
+/// **The page set this program draws turns on it**: `Capabilities::desktop` for a machine and
+/// `Capabilities::desktop_library` for a library. A browse knows from the service type it heard;
+/// an address somebody typed knows only once `/discover` has said, which is
+/// [`km_api::Discovery::is_library`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Kind {
+    /// A karaoke machine: every tab.
+    Machine,
+    /// A song library: Library, Songs and Pictures.
+    Library,
+}
+
+impl Kind {
+    /// What a `/discover` answer says is there.
+    #[must_use]
+    pub fn of(discovery: &Discovery) -> Self {
+        if discovery.is_library() {
+            Self::Library
+        } else {
+            Self::Machine
+        }
+    }
+}
+
 /// A machine, and whatever token this program holds for it.
 #[derive(Clone)]
 pub struct Client {
@@ -549,6 +619,12 @@ pub struct Client {
     base: String,
     token: Arc<Mutex<Option<String>>>,
     recent: Arc<Mutex<Recent>>,
+    /// What is at this address, once anything has said.
+    ///
+    /// **On the client, so choosing another address forgets it**, for [`Recent`]'s reason. Not in
+    /// [`Recent`], because that is a memo that expires and this is a fact that does not: a library
+    /// does not become a machine between two page loads.
+    kind: Arc<Mutex<Option<Kind>>>,
 }
 
 /// What the last few moments of talking to this machine came to.
@@ -616,7 +692,31 @@ impl Client {
             base,
             token: Arc::new(Mutex::new(None)),
             recent: Arc::new(Mutex::new(Recent::default())),
+            kind: Arc::new(Mutex::new(None)),
         })
+    }
+
+    /// What is at this address, if anything has said yet.
+    ///
+    /// `None` until a `/discover` has answered or a browse has said which service it heard. See
+    /// [`crate::server::State::host_kind`] for what is done about `None`.
+    #[must_use]
+    pub fn kind(&self) -> Option<Kind> {
+        *self
+            .kind
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
+    /// Records what is at this address, from a browse that heard it advertise.
+    ///
+    /// **A `/discover` answer overrides it** the next time one arrives, because what the host says
+    /// of itself is the better witness than which service type it was heard under.
+    pub fn know(&self, kind: Kind) {
+        *self
+            .kind
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(kind);
     }
 
     /// The one place a request is put on the wire, and the one place silence is noticed.
@@ -681,7 +781,7 @@ impl Client {
     /// [`one_segment`], which is the only place that can do it safely — see that function for the
     /// traversal this arrangement replaces.
     fn url(&self, call: Call<'_>) -> String {
-        format!("{}{}{}", self.base, km_api::routes::API_PREFIX, call.path())
+        format!("{}{}{}", self.base, call.prefix(), call.path())
     }
 
     fn token(&self) -> Option<String> {
@@ -748,7 +848,18 @@ impl Client {
             .await
             .map_err(|error| Refused::Said(format!("its answer made no sense: {error}")))?;
         self.recent().discovery = Some((Instant::now(), discovery.clone()));
+        // **Every answer says what is here**, so the first page drawn after choosing an address
+        // learns it from a request that page was making anyway.
+        self.know(Kind::of(&discovery));
         Ok(discovery)
+    }
+
+    /// What a song library is: the Library tab's one read.
+    ///
+    /// **Admin, because it carries the PIN**, so it is asked with the token like a write would be.
+    /// A library answers it at `km_api::routes::LIBRARY_SUMMARY_PATH`; a machine has no such route.
+    pub async fn library_summary(&self) -> Result<km_api::dto::LibrarySummaryDto, Refused> {
+        self.get_json(Call::LibrarySummary).await
     }
 
     /// Whether this machine is still on the password it generated for itself.
@@ -1651,6 +1762,51 @@ mod tests {
                 "{call:?} asks for {method} {path}, which the machine does not mount"
             );
         }
+    }
+
+    /// What this program asks of a library, a library mounts.
+    ///
+    /// **The library's half of the sweep above.** A library serves `km_api::routes::shared_router`
+    /// and its own summary, and nothing else of the machine's, so a control drawn for a library over
+    /// a call that is only a machine's would answer *no such endpoint* on the one host it was drawn
+    /// for. `SHARED_SURFACE` is held to the router by `km-api`'s own test, and the summary path to the
+    /// library by `km-library`'s.
+    #[test]
+    fn every_call_made_of_a_library_is_a_route_a_library_mounts() {
+        for call in Call::OF_A_LIBRARY {
+            let (method, path) = (call.method(), call.path());
+            let mounted = match call {
+                Call::LibrarySummary => {
+                    method == reqwest::Method::GET
+                        && format!("{}{path}", call.prefix())
+                            == km_api::routes::LIBRARY_SUMMARY_PATH
+                }
+                _ => {
+                    call.prefix() == km_api::routes::API_PREFIX
+                        && km_api::routes::SHARED_SURFACE
+                            .iter()
+                            .any(|(m, p)| *m == method.as_str() && *p == path.as_ref())
+                }
+            };
+            assert!(
+                mounted,
+                "{call:?} asks a library for {method} {path}, which a library does not mount"
+            );
+        }
+    }
+
+    /// A `/discover` answer says whether a library is there.
+    #[test]
+    fn what_discover_says_is_what_is_at_the_address() {
+        let info = km_api::connect::resolve_from(
+            "127.0.0.1:8181".parse().expect("an address"),
+            &[],
+            false,
+        );
+        let machine = Discovery::new("abc", "Living Room", &info, None);
+        assert_eq!(Kind::of(&machine), Kind::Machine);
+        let library = machine.with_app(km_api::discover::LIBRARY_APP);
+        assert_eq!(Kind::of(&library), Kind::Library);
     }
 
     /// The id in a path is escaped, and the sample ids are not what makes that true.

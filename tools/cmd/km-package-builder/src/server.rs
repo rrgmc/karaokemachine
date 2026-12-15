@@ -344,6 +344,16 @@ pub struct State {
     /// after the bind means a test that never serves never listens, and the discover handler answers
     /// an empty list — which is the same answer it gives on a network with no mDNS.
     watcher: Arc<RwLock<Option<km_api::discover::watch::Watcher>>>,
+    /// The song libraries advertising themselves (`_kmlibrary._tcp`), beside the machines.
+    ///
+    /// **A second watcher rather than a second service on one**, because which browse heard a
+    /// host is what labels it a library. `None` until [`crate::start`], for `watcher`'s reason.
+    library_watcher: Arc<RwLock<Option<km_api::discover::watch::Watcher>>>,
+    /// The addresses a `/discover` has said are song libraries, or said are not.
+    ///
+    /// **In memory, from answers this run read**, so the header can hide Play without asking the
+    /// network on every page. See [`Self::is_library_at`].
+    kinds: Arc<RwLock<std::collections::HashMap<String, bool>>>,
     /// What language to draw in while the settings name none, negotiated from the browser.
     ///
     /// **In memory, and never written.** A tag in `settings.json` is a choice somebody made; this is
@@ -385,6 +395,8 @@ impl State {
             similar_narrowing: Arc::new(RwLock::new(SimilarNarrowing::default())),
             words_narrowing: Arc::new(RwLock::new(SimilarNarrowing::for_words())),
             watcher: Arc::new(RwLock::new(None)),
+            library_watcher: Arc::new(RwLock::new(None)),
+            kinds: Arc::new(RwLock::new(std::collections::HashMap::new())),
             negotiated: Arc::new(RwLock::new(sm_locale::Locale::default())),
             read_wait: READ_WAIT,
         }
@@ -397,19 +409,24 @@ impl State {
         self
     }
 
-    /// Starts listening for machines. Called once, from [`crate::start`], after the socket is bound.
+    /// Starts listening for machines and song libraries. Called once, from [`crate::start`], after
+    /// the socket is bound.
     pub fn start_watching(&self) {
-        if let Ok(mut slot) = self.watcher.write() {
-            slot.get_or_insert_with(|| {
-                km_api::discover::watch::Watcher::start(km_api::discover::SERVICE)
-            });
+        for (slot, service) in [
+            (&self.watcher, km_api::discover::SERVICE),
+            (&self.library_watcher, km_api::discover::LIBRARY_SERVICE),
+        ] {
+            if let Ok(mut slot) = slot.write() {
+                slot.get_or_insert_with(|| km_api::discover::watch::Watcher::start(service));
+            }
         }
     }
 
-    /// The machines advertising themselves right now. Empty before [`Self::start_watching`].
-    pub fn machines_seen(&self) -> Vec<km_api::discover::Sighting> {
-        self.watcher
-            .read()
+    /// What one watcher has heard, or nothing before [`Self::start_watching`].
+    fn seen_by(
+        slot: &RwLock<Option<km_api::discover::watch::Watcher>>,
+    ) -> Vec<km_api::discover::Sighting> {
+        slot.read()
             .ok()
             .and_then(|slot| {
                 slot.as_ref()
@@ -418,12 +435,70 @@ impl State {
             .unwrap_or_default()
     }
 
+    /// The machines advertising themselves right now. Empty before [`Self::start_watching`].
+    pub fn machines_seen(&self) -> Vec<km_api::discover::Sighting> {
+        Self::seen_by(&self.watcher)
+    }
+
+    /// The song libraries advertising themselves right now. Empty before [`Self::start_watching`].
+    pub fn libraries_seen(&self) -> Vec<km_api::discover::Sighting> {
+        Self::seen_by(&self.library_watcher)
+    }
+
+    /// Records what a `/discover` at `url` said it is: a song library, or a machine.
+    pub fn note_kind(&self, url: &str, discovery: &crate::app::Discovery) {
+        if let Ok(mut kinds) = self.kinds.write() {
+            kinds.insert(
+                crate::app::Client::new(url).base().to_owned(),
+                discovery.is_library(),
+            );
+        }
+    }
+
+    /// What a `/discover` at `url` said it is, if one has answered this run: `Some(true)` for a
+    /// song library.
+    #[must_use]
+    pub fn kind_said(&self, url: &str) -> Option<bool> {
+        let base = crate::app::Client::new(url).base().to_owned();
+        self.kinds
+            .read()
+            .ok()
+            .and_then(|kinds| kinds.get(&base).copied())
+    }
+
+    /// Whether the host at `url` is a song library, from what is already known and with no network.
+    ///
+    /// **A library has no screen and no sound**, by `One library serves every machine in the house`,
+    /// so Play is not offered while one is chosen. Known from a `/discover` this run read
+    /// ([`Self::note_kind`]), or else from the library browse, which is the knowledge the Discover
+    /// list labels its rows with. Neither says anything: a machine.
+    #[must_use]
+    pub fn is_library_at(&self, url: &str) -> bool {
+        if let Some(said) = self.kind_said(url) {
+            return said;
+        }
+        let base = crate::app::Client::new(url).base().to_owned();
+        self.libraries_seen()
+            .iter()
+            .any(|sighting| crate::app::Client::new(&sighting.url).base() == base)
+    }
+
+    /// Whether the chosen host is a song library, with no network. See [`Self::is_library_at`].
+    pub async fn chosen_is_library(&self) -> bool {
+        match self.machine_shown().await {
+            Some((url, _)) => self.is_library_at(&url),
+            None => false,
+        }
+    }
+
     /// Ask the network again now, because somebody just pressed the button.
     pub fn look_again(&self) {
-        if let Ok(slot) = self.watcher.read()
-            && let Some(watcher) = slot.as_ref()
-        {
-            watcher.poke();
+        for slot in [&self.watcher, &self.library_watcher] {
+            if let Ok(slot) = slot.read()
+                && let Some(watcher) = slot.as_ref()
+            {
+                watcher.poke();
+            }
         }
     }
 
@@ -936,15 +1011,22 @@ impl State {
     }
 
     /// What the network is saying, with presence, as [`km_api::discover::known::choose`] wants it.
+    ///
+    /// **Machines and libraries together**, because the chosen host is followed by its id and a
+    /// library moves address overnight as a machine does. The two never share an id.
     fn machines_observed(&self) -> Vec<km_api::discover::watch::Observed> {
-        self.watcher
-            .read()
-            .ok()
-            .and_then(|slot| {
-                slot.as_ref()
-                    .map(km_api::discover::watch::Watcher::observed)
+        [&self.watcher, &self.library_watcher]
+            .into_iter()
+            .flat_map(|slot| {
+                slot.read()
+                    .ok()
+                    .and_then(|slot| {
+                        slot.as_ref()
+                            .map(km_api::discover::watch::Watcher::observed)
+                    })
+                    .unwrap_or_default()
             })
-            .unwrap_or_default()
+            .collect()
     }
 
     /// Whether a scan is running right now.
@@ -1986,6 +2068,75 @@ mod tests {
             .expect("request");
         let answer = http::send(router(State::empty()), request).await;
         assert_eq!(answer.status, axum::http::StatusCode::OK);
+    }
+
+    /// A song library is not offered Play: hidden on every page, and refused if pressed anyway.
+    ///
+    /// **A library has no screen and no sound**, by `One library serves every machine in the
+    /// house`. The kind is noted as a `/discover` would note it, and the address answers nothing
+    /// (port 9, the discard port, on loopback), so the refusal is shown to need no network.
+    #[tokio::test]
+    async fn a_song_library_is_not_offered_play() {
+        let (_corpus, state) = two_folders("library-no-play");
+        let library = "http://127.0.0.1:9";
+        state.pin_machine(library);
+        let said = |app: &str| crate::app::Discovery {
+            name: "Upstairs".to_owned(),
+            id: "lib-1".to_owned(),
+            song_count: None,
+            debug_enabled: false,
+            app: app.to_owned(),
+        };
+
+        state.note_kind(library, &said(km_api::discover::LIBRARY_APP));
+        let (_, page) = get(&state, "/songs").await;
+        assert!(
+            page.contains("<style>.play-control { display: none; }</style>"),
+            "Play is drawn for a library: {page}"
+        );
+        assert!(
+            page.contains("A song library has no screen to play on."),
+            "{page}"
+        );
+        assert!(
+            page.contains(r#"class="play-control""#),
+            "the rows' Play is marked: {page}"
+        );
+
+        let (_, refused) = post(&state, "/songs/anything/play", "").await;
+        assert!(
+            refused.contains("A song library has no screen to play on."),
+            "{refused}"
+        );
+
+        // The same address answering as a machine draws Play again.
+        state.note_kind(library, &said(km_api::discover::APP));
+        let (_, page) = get(&state, "/songs").await;
+        assert!(!page.contains(".play-control { display: none; }"), "{page}");
+        assert!(!page.contains("no screen to play on"), "{page}");
+    }
+
+    /// The library browse alone is enough to know, which is what the Discover list labels its rows
+    /// with; a `/discover` that answered overrides it.
+    #[test]
+    fn what_a_discover_said_outranks_having_heard_nothing() {
+        let state = State::empty();
+        assert!(!state.is_library_at("http://127.0.0.1:9"));
+        assert_eq!(state.kind_said("http://127.0.0.1:9/"), None);
+        state.note_kind(
+            "http://127.0.0.1:9/",
+            &crate::app::Discovery {
+                name: String::new(),
+                id: "lib-1".to_owned(),
+                song_count: None,
+                debug_enabled: false,
+                app: km_api::discover::LIBRARY_APP.to_owned(),
+            },
+        );
+        assert!(
+            state.is_library_at("http://127.0.0.1:9"),
+            "a trailing slash is the same host"
+        );
     }
 
     /// Posts a form body through the real router, the way htmx does.

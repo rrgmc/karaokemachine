@@ -358,6 +358,47 @@ pub const LOG_SURFACE: &[(&str, &str)] = &[("GET", "/admin/logs"), ("GET", "/adm
 /// which is the line the power routes sit the other side of.
 pub const LEVEL_SURFACE: &[(&str, &str)] = &[("PUT", "/admin/audio/level")];
 
+/// The part of [`SURFACE`] that [`shared_router`] mounts: what a song library answers too.
+///
+/// **What a client managing either host may call without knowing which one it is talking to.**
+/// `km-admin` sweeps the calls it makes of a library against this, as it sweeps every call against
+/// [`SURFACE`], and `the_shared_surface_is_what_the_shared_router_mounts` drives one request at each
+/// entry. Every entry is in [`SURFACE`] as well, because a machine mounts all of it.
+pub const SHARED_SURFACE: &[(&str, &str)] = &[
+    ("GET", "/discover"),
+    ("GET", "/songs"),
+    ("GET", "/songs/1001"),
+    ("GET", "/songs/1001/lyrics"),
+    ("GET", "/songs/export"),
+    ("GET", "/songs/book.pdf"),
+    ("GET", "/packages"),
+    ("GET", "/wallpapers"),
+    ("POST", "/login"),
+    ("POST", "/admin/login"),
+    ("POST", "/admin/logout"),
+    ("POST", "/admin/password"),
+    ("PUT", "/admin/machine/name"),
+    ("POST", "/admin/wallpapers"),
+    ("DELETE", "/admin/wallpapers/sunset-jpg"),
+    ("POST", "/admin/packages"),
+    ("POST", "/admin/packages/upload"),
+    ("POST", "/admin/packages/rescan"),
+    ("DELETE", "/admin/packages/vol1"),
+    ("PUT", "/admin/packages/vol1/bank"),
+];
+
+/// Where a song library's own routes live, beside the [`SHARED_SURFACE`] it serves under
+/// [`API_PREFIX`]. The same value as [`crate::library::PREFIX`], named here beside the surfaces a
+/// tool sweeps its calls against.
+pub const LIBRARY_PREFIX: &str = crate::library::PREFIX;
+
+/// `GET` — what a library is and whether it is well, as [`crate::dto::LibrarySummaryDto`]. Admin.
+///
+/// **Here rather than only in `km-library`**, so a tool managing a library over the network names
+/// the same path the library mounts without taking the library's crate and its SQLite. The DTO is
+/// here for that reason already. `km-library`'s own tests drive it.
+pub const LIBRARY_SUMMARY_PATH: &str = "/library/v1/admin/summary";
+
 /// What this machine can do, read while the router is built and fixed for the run.
 ///
 /// **A named struct rather than two `bool` arguments**, on [`Extras`]' argument: a call site reading
@@ -762,11 +803,9 @@ fn api_router(config: &crate::ApiConfig, capabilities: Capabilities) -> Router<A
             delete(handlers::delete_audio_soundfont),
         )
         .route("/mics/{id}", put(handlers::put_mic))
-        // No `GET` twin, and that is not an omission: `/discover` is always public and always
-        // carries the name, so the read side was built before the write side and by somebody else.
-        .route("/machine/name", put(handlers::put_machine_name))
-        // Beside the name because it is the same kind of fact about this machine. Its read side is
-        // the public `GET /locale` above, `/discover` carrying no locale.
+        // Beside the name, which is in `shared_admin` because a library has one too, as the same
+        // kind of fact about this machine. Its read side is the public `GET /locale` above,
+        // `/discover` carrying no locale.
         .route("/machine/locale", put(handlers::put_machine_locale))
         .route("/demo", put(handlers::put_demo))
         // **A path under the switch rather than a field in its body**, because the two answer
@@ -929,6 +968,13 @@ pub fn shared_admin() -> Router<ApiState> {
         .route("/login", post(handlers::login))
         .route("/logout", post(handlers::logout))
         .route("/password", post(handlers::set_admin_password))
+        // No `GET` twin, and that is not an omission: `/discover` is always public and always
+        // carries the name, so the read side was built before the write side and by somebody else.
+        //
+        // **Shared because a library has a name too**, and its Library tab renames it. In its own
+        // process the page calls the controller; `km-admin`, managing a library over the network,
+        // has only this route, so without it the same form would answer *no such endpoint* there.
+        .route("/machine/name", put(handlers::put_machine_name))
         .route(
             "/wallpapers",
             post(handlers::upload_wallpaper)

@@ -663,3 +663,56 @@ async fn a_key_that_is_not_a_number_leaves_the_song_in_its_own() {
     assert!(response.status().is_success());
     assert_eq!(machine.played_with(), vec![Decided::default()]);
 }
+
+/// A package sent to a song library goes over the routes a library shares with a machine.
+///
+/// **A library is `km_api::routes::shared_router` and its own summary**, so serving exactly that
+/// router is a library as far as this tool can tell: signing in, then the multipart send. Not
+/// `km-library` itself, which would put its SQLite and its HTTP client into this crate's test build;
+/// `km-library`'s own tests hold that it serves this router. Loopback, ephemeral, and no advert.
+#[tokio::test]
+async fn a_package_sent_to_a_library_goes_over_the_routes_a_library_shares() {
+    let machine = TestMachine::new().shared();
+    let state = ApiState::from_machine(
+        machine,
+        ApiConfig::default()
+            .without_mdns()
+            .on_ephemeral_port()
+            .with_password(MACHINE_PASSWORD)
+            .expect("argon2 hashes a password"),
+    );
+    // What a library advertises as, so `/discover` says it is one.
+    state.advertise_as(km_api::discover::HostAdvert {
+        service: &km_api::discover::LIBRARY_SERVICE,
+        txt: Arc::new(Vec::<(String, String)>::new),
+    });
+    let listener = tokio::net::TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, 0))
+        .await
+        .expect("a loopback port");
+    let base = format!("http://{}", listener.local_addr().expect("an address"));
+    let task = tokio::spawn(async move {
+        let _ = axum::serve(listener, km_api::routes::shared_router(state)).await;
+    });
+
+    let discovery: km_api::Discovery = reqwest::get(format!("{base}/api/v1/discover"))
+        .await
+        .expect("it answers")
+        .json()
+        .await
+        .expect("a discovery");
+    assert!(discovery.is_library(), "the stand-in is not a library");
+
+    let client = Client::new(&base);
+    client
+        .log_in(MACHINE_PASSWORD)
+        .await
+        .expect("a library takes the same sign-in");
+    let packages = Scratch::new("upload-package-library");
+    let package = packages.write("favtest1.kmpkg", b"PK\x03\x04 not really a package");
+    let said = client
+        .upload_package(&package)
+        .await
+        .expect("the library takes it");
+    assert_eq!(said, "took favtest1.kmpkg (25 bytes)");
+    task.abort();
+}

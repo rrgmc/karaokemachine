@@ -539,7 +539,11 @@ feeding a reader and send it straight back to that reader.
 
 **`routes::shared_public` and `routes::shared_admin` are one table, mounted by two hosts.** They
 hold discovery, the whole catalog surface, the package and wallpaper install, list and remove
-routes, and the logins. The machine's `api_router` merges them in where they always were.
+routes, the logins, the password and the rename at `PUT /admin/machine/name`. The machine's
+`api_router` merges them in where they always were. `routes::SHARED_SURFACE` lists them, and a test
+drives each through `shared_router`, so a tool can sweep the calls it makes of a library against it.
+`/discover` on a host advertising `LIBRARY_SERVICE` says `app: "km-library"`
+(`Discovery::is_library`), which is how a tool tells a typed library address from a machine's.
 `km-library` serves them through `routes::shared_router`, with the prefix, the unknown-route answer
 and `ApiState::authorize`, and binds with `bind_router`. Both answer from `km_install::HostCatalog`.
 `library_parity` in the machine crate sends the same requests to both routers and compares the

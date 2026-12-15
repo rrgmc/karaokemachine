@@ -191,6 +191,12 @@ pub struct Chrome {
     /// Everything else the header draws is in memory — the nav, the folder, the version, and the
     /// button at the end — so a sparse header is still the whole way back out of a failed page.
     pub sparse: bool,
+    /// Whether the chosen host is a song library, which has no screen and no sound.
+    ///
+    /// **Play is hidden while it is**, every Play button on the page and in any fragment swapped
+    /// into it, and the header says why beside the machine tag. Known without asking the network;
+    /// see `State::chosen_is_library`. Set by [`Chrome::on_library`].
+    pub library: bool,
 }
 
 impl Chrome {
@@ -255,6 +261,7 @@ impl Chrome {
             machine,
             songs_filter,
             sparse: false,
+            library: false,
         }
     }
 
@@ -288,6 +295,13 @@ impl Chrome {
                 songs_filter,
             )
         }
+    }
+
+    /// The same header, saying whether the chosen host is a song library. See [`Chrome::library`].
+    #[must_use]
+    pub fn on_library(mut self, library: bool) -> Self {
+        self.library = library;
+        self
     }
 
     /// Where the nav's Songs tab points, and where a song page goes back to.
@@ -2804,6 +2818,31 @@ pub struct DiscoveredMachine {
     /// Whether this is the machine already configured, so the list can say so rather than inviting
     /// somebody to set what is already set.
     pub current: bool,
+    /// Whether it was heard advertising as a song library (`_kmlibrary._tcp`) rather than as a
+    /// machine. A label only: a library takes a package over the same routes a machine does.
+    pub library: bool,
+}
+
+/// What a look on the network turned up, as rows: the machines, then the song libraries.
+///
+/// **A function of the sightings rather than of the watchers**, so a test can hand it adverts. The
+/// watchers open a multicast socket, which no test may.
+pub fn discovered_rows(
+    machines: Vec<km_api::discover::Sighting>,
+    libraries: Vec<km_api::discover::Sighting>,
+    current: &str,
+) -> Vec<DiscoveredMachine> {
+    let machines = machines.into_iter().map(|sighting| (sighting, false));
+    let libraries = libraries.into_iter().map(|sighting| (sighting, true));
+    machines
+        .chain(libraries)
+        .map(|(sighting, library)| DiscoveredMachine {
+            current: sighting.url == current,
+            name: sighting.name,
+            url: sighting.url,
+            library,
+        })
+        .collect()
 }
 
 /// What a look on the network turned up, swapped in under the Discover button.
@@ -3619,6 +3658,7 @@ mod tests {
             name: "Living Room".to_owned(),
             url: "http://192.168.1.42:8177".to_owned(),
             current: false,
+            library: false,
         }]);
 
         assert!(html.contains("Living Room"));
@@ -3630,6 +3670,38 @@ mod tests {
         assert!(
             !html.contains("hx-trigger"),
             "nothing here may fire without a click: {html}"
+        );
+    }
+
+    /// A song library is listed beside the machines, labelled, and chosen by the same button.
+    ///
+    /// **Hand-built sightings**, because the watchers open a multicast socket, which no test may.
+    #[test]
+    fn a_library_is_listed_beside_the_machines_and_says_so() {
+        let heard = |name: &str, url: &str| km_api::discover::Sighting {
+            name: name.to_owned(),
+            id: Some(name.to_lowercase()),
+            url: url.to_owned(),
+        };
+        let rows = discovered_rows(
+            vec![heard("Living Room", "http://192.168.1.42:8177")],
+            vec![heard("Upstairs", "http://192.168.1.20:8181")],
+            "http://192.168.1.20:8181",
+        );
+        let shape: Vec<_> = rows
+            .iter()
+            .map(|row| (row.name.as_str(), row.library, row.current))
+            .collect();
+        assert_eq!(
+            shape,
+            [("Living Room", false, false), ("Upstairs", true, true)]
+        );
+
+        let html = discovered(rows);
+        assert_eq!(html.matches("song library").count(), 1, "{html}");
+        assert!(
+            html.contains(r#"hx-vals='{"machine": "http://192.168.1.20:8181"}'"#),
+            "a library is chosen as a machine is: {html}"
         );
     }
 
@@ -3649,6 +3721,7 @@ mod tests {
             name: "Living Room".to_owned(),
             url: "http://192.168.1.42:8177".to_owned(),
             current: true,
+            library: false,
         }]);
         assert!(html.contains("already set"));
         // **No password note any more.** It came from an mDNS TXT record that no longer exists —

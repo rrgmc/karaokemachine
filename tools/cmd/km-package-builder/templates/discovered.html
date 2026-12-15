@@ -19,6 +19,9 @@
       {{ "discovered-select"|t }}
     </button>
     <strong>{{ machine.name }}</strong>
+    {# A song library takes a package as a machine does, so it is listed beside them and chosen the
+       same way; the label is what tells the two apart. #}
+    {% if machine.library %}<span class="dim">({{ "discovered-library"|t }})</span>{% endif %}
     <span class="mono dim">{{ machine.url }}</span>
     {% if machine.current %}<span class="dim">&mdash; {{ "discovered-already-set"|t }}</span>{% endif %}
 

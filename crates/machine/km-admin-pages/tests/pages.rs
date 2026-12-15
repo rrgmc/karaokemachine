@@ -3690,3 +3690,63 @@ async fn a_librarys_strip_has_no_machine_or_sound_and_a_machine_has_no_library_t
     assert!(answer.status.is_redirection());
     assert_eq!(answer.location(), "/admin/machine");
 }
+
+/// The fourth set: a tool pointed at a library draws the library's tabs and its own way back.
+///
+/// **Library, Songs and Pictures, the way back to the front door and the picture search**, and none
+/// of a machine's tabs or a library's Problems, which a tool across the network cannot answer.
+/// `km-admin`'s own tests drive the set over HTTP against a stub library; this is the page's half.
+#[tokio::test]
+async fn a_tool_pointed_at_a_library_draws_the_librarys_tabs_and_its_own_way_back() {
+    let state = ApiState::from_machine(
+        TestMachine::with_catalog(6).shared(),
+        ApiConfig::default().without_mdns(),
+    );
+    let this = Arc::new(km_admin_pages::in_process::ThisMachine::new(state));
+    let tool = Router::new().nest(
+        "/admin",
+        router(
+            Admin::over(
+                km_admin_pages::machine::Capabilities::desktop_library(),
+                km_admin_pages::ICON_ADMIN_PNG,
+                Arc::new(SpyGuard::default()),
+                this,
+            )
+            .drawn_by("KaraokeMachine Admin"),
+        ),
+    );
+    let (status, text) = get(&tool, "/admin/songs").await;
+    assert_eq!(status, StatusCode::OK, "{text}");
+    for present in [
+        r#"href="/admin/connect""#,
+        r#"href="/admin/library""#,
+        r#"href="/admin/songs""#,
+        r#"href="/admin/pictures""#,
+    ] {
+        assert!(text.contains(present), "{present} is missing: {text}");
+    }
+    for absent in [
+        r#"href="/admin/machine""#,
+        r#"href="/admin/sound""#,
+        r#"href="/admin/problems""#,
+    ] {
+        assert!(!text.contains(absent), "{absent} is drawn: {text}");
+    }
+
+    let (status, text) = get(&tool, "/admin/pictures").await;
+    assert_eq!(status, StatusCode::OK, "{text}");
+    assert!(
+        text.contains(r#"href="/admin/pictures/find""#),
+        "the picture search is reached from a library too: {text}"
+    );
+    assert!(
+        !text.contains(r#"action="/admin/pictures/next""#),
+        "a library has no screen to move on: {text}"
+    );
+
+    for machine_only in ["/admin/machine", "/admin/sound"] {
+        let answer = http::send(tool.clone(), http::get(machine_only)).await;
+        assert!(answer.status.is_redirection(), "{machine_only}");
+        assert_eq!(answer.location(), "/admin/library", "{machine_only}");
+    }
+}

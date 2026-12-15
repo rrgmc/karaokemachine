@@ -292,6 +292,8 @@ mod tests {
             // An inline script is code, not prose. `open_progress.html` carries two, which is that
             // file's own idiom for the two endings that redirect rather than swap.
             ("<script>", "</script>"),
+            // An inline style is code too: `layout.html` hides Play while a song library is chosen.
+            ("<style>", "</style>"),
             ("<span class=\"mono\">", "</span>"),
             ("{{", "}}"),
             ("{%", "%}"),

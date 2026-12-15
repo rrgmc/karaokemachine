@@ -60,6 +60,15 @@ pub const LIBRARY_SERVICE: Service = Service {
 /// A library server's port, when none is given. The next after `km-admin`'s.
 pub const LIBRARY_DEFAULT_PORT: u16 = 8181;
 
+/// What a song library calls itself in a [`Discovery`], where a machine says [`APP`].
+///
+/// **How a client tells the two apart from an address alone.** A browse already knows, because the
+/// two advertise under different service types; an address somebody typed has only `/discover` to
+/// ask, and the payload is otherwise the machine's. A remote compares `app` against [`APP`] before
+/// it treats anything as a machine, so a library handed to one is refused rather than sung on — the
+/// same guarantee `The library advertises under a name of its own` gives the browse.
+pub const LIBRARY_APP: &str = "km-library";
+
 /// How a host other than a machine is advertised: under its own [`Service`], with TXT records of
 /// its own beside the [`Discovery`] ones.
 ///
@@ -281,6 +290,24 @@ impl Discovery {
     pub fn with_catalog_version(mut self, version: Option<u64>) -> Self {
         self.catalog_version = version;
         self
+    }
+
+    /// Says which application is answering, where it is not a machine.
+    ///
+    /// [`LIBRARY_APP`] for a song library; a machine never calls this and stays [`APP`].
+    #[must_use]
+    pub fn with_app(mut self, app: &'static str) -> Self {
+        self.app = Cow::Borrowed(app);
+        self
+    }
+
+    /// Whether what answered is a song library rather than a machine.
+    ///
+    /// The one question a tool that manages both asks of an address somebody typed. See
+    /// [`LIBRARY_APP`].
+    #[must_use]
+    pub fn is_library(&self) -> bool {
+        self.app == LIBRARY_APP
     }
 
     /// The mDNS TXT records.

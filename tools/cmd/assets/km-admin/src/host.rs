@@ -33,7 +33,8 @@
 //! path; and a package's **size** does not cross at all, `PackageDto` carrying no byte count.
 
 use km_admin_pages::machine::{
-    AdminError, Identity, Listing, Machine, Pictures, Songs, Sound, SwitchState, Switches, Uploads,
+    AdminError, Identity, Library, Listing, Machine, Pictures, Songs, Sound, SwitchState, Switches,
+    Uploads,
 };
 
 use crate::machine::Refused;
@@ -863,6 +864,21 @@ impl Pictures for RemoteMachine {
             .remove_wallpaper(id)
             .await
             .map_err(fault)
+    }
+}
+
+/// The Library tab, over a library on the network.
+///
+/// **Only drawn where what answered is a library** — `Capabilities::desktop_library`, which
+/// `server::owner_pages` picks from what `/discover` said. Asked of a machine it would be a route the
+/// machine does not mount, and the tab would say it could not read anything, which is true.
+///
+/// `writing` rather than `client`, because the route is admin: it carries the PIN while that is the
+/// library's password, and a remembered password is spent for it as for a write.
+#[async_trait::async_trait]
+impl Library for RemoteMachine {
+    async fn summary(&self) -> Result<km_api::dto::LibrarySummaryDto, AdminError> {
+        self.writing().await?.library_summary().await.map_err(fault)
     }
 }
 
