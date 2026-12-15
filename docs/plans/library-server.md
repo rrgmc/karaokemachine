@@ -1,0 +1,113 @@
+# Plan: the library server
+
+**What.** `km-library` is one program on one computer that holds the household's packages and
+wallpaper packs. Every machine set to use it shows the same catalog, with the same song numbers,
+and fetches a song's bytes when the song is queued. Installing a package once installs it
+everywhere. That includes the televisions, where the only other way in is `adb push`. The decisions
+are in [`library.md`](../decisions/library.md).
+
+**PianoMachine gets the same thing**, so the parts that know nothing about karaoke go to
+[songmachine-lib](https://github.com/rrgmc/songmachine-lib). Its rule is that a crate enters only
+when two applications use it. Milestone 1 builds the crates there in the knowledge that
+PianoMachine adopts them in milestone 8. That milestone is part of this plan, not a later wish.
+
+## What goes where
+
+| Piece | Home | Why there |
+|---|---|---|
+| Advertising and finding a service; `Known`, `choose`, the registry, the `url` TXT check | `sm-discover`, moved out of `km_api::discover` | The policy is about addresses and ids, not karaoke. The service type is a parameter |
+| Opening a package from any seekable source, not only a `File` | `sm-pkg` | The container is already shared |
+| Serving a file by HTTP `Range`, and a `Read + Seek` client that reads ahead and caches to disk | a new `sm-` crate in the `web` layer | Both libraries serve package files the same way |
+| An optional read password and the token it issues | `sm-web-guard` | It already holds the request guards |
+| Keeping a folder of files in step with a server's list, by name and checksum | a new `sm-` crate | The wallpaper packs here, and whatever PianoMachine copies |
+| The catalog, its copy, search, banks, the queue-time fetch, the owner's pages | KaraokeMachine | Product logic stays in each application |
+| The `km-library` program itself | `crates/machine/km-library` | Its catalog and routes are karaoke ones |
+
+## How it is built
+
+- **Installing leaves `Machine`.** The scan, install, bank allocation and reconcile in
+  `karaokemachine/src/machine.rs` move into a crate with no SDL and no audio, which the machine and
+  the library both call. The library cannot depend on the machine's crate.
+- **The library serves the machine's routes where it can**: `/api/v1/discover`, the whole catalog
+  surface (`/songs` with every filter, `/songs/{number}`, its lyrics, the artists, languages, tags
+  and letters, `/songs/export`, `/songs/book.pdf`), the package and wallpaper uploads, and
+  `DELETE /packages/{id}`. The handlers that serve these move out of the machine's in-process state
+  and onto the shared catalog crate, so the two hosts answer with one implementation. It adds `/library/v1/packages/{id}`
+  (the file, by range), `…/linked/{path}`, and `/library/v1/wallpapers`.
+- **The machine's copy is a `Library` built from exported rows**, in
+  `library/<library id>/catalog.sqlite`, never in its own `library.sqlite`. One function in
+  `km-dirs` names every path library mode writes, and a test checks that none of them falls outside
+  `library/`. Switching back to `local` then needs no rebuild.
+- **`Machine` asks one function where a song's bytes are**: the local package, the cache, or the
+  library. Playback code does not learn the difference.
+- **The desktop shell is the remote's and the package builder's**: `tao`, `wry` and `km-tray` behind
+  the `desktop` feature, with the window showing the library's own `/admin/`.
+
+## Milestones
+
+### 0. The decisions
+
+- [x] [`library.md`](../decisions/library.md), indexed in the decisions README.
+- [x] Amend [`A running server has an icon in the bar`](../decisions/interface.md#a-running-server-has-an-icon-in-the-bar)
+      for the library's window closing to the icon.
+
+### 1. songmachine-lib
+
+- [ ] `sm-discover`, with `km_api::discover`'s tests moved alongside it.
+- [ ] `sm-pkg` reads from a seekable source; a `File` stays the common case and costs nothing new.
+- [ ] The range crate: the server half serves a byte range of a file and answers `206`, and the
+      client half is a `Read + Seek + Send + Sync` source with read-ahead and a bounded disk cache.
+- [ ] The read password and token in `sm-web-guard`.
+- [ ] The mirror crate for a folder of files.
+- [ ] Tag a release.
+
+### 2. KaraokeMachine on the shared crates
+
+- [ ] Raise the songmachine-lib tag. `km-api` advertises and browses through `sm-discover`, and
+      `km-kmpkg` opens through `sm-pkg`'s source.
+- [ ] Move scan, install, banks and reconcile out of `Machine` into a crate of their own.
+
+### 3. `km-library`, headless
+
+- [ ] Folders, catalog, banks and reconcile through the crate from milestone 2.
+- [ ] The routes above, the whole search API included, checked against the machine's by one
+      shared test of the catalog routes. The admin PIN is generated and printed at start, and the read password is
+      optional.
+- [ ] `_kmlibrary._tcp` advert with `id`, `url` and `auth`.
+- [ ] `--port`, `--api-bind`, `--data-dir`, as the machine takes them.
+
+### 4. The library's window and icon
+
+- [ ] `km-admin-pages` gains a third host: Songs, Pictures and Problems, and a Library tab with the
+      name, the address, the PIN while it is the generated one, and the counts.
+- [ ] Windows and macOS: an icon in the bar with `Show window`, `Open in browser` and `Quit`. The
+      window closes to the icon.
+- [ ] Linux runs headless, as it does today for the other tools.
+
+### 5. A machine on a library
+
+- [ ] `library.source` in settings, and a card on the owner's page to choose a library from those
+      found or by address, and to switch back to `local`.
+- [ ] Every library-mode file under `library/<library id>/`, the kept evening per mode, and a test
+      that switching to a library and back leaves the local catalog, folders and banks as they
+      were.
+- [ ] The catalog copy, following `catalog_version`.
+- [ ] Fetching at queue time, the bounded cache, and refusing with `library_offline`.
+- [ ] Wallpaper packs copied into the machine's own folder.
+- [ ] `PUT /packages/{id}/bank` refused on a machine using a library.
+
+### 6. The tools
+
+- [ ] `km-admin` and `km-package-builder` list libraries beside machines and send to them.
+- [ ] The offline remote can copy the catalog of a machine that uses a library, and nothing changes
+      for it.
+
+### 7. Distribution and the manual
+
+- [ ] `km-library` in the Windows setup, the macOS `.pkg` and the Linux `.deb` and tarball, and a
+      chapter in [`docs/manual/`](../manual/).
+- [ ] Move what this plan found into `docs/architecture/`, and delete this file.
+
+### 8. PianoMachine
+
+- [ ] PianoMachine's library on the same `sm-` crates, planned in its own repository.
