@@ -356,6 +356,18 @@ async fn a_wallpaper_pack_is_listed_for_mirroring_and_a_soundfont_is_refused() {
     let app = library.router();
     let admin = admin_token(&library);
 
+    let empty = http::send(
+        app.clone(),
+        http::get("/library/v1/wallpapers/manifest.json"),
+    )
+    .await;
+    assert_eq!(
+        empty.status,
+        StatusCode::OK,
+        "an empty folder is an empty list"
+    );
+    assert_eq!(json_of(&empty)["files"], json!([]));
+
     let mut pack = std::io::Cursor::new(Vec::new());
     {
         let mut zip = zip::ZipWriter::new(&mut pack);

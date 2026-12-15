@@ -91,6 +91,10 @@ impl Library {
     pub fn open(dirs: Dirs, bind: SocketAddr) -> anyhow::Result<Self> {
         std::fs::create_dir_all(&dirs.config)?;
         std::fs::create_dir_all(&dirs.data)?;
+        // Both made up front: a machine mirroring the wallpapers wants an empty list from a library
+        // with none, not a 404, and an owner wants to find the packages folder.
+        std::fs::create_dir_all(dirs.packages_dir())?;
+        std::fs::create_dir_all(dirs.wallpapers_dir())?;
         let settings_file = dirs.settings_file();
         let fresh = !settings_file.is_file();
         let mut settings = Settings::load(&settings_file)?;
