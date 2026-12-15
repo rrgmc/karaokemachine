@@ -732,12 +732,13 @@ impl Package {
         let container = self.container()?;
         let mut names = vec![(entry.file.clone(), !entry.kind.is_midi())];
         if companion_entry_for(entry.kind, &entry.file).is_some() {
-            let companion = Self::companion_in(&container, entry.kind, &entry.file).ok_or_else(
-                || PackageError::MissingEntry {
-                    number,
-                    file: companion_entry_for(entry.kind, &entry.file).unwrap_or_default(),
-                },
-            )?;
+            let companion =
+                Self::companion_in(&container, entry.kind, &entry.file).ok_or_else(|| {
+                    PackageError::MissingEntry {
+                        number,
+                        file: companion_entry_for(entry.kind, &entry.file).unwrap_or_default(),
+                    }
+                })?;
             names.push((companion, false));
         }
         names

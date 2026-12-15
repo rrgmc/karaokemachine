@@ -198,7 +198,10 @@ mod tests {
 
     #[test]
     fn the_cache_is_four_gibibytes_unless_the_file_says() {
-        assert_eq!(LibrarySettings::default().cache_bytes(), 4 * 1024 * 1024 * 1024);
+        assert_eq!(
+            LibrarySettings::default().cache_bytes(),
+            4 * 1024 * 1024 * 1024
+        );
         let settings: LibrarySettings =
             serde_json::from_str(r#"{ "source": "local", "cache_mib": 512 }"#).expect("read");
         assert_eq!(settings.cache_bytes(), 512 * 1024 * 1024);

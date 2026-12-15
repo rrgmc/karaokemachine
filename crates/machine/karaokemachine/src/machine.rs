@@ -8759,7 +8759,12 @@ mod tests {
             a_machine_and_a_linked_package("linked-turned-off", Settings::default());
         linked_packages_on(&machine, &library);
         machine.rescan_now();
-        assert!(machine.load_from_catalog(codes[0], Asked::ByTheQueue).expect("load").is_some());
+        assert!(
+            machine
+                .load_from_catalog(codes[0], Asked::ByTheQueue)
+                .expect("load")
+                .is_some()
+        );
 
         machine.lock_settings().linked_packages.enabled = false;
         let refused = machine
@@ -8782,7 +8787,12 @@ mod tests {
             a_machine_and_a_linked_package("linked-folder-moves", Settings::default());
         linked_packages_on(&machine, &library);
         machine.rescan_now();
-        assert!(machine.load_from_catalog(codes[0], Asked::ByTheQueue).expect("load").is_some());
+        assert!(
+            machine
+                .load_from_catalog(codes[0], Asked::ByTheQueue)
+                .expect("load")
+                .is_some()
+        );
 
         // An empty folder: the package is still welcome, and its files are not here.
         let empty = root.join("empty");

@@ -35,7 +35,11 @@ pub fn package_path(id: &str) -> String {
 #[must_use]
 pub fn linked_path(id: &str, name: &str) -> String {
     let encoded: Vec<String> = name.split('/').map(segment).collect();
-    format!("{PREFIX}/packages/{}/linked/{}", segment(id), encoded.join("/"))
+    format!(
+        "{PREFIX}/packages/{}/linked/{}",
+        segment(id),
+        encoded.join("/")
+    )
 }
 
 /// One path segment, percent-encoded.

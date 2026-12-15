@@ -103,7 +103,9 @@ impl Unservable {
     /// What the phone that asked is told.
     pub(crate) fn refusal(&self) -> Refusal {
         match self {
-            Self::Offline(_) => Refusal::coded(LIBRARY_OFFLINE, "the song library is not reachable"),
+            Self::Offline(_) => {
+                Refusal::coded(LIBRARY_OFFLINE, "the song library is not reachable")
+            }
             Self::Refused(why) => {
                 Refusal::from(format!("the song library cannot serve this song: {why}"))
             }

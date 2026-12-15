@@ -46,7 +46,10 @@ fn a_machine_on(root: &Path, served: &Served, budget: Budget) -> Arc<Machine> {
             .with_library_budget(budget),
     );
     assert!(
-        follower(&machine, &served.id()).round(&machine).catalog.is_some(),
+        follower(&machine, &served.id())
+            .round(&machine)
+            .catalog
+            .is_some(),
         "the catalog is copied"
     );
     machine
@@ -140,11 +143,18 @@ fn queueing_fetches_a_song_and_a_wholly_cached_one_queues_without_the_library() 
     served.install(&scratch, VOL2, &["Charlie", "Delta"]);
     let base = served.base.clone();
     let machine = a_machine_on(&scratch.join("machine"), &served, small(256));
-    assert_eq!(songs(&machine).cached_bytes(), 0, "nothing is fetched before a queue");
+    assert_eq!(
+        songs(&machine).cached_bytes(),
+        0,
+        "nothing is fetched before a queue"
+    );
 
     let alpha = row(&machine, "Alpha").number;
     machine.prepare_song(alpha).expect("queue Alpha");
-    assert!(cached(&machine, &base, "Alpha"), "queueing fetched all of it");
+    assert!(
+        cached(&machine, &base, "Alpha"),
+        "queueing fetched all of it"
+    );
     let vol1 = std::fs::metadata(scratch.join(format!("{VOL1}.kmpkg")))
         .expect("the package")
         .len();
@@ -186,7 +196,10 @@ fn queueing_fetches_a_song_and_a_wholly_cached_one_queues_without_the_library() 
     assert!(machine.song_source(delta, Asked::ByTheDemo).is_err());
     assert!(!machine.take_library_notice(), "the demo owes no notice");
     assert!(machine.song_source(delta, Asked::ByTheQueue).is_err());
-    assert!(machine.take_library_notice(), "a queued song skipped says why");
+    assert!(
+        machine.take_library_notice(),
+        "a queued song skipped says why"
+    );
 }
 
 #[test]
