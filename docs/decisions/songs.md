@@ -1214,7 +1214,8 @@ third of the song's words.
 
 - clearing one set bit of a length under 128 ends the text exactly where a well-formed text or
   lyric event begins, and that event starts inside the bytes the damaged length claimed;
-- the text that is kept is not empty and holds no control byte and no 0xFF;
+- the text that is kept is not empty, holds no control byte and no 0xFF, and ends below 0x80, so
+  its last byte cannot be the first byte of the next event's delta;
 - the repaired track walks to its end;
 - exactly one bit passes.
 

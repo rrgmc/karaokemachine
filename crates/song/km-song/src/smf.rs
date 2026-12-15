@@ -420,9 +420,13 @@ fn flipped_length(body: &[u8], text: usize, declared: u8) -> Option<u8> {
         // What is kept must read as text. A shorter text still holding 0xFF still holds a swallowed
         // event, because the candidate landed on a later one. Control bytes, or nothing at all, mean
         // the "text event" was never text: a track that walks as written can hold note data that
-        // looks like a swallowing lyric, and re-cutting it would change the music.
+        // looks like a swallowing lyric, and re-cutting it would change the music. And it must end
+        // below 0x80: a last byte above that may be the first byte of the next event's delta, so a
+        // text one byte longer than the truth would pass every other test and move the next word.
         if body.get(text..next).is_none_or(|kept| {
-            kept.is_empty() || !kept.iter().all(|&b| b >= 0x20 && b != 0x7F && b != 0xFF)
+            kept.is_empty()
+                || kept.last().is_some_and(|&b| b >= 0x80)
+                || !kept.iter().all(|&b| b >= 0x20 && b != 0x7F && b != 0xFF)
         }) {
             continue;
         }
@@ -484,6 +488,22 @@ mod tests {
             Event::meta(0x05, b" x"),
             Event::meta(0x2F, b""),
         ]));
+        assert!(repair_text_lengths(&file).is_none());
+    }
+
+    /// A text one byte longer than the truth, its last byte the start of the next delta, is refused.
+    ///
+    /// `tch\xEA` is four bytes and declares 0x15, two bits from 0x04. Clearing one bit gives five,
+    /// keeping 0x81 from the delta `81 49` as a letter: the next event still parses, at 0x49 ticks
+    /// instead of 0xC9. Shaped on a real file.
+    #[test]
+    fn a_text_ending_in_a_delta_byte_is_not_a_repair() {
+        let mut track = vec![0x00, 0xFF, 0x05, 0x15, b't', b'c', b'h', 0xEA, 0x81, 0x49];
+        track.extend([0xFF, 0x05, 0x06, b't', b'c', b'h', 0xEA, b',', b' ']);
+        track.extend([0x00, 0xFF, 0x05, 0x02, b'a', b'b']);
+        track.extend([0x00, 0xFF, 0x2F, 0x00]);
+        let mut file = b"MThd\x00\x00\x00\x06\x00\x00\x00\x01\x01\xE0".to_vec();
+        file.extend(emit_chunk(&track));
         assert!(repair_text_lengths(&file).is_none());
     }
 
