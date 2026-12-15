@@ -246,3 +246,7 @@ queue-panel-requests-heading = Requests
 queue-panel-accept = Accept
 queue-panel-decline = Decline
 queue-panel-songs-tab = Songs
+
+## A machine on a song library
+
+library-stopped-answering = The song library stopped answering

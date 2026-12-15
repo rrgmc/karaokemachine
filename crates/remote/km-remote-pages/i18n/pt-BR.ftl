@@ -55,6 +55,7 @@ error-nothing-playing = Nada está tocando.
 error-nothing-loaded = Nenhuma música está carregada.
 error-nothing-queued = A fila está vazia. Escolha uma música primeiro.
 error-no-sound = Esta máquina não está produzindo som. Fale com o administrador.
+error-library-offline = A biblioteca de músicas não está acessível.
 
 error-no-favorites = Este controle não guarda favoritas.
 error-no-demo = Esta máquina não tem modo demonstração.
