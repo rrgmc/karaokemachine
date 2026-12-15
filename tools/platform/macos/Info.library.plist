@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  KM Library's bundle manifest. `tools/dist/cmd.sh` substitutes @VERSION@ and copies this in;
+  everything else is fixed.
+
+  A plist of its own for the reason the others give: a different kind of thing. This one is a
+  server the machines in other rooms depend on, with an icon in the menu bar and a window behind it.
+  It declares no document type, and it serves the local network rather than only reaching into it.
+-->
+<plist version="1.0">
+<dict>
+    <key>CFBundleName</key>
+    <string>KM Library</string>
+    <key>CFBundleDisplayName</key>
+    <string>KM Library</string>
+    <!-- Distinct from every other bundle here: LaunchServices keys its database on it. It is also
+         what the login item is registered against -- `SMAppService.mainAppService` names this
+         bundle -- so changing it orphans every login item a release before it made. -->
+    <key>CFBundleIdentifier</key>
+    <string>com.karaokemachine.library</string>
+    <key>CFBundleExecutable</key>
+    <string>km-library</string>
+    <!-- Without extension: icon/km-library.icns, the machine's amber with a stack of discs, staged
+         by tools/dist/cmd.sh. -->
+    <key>CFBundleIconFile</key>
+    <string>km-library</string>
+    <key>CFBundleShortVersionString</key>
+    <string>@VERSION@</string>
+    <key>CFBundleVersion</key>
+    <string>@VERSION@</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleInfoDictionaryVersion</key>
+    <string>6.0</string>
+    <!-- The package's minimum, which installer.sh asserts every manifest shares with the
+         Distribution. `SMAppService`, which the login item is made with, is macOS 13 and later; what
+         the library does about a login item on 11 and 12 is
+         crates/machine/km-library/src/autostart/macos.rs's question, not this file's. -->
+    <key>LSMinimumSystemVersion</key>
+    <string>11.0</string>
+    <key>LSApplicationCategoryType</key>
+    <string>public.app-category.music</string>
+    <key>NSHighResolutionCapable</key>
+    <true/>
+
+    <!-- **No `LSUIElement`.** The library keeps its Dock tile, so a library that is running is
+         never running unseen; the icon in the menu bar is where it is managed, and Quit there stops
+         it. See `On a desktop the library lives in the icon bar, and its window manages it` in
+         docs/decisions/library.md. -->
+
+    <!--
+      **The local network is the whole of what this program is for.** It advertises itself over
+      Bonjour so the machines in the house find it, and machines then fetch songs from it. macOS
+      14 and later ask once before a program uses the local network; this says why. Declining it
+      stops the advertisement, and a machine given the library's address by hand still reaches it.
+    -->
+    <key>NSLocalNetworkUsageDescription</key>
+    <string>KM Library tells the karaoke machines on this network where it is, and serves them their songs.</string>
+
+    <!-- No NS*FolderUsageDescription keys and no document type: everything the library holds lives
+         in its own folder under ~/Library/Application Support, which no TCC grant covers. -->
+</dict>
+</plist>
