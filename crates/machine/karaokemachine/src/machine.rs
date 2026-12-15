@@ -3185,10 +3185,13 @@ impl Machine {
         let mut images: HashMap<PathBuf, usize> = HashMap::new();
         for entry in playlist.entries() {
             let container = entry.container().to_path_buf();
-            if images.insert(container.clone(), 0).is_none() {
+            // `entry` rather than `insert`: inserting again put the count back to zero, so every pack
+            // reported one picture however many it held.
+            let count = images.entry(container.clone()).or_insert_with(|| {
                 order.push(container.clone());
-            }
-            *images.get_mut(&container).unwrap_or(&mut 0) += 1;
+                0
+            });
+            *count += 1;
         }
 
         order
