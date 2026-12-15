@@ -8,12 +8,33 @@ license.workspace = true
 repository.workspace = true
 publish.workspace = true
 
+default-run = "km-library"
+
 [lints]
 workspace = true
 
+# **Two binaries over one library**, the shape of `km-admin` and `km-package-builder`, because
+# `#![windows_subsystem]` is a property of a binary crate root. `km-library` is a GUI-subsystem
+# program on Windows once it has an icon and a window, so a start at sign-in flashes no console;
+# `km-library-console` is the one to type at.
 [[bin]]
 name = "km-library"
 path = "src/main.rs"
+
+# Only when there is an icon and a window to be the alternative to: without `desktop` the binary
+# above is already a console program.
+[[bin]]
+name = "km-library-console"
+path = "src/bin/km-library-console.rs"
+required-features = ["desktop"]
+
+[features]
+# The icon in the bar and the window behind it, on Windows and macOS. **Off in cargo, on when
+# staging for those two, and never on for Linux**: `wry` links libwebkit2gtk and `tray-icon`
+# links libayatana-appindicator at load time, which is the `desktop` feature's standing refusal in
+# every tool here. A Linux library is headless. See `On a desktop the library lives in the icon bar,
+# and its window manages it` in docs/decisions/library.md.
+desktop = ["dep:wry", "dep:tao", "dep:km-tray", "dep:sm-webshell", "dep:objc2-app-kit"]
 
 [dependencies]
 km-songcode = { workspace = true }
@@ -50,6 +71,57 @@ tracing = { workspace = true }
 tracing-subscriber = { workspace = true }
 clap = { workspace = true }
 anyhow = { workspace = true }
+# Whether anything printed will be read: the windowed binary is GUI-subsystem on Windows, where
+# `println!` panics. The PIN line goes through it.
+km-console = { workspace = true }
+# `Open in browser` on the icon, and a link the window's page opens.
+sm-osopen = { workspace = true }
+
+# The window and the icon, behind `desktop`. `tao` owns the event loop and the main thread, `wry`
+# puts the library's own owner's page in it, `km-tray` is the icon and `sm-webshell` the geometry
+# and window icons every tool window shares.
+wry = { workspace = true, optional = true }
+tao = { workspace = true, optional = true }
+km-tray = { workspace = true, optional = true }
+sm-webshell = { workspace = true, optional = true }
+
+# Starting at sign-in: a value under the current user's `Run` key.
+[target.'cfg(windows)'.dependencies]
+windows-registry = { workspace = true }
+
+# Starting at sign-in: the app's own login item, through `SMAppService`. And, behind `desktop`, the
+# one question the first start asks, and whether this launch was a login item's.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = { workspace = true }
+objc2-foundation = { workspace = true, features = [
+    "std",
+    "NSString",
+    "NSError",
+    "NSAppleEventManager",
+    "NSAppleEventDescriptor",
+] }
+objc2-service-management = { workspace = true, features = [
+    "std",
+    "objc2",
+    "objc2-foundation",
+    "SMAppService",
+] }
+objc2-app-kit = { workspace = true, optional = true, features = [
+    "std",
+    "NSAlert",
+    "NSApplication",
+    "NSButton",
+    "NSCell",
+    "NSControl",
+    "NSResponder",
+    "NSRunningApplication",
+    "NSView",
+] }
+
+# `build.rs` attaches the library's mark and version information to the Windows executable, which
+# is also where the icon in the bar and the window's icons are read from.
+[target.'cfg(windows)'.build-dependencies]
+winresource = { workspace = true }
 
 [dev-dependencies]
 km-testkit = { workspace = true, features = ["http"] }

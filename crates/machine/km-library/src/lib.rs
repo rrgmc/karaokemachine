@@ -20,6 +20,8 @@
 //!   machine to mirror (`sm-mirror`).
 //! * `POST /library/v1/login` — the read password for a token, when one is set.
 //! * `PUT /library/v1/admin/read-password` — setting or clearing it, with the admin password.
+//! * `GET` and `PUT /library/v1/admin/autostart` — whether the library starts when its owner signs
+//!   in, read from and written to the operating system ([`autostart`]).
 //! * `GET /library/v1/admin/summary` — the name, the addresses, the PIN while it is the generated
 //!   one, and the counts, with the admin password.
 //! * `/admin/` — the owner's page, `km-admin-pages` as its third host: Library, Songs, Pictures
@@ -45,8 +47,12 @@ use km_install::{HostCatalog, Installer};
 use serde::{Deserialize, Serialize};
 use sm_web_guard::{LoginError, PasswordGate};
 
+pub mod autostart;
+#[cfg(feature = "desktop")]
+mod desktop;
 pub mod host;
 pub mod pages;
+pub mod run;
 pub mod settings;
 
 pub use crate::host::LibraryHost;
@@ -55,6 +61,11 @@ pub use crate::settings::{Dirs, Settings};
 /// The library's port: the next after `km-admin`'s, by `The ports are adjacent, and the order is
 /// the order they arrived`.
 pub const DEFAULT_PORT: u16 = km_api::LIBRARY_DEFAULT_PORT;
+
+/// What the library is called where a person reads it: its window, its icon's tooltip, its menu.
+///
+/// `km-library` is what it is called to a shell, which is what `--help` and the console say.
+pub const APP_NAME: &str = "KaraokeMachine Library";
 
 /// Where the library's own routes live. `km_api::library` holds them, for the machine to read.
 pub const LIBRARY_PREFIX: &str = km_api::library::PREFIX;
@@ -187,6 +198,10 @@ impl Library {
             .route(
                 &format!("{LIBRARY_PREFIX}/admin/read-password"),
                 put(set_read_password),
+            )
+            .route(
+                autostart::ROUTE,
+                get(autostart::get_autostart).put(autostart::put_autostart),
             )
             .route(
                 &format!("{LIBRARY_PREFIX}/admin/summary"),

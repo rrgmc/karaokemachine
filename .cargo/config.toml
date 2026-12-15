@@ -167,6 +167,8 @@ km-site-pack = "run -p km-site-pack --"
 # km-*`, and the one that is spelled `cargo run -p` instead is the one somebody gets wrong. The
 # pages both modes share are `km-remote-pages`, a library and not a command.
 km-remote = "run -p km-remote --"
+# The song library server, headless; `km-library-desktop` below is its icon and window.
+km-library = "run -p km-library --"
 # The carol pack builder and the terminal picker `tools/dev/screenshots.sh` drives. Neither is a
 # daily command; both are here because the rule above is *every* command, not *every frequent one*.
 km-carols = "run -p km-carols --"
@@ -181,6 +183,7 @@ km-remote-desktop = "run -p km-remote --features desktop --"
 km-pkgbuild-desktop = "run -p km-package-builder --features desktop --"
 km-package-simple-desktop = "run -p km-package-simple --features desktop --"
 km-song-sync-desktop = "run -p km-song-sync --features desktop --"
+km-library-desktop = "run -p km-library --features desktop --"
 
 # Generated assets, rebuilt from code rather than committed. All five of km-display's examples, not
 # the three that happened to get an alias first: `banner` and `screenshots` were reached by a bare

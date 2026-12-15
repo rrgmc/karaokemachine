@@ -183,9 +183,10 @@ are not its own, though — see
 `Info.admin.plist`, and `bundle_name()` in `tools/dist/cmd.sh`. The Windows installer's shortcut and
 component names are a fifth copy for the same reason.
 
-**The four Windows build scripts are the sixth**, and they say the *full* name. They set
+**The five Windows build scripts are the sixth**, and they say the *full* name. They set
 `FileDescription` in `crates/machine/karaokemachine/build.rs`, `tools/cmd/km-package-builder/build.rs`,
-`crates/remote/km-remote/build.rs` and `tools/cmd/assets/km-admin/build.rs`. Windows Firewall puts
+`crates/remote/km-remote/build.rs`, `tools/cmd/assets/km-admin/build.rs` and
+`crates/machine/km-library/build.rs`, which says *KaraokeMachine Library*. Windows Firewall puts
 that field in front of somebody deciding whether to let a program onto their network. So it is a
 name and not the crate's `cargo` sentence. A build script runs before its crate compiles and cannot
 read `APP_NAME` out of it.

@@ -339,6 +339,13 @@ windows = "0.62.2"
 objc2-core-audio = { version = "0.3.2", default-features = false }
 objc2-core-audio-types = { version = "0.3.2", default-features = false }
 objc2-core-foundation = { version = "0.3.2", default-features = false }
+# The song library's macOS half: its login item through `SMAppService`, and the one question its
+# first start asks. All four were already in the graph through `tao` and `wry` except
+# ServiceManagement, which is the same family at the same version.
+objc2 = { version = "0.6.4", default-features = false, features = ["std"] }
+objc2-foundation = { version = "0.3.2", default-features = false }
+objc2-app-kit = { version = "0.3.2", default-features = false }
+objc2-service-management = { version = "0.3.2", default-features = false }
 rtrb = "0.4.0"
 # The MP3 half of an MP3+G song. Pure Rust, MIT, no build script and no libclang -- which is the
 # whole reason `km-cdg` needs no cargo feature where `km-video` needs one, and therefore the reason
