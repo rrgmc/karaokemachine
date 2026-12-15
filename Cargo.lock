@@ -2242,6 +2242,7 @@ dependencies = [
  "km-display",
  "km-ecapplog",
  "km-fixes",
+ "km-install",
  "km-kmpkg",
  "km-logfile",
  "km-logsettings",

@@ -100,6 +100,10 @@ km-suitability = { workspace = true }
 km-fixes = { workspace = true }
 km-kmpkg = { workspace = true }
 km-catalog = { workspace = true }
+# The folder scan, the install, bank allocation and the reconcile, shared with the library server.
+# This crate keeps what is the machine's: the bank record in settings.json, the folders and the queue
+# that makes pruning wait. See the `km_install::Host` impl in `src/machine.rs`.
+km-install = { workspace = true }
 km-cdg = { workspace = true }
 km-audio = { workspace = true }
 # The queue, the mic registry, the transport and the two playback limits. Declared beside the engine

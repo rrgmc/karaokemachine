@@ -307,10 +307,7 @@ fn a_scan_installs_the_folder_and_records_each_bank() {
 
     let wanted = km_kmpkg::PackageMeta::suggested_bank(VOL1);
     assert_eq!(host.recorded_bank(VOL1), Some(wanted));
-    let bank = installer
-        .lock_library()
-        .bank_of(VOL1)
-        .expect("read");
+    let bank = installer.lock_library().bank_of(VOL1).expect("read");
     assert_eq!(bank, Some(wanted), "the catalog and the record agree");
 }
 
@@ -411,7 +408,9 @@ fn an_uninstall_takes_the_file_the_rows_and_the_bank() {
 
     let installer = an_installer();
     installer.rescan(&host);
-    installer.install(&host, &elsewhere).expect("install by path");
+    installer
+        .install(&host, &elsewhere)
+        .expect("install by path");
 
     assert!(matches!(
         installer.uninstall(&host, VOL2),

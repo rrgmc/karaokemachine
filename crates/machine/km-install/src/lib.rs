@@ -220,7 +220,11 @@ impl Installer {
     ///
     /// Safe to do at all only because a folder that is not there is not an unplugged drive; see
     /// `No removable media`.
-    fn reconcile(&self, host: &dyn Host, installed: &BTreeSet<String>) -> (Vec<String>, Vec<String>) {
+    fn reconcile(
+        &self,
+        host: &dyn Host,
+        installed: &BTreeSet<String>,
+    ) -> (Vec<String>, Vec<String>) {
         // What is in the catalog and was not installed this pass. Asked before the gate, because
         // whether there is anything to prune is what decides whether the gate matters at all.
         let doomed: Vec<String> = match self.lock_library().packages() {
