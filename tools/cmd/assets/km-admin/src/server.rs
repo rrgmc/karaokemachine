@@ -137,6 +137,12 @@ struct Inner {
     /// serves therefore never listens, and the Look button answers an empty list — which is the same
     /// answer it gives on a network with no mDNS.
     watcher: std::sync::Mutex<Option<km_api::discover::watch::Watcher>>,
+    /// The song libraries advertising themselves, beside the machines.
+    ///
+    /// **A second watcher rather than a second service on one**, because `_kmlibrary._tcp` is a
+    /// different browse and which one a row came from is what says it is a library. `None` until
+    /// the socket is bound, for `watcher`'s reason.
+    library_watcher: std::sync::Mutex<Option<km_api::discover::watch::Watcher>>,
 }
 
 impl State {
@@ -183,54 +189,112 @@ impl State {
                 keys: std::sync::Mutex::new(keys),
                 passwords: std::sync::Mutex::new(passwords),
                 watcher: std::sync::Mutex::new(None),
+                library_watcher: std::sync::Mutex::new(None),
             }),
         }
     }
 
-    /// Starts listening for machines. Called once, after the socket is bound.
+    /// Starts listening for machines and song libraries. Called once, after the socket is bound.
+    ///
+    /// **Both services**, by `km-admin manages a library too, with fewer tabs than a machine`: the
+    /// front door lists libraries beside machines.
     pub fn start_watching(&self) {
-        self.inner
-            .watcher
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .get_or_insert_with(|| {
-                km_api::discover::watch::Watcher::start(km_api::discover::SERVICE)
-            });
+        for (slot, service) in [
+            (&self.inner.watcher, km_api::discover::SERVICE),
+            (&self.inner.library_watcher, km_api::discover::LIBRARY_SERVICE),
+        ] {
+            slot.lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner())
+                .get_or_insert_with(|| km_api::discover::watch::Watcher::start(service));
+        }
     }
 
-    /// The machines advertising themselves right now. Empty before [`Self::start_watching`].
-    pub fn machines_seen(&self) -> Vec<km_api::discover::Sighting> {
-        self.inner
-            .watcher
-            .lock()
+    /// What one watcher has heard, or nothing before [`Self::start_watching`].
+    fn seen_by(
+        slot: &std::sync::Mutex<Option<km_api::discover::watch::Watcher>>,
+    ) -> Vec<km_api::discover::Sighting> {
+        slot.lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
             .as_ref()
             .map(km_api::discover::watch::Watcher::snapshot)
             .unwrap_or_default()
     }
 
+    /// The machines advertising themselves right now. Empty before [`Self::start_watching`].
+    pub fn machines_seen(&self) -> Vec<km_api::discover::Sighting> {
+        Self::seen_by(&self.inner.watcher)
+    }
+
+    /// The song libraries advertising themselves right now. Empty before [`Self::start_watching`].
+    pub fn libraries_seen(&self) -> Vec<km_api::discover::Sighting> {
+        Self::seen_by(&self.inner.library_watcher)
+    }
+
     /// What the network is saying, with presence, as [`km_api::discover::known::choose`] wants it.
+    ///
+    /// **Machines and libraries together**, because the chosen host is followed by its id and a
+    /// library moves address overnight as a machine does. The two never share an id.
     fn machines_observed(&self) -> Vec<km_api::discover::watch::Observed> {
-        self.inner
-            .watcher
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .as_ref()
-            .map(km_api::discover::watch::Watcher::observed)
-            .unwrap_or_default()
+        [&self.inner.watcher, &self.inner.library_watcher]
+            .into_iter()
+            .flat_map(|slot| {
+                slot.lock()
+                    .unwrap_or_else(|poisoned| poisoned.into_inner())
+                    .as_ref()
+                    .map(km_api::discover::watch::Watcher::observed)
+                    .unwrap_or_default()
+            })
+            .collect()
     }
 
     /// Ask the network again now, because somebody just pressed the button.
     pub fn look_again(&self) {
-        if let Some(watcher) = self
-            .inner
-            .watcher
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .as_ref()
-        {
-            watcher.poke();
+        for slot in [&self.inner.watcher, &self.inner.library_watcher] {
+            if let Some(watcher) = slot
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner())
+                .as_ref()
+            {
+                watcher.poke();
+            }
         }
+    }
+
+    /// What is at the chosen address, asking it if nothing has said yet.
+    ///
+    /// **Which page set to draw**, so this is asked before a tab is: `server::owner_pages` serves
+    /// `Capabilities::desktop_library` when it is [`Kind::Library`](crate::machine::Kind) and
+    /// `Capabilities::desktop` otherwise. Asking costs one `/discover`, which the page would have
+    /// made anyway for its heading and which the client then reuses; a host that does not answer is
+    /// drawn as a machine, the set every page already knows how to draw with nothing to say.
+    pub async fn host_kind(&self) -> crate::machine::Kind {
+        let Some(client) = self.client() else {
+            return crate::machine::Kind::Machine;
+        };
+        if let Some(kind) = client.kind() {
+            return kind;
+        }
+        match client.discover().await {
+            Ok(discovery) => crate::machine::Kind::of(&discovery),
+            // Not answering says nothing about what is there, so nothing is recorded and the next
+            // page asks again; the client's own memo makes that ask free for a few seconds.
+            Err(crate::machine::Refused::Unreachable(_)) => crate::machine::Kind::Machine,
+            // **Something answered and it was not a library's `/discover`**, which is a fact worth
+            // keeping: asking again on every page would be a request a page for nothing.
+            Err(_) => {
+                client.know(crate::machine::Kind::Machine);
+                crate::machine::Kind::Machine
+            }
+        }
+    }
+
+    /// The same, from what is already known and without asking: for the front door, which draws
+    /// without a call to anything.
+    #[must_use]
+    pub fn host_kind_known(&self) -> crate::machine::Kind {
+        self.client()
+            .and_then(|client| client.kind())
+            .unwrap_or(crate::machine::Kind::Machine)
     }
 
     /// Records what the machine at the current address said about itself.
@@ -756,8 +820,17 @@ pub fn router(state: State) -> Router {
 /// for: `send_package`, `send_wallpaper` and `send_soundfont` posted to this program's own paths and
 /// drew this program's own form, beside a machine page that had the same control. There is one now,
 /// on the shared page, going through `Uploads::receive`.
-fn own_pages(pages: Pages) -> Router {
+fn own_pages(pages: Pages, kind: crate::machine::Kind) -> Router {
     let state = pages.state.clone();
+    // **A library has no banks**, by `SoundFonts stay on each machine`, and its strip has no Sound
+    // tab to reach the fetching from. A typed or remembered address of that page goes to the tab a
+    // library has, rather than offering downloads nothing there could receive.
+    let sound_fetch: axum::routing::MethodRouter<Pages> = match kind {
+        crate::machine::Kind::Machine => get(views::sound),
+        crate::machine::Kind::Library => {
+            get(|| async { axum::response::Redirect::to("/admin/library") })
+        }
+    };
     Router::new()
         // This program's front door, which the machine's own page needs no counterpart for: a
         // machine has no say over which machine it is.
@@ -767,7 +840,7 @@ fn own_pages(pages: Pages) -> Router {
         // The searching, each on its own page under the tab it belongs to. Reached by a link from
         // the shared page — see `Capabilities::searching`.
         .route("/pictures/find", get(views::pictures))
-        .route("/sound/fetch", get(views::sound))
+        .route("/sound/fetch", sound_fetch)
         .with_state(pages)
         .merge(
             Router::new()
@@ -848,11 +921,60 @@ fn own_pages(pages: Pages) -> Router {
 /// **No pinned language.** Both halves of every page have a catalog — this program's in
 /// [`crate::words`] and the shared pages' in `km-admin-pages` — so `Admin::locale` reads the
 /// request, and a viewer who chose Portuguese at `/` on the machine meets Portuguese here.
+///
+/// # Two trees, and the host decides which one answers
+///
+/// **A machine and a song library are drawn by two capability sets**, `desktop` and
+/// `desktop_library`, and a set is fixed when a router is built. So both are built, once, and each
+/// request goes to the one for what is at the chosen address — [`State::host_kind`], which asks
+/// `/discover` the first time and remembers the answer on the client. Choosing another address
+/// builds another client, so the answer cannot outlive the host it is about.
+///
+/// **The front door asks nothing**, which is `Admin::door`'s rule: it is routed by what is already
+/// known, and both trees draw it the same way.
 fn owner_pages(state: State) -> Router {
     let host = std::sync::Arc::new(crate::host::RemoteMachine::new(state.clone()));
-    let state2 = state.clone();
-    let admin = km_admin_pages::Admin::over(
-        km_admin_pages::machine::Capabilities::desktop(),
+    let machine = owner_tree(&state, &host, crate::machine::Kind::Machine);
+    let library = owner_tree(&state, &host, crate::machine::Kind::Library);
+    let picker = state.clone();
+    let pick = tower::service_fn(move |request: axum::extract::Request| {
+        let (state, machine, library) = (picker.clone(), machine.clone(), library.clone());
+        async move {
+            // **Only a page drawing itself asks.** The door draws without a call to anything, and a
+            // form somebody submitted came from a page that already knew which tree drew it — so a
+            // `POST` is routed by what is known, and a refused write reaches the host once rather
+            // than after a `/discover` it did not need.
+            let path = request.uri().path();
+            let door = path.starts_with(views::CONNECT_PAGE) || path.starts_with("/admin/static/");
+            let kind = if door || request.method() != axum::http::Method::GET {
+                state.host_kind_known()
+            } else {
+                state.host_kind().await
+            };
+            let tree = match kind {
+                crate::machine::Kind::Library => library,
+                crate::machine::Kind::Machine => machine,
+            };
+            tower::ServiceExt::oneshot(tree, request).await
+        }
+    });
+    Router::new()
+        .fallback_service(pick)
+        .layer(axum::middleware::from_fn_with_state(state, to_the_door))
+}
+
+/// One of [`owner_pages`]' two trees: the shared pages and this program's own, for one kind of host.
+fn owner_tree(
+    state: &State,
+    host: &std::sync::Arc<crate::host::RemoteMachine>,
+    kind: crate::machine::Kind,
+) -> Router {
+    let capabilities = match kind {
+        crate::machine::Kind::Machine => km_admin_pages::machine::Capabilities::desktop(),
+        crate::machine::Kind::Library => km_admin_pages::machine::Capabilities::desktop_library(),
+    };
+    let mut admin = km_admin_pages::Admin::over(
+        capabilities,
         km_admin_pages::ICON_ADMIN_PNG,
         host.clone(),
         host.clone(),
@@ -867,20 +989,26 @@ fn owner_pages(state: State) -> Router {
     // `/admin` — see `router`. The shared crate serves its stylesheet and its mark from
     // `/admin/static/`, and two `static/` under one prefix is two things to tell apart for no gain.
     .with_scripts(&["/static/htmx.min.js", "/static/ui.js"]);
+    // The Library tab's answer, which only the library's tree draws.
+    if kind == crate::machine::Kind::Library {
+        admin = admin.with_library(host.clone());
+    }
 
     // **The shared pages and this program's own, under one prefix.** Two routers because they have
     // two states — see `Pages` — and merged rather than nested twice so that a link from one to the
     // other is an ordinary relative path.
-    let mine = own_pages(Pages {
-        state,
-        admin: admin.clone(),
-    });
-    // **Outside the nest, not inside it.** `nest` rewrites the URI it hands the inner router, so a
-    // layer applied within sees `/connect` where this one sees `/admin/connect` — and a prefix test
-    // against the wrong spelling of the path would redirect the door to itself forever.
-    Router::new()
-        .nest("/admin", km_admin_pages::router(admin).merge(mine))
-        .layer(axum::middleware::from_fn_with_state(state2, to_the_door))
+    let mine = own_pages(
+        Pages {
+            state: state.clone(),
+            admin: admin.clone(),
+        },
+        kind,
+    );
+    // **The layer is on [`owner_pages`], outside the nest, not inside it.** `nest` rewrites the URI
+    // it hands the inner router, so a layer applied within sees `/connect` where that one sees
+    // `/admin/connect` — and a prefix test against the wrong spelling of the path would redirect the
+    // door to itself forever.
+    Router::new().nest("/admin", km_admin_pages::router(admin).merge(mine))
 }
 
 /// With no machine chosen, every page but the front door is the front door.

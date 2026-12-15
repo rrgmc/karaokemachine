@@ -13,6 +13,9 @@
     <label>
       <input type="radio" name="row" value="{{ machine.url }}">
       <strong>{{ machine.name }}</strong>
+      {# A library is listed beside the machines and picked the same way; the label is what tells
+         the two apart in the list. #}
+      {% if machine.library %}<span class="tag">{{ "door-badge-library"|t }}</span>{% endif %}
       <span class="mono">{{ machine.url }}</span>
       {% if machine.chosen %}<span class="dim">{{ "door-this-one"|t }}</span>{% endif %}
       {# **A label and never a key.** The id behind it is the one the machine advertises, which

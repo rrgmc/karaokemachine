@@ -95,6 +95,10 @@
                  placeholder="{{ "door-address-example"|t }}">
         </li>
       </ul>
+      {# **An address typed in works for either**, and a bare one means the machine's port, which is
+         `normalize`'s rule everywhere in this product. A library is on the next port over, so the
+         one thing worth saying here is to type it. #}
+      <p class="hint">{{ "door-library-address"|t }}</p>
     </details>
 
     <button type="submit" class="primary">{{ "door-use"|t }}</button>
