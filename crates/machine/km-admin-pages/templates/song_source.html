@@ -1,0 +1,97 @@
+{% extends "layout.html" %}
+{% block content %}
+
+{# **Choosing where this machine takes its songs from**, by `A machine takes its songs from its own
+   folders or from one library, never both`. Behind the admin password like every page here, which is
+   `Switching is the owner's act, on the owner's page`. What is now and what is next lead, because a
+   choice waits for the next start and the owner needs to see that before choosing again. #}
+<section class="card">
+  <h2>{{ "source-heading"|t }}</h2>
+  <p class="hint">{{ "source-page-hint"|t }}</p>
+  {% match sources %}
+  {% when Some with (sources) %}
+  {% include "_sources.html" %}
+  {% if sources.next.is_library() %}
+  <form method="post" action="/admin/machine/library/local" class="inline">
+    <button type="submit">{{ "source-use-local"|t }}</button>
+  </form>
+  {% endif %}
+  {% when None %}
+  {% endmatch %}
+</section>
+
+{# **The read password, asked only when the library said it wants one.** The machine spends it on a
+   token at once and keeps only the token, in that library's own folder; the password is in no file.
+   The address and id ride back hidden, so the sign-in reaches the library that asked. #}
+{% match asking %}
+{% when Some with (asking) %}
+<section class="card" id="read-password">
+  <h2>{{ "source-password-heading"|t }}</h2>
+  <dl class="facts">
+    <dt>{{ "library-name"|t }}</dt><dd>{{ asking.name }}</dd>
+    <dt>{{ "source-address"|t }}</dt><dd class="mono">{{ asking.address }}</dd>
+  </dl>
+  <p class="hint">{{ "source-password-hint"|t }}</p>
+  <form method="post" action="/admin/machine/library">
+    <input type="hidden" name="address" value="{{ asking.address }}">
+    <input type="hidden" name="id" value="{{ asking.id }}">
+    <label>
+      {{ "source-password"|t }}
+      <input type="password" name="password" required autocomplete="current-password">
+    </label>
+    <button type="submit">{{ "source-sign-in"|t }}</button>
+  </form>
+</section>
+{% when None %}
+{% endmatch %}
+
+{# **What answered on the network**, by `_kmlibrary._tcp`, which a machine never mistakes for one to
+   sing on. Each row sends the id it was offered under, so the machine adopts that library and no
+   other one answering at the same address. #}
+<section class="card" id="found">
+  <h2>{{ "source-found"|t }}</h2>
+  {% match found %}
+  {% when Some with (found) %}
+  {% if found.is_empty() %}
+  <p class="empty">{{ "source-found-none"|t }}</p>
+  {% else %}
+  <ul class="found">
+    {% for library in found %}
+    <li>
+      <form method="post" action="/admin/machine/library" class="inline">
+        <input type="hidden" name="address" value="{{ library.url }}">
+        <input type="hidden" name="id" value="{{ library.id }}">
+        <strong>{{ library.name }}</strong>
+        <span class="mono">{{ library.url }}</span>
+        {% if self.is_next(library.id) %}
+        <em>{{ "source-in-use"|t }}</em>
+        {% endif %}
+        <button type="submit">{{ "source-use"|t }}</button>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  {% when None %}
+  <p class="empty">{{ "source-found-off"|t }}</p>
+  {% endmatch %}
+</section>
+
+{# **An address typed in**, for a network where looking does not work. The library's window shows its
+   addresses. A bare host takes the library's own port. #}
+<section class="card" id="address">
+  <h2>{{ "source-address-heading"|t }}</h2>
+  <form method="post" action="/admin/machine/library">
+    <label>
+      {{ "source-address"|t }}
+      <input type="text" name="address" value="{{ address }}" required
+             placeholder="192.168.1.x:{{ default_port }}">
+    </label>
+    <button type="submit">{{ "source-use"|t }}</button>
+  </form>
+  <p class="hint">{{ "source-address-hint"|t }}</p>
+</section>
+
+<p><a href="/admin/machine">{{ "source-back"|t }}</a></p>
+
+{% endblock %}

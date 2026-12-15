@@ -319,6 +319,11 @@ async fn every_page_route_is_asked_about_before_it_runs() {
         ("POST", "/admin/library/name"),
         ("POST", "/admin/library/password"),
         ("POST", "/admin/library/autostart"),
+        // Choosing where the songs come from. Mounted on every host; this one has no song source,
+        // so each redirects to the tab, after the guard.
+        ("GET", "/admin/machine/library"),
+        ("POST", "/admin/machine/library"),
+        ("POST", "/admin/machine/library/local"),
     ];
 
     for (method, path) in cases {
@@ -3914,4 +3919,263 @@ async fn waiting_for_approval_is_said_and_a_refusal_is_the_systems_own_words() {
     .await;
     assert!(location.contains("kind=bad"), "{location}");
     assert!(location.contains("The+system+said+no"), "{location}");
+}
+
+/// A machine's song source as a stub would have it: what it answers, and what it was asked.
+///
+/// **A stub, because the real one is the machine's**, which signs in to a library over the network.
+/// `karaokemachine`'s own tests drive that against a real library on loopback; what is asserted
+/// here is the page's half: the card, the found list, the password box and the notices.
+struct StubSource {
+    sources: Mutex<km_admin_pages::machine::Sources>,
+    found: Option<Vec<km_admin_pages::machine::FoundLibrary>>,
+    answer: Mutex<Option<km_admin_pages::machine::ChoiceRefused>>,
+    asked: Mutex<Vec<km_admin_pages::machine::LibraryChoice>>,
+}
+
+const STUB_LIBRARY: &str = "3f9a0c21d4e5b6a7";
+
+impl StubSource {
+    fn new(found: Option<Vec<km_admin_pages::machine::FoundLibrary>>) -> Arc<Self> {
+        use km_admin_pages::machine::{Source, Sources};
+        Arc::new(Self {
+            sources: Mutex::new(Sources {
+                running: Source::Local,
+                next: Source::Local,
+            }),
+            found,
+            answer: Mutex::new(None),
+            asked: Mutex::new(Vec::new()),
+        })
+    }
+
+    fn refusing(&self, refusal: km_admin_pages::machine::ChoiceRefused) {
+        *self.answer.lock().expect("lock") = Some(refusal);
+    }
+}
+
+#[async_trait::async_trait]
+impl km_admin_pages::machine::SongSource for StubSource {
+    async fn sources(
+        &self,
+    ) -> Result<km_admin_pages::machine::Sources, km_admin_pages::machine::AdminError> {
+        Ok(self.sources.lock().expect("lock").clone())
+    }
+
+    async fn look(&self) -> Option<Vec<km_admin_pages::machine::FoundLibrary>> {
+        self.found.clone()
+    }
+
+    async fn choose(
+        &self,
+        choice: km_admin_pages::machine::LibraryChoice,
+    ) -> Result<km_admin_pages::machine::Chosen, km_admin_pages::machine::ChoiceRefused> {
+        self.asked.lock().expect("lock").push(choice.clone());
+        if let Some(refusal) = self.answer.lock().expect("lock").take() {
+            return Err(refusal);
+        }
+        self.sources.lock().expect("lock").next = km_admin_pages::machine::Source::Library {
+            id: STUB_LIBRARY.to_owned(),
+            address: Some(choice.address),
+        };
+        Ok(km_admin_pages::machine::Chosen {
+            id: STUB_LIBRARY.to_owned(),
+            name: "Upstairs".to_owned(),
+        })
+    }
+
+    async fn use_own_songs(&self) -> Result<(), km_admin_pages::machine::AdminError> {
+        self.sources.lock().expect("lock").next = km_admin_pages::machine::Source::Local;
+        Ok(())
+    }
+}
+
+/// The machine's own page over `source`.
+fn machine_with_source(source: Arc<StubSource>) -> Router {
+    let state = ApiState::from_machine(
+        TestMachine::with_catalog(6).shared(),
+        ApiConfig::default().without_mdns(),
+    );
+    Router::new().nest(
+        "/admin",
+        router(admin_over(state, Arc::new(SpyGuard::default())).with_song_source(source)),
+    )
+}
+
+fn a_found_library() -> km_admin_pages::machine::FoundLibrary {
+    km_admin_pages::machine::FoundLibrary {
+        id: STUB_LIBRARY.to_owned(),
+        name: "Upstairs".to_owned(),
+        url: format!("http://192.168.1.20:{}", km_api::LIBRARY_DEFAULT_PORT),
+    }
+}
+
+/// *This machine* says where the songs come from and links to choosing, and only where the host
+/// can switch.
+#[tokio::test]
+async fn where_the_songs_come_from_is_a_card_on_the_machine_tab_where_the_host_can_switch() {
+    let app = machine_with_source(StubSource::new(Some(Vec::new())));
+    let (status, text) = get(&app, "/admin/machine").await;
+    assert_eq!(status, StatusCode::OK, "{text}");
+    assert!(text.contains(r#"id="songs-from""#), "{text}");
+    assert!(
+        text.contains("This machine&#39;s own songs") || text.contains("This machine's own songs"),
+        "{text}"
+    );
+    assert!(text.contains(r#"href="/admin/machine/library""#), "{text}");
+    assert!(
+        !text.contains(r#"action="/admin/machine/library/local""#),
+        "no way back offered while nothing is chosen: {text}"
+    );
+
+    let (_, text) = get(&nested(Arc::new(SpyGuard::default())).0, "/admin/machine").await;
+    assert!(
+        !text.contains(r#"id="songs-from""#),
+        "a host that cannot switch draws no card: {text}"
+    );
+}
+
+/// The page for choosing lists what answered on the network, each sent back with the id it was
+/// offered under, and says when the machine does not look.
+#[tokio::test]
+async fn the_libraries_found_on_the_network_are_listed_with_the_id_they_were_offered_under() {
+    let app = machine_with_source(StubSource::new(Some(vec![a_found_library()])));
+    let (status, text) = get(&app, "/admin/machine/library").await;
+    assert_eq!(status, StatusCode::OK, "{text}");
+    assert!(text.contains("Upstairs"), "{text}");
+    assert!(
+        text.contains(&format!(r#"name="id" value="{STUB_LIBRARY}""#)),
+        "the row carries the advertised id: {text}"
+    );
+    assert!(
+        text.contains(&format!(
+            r#"name="address" value="http://192.168.1.20:{}""#,
+            km_api::LIBRARY_DEFAULT_PORT
+        )),
+        "{text}"
+    );
+    assert!(
+        !text.contains(r#"name="password""#),
+        "no password box before a library asked for one: {text}"
+    );
+
+    let off = machine_with_source(StubSource::new(None));
+    let (_, text) = get(&off, "/admin/machine/library").await;
+    assert!(text.contains("does not look on the network"), "{text}");
+    assert!(
+        text.contains(r#"name="address""#),
+        "the address box is still there: {text}"
+    );
+}
+
+/// Choosing a library: it is used from the next start, the card says so, and going back is a
+/// button.
+#[tokio::test]
+async fn a_chosen_library_waits_for_the_next_start_and_the_way_back_is_offered() {
+    let source = StubSource::new(Some(vec![a_found_library()]));
+    let app = machine_with_source(source.clone());
+    let location = post_form_to(
+        &app,
+        "/admin/machine/library",
+        &format!("address=192.168.1.20&id={STUB_LIBRARY}&password="),
+    )
+    .await;
+    assert!(location.contains("kind=good"), "{location}");
+    assert!(location.contains("Upstairs"), "{location}");
+    let asked = source.asked.lock().expect("lock").clone();
+    assert_eq!(asked.len(), 1);
+    assert_eq!(asked[0].id.as_deref(), Some(STUB_LIBRARY));
+    assert_eq!(asked[0].password, None, "a blank box is no password");
+
+    let (_, text) = get(&app, "/admin/machine").await;
+    assert!(
+        text.contains(STUB_LIBRARY),
+        "the next start's library is named: {text}"
+    );
+    assert!(text.contains("starts again"), "the wait is said: {text}");
+    assert!(
+        text.contains(r#"action="/admin/machine/library/local""#),
+        "{text}"
+    );
+    let (_, listing) = get(&app, "/admin/machine/library").await;
+    assert!(listing.contains("in use"), "{listing}");
+
+    let location = post_form_to(&app, "/admin/machine/library/local", "").await;
+    assert!(location.contains("kind=good"), "{location}");
+    let (_, text) = get(&app, "/admin/machine").await;
+    assert!(
+        !text.contains("starts again"),
+        "nothing waits any more: {text}"
+    );
+}
+
+/// A library that wants its read password comes back with a box for it, aimed at that library; a
+/// refused one says so; an address that is blank or answers nothing is said and nothing is chosen.
+#[tokio::test]
+async fn the_read_password_is_asked_for_only_when_the_library_wants_it() {
+    use km_admin_pages::machine::ChoiceRefused;
+    let source = StubSource::new(Some(Vec::new()));
+    let app = machine_with_source(source.clone());
+
+    source.refusing(ChoiceRefused::NeedsPassword {
+        id: STUB_LIBRARY.to_owned(),
+        name: "Upstairs".to_owned(),
+    });
+    let location = post_form_to(&app, "/admin/machine/library", "address=192.168.1.20").await;
+    assert!(location.contains("kind=warn"), "{location}");
+    let (_, text) = get(&app, &location).await;
+    assert!(text.contains(r#"id="read-password""#), "{text}");
+    assert!(
+        text.contains(r#"type="password" name="password""#),
+        "{text}"
+    );
+    assert!(
+        text.contains(&format!(r#"name="id" value="{STUB_LIBRARY}""#)),
+        "the sign-in goes to the library that asked: {text}"
+    );
+
+    source.refusing(ChoiceRefused::WrongPassword {
+        id: STUB_LIBRARY.to_owned(),
+        name: "Upstairs".to_owned(),
+    });
+    let location = post_form_to(
+        &app,
+        "/admin/machine/library",
+        &format!("address=192.168.1.20&id={STUB_LIBRARY}&password=a+guess"),
+    )
+    .await;
+    assert!(location.contains("kind=bad"), "{location}");
+    assert_eq!(
+        source
+            .asked
+            .lock()
+            .expect("lock")
+            .last()
+            .and_then(|c| c.password.clone())
+            .as_deref(),
+        Some("a guess")
+    );
+    assert!(
+        !location.contains("guess"),
+        "the password never rides in a URL: {location}"
+    );
+
+    source.refusing(ChoiceRefused::Unreachable);
+    let location = post_form_to(&app, "/admin/machine/library", "address=192.168.1.99").await;
+    assert!(location.contains("kind=bad"), "{location}");
+    assert!(location.contains("192.168.1.99"), "{location}");
+
+    let before = source.asked.lock().expect("lock").len();
+    let location = post_form_to(&app, "/admin/machine/library", "address=++").await;
+    assert!(location.contains("kind=bad"), "{location}");
+    assert_eq!(
+        source.asked.lock().expect("lock").len(),
+        before,
+        "a blank address asks nobody"
+    );
+    assert_eq!(
+        source.sources.lock().expect("lock").next,
+        km_admin_pages::machine::Source::Local,
+        "nothing refused was chosen"
+    );
 }
