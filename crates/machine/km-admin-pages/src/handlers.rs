@@ -466,13 +466,23 @@ pub async fn songs_page(
     // Getting off the runtime is the implementation's decision now — see `Songs::packages`, where
     // the catalog mutex an install holds for seconds is what makes it one. Where the songs come from
     // is local and asks nothing of the network; together, so the page waits once.
-    let (packages, sources, identity) = tokio::join!(
-        state.songs.packages(),
-        song_sources(&state),
-        state.machine.identity()
-    );
+    let (packages, sources) = tokio::join!(state.songs.packages(), song_sources(&state));
     let packages = packages.unwrap_or_default();
-    let power = identity.is_ok_and(|identity| identity.power);
+    // **Asked only while a choice waits for the next start**, the one moment the card offers a
+    // restart. Only the machine's own host has a song source, so a tool drawing this tab for a
+    // library never asks `identity`, whose route a library does not mount.
+    let power = if sources
+        .as_ref()
+        .is_some_and(crate::machine::Sources::pending)
+    {
+        state
+            .machine
+            .identity()
+            .await
+            .is_ok_and(|identity| identity.power)
+    } else {
+        false
+    };
 
     let total_songs: usize = packages.iter().map(|listing| listing.song_count).sum();
     let words = crate::words::messages(locale);
