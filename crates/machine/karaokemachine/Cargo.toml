@@ -363,7 +363,13 @@ recommends = "karaokemachine-tools, libx11-6, libxext6, libxrandr2, libxcursor1,
 # plymouth-label is the second one because it carries the label plugin the theme's Image.Text needs
 # to draw a password prompt, and a splash that cannot ask for a passphrase is how a box with an
 # encrypted root becomes a black screen.
-suggests = "plymouth, plymouth-label"
+#
+# **`karaokemachine-library` is a Suggests too, where the tools are a Recommends.** A household runs
+# one library for all its machines, so most computers that install the machine should not carry one.
+# Installing it is not inert either: its postinst makes the `km-library` system user. Suggests puts
+# the name in front of somebody reading `apt show` and installs nothing. See `The song library ships
+# wherever the desktop programs do` in docs/decisions/distribution.md.
+suggests = "plymouth, plymouth-label, karaokemachine-library"
 # The second paragraph is what `apt show karaokemachine` tells somebody who has only the package, and
 # it is the only place that answers a question the unit file below can only answer to a reader who
 # already knows to look inside it: this package is two things, and which one you have is up to you.

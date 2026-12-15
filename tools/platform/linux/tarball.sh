@@ -28,6 +28,12 @@
 # -- and that is the whole of its ambition; the header of that file says so and points at the
 # package.
 #
+# **It carries km-library beside the machine**, headless, because the song library ships wherever
+# the desktop programs do -- `The song library ships wherever the desktop programs do` in
+# docs/decisions/distribution.md. On the same terms as the machine: no unit file, nothing that
+# starts it, and README.txt points at the `karaokemachine-library` package for a library that comes
+# up with the computer.
+#
 # **The ffmpeg it bundles is built here, not borrowed from Debian**, and that is the one genuinely
 # surprising thing in this script. Debian's libavcodec61 is GPL-2+ by their own copyright file, this
 # workspace is MIT OR Apache-2.0, and Apache-2.0 is not GPL-2-compatible -- so the four libraries a

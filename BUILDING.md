@@ -605,7 +605,8 @@ from. `task dist:deb:tools` stages it, and the release page names both files in 
 line.
 
 **...and a fourth, `karaokemachine-library`**: `km-library` and its systemd unit, shipped disabled.
-It Depends on nothing of the machine's, so a box in a cupboard installs it alone.
+It Depends on nothing of the machine's, so a box in a cupboard installs it alone, and the machine
+only Suggests it. The tarball carries `km-library` too, headless and with no unit.
 `task dist:deb:library` stages it and `task verify:deb -- --library` installs it in a clean
 container. See
 [`On Linux the library is a package of its own`](docs/decisions/library.md#on-linux-the-library-is-a-package-of-its-own).

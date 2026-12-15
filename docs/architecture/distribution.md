@@ -1058,6 +1058,9 @@ it on both architectures. `verify-deb.sh --library` installs it **alone**, with
 that nothing enabled the unit, that `--autostart on` refuses, and that the program serves when run as
 that user. It removes the package last and asserts the user survives it.
 
+**The machine's package Suggests it** and Recommends the tools. A Recommends would put a library,
+and its system user, on every desktop that installs the machine.
+
 **`systemctl stop` stops it the way `Quit` does.** The headless run handles SIGTERM and SIGINT
 (`km-library/src/stop/unix.rs`): it shuts the server down, gives requests in flight twenty seconds,
 well inside systemd's default stop timeout, and withdraws the mDNS advertisement. So the unit keeps
@@ -1167,6 +1170,11 @@ chain. `DT_NEEDED` records the soname, and nothing looks for the longer name.
 - The bundled `libavcodec` must carry `libopenh264`, asserted the same way. Without the flag,
   configure leaves a folder that decodes and plays perfectly and cannot stream. Whoever first runs
   `--stream` out of it would find that.
+- `km-library` beside the machine must start under `env -i` too, and must link no `webkit`,
+  `appindicator` or `libav`. It is built without `desktop` in a `cargo build` of its own, because
+  `--features video` is the machine's. `verify-tarball.sh` then runs it on loopback in the clean
+  container and waits for `the song library is serving`. See
+  [`The song library ships wherever the desktop programs do`](../decisions/distribution.md#the-song-library-ships-wherever-the-desktop-programs-do).
 
 ### The verifiers, and why only one may prewarm
 
@@ -1208,6 +1216,7 @@ SQLite compiling into `/build/target` would turn this into a twenty-minute comma
 ### What this carrier deliberately does not do
 
 No systemd unit, no `karaoke` user, no DRM master, no `/usr/bin` symlink. The appliance is the
-package's job. `install.sh` does the one thing a folder can honestly do. It writes a desktop entry for
+package's job. The same holds for `km-library`: the folder carries the program and no unit, and
+`README.txt` points at `karaokemachine-library` for one that starts with the computer. `install.sh` does the one thing a folder can honestly do. It writes a desktop entry for
 one user, with `Exec` rewritten to wherever they unpacked it, and `--uninstall` undoes it. A tarball that wrote
 into `/usr` would be a package manager keeping no records.
