@@ -18,6 +18,12 @@
 //! own failure. A portable folder that cannot be written is therefore an error at the program that
 //! tried, and never a quiet return to the per-user directories.
 //!
+//! # Library mode
+//!
+//! **[`library_files`] names every file a machine writes while it takes its songs from a library**,
+//! all of them below `library/<library id>/` in its data directory. Naming them in one function is
+//! what lets a test show that library mode and local mode share no file.
+//!
 //! # Where the marker counts
 //!
 //! **Windows and Linux.** A macOS bundle is sealed by its signature and cannot hold files that
@@ -85,6 +91,80 @@ pub fn portable_root(exe_dir: Option<&Path>) -> Option<PathBuf> {
     }
     let dir = exe_dir?;
     dir.join(MARKER).is_file().then(|| dir.join(DATA_FOLDER))
+}
+
+/// The folder below a machine's data directory that library mode keeps everything in.
+pub const LIBRARY_FOLDER: &str = "library";
+
+/// The longest library id [`library_files`] takes. An id is sixteen hex digits today.
+pub const MAX_LIBRARY_ID: usize = 64;
+
+/// Every file and folder a machine writes while it takes its songs from one library.
+///
+/// **One answer, so that "the two modes write no file in common" holds where it is decided.** The
+/// rule is `A machine takes its songs from its own folders or from one library, never both` in
+/// `docs/decisions/library.md`. Each path is below `<data>/library/<library id>/`, and
+/// [`LibraryFiles::all`] lists them for the test that says so.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LibraryFiles {
+    /// `<data>/library/<library id>`, holding everything below.
+    pub root: PathBuf,
+    /// The copy of the library's catalog. Never the machine's own `library.sqlite`.
+    pub catalog: PathBuf,
+    /// Song bytes fetched when a song is queued.
+    pub cache: PathBuf,
+    /// The copy of the library's wallpaper packs.
+    pub wallpapers: PathBuf,
+    /// The read token the library issued, when it has a read password.
+    pub token: PathBuf,
+    /// The evening kept across a restart while on this library.
+    pub evening: PathBuf,
+    /// The earlier copy of [`Self::evening`].
+    pub evening_previous: PathBuf,
+}
+
+impl LibraryFiles {
+    /// Every path above, for a check that walks them all.
+    #[must_use]
+    pub fn all(&self) -> [&Path; 7] {
+        [
+            &self.root,
+            &self.catalog,
+            &self.cache,
+            &self.wallpapers,
+            &self.token,
+            &self.evening,
+            &self.evening_previous,
+        ]
+    }
+}
+
+/// The files library mode writes for the library `library_id`, below the data directory `data`.
+///
+/// `None` for an id that cannot be one folder name: empty, longer than [`MAX_LIBRARY_ID`], or
+/// holding anything but ASCII letters, digits, `-` and `_`. **The id arrives from the network**, in
+/// a library's advert, so it is checked here and not trusted to be well formed. A `..` or a
+/// separator would otherwise put a library's files outside [`LIBRARY_FOLDER`].
+#[must_use]
+pub fn library_files(data: &Path, library_id: &str) -> Option<LibraryFiles> {
+    let well_formed = !library_id.is_empty()
+        && library_id.len() <= MAX_LIBRARY_ID
+        && library_id
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-' || byte == b'_');
+    if !well_formed {
+        return None;
+    }
+    let root = data.join(LIBRARY_FOLDER).join(library_id);
+    Some(LibraryFiles {
+        catalog: root.join("catalog.sqlite"),
+        cache: root.join("cache"),
+        wallpapers: root.join("wallpapers"),
+        token: root.join("token"),
+        evening: root.join("evening.json"),
+        evening_previous: root.join("evening.previous.json"),
+        root,
+    })
 }
 
 /// The folder holding the executable that is running.
@@ -165,6 +245,57 @@ mod tests {
         std::fs::create_dir_all(dir.join(MARKER)).expect("a folder");
         assert_eq!(portable_root(Some(&dir)), None);
         let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn every_library_mode_file_is_below_the_library_folder() {
+        let data = Path::new("data");
+        let below = data.join(LIBRARY_FOLDER);
+        for id in [
+            "3f9a0c21d4e5b6a7",
+            "a",
+            "living-room_2",
+            &"f".repeat(MAX_LIBRARY_ID),
+        ] {
+            let files = library_files(data, id).expect("a well-formed id");
+            assert_eq!(files.root, below.join(id));
+            for path in files.all() {
+                assert!(
+                    path.starts_with(&files.root),
+                    "{} is outside {}",
+                    path.display(),
+                    files.root.display()
+                );
+            }
+            // No two are the same file, and none is the machine's own catalog or folders.
+            let all = files.all();
+            for (index, path) in all.iter().enumerate() {
+                assert!(!all[index + 1..].contains(path), "{} twice", path.display());
+                for local in ["library.sqlite", "packages", "wallpapers", "evening.json"] {
+                    assert_ne!(*path, data.join(local));
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn an_id_that_is_not_one_folder_name_has_no_files() {
+        let data = Path::new("data");
+        for id in [
+            "",
+            ".",
+            "..",
+            "../x",
+            "a/b",
+            "a\\b",
+            "/abs",
+            "C:",
+            "a b",
+            "caf\u{e9}",
+            &"f".repeat(MAX_LIBRARY_ID + 1),
+        ] {
+            assert_eq!(library_files(data, id), None, "{id:?}");
+        }
     }
 
     #[cfg(not(any(windows, target_os = "linux")))]

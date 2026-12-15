@@ -5,7 +5,8 @@
 
 `km-dirs` gives the config and data directories: `settings.json`, `library.sqlite`, a
 `packages/` folder and a `soundfonts/` folder. **No list of registered package paths** — what a
-folder holds is what is installed.
+folder holds is what is installed. A machine on a library keeps its own files in `library/` instead,
+see [A machine on a library](#a-machine-on-a-library).
 
 **`km-dirs` is the one crate that names a per-user directory.** It asks `directories` for the
 platform's answer, unless a file named `karaokemachine-portable.txt` sits beside the executable.
@@ -138,6 +139,52 @@ empties.
 **The machine holds the evening's word.** `Controller::evening_word` answers with it, and
 `ApiState::evening` asks the controller before it reads its own. `ApiState::renew_evening` tells
 the controller the new word. A `Controller` with no word, such as the test double, answers `None`.
+
+**The file is the mode's.** On a library it is `library/<library id>/evening.json` and its earlier
+copy beside it, through `Mode::evening_files`. A new evening removes only the mode's own pair. See
+the next section.
+
+## A machine on a library
+
+**`library.source` is `"local"` or a library's id, one string.** `library.address` beside it is
+where that library was last found. It is a new key with a local default, so it takes no
+`settings_version` step. `LibrarySettings::mode` turns it into a `Mode`, and `Machine::new` reads
+it **once**. The queue and the kept evening hold numbers, and a number means a different song in
+each mode, so the mode is held for the run and switching is a restart. The decision is
+[`A machine takes its songs from its own folders or from one library, never both`](../decisions/library.md#a-machine-takes-its-songs-from-its-own-folders-or-from-one-library-never-both).
+
+**`km_dirs::library_files` names every file library mode writes**, all below
+`<data>/library/<library id>/`:
+
+| File | What it holds |
+|---|---|
+| `catalog.sqlite` | the copy of the library's catalog, opened in place of `library.sqlite` |
+| `cache/` | song bytes fetched when a song is queued |
+| `wallpapers/` | the copy of the library's wallpaper packs |
+| `token` | the read token the library issued, when it has a read password |
+| `evening.json`, `evening.previous.json` | the evening kept on this library |
+
+**The id comes from the network**, in the library's advert, so `library_files` takes only ASCII
+letters, digits, `-` and `_`, up to 64 bytes, and answers `None` for anything else. A
+`library.source` it refuses leaves the machine on its own songs, with an error in the log.
+`every_library_mode_file_is_below_the_library_folder` and
+`an_id_that_is_not_one_folder_name_has_no_files` in `km-dirs` hold both halves.
+
+**On a library the machine writes nothing of local mode's.** `Machine::new` opens the copy instead
+of `library.sqlite` and makes the shared folders only, through `Paths::create_shared`, so no
+`packages/` or `wallpapers/` folder appears. `rescan_now` reads no folder. Everything that would
+install, remove or move asks `Machine::refuse_on_a_library` first. The catalog routes reach it
+through `km_install::CatalogHost::refuse`, which `HostCatalog` asks before `install`,
+`install_copied`, `uninstall`, `delete_problem_file`, `rescan` and `set_package_bank`. The trait's
+default refuses nothing, so `km-library` is unaffected. Package and wallpaper uploads, removing a
+wallpaper and a drop on the window ask the machine directly, and a `.kmpkg` handed over by the
+operating system is refused by `handed::take` from the settings, before there is a machine. Moving a
+bank is refused with the code `library_owns_banks`, and the rest with prose, because only the owner
+reaches them. A SoundFont upload is not refused: banks stay on each machine.
+
+**`switching_to_a_library_and_back_leaves_the_local_catalog_folders_and_banks_as_they_were`** runs
+a local evening, a start on a library and a start back. It compares every file outside `library/`
+byte for byte, with `settings.json` compared by its banks.
 
 ## One machine per data directory
 

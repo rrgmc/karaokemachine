@@ -46,6 +46,10 @@ mod paths;
 // already existed.
 pub use self::paths::*;
 
+/// Where the songs come from: the machine's own folders, or one library.
+mod library;
+pub use self::library::*;
+
 /// How the HTTP API is set up.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
@@ -1434,6 +1438,13 @@ pub struct Settings {
     /// fix-it-next-week case this field exists to protect.
     #[serde(default)]
     pub package_banks: BTreeMap<String, u16>,
+    /// Whether the songs come from this machine's own folders or from one library. See
+    /// [`LibrarySettings`].
+    ///
+    /// **Read once, when the machine starts**, into a [`Mode`]. A machine on a library leaves
+    /// `package_banks`, `library.sqlite` and the `packages` and `wallpapers` folders as they were.
+    #[serde(default)]
+    pub library: LibrarySettings,
     /// The debug path.
     pub debug: DebugSettings,
 }

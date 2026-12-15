@@ -385,7 +385,8 @@ pub fn run(paths: Paths, config: Settings, options: Options) -> anyhow::Result<(
     // alternatives an owner chooses between in settings: streaming is what this *process* was asked
     // to do, so it overrides a setting exactly as `--headless` does and writes nothing back.
     let windowed = machine.settings().display.enabled && !options.headless && !options.stream;
-    if display::catalog_is_empty(&machine) {
+    // Not on a library: its songs are installed there, and the folders named below are not read.
+    if !machine.mode().is_library() && display::catalog_is_empty(&machine) {
         // Every folder that is actually scanned, because naming only the private one on Android
         // would point somebody at the directory they cannot put anything into.
         let dirs = machine.paths().packages_dirs();
