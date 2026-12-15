@@ -22,6 +22,37 @@ pub const LOGIN_PATH: &str = "/library/v1/login";
 /// `GET` — the wallpaper packs' manifest, for `sm-mirror`. The files are beside it, under `files/`.
 pub const WALLPAPERS_MANIFEST_PATH: &str = "/library/v1/wallpapers/manifest.json";
 
+/// `GET` — a package's file, whole or by byte range, for a machine reading it through `sm-range`.
+#[must_use]
+pub fn package_path(id: &str) -> String {
+    format!("{PREFIX}/packages/{}", segment(id))
+}
+
+/// `GET` — one of a linked package's song files, by its name in the package, whole or by range.
+///
+/// Each segment of the name is percent-encoded and the slashes between them kept, so a name with a
+/// space or an accent in it is one URL and still the path the library resolves.
+#[must_use]
+pub fn linked_path(id: &str, name: &str) -> String {
+    let encoded: Vec<String> = name.split('/').map(segment).collect();
+    format!(
+        "{PREFIX}/packages/{}/linked/{}",
+        segment(id),
+        encoded.join("/")
+    )
+}
+
+/// One path segment, percent-encoded.
+fn segment(text: &str) -> String {
+    /// Everything but the unreserved characters of RFC 3986.
+    const SEGMENT: &percent_encoding::AsciiSet = &percent_encoding::NON_ALPHANUMERIC
+        .remove(b'-')
+        .remove(b'_')
+        .remove(b'.')
+        .remove(b'~');
+    percent_encoding::utf8_percent_encode(text, SEGMENT).to_string()
+}
+
 /// The header every catalog page carries: the `catalog_version` the page was read at.
 ///
 /// The same header `/api/v1/songs/export` sends. A copy whose pages disagree about it straddled an
@@ -148,6 +179,22 @@ impl From<CopiedSongDto> for CatalogSong {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_linked_name_is_one_path_with_its_slashes_kept() {
+        assert_eq!(
+            package_path("1f4a9c8e2b7d0356"),
+            "/library/v1/packages/1f4a9c8e2b7d0356"
+        );
+        assert_eq!(
+            linked_path("1f4a9c8e2b7d0356", "cdg/alpha/Song One #2.mp3"),
+            "/library/v1/packages/1f4a9c8e2b7d0356/linked/cdg/alpha/Song%20One%20%232.mp3"
+        );
+        assert_eq!(
+            linked_path("x", "música.cdg"),
+            "/library/v1/packages/x/linked/m%C3%BAsica.cdg"
+        );
+    }
 
     #[test]
     fn a_song_goes_over_the_wire_and_back_whole() {

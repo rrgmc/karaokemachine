@@ -187,6 +187,9 @@ km-updates = { workspace = true }
 # The copy of a song library's wallpaper packs, kept by name and checksum. See `src/library_copy.rs`;
 # its `ureq` is the one above too.
 sm-mirror = { workspace = true }
+# A song library's packages, read by byte range through a bounded disk cache. See
+# `src/library_songs.rs`; its `ureq` is the one above too.
+sm-range = { workspace = true }
 
 tokio = { workspace = true }
 qrcode = { workspace = true }

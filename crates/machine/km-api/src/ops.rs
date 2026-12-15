@@ -119,6 +119,16 @@ pub fn decline_request(state: &ApiState, id: u64) -> ApiResult<RequestDto> {
 
 /// Accepts a waiting request early, at the end of the queue or next.
 pub fn accept_request(state: &ApiState, id: u64, next: bool) -> ApiResult<RequestDto> {
+    // Readied again, because the song was asked for a while ago and may no longer be cached. An
+    // unknown id is left for `request_accept` to refuse in its own words.
+    if let Some(waiting) = state
+        .controller()
+        .requests()
+        .into_iter()
+        .find(|request| request.id == id)
+    {
+        state.controller().prepare_song(waiting.number)?;
+    }
     let request = state.controller().request_accept(id, next)?;
     publish_queue(state);
     Ok(answer_for(state, &request))
@@ -185,6 +195,9 @@ pub fn add_request(
         .catalog()
         .song(number)?
         .ok_or_else(|| ApiError::not_found(format!("song {number}")))?;
+    // Before the request is held, waiting or queued: a request that waits enters the queue later
+    // with no phone to answer, so this is the last moment a refusal reaches the singer.
+    state.controller().prepare_song(song.number)?;
     let request = state.controller().request_add(
         singer,
         proof,
@@ -232,6 +245,7 @@ pub fn enqueue(state: &ApiState, number: SongCode) -> ApiResult<AddedToQueueDto>
         .catalog()
         .song(number)?
         .ok_or_else(|| ApiError::not_found(format!("song {number}")))?;
+    state.controller().prepare_song(song.number)?;
 
     let entry_id = state.controller().queue_add(QueueRequest {
         number: song.number,

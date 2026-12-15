@@ -64,6 +64,7 @@ mod handed;
 mod library_copy;
 #[cfg(test)]
 mod library_parity;
+mod library_songs;
 mod machine;
 mod notify;
 pub mod opened;

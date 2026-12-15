@@ -32,6 +32,9 @@ mod imp {
     /// audio half of the same song off that thread; this half never goes near it.
     #[derive(Debug)]
     pub struct VideoSong {
+        /// Dropped first, before `reader` joins the decoder: whatever must stop so the decoder
+        /// can, such as a song library's reader waiting on the network. Fields drop in order.
+        guard: Option<Box<dyn std::any::Any + Send + Sync>>,
         /// Keeps the decoder running — dropping it is how playback stops — and names the song for
         /// the summary below.
         reader: km_video::MediaReader,
@@ -57,6 +60,7 @@ mod imp {
             let track = TrackPlayer::new(feed, out_rate);
             Ok((
                 Self {
+                    guard: None,
                     reader,
                     frames: Arc::new(frames),
                     duration_ms,
@@ -80,6 +84,7 @@ mod imp {
             let track = TrackPlayer::new(feed, out_rate);
             Ok((
                 Self {
+                    guard: None,
                     reader,
                     frames: Arc::new(frames),
                     duration_ms: info.duration_ms,
@@ -91,6 +96,13 @@ mod imp {
         /// How long the file says it is.
         pub fn duration_ms(&self) -> u32 {
             self.duration_ms
+        }
+
+        /// Holds `guard` for as long as the song, and drops it before the decoder is stopped.
+        #[must_use]
+        pub fn with_guard(mut self, guard: Box<dyn std::any::Any + Send + Sync>) -> Self {
+            self.guard = Some(guard);
+            self
         }
 
         /// The frame source, for the display thread.
@@ -175,6 +187,12 @@ mod imp {
         /// Never reached: `open` never returns one of these, so nothing can ask.
         pub fn duration_ms(&self) -> u32 {
             0
+        }
+
+        /// Never reached either, for the same reason.
+        #[must_use]
+        pub fn with_guard(self, _guard: Box<dyn std::any::Any + Send + Sync>) -> Self {
+            self
         }
     }
 }

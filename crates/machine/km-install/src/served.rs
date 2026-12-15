@@ -43,6 +43,25 @@ pub trait CatalogHost: Host + Send + Sync + 'static {
         let _ = change;
         None
     }
+
+    /// A song's row and the package holding it, opened, for a route that reads the song itself.
+    ///
+    /// **The installer's package on disk unless a host says otherwise.** A machine that takes its
+    /// songs from a library has no file for the package, and answers with the library's package
+    /// read through its cache.
+    ///
+    /// # Errors
+    ///
+    /// As [`Installer::package_for`], and whatever a host's own source refuses with.
+    fn song_package(
+        &self,
+        number: SongCode,
+    ) -> Result<Option<(CatalogSong, Arc<km_kmpkg::Package>)>, CatalogError>
+    where
+        Self: Sized,
+    {
+        self.installer().package_for(self, number)
+    }
 }
 
 /// A change to a host's catalog, for [`CatalogHost::refuse`].
@@ -170,7 +189,6 @@ impl<H: CatalogHost> km_api::Catalog for HostCatalog<H> {
     /// turned off reports none, because a client that fetched them would draw what the television
     /// is refusing to.
     fn load(&self, number: SongCode) -> Result<Option<Arc<Song>>, CatalogError> {
-        let host: &dyn Host = self.0.as_ref();
         let Some(row) = self
             .installer()
             .lock_library()
@@ -185,7 +203,7 @@ impl<H: CatalogHost> km_api::Catalog for HostCatalog<H> {
         if !row.kind.carries_timeline() && !row.kind.is_midi() {
             return Ok(None);
         }
-        let Some((row, package)) = self.installer().package_for(host, number)? else {
+        let Some((row, package)) = self.0.song_package(number)? else {
             return Ok(None);
         };
         // **The slot, not the whole number.** A package stores its songs under the numbers *it*

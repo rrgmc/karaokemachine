@@ -213,6 +213,9 @@ pub struct Faults {
     pub unremovable_problems: Vec<(String, String)>,
     /// The queue reports itself full.
     pub queue_full: bool,
+    /// `prepare_song` refuses every song this way, as a machine on a library that does not answer
+    /// refuses one it has not cached.
+    pub prepare: Option<Refusal>,
     /// `play_file` refuses the path.
     pub play_file: Option<String>,
     /// `open_audition` refuses with this message — a machine that does not take uploads.
@@ -1308,6 +1311,13 @@ impl Controller for TestMachine {
             .evening
             .add(request)
             .map_err(|QueueFull::Full| ControlError::QueueFull)
+    }
+
+    fn prepare_song(&self, _number: SongCode) -> Result<(), ControlError> {
+        match self.lock().faults.prepare.clone() {
+            Some(refusal) => Err(ControlError::Unavailable(refusal)),
+            None => Ok(()),
+        }
     }
 
     fn queue_remove(&self, id: u64) -> Result<QueueEntry, ControlError> {

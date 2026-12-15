@@ -543,7 +543,7 @@ impl Follower {
 }
 
 /// The base URL for an address as `library.address` holds it.
-fn base_url(address: &str) -> String {
+pub(crate) fn base_url(address: &str) -> String {
     km_api::discover::known::normalize(address, km_api::LIBRARY_DEFAULT_PORT)
 }
 
@@ -564,4 +564,4 @@ fn remove_incoming(incoming: &Path) {
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

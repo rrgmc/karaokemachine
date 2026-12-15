@@ -600,7 +600,10 @@ reqwest = { version = "0.13.4", default-features = false, features = ["json"] }
 # and it is blocking, which is what a download running on its own thread beside the audio thread
 # wants anyway. `rustls` rather than the platform verifier so that the Debian appliance, Windows and
 # Android all use one certificate story.
-ureq = "3.4.0"
+#
+# **3.5.2 at least**: before it, a body read with `limit(n)` failed when it was exactly `n` bytes
+# long, and `sm-range` reads every range that way, so no range read through it could succeed.
+ureq = "3.5.2"
 
 # Text handling
 encoding_rs = "0.8.35"

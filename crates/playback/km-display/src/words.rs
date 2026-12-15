@@ -312,6 +312,15 @@ pub const QUEUE_PANEL_DECLINE: &str = "queue-panel-decline";
 /// Header button on the Queue panel that switches to the Songs panel.
 pub const QUEUE_PANEL_SONGS_TAB: &str = "queue-panel-songs-tab";
 
+/// Shown over the screen when a song ended or was skipped because the song library it is read
+/// from stopped answering. See `A song's bytes are fetched when it is queued` in
+/// `docs/decisions/library.md`.
+pub const LIBRARY_STOPPED_ANSWERING: &str = "library-stopped-answering";
+
+/// Shown over the screen while a number typed on the keypad is fetched from the song library, before
+/// it joins the queue. Takes `$number`.
+pub const LIBRARY_FETCHING: &str = "library-fetching";
+
 /// Every id above, for the test that checks each is in the catalog.
 ///
 /// Written out rather than derived, because a constant nothing lists is a constant nothing checks.
@@ -402,6 +411,8 @@ pub const ALL_IDS: &[&str] = &[
     CONNECT_OTHER_ADDRESSES,
     CONNECT_BROWSER_KEY,
     CONNECT_BROWSER_KEY_CTRL,
+    LIBRARY_STOPPED_ANSWERING,
+    LIBRARY_FETCHING,
 ];
 
 #[cfg(test)]

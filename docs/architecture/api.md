@@ -685,9 +685,17 @@ refusal rather than nothing.
 | `nothing_queued` | play with an empty machine and an empty queue | `error-nothing-queued` |
 | `no_sound` | the engine cannot play at all | `error-no-sound` |
 | `queue_full` | the queue is at `MAX_QUEUED` | `error-queue-full` |
+| `library_offline` | queueing, requesting or accepting a song on a machine whose song library does not answer, unless the song is wholly in the cache | `error-library-offline` |
 | `player_offline` | never this machine: another server whose separate player is not connected | `error-player-offline` |
 | `library_owns_banks` | moving a package to another bank on a machine using a library | none: owner-only, read by a tool to send the move to the library |
 | `unavailable` | everything else, including anything owner-only | `error-unavailable` |
+
+**`library_offline` is raised before the queue changes.** `Controller::prepare_song` runs ahead of
+every road into it, `ops::enqueue`, `ops::add_request` and `ops::accept_request`. The television's
+keypad calls it too, through `Machine::queue_keyed` on a thread of its own, because the display
+thread never waits on the network. On a library it fetches the song into the cache, so the wait is at the
+phone that asked and never at the microphone. On the machine's own songs it does nothing. See
+[`A song's bytes are fetched when it is queued`](../decisions/library.md#a-songs-bytes-are-fetched-when-it-is-queued).
 
 **`library_owns_banks` is the one owner-only refusal with a code.** Moving a bank on a machine that
 uses a library can never succeed there, and a tool reads the code to send the move to the library
