@@ -477,6 +477,66 @@ mod tests {
         }
     }
 
+    /// The library server's mark: the machine's, with a stack of discs.
+    ///
+    /// **Not in [`ALL_MARKS`]**, for the stream mark's reason. It leads with the machine's amber,
+    /// because it holds the machine's songs, and the discs are what tell the two apart.
+    const LIBRARY_MARK: &[u8] = include_bytes!("../../../../icon/km-library-256.png");
+
+    /// On the front disc, left of its spindle hole.
+    const DISC_FRONT: (u32, u32) = (169, 188);
+    /// On the back disc's crescent, past the middle one's edge.
+    const DISC_BACK: (u32, u32) = (191, 172);
+    /// Everything the discs can reach, as (left, top, right, bottom) inclusive.
+    ///
+    /// The drawing's own numbers with a few pixels of margin: the stack runs from 0.742 to 0.930
+    /// across and from 0.753 to 0.941 down, of a plate covering 49 to 207 here.
+    const DISCS_BOX: (u32, u32, u32, u32) = (163, 165, 199, 201);
+
+    /// The library mark is the machine's mark and a stack of discs, and the discs are all of the
+    /// difference.
+    ///
+    /// Somebody who sees both on one desktop has to read the library as the machine's, so nothing
+    /// but the discs may move.
+    #[test]
+    fn the_library_mark_is_the_machines_mark_and_a_stack_of_discs() {
+        let library = decode(LIBRARY_MARK, "library");
+        let machine = decode(ALL_MARKS[0].1, "machine");
+
+        for (point, what) in [(DISC_FRONT, "front disc"), (DISC_BACK, "back disc")] {
+            let sample = at(&library, point);
+            assert_eq!(sample[3], 255, "the {what} must be opaque");
+            assert!(
+                sample[0] > 140 && i32::from(sample[0]) > i32::from(sample[2]) + 100,
+                "the {what} should be the sung-lyric amber the M is, and it is {sample:?}"
+            );
+            assert_ne!(
+                sample,
+                at(&machine, point),
+                "the {what} is bare plate, exactly as it is on the machine's own mark"
+            );
+        }
+
+        let ratio = contrast(&at(&library, DISC_FRONT), &at(&library, PLATE));
+        assert!(
+            ratio >= 4.5,
+            "a disc is only {ratio:.2}:1 against the plate under it; the floor is 4.5:1"
+        );
+
+        let (left, top, right, bottom) = DISCS_BOX;
+        for (x, y, pixel) in library.enumerate_pixels() {
+            if (left..=right).contains(&x) && (top..=bottom).contains(&y) {
+                continue;
+            }
+            assert_eq!(
+                pixel,
+                machine.get_pixel(x, y),
+                "the library mark differs from the machine's at ({x}, {y}), which the discs do \
+                 not reach"
+            );
+        }
+    }
+
     /// WCAG relative luminance, from an RGBA pixel.
     ///
     /// The sRGB transfer function rather than the weighted-sum shortcut `theme.rs` uses for the
