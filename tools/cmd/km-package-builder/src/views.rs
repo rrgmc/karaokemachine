@@ -191,6 +191,12 @@ pub struct Chrome {
     /// Everything else the header draws is in memory — the nav, the folder, the version, and the
     /// button at the end — so a sparse header is still the whole way back out of a failed page.
     pub sparse: bool,
+    /// Whether the chosen host is a song library, which has no screen and no sound.
+    ///
+    /// **Play is hidden while it is**, every Play button on the page and in any fragment swapped
+    /// into it, and the header says why beside the machine tag. Known without asking the network;
+    /// see `State::chosen_is_library`. Set by [`Chrome::on_library`].
+    pub library: bool,
 }
 
 impl Chrome {
@@ -255,6 +261,7 @@ impl Chrome {
             machine,
             songs_filter,
             sparse: false,
+            library: false,
         }
     }
 
@@ -288,6 +295,13 @@ impl Chrome {
                 songs_filter,
             )
         }
+    }
+
+    /// The same header, saying whether the chosen host is a song library. See [`Chrome::library`].
+    #[must_use]
+    pub fn on_library(mut self, library: bool) -> Self {
+        self.library = library;
+        self
     }
 
     /// Where the nav's Songs tab points, and where a song page goes back to.

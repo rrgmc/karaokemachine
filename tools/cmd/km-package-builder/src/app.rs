@@ -173,6 +173,20 @@ pub struct Discovery {
     /// See [`Client::play_upload`](crate::app::Client::play_upload) for why this is asked before
     /// anything is sent.
     pub debug_enabled: bool,
+    /// Which program answered: `karaokemachine`, or `km-library` for a song library.
+    ///
+    /// Empty from a machine too old to say, which is a machine. See [`Self::is_library`].
+    #[serde(default)]
+    pub app: String,
+}
+
+impl Discovery {
+    /// Whether a song library answered rather than a machine. A library has no screen and no
+    /// sound, so Play is not offered while one is chosen.
+    #[must_use]
+    pub fn is_library(&self) -> bool {
+        self.app == km_api::discover::LIBRARY_APP
+    }
 }
 
 /// The error body every `km-api` failure carries.

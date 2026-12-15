@@ -3,7 +3,8 @@
    server last recorded is shared by every tab, so a play in another tab moves it, and un-lighting that
    song here un-lights nothing on this page. The marker sits inside the span an out-of-band swap
    replaces, so it arrives and leaves with the highlight, and `hx-include` sends every one on the page. #}
-<span id="play-{{ song_id }}"{% if oob %} hx-swap-oob="true"{% endif %}>
+{# `play-control` is what the header hides while the chosen host is a song library. #}
+<span id="play-{{ song_id }}"{% if oob %} hx-swap-oob="true"{% endif %} class="play-control">
   {% if playing %}<input type="hidden" class="lit-play" name="lit" value="{{ song_id }}">{% endif %}
   <button type="button"
           class="{% if playing %}primary{% endif %}"

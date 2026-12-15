@@ -12,6 +12,10 @@
 {# What a page needs in the head and nothing else does. Empty for all but `error.html`, which asks
    the browser to come back by itself once the corpus has been let go of. #}
 {% block head %}{% endblock %}
+{# **A song library has no screen and no sound**, so while one is chosen every Play is hidden --
+   the ones on this page and the ones a fragment swaps in later, which is why it is a rule in the
+   head rather than a branch in each template. The header says why beside the machine tag. #}
+{% if chrome.library %}<style>.play-control { display: none; }</style>{% endif %}
 </head>
 {# **Every sentence `ui.js` says is read off here.** A static file cannot go through the `|t` filter,
    so an English string written into that script would appear inside a Portuguese page with nothing
@@ -85,6 +89,7 @@
   {% match chrome.machine_label() %}
   {% when Some with (label) %}
   <a class="machine-tag" href="/settings" title="{{ chrome.machine_title.as_deref().unwrap_or("") }}">{{ label }}</a>
+  {% if chrome.library %}<span class="dim library-no-play">{{ "header-library-no-play"|t }}</span>{% endif %}
   {% when None %}
   <a class="machine-tag none" href="/settings" title="{{ "header-machine-none-title"|t }}">{{ "header-machine-none"|t }}</a>
   {% endmatch %}
