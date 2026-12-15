@@ -5824,6 +5824,7 @@ fn soundfont_label(slot: u8, total: usize, name: &str, pending: bool) -> String 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::collections::BTreeMap;
 
     use km_testkit::Scratch;
 
@@ -6777,19 +6778,7 @@ mod tests {
         let root = Scratch::new(&format!("machine-{name}"));
 
         let package_path = root.join("vol1.kmpkg");
-        let mut builder = km_kmpkg::PackageBuilder::new(km_kmpkg::PackageMeta {
-            id: km_kmpkg::EXAMPLE_ID.to_owned(),
-            name: "Volume One".to_owned(),
-            version: "1.0.0".to_owned(),
-            publisher: None,
-            created: None,
-            volume: None,
-        });
-        for (index, midi) in fixtures().into_iter().enumerate() {
-            let number = u32::try_from(index).expect("eight fits") + 1;
-            builder.add(an_entry(number), midi).expect("add a song");
-        }
-        builder.write(&package_path).expect("write the package");
+        write_eight_songs(&package_path);
 
         let (engine, log) = Engine::recording();
         let machine = Arc::new(
@@ -6803,14 +6792,35 @@ mod tests {
         );
         let report = machine.install(&package_path).expect("install the package");
         assert_eq!(report.songs_added, 8, "all eight songs should install");
+        (root, machine, log, eight_codes())
+    }
 
-        // What an empty machine gives the package is the bank its id implies: `choose_bank` hands back
-        // what was asked for when nothing holds it.
+    /// The numbers [`write_eight_songs`]'s package gets on an empty machine.
+    ///
+    /// What an empty machine gives the package is the bank its id implies: `choose_bank` hands back
+    /// what was asked for when nothing holds it.
+    fn eight_codes() -> Vec<SongCode> {
         let bank = km_kmpkg::PackageMeta::suggested_bank(km_kmpkg::EXAMPLE_ID);
-        let codes = (1..=8)
+        (1..=8)
             .map(|slot| SongCode::in_bank(bank, slot).expect("a code in the package's bank"))
-            .collect();
-        (root, machine, log, codes)
+            .collect()
+    }
+
+    /// Writes a package of eight playable songs at `package_path`.
+    fn write_eight_songs(package_path: &Path) {
+        let mut builder = km_kmpkg::PackageBuilder::new(km_kmpkg::PackageMeta {
+            id: km_kmpkg::EXAMPLE_ID.to_owned(),
+            name: "Volume One".to_owned(),
+            version: "1.0.0".to_owned(),
+            publisher: None,
+            created: None,
+            volume: None,
+        });
+        for (index, midi) in fixtures().into_iter().enumerate() {
+            let number = u32::try_from(index).expect("eight fits") + 1;
+            builder.add(an_entry(number), midi).expect("add a song");
+        }
+        builder.write(package_path).expect("write the package");
     }
 
     fn a_request(number: SongCode) -> QueueRequest {
@@ -8333,6 +8343,162 @@ mod tests {
         assert!(machine.queue().is_empty());
         assert!(!Controller::evening(machine.as_ref()).waiting_for_host);
         assert!(scratch.join("evening.json.bad").exists());
+    }
+
+    /// The library a switching test follows. Sixteen hex digits, as an advert carries.
+    const A_LIBRARY: &str = "3f9a0c21d4e5b6a7";
+
+    /// Every file under `root` but `settings.json` and the `library` folder, with its bytes.
+    ///
+    /// `settings.json` is left out because switching is a change to it; its banks are compared on
+    /// their own.
+    fn local_files(root: &Path) -> BTreeMap<PathBuf, Vec<u8>> {
+        fn walk(root: &Path, dir: &Path, files: &mut BTreeMap<PathBuf, Vec<u8>>) {
+            let Ok(entries) = std::fs::read_dir(dir) else {
+                return;
+            };
+            for entry in entries.flatten() {
+                let path = entry.path();
+                let relative = path
+                    .strip_prefix(root)
+                    .expect("below the root")
+                    .to_path_buf();
+                if relative == Path::new(km_dirs::LIBRARY_FOLDER)
+                    || relative == Path::new("settings.json")
+                {
+                    continue;
+                }
+                if path.is_dir() {
+                    // A folder is recorded too, so one made or removed is a difference.
+                    files.insert(relative, Vec::new());
+                    walk(root, &path, files);
+                } else {
+                    files.insert(relative, std::fs::read(&path).expect("read a file"));
+                }
+            }
+        }
+        let mut files = BTreeMap::new();
+        walk(root, root, &mut files);
+        files
+    }
+
+    /// The banks `settings.json` holds on disk.
+    fn banks_on_disk(paths: &Paths) -> BTreeMap<String, u16> {
+        let text = std::fs::read_to_string(paths.settings_file()).expect("a settings file");
+        serde_json::from_str::<Settings>(&text)
+            .expect("settings that read")
+            .package_banks
+    }
+
+    /// A machine started over `root` the way `run` starts one: the folders read, then the evening.
+    fn started_in(root: &Scratch, settings: Settings) -> Arc<Machine> {
+        let (engine, _log) = Engine::recording();
+        let machine = Arc::new(
+            Machine::new(
+                Paths::rooted_at(root.path()),
+                settings,
+                engine,
+                Events::new(),
+            )
+            .expect("build a machine"),
+        );
+        machine.install_startup_packages();
+        machine.restore_evening();
+        machine
+    }
+
+    /// Switching to a library and back brings back exactly what the machine had: the catalog, the
+    /// folders, the banks and the evening. See `The two modes write no file in common` in
+    /// `docs/decisions/library.md`.
+    #[test]
+    fn switching_to_a_library_and_back_leaves_the_local_catalog_folders_and_banks_as_they_were() {
+        let root = Scratch::new("machine-library-switch");
+        let paths = Paths::rooted_at(root.path());
+        paths.create().expect("the folders");
+        write_eight_songs(&paths.packages_dir().join("vol1.kmpkg"));
+        std::fs::write(paths.wallpapers_dir().join("sunset.png"), b"a picture").expect("write");
+        let codes = eight_codes();
+
+        // An evening on the machine's own songs.
+        let machine = started_in(&root, keeping_the_evening());
+        assert_eq!(Catalog::song_count(machine.as_ref()), Ok(8));
+        an_evening_under_way(&machine, &codes);
+        machine.keep_evening_tick();
+        machine.persist();
+        drop(machine);
+        let before = local_files(root.path());
+        let banks = banks_on_disk(&paths);
+        assert!(!banks.is_empty(), "the package's bank is recorded");
+
+        // The owner switches to a library. The settings file is the same one, with a new source.
+        let mut on_a_library = keeping_the_evening();
+        on_a_library.package_banks.clone_from(&banks);
+        on_a_library.library.source = crate::settings::LibrarySource::Library(A_LIBRARY.to_owned());
+        let machine = started_in(&root, on_a_library);
+        let Mode::Library { files, .. } = machine.mode().clone() else {
+            panic!("the machine follows the library");
+        };
+        assert_eq!(
+            Catalog::song_count(machine.as_ref()),
+            Ok(0),
+            "the local folders are not read into the library's catalog"
+        );
+        assert!(
+            machine.queue().is_empty(),
+            "the evening kept on the machine's own songs does not come back on a library"
+        );
+
+        // Every road that writes the local side is refused, and moving a bank says why by code.
+        match Catalog::set_package_bank(machine.as_ref(), km_kmpkg::EXAMPLE_ID, 9) {
+            Err(CatalogError::Unavailable(refusal)) => {
+                assert_eq!(refusal.code, Some(LIBRARY_OWNS_BANKS));
+            }
+            other => panic!("moving a bank on a library answered {other:?}"),
+        }
+        let package = paths.packages_dir().join("vol1.kmpkg");
+        assert!(Catalog::install(machine.as_ref(), &package).is_err());
+        assert!(Catalog::install_copied(machine.as_ref(), &package).is_err());
+        assert!(Catalog::uninstall(machine.as_ref(), km_kmpkg::EXAMPLE_ID).is_err());
+        assert_eq!(
+            Catalog::rescan(machine.as_ref()),
+            Ok(RescanReport::default())
+        );
+        let staged = root.join("upload.png");
+        std::fs::write(&staged, b"another picture").expect("write");
+        for kind in [Upload::Package, Upload::Wallpaper] {
+            assert!(Controller::accept_upload(machine.as_ref(), kind, &staged).is_err());
+        }
+        assert!(Controller::delete_wallpaper(machine.as_ref(), "sunset-png").is_err());
+        std::fs::remove_file(&staged).expect("tidy the upload away");
+
+        // The library's evening is kept in the library's folder.
+        machine.keep_evening_tick();
+        assert!(files.evening.is_file(), "{}", files.evening.display());
+        machine.persist();
+        drop(machine);
+
+        assert_eq!(
+            local_files(root.path()),
+            before,
+            "a machine on a library wrote outside library/"
+        );
+        assert_eq!(banks_on_disk(&paths), banks);
+
+        // And back to the machine's own songs, which are exactly as they were.
+        let mut local = keeping_the_evening();
+        local.package_banks = banks;
+        let machine = started_in(&root, local);
+        assert_eq!(machine.mode(), &Mode::Local);
+        assert_eq!(Catalog::song_count(machine.as_ref()), Ok(8));
+        assert_eq!(
+            queued_numbers(&machine),
+            vec![codes[0], codes[1], codes[2]],
+            "the local evening waited for local mode"
+        );
+        assert!(
+            files.evening.is_file(),
+            "the library's evening waits for the library"
+        );
     }
 
     /// A power cut can damage the file being written. The earlier copy then gives the night back.
