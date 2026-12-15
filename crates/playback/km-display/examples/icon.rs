@@ -244,6 +244,12 @@ const SIMPLE_TILE_SIZES: &[u32] = &[32, 256];
 /// and 256 is what the icon tests sample and the macOS menu bar takes.
 const SYNC_TILE_SIZES: &[u32] = &[32, 256];
 
+/// The loose sizes the library server needs.
+///
+/// The song sync program's two, for the same readers: 32 is the favicon `km-library` serves, and
+/// 256 is what the icon tests sample and the macOS menu bar takes.
+const LIBRARY_TILE_SIZES: &[u32] = &[32, 256];
+
 /// The loose sizes the streaming launcher's mark needs.
 ///
 /// **Not a fifth program, so not a fifth palette — the machine's own mark with a badge on it.** The
@@ -428,8 +434,10 @@ fn extended(from: (f32, f32), to: (f32, f32), amount: f32) -> (f32, f32) {
 /// **The hue says which family a program belongs to, and a badge says which member it is.** The
 /// four leads are four programs. [`Badge::Stream`] is the machine started one way rather than
 /// another. [`Badge::Quick`] is the package builder's quick sibling, and [`Badge::Sync`] is the
-/// sibling that puts words on a song. None takes a hue, because the theme has no hue left, and a
-/// hue would say the program has nothing in common with its family.
+/// sibling that puts words on a song. [`Badge::Library`] is the one badge on the amber that marks a
+/// program of its own: the library server, which holds the machine's songs and so wears its mark.
+/// None takes a hue, because the theme has no hue left, and a hue would say the program has nothing
+/// in common with its family.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Badge {
     /// Nothing. The mark as the four programs wear it.
@@ -440,6 +448,8 @@ enum Badge {
     Quick,
     /// Three beats and a mark under the first, for the program that starts the lyric sync editor.
     Sync,
+    /// Three discs, stacked and offset, for the library server: a collection of music.
+    Library,
 }
 
 /// The badge, in the coordinates of the plate it sits on, like [`monogram`].
@@ -520,6 +530,30 @@ mod beats {
     pub const WEIGHT: f32 = 0.016;
 }
 
+/// The library server's discs, in plate units like [`badge`], in the same corner.
+///
+/// **Three discs, stacked and offset up and to the right**, which is the stock glyph for a
+/// collection of music. The front one is whole and has its spindle hole; each one behind shows only
+/// the crescent the discs in front of it leave, with a sliver of plate between them, so three shapes
+/// read as three rather than one blob. Circles alone, so no rotation enters this file.
+///
+/// The back disc stays clear of the M's lower right corner, the front one inside the plate's rounded
+/// corner, whose curve starts at `1 - PLATE_RADIUS` on both axes. Being round and closed, the stack
+/// reads apart from the stream badge's open waves.
+mod discs {
+    /// The centers of the three discs, from the front.
+    pub const CENTERS: [(f32, f32); 3] = [(0.800, 0.883), (0.836, 0.847), (0.872, 0.811)];
+
+    /// The radius of a disc.
+    pub const RADIUS: f32 = 0.058;
+
+    /// The plate left showing between a disc and the one in front of it.
+    pub const GAP: f32 = 0.016;
+
+    /// The radius of the front disc's spindle hole.
+    pub const HOLE: f32 = 0.016;
+}
+
 /// Signed distance to the badge, in plate units. Negative inside.
 ///
 /// [`Badge::None`] is a distance nothing ever gets inside of rather than a branch in [`render`]:
@@ -540,6 +574,21 @@ fn badge_distance(q: (f32, f32), badge: Badge) -> f32 {
                 .iter()
                 .map(|&dot| disc(q, dot, beats::DOT))
                 .fold(capsule(q, a, b, beats::WEIGHT), f32::min);
+        }
+        Badge::Library => {
+            // Each disc is cut by every disc in front of it, grown by the gap, so what is left of
+            // it is the crescent that shows. The front disc is cut by its own hole instead.
+            let [front, ..] = discs::CENTERS;
+            let mut distance = disc(q, front, discs::RADIUS).max(-disc(q, front, discs::HOLE));
+            for (index, &center) in discs::CENTERS.iter().enumerate().skip(1) {
+                let shown = discs::CENTERS[..index]
+                    .iter()
+                    .fold(disc(q, center, discs::RADIUS), |shape, &nearer| {
+                        shape.max(-disc(q, nearer, discs::RADIUS + discs::GAP))
+                    });
+                distance = distance.min(shown);
+            }
+            return distance;
         }
         Badge::Stream => {}
     }
@@ -1553,6 +1602,49 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         })
         .collect();
     write(&icons.join("km-song-sync.icns"), &icns(&members)?)?;
+    written += 1;
+
+    // -- the library server -----------------------------------------------------------------------
+    //
+    // **The machine's amber with a stack of discs on it.** The library holds the machine's songs,
+    // so it wears the machine's mark, and the discs are the one badge on the amber that marks a
+    // program of its own rather than the machine started another way. A desktop program with a
+    // window, a menu bar icon and a macOS bundle, so it takes the song sync program's shape.
+
+    for &size in LIBRARY_TILE_SIZES {
+        let path = icons.join(format!("km-library-{size}.png"));
+        write(
+            &path,
+            &png(&render(
+                size,
+                &Layout::tile(size),
+                machine_lead(),
+                Badge::Library,
+            ))?,
+        )?;
+        written += 1;
+    }
+
+    let members: Vec<RgbaImage> = ICO_SIZES
+        .iter()
+        .map(|&size| render(size, &Layout::tile(size), machine_lead(), Badge::Library))
+        .collect();
+    write(&icons.join("km-library.ico"), &ico(&members)?)?;
+    written += 1;
+
+    // macOS, for `KM Library.app`.
+    let members: Vec<(&[u8; 4], RgbaImage)> = ICNS_MEMBERS
+        .iter()
+        .map(|&(kind, size)| {
+            let layout = if size <= SMALL_UP_TO {
+                Layout::tile(size)
+            } else {
+                Layout::inset()
+            };
+            (kind, render(size, &layout, machine_lead(), Badge::Library))
+        })
+        .collect();
+    write(&icons.join("km-library.icns"), &icns(&members)?)?;
     written += 1;
 
     // -- the machine, started streaming -----------------------------------------------------------
