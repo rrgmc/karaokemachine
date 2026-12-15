@@ -277,7 +277,7 @@ you care.
 the dangling problem solved: the annotation says "this cannot outlive the buffer it points into",
 and the compiler enforces it.
 
-**`crates/song/km-kmpkg/src/lib.rs:834-862`** — `EntryWindow`, whose doc line at `:836` reads, in
+**`crates/song/km-kmpkg/src/lib.rs:833-857`** — `EntryWindow`, whose doc line at `:835` reads, in
 bold, *"The point of it is the lifetime."* Read the whole comment. `zip`'s own reader borrows the archive, so
 it can never be `'static` and can never move to a decoder thread; this type learns the byte range,
 drops the archive, keeps the file handle, and becomes `Read + Seek + Send + Sync + 'static`.
@@ -480,7 +480,7 @@ none of the package-problem surface, and a default that refuses is what keeps th
 
 - `impl AsRef<Path>` at `crates/playback/km-audio/src/source.rs:148` — takes a `&str`, a `String`, a
   `Path`, or a `PathBuf`, with one implementation and no overload set. Again at `:197`.
-- `impl Into<String>` at `crates/machine/km-api/src/discover.rs:193-194`.
+- `impl Into<String>` at `crates/machine/km-api/src/discover.rs:188-189`.
 - `<T: Template>` at `crates/remote/km-remote-pages/src/views.rs:47`, and three more times below it.
 
 **Wrapper types:** `crates/playback/km-audio/src/source.rs:137-140` — `pub struct Bank`, holding an
@@ -511,7 +511,7 @@ that blocks.
 | `Arc<T>` | `shared_ptr<const T>` | `crates/playback/km-audio/src/source.rs:137-140` — note it is **immutable by default**, which `shared_ptr` is not |
 | `Arc<Mutex<T>>` | *nothing* | `crates/machine/karaokemachine/src/engine.rs:168`, `:171` — shared *mutable* state; the mutex is inside the pointer, so there is no way to reach the data without taking the lock |
 | `MutexGuard<'_, T>` | `lock_guard` | `crates/machine/karaokemachine/src/machine.rs:3243`, `:3249` — the `'_` ties the guard to the `&self` it came from, so the type system enforces what `lock_guard` enforces only by convention |
-| `Cow<'static, str>` | — | `crates/machine/km-api/src/discover.rs:118-122` — three fields that are a literal in the common case and an owned `String` when the settings name one, with no second type and no allocation for the common case |
+| `Cow<'static, str>` | — | `crates/machine/km-api/src/discover.rs:113-117` — three fields that are a literal in the common case and an owned `String` when the settings name one, with no second type and no allocation for the common case |
 
 **And a thing that is here exactly once: `Rc` and `RefCell`.** Almost everything shared in this
 design crosses a thread boundary, so it is `Arc` plus `Mutex`/`RwLock` throughout. The exception is

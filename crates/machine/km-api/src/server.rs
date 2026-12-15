@@ -18,7 +18,9 @@ use crate::access::Access;
 use crate::auth::{AdminAuth, bearer_token};
 use crate::config::ApiConfig;
 use crate::connect::{ConnectInfo, resolve};
-use crate::discover::{Advert, AdvertAction, Discovery, advert_action, advertisable_addresses};
+use crate::discover::{
+    Advert, AdvertAction, Discovery, SERVICE, advert_action, advertisable_addresses,
+};
 use crate::error::{ApiError, ApiResult};
 use crate::events::{Events, run_state_ticker};
 use crate::listener::{HeldListener, Relisten};
@@ -82,7 +84,7 @@ struct Inner {
     /// capability is an unmounted route rather than a route that refuses.
     power: OnceLock<Arc<dyn Power>>,
     /// What this host advertises itself as, when it is not a machine. See [`ApiState::advertise_as`].
-    service: OnceLock<crate::discover::Service>,
+    service: OnceLock<crate::discover::HostAdvert>,
     /// The machine's own recent log, where the program running it keeps one.
     ///
     /// A `OnceLock` beside [`Inner::power`] for that field's reasons, and absent for the same kind
@@ -277,7 +279,7 @@ impl ApiState {
     ///
     /// **Call it before serving, and once**, for [`ApiState::set_power`]'s reasons. Returns whether
     /// it took.
-    pub fn advertise_as(&self, service: crate::discover::Service) -> bool {
+    pub fn advertise_as(&self, service: crate::discover::HostAdvert) -> bool {
         self.inner.service.set(service).is_ok()
     }
 
@@ -814,18 +816,6 @@ async fn run_connect_refresher(state: ApiState, bound: SocketAddr) {
     }
 }
 
-/// Keeps the mDNS advertisement matching the address the machine is actually reachable at.
-///
-/// **A separate task from [`run_connect_refresher`] rather than a branch inside it**, for three
-/// reasons that all point the same way: it needs only that function's *published* result, which is
-/// `state.connect_info()`; a slow `get_if_addrs()` and a slow service registration should not queue
-/// behind one another; and working out an address and announcing one are two different jobs.
-///
-/// **It polls, and polling is the honest answer here rather than a shortcut.** There is no watch or
-/// notify on [`ApiState`] — `connect` is an `RwLock` that every synchronous caller reads — and
-/// adding one would buy a few seconds of latency at the cost of reshaping the most contended field
-/// in this file. A timer is needed regardless: a `ServiceDaemon` that would not open is worth trying
-/// again even when nothing about the address has changed, and a notify would never fire for that.
 /// What [`run_advertiser`] compares to decide whether to publish again: the name, and any TXT records
 /// of a host's own.
 fn advert_key(name: &str, extra: &[(String, String)]) -> String {
@@ -839,6 +829,18 @@ fn advert_key(name: &str, extra: &[(String, String)]) -> String {
     key
 }
 
+/// Keeps the mDNS advertisement matching the address the machine is actually reachable at.
+///
+/// **A separate task from [`run_connect_refresher`] rather than a branch inside it**, for three
+/// reasons that all point the same way: it needs only that function's *published* result, which is
+/// `state.connect_info()`; a slow `get_if_addrs()` and a slow service registration should not queue
+/// behind one another; and working out an address and announcing one are two different jobs.
+///
+/// **It polls, and polling is the honest answer here rather than a shortcut.** There is no watch or
+/// notify on [`ApiState`] — `connect` is an `RwLock` that every synchronous caller reads — and
+/// adding one would buy a few seconds of latency at the cost of reshaping the most contended field
+/// in this file. A timer is needed regardless: a `ServiceDaemon` that would not open is worth trying
+/// again even when nothing about the address has changed, and a notify would never fire for that.
 async fn run_advertiser(state: ApiState, port: u16, slot: Arc<Mutex<Option<Advert>>>) {
     if !state.config().advertise_mdns || crate::discover::mdns_declined() {
         // Returning rather than ticking to no purpose. `without_mdns()` is what the test harness
@@ -866,7 +868,7 @@ async fn run_advertiser(state: ApiState, port: u16, slot: Arc<Mutex<Option<Adver
         // *is* the guard, and putting the advertisement on a timer is precisely the change that
         // could have lost it — before this, a test could only open a daemon by getting `bind` wrong
         // once, and now there is something that would try again every five seconds.
-        let wanted = advertisable_addresses(&state.connect_info());
+        let wanted = advertisable_addresses(&state.connect_info().urls);
         // A host advertising under a service of its own also publishes TXT records of its own, which
         // can change while it runs -- the library's `auth` follows its read password. They are folded
         // into the name this compares, so a change to either is republished.
@@ -901,13 +903,17 @@ async fn run_advertiser(state: ApiState, port: u16, slot: Arc<Mutex<Option<Adver
                 // Built after the address rather than before it: `discovery()` reads
                 // `connect_info`, and the whole point here is that it has just changed.
                 let discovery = state.discovery();
-                let started = match service {
-                    Some(service) => {
-                        Advert::start_as(service.service_type, &discovery, &extra, &addresses, port)
-                    }
-                    None => Advert::start(&discovery, &addresses, port),
-                };
-                match started {
+                let mut txt = discovery.txt_records();
+                txt.extend(extra.iter().cloned());
+                let advertised = service.map_or(&SERVICE, |service| service.service);
+                match Advert::start(
+                    advertised,
+                    &discovery.name,
+                    &discovery.id,
+                    &txt,
+                    &addresses,
+                    port,
+                ) {
                     Ok(advert) => {
                         *slot.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) =
                             Some(advert);

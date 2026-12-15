@@ -61,7 +61,9 @@ pub use crate::access::Access;
 pub use crate::auth::{AdminAuth, Grant, LoginError, MIN_PASSWORD_CHARS};
 pub use crate::config::ApiConfig;
 pub use crate::connect::{ConnectInfo, ConnectProblem, DEFAULT_PORT};
-pub use crate::discover::{Advert, Discovery, LIBRARY_SERVICE_TYPE, SERVICE_TYPE, Service};
+pub use crate::discover::{
+    Advert, Discovery, HostAdvert, LIBRARY_DEFAULT_PORT, LIBRARY_SERVICE, SERVICE_TYPE,
+};
 pub use crate::error::{ApiError, ApiResult};
 pub use crate::events::{EndReason, Event, Events, STATE_INTERVAL};
 pub use crate::listener::Relisten;

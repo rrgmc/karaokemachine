@@ -65,7 +65,7 @@ PianoMachine adopts them in milestone 8. That milestone is part of this plan, no
 
 ### 2. KaraokeMachine on the shared crates
 
-- [ ] Raise the songmachine-lib tag. `km-api` advertises and browses through `sm-discover`, and
+- [x] Raise the songmachine-lib tag. `km-api` advertises and browses through `sm-discover`, and
       `km-kmpkg` opens through `sm-pkg`'s source.
 - [x] Move scan, install, banks and reconcile out of `Machine` into a crate of their own:
       `km-install`, with the machine as its `Host`.
@@ -82,7 +82,7 @@ PianoMachine adopts them in milestone 8. That milestone is part of this plan, no
 
 ### 4. The library's window and icon
 
-- [ ] The `km-library` mark: the machine's amber with a stack of discs in the badge corner, from
+- [x] The `km-library` mark: the machine's amber with a stack of discs in the badge corner, from
       `crates/playback/km-display/examples/icon.rs`, written as `icon/km-library-32.png`,
       `-256.png`, `.ico` and `.icns`. `km_display::icon`'s test holds it byte-identical to the
       machine's outside that corner, and `icon/README.md` gains its rows.

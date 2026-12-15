@@ -73,9 +73,10 @@ km-fixes = { workspace = true }
 km-songcode = { workspace = true }
 km-kmpkg = { workspace = true }
 km-pack = { workspace = true }
-# For `discover::browse` and nothing else: the Discover button on the Settings page lists the
-# machines advertising themselves. Taken as a dependency rather than reaching for `mdns-sd` directly
-# because `_karaokemachine._tcp.local.` is written down once, in the crate that also advertises it --
+# For `discover` and nothing else: the Discover button on the Settings page lists the machines
+# advertising themselves, and the chosen machine is remembered as a `known` record. Taken through
+# km-api rather than from `sm-discover` directly because `km_api::discover::SERVICE` is where the
+# service type and `KM_NO_MDNS` are written down once, in the crate that also advertises it --
 # `km-remote-core` takes km-api for the same constant and the same reason.
 km-api = { workspace = true }
 # Whether anything printed will be read. A crate rather than a `src/console.rs` here, because

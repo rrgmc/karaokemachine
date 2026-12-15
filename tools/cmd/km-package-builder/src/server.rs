@@ -400,7 +400,9 @@ impl State {
     /// Starts listening for machines. Called once, from [`crate::start`], after the socket is bound.
     pub fn start_watching(&self) {
         if let Ok(mut slot) = self.watcher.write() {
-            slot.get_or_insert_with(km_api::discover::watch::Watcher::start);
+            slot.get_or_insert_with(|| {
+                km_api::discover::watch::Watcher::start(km_api::discover::SERVICE)
+            });
         }
     }
 
@@ -834,6 +836,7 @@ impl State {
             answering_id: None,
             stale: km_api::discover::known::is_stale(&known, std::time::SystemTime::now()),
             adopts: false,
+            default_port: km_api::discover::SERVICE.default_port,
         });
 
         let url = match choice {

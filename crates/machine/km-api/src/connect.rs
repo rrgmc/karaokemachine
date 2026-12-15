@@ -162,21 +162,12 @@ pub fn looks_virtual(interface: &str) -> bool {
 /// ISP routers), then 172.16/12 — which is last among the private ranges precisely because Docker
 /// and Hyper-V live there.
 ///
-/// **Split out from [`rank_of`] so that a caller holding nothing but an address can use it.** That
-/// is [`crate::discover::browse`]: mDNS hands back a set of addresses with no interface names
-/// attached, so the `p2p` and virtual-adapter parts of the full ranking are unavailable there and
-/// this is the whole of what can be judged. The judgment itself lives here, once — a second copy in
-/// `discover` would be free to disagree about which private range Hyper-V is on.
-pub fn rank_of_address(ip: Ipv4Addr) -> u32 {
-    match ip.octets() {
-        [192, 168, _, _] => 0,
-        [10, _, _, _] => 1,
-        [172, second, _, _] if (16..=31).contains(&second) => 2,
-        // A public address on the machine itself. Legitimate on some setups, but a phone reaching
-        // it is not the common case, so it goes last.
-        _ => 3,
-    }
-}
+/// **`sm-discover`'s, through [`crate::discover`], so that [`rank_of`] and a browse judge by one
+/// table.** A browse holds nothing but addresses — mDNS hands them back with no interface names
+/// attached — so the `p2p` and virtual-adapter parts of the full ranking are unavailable there and
+/// this is the whole of what can be judged. A second copy here would be free to disagree about
+/// which private range Hyper-V is on.
+pub use crate::discover::rank_of_address;
 
 /// How good an address is as "the one to put on screen". Lower is better.
 fn rank_of(candidate: &Candidate) -> u32 {
@@ -391,7 +382,7 @@ mod tests {
     ///
     /// Such a machine advertises three addresses over mDNS — a real LAN one plus `172.17.0.1` and
     /// `172.28.0.1`, the last two virtual adapters nothing outside the computer can reach — and
-    /// `discover::browse` has only the numbers to go on, no interface names. This is the whole of
+    /// a browse has only the numbers to go on, no interface names. This is the whole of
     /// what it can judge, so it is worth stating as a test rather than leaving to `rank_of`'s tests,
     /// which all supply an interface.
     #[test]

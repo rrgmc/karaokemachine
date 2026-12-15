@@ -31,8 +31,9 @@ default = ["mdns"]
 # links no daemon it is not allowed to start. See `Config::locator`.
 #
 # **It does not drop `mdns-sd` from the tree, and the claim that it did was never true.** `km-api` is
-# a non-optional dependency of this crate and declares `mdns-sd` unconditionally, because the machine
-# advertises itself and now also keeps a registry -- so the crate is in every dependent's build
+# a non-optional dependency of this crate and reaches `mdns-sd` through `sm-discover`
+# unconditionally, because the machine advertises itself and keeps a registry -- so the crate is in
+# every dependent's build
 # whatever this flag says. `km-remote-host`'s manifest has said as much all along. Corrected here
 # rather than left standing, because a feature that reads as saving a dependency is one somebody
 # eventually contorts a design to preserve.

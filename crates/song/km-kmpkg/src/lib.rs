@@ -789,49 +789,42 @@ impl Package {
         // The directory is the only table, so the byte range is simply read from it — there is no
         // second copy of a length for this to have to agree with, and a package whose entries do not
         // fit inside it was refused when it was opened.
-        let (start, len) = {
-            let inner = container
-                .entry(name)
-                .ok_or_else(|| PackageError::MissingEntry {
-                    number,
-                    file: name.to_owned(),
-                })?;
-            if inner.method == Method::Linked {
-                // A file on the disk is a byte range from zero to its end, so it is the same window
-                // a stored entry is. The length is the file's own and not the one the package
-                // recorded, because the file is what the decoder reads.
-                let linked = self.linked_file(number, name)?;
-                return Ok(EntryWindow {
-                    len: linked.len(),
-                    file: linked.into_file(),
-                    start: 0,
-                    pos: 0,
-                    name: name.to_owned(),
-                });
-            }
-            if inner.method != Method::Stored {
-                return Err(PackageError::NotStored {
-                    number,
-                    file: name.to_owned(),
-                });
-            }
-            (inner.offset, inner.stored_len)
+        let entry = container
+            .entry(name)
+            .ok_or_else(|| PackageError::MissingEntry {
+                number,
+                file: name.to_owned(),
+            })?
+            .clone();
+        let io = |source| PackageError::Io {
+            path: display.clone(),
+            source,
         };
+        if entry.method == Method::Linked {
+            // A file on the disk is a byte range from zero to its end, so it is the same window a
+            // stored entry is. The length is the file's own and not the one the package recorded,
+            // because the file is what the decoder reads.
+            let linked = self.linked_file(number, name)?;
+            let len = linked.len();
+            return Ok(EntryWindow {
+                window: sm_pkg::Window::new(linked.into_file(), 0, len).map_err(io)?,
+                name: name.to_owned(),
+            });
+        }
+        if entry.method != Method::Stored {
+            return Err(PackageError::NotStored {
+                number,
+                file: name.to_owned(),
+            });
+        }
 
         // The same handle the directory was read through, so there is one open and no gap in which
         // the file could be replaced between learning the offset and reading from it.
-        let mut file = container.into_inner();
-
-        file.seek(std::io::SeekFrom::Start(start))
-            .map_err(|source| PackageError::Io {
-                path: display,
-                source,
-            })?;
+        let window = container
+            .into_window(&entry)
+            .map_err(|error| container_error(error, &display))?;
         Ok(EntryWindow {
-            file,
-            start,
-            len,
-            pos: 0,
+            window,
             name: name.to_owned(),
         })
     }
@@ -841,28 +834,24 @@ impl Package {
 ///
 /// **The point of it is the lifetime.** `zip`'s own `ZipFileSeek` borrows the `ZipArchive` it came
 /// from, so it can be neither `'static` nor moved to a decoder thread. This learns the entry's byte
-/// range, drops the archive, keeps the file handle, and is thereafter just a file with a start and a
-/// length — `Read + Seek + Send + Sync + 'static`, which is what ffmpeg's `StreamIo::from_read_seek`
-/// (`Send`) and symphonia's `MediaSource` (`Send + Sync`) each require. Do not "simplify" the `Sync`
-/// away: only one of the two callers needs it, and it is the one that would fail to compile later.
+/// range, drops the directory, keeps the file handle, and is thereafter just a file with a start and
+/// a length — `Read + Seek + Send + Sync + 'static`, which is what ffmpeg's
+/// `StreamIo::from_read_seek` (`Send`) and symphonia's `MediaSource` (`Send + Sync`) each require.
+/// Do not "simplify" the `Sync` away: only one of the two callers needs it, and it is the one that
+/// would fail to compile later.
 ///
-/// **Every offset in it is `u64`.** `armeabi-v7a` is a real target — the television runs a 32-bit
-/// OS — and a 500 MB entry six gigabytes into a package is exactly the arithmetic that must not pass
-/// through `usize` on the way.
+/// **The window itself is `sm-pkg`'s [`Window`](sm_pkg::Window)**, which every offset of is `u64`
+/// — `armeabi-v7a` is a real target, and a 500 MB entry six gigabytes into a package is exactly the
+/// arithmetic that must not pass through `usize`. Seeking past the end is permitted, as a `File`
+/// permits it, because ffmpeg's size probe seeks to the end and back on every open. What this adds
+/// is the entry's name.
 ///
 /// No `BufReader` around it, deliberately: ffmpeg's `StreamIo` buffers 32 KiB of its own and
 /// symphonia's `MediaSourceStream` buffers too, so a third layer would be a copy for nothing.
 #[derive(Debug)]
 pub struct EntryWindow {
-    /// The package, seeked to somewhere inside the entry. Its cursor is authoritative.
-    file: std::fs::File,
-    /// Absolute offset of the entry's first byte within the package.
-    start: u64,
-    /// The entry's length. For a stored entry this is both the stored and the real size.
-    len: u64,
-    /// Read position relative to `start`, mirroring the file's cursor so `read` can clamp without
-    /// asking the operating system where it is.
-    pos: u64,
+    /// The package's file handle, or a linked file's, over the entry's byte range.
+    window: sm_pkg::Window<std::fs::File>,
     /// The entry's name inside the archive.
     name: String,
 }
@@ -880,70 +869,29 @@ impl EntryWindow {
     /// How many bytes the entry holds.
     #[must_use]
     pub fn len(&self) -> u64 {
-        self.len
+        self.window.len()
     }
 
     /// Whether the entry is empty.
     #[must_use]
     pub fn is_empty(&self) -> bool {
-        self.len == 0
-    }
-
-    /// Moves to a position measured from the entry's own start.
-    ///
-    /// Positions past the end are permitted, exactly as a `File` permits them, and the next read
-    /// returns nothing. Refusing them would surprise ffmpeg, whose size probe seeks to the end and
-    /// back on every open.
-    fn seek_within(&mut self, pos: u64) -> std::io::Result<u64> {
-        self.file
-            .seek(std::io::SeekFrom::Start(self.start.saturating_add(pos)))?;
-        self.pos = pos;
-        Ok(pos)
+        self.window.is_empty()
     }
 }
 
 impl Read for EntryWindow {
     fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
-        let remaining = self.len.saturating_sub(self.pos);
-        if remaining == 0 {
-            return Ok(0);
-        }
-        // The one narrowing in the type, and it narrows **downwards**: `remaining` may be five
-        // gigabytes on a 32-bit build and `buf.len()` cannot be, so the `min` happens before the
-        // `try_from` and never after it. Without this clamp a reader runs straight out of its entry
-        // and into the next file's local header, which presents as a video that plays and then
-        // shows garbage.
-        let want = usize::try_from(remaining)
-            .unwrap_or(usize::MAX)
-            .min(buf.len());
-        let read = self.file.read(&mut buf[..want])?;
-        self.pos = self.pos.saturating_add(read as u64);
-        Ok(read)
+        self.window.read(buf)
     }
 }
 
 impl Seek for EntryWindow {
     fn seek(&mut self, from: std::io::SeekFrom) -> std::io::Result<u64> {
-        let target: i64 = match from {
-            std::io::SeekFrom::Start(pos) => return self.seek_within(pos),
-            std::io::SeekFrom::End(offset) => i64::try_from(self.len)
-                .unwrap_or(i64::MAX)
-                .saturating_add(offset),
-            std::io::SeekFrom::Current(offset) => i64::try_from(self.pos)
-                .unwrap_or(i64::MAX)
-                .saturating_add(offset),
-        };
-        let target = u64::try_from(target).map_err(|_| {
-            std::io::Error::new(
-                std::io::ErrorKind::InvalidInput,
-                "cannot seek before the start of a package entry",
-            )
-        })?;
-        self.seek_within(target)
+        self.window.seek(from)
     }
 
     fn stream_position(&mut self) -> std::io::Result<u64> {
-        Ok(self.pos)
+        self.window.stream_position()
     }
 }
 
