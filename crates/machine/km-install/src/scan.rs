@@ -106,8 +106,8 @@ pub(crate) fn package_id_of(path: &Path) -> Option<String> {
 /// named twice — an entry the host names by hand that is also in a scanned folder, or two folders
 /// that are the same folder. Both sides go through [`tidy`].
 ///
-/// A candidate whose id cannot be read is **kept rather than dropped**, so it reaches the install and
-/// fails there — one place records a fault, and it is the one that puts it in front of somebody.
+/// A candidate whose id cannot be read is **kept rather than dropped**, so it reaches the install
+/// and fails there — one place records a fault, and it is the one that puts it in front of somebody.
 ///
 /// **The order offered is the order of precedence.** Whatever is offered first wins a collision, so
 /// the host's named files come before the scan and its own folder before anybody else's.

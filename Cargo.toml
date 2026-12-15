@@ -240,7 +240,7 @@ km-updates = { path = "crates/platform/km-updates" }
 # `The machine and the remote say when a newer release is out` in docs/decisions/distribution.md.
 update-check = { git = "https://github.com/RangelReale/personal-ai-shared", tag = "v0.2.0" }
 km-api = { path = "crates/machine/km-api" }
-# Installing a package into a catalog: the folder scan, the install, bank allocation and the reconcile.
+# Installing a package into a catalog: the folder scan, the install, banks and the reconcile.
 # Out of the machine's crate because the library server does the same thing for every machine in
 # the house, and it cannot link SDL and the audio engine to do it. See `docs/decisions/library.md`.
 km-install = { path = "crates/machine/km-install" }

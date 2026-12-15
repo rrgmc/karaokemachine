@@ -776,9 +776,9 @@ pub struct Machine {
     advancing: Mutex<()>,
     /// Which SoundFont slot the switcher is on, when it is on at all.
     ///
-    /// In memory only, like the installer's refused packages and for a stronger version of the same reason: the switcher
-    /// is run-only by decision, so nothing it does may outlive the process. An evening of
-    /// comparing banks must not leave the machine playing the last one somebody pressed.
+    /// In memory only, like the installer's refused packages and for a stronger version of the same
+    /// reason: the switcher is run-only by decision, so nothing it does may outlive the process. An
+    /// evening of comparing banks must not leave the machine playing the last one somebody pressed.
     soundfont_slot: Mutex<SoundFontSlot>,
     /// Fetches a bank when somebody asks for one, and says how it is going.
     ///
@@ -3970,10 +3970,10 @@ impl Catalog for Machine {
     }
 
     fn uninstall(&self, package_id: &str) -> Result<usize, CatalogError> {
-        // **The file goes first**, then the rows, then the bank. This is the alternative
-        // `docs/architecture/persistence.md` considered and rejected, in as many words: "an API call
-        // that destroys the owner's only copy of a package". It is the decision now, and what the
-        // sharper behavior obliges is that `packages.uninstall` is admin by default.
+        // **The file goes first**, then the rows, then the bank. This is the alternative that
+        // `docs/architecture/persistence.md` considered and rejected: "an API call that destroys the
+        // owner's only copy of a package". It is the decision now, and what the sharper behavior
+        // obliges is that `packages.uninstall` is admin by default.
         self.installer.uninstall(self, package_id)
     }
 
