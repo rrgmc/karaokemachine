@@ -132,8 +132,15 @@ tab.
 [`On a desktop the library lives in the icon bar`](../decisions/library.md#on-a-desktop-the-library-lives-in-the-icon-bar-and-its-window-manages-it).
 The rest of the shape is `km-admin`'s: a library with two binaries, `km-library` GUI-subsystem on
 Windows and `km-library-console` beside it, and `tao` owning the main thread while the server runs on
-a runtime built by hand in `run.rs`. Its webview loads `/admin/` on the library's own port, loopback
+a runtime built by hand in `run.rs`. Its webview loads `/admin` on the library's own port, loopback
 when it listens everywhere.
+
+**The window opens signed in.** It is the owner's own process on the owner's computer, which is the
+library's equivalent of being in the room. So it mints an admin token in process, the one the login
+route would issue, and puts it in the webview's `km_token` cookie — the cookie `AclGuard` reads —
+through `WebView::set_cookie`, renewed at every showing. The first navigation also carries it as its
+own `Cookie` header, so it cannot race the cookie store to the login page. It is never in a URL.
+`Open in browser` is a plain link and meets the login page like any other browser.
 
 **The window is built hidden and shown on `StartCause::Init`**, beside the icon. A start at sign-in
 must open no window, and on macOS whether this is one is only knowable once the application has

@@ -105,6 +105,9 @@ pub fn shows_the_window_at_start(background: bool, at_sign_in: bool, has_an_icon
 
 /// The page the window loads and `Open in browser` opens: the library's own owner's page.
 ///
+/// `/admin` itself, never `/` or `/admin/`, which redirect to it: a window's profile keeps an HTTP
+/// cache, and a shell opens the page it exists to show rather than a door that redirects there.
+///
 /// **Loopback when the library listens everywhere**, because this is the page on this computer;
 /// the address the library listens on when it was told one.
 pub fn owner_page(listening: SocketAddr) -> String {
@@ -113,7 +116,7 @@ pub fn owner_page(listening: SocketAddr) -> String {
         IpAddr::V6(ip) if ip.is_unspecified() => IpAddr::V6(Ipv6Addr::LOCALHOST),
         ip => ip,
     };
-    format!("http://{}/admin/", SocketAddr::new(ip, listening.port()))
+    format!("http://{}/admin", SocketAddr::new(ip, listening.port()))
 }
 
 /// The server, running, and how to stop it.
@@ -357,9 +360,9 @@ mod tests {
     #[test]
     fn the_window_loads_the_owner_page_on_this_computer() {
         let at = |address: &str| owner_page(address.parse().expect("an address"));
-        assert_eq!(at("0.0.0.0:8181"), "http://127.0.0.1:8181/admin/");
-        assert_eq!(at("[::]:8381"), "http://[::1]:8381/admin/");
-        assert_eq!(at("127.0.0.1:8481"), "http://127.0.0.1:8481/admin/");
-        assert_eq!(at("192.168.1.20:8181"), "http://192.168.1.20:8181/admin/");
+        assert_eq!(at("0.0.0.0:8181"), "http://127.0.0.1:8181/admin");
+        assert_eq!(at("[::]:8381"), "http://[::1]:8381/admin");
+        assert_eq!(at("127.0.0.1:8481"), "http://127.0.0.1:8481/admin");
+        assert_eq!(at("192.168.1.20:8181"), "http://192.168.1.20:8181/admin");
     }
 }
