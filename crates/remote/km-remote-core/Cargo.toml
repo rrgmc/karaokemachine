@@ -109,3 +109,6 @@ tracing = { workspace = true }
 
 [dev-dependencies]
 km-testkit = { workspace = true }
+# A machine double served over the routes every host shares, for `tests/library_mode.rs`. The same
+# crate as the normal dependency, with the feature that builds the double.
+km-api = { workspace = true, features = ["testing"] }
