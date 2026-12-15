@@ -297,6 +297,29 @@ holds that outside that corner the mark is byte-identical to the builder's.
 **Below 32 pixels the beats are a blue corner rather than a glyph.** At that size the badge only
 has to say *not the builder*.
 
+## The library wears the machine's mark with a stack of discs
+
+**`km-library` takes the machine's amber and adds a stack of discs.** Its short name is **KM
+Library**, and that is what a Start Menu entry, a macOS bundle and a setup program call it. Its
+files in `icon/` are `km-library-*`.
+
+**It wears the machine's mark because it holds the machine's songs.** Every machine set to use it
+takes its catalog and its songs from it. The builder's blue would say it prepares packages, and no
+hue is left to give it one of its own.
+
+**This is the one badge on the amber that is not a way of starting the machine.**
+[`A badge says how the machine was started`](#a-badge-says-how-the-machine-was-started) gave the
+amber a badge for `--stream`, the same executable started another way. The library is a program of
+its own. It takes the amber's second badge on the footing the bolt and the beats take the blue's:
+the hue says which family, and the badge says which member. Discs are the stock glyph for a
+collection of music, and three of them, stacked and offset, stay clear of the M and read apart from
+the stream badge's waves. `km_display::icon`'s test holds that outside that corner the mark is
+byte-identical to the machine's.
+
+**Below 32 pixels the discs are an amber corner rather than a glyph.** At that size it only has to
+say *not the plain machine*. The Windows notification area, where the library lives, is the one
+consumer that draws it that small.
+
 ## The on-screen number pad
 
 **Drawn only where there is no keyboard — every Android, televisions included — and
