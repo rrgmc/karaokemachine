@@ -1,0 +1,236 @@
+//! The icon in the bar, and the window behind it. Behind the `desktop` feature, on Windows and
+//! macOS.
+//!
+//! **The window is the library's own owner's page**, `/admin/` on the library's own port, in a
+//! webview: one page set, served by the library, whether it is looked at here, in a browser, or
+//! from `km-admin` on another computer.
+//!
+//! **Closing the window hides it; `Quit` on the icon stops the library.** That is the exception
+//! `A running server has an icon in the bar` makes for the library alone: machines in other rooms
+//! depend on it for the whole evening, and somebody closing its window wants it out of the way,
+//! not gone. The icon is there from the first start, so it never runs unannounced.
+//!
+//! **A start at sign-in shows the icon and no window** — `--background` on Windows, the launch's
+//! own Apple Event on macOS — and the first start on macOS asks once whether to start at sign-in
+//! at all. Both are [`platform`]'s, in `desktop/<platform>.rs`.
+//!
+//! **Never on Linux**: `wry` links libwebkit2gtk and `tray-icon` libayatana-appindicator at load
+//! time, which is the `desktop` feature's standing refusal there.
+
+use anyhow::Result;
+use tao::event::{Event, StartCause, WindowEvent};
+use tao::event_loop::{ControlFlow, EventLoop, EventLoopBuilder, EventLoopProxy};
+use tao::window::{Window, WindowBuilder};
+use wry::WebViewBuilder;
+
+use crate::autostart;
+use crate::run::{Running, shows_the_window_at_start};
+use crate::{APP_NAME, Library};
+
+#[cfg(target_os = "macos")]
+#[path = "desktop/macos.rs"]
+mod platform;
+
+#[cfg(not(target_os = "macos"))]
+#[path = "desktop/other.rs"]
+mod platform;
+
+/// The size to open at, before the screen is consulted: the owner's page's tabs, not a dashboard.
+const WANTED: (f64, f64) = (1100.0, 800.0);
+
+/// The library's mark, for the icon in the bar. Read on macOS; Windows reads the executable's own
+/// resource, which `build.rs` attaches.
+const TRAY_ICON_PNG: &[u8] = include_bytes!("../../../../icon/km-library-256.png");
+
+/// Why the loop was woken from somewhere that is not the window.
+enum Wake {
+    /// The icon in the bar, or the macOS application menu, was used.
+    Tray(km_tray::Command),
+}
+
+/// Puts the icon in the bar, keeps the window behind it, and runs the event loop. Never returns.
+pub(crate) fn run(
+    mut running: Running,
+    library: Library,
+    url: &str,
+    background: bool,
+) -> Result<()> {
+    let event_loop: EventLoop<Wake> = EventLoopBuilder::with_user_event().build();
+    let proxy = event_loop.create_proxy();
+
+    // **Built hidden**, and shown at the first turn of the loop when this is not a start at
+    // sign-in: on macOS that is only knowable once the application has finished launching.
+    let window = build_window(&event_loop, url, &library);
+    // **Held**: dropping the icon takes it out of the bar.
+    let tray = build_tray(url, window.is_some(), &proxy);
+    let has_an_icon = tray.is_some();
+
+    // ⌘Q, ⌘C and ⌘V on macOS, which a shell with no menu bar has none of. Nothing on Windows.
+    let _app_menu = km_tray::install_app_menu(APP_NAME, {
+        let proxy = proxy.clone();
+        move |command| {
+            let _ = proxy.send_event(Wake::Tray(command));
+        }
+    })
+    .inspect_err(
+        |error| tracing::debug!(%error, "no menu bar; the library is serving all the same"),
+    )
+    .ok();
+
+    if window.is_none() {
+        km_console::say(format!(
+            "could not open a window; km-library is still serving at {url}"
+        ));
+    }
+
+    let opened = url.to_owned();
+    event_loop.run(move |event, _target, control_flow| {
+        *control_flow = ControlFlow::Wait;
+        let _held = &tray;
+        match event {
+            Event::NewEvents(StartCause::Init) => {
+                if shows_the_window_at_start(
+                    background,
+                    platform::launched_at_sign_in(),
+                    has_an_icon,
+                ) {
+                    show(window.as_ref());
+                }
+                ask_once(&library);
+            }
+            // **Closing hides.** The library goes on serving the machines that depend on it.
+            Event::WindowEvent {
+                event: WindowEvent::CloseRequested,
+                ..
+            } => {
+                if let Some((window, _)) = window.as_ref() {
+                    window.set_visible(false);
+                }
+            }
+            // The Dock tile, clicked while the window is hidden.
+            Event::Reopen { .. } => show(window.as_ref()),
+            Event::UserEvent(Wake::Tray(command)) => match command {
+                km_tray::Command::Quit => {
+                    running.stop();
+                    *control_flow = ControlFlow::Exit;
+                }
+                km_tray::Command::OpenInBrowser => {
+                    let _ = sm_osopen::open_url(&opened);
+                }
+                km_tray::Command::Show => show(window.as_ref()),
+                // The machine's three pages. `Pages::JustThisOne` means the menu never offers them;
+                // spelled out so a fourth is a compile error here.
+                km_tray::Command::OpenTheRemote
+                | km_tray::Command::OpenTheWatchPage
+                | km_tray::Command::OpenTheSetupPage => {}
+            },
+            _ => {}
+        }
+    });
+}
+
+/// Brings the window up and to the front.
+fn show(window: Option<&(Window, wry::WebView)>) {
+    if let Some((window, _)) = window {
+        window.set_visible(true);
+        window.set_focus();
+    }
+}
+
+/// The first start's question, where the platform asks one, once.
+///
+/// Remembered as *asked*, whatever the answer: the answer is the registration, which the operating
+/// system holds.
+fn ask_once(library: &Library) {
+    if !autostart::should_ask(
+        autostart::ASKS_AT_FIRST_START,
+        autostart::asked(library),
+        &autostart::registration(),
+    ) {
+        return;
+    }
+    if let Some(wanted) = platform::ask_about_sign_in() {
+        match autostart::launch() {
+            Ok(launch) => {
+                if let Err(error) = autostart::set(wanted, &launch) {
+                    tracing::warn!(%error, "could not change starting at sign-in");
+                }
+            }
+            Err(error) => tracing::warn!(%error, "could not find this program to register"),
+        }
+    }
+    if let Err(error) = autostart::note_asked(library) {
+        tracing::warn!(%error, "could not write down that the first start asked");
+    }
+}
+
+/// Puts the icon in the bar, or says why not and carries on.
+fn build_tray(
+    url: &str,
+    has_a_window: bool,
+    proxy: &EventLoopProxy<Wake>,
+) -> Option<km_tray::Tray> {
+    let spec = km_tray::Spec {
+        title: APP_NAME,
+        url: url.to_owned(),
+        icon_png: TRAY_ICON_PNG,
+        // A tile, so not a template: its silhouette would be a solid square.
+        icon_is_template: false,
+        icon_ordinal: km_tray::DEFAULT_ICON_ORDINAL,
+        has_a_window,
+        // `Show window`, `Open in browser`, `Quit`.
+        pages: km_tray::Pages::JustThisOne,
+    };
+    let proxy = proxy.clone();
+    match km_tray::build(spec, move |command| {
+        let _ = proxy.send_event(Wake::Tray(command));
+    }) {
+        Ok(tray) => Some(tray),
+        Err(error) => {
+            tracing::warn!(%error, "no icon in the bar; the window stays the way in");
+            None
+        }
+    }
+}
+
+/// Builds the window, hidden, and the webview in it, or says why not.
+fn build_window(
+    event_loop: &EventLoop<Wake>,
+    url: &str,
+    library: &Library,
+) -> Option<(Window, wry::WebView)> {
+    let (size, position) = sm_webshell::opening_geometry(event_loop, WANTED);
+    let mut builder = WindowBuilder::new()
+        .with_title(APP_NAME)
+        .with_inner_size(size)
+        .with_visible(false);
+    if let Some(position) = position {
+        builder = builder.with_position(position);
+    }
+    let window = match sm_webshell::with_icons(builder).build(event_loop) {
+        Ok(window) => window,
+        Err(error) => {
+            tracing::warn!(%error, "could not open a window");
+            return None;
+        }
+    };
+
+    // Named, or WebView2 puts a profile folder beside the executable.
+    let mut context = wry::WebContext::new(Some(library.host().dirs().webview_dir()));
+    let webview = match WebViewBuilder::new_with_web_context(&mut context)
+        .with_url(url)
+        // A link out of the owner's page belongs in a browser, not in this window.
+        .with_new_window_req_handler(|url, _features| {
+            let _ = sm_osopen::open_url(&url);
+            wry::NewWindowResponse::Deny
+        })
+        .build(&window)
+    {
+        Ok(webview) => webview,
+        Err(error) => {
+            tracing::warn!(%error, "could not open a webview");
+            return None;
+        }
+    };
+    Some((window, webview))
+}
