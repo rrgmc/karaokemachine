@@ -2,7 +2,7 @@
 #
 # Stages portable builds of the command-line tools.
 #
-#   tools/dist/cmd.sh                    # all nine
+#   tools/dist/cmd.sh                    # all ten
 #   tools/dist/cmd.sh km-pack            # just one, or any subset
 #   tools/dist/cmd.sh --zip              # also produce a .zip beside each folder
 #   tools/dist/cmd.sh --no-video         # build the video-capable tools without the `video` feature
@@ -67,7 +67,7 @@ cd "$(dirname "$0")/../.."
 . tools/dist/common.sh
 DIST_SCRIPT=dist-tools
 
-ALL_TOOLS=(km-pack km-lyrics km-site-pack km-package-builder km-package-simple km-song-sync km-remote km-admin km-wallpaper-pack)
+ALL_TOOLS=(km-pack km-lyrics km-site-pack km-package-builder km-package-simple km-song-sync km-remote km-admin km-library km-wallpaper-pack)
 
 # Which tools can be built with video, and which simply have no such feature. km-lyrics parses MIDI
 # text and never touches a container, so asking for `--features video` there is not a smaller build --
@@ -95,7 +95,7 @@ video_capable() { case "$1" in km-pack|km-package-builder|km-package-simple) ret
 # stays one file with no runtime dependency beyond libc.
 desktop_capable() {
   case "$1" in
-    km-package-builder|km-package-simple|km-song-sync|km-remote|km-admin) [ "$PLATFORM" != "linux" ] ;;
+    km-package-builder|km-package-simple|km-song-sync|km-remote|km-admin|km-library) [ "$PLATFORM" != "linux" ] ;;
     *) return 1 ;;
   esac
 }
@@ -128,7 +128,7 @@ desktop_capable() {
 # See `bundle=` in the staging loop, which is where the two are actually combined.
 bundle_capable() {
   case "$1" in
-    km-package-builder|km-package-simple|km-song-sync|km-remote|km-admin) [ "$PLATFORM" = "macos" ] ;;
+    km-package-builder|km-package-simple|km-song-sync|km-remote|km-admin|km-library) [ "$PLATFORM" = "macos" ] ;;
     *) return 1 ;;
   esac
 }
@@ -150,6 +150,7 @@ bundle_name()  {
     km-song-sync)       printf 'KM Song Sync' ;;
     km-remote)          printf 'KM Remote' ;;
     km-admin)           printf 'KM Admin' ;;
+    km-library)         printf 'KM Library' ;;
     *) echo "dist-tools: no bundle name for $1" >&2; exit 1 ;;
   esac
 }
@@ -160,6 +161,7 @@ bundle_plist() {
     km-song-sync)       printf 'tools/platform/macos/Info.song-sync.plist' ;;
     km-remote)          printf 'tools/platform/macos/Info.remote.plist' ;;
     km-admin)           printf 'tools/platform/macos/Info.admin.plist' ;;
+    km-library)         printf 'tools/platform/macos/Info.library.plist' ;;
     *) echo "dist-tools: no bundle plist for $1" >&2; exit 1 ;;
   esac
 }
@@ -170,6 +172,7 @@ bundle_icns()  {
     km-song-sync)       printf 'icon/km-song-sync.icns' ;;
     km-remote)          printf 'icon/km-remote.icns' ;;
     km-admin)           printf 'icon/km-admin.icns' ;;
+    km-library)         printf 'icon/km-library.icns' ;;
     *) echo "dist-tools: no bundle icon for $1" >&2; exit 1 ;;
   esac
 }
@@ -1214,6 +1217,96 @@ down.
 README
 }
 
+# The song library server. Two shapes the README has to tell apart: with the `desktop` feature --
+# Windows and macOS -- an icon in the bar and a window behind it; without it -- Linux always -- a
+# server you reach in a browser. The video argument is accepted and ignored: the library has none.
+readme_km_library() { # <file> <video: 1 or 0> <console twin: 1 or 0> <macOS bundle: 1 or 0>
+  cat > "$1" <<'README'
+km-library
+==========
+
+The song library: one computer holds the household's song packages and wallpaper packs, and every
+karaoke machine on the network takes its songs from it. Install a package here once and every
+machine that uses the library has it.
+
+It has no screen and no sound, so it can run on any computer that stays on -- a desktop in another
+room, or a Linux box in a cupboard. A machine chooses it on its own owner's page.
+README
+  if [ "${3:-0}" -eq 1 ]; then
+    cat >> "$1" <<'README'
+
+km-library.exe puts an icon in the notification area, with a window behind it that shows the
+library's address, its PIN and what it holds. Closing the window leaves the library running; Quit on
+the icon's menu stops it. km-library-console.exe beside it is the same program with somewhere to
+print and no icon, for when you need to see why something did not start.
+README
+  fi
+  if [ "${4:-0}" -eq 1 ]; then
+    cat >> "$1" <<'README'
+
+The application beside this folder
+----------------------------------
+
+    KM Library.app
+
+That bundle is this same program with an icon in the menu bar and a window behind it. Double-click
+it. The first time it starts it asks whether to start the library whenever you log in; the window
+has the same checkbox. Closing the window leaves the library running; Quit on the icon's menu stops
+it.
+README
+    if ! dist_signing; then
+      cat >> "$1" <<'README'
+
+It is signed only ad-hoc, so on any Mac other than the one that built it macOS will refuse to open
+it until you clear the quarantine flag:
+
+    xattr -dr com.apple.quarantine "KM Library.app"
+README
+    fi
+    cat >> "$1" <<'README'
+
+The km-library executable in this folder is the same program for a terminal, with no icon and no
+window, and every command below is typed against it.
+README
+  fi
+  cat >> "$1" <<'README'
+
+Running it
+----------
+
+    km-library
+
+It listens on every network interface, on port 8181, because the machines in other rooms have to
+reach it. Its own page is at
+
+    http://<this computer's address>:8181/admin/
+
+The first start makes a PIN, printed when it starts and kept in its log, and the page asks for it.
+Set a password of your own on the page and the PIN goes away.
+
+    --data-dir <folder>      keep settings, the catalog and the packages here
+    --port <number>          serve on this port for this run
+    --api-bind <address>     serve on this address and port for this run, like 127.0.0.1:8381
+    --autostart on|off       start the library when you sign in, or stop doing so, then exit.
+                             On Linux it starts with the computer instead: see below
+    --background             start to the icon with no window, as a start at sign-in does
+    --version
+
+Starting it with the computer, on Linux
+---------------------------------------
+
+The Debian package karaokemachine-library installs it with a system service that is switched off.
+`sudo systemctl enable --now km-library` switches it on, and from then on it starts with the
+computer and keeps its files in /var/lib/km-library. From a folder like this one there is no
+service; start it however you start anything at boot.
+
+Licenses
+--------
+
+km-library is MIT OR Apache-2.0, at your option; both texts are beside this file.
+README
+}
+
 readme_km_wallpaper_pack() { # <file> <video: 1 or 0>
   cat > "$1" <<'README'
 km-wallpaper-pack
@@ -1765,6 +1858,13 @@ for d in "${staged[@]}"; do
       fi
       printf '    cd %s && ./%s%s --machine-exe <the karaokemachine program> <your karaoke folder>%s\n' \
         "$d" "$exe" "$EXT" "$open" ;;
+    km-library)
+      # Its own data folder, so a staged library tried out here is not the one somebody runs.
+      exe="km-library"
+      if desktop_capable km-library && [ "$DESKTOP" -eq 1 ] && [ "$PLATFORM" = "windows" ] && [ "$CONSOLE" -eq 1 ]; then
+        exe="km-library-console"
+      fi
+      printf '    cd %s && ./%s%s --data-dir <a folder for it>\n' "$d" "$exe" "$EXT" ;;
   esac
 done
 
