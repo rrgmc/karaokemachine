@@ -1,13 +1,14 @@
 //! The offline remote copies the catalog of a machine that uses a song library, and nothing changes
 //! for it.
 //!
-//! **What this holds, and what it cannot yet.** A machine in library mode keeps a local copy of the
-//! library's catalog and serves its own `/songs/export` from it, so the remote talks to the machine
-//! exactly as before. That copy is not built yet, so this cannot run against a machine in library
-//! mode. What it holds instead is the half that decides whether the remote would need anything new:
-//! **every route a catalog copy reads is one every host shares** — `km_api::routes::shared_router`,
-//! which a library serves and a machine mounts too — and a copy made over that router alone, with
-//! no route of a machine's own in reach, arrives whole.
+//! **What this holds, and why not against the machine itself.** A machine in library mode keeps a
+//! copy of the library's catalog in its own `km_catalog::Library` (`replace_with_copy`), and serves
+//! `/songs/export` from that as it always did, so the remote talks to the machine exactly as before.
+//! The machine's crate links SDL and the audio engine, which this crate does not take, so the double
+//! here is `km-api`'s. What it holds is the half that decides whether the remote would need anything
+//! new: **every route a catalog copy reads is one every host shares** —
+//! `km_api::routes::shared_router`, which a library serves and a machine mounts too — and a copy
+//! made over that router alone, with no route of a machine's own in reach, arrives whole.
 //!
 //! The server binds an ephemeral loopback port and advertises nothing, by `No test binds a
 //! non-loopback address`.

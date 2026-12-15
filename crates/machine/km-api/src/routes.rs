@@ -388,8 +388,9 @@ pub const SHARED_SURFACE: &[(&str, &str)] = &[
 ];
 
 /// Where a song library's own routes live, beside the [`SHARED_SURFACE`] it serves under
-/// [`API_PREFIX`]. `km-library` mounts them.
-pub const LIBRARY_PREFIX: &str = "/library/v1";
+/// [`API_PREFIX`]. The same value as [`crate::library::PREFIX`], named here beside the surfaces a
+/// tool sweeps its calls against.
+pub const LIBRARY_PREFIX: &str = crate::library::PREFIX;
 
 /// `GET` — what a library is and whether it is well, as [`crate::dto::LibrarySummaryDto`]. Admin.
 ///
