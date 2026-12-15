@@ -23,7 +23,9 @@
 //! **This crate is the markup, the words and the rules about what a page shows. It knows nothing
 //! about how a machine is reached**, which is [`machine`]'s traits — the machine implements them in
 //! its own process ([`in_process`]), and `km-admin` implements them over HTTP against a machine on
-//! the network.
+//! the network. `km-library` is the third host: [`in_process`] again, over the library's own state,
+//! with [`machine::Capabilities::library`] drawing its Library tab in place of *This machine* and
+//! *Sound*.
 //!
 //! **Nothing in [`handlers`] or `views` names an `ApiState`**, which is the property that makes a
 //! second host possible and the one to check before adding a handler: this crate does not depend on
@@ -87,6 +89,12 @@ pub const ICON_MACHINE_PNG: &[u8] = include_bytes!("../../../../icon/icon-32.png
 /// counterweight: *"four programs in this product can be open at once and the favicon is what tells
 /// two tabs apart."* One page set, two tabs, two marks.
 pub const ICON_ADMIN_PNG: &[u8] = include_bytes!("../../../../icon/km-admin-32.png");
+
+/// The song library's mark: the machine's amber with a stack of discs in the badge corner.
+///
+/// The third host's, for the second one's reason: a library's window and a machine's page can be
+/// open side by side, and the tab is how they are told apart.
+pub const ICON_LIBRARY_PNG: &[u8] = include_bytes!("../../../../icon/km-library-32.png");
 
 /// A stamp over the embedded assets, so a changed stylesheet cannot be served from a cache.
 ///
@@ -169,6 +177,12 @@ pub struct Admin {
     /// The same shape `km-remote-pages` gives `Favorites`, for the same reason: a capability one mode
     /// has no implementation of at all.
     pub problems: Option<Arc<dyn machine::Problems>>,
+    /// What a song library is, for the Library tab, where the host is one.
+    ///
+    /// **`Option`, on [`Self::problems`]' footing**: only a library has the tab, and a host that is
+    /// not one answers nothing rather than zeros. [`machine::Capabilities::library`] is what draws
+    /// the tab; this is what fills it.
+    pub library: Option<Arc<dyn machine::Library>>,
     /// What this host's surface can do. See [`machine::Capabilities`].
     pub capabilities: machine::Capabilities,
     /// Which program is drawing this page, where that is not the machine itself.
@@ -280,6 +294,8 @@ impl Admin {
             // `with_problems`, and one that cannot is the ordinary case rather than an incomplete
             // one. `km-remote-pages`' `with_connect` is the same builder step for the same reason.
             problems: None,
+            // A library says so with `with_library`.
+            library: None,
             capabilities,
             icon_png,
             // The reader's browser decides, which is right for the machine. A host with an
@@ -381,6 +397,15 @@ impl Admin {
         self
     }
 
+    /// ...and this host is a song library, which can say what it is.
+    ///
+    /// The Library tab's answer. See [`Self::library`].
+    #[must_use]
+    pub fn with_library(mut self, library: Arc<dyn machine::Library>) -> Self {
+        self.library = Some(library);
+        self
+    }
+
     /// A host's front door: its own body, in this crate's `<head>` and stylesheet, and no chrome.
     ///
     /// # Why a second wrapper rather than a `Tab` of its own
@@ -454,8 +479,14 @@ impl Admin {
 /// send.
 pub fn router(state: Admin) -> Router {
     let router = Router::new()
-        // `/admin/` lands on the first tab in the bar, which is *This machine*.
-        .route("/", get(handlers::machine_page))
+        // `/admin/` lands on the first tab in the bar: *This machine*, or *Library* on a library.
+        .route("/", get(handlers::home))
+        // A song library's own tab. Mounted on every host and answered only on a library, which is
+        // the power routes' arrangement below: a typed address on a machine is sent to the tab that
+        // is there rather than answered with a bare 404.
+        .route("/library", get(handlers::library_page))
+        .route("/library/name", post(handlers::set_library_name))
+        .route("/library/password", post(handlers::set_library_password))
         .route("/songs", get(handlers::songs_page))
         .route(
             "/songs/upload",

@@ -38,10 +38,19 @@
 </header>
 
 {% if chrome.factory_password %}
+{# A library has no Access pane, and no screen for its PIN to be on: its password card is on the
+   Library tab, beside the PIN itself. #}
+{% if chrome.capabilities.library %}
+<p class="banner banner-warn">
+  {{ "factory-password-banner-library"|t }}
+  <a href="/admin/library#password">{{ "factory-password-change"|t }}</a>
+</p>
+{% else %}
 <p class="banner banner-warn">
   {{ "factory-password-banner"|t }}
   <a href="/admin/machine?pane=access">{{ "factory-password-change"|t }}</a>
 </p>
+{% endif %}
 {% endif %}
 
 {# **The strip is one order on both surfaces**, which is `Two admin surfaces, one vocabulary`: a page
@@ -59,16 +68,26 @@
    **The whole strip is absent on a front door**, which is the one page with no machine to be about --
    see `Admin::door`. It is also why the *Different machine* entry is never `aria-current`: the page
    it leads to has no strip to mark it on, so unlike a tab it cannot be the page you are looking at
-   while this is drawn. #}
+   while this is drawn.
+
+   **A library's strip is Library, Songs, Pictures and Problems**, by `The window is the owner's
+   page, served by the library`: *Library* takes *This machine*'s place, first for the same reason,
+   and *Sound* is absent because a library has none. #}
 {% if !chrome.front_door %}
 <nav class="tabs">
   {% if chrome.capabilities.choose_machine %}
   <a href="/admin/connect">{{ "machine-elsewhere"|t }}</a>
   {% endif %}
+  {% if chrome.capabilities.library %}
+  <a href="/admin/library" {% if chrome.tab.is(Tab::Library) %}aria-current="page"{% endif %}>{{ "tab-library"|t }}</a>
+  {% else %}
   <a href="/admin/machine" {% if chrome.tab.is(Tab::Machine) %}aria-current="page"{% endif %}>{{ "tab-machine"|t }}</a>
+  {% endif %}
   <a href="/admin/songs" {% if chrome.tab.is(Tab::Songs) %}aria-current="page"{% endif %}>{{ "tab-songs"|t }}</a>
   <a href="/admin/pictures" {% if chrome.tab.is(Tab::Pictures) %}aria-current="page"{% endif %}>{{ "tab-pictures"|t }}</a>
+  {% if !chrome.capabilities.library %}
   <a href="/admin/sound" {% if chrome.tab.is(Tab::Sound) %}aria-current="page"{% endif %}>{{ "tab-sound"|t }}</a>
+  {% endif %}
   {% if chrome.capabilities.problems %}
   <a href="/admin/problems" {% if chrome.tab.is(Tab::Problems) %}aria-current="page"{% endif %}>{{ "tab-problems"|t }}{% if chrome.problems > 0 %} <span class="badge badge-bad">{{ chrome.problems }}</span>{% endif %}</a>
   {% endif %}

@@ -2551,8 +2551,10 @@ name = "km-library"
 version = "1.32.1"
 dependencies = [
  "anyhow",
+ "async-trait",
  "axum",
  "clap",
+ "km-admin-pages",
  "km-api",
  "km-catalog",
  "km-console",

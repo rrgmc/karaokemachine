@@ -25,6 +25,7 @@
 //! host with no machine in its process implements the same traits over HTTP and the pages cannot
 //! tell.
 
+use crate::guard::{Caller, Grant, Guard, LoggedIn, Refusal};
 use crate::machine::{
     AdminError, Identity, Listing, Machine, Pictures, Problems, Refused, Songs, Sound, SwitchState,
     Switches, Uploads,
@@ -349,6 +350,103 @@ impl Problems for ThisMachine {
         })
         .await
         .map_err(from_api)
+    }
+}
+
+/// The path [`AclGuard`] asks the API about.
+///
+/// Never fetched — it exists so the question "may this caller act as the owner?" is asked of the
+/// same code that answers it for the JSON API, rather than of a second implementation. Any path
+/// under `/api/v1/admin/` would do; this one is real, and a library answers it too.
+const PROBE_PATH: &str = "/api/v1/admin/password";
+
+/// Authorizes the owner's page against the host's own admin password, in its own process.
+///
+/// Every decision is [`ApiState::authorize`]'s, unchanged, so nothing new becomes reachable by there
+/// being a page for it.
+///
+/// # Here rather than in the machine
+///
+/// **Two hosts serve this page from their own process now**: the machine, and `km-library`. Both
+/// hold an `ApiState` and both mean the same thing by its admin password, so a guard each would be
+/// two copies of the one authorization path this type exists to keep single. It lives beside
+/// [`ThisMachine`] for that type's reason.
+pub struct AclGuard(ApiState);
+
+impl AclGuard {
+    /// Against this host's access list.
+    #[must_use]
+    pub fn new(state: ApiState) -> Self {
+        Self(state)
+    }
+
+    /// The token from the browser's cookie, put back into the header the API's check expects.
+    ///
+    /// **This is what makes it one authorization path rather than two.** `ApiState::authorize`
+    /// reads an `Authorization: Bearer` header, and a browser following a link cannot be told to
+    /// send one — so the token rides in a cookie and is turned back into the header here, rather
+    /// than the ACL growing a second way to be consulted.
+    fn headers_of(caller: &Caller) -> axum::http::HeaderMap {
+        let mut headers = axum::http::HeaderMap::new();
+        if let Some(token) = &caller.token
+            && let Ok(value) = format!("Bearer {token}").parse()
+        {
+            headers.insert(axum::http::header::AUTHORIZATION, value);
+        }
+        headers
+    }
+}
+
+#[async_trait::async_trait]
+impl Guard for AclGuard {
+    async fn allows(&self, caller: &Caller) -> Result<(), Refusal> {
+        // **A representative admin path rather than the page's own.** The check is `does this
+        // caller hold a valid admin token`, and the API answers that from the path's prefix — so
+        // any path under `/api/v1/admin/` asks exactly the question this page needs answered.
+        self.0
+            .authorize(
+                &axum::http::Method::POST,
+                PROBE_PATH,
+                &Self::headers_of(caller),
+            )
+            .map_err(|error| match error {
+                km_api::ApiError::Unauthorized(message) | km_api::ApiError::Forbidden(message) => {
+                    Refusal::NeedsPassword(message)
+                }
+                other => Refusal::Failed(other.to_string()),
+            })
+    }
+
+    async fn factory_password(&self) -> bool {
+        self.0.factory_password()
+    }
+
+    /// `remember` is ignored, and `Guard::remembering` answering `None` is why nothing ever sets it:
+    /// this host is the surface a password is *for*, so remembering one of its own would be a
+    /// credential kept beside the door it opens.
+    async fn login(
+        &self,
+        password: &str,
+        caller: &Caller,
+        _remember: bool,
+    ) -> Result<LoggedIn, Refusal> {
+        // Through `AdminAuth::login`, so this page meets the same rate limiter the JSON route does.
+        // An unknown peer folds into `0.0.0.0` rather than getting a free pass: a caller whose
+        // address the server cannot see is not a caller who should be able to guess without limit.
+        let from = caller
+            .peer
+            .map(|peer| peer.ip())
+            .unwrap_or(std::net::Ipv4Addr::UNSPECIFIED.into());
+        let grant = self
+            .0
+            .auth()
+            .login(from, password)
+            .map_err(|error| Refusal::NeedsPassword(error.to_string()))?;
+        // **A cookie, because on this host the token is the browser's.** See `guard::LoggedIn`.
+        Ok(LoggedIn::Cookie(Grant {
+            token: grant.token,
+            expires_in_secs: grant.expires_in_secs,
+        }))
     }
 }
 

@@ -444,3 +444,20 @@ songs-uncounted = could not be counted
 error-offline = This machine is not answering.
 error-unauthorized = This machine requires a password.
 error-not-found = Not found.
+
+# A song library's own page: the Library tab in place of This machine, and the few words the shared
+# tabs say differently on a host with no screen and no sound.
+tab-library = Library
+action-in-library = In this library
+library-what = What this library is
+library-name = Library name
+library-packages = Packages
+library-wallpaper-packs = Wallpaper packs
+library-unreadable = The library's facts could not be read.
+library-no-address = The library is not reachable on the network yet.
+library-address-hint = Machines on this network find the library by themselves. Where a machine or a tool asks for an address, type one of these.
+library-pin = Admin PIN
+library-pin-hint = The library generated this PIN at its first start. It is the password for installing and removing until you set your own, and the library prints it in its console and its log at every start until then.
+library-password-warning = Changing it signs out every browser and tool, including this one. Machines reading songs from the library are not affected.
+library-name-hint = Machines show this name when they offer the library. Up to 63 characters.
+factory-password-banner-library = This library is still on the PIN it generated.

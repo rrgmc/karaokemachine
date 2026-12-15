@@ -1,0 +1,76 @@
+{% extends "layout.html" %}
+{% block content %}
+
+{# **What the library is and whether it is well**, which is what its window is for by `On a desktop
+   the library lives in the icon bar, and its window manages it`: the name, the addresses, the PIN
+   while it is the generated one, and the counts. The facts lead for the Machine tab's reason -- they
+   are what somebody opening this tab came to read -- and the two settings a library has follow. #}
+<section class="card">
+  <h2>{{ "library-what"|t }}</h2>
+  {% match summary %}
+  {% when Some with (summary) %}
+  <dl class="facts">
+    <dt>{{ "library-name"|t }}</dt><dd>{{ summary.name }}</dd>
+    <dt>{{ "library-packages"|t }}</dt><dd>{{ summary.packages }}</dd>
+    <dt>{{ "tab-songs"|t }}</dt><dd>{{ summary.songs }}</dd>
+    <dt>{{ "library-wallpaper-packs"|t }}</dt><dd>{{ summary.wallpaper_packs }}</dd>
+  </dl>
+  {% if summary.urls.is_empty() %}
+  <p class="empty">{{ "library-no-address"|t }}</p>
+  {% else %}
+  <ul class="addresses">
+    {% for url in summary.urls %}
+    <li><a href="{{ url }}">{{ url }}</a></li>
+    {% endfor %}
+  </ul>
+  <p class="hint">{{ "library-address-hint"|t }}</p>
+  {% endif %}
+  {% when None %}
+  <p class="empty">{{ "library-unreadable"|t }}</p>
+  {% endmatch %}
+</section>
+
+{# **The PIN, while it is the password and only then.** A library has no television to draw it on,
+   so `A library's password is optional for reading and never for changing it` makes its window the
+   place -- seeing the window of the computer the library runs on is its equivalent of being in the
+   room. It goes the moment the owner sets their own below, as the machine's goes from its screen. #}
+{% match summary %}
+{% when Some with (summary) %}
+{% match summary.factory_pin %}
+{% when Some with (pin) %}
+<section class="card">
+  <h2>{{ "library-pin"|t }}</h2>
+  <p class="mono">{{ pin }}</p>
+  <p class="hint">{{ "library-pin-hint"|t }}</p>
+</section>
+{% when None %}
+{% endmatch %}
+{% when None %}
+{% endmatch %}
+
+<section class="card" id="password">
+  <h2>{{ "password-field"|t }}</h2>
+  <p class="hint">{{ "library-password-warning"|t }}</p>
+  <form method="post" action="/admin/library/password">
+    <label>
+      {{ "password-new"|t }}
+      <input type="password" name="password" minlength="4" autocomplete="new-password"
+             placeholder="{{ "password-placeholder"|t }}">
+    </label>
+    <button type="submit">{{ "password-change"|t }}</button>
+  </form>
+</section>
+
+<section class="card">
+  <h2>{{ "library-name"|t }}</h2>
+  <p class="hint">{{ "library-name-hint"|t }}</p>
+  <form method="post" action="/admin/library/name">
+    <label>
+      {{ "machine-name-field"|t }}
+      <input type="text" name="name" value="{{ chrome.machine_name }}" maxlength="63" required>
+    </label>
+    <button type="submit">{{ "action-rename"|t }}</button>
+  </form>
+</section>
+
+{% endblock %}

@@ -20,6 +20,10 @@
 //! * `PUT /library/v1/admin/read-password` — setting or clearing it, with the admin password.
 //! * `GET` and `PUT /library/v1/admin/autostart` — whether the library starts when its owner signs
 //!   in, read from and written to the operating system ([`autostart`]).
+//! * `GET /library/v1/admin/summary` — the name, the addresses, the PIN while it is the generated
+//!   one, and the counts, with the admin password.
+//! * `/admin/` — the owner's page, `km-admin-pages` as its third host: Library, Songs, Pictures
+//!   and Problems, behind the admin password. See [`pages`].
 //!
 //! Where to look: [`settings`] for the files, [`host`] for the catalog and the controller, and
 //! [`Library`] for how they are put together and served.
@@ -32,9 +36,10 @@ use axum::Router;
 use axum::extract::{Request, State};
 use axum::http::{HeaderMap, StatusCode, header};
 use axum::middleware::{Next, from_fn_with_state};
-use axum::response::{IntoResponse, Response};
+use axum::response::{IntoResponse, Redirect, Response};
 use axum::routing::{get, post, put};
 use km_api::handlers::{Body, Peer, Segment};
+use km_api::routes::ADMIN_PAGE_PATH;
 use km_api::{Access, ApiConfig, ApiError, ApiState, Events};
 use km_install::{HostCatalog, Installer};
 use serde::{Deserialize, Serialize};
@@ -44,6 +49,7 @@ pub mod autostart;
 #[cfg(feature = "desktop")]
 mod desktop;
 pub mod host;
+pub mod pages;
 pub mod run;
 pub mod settings;
 
@@ -192,11 +198,27 @@ impl Library {
                 autostart::ROUTE,
                 get(autostart::get_autostart).put(autostart::put_autostart),
             )
+            .route(
+                &format!("{LIBRARY_PREFIX}/admin/summary"),
+                get(pages::summary),
+            )
             .with_state(self.clone())
             .nest(
                 &format!("{LIBRARY_PREFIX}/wallpapers"),
                 sm_mirror::router(self.host.dirs().wallpapers_dir()),
-            );
+            )
+            // The owner's page, where the machine mounts its own. `nest` matches `/admin` and not
+            // `/admin/`, so the slash a person types is redirected -- temporarily, for
+            // `km_api::routes`' reason: a browser keeps a permanent redirect for good.
+            .nest(ADMIN_PAGE_PATH, pages::router(self))
+            .route(
+                &format!("{ADMIN_PAGE_PATH}/"),
+                get(|| async { Redirect::temporary(ADMIN_PAGE_PATH) }),
+            )
+            // A library's address, typed into a browser, is its owner's page: it has no singer's
+            // remote to put at the root. `On Linux it runs without an icon or a window` names this
+            // as how the page is reached there.
+            .route("/", get(|| async { Redirect::temporary(ADMIN_PAGE_PATH) }));
         km_api::routes::shared_router(self.state.clone())
             .merge(own)
             .layer(from_fn_with_state(self.clone(), read_gate))
@@ -243,9 +265,13 @@ fn auth_word(gate: &PasswordGate) -> &'static str {
 /// Whether a path is open whatever the read password says.
 ///
 /// Discovery, because it is how a client learns that a password is needed at all. The logins,
-/// because they are how it gets past one. And the admin routes, which the admin password guards.
+/// because they are how it gets past one. And the admin routes, which the admin password guards —
+/// the owner's page among them, whose own guard sends a browser with no admin token to its login.
 fn open_to_all(path: &str) -> bool {
-    path == "/api/v1/discover"
+    path == "/"
+        || path == ADMIN_PAGE_PATH
+        || path.starts_with(&format!("{ADMIN_PAGE_PATH}/"))
+        || path == "/api/v1/discover"
         || path == km_api::routes::LOGIN_PATH
         || path == km_api::routes::ADMIN_LOGIN_PATH
         || path.starts_with("/api/v1/admin/")

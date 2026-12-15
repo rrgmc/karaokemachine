@@ -6,8 +6,9 @@
 ## One crate, and the hosts that serve it
 
 `crates/machine/km-admin-pages` is server-rendered askama templates with **no JavaScript at all**. It
-compiles into whichever binary links it. **Two hosts serve it**: the machine in its own process, and
-`km-admin` over HTTP. Without that,
+compiles into whichever binary links it. **Three hosts serve it**: the machine in its own process,
+`km-admin` over HTTP, and `km-library` in its own process (see
+[The third host: a song library](#the-third-host-a-song-library)). Without that,
 [`Two admin surfaces, one vocabulary`](../decisions/distribution.md#two-admin-surfaces-one-vocabulary)
 would be a rule holding two implementations in step by hand. Each would have its own settings pane,
 output picker and factory-password banner.
@@ -316,10 +317,53 @@ machine's own sentence names a path. So this host words a vaguer one itself. A p
 not cross at all, because `PackageDto` carries no byte count. So that column is empty on a tool and
 holds a number on the machine's own page.
 
+`Capabilities::library()` is the third set, and the next section has it.
+
 `Chrome::program` is the one thing the shared layout says on one host and not the other.
 `What the tool calls itself` requires km-admin's pages to say *KaraokeMachine Admin*. A layout showing
 only the machine's name would have dropped that. A test asserting the product's name was on the page
 caught it.
+
+## The third host: a song library
+
+`km-library` nests `km_admin_pages::router` at `/admin` as the machine does, and redirects `/` to it:
+a library has no singer's remote to put at its root. `km-library/src/pages.rs` is the wiring.
+
+| | The library, at `/admin/` |
+|---|---|
+| Reaches the library | in process: `in_process::ThisMachine` over the library's own `ApiState`, whose catalog is `km_install::HostCatalog` |
+| Tabs | Library, Songs, Pictures, Problems |
+| Refused packages | listed with their folder, and deletable: `HostCatalog` answers the same `Catalog` methods the machine's does |
+| Pictures | the packs in the folder; no *On screen* card, because nothing is on a screen |
+| The guard | `in_process::AclGuard`, the machine's own, against the library's admin password |
+| Its own tab | `Library`, answered by `km_admin_pages::machine::Library` |
+
+**One flag, `Capabilities::library`, rather than one per thing a library lacks.** What it leaves out
+is everything that belongs to a machine with a screen and sound: the Sound tab, the sound faults on
+Problems, the *On screen* card, the linked-packages switch and every pane of *This machine*. Eight
+flags only ever set together would be eight chances for a template to read seven of them.
+`/admin/machine` and `/admin/sound` redirect to `/admin/library` on a library, and `/admin/library`
+to `/admin/machine` anywhere else, rather than answering a bare 404.
+
+**The Library tab is the one trait only a library answers**, `Option` on `Admin` for `Problems`'
+reason. Its shape is `km_api::dto::LibrarySummaryDto`, which `GET /library/v1/admin/summary` serves
+to an admin: the name, the id, the addresses, the PIN while it is the generated one, and the counts
+of packages, songs, wallpaper packs and refused files. The DTO is `km_api`'s so that `km-admin`,
+opening a library over the network, reads the route into the type the page already draws, without
+taking the library's crate and its SQLite. The route is admin-only because of the PIN.
+
+**The tab keeps the two settings a library has of a machine's**, the name and the password, as forms
+of its own at `/admin/library/name` and `/admin/library/password`. They call `Machine::set_name` and
+`Machine::set_password`, so a rename moves both the running name and `settings.json`, and a new
+password clears the PIN, exactly as on a machine. There is no reset, because its PIN would have no
+screen to be drawn on.
+
+**`AclGuard` moved out of the machine's crate** and beside `ThisMachine` when the library became the
+second in-process host. Two copies of one authorization path is what the guard was written to avoid.
+
+**The read password does not cover `/admin/`.** The library's read gate lets the owner's page
+through, because the page's own guard demands the admin password on every route but the login and
+the two assets, and whoever may change the library may read it.
 
 ## What the seam absorbed
 
