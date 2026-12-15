@@ -161,6 +161,16 @@ pub struct Paths {
     /// Filled in by [`crate::machine::Machine::new`] rather than by a constructor here, because a
     /// `Paths` has to exist before there is a settings file to read — it is what names the file.
     pub extra_package_dirs: Vec<PathBuf>,
+    /// The copy of a library's wallpaper packs, which takes the owner's folder's place while the
+    /// machine takes its songs from that library.
+    ///
+    /// `Wallpapers are copied to each machine` says the copy takes the place of the owner's folder
+    /// in `Where the owner's own wallpapers live`, under the same rule: an empty copy falls through
+    /// to the shipped set. So [`Self::wallpapers_dir`] answers this one when it is set, and every
+    /// reader of that folder follows. Nothing on a library writes the owner's folder, so nothing is
+    /// pointed at the copy that should not be. Filled in by [`crate::machine::Machine::new`] from
+    /// the mode, as [`Self::extra_package_dirs`] is from the settings.
+    pub library_wallpapers: Option<PathBuf>,
 }
 
 impl Paths {
@@ -219,6 +229,7 @@ impl Paths {
                 extra_data_dir: None,
                 extra_data_writable: false,
                 extra_package_dirs: Vec::new(),
+                library_wallpapers: None,
             },
             None => {
                 let fallback = PathBuf::from("karaokemachine-data");
@@ -234,6 +245,7 @@ impl Paths {
                     extra_data_dir: None,
                     extra_data_writable: false,
                     extra_package_dirs: Vec::new(),
+                    library_wallpapers: None,
                 }
             }
         }
@@ -330,6 +342,7 @@ impl Paths {
             extra_data_dir: None,
             extra_data_writable: false,
             extra_package_dirs: Vec::new(),
+            library_wallpapers: None,
         }
     }
 
@@ -362,6 +375,7 @@ impl Paths {
             extra_data_dir: None,
             extra_data_writable: false,
             extra_package_dirs: Vec::new(),
+            library_wallpapers: None,
         }
     }
 
@@ -400,6 +414,7 @@ impl Paths {
             extra_data_dir: Some(documents.to_path_buf()),
             extra_data_writable: true,
             extra_package_dirs: Vec::new(),
+            library_wallpapers: None,
         }
     }
 
@@ -451,8 +466,13 @@ impl Paths {
     ///
     /// This is the folder's *location*, not the answer to which wallpapers are shown — that is
     /// [`Paths::wallpaper_dir`], because an empty one falls through to the shipped set.
+    ///
+    /// On a library it is the copy of the library's packs, [`Self::library_wallpapers`].
     pub fn wallpapers_dir(&self) -> PathBuf {
-        self.data_dir.join(WALLPAPER_SUBDIR)
+        match &self.library_wallpapers {
+            Some(copy) => copy.clone(),
+            None => self.data_dir.join(WALLPAPER_SUBDIR),
+        }
     }
 
     /// The folder the owner's own SoundFont banks live in. See [`SOUNDFONT_SUBDIR`].

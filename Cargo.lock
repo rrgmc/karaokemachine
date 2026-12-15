@@ -2269,6 +2269,7 @@ dependencies = [
  "sm-bank",
  "sm-ios",
  "sm-locale",
+ "sm-mirror",
  "sm-osopen",
  "sm-register",
  "tao",
