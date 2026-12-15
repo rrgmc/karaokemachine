@@ -40,7 +40,7 @@ pub fn set(on: bool, launch: &Launch) -> anyhow::Result<()> {
             .and_then(|key| key.set_string(RUN_VALUE, launch.command_line()))
             .context("could not write the Run value")?;
         // A value Task Manager disabled stays disabled when it is rewritten; the mark has to go.
-        if let Ok(key) = CURRENT_USER.open(APPROVED_KEY)
+        if let Ok(key) = writable(APPROVED_KEY)
             && key.get_value(RUN_VALUE).is_ok()
         {
             key.remove_value(RUN_VALUE)
@@ -48,13 +48,22 @@ pub fn set(on: bool, launch: &Launch) -> anyhow::Result<()> {
         }
         return Ok(());
     }
-    if let Ok(key) = CURRENT_USER.open(RUN_KEY)
+    if let Ok(key) = writable(RUN_KEY)
         && key.get_string(RUN_VALUE).is_ok()
     {
         key.remove_value(RUN_VALUE)
             .context("could not remove the Run value")?;
     }
     Ok(())
+}
+
+/// Opens a key under `HKEY_CURRENT_USER` to remove a value from it.
+///
+/// **`CURRENT_USER.open` asks for read access only**, so a `remove_value` on what it returns fails
+/// with access denied: `--autostart off` used to leave the `Run` value in place, and turning the
+/// library on left Task Manager's disabled mark.
+fn writable(path: &str) -> windows_registry::Result<windows_registry::Key> {
+    CURRENT_USER.options().read().write().open(path)
 }
 
 /// Whether Task Manager's Startup tab has this value switched off.
@@ -65,4 +74,27 @@ fn switched_off_in_task_manager() -> bool {
         .open(APPROVED_KEY)
         .and_then(|key| key.get_value(RUN_VALUE))
         .is_ok_and(|value| value.first().is_some_and(|byte| byte & 1 == 1))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// On a scratch key of its own, never the `Run` key: a test must not register anything on the
+    /// computer it runs on.
+    #[test]
+    fn a_value_is_removed_from_a_key_opened_to_remove_it() {
+        let path = format!(r"Software\km-library-test-{}", std::process::id());
+        CURRENT_USER
+            .create(&path)
+            .and_then(|key| key.set_string(RUN_VALUE, "x"))
+            .unwrap();
+        let read_only = CURRENT_USER.open(&path).unwrap().remove_value(RUN_VALUE);
+        let removed = writable(&path).and_then(|key| key.remove_value(RUN_VALUE));
+        let left = CURRENT_USER.open(&path).unwrap().get_string(RUN_VALUE);
+        CURRENT_USER.remove_tree(&path).unwrap();
+        assert!(read_only.is_err(), "a key opened to read refuses a removal");
+        removed.unwrap();
+        assert!(left.is_err(), "the value is gone");
+    }
 }
