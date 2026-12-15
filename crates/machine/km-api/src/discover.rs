@@ -27,6 +27,34 @@ use crate::connect::{ConnectInfo, ConnectProblem};
 /// The DNS-SD service type.
 pub const SERVICE_TYPE: &str = "_karaokemachine._tcp.local.";
 
+/// The DNS-SD service type a song library advertises: `km-library`, not a machine to sing on.
+///
+/// **A name of its own, so a remote browsing [`SERVICE_TYPE`] never offers a library as a machine.**
+/// See `The library advertises under a name of its own` in `docs/decisions/library.md`.
+pub const LIBRARY_SERVICE_TYPE: &str = "_kmlibrary._tcp.local.";
+
+/// A service type and the TXT records a host adds to the ones every [`Discovery`] carries.
+///
+/// Handed to [`crate::ApiState::advertise_as`] by a host that is not a machine. `txt` is asked each
+/// time the advertiser looks, so a record that follows a setting -- the library's `auth` -- is
+/// published again when the setting changes.
+#[derive(Clone)]
+pub struct Service {
+    /// The DNS-SD type, ending in `.local.`.
+    pub service_type: &'static str,
+    /// The records to publish beside `v`, `id`, `name`, `api` and `url`.
+    pub txt: std::sync::Arc<dyn Fn() -> Vec<(String, String)> + Send + Sync>,
+}
+
+impl std::fmt::Debug for Service {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("Service")
+            .field("service_type", &self.service_type)
+            .finish_non_exhaustive()
+    }
+}
+
 /// The payload's own version, so a future client can tell what it is looking at.
 pub const PROTOCOL_VERSION: u32 = 1;
 
@@ -356,6 +384,21 @@ impl Advert {
         addresses: &[IpAddr],
         port: u16,
     ) -> Result<Self, AdvertError> {
+        Self::start_as(SERVICE_TYPE, discovery, &[], addresses, port)
+    }
+
+    /// Starts advertising under `service_type`, with `extra` TXT records after the usual ones.
+    ///
+    /// The library's door: [`LIBRARY_SERVICE_TYPE`] with its `auth` record. Everything else about
+    /// the advertisement -- the instance name, the host name, the honouring of [`NO_MDNS_ENV_VAR`] --
+    /// is [`Self::start`]'s.
+    pub fn start_as(
+        service_type: &str,
+        discovery: &Discovery,
+        extra: &[(String, String)],
+        addresses: &[IpAddr],
+        port: u16,
+    ) -> Result<Self, AdvertError> {
         if addresses.is_empty() {
             return Err(AdvertError::NoAddress);
         }
@@ -370,10 +413,11 @@ impl Advert {
         // somebody renames it.
         let instance = sanitise_instance_name(&discovery.name);
         let host = format!("{}.local.", sanitise_instance_name(&discovery.id));
-        let properties = discovery.txt_records();
+        let mut properties = discovery.txt_records();
+        properties.extend(extra.iter().cloned());
 
         let info = mdns_sd::ServiceInfo::new(
-            SERVICE_TYPE,
+            service_type,
             &instance,
             &host,
             addresses,
