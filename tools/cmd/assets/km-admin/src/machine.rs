@@ -540,7 +540,7 @@ pub enum Refused {
 /// A bare host or IP gets the machine's own default port, which is what somebody who has changed
 /// nothing wants. **It is `km-remote`'s function and not a copy of it**, so the two tools cannot
 /// disagree about where a port goes.
-pub use km_api::discover::known::normalize;
+pub use km_api::discover::normalize;
 
 /// A machine, and whatever token this program holds for it.
 #[derive(Clone)]

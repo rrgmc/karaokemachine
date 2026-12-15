@@ -25,7 +25,7 @@ use km_api::discover::Sighting;
 use km_api::discover::known::{self, Known, Why};
 use km_api::discover::watch::{Observed, Watcher};
 
-pub use km_api::discover::known::normalize;
+pub use km_api::discover::normalize;
 
 /// One way of looking for a karaoke machine on the network.
 ///
@@ -130,7 +130,8 @@ impl Mdns {
 
     /// The watcher, opened on the first call and shared from then on.
     fn watcher(&self) -> &Watcher {
-        self.watcher.get_or_init(Watcher::start)
+        self.watcher
+            .get_or_init(|| Watcher::start(km_api::discover::SERVICE))
     }
 }
 

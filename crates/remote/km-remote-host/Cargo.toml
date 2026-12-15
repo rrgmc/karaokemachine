@@ -23,9 +23,10 @@ workspace = true
 # as this code is concerned, which makes "the host chooses" a compile-time fact rather than a
 # convention: there is no default in here to fall back to.
 #
-# Note that this does not keep `mdns-sd` out of anybody's binary -- `km-api` depends on it
-# unconditionally, so it is linked either way. What it buys is that no code path in this crate can
-# reach `ServiceDaemon::new()`, which is what matters on a platform that will not let it work.
+# Note that this does not keep `mdns-sd` out of anybody's binary -- `km-api` reaches it through
+# `sm-discover` unconditionally, so it is linked either way. What it buys is that no code path in
+# this crate can reach `ServiceDaemon::new()`, which is what matters on a platform that will not let
+# it work.
 km-remote-core = { workspace = true }
 tokio = { workspace = true }
 tracing = { workspace = true }

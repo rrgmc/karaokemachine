@@ -599,6 +599,7 @@ impl Server {
                     // that sits idle beside a working machine; the worst thing that happens to
                     // `km-package-builder` is a package installed on somebody else's box.
                     adopts: true,
+                    default_port: km_api::discover::SERVICE.default_port,
                 };
                 let km_api::discover::known::Choice::Use { url, why } =
                     km_api::discover::known::choose(&situation)

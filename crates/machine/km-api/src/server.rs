@@ -18,7 +18,9 @@ use crate::access::Access;
 use crate::auth::{AdminAuth, bearer_token};
 use crate::config::ApiConfig;
 use crate::connect::{ConnectInfo, resolve};
-use crate::discover::{Advert, AdvertAction, Discovery, advert_action, advertisable_addresses};
+use crate::discover::{
+    Advert, AdvertAction, Discovery, SERVICE, advert_action, advertisable_addresses,
+};
 use crate::error::{ApiError, ApiResult};
 use crate::events::{Events, run_state_ticker};
 use crate::listener::{HeldListener, Relisten};
@@ -829,7 +831,7 @@ async fn run_advertiser(state: ApiState, port: u16, slot: Arc<Mutex<Option<Adver
         // *is* the guard, and putting the advertisement on a timer is precisely the change that
         // could have lost it — before this, a test could only open a daemon by getting `bind` wrong
         // once, and now there is something that would try again every five seconds.
-        let wanted = advertisable_addresses(&state.connect_info());
+        let wanted = advertisable_addresses(&state.connect_info().urls);
         let wanted_name = state.machine_name();
         let current = published
             .as_ref()
@@ -859,7 +861,14 @@ async fn run_advertiser(state: ApiState, port: u16, slot: Arc<Mutex<Option<Adver
                 // Built after the address rather than before it: `discovery()` reads
                 // `connect_info`, and the whole point here is that it has just changed.
                 let discovery = state.discovery();
-                match Advert::start(&discovery, &addresses, port) {
+                match Advert::start(
+                    &SERVICE,
+                    &discovery.name,
+                    &discovery.id,
+                    &discovery.txt_records(),
+                    &addresses,
+                    port,
+                ) {
                     Ok(advert) => {
                         *slot.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) =
                             Some(advert);

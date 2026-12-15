@@ -193,7 +193,9 @@ impl State {
             .watcher
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .get_or_insert_with(km_api::discover::watch::Watcher::start);
+            .get_or_insert_with(|| {
+                km_api::discover::watch::Watcher::start(km_api::discover::SERVICE)
+            });
     }
 
     /// The machines advertising themselves right now. Empty before [`Self::start_watching`].
@@ -279,6 +281,7 @@ impl State {
                 stale: km_api::discover::known::is_stale(&known, std::time::SystemTime::now()),
                 // This program uploads packages, banks and photographs. See the note above.
                 adopts: false,
+                default_port: km_api::discover::SERVICE.default_port,
             })
         else {
             return None;

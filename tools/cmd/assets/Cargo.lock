@@ -2128,11 +2128,11 @@ dependencies = [
  "km-song",
  "km-songbook",
  "km-songcode",
- "mdns-sd",
  "percent-encoding",
  "serde",
  "serde_json",
  "sha2 0.11.0",
+ "sm-discover",
  "sm-locale",
  "thiserror 2.0.20",
  "tokio",
@@ -3866,6 +3866,20 @@ dependencies = [
  "tracing",
  "ureq",
  "zip",
+]
+
+[[package]]
+name = "sm-discover"
+version = "0.9.0"
+source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.9.0#9a34ed08f9f0914c48c5a9cae0d67c2fdb8d31d2"
+dependencies = [
+ "getrandom 0.4.3",
+ "mdns-sd",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.20",
+ "tokio",
+ "tracing",
 ]
 
 [[package]]
