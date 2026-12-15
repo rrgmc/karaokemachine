@@ -59,6 +59,8 @@ replace.
 | `cargo km-site-pack` | `run -p km-site-pack --` |
 | `cargo km-remote` | `run -p km-remote --` |
 | `cargo km-remote-desktop` | …with `--features desktop`, the windowed build |
+| `cargo km-library` | `run -p km-library --` |
+| `cargo km-library-desktop` | …with `--features desktop`, the icon in the bar and the window |
 | `cargo km-carols` | `run -p km-carols --` |
 | `cargo km-pick` | `run -p km-pick --` |
 | `cargo km-preview` | `run -p km-display --example preview` |

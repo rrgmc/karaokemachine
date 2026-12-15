@@ -89,12 +89,14 @@ PianoMachine adopts them in milestone 8. That milestone is part of this plan, no
 
 - [ ] `km-admin-pages` gains a third host: Songs, Pictures and Problems, and a Library tab with the
       name, the address, the PIN while it is the generated one, and the counts.
-- [ ] Windows and macOS: an icon in the bar with `Show window`, `Open in browser` and `Quit`. The
+- [x] Windows and macOS: an icon in the bar with `Show window`, `Open in browser` and `Quit`. The
       window closes to the icon.
-- [ ] Linux runs headless, as it does today for the other tools.
-- [ ] `--autostart on|off`: the `Run` value on Windows and `SMAppService` on macOS. A **Start when
-      I sign in** checkbox in the window reads the registration itself, and the first start on macOS
-      asks once.
+- [x] Linux runs headless, as it does today for the other tools.
+- [x] `--autostart on|off`: the `Run` value on Windows and `SMAppService` on macOS, and the first
+      start on macOS asks once. `GET` and `PUT /library/v1/admin/autostart` read and set the
+      registration itself.
+- [ ] The **Start when I sign in** checkbox on the Library tab, over those two routes: hidden when
+      `available` is false, with `detail` beside it.
 
 ### 5. A machine on a library
 
