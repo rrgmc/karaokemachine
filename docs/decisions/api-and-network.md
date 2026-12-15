@@ -1084,14 +1084,39 @@ serves them, which is stronger than this decision asks and costs nothing.
 owner should not be able to switch off a machine's own configuration surface and then need it. The
 password is the control that means something.
 
-**The banner nags rather than warns, and it links to the Machine tab.** It says that the machine is
-still on the PIN it made for itself. It is on **every** tab. Mentioning it only on the one somebody
-may never open would hide the most important thing about the page they are using.
+**The banner nags rather than warns, and it links to the password on the Access pane.** It says
+that the machine is still on the PIN it made for itself. It is on **every** tab. Mentioning it only
+on the one somebody may never open would hide the most important thing about the page they are using.
 
-**Three controls live on the Machine tab**: changing the password, ending every session at once, and
-the debugging switch. The middle one is there because *sign out everywhere* and *change the password*
-are different acts. An owner whose phone went missing should not have to pick a new password and then
-tell the house what it is.
+**Changing the password and signing out everywhere share the Access pane.** They are different acts.
+An owner whose phone went missing should not have to pick a new password and then tell the house
+what it is.
+
+### It is drawn as an application window, and a save stays where it was made
+
+**The owner's page looks and behaves like a settings window, not like a web page.** A sidebar names
+the tabs with an icon each, and becomes a bar across the top on a phone. A section is a small
+heading over rows: what the setting is on the left, its control on the right, a hairline between
+rows. No section is a box. A row's description is one short sentence; the reasoning stays in the
+template comments.
+
+**A setting that is one on/off is a switch that saves on one press.** The switch is a submit button
+posting the opposite of what it shows, so it needs no script and no Save beside it. A setting with
+several fields is one form with one Save at its foot. Demo mode is one of those, because its route
+takes two answers (`Turning demo mode on is an owner's act; knowing it is on is not`).
+
+**A save comes back to the section it was made in.** Every form names its section as `?at=<id>`
+in its action, and one layer over the router appends `#<id>` to the redirect that answers it. The
+Machine tab's pane already rode in the query string. Before this, every save reloaded the page at
+its top, which on a long pane read as being sent somewhere else.
+
+**What a save said is a toast at the foot of the window**, not a banner at the top that the
+returned-to section has scrolled off screen. A good one fades by itself. A warning or a failure
+stays until its close box is ticked, which is a checkbox and `:checked`.
+
+**Still no script.** Moving between tabs and saving crossfade through cross-document view
+transitions in CSS, so a reload does not flash. A browser without them reloads the page as before.
+The rule above stands: every control here works with scripting off.
 
 ### The singer's remote links to it, at the foot of the Setup tab
 

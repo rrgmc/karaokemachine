@@ -1,85 +1,17 @@
 {% extends "layout.html" %}
 {% block content %}
 
-{# **The information panel is above the strip and never in it.** It is built entirely from public
-   reads and is what this tab is *for*; everything below is something you came to change, and you
-   came to change one of them. The same division `km-admin`'s machine page makes, and for the same
-   reason it records: stacked, changing a password meant scrolling past a debug switch and a rename
-   box, and the page's length was the only thing saying how much there was to get wrong here. #}
-<section class="card">
-  <h2>{{ "machine-where"|t }}</h2>
-  {# **The facts lead and the addresses follow them.** The name says *which* machine this is, and
-     that is what somebody is checking when they read this card at all -- every other fact here is
-     true of any machine. An address is what to do with the machine once you know it is the right
-     one, so it reads after the name rather than before it. The name is drawn from the chrome, which
-     has it on every page for the heading, so it costs no read of its own. #}
-  <dl class="facts">
-    <dt>{{ "machine-name"|t }}</dt><dd>{{ chrome.machine_name }}</dd>
-    <dt>{{ "tab-songs"|t }}</dt>
-    <dd>
-      {% match songs %}
-      {% when Some with (songs) %}{{ songs }}
-      {% when None %}{{ "songs-uncounted"|t }}
-      {% endmatch %}
-    </dd>
-    <dt>{{ "column-version"|t }}</dt><dd>{{ version }}</dd>
-  </dl>
-  {% if urls.is_empty() %}
-  <p class="empty">{{ "machine-unreachable"|t }}</p>
-  {% else %}
-  <ul class="addresses">
-    {% for url in urls %}
-    <li><a href="{{ url }}">{{ url }}</a></li>
-    {% endfor %}
-  </ul>
-  <p class="hint">{{ open_hint }}</p>
-  {% endif %}
+{# **The settings, one topic at a time**: flat radio siblings and `:checked ~`, no script. The radios
+   sit outside every form, so none posts a `machine-tab` key (a test asserts this by position). Both
+   hosts draw the same five panes (`Two admin surfaces, one vocabulary`); a section one host lacks
+   leaves its pane, never the strip.
 
-  {# **Which machine, and are we let in to it**, in the card that says which machine this is: on a
-     tool those are two halves of one fact, and neither is a setting. What *changes* either -- the
-     address box and the password field -- is on this program's front door, because the moment
-     somebody wants them is the moment every fact above is blank. `choose_machine` is off in the
-     machine's own host, which draws none of this: a machine has no say over which machine it is,
-     and holds no session with itself.
+   **A save comes back to where it was made.** The pane rides in the redirect's query string through
+   `handlers::back_pane`'s whitelist, and every form names its section with `?at=`, which
+   `place::keep_place` turns into the redirect's fragment.
 
-     **A sentence and a link, not a control.** The verb is *log in* here, on the machine's own page
-     and in the API's refusal -- see `km-admin says logged in`. Saying a door opened without saying
-     who opened it leaves the reader asking whether it means this program, this browser, or the
-     machine. #}
-  {% if chrome.capabilities.choose_machine %}
-  <div class="choose">
-    {% if logged_in %}
-    <p class="banner banner-good">{{ "login-yes"|t }}</p>
-    {% else %}
-    <p class="banner banner-warn">{{ "login-no"|t }}</p>
-    {% endif %}
-    <p class="hint"><a href="/admin/connect">{{ "machine-elsewhere"|t }}</a></p>
-  </div>
-  {% endif %}
-</section>
-
-{# **The settings, one topic at a time**, and the pattern is `km-package-builder`'s `.curate` strip
-   by way of `km-admin`'s copy of it: flat radio siblings and `:checked ~`, no JavaScript. Two things
-   about it are load-bearing rather than stylistic.
-
-   **The radios are flat siblings of the panes.** A strip that wrapped each pane would need `:has()`
-   to reach sideways out of itself, and `.pane { display: none }` is unconditional -- so a browser
-   that could not evaluate that would show *no* pane and this tab's whole settings half would be
-   gone. `:checked ~` has worked for a decade, and a stylesheet that fails to load leaves every
-   section on the page.
-
-   **They sit outside every form.** A radio inside a form would post a `machine-tab` key nobody
-   reads. A test asserts this by position.
-
-   **A pane is a topic, named for what it holds**, everyday first and the developer's last. Both
-   hosts draw the same five, because `Two admin surfaces, one vocabulary` requires a page on both to
-   be named the same in the same place. A card one host lacks leaves its pane, never the strip.
-
-   General opens, because it is the one pane that is never empty.
-
-   **A save comes back to the pane it was made on.** The pane rides in the redirect's query string,
-   is checked against a fixed list of names by `handlers::back_pane`, and an unknown one opens
-   General -- so nothing a caller sends reaches the `checked` attribute or the redirect. #}
+   **A setting that is one on/off is a switch that saves on one press** -- a submit button posting
+   the opposite of what it shows. A setting with several fields is one form with one Save. #}
 <div class="settings">
   <input type="radio" name="machine-tab" id="machine-tab-general"{% if pane.is(Pane::General) %} checked{% endif %}>
   <input type="radio" name="machine-tab" id="machine-tab-access"{% if pane.is(Pane::Access) %} checked{% endif %}>
@@ -87,7 +19,6 @@
   <input type="radio" name="machine-tab" id="machine-tab-playback"{% if pane.is(Pane::Playback) %} checked{% endif %}>
   <input type="radio" name="machine-tab" id="machine-tab-developer"{% if pane.is(Pane::Developer) %} checked{% endif %}>
 
-  {# Labels rather than buttons, so a click is the radio's own and needs nothing bound to it. #}
   <nav class="tabstrip">
     <label for="machine-tab-general">{{ "pane-general"|t }}</label>
     <label for="machine-tab-access">{{ "pane-access"|t }}</label>
@@ -97,442 +28,439 @@
   </nav>
 
   <div class="pane general">
-    <section class="card">
-      <h2>{{ "machine-name"|t }}</h2>
-      <p class="hint">{{ "machine-name-hint"|t }}</p>
-      <form method="post" action="/admin/machine/name">
-        <label>
-          {{ "machine-name-field"|t }}
-          <input type="text" name="name" value="{{ chrome.machine_name }}" maxlength="63" required>
-        </label>
-        <button type="submit">{{ "action-rename"|t }}</button>
+    {# **Which machine this is leads**, because that is what somebody checks first; the addresses
+       follow, because they are what to do with it once it is the right one. On a tool, whether the
+       program is logged in is the other half of the same fact. #}
+    <section class="card" id="name">
+      <h2>{{ "tab-machine"|t }}</h2>
+      <form method="post" action="/admin/machine/name?at=name" class="row">
+        <label class="what" for="machine-name"><b>{{ "machine-name"|t }}</b><small>{{ "machine-name-hint"|t }}</small></label>
+        <div class="how">
+          <input type="text" id="machine-name" name="name" value="{{ chrome.machine_name }}" maxlength="63" required>
+          <button type="submit">{{ "action-rename"|t }}</button>
+        </div>
       </form>
-    </section>
-
-    {# **Where the songs come from**: this machine's own folders, or one song library. Only the
-       machine's own host draws it, because only it can switch. Choosing is a page of its own,
-       because looking on the network takes seconds; going back to the machine's own songs is a
-       button here, because it asks nothing of the network. #}
-    {% match sources %}
-    {% when Some with (sources) %}
-    <section class="card" id="songs-from">
-      <h2>{{ "source-heading"|t }}</h2>
-      {% include "_sources.html" %}
-      <p><a href="/admin/machine/library">{{ "source-choose"|t }}</a></p>
-      {% if sources.next.is_library() %}
-      <form method="post" action="/admin/machine/library/local" class="inline">
-        <button type="submit">{{ "source-use-local"|t }}</button>
-      </form>
+      <div class="row">
+        <div class="what"><b>{{ "machine-where"|t }}</b>{% if !urls.is_empty() %}<small>{{ open_hint }}</small>{% endif %}</div>
+        <div class="how">
+          {% if urls.is_empty() %}
+          <span class="value">{{ "machine-unreachable"|t }}</span>
+          {% else %}
+          <ul class="addresses">
+            {% for url in urls %}
+            <li><a href="{{ url }}">{{ url }}</a></li>
+            {% endfor %}
+          </ul>
+          {% endif %}
+        </div>
+      </div>
+      <div class="row">
+        <div class="what"><b>{{ "tab-songs"|t }}</b></div>
+        <div class="how"><span class="value">
+          {% match songs %}
+          {% when Some with (songs) %}{{ songs }}
+          {% when None %}{{ "songs-uncounted"|t }}
+          {% endmatch %}
+        </span></div>
+      </div>
+      <div class="row">
+        <div class="what"><b>{{ "column-version"|t }}</b></div>
+        <div class="how"><span class="value">{{ version }}</span></div>
+      </div>
+      {% if chrome.capabilities.choose_machine %}
+      <div class="row">
+        <div class="what">
+          {% if logged_in %}<b>{{ "login-yes"|t }}</b>{% else %}<b>{{ "login-no"|t }}</b>{% endif %}
+        </div>
+        <div class="how"><a href="/admin/connect">{{ "machine-elsewhere"|t }}</a></div>
+      </div>
       {% endif %}
     </section>
-    {% when None %}
-    {% endmatch %}
 
-    {# What the *television* speaks, which is not what this page is in. Both hosts draw it where
-       they can set it: the machine sets it in process, and a tool sends
-       `PUT /admin/machine/locale`. The heading says which of the two languages it means, because
-       confusing them is the likeliest misreading of the whole feature. #}
-    {% if chrome.capabilities.screen_language %}
-    <section class="card">
-      <h2>{{ "locale-machine"|t }}</h2>
-      <form method="post" action="/admin/machine/locale" class="inline">
-        <select name="locale" aria-label="{{ "locale-machine"|t }}">
-          {% for choice in locales %}
-          <option value="{{ choice.tag }}"{% if choice.chosen %} selected{% endif %}>{{ choice.name }}</option>
-          {% endfor %}
-        </select>
-        <button type="submit">{{ "locale-save"|t }}</button>
+    {# What the *television* does: its language (which is not what this page is in), and the two
+       things it draws for whoever stands at it. #}
+    {% if chrome.capabilities.screen_language || window_menu.is_some() || display_panels.is_some() %}
+    <section class="card" id="screen">
+      <h2>{{ "group-screen"|t }}</h2>
+      {% if chrome.capabilities.screen_language %}
+      <form method="post" action="/admin/machine/locale?at=screen" class="row">
+        <label class="what" for="screen-locale"><b>{{ "locale-machine"|t }}</b></label>
+        <div class="how">
+          <select id="screen-locale" name="locale">
+            {% for choice in locales %}
+            <option value="{{ choice.tag }}"{% if choice.chosen %} selected{% endif %}>{{ choice.name }}</option>
+            {% endfor %}
+          </select>
+          <button type="submit">{{ "locale-save"|t }}</button>
+        </div>
       </form>
+      {% endif %}
+      {# Only from a machine that draws a Windows or macOS window. #}
+      {% match window_menu %}
+      {% when Some with (shown) %}
+      <form method="post" action="/admin/machine/window-menu?at=screen" class="row">
+        <div class="what"><b>{{ "window-menu-heading"|t }}</b><small>{{ "window-menu-hint"|t }}</small></div>
+        <div class="how">
+          <button type="submit" class="switch" role="switch" aria-checked="{{ shown }}" aria-label="{{ "window-menu-heading"|t }}"{% if !shown %} name="window_menu" value="yes"{% endif %}></button>
+        </div>
+      </form>
+      {% when None %}
+      {% endmatch %}
+      {% match display_panels %}
+      {% when Some with (shown) %}
+      <form method="post" action="/admin/machine/display-panels?at=screen" class="row">
+        <div class="what"><b>{{ "display-panels-heading"|t }}</b><small>{{ "display-panels-hint"|t }}</small></div>
+        <div class="how">
+          <button type="submit" class="switch" role="switch" aria-checked="{{ shown }}" aria-label="{{ "display-panels-heading"|t }}"{% if !shown %} name="display_panels" value="yes"{% endif %}></button>
+        </div>
+      </form>
+      {% when None %}
+      {% endmatch %}
     </section>
     {% endif %}
 
-    {# Only from a machine that draws a Windows or macOS window. Elsewhere the switch would change
-       nothing anybody can see. #}
-    {% match window_menu %}
-    {% when Some with (shown) %}
-    <section class="card">
-      <h2>{{ "window-menu-heading"|t }}</h2>
-      <p class="hint">{{ "window-menu-hint"|t }}</p>
-      <form method="post" action="/admin/machine/window-menu">
-        <label class="check">
-          <input type="checkbox" name="window_menu" value="yes"{% if shown %} checked{% endif %}>
-          {{ "window-menu-enabled"|t }}
-        </label>
-        <button type="submit">{{ "window-menu-save"|t }}</button>
-      </form>
-    </section>
-    {% when None %}
-    {% endmatch %}
-
-    {# Interactive panels drawn on the machine's own screen (Songs, Queue, Transport bar). Turn off
-       for a hosted public night where guests can reach the screen or mouse. #}
-    {% match display_panels %}
-    {% when Some with (shown) %}
-    <section class="card">
-      <h2>{{ "display-panels-heading"|t }}</h2>
-      <p class="hint">{{ "display-panels-hint"|t }}</p>
-      <form method="post" action="/admin/machine/display-panels">
-        <label class="check">
-          <input type="checkbox" name="display_panels" value="yes"{% if shown %} checked{% endif %}>
-          {{ "display-panels-enabled"|t }}
-        </label>
-        <button type="submit">{{ "display-panels-save"|t }}</button>
-      </form>
-    </section>
-    {% when None %}
-    {% endmatch %}
-
-    {# **Whether a newer release is out**, beside the version the information panel names. It
-       offers a download and the release page and installs nothing: installing stays the person's,
-       through the carrier they used. Check now answers when the check has started, so the notice
-       after it says to reload. See `The machine and the remote say when a newer release is out`. #}
+    {# **Whether a newer release is out.** It offers a download and the release page and installs
+       nothing. See `The machine and the remote say when a newer release is out`. #}
     {% match updates %}
     {% when Some with (card) %}
-    <section class="card">
+    <section class="card" id="updates">
       <h2>{{ "updates-heading"|t }}</h2>
-      <p class="hint">{{ "updates-hint"|t }}</p>
-      {% match card.release %}
-      {% when Some with (release) %}
-      <p class="banner banner-good">{{ card.found }}</p>
-      <ul class="addresses">
-        {% match release.download %}
-        {% when Some with (file) %}
-        <li><a href="{{ file.url }}">{{ card.download_label }}</a></li>
-        {% when None %}
-        {% endmatch %}
-        <li><a href="{{ release.page }}">{{ "updates-release-page"|t }}</a></li>
-      </ul>
-      <form method="post" action="/admin/machine/updates/skip" class="inline">
-        <input type="hidden" name="version" value="{{ release.version }}">
-        <button type="submit">{{ "updates-skip"|t }}</button>
+      <div class="row">
+        <div class="what">
+          {% match card.release %}
+          {% when Some with (release) %}
+          <b>{{ card.found }}</b>
+          {% when None %}
+          {% if card.checking %}<b>{{ "updates-checking"|t }}</b>
+          {% else if card.failed %}<b>{{ "updates-failed"|t }}</b>
+          {% else if card.up_to_date %}<b>{{ "updates-current"|t }}</b>
+          {% else %}<b>{{ version }}</b>
+          {% endif %}
+          {% endmatch %}
+          {% match card.checked_on %}
+          {% when Some with (said) %}<small>{{ said }}</small>
+          {% when None %}
+          {% endmatch %}
+        </div>
+        <div class="how">
+          {% match card.release %}
+          {% when Some with (release) %}
+          {% match release.download %}
+          {% when Some with (file) %}
+          <a href="{{ file.url }}">{{ card.download_label }}</a>
+          {% when None %}
+          {% endmatch %}
+          <a href="{{ release.page }}">{{ "updates-release-page"|t }}</a>
+          <form method="post" action="/admin/machine/updates/skip?at=updates" class="inline">
+            <input type="hidden" name="version" value="{{ release.version }}">
+            <button type="submit" class="quiet">{{ "updates-skip"|t }}</button>
+          </form>
+          {% when None %}
+          {% endmatch %}
+          <form method="post" action="/admin/machine/updates/check?at=updates" class="inline">
+            <button type="submit">{{ "updates-check-now"|t }}</button>
+          </form>
+        </div>
+      </div>
+      <form method="post" action="/admin/machine/updates/automatic?at=updates" class="row">
+        <div class="what">
+          <b>{{ "updates-automatic"|t }}</b>
+          {% if card.declined %}<small>{{ "updates-declined"|t }}</small>{% else %}<small>{{ "updates-hint"|t }}</small>{% endif %}
+        </div>
+        <div class="how">
+          <button type="submit" class="switch" role="switch" aria-checked="{{ card.automatic }}" aria-label="{{ "updates-automatic"|t }}"{% if !card.automatic %} name="automatic" value="yes"{% endif %}></button>
+        </div>
       </form>
-      {% when None %}
-      {% if card.checking %}
-      <p>{{ "updates-checking"|t }}</p>
-      {% else if card.failed %}
-      <p class="banner banner-warn">{{ "updates-failed"|t }}</p>
-      {% else if card.up_to_date %}
-      <p>{{ "updates-current"|t }}</p>
-      {% endif %}
-      {% endmatch %}
-      {% match card.checked_on %}
-      {% when Some with (said) %}
-      <p class="hint">{{ said }}</p>
-      {% when None %}
-      {% endmatch %}
-      <form method="post" action="/admin/machine/updates/check" class="inline">
-        <button type="submit">{{ "updates-check-now"|t }}</button>
-      </form>
-      <form method="post" action="/admin/machine/updates/automatic">
-        <label class="check">
-          <input type="checkbox" name="automatic" value="yes"{% if card.automatic %} checked{% endif %}>
-          {{ "updates-automatic"|t }}
-        </label>
-        <button type="submit">{{ "updates-save"|t }}</button>
-      </form>
-      {% if card.declined %}
-      <p class="hint">{{ "updates-declined"|t }}</p>
-      {% endif %}
     </section>
     {% when None %}
     {% endmatch %}
 
-    {# Last on its pane, and only where the host can do either. It is the only pair of controls
-       here that ends the session, so it stands away from the password on another pane. Restart
-       first, because it is the safer of the two. #}
+    {# Last on its pane: the only controls here that end the session. Restart first, the safer one.
+       Shutting down is a link, because `GET` asks and `POST` does. #}
     {% if power %}
-    <section class="card">
+    <section class="card" id="power">
       <h2>{{ "power-heading"|t }}</h2>
-      <form method="post" action="/admin/machine/power/restart" class="inline">
-        <button type="submit">{{ "power-restart"|t }}</button>
-      </form>
-      <p class="hint">{{ "power-restart-hint"|t }}</p>
-      {# A link and not a form, because `GET` asks and `POST` does — the same pair every removal on
-         these pages uses, so the confirmation adds no second URL for anything to learn. #}
+      <div class="row">
+        <div class="what"><small>{{ "power-restart-hint"|t }}</small></div>
+        <div class="how">
+          <form method="post" action="/admin/machine/power/restart" class="inline">
+            <button type="submit">{{ "power-restart"|t }}</button>
+          </form>
+        </div>
+      </div>
       {% if shutdown %}
-      <p><a href="/admin/machine/power/off" class="danger">{{ "power-shutdown"|t }}</a></p>
-      <p class="hint">{{ "power-shutdown-hint"|t }}</p>
+      <div class="row">
+        <div class="what"><small>{{ "power-shutdown-hint"|t }}</small></div>
+        <div class="how"><a href="/admin/machine/power/off" class="danger">{{ "power-shutdown"|t }}</a></div>
+      </div>
       {% endif %}
     </section>
     {% endif %}
   </div>
 
-  {# **Signing out everywhere shares this pane with the password.** They are different acts -- an
-     owner whose phone went missing should not have to pick a new password and then tell the house
-     what it is -- and they are the same topic: who gets in. #}
+  {# **Who gets in**: the password, the codes below it, and signing out everywhere -- a different act
+     from a new password, because an owner whose phone went missing should not have to pick a new
+     password and tell the house. #}
   <div class="pane access">
-    <section class="card">
+    <section class="card" id="password">
       <h2>{{ "password-field"|t }}</h2>
       {% if chrome.factory_password %}
       <p class="banner banner-warn">{{ "factory-password-explained"|t }}</p>
       {% endif %}
-      <p class="hint">{{ "password-change-warning"|t }}</p>
-      <form method="post" action="/admin/machine/password">
-        <label>
-          {{ "password-new"|t }}
-          <input type="password" name="password" minlength="4" autocomplete="new-password"
+      <form method="post" action="/admin/machine/password?at=password" class="row">
+        <label class="what" for="new-password"><b>{{ "password-new"|t }}</b><small>{{ "password-change-warning"|t }}</small></label>
+        <div class="how">
+          <input type="password" id="new-password" name="password" minlength="4" autocomplete="new-password"
                  placeholder="{{ "password-placeholder"|t }}">
-        </label>
-        <button type="submit">{{ "password-change"|t }}</button>
+          <button type="submit">{{ "password-change"|t }}</button>
+        </div>
       </form>
-      {# **The reset, and only where the new PIN can be read.** It puts the machine back on a
-         freshly generated PIN, which the machine then draws on its own television — so the act only
-         makes sense beside the screen that will show it. A tool changes the password and does not
-         reset it: *"what is missing from a box under a television is the first change; the recovery
-         is not missing, it is somewhere better."* #}
+      {# **The reset, only where the new PIN can be read**: the machine draws it on its own
+         television, so the act only makes sense beside that screen. #}
       {% if chrome.capabilities.password_reset %}
-      <form method="post" action="/admin/machine/password" class="inline">
-        <input type="hidden" name="clear" value="yes">
-        <button type="submit" class="danger">{{ "password-reset"|t }}</button>
+      <form method="post" action="/admin/machine/password?at=password" class="row">
+        <div class="what"></div>
+        <div class="how">
+          <input type="hidden" name="clear" value="yes">
+          <button type="submit" class="danger">{{ "password-reset"|t }}</button>
+        </div>
       </form>
       {% endif %}
     </section>
 
-    {# **Who may do what, beside the password that is the top of it.** The room level is what a
-       phone with no code gets. Each code raises a phone to its level, and is never drawn back. #}
+    {# The room level is what a phone with no code gets; each code raises a phone to its level. #}
     {% match access %}
     {% when Some with (access) %}
-    <section class="card">
+    <section class="card" id="access">
       <h2>{{ "access-heading"|t }}</h2>
-      <p class="hint">{{ "access-explained"|t }}</p>
-      <form method="post" action="/admin/machine/access">
-        <label>
-          {{ "access-room"|t }}
-          <select name="room">
+      <form method="post" action="/admin/machine/access?at=access" class="row">
+        <label class="what" for="access-room"><b>{{ "access-room"|t }}</b><small>{{ "access-explained"|t }}</small></label>
+        <div class="how">
+          <select id="access-room" name="room">
             <option value="view"{% if access.room == km_api::Access::View %} selected{% endif %}>{{ "access-view"|t }}</option>
             <option value="request"{% if access.room == km_api::Access::Request %} selected{% endif %}>{{ "access-request"|t }}</option>
             <option value="queue"{% if access.room == km_api::Access::Queue %} selected{% endif %}>{{ "access-queue"|t }}</option>
             <option value="control"{% if access.room == km_api::Access::Control %} selected{% endif %}>{{ "access-control"|t }}</option>
           </select>
-        </label>
-        <button type="submit">{{ "access-save"|t }}</button>
+          <button type="submit">{{ "access-save"|t }}</button>
+        </div>
       </form>
-      <form method="post" action="/admin/machine/access-code">
+      <form method="post" action="/admin/machine/access-code?at=access" class="row">
         <input type="hidden" name="level" value="queue">
-        <label>
-          {{ "access-queue-code"|t }}
-          ({% if access.queue_code %}{{ "access-code-set"|t }}{% else %}{{ "access-code-unset"|t }}{% endif %})
-          <input type="password" name="code" minlength="4" autocomplete="off"
+        <label class="what" for="code-queue"><b>{{ "access-queue-code"|t }}</b><small>{% if access.queue_code %}{{ "access-code-set"|t }}{% else %}{{ "access-code-unset"|t }}{% endif %}</small></label>
+        <div class="how">
+          <input type="password" id="code-queue" name="code" minlength="4" autocomplete="off"
                  placeholder="{{ "password-placeholder"|t }}">
-        </label>
-        <button type="submit">{{ "access-save"|t }}</button>
-        {% if access.queue_code %}
-        <button type="submit" name="clear" value="yes" class="danger">{{ "access-code-clear"|t }}</button>
-        {% endif %}
+          <button type="submit">{{ "access-save"|t }}</button>
+          {% if access.queue_code %}
+          <button type="submit" name="clear" value="yes" class="danger">{{ "access-code-clear"|t }}</button>
+          {% endif %}
+        </div>
       </form>
-      <form method="post" action="/admin/machine/access-code">
+      <form method="post" action="/admin/machine/access-code?at=access" class="row">
         <input type="hidden" name="level" value="control">
-        <label>
-          {{ "access-control-code"|t }}
-          ({% if access.control_code %}{{ "access-code-set"|t }}{% else %}{{ "access-code-unset"|t }}{% endif %})
-          <input type="password" name="code" minlength="4" autocomplete="off"
+        <label class="what" for="code-control"><b>{{ "access-control-code"|t }}</b><small>{% if access.control_code %}{{ "access-code-set"|t }}{% else %}{{ "access-code-unset"|t }}{% endif %}</small></label>
+        <div class="how">
+          <input type="password" id="code-control" name="code" minlength="4" autocomplete="off"
                  placeholder="{{ "password-placeholder"|t }}">
-        </label>
-        <button type="submit">{{ "access-save"|t }}</button>
-        {% if access.control_code %}
-        <button type="submit" name="clear" value="yes" class="danger">{{ "access-code-clear"|t }}</button>
-        {% endif %}
+          <button type="submit">{{ "access-save"|t }}</button>
+          {% if access.control_code %}
+          <button type="submit" name="clear" value="yes" class="danger">{{ "access-code-clear"|t }}</button>
+          {% endif %}
+        </div>
       </form>
-      <form method="post" action="/admin/machine/access-code">
+      <form method="post" action="/admin/machine/access-code?at=access" class="row">
         <input type="hidden" name="level" value="host">
-        <label>
-          {{ "access-host-code"|t }}
-          ({% if access.host_code %}{{ "access-code-set"|t }}{% else %}{{ "access-code-unset"|t }}{% endif %})
-          <input type="password" name="code" minlength="4" autocomplete="off"
+        <label class="what" for="code-host"><b>{{ "access-host-code"|t }}</b><small>{% if access.host_code %}{{ "access-code-set"|t }}{% else %}{{ "access-code-unset"|t }}{% endif %}</small></label>
+        <div class="how">
+          <input type="password" id="code-host" name="code" minlength="4" autocomplete="off"
                  placeholder="{{ "password-placeholder"|t }}">
-        </label>
-        <button type="submit">{{ "access-save"|t }}</button>
-        {% if access.host_code %}
-        <button type="submit" name="clear" value="yes" class="danger">{{ "access-code-clear"|t }}</button>
-        {% endif %}
+          <button type="submit">{{ "access-save"|t }}</button>
+          {% if access.host_code %}
+          <button type="submit" name="clear" value="yes" class="danger">{{ "access-code-clear"|t }}</button>
+          {% endif %}
+        </div>
       </form>
     </section>
     {% when None %}
     {% endmatch %}
 
-    <section class="card">
+    <section class="card" id="sessions">
       <h2>{{ "sessions-heading"|t }}</h2>
-      <p class="hint">{{ "sessions-explained"|t }}</p>
-      <form method="post" action="/admin/machine/sessions">
-        <button type="submit" class="danger">{{ "sessions-reset"|t }}</button>
+      <form method="post" action="/admin/machine/sessions?at=sessions" class="row">
+        <div class="what"><small>{{ "sessions-explained"|t }}</small></div>
+        <div class="how"><button type="submit" class="danger">{{ "sessions-reset"|t }}</button></div>
       </form>
     </section>
   </div>
 
   <div class="pane singers">
-    {# What the machine asks of a singer, and the order their songs take. One form, because all
-       four answers are written down together. #}
+    {# What the machine asks of a singer, and the order their songs take: one form, because all four
+       answers are written down together. Queue order first, because it decides whether the waiting
+       limit means anything. #}
     {% match singers %}
     {% when Some with (rules) %}
-    <section class="card">
+    <section class="card" id="singers">
       <h2>{{ "singers-heading"|t }}</h2>
-      <p class="hint">{{ "singers-explained"|t }}</p>
-      <form method="post" action="/admin/machine/singers">
-        {# First, because it decides whether the waiting limit below means anything. #}
-        <label for="singers-queue-order">{{ "singers-queue-order"|t }}</label>
-        <select id="singers-queue-order" name="queue_order">
-          <option value="arrival"{% if !rules.turns() %} selected{% endif %}>{{ "singers-order-arrival"|t }}</option>
-          <option value="turns"{% if rules.turns() %} selected{% endif %}>{{ "singers-order-turns"|t }}</option>
-        </select>
-        <label class="check">
-          <input type="checkbox" name="name_required" value="yes"{% if rules.name_required %} checked{% endif %}>
-          {{ "singers-name-required"|t }}
-        </label>
-        <label for="singers-max-per-device">{{ "singers-max-per-device"|t }}</label>
-        <input type="number" id="singers-max-per-device" name="max_per_device"
-               value="{% match rules.max_per_device %}{% when Some with (cap) %}{{ cap }}{% when None %}{% endmatch %}"
-               min="1" max="{{ singers_cap_max }}" step="1" inputmode="numeric">
-        <label for="singers-max-waiting">{{ "singers-max-waiting"|t }}</label>
-        <input type="number" id="singers-max-waiting" name="max_waiting" value="{{ rules.max_waiting }}"
-               min="0" max="{{ singers_cap_max }}" step="1" inputmode="numeric">
-        <button type="submit">{{ "singers-save"|t }}</button>
+      <form method="post" action="/admin/machine/singers?at=singers" class="rows">
+        <div class="row">
+          <label class="what" for="singers-queue-order"><b>{{ "singers-queue-order"|t }}</b></label>
+          <div class="how">
+            <select id="singers-queue-order" name="queue_order">
+              <option value="arrival"{% if !rules.turns() %} selected{% endif %}>{{ "singers-order-arrival"|t }}</option>
+              <option value="turns"{% if rules.turns() %} selected{% endif %}>{{ "singers-order-turns"|t }}</option>
+            </select>
+          </div>
+        </div>
+        <div class="row">
+          <label class="what" for="singers-name-required"><b>{{ "singers-name-required"|t }}</b></label>
+          <div class="how">
+            <input type="checkbox" class="switch" id="singers-name-required" name="name_required" value="yes"{% if rules.name_required %} checked{% endif %}>
+          </div>
+        </div>
+        <div class="row">
+          <label class="what" for="singers-max-per-device"><b>{{ "singers-max-per-device"|t }}</b><small>{{ "singers-max-per-device-hint"|t }}</small></label>
+          <div class="how">
+            <input type="number" id="singers-max-per-device" name="max_per_device"
+                   value="{% match rules.max_per_device %}{% when Some with (cap) %}{{ cap }}{% when None %}{% endmatch %}"
+                   min="1" max="{{ singers_cap_max }}" step="1" inputmode="numeric">
+          </div>
+        </div>
+        <div class="row">
+          <label class="what" for="singers-max-waiting"><b>{{ "singers-max-waiting"|t }}</b><small>{{ "singers-max-waiting-hint"|t }}</small></label>
+          <div class="how">
+            <input type="number" id="singers-max-waiting" name="max_waiting" value="{{ rules.max_waiting }}"
+                   min="0" max="{{ singers_cap_max }}" step="1" inputmode="numeric">
+          </div>
+        </div>
+        <div class="save"><button type="submit" class="primary">{{ "singers-save"|t }}</button></div>
       </form>
     </section>
     {% when None %}
     <p class="empty">{{ "pane-singers-none"|t }}</p>
     {% endmatch %}
 
-    {# Beside the singers, because it is their evening the machine keeps. A machine with no such
-       route answers `None`, and the card is not drawn. #}
     {% match keep_evening %}
     {% when Some with (kept) %}
-    <section class="card">
+    <section class="card" id="evening">
       <h2>{{ "keep-evening-heading"|t }}</h2>
-      <p class="hint">{{ "keep-evening-hint"|t }}</p>
-      <form method="post" action="/admin/machine/keep-evening">
-        <label class="check">
-          <input type="checkbox" name="keep_evening" value="yes"{% if kept %} checked{% endif %}>
-          {{ "keep-evening-enabled"|t }}
-        </label>
-        <button type="submit">{{ "keep-evening-save"|t }}</button>
+      <form method="post" action="/admin/machine/keep-evening?at=evening" class="row">
+        <div class="what"><b>{{ "keep-evening-enabled"|t }}</b><small>{{ "keep-evening-hint"|t }}</small></div>
+        <div class="how">
+          <button type="submit" class="switch" role="switch" aria-checked="{{ kept }}" aria-label="{{ "keep-evening-enabled"|t }}"{% if !kept %} name="keep_evening" value="yes"{% endif %}></button>
+        </div>
       </form>
     </section>
     {% when None %}
     {% endmatch %}
   </div>
 
-  {# What happens around and during a song. The announcement before it, the demo when nobody
-     sings, and two choices about how a song ends and sounds. #}
+  {# What happens around and during a song. #}
   <div class="pane playback">
-    {# One form, where demo mode has two. Both values are always written down, so one Save means
-       one thing for both. #}
-    <section class="card">
+    {# **The switch and the length post to one route**, each carrying the other's current value
+       hidden, so the switch saves on one press and the length keeps its own Save. #}
+    <section class="card" id="announcement">
       <h2>{{ "announcement-heading"|t }}</h2>
-      <p class="hint">{{ "announcement-hint"|t }}</p>
-      <form method="post" action="/admin/machine/announcement">
-        <label class="check">
-          <input type="checkbox" name="enabled" value="yes"{% if announcement_enabled %} checked{% endif %}>
-          {{ "announcement-enabled"|t }}
-        </label>
-        <label for="announcement-length">{{ "announcement-length-label"|t }}</label>
-        <input type="number" id="announcement-length" name="length_secs" value="{{ announcement_length_secs }}"
-               min="1" max="{{ announcement_length_max }}" step="1" inputmode="numeric">
-        <button type="submit">{{ "announcement-save"|t }}</button>
+      <form method="post" action="/admin/machine/announcement?at=announcement" class="row">
+        <div class="what"><b>{{ "announcement-enabled"|t }}</b><small>{{ "announcement-hint"|t }}</small></div>
+        <div class="how">
+          <input type="hidden" name="length_secs" value="{{ announcement_length_secs }}">
+          <button type="submit" class="switch" role="switch" aria-checked="{{ announcement_enabled }}" aria-label="{{ "announcement-enabled"|t }}"{% if !announcement_enabled %} name="enabled" value="yes"{% endif %}></button>
+        </div>
+      </form>
+      <form method="post" action="/admin/machine/announcement?at=announcement" class="row">
+        {% if announcement_enabled %}<input type="hidden" name="enabled" value="yes">{% endif %}
+        <label class="what" for="announcement-length"><b>{{ "announcement-length-label"|t }}</b></label>
+        <div class="how">
+          <input type="number" id="announcement-length" name="length_secs" value="{{ announcement_length_secs }}"
+                 min="1" max="{{ announcement_length_max }}" step="1" inputmode="numeric">
+          <button type="submit">{{ "announcement-save"|t }}</button>
+        </div>
       </form>
     </section>
 
-    <section class="card">
+    {# **Two boxes and one Save**, because the route takes two answers and *on tonight, off
+       tomorrow* is a state it can express (`Turning demo mode on is an owner's act`). The delay is a
+       second form: it is always written down, and has no `persist` beside it. #}
+    <section class="card" id="demo">
       <h2>{{ "demo-heading"|t }}</h2>
-      <p class="hint">{{ "demo-hint"|t }}</p>
-      <form method="post" action="/admin/machine/demo">
-        <label class="check">
-          <input type="checkbox" name="enabled" value="yes"{% if demo_enabled %} checked{% endif %}>
-          {{ "demo-enabled"|t }}
-        </label>
-        <label class="check">
-          <input type="checkbox" name="persist" value="yes"{% if demo_stored %} checked{% endif %}>
-          {{ "demo-persist"|t }}
-        </label>
-        <button type="submit">{{ "demo-save"|t }}</button>
+      <form method="post" action="/admin/machine/demo?at=demo" class="rows">
+        <div class="row">
+          <label class="what" for="demo-enabled"><b>{{ "demo-enabled"|t }}</b><small>{{ "demo-hint"|t }}</small></label>
+          <div class="how"><input type="checkbox" class="switch" id="demo-enabled" name="enabled" value="yes"{% if demo_enabled %} checked{% endif %}></div>
+        </div>
+        <div class="row">
+          <label class="what" for="demo-persist"><b>{{ "demo-persist"|t }}</b></label>
+          <div class="how">
+            <input type="checkbox" class="switch" id="demo-persist" name="persist" value="yes"{% if demo_stored %} checked{% endif %}>
+          </div>
+        </div>
+        <div class="save"><button type="submit" class="primary">{{ "demo-save"|t }}</button></div>
       </form>
-      {#- A second form, because the delay is always written down and the box above is "tonight or for
-          good". One Save over both would have to say what `persist` meant for a field that ignores it. -#}
-      <form method="post" action="/admin/machine/demo-delay" class="inline">
-        <label for="demo-delay">{{ "demo-delay-label"|t }}</label>
-        <input type="number" id="demo-delay" name="delay_secs" value="{{ demo_delay_secs }}"
-               min="0" max="{{ demo_delay_max }}" step="1" inputmode="numeric">
-        <button type="submit">{{ "demo-delay-save"|t }}</button>
-      </form>
-    </section>
-
-    <section class="card">
-      <h2>{{ "end-on-silence-heading"|t }}</h2>
-      <p class="hint">{{ "end-on-silence-hint"|t }}</p>
-      <form method="post" action="/admin/machine/end-on-silence">
-        <label class="check">
-          <input type="checkbox" name="end_on_silence" value="yes"{% if end_on_silence %} checked{% endif %}>
-          {{ "end-on-silence-enabled"|t }}
-        </label>
-        <button type="submit">{{ "end-on-silence-save"|t }}</button>
+      <form method="post" action="/admin/machine/demo-delay?at=demo" class="row">
+        <label class="what" for="demo-delay"><b>{{ "demo-delay-label"|t }}</b></label>
+        <div class="how">
+          <input type="number" id="demo-delay" name="delay_secs" value="{{ demo_delay_secs }}"
+                 min="0" max="{{ demo_delay_max }}" step="1" inputmode="numeric">
+          <button type="submit">{{ "demo-delay-save"|t }}</button>
+        </div>
       </form>
     </section>
 
-    <section class="card">
-      <h2>{{ "adjust-recordings-heading"|t }}</h2>
-      <p class="hint">{{ "adjust-recordings-hint"|t }}</p>
-      <form method="post" action="/admin/machine/adjust-recordings">
-        <label class="check">
-          <input type="checkbox" name="adjust_recordings" value="yes"{% if adjust_recordings %} checked{% endif %}>
-          {{ "adjust-recordings-enabled"|t }}
-        </label>
-        <button type="submit">{{ "adjust-recordings-save"|t }}</button>
+    <section class="card" id="songs-end">
+      <h2>{{ "group-songs"|t }}</h2>
+      <form method="post" action="/admin/machine/end-on-silence?at=songs-end" class="row">
+        <div class="what"><b>{{ "end-on-silence-enabled"|t }}</b><small>{{ "end-on-silence-hint"|t }}</small></div>
+        <div class="how">
+          <button type="submit" class="switch" role="switch" aria-checked="{{ end_on_silence }}" aria-label="{{ "end-on-silence-enabled"|t }}"{% if !end_on_silence %} name="end_on_silence" value="yes"{% endif %}></button>
+        </div>
+      </form>
+      <form method="post" action="/admin/machine/adjust-recordings?at=songs-end" class="row">
+        <div class="what"><b>{{ "adjust-recordings-enabled"|t }}</b><small>{{ "adjust-recordings-hint"|t }}</small></div>
+        <div class="how">
+          <button type="submit" class="switch" role="switch" aria-checked="{{ adjust_recordings }}" aria-label="{{ "adjust-recordings-enabled"|t }}"{% if !adjust_recordings %} name="adjust_recordings" value="yes"{% endif %}></button>
+        </div>
       </form>
     </section>
   </div>
 
-  {# **Three switches on one pane, and they belong together rather than being crowded together.**
-     All three open something a machine in a living room should not have open, and two of them are
-     one condition: `/dev/` and its passwordless API need the console switch *and* debugging. A pane
-     that separated those would let somebody turn one on, see nothing happen, and have nowhere to
-     find out why -- which is what the third line of the console card says out loud.
-
-     Each switch reads the *stored* value, not the running one. The running value is a snapshot taken
-     when the router was built and cannot move, so a switch drawn from it said `Turn debugging on`
-     both before the press and after it. The panel is the exception and says so: it mounts nothing,
-     so there is only one value and it changes now. #}
+  {# **Three switches that belong together**: all three open something a living room should not have
+     open, and two of them are one condition -- `/dev/` needs the console switch *and* debugging.
+     Each reads the *stored* value, because the running one is a snapshot taken when the router was
+     built; the frame panel mounts nothing, so it has one value and it changes now. #}
   <div class="pane developer">
-    <section class="card">
-      <h2>{{ "debug-heading"|t }}</h2>
-      <p class="hint">{{ "debug-explained"|t }}</p>
-      {% if chrome.debug_stored != chrome.debug_enabled %}
-      <p class="banner banner-warn">{{ "switch-after-restart"|t }}</p>
-      {% endif %}
-      <form method="post" action="/admin/machine/debug">
-        <input type="hidden" name="enabled" value="{% if chrome.debug_stored %}no{% else %}yes{% endif %}">
-        <button type="submit">
-          {% if chrome.debug_stored %}{{ "debug-turn-off"|t }}{% else %}{{ "debug-turn-on"|t }}{% endif %}
-        </button>
+    <section class="card" id="developer">
+      <h2>{{ "pane-developer"|t }}</h2>
+      <form method="post" action="/admin/machine/debug?at=developer" class="row">
+        <div class="what">
+          <b>{{ "debug-heading"|t }}</b><small>{{ "debug-explained"|t }}</small>
+          {% if chrome.debug_stored != chrome.debug_enabled %}<small class="banner banner-warn">{{ "switch-after-restart"|t }}</small>{% endif %}
+        </div>
+        <div class="how">
+          <input type="hidden" name="enabled" value="{% if chrome.debug_stored %}no{% else %}yes{% endif %}">
+          <button type="submit" class="switch" role="switch" aria-checked="{{ chrome.debug_stored }}" aria-label="{{ "debug-heading"|t }}"></button>
+        </div>
       </form>
-    </section>
-
-    <section class="card">
-      <h2>{{ "console-heading"|t }}</h2>
-      <p class="hint">{{ "console-explained"|t }}</p>
-      {# Two reasons the console is not being served, and they want different sentences. Debugging
-         off is a switch somebody still has to press; both switches on is a restart somebody still
-         has to do. One condition covering both blamed the wrong one, and told an owner looking at
-         `Turn debugging off` that debugging was off. #}
-      {% if chrome.dev_remote_stored && !chrome.debug_stored %}
-      <p class="banner banner-warn">{{ "console-needs-debugging"|t }}</p>
-      {% else if chrome.dev_remote_stored != chrome.dev_remote_served %}
-      <p class="banner banner-warn">{{ "switch-after-restart"|t }}</p>
-      {% endif %}
-      <form method="post" action="/admin/machine/dev-remote">
-        <input type="hidden" name="enabled" value="{% if chrome.dev_remote_stored %}no{% else %}yes{% endif %}">
-        <button type="submit">
-          {% if chrome.dev_remote_stored %}{{ "console-turn-off"|t }}{% else %}{{ "console-turn-on"|t }}{% endif %}
-        </button>
+      {# Two reasons the console is not served, and they want different sentences: debugging off is
+         a switch still to press, both on is a restart still to do. #}
+      <form method="post" action="/admin/machine/dev-remote?at=developer" class="row">
+        <div class="what">
+          <b>{{ "console-heading"|t }}</b><small>{{ "console-explained"|t }}</small>
+          {% if chrome.dev_remote_stored && !chrome.debug_stored %}<small class="banner banner-warn">{{ "console-needs-debugging"|t }}</small>
+          {% else if chrome.dev_remote_stored != chrome.dev_remote_served %}<small class="banner banner-warn">{{ "switch-after-restart"|t }}</small>
+          {% endif %}
+        </div>
+        <div class="how">
+          <input type="hidden" name="enabled" value="{% if chrome.dev_remote_stored %}no{% else %}yes{% endif %}">
+          <button type="submit" class="switch" role="switch" aria-checked="{{ chrome.dev_remote_stored }}" aria-label="{{ "console-heading"|t }}"></button>
+        </div>
       </form>
-    </section>
-
-    <section class="card">
-      <h2>{{ "performance-heading"|t }}</h2>
-      <p class="hint">{{ "performance-explained"|t }}</p>
-      <form method="post" action="/admin/machine/performance">
-        <input type="hidden" name="enabled" value="{% if chrome.performance_overlay %}no{% else %}yes{% endif %}">
-        <button type="submit">
-          {% if chrome.performance_overlay %}{{ "performance-turn-off"|t }}{% else %}{{ "performance-turn-on"|t }}{% endif %}
-        </button>
+      <form method="post" action="/admin/machine/performance?at=developer" class="row">
+        <div class="what"><b>{{ "performance-heading"|t }}</b><small>{{ "performance-explained"|t }}</small></div>
+        <div class="how">
+          <input type="hidden" name="enabled" value="{% if chrome.performance_overlay %}no{% else %}yes{% endif %}">
+          <button type="submit" class="switch" role="switch" aria-checked="{{ chrome.performance_overlay }}" aria-label="{{ "performance-heading"|t }}"></button>
+        </div>
       </form>
     </section>
   </div>

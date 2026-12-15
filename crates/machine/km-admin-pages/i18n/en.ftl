@@ -39,14 +39,14 @@ login-forgotten = This computer has forgotten that password.
 ## The machine
 
 machine-name = Machine name
-machine-where = Where to find it
+machine-where = Address
 machine-unreachable = Machine not reachable.
 machine-open-hint = { $addresses ->
     [one] Open this on a phone to search and queue songs.
    *[other] Open one of these on a phone to search and queue songs.
  }
 password-change = Change
-password-change-warning = This machine has a password. Changing it signs out every browser, including this one.
+password-change-warning = Changing it signs out every browser, this one too.
 
 ## Songs
 
@@ -95,7 +95,6 @@ level-heading = How loud the machine sends it
 level-hint = Set this once, then use the amplifier’s own volume. Sending at full is usually right.
 level-now = Sending at { $db } dB.
 level-decibels = { $db } dB
-level-choose = Choose the level
 level-save = Use this level
 level-change = Change the level
 level-hide = Leave the level alone
@@ -113,14 +112,12 @@ lyric-offset-hint = Move the words earlier when they light up after the music on
 lyric-offset-none = The words light up with the music.
 lyric-offset-early = The words light up { $ms } ms before the music.
 lyric-offset-late = The words light up { $ms } ms after the music.
-lyric-offset-choose = Choose when the words light up
 lyric-offset-save = Use this timing
 lyric-offset-unreadable = That timing could not be read.
 
 ## Pictures
 
 picture-add = Add a pack
-picture-showing = Showing now
 picture-next = Next
 picture-changes-every = Changes every
 picture-interval = { $seconds ->
@@ -179,9 +176,9 @@ no-such-locale = This build does not have that language.
 # The hint no longer names the delay, because the box below it does. A sentence and a box saying the
 # same number is one of them going stale the moment somebody edits the other.
 demo-heading = Demo mode
-demo-hint = When nobody is singing, the machine plays a song it chooses, and then another.
-demo-enabled = Enable demo mode
-demo-persist = Keep this after a restart
+demo-hint = Plays songs by itself when nobody is singing.
+demo-enabled = Demo mode
+demo-persist = Keep after a restart
 demo-save = Save
 demo-on-run = Demo mode enabled until restart.
 demo-on-stored = Demo mode enabled, including after a restart.
@@ -196,19 +193,15 @@ demo-delay-bad = That is not a number of seconds.
 
 # On the Playback pane, beside demo mode, because both cards say what the machine does when nobody
 # is singing.
-end-on-silence-heading = The end of a song
-end-on-silence-hint = Some song files go on in silence after the music stops. The machine can end the song there and start the next one.
-end-on-silence-enabled = End a song when the rest of it is silent
-end-on-silence-save = Save
+end-on-silence-hint = Some files go on in silence after the music stops.
+end-on-silence-enabled = End a song where the rest is silent
 end-on-silence-on = The machine ends a song when the rest of it is silent.
 end-on-silence-off = The machine plays every song to the end of its file.
 
 # A recorded song is a video, an MP3+G song, or an UltraStar or LRC song. The hint names the cost,
 # because the cost is the reason somebody turns this off.
-adjust-recordings-heading = Key and tempo for recorded songs
-adjust-recordings-hint = A video, an MP3+G song and a song with recorded audio can change key and tempo. The change needs more processing. Turn it off if those songs stutter on this machine.
-adjust-recordings-enabled = Let recorded songs change key and tempo
-adjust-recordings-save = Save
+adjust-recordings-hint = Videos, MP3+G and recorded audio. Turn off if they stutter.
+adjust-recordings-enabled = Key and tempo for recorded songs
 adjust-recordings-on = Recorded songs change key and tempo, from the next song.
 adjust-recordings-off = Recorded songs play at their own key and tempo, from the next song.
 
@@ -217,9 +210,9 @@ adjust-recordings-off = Recorded songs play at their own key and tempo, from the
 # One Save for the switch and the length, so one confirmation covers both. The confirmation names
 # the length the machine stored.
 announcement-heading = Announcement
-announcement-hint = Before a queued song starts, the screen shows its title and who sings it. A song with a long introduction plays under the card.
-announcement-enabled = Announce each queued song
-announcement-length-label = Show the card for this many seconds
+announcement-hint = Shows the title and the singer before a queued song starts.
+announcement-enabled = Announce each song
+announcement-length-label = Seconds on screen
 announcement-save = Save
 announcement-on = Each queued song is announced for { $seconds } seconds.
 announcement-off = Queued songs start with no announcement.
@@ -229,35 +222,30 @@ announcement-length-bad = That is not a number of seconds.
 #
 # Only a Windows or macOS machine draws this card. The Menu's two items are named in the hint,
 # because they are what somebody gives up by turning it off.
-window-menu-heading = The Menu on the screen
-window-menu-hint = When the mouse moves over the machine's window, a Menu button appears at the top. It opens the remote in a browser, or installs a package from a file. The keys and dropping a file still work with it off.
-window-menu-enabled = Show the Menu when the mouse moves
-window-menu-save = Save
+window-menu-heading = Menu on the screen
+window-menu-hint = A Menu button appears when the mouse moves over the window.
 window-menu-on = The window shows the Menu when the mouse moves.
 window-menu-off = The window shows no Menu.
 
-display-panels-heading = Interactive panels on the screen
-display-panels-hint = Allow searching, queueing, and controlling playback directly on the machine's screen. Turn this off for a hosted public night where guests can reach the screen or mouse and host actions should stay behind the host code.
-display-panels-enabled = Show interactive panels on the screen
-display-panels-save = Save
+display-panels-heading = Panels on the screen
+display-panels-hint = Search, queue and playback on the machine's own screen. Turn off where guests can reach it.
 display-panels-on = The screen shows interactive panels.
 display-panels-off = Interactive panels on the screen are off.
 
 updates-heading = Newer versions
-updates-hint = The machine reads one small file from the release page to learn whether a newer version is out. It never installs anything: you install a new version the way you installed this one.
+updates-hint = Reads one small file from the release page. Installs nothing.
 updates-found = Version { $version } is out.
 updates-download = Download { $name }
 updates-release-page = What is new, and every download
 updates-skip = Skip this version
-updates-checking = Checking now. Reload this page in a moment.
+updates-checking = Checking now. Reload in a moment.
 updates-failed = The release page could not be reached. Check the network and try again.
 updates-current = This is the newest version.
 updates-checked-on = Last checked on { $date }.
 updates-check-now = Check now
 updates-automatic = Check once a day
-updates-save = Save
 updates-declined = This run does not check on its own. Check now still works.
-updates-check-started = Checking for a newer version. Reload this page in a moment.
+updates-check-started = Checking for a newer version. Reload in a moment.
 updates-automatic-on = The machine checks once a day for a newer version.
 updates-automatic-off = The machine checks only when you press Check now.
 updates-skipped = Version { $version } will not be offered again. A newer one will.
@@ -271,9 +259,9 @@ updates-skipped = Version { $version } will not be offered again. A newer one wi
 
 power-heading = Power
 power-restart = Restart the application
-power-restart-hint = Some settings only take effect when the machine starts. This restarts it without touching the box.
+power-restart-hint = Applies the settings that wait for a restart.
 power-shutdown = Shut the machine down
-power-shutdown-hint = Do this before unplugging it, so nothing is lost.
+power-shutdown-hint = Do this before unplugging it.
 
 confirm-shutdown-heading = Shut this machine down?
 confirm-shutdown = The machine goes off. Somebody has to press its power button to bring it back.
@@ -314,8 +302,7 @@ pictures-in-it = Pictures in it
 # something, and the consequence is what they need before the button rather than after it.
 
 password-new = New password
-machine-name-hint = Machine name. Up to 63 characters.
-machine-name-field = Name
+machine-name-hint = Phones and tools show this name.
 pictures-bundled-hint = Default pictures. Adding your own replaces them.
 picture-kinds-hint = A zip of pictures. JPEG, PNG and WebP inside it.
 picture-showing-nothing = nothing yet
@@ -362,32 +349,30 @@ confirm-delete-problem-rebuild = If you can build this package again, rebuilding
 pictures-from-setting = Pictures are coming from the folder set by wallpaper.dir in settings.json, which takes priority. Pictures added here will not be shown until that setting is removed.
 factory-password-banner = This machine is still on the default password.
 factory-password-change = Change it
-factory-password-explained = This is the password the machine generated at its first start, and it is shown on the machine's screen. Once you change it, the screen stops showing it.
+factory-password-explained = The machine made this PIN at its first start and shows it on its screen until you change it.
 password-reset = Reset to a new PIN
 sessions-heading = Signed-in devices
-sessions-explained = Signs out every phone and browser, including this one, without changing the password.
+sessions-explained = Signs out every phone and browser, this one too. The password stays.
 sessions-reset = Sign out everywhere
 access-heading = Who may do what
-access-explained = A phone with no code gets the room level. A code raises a phone to its level. The password above opens everything.
-access-room = With no code, anybody can
+access-explained = What a phone with no code can do. The password opens everything.
+access-room = Without a code
 access-view = Watch only
 access-request = Ask for songs
-access-queue = Ask for songs, add a song out of turn, and change key and tempo
+access-queue = Ask, add out of turn, change key and tempo
 access-control = All of that, skip and play now
 singers-heading = Singers
-singers-explained = A phone asks for songs. These say the order they play in, and what the machine asks of a singer.
 singers-queue-order = Queue order
 singers-order-arrival = In the order asked
-singers-order-turns = Singers take turns: one song for each singer in the queue
+singers-order-turns = Singers take turns
 singers-name-required = Every singer gives a name
-singers-max-per-device = Singers on one phone. Leave it empty for no limit.
-singers-max-waiting = When singers take turns, songs one singer may have waiting behind the one in the queue
+singers-max-per-device = Singers on one phone
+singers-max-waiting = Songs waiting per singer
 singers-save = Save
 singers-saved = The machine now asks that of every singer.
-keep-evening-heading = The evening after a restart
-keep-evening-hint = A venue turns this on, so a power cut does not end the night. The machine then starts with the queue, the singers and their requests it had. It plays nothing until somebody presses play, and Start a new evening empties it.
-keep-evening-enabled = Keep the queue and the singers when the machine restarts
-keep-evening-save = Save
+keep-evening-heading = After a restart
+keep-evening-hint = So a power cut does not end the night. Nothing plays until somebody presses play.
+keep-evening-enabled = Keep the queue and the singers
 keep-evening-on = The machine keeps the evening when it restarts.
 keep-evening-off = The machine starts each time with an empty queue.
 linked-packages-heading = Linked packages
@@ -401,33 +386,26 @@ linked-packages-folder-cleared = No folder is set. The machine takes no linked p
 linked-packages-folder-unset = No folder is set, so the machine takes no linked package yet.
 linked-packages-folder-missing = The folder that is set is not there, so the machine takes no linked package yet.
 linked-packages-enabled = Take linked packages
-linked-packages-save = Save
 linked-packages-on = The machine takes linked packages.
 linked-packages-on-no-folder = Saved. The machine takes no linked package until a folder is set.
 linked-packages-on-folder-missing = Saved. The machine takes no linked package until the folder that is set is there.
 linked-packages-off = The machine takes no linked packages. The songs of any it had are removed when nothing is playing.
 singers-number-bad = Type a whole number, or leave the first box empty.
-access-queue-code = Code to add a song out of turn, and to change key and tempo
-access-control-code = Code to do all of that, skip and play now
-access-host-code = Code to do all of that, and to use the host's tab
+access-queue-code = Code to add out of turn
+access-control-code = Code to also skip and play now
+access-host-code = Code for the host's tab
 access-code-set = set
 access-code-unset = not set
 access-code-clear = Clear
 access-save = Save
 debug-heading = Debugging
-debug-explained = Lets the machine play a file directly from its own disk, and enables the debug settings that name individual files. Takes effect at the next restart.
-debug-turn-on = Turn debugging on
-debug-turn-off = Turn debugging off
-switch-after-restart = This is set, and takes effect the next time the machine starts.
+debug-explained = Plays files straight from the machine's disk. Takes effect at the next restart.
+switch-after-restart = Takes effect at the next restart.
 console-heading = Development console
-console-explained = A page for whoever is working on this machine, at /dev/. Its own copy of the machine's controls needs no password, so anyone on this network can change anything while it is on. Needs debugging on as well. Takes effect at the next restart.
+console-explained = A page at /dev/ that needs no password while it is on. Needs debugging too. Takes effect at the next restart.
 console-needs-debugging = The console is on, but debugging is off. It needs both.
-console-turn-on = Turn the console on
-console-turn-off = Turn the console off
 performance-heading = Frame statistics
-performance-explained = Draws what the machine measures about its own screen, over the picture. The same panel the F12 key draws, for a machine that has no keyboard. Takes effect immediately.
-performance-turn-on = Draw the panel
-performance-turn-off = Hide the panel
+performance-explained = Draws the frame statistics over the picture, like the F12 key.
 songs-uncounted = could not be counted
 
 # What went wrong reaching the machine, for the host that has to reach one over a network.
@@ -449,28 +427,27 @@ error-not-found = Not found.
 # tabs say differently on a host with no screen and no sound.
 tab-library = Library
 action-in-library = In this library
-library-what = What this library is
+library-what = This library
 library-name = Library name
 library-packages = Packages
 library-wallpaper-packs = Wallpaper packs
-library-unreadable = The library's facts could not be read.
-library-no-address = The library is not reachable on the network yet.
-library-address-hint = Machines on this network find the library by themselves. Where a machine or a tool asks for an address, type one of these.
+library-unreadable = Could not read the library's details.
+library-no-address = Not on the network yet.
+library-address-hint = Machines find it by themselves. Type one of these where an address is asked for.
 library-pin = Admin PIN
-library-pin-hint = The library generated this PIN at its first start. It is the password for installing and removing until you set your own, and the library prints it in its console and its log at every start until then.
-library-password-warning = Changing it signs out every browser and tool, including this one. Machines reading songs from the library are not affected.
-library-name-hint = Machines show this name when they offer the library. Up to 63 characters.
+library-pin-hint = The password until you set your own. Also printed in the library's log at every start.
+library-password-warning = Signs out every browser and tool, this one too. Machines keep reading.
+library-name-hint = Machines show this name when they offer the library.
 autostart-heading = Start when I sign in
-autostart-hint = On the computer this library runs on, it starts to its icon in the bar, with no window, when you sign in there. Machines then find it on the evening they need it.
+autostart-hint = Starts to its icon in the bar, with no window, so machines find it when they need it.
 autostart-enabled = Start the library when I sign in
-autostart-save = Save
 autostart-on = The library starts when you sign in.
 autostart-off = The library no longer starts when you sign in.
-autostart-needs-approval = Allow KaraokeMachine Library in System Settings, under General, Login Items. It starts at sign-in once you do.
+autostart-needs-approval = Allow KaraokeMachine Library in System Settings, General, Login Items.
 read-password-heading = Who may read
-read-password-is-open = Reading is open: any machine or tool on the network can read this library's songs and pictures.
-read-password-is-set = Reading needs a password: machines and tools sign in before they read.
-read-password-hint = Installing and removing always need the library's password above, whatever you choose here. A machine asks for the read password when its owner chooses this library.
+read-password-is-open = Reading is open to the whole network
+read-password-is-set = Reading needs a password
+read-password-hint = Installing and removing always need the password above. A machine asks for this one when it is pointed here.
 read-password-save = Set the read password
 read-password-clear = Open reading again
 read-password-set = Reading now needs the password.
@@ -497,7 +474,7 @@ source-in-use = in use
 source-use = Use this library
 source-address-heading = By address
 source-address-hint = The library's window shows its addresses. An address without a port takes the library's own.
-source-back = Back to This machine
+source-back = Back to Songs
 source-blank-address = Type the library's address.
 source-chosen = From its next start, this machine takes its songs from { $name }.
 source-unreachable = Nothing answered at { $address }.
@@ -508,3 +485,10 @@ source-wrong-password = { $name } did not take that password.
 source-failed = The library could not be used: { $why }
 source-local-chosen = From its next start, this machine takes its songs from its own folders again.
 factory-password-banner-library = This library is still on the PIN it generated.
+action-close = Close
+group-screen = Screen
+group-songs = While a song plays
+singers-max-per-device-hint = Empty for no limit.
+singers-max-waiting-hint = When singers take turns.
+action-from-library = From the song library
+songs-from-library-hint = These come from a song library. Add, move and remove them there.

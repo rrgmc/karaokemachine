@@ -225,8 +225,8 @@ and returns when the element is absent. The result is a download reporting its f
 hour, indistinguishable from a server that never answered. One field decides both the scripts and
 the tray, so a host that declares none grows no element that nothing there could fill.
 
-The tray sits outside `<main>`. A fixed live region announces what just happened, where the notice
-banner says it in place. The tray also carries the sentence an upload's indicator says. A catalog
+The tray sits outside `<main>`. It carries what a failed request said; what a save said is the
+layout's own notice toast, which needs no script. The tray also carries the sentence an upload's indicator says. A catalog
 string has to reach a script somehow, and this is already the one element gated on there being one.
 
 **A missing element is the failure a file scan cannot see.** That is the argument above about a
@@ -242,6 +242,28 @@ is two tests now. The scan stays for an `hx-` attribute that a template might ga
 tag that is absent can be seen. `this_programs_own_pages_load_what_they_need` asks the other direction
 on km-admin's side: is the sheet linked, are the scripts loaded, and is what they point at actually
 served.
+
+### The window, the rows, and a save that comes back
+
+`It is drawn as an application window, and a save stays where it was made` is the decision; this is
+where each part lives.
+
+| Part | Where |
+|---|---|
+| Sidebar, icons, the toast for a notice | `templates/layout.html` |
+| `.row` (`.what` left, `.how` right), `.switch`, `.notice`, the view transition | `static/admin.css` |
+| `?at=<id>` on a form's action becoming `#<id>` on the redirect | `src/place.rs`, one `from_fn` layer in `router` |
+
+**A switch is a submit button.** Off, it carries `name="<field>" value="yes"`; on, it carries no
+name, so the post holds nothing and the handler's `Option::is_some()` reads off. The handlers did
+not change. Debugging, the console and the frame panel keep their hidden `enabled=yes|no`.
+
+**`.card` is still the class every section uses**, and it no longer draws a box. km-admin's own pages
+use it too, so they took the new look without a template change.
+
+**`place::keep_place` only ever appends a fragment**, and only lower-case letters, digits and `-`. It
+cannot move a redirect to another page, so the whitelists in `back_tab` and `back_pane` stay the
+only thing deciding where a save goes.
 
 ### The guard is one mechanism on the machine and none on a tool
 `Capabilities::gate_every_route` is true on the machine and false in `km-admin`, and both halves are
@@ -423,7 +445,7 @@ the card is not drawn; the routes redirect to the tab.
 
 | Where | What |
 |---|---|
-| *This machine*, General | the **Where the songs come from** card: now, from the next start when that differs, a restart where `identity.power`, a link to choose, and **Use this machine's own songs** |
+| *Songs*, first section | the **Where the songs come from** section: now, from the next start when that differs, a restart where `identity.power`, a link to choose, and **Use this machine's own songs**. While `running` is a library, `SongsPage::on_a_library` leaves out Add songs, Move, Remove and the linked-packages section |
 | `GET /admin/machine/library` | the libraries `look` found, each sending the id it was offered under; the address box; the read-password box when a redirect names the library that asked |
 | `POST /admin/machine/library` | `SongSource::choose`; every refusal comes back to the page as a notice, and the password never rides in the URL |
 | `POST /admin/machine/library/local` | `SongSource::use_own_songs` |
