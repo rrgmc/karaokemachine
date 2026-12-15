@@ -30,8 +30,10 @@ PianoMachine adopts them in milestone 8. That milestone is part of this plan, no
   the library both call. The library cannot depend on the machine's crate.
 - **The library serves the machine's routes where it can**: `/api/v1/discover`, the whole catalog
   surface (`/songs` with every filter, `/songs/{number}`, its lyrics, the artists, languages, tags
-  and letters, `/songs/export`, `/songs/book.pdf`), the package and wallpaper uploads, and
-  `DELETE /packages/{id}`. The handlers that serve these move out of the machine's in-process state
+  and letters, `/songs/export`, `/songs/book.pdf`), and installing, listing and removing packages
+  and wallpaper packs over the network: `GET /packages`, `GET /wallpapers`,
+  `POST /admin/packages/upload`, `POST /admin/packages`, `POST /admin/packages/rescan`,
+  `DELETE /admin/packages/{id}`, `POST /admin/wallpapers` and `DELETE /admin/wallpapers/{id}`. The handlers that serve these move out of the machine's in-process state
   and onto the shared catalog crate, so the two hosts answer with one implementation. It adds `/library/v1/packages/{id}`
   (the file, by range), `…/linked/{path}`, and `/library/v1/wallpapers`.
 - **The machine's copy is a `Library` built from exported rows**, in
@@ -70,8 +72,9 @@ PianoMachine adopts them in milestone 8. That milestone is part of this plan, no
 ### 3. `km-library`, headless
 
 - [ ] Folders, catalog, banks and reconcile through the crate from milestone 2.
-- [ ] The routes above, the whole search API included, checked against the machine's by one
-      shared test of the catalog routes. The admin PIN is generated and printed at start, and the read password is
+- [ ] The routes above, the whole search API and the install, list and remove routes for packages
+      and wallpaper packs included, checked against the machine's by one shared test of the
+      catalog routes and one of the package and wallpaper routes. The admin PIN is generated and printed at start, and the read password is
       optional.
 - [ ] `_kmlibrary._tcp` advert with `id`, `url` and `auth`.
 - [ ] `--port`, `--api-bind`, `--data-dir`, as the machine takes them.
@@ -101,7 +104,12 @@ PianoMachine adopts them in milestone 8. That milestone is part of this plan, no
 
 ### 6. The tools
 
-- [ ] `km-admin` and `km-package-builder` list libraries beside machines and send to them.
+- [ ] `km-admin` and `km-package-builder` list libraries beside machines and send to them, finding
+      both by discovery (`_kmlibrary._tcp` beside `_karaokemachine._tcp`) as well as by a typed
+      address.
+- [ ] `km-admin` opens a library as a fourth `km-admin-pages` capability set: Songs, Pictures and
+      Library, installing, listing and removing packages and wallpaper packs over HTTP, and none of
+      a machine's Sound, screen language, microphone, rotation or password-reset controls.
 - [ ] The offline remote can copy the catalog of a machine that uses a library, and nothing changes
       for it.
 
