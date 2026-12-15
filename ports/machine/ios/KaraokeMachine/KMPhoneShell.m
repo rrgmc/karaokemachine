@@ -291,7 +291,6 @@ static BOOL km_is_ours(NSURL *url) {
  * because the original can sit in a provider that grants access only while it is held open.
  */
 - (void)choosePackage {
-    [self expand:NO];
     UTType *type = [UTType typeWithIdentifier:KMPackageType];
     if (type == nil) {
         NSLog(@"karaokemachine: the system does not know %@, so no file browser opens", KMPackageType);
