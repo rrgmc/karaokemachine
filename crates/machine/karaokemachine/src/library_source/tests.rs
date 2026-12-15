@@ -324,7 +324,7 @@ fn choosing_a_library_and_back_from_the_page_leaves_the_local_files_untouched() 
 }
 
 /// A machine running on one library whose owner chose another keeps following the one it started
-/// with, and its rounds do not move the address of the next choice.
+/// with, at its own address, and its rounds do not move the address of the next choice.
 #[test]
 fn a_running_library_does_not_overwrite_the_next_choices_address() {
     let scratch = Scratch::new("source-running");
@@ -343,11 +343,12 @@ fn a_running_library_does_not_overwrite_the_next_choices_address() {
     assert_eq!(sources.next.id(), Some(theirs.id().as_str()));
     assert!(sources.pending());
     assert_eq!(
-        machine.library_address(),
-        None,
-        "the address now belongs to the next choice"
+        machine.library_address().as_deref(),
+        Some(address_of(&ours.base).as_str()),
+        "the running library is still reached where it answered"
     );
     machine.set_library_address("192.168.1.x:1");
+    assert_eq!(machine.library_address().as_deref(), Some("192.168.1.x:1"));
     assert_eq!(
         on_disk(&root).0.library.address.as_deref(),
         Some(address_of(&theirs.base).as_str()),

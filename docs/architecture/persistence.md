@@ -161,9 +161,10 @@ handed to the page by `admin::build` as `SourceCard`. `choose_now` asks the libr
 for it, spends a password on `POST /library/v1/login` and writes only the token, then
 `Machine::choose_library_source` writes `library.source` and `library.address` at once. A refusal
 writes nothing. `sources_of` compares the running `Mode` with the settings, which is how the card
-says a choice is waiting. While they differ, `Machine::library_address` answers `None` and
-`set_library_address` does nothing, so the running library's copy rounds cannot overwrite the
-address of the owner's next choice. The page's list is a three-second browse of `_kmlibrary._tcp`,
+says a choice is waiting. `Machine::library_address` is the run's own, read from the settings at
+the start, so the running library's copy rounds and queue-time fetches still reach it after the
+owner chooses another. `set_library_address` writes `library.address` only while the settings
+still name the running library, so those rounds cannot overwrite the address of the next choice. The page's list is a three-second browse of `_kmlibrary._tcp`,
 which `KM_NO_MDNS` declines; the page then says the machine does not look and offers the address
 box.
 

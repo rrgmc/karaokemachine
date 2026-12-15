@@ -807,6 +807,12 @@ pub struct Machine {
     /// On a library, its songs: the packages opened over the network and the bounded cache in
     /// `library/<id>/cache/`. `None` on the machine's own songs. See [`Machine::song_source`].
     library_songs: Option<crate::library_songs::LibrarySongs>,
+    /// Where the library this run follows last answered, `None` on the machine's own songs.
+    ///
+    /// **Kept here as well as in `library.address`**, because the settings may already name the
+    /// owner's next choice: the running library is still reached at its own address until the next
+    /// start. See [`Machine::library_address`].
+    library_address: Mutex<Option<String>>,
     /// Numbers typed on the keypad being fetched from the library, and what refused them. See
     /// [`Machine::queue_keyed`].
     keypad: Mutex<KeypadFetches>,
@@ -1086,10 +1092,15 @@ impl Machine {
         let demo_resume_at =
             demo_resume_after(DemoEvent::Somebody, Instant::now(), settings.demo.delay());
 
+        let library_address = mode
+            .is_library()
+            .then(|| settings.library.address.clone())
+            .flatten();
         Ok(Self {
             paths,
             mode,
             library_songs,
+            library_address: Mutex::new(library_address),
             keypad: Mutex::new(KeypadFetches::default()),
             settings: Mutex::new(settings),
             installer: km_install::Installer::new(library),
@@ -1300,23 +1311,35 @@ impl Machine {
         Ok(())
     }
 
-    /// Where the library this run follows was last found, as `library.address` holds it.
+    /// Where the library this run follows was last found.
     ///
-    /// **`None` once the owner has chosen another source for the next start**: the address then
-    /// belongs to that choice, and the library this run follows is found on the network instead.
+    /// **This run's, not the settings'**: once the owner has chosen another source for the next
+    /// start, `library.address` belongs to that choice, and the running library is still reached
+    /// where it answered.
     pub(crate) fn library_address(&self) -> Option<String> {
-        let settings = self.lock_settings();
-        self.still_chosen(&settings.library.source)
-            .then(|| settings.library.address.clone())
-            .flatten()
+        self.library_address
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone()
     }
 
     /// Remembers where the library was found, when that is somewhere else.
     ///
     /// **A cache, not an identity**: written only after the library at the new address answered
-    /// with the id this machine follows, and only while the settings still name that library, so a
-    /// round of the library this run follows cannot overwrite where the owner's next choice is.
+    /// with the id this machine follows. `library.address` is written too while the settings still
+    /// name that library, so a round of the library this run follows cannot overwrite where the
+    /// owner's next choice is.
     pub(crate) fn set_library_address(&self, address: &str) {
+        {
+            let mut running = self
+                .library_address
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            if running.as_deref() == Some(address) {
+                return;
+            }
+            *running = Some(address.to_owned());
+        }
         {
             let mut settings = self.lock_settings();
             if !self.still_chosen(&settings.library.source)
