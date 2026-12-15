@@ -72,13 +72,13 @@ PianoMachine adopts them in milestone 8. That milestone is part of this plan, no
 
 ### 3. `km-library`, headless
 
-- [ ] Folders, catalog, banks and reconcile through the crate from milestone 2.
-- [ ] The routes above, the whole search API and the install, list and remove routes for packages
+- [x] Folders, catalog, banks and reconcile through the crate from milestone 2.
+- [x] The routes above, the whole search API and the install, list and remove routes for packages
       and wallpaper packs included, checked against the machine's by one shared test of the
       catalog routes and one of the package and wallpaper routes. The admin PIN is generated and printed at start, and the read password is
       optional.
-- [ ] `_kmlibrary._tcp` advert with `id`, `url` and `auth`.
-- [ ] `--port`, `--api-bind`, `--data-dir`, as the machine takes them.
+- [x] `_kmlibrary._tcp` advert with `id`, `url` and `auth`.
+- [x] `--port`, `--api-bind`, `--data-dir`, as the machine takes them.
 
 ### 4. The library's window and icon
 

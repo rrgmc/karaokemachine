@@ -535,6 +535,30 @@ never runs beside the test body. Such a test passes whichever way round the snap
 feeding a reader and send it straight back to that reader.
 
 
+## The routes a library shares
+
+**`routes::shared_public` and `routes::shared_admin` are one table, mounted by two hosts.** They
+hold discovery, the whole catalog surface, the package and wallpaper install, list and remove
+routes, and the logins. The machine's `api_router` merges them in where they always were.
+`km-library` serves them through `routes::shared_router`, with the prefix, the unknown-route answer
+and `ApiState::authorize`, and binds with `bind_router`. Both answer from `km_install::HostCatalog`.
+`library_parity` in the machine crate sends the same requests to both routers and compares the
+answers.
+
+| | Machine | `km-library` |
+|---|---|---|
+| Controller | `Machine` | `LibraryHost`: wallpaper packs, uploads, the admin password and name; everything else is a 409 |
+| Wallpaper listing | the display's `Playlist`, and the cycle | the packs in `wallpapers/`, counted by `km_install::wallpapers::pictures_in`; no cycle |
+| Its own routes | the rest of `api_router` | `/library/v1/packages/{id}` (`sm-range`), `…/linked/{path}` (`linked::open_in` first), `/library/v1/wallpapers` (`sm-mirror`), `POST /library/v1/login`, `PUT /library/v1/admin/read-password` |
+| Advert | `SERVICE`, `_karaokemachine._tcp` | `LIBRARY_SERVICE`, `_kmlibrary._tcp`, with an `auth` TXT record through `HostAdvert` |
+| Admin password | the factory PIN on the display | a PIN generated at the first start, printed to stdout and logged at every start until changed |
+
+**The read password is a layer over the whole router**, `sm_web_guard::PasswordGate::read()`. With
+none set every request passes. With one set, discovery, both logins and the admin routes stay
+open, and a read token or an admin token passes the rest. The library's `auth` TXT record says
+whether one is set. That is the one place the machine's rule about TXT records and passwords does
+not apply, by `docs/decisions/library.md`.
+
 ## Singers
 
 **`km_queue::seats::Seats` is the registry, and it is pure state.** It draws no randomness and
