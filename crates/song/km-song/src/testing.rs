@@ -424,6 +424,20 @@ pub fn lyric_events() -> Vec<u8> {
     smf(vec![conductor.finish(), track.finish()])
 }
 
+/// [`lyric_events`] with one bit flipped in a lyric's length, the damage found in a real `.kar`.
+///
+/// `had ` declares 0x24 bytes for its four. Read as written, it swallows the next four lyric events
+/// and the bytes where it claims to end are no event at all, so a reader that is not strict drops
+/// the rest of the track: every word from `a` on is lost, and the stray bytes show as text.
+pub fn swallowed_lyrics() -> Vec<u8> {
+    let mut bytes = lyric_events();
+    let at = bytes
+        .windows(7)
+        .position(|w| w == [0xFF, 0x05, 0x04, b'h', b'a', b'd', b' '])
+        .expect("the fixture holds `had `");
+    bytes[at + 2] |= 0x20;
+    bytes
+}
 /// A syllable-timed song with a two-bar intro, two lines sung back to back, a solo, a line after
 /// it, and a last line after a two-bar pause.
 ///
@@ -2468,6 +2482,7 @@ pub const FIXTURES: &[Fixture] = &[
     ("word_boundaries_unmarked.mid", word_boundaries_unmarked),
     ("truncated_by_realtime_byte.mid", truncated_by_realtime_byte),
     ("unbalanced_note_on.mid", unbalanced_note_on),
+    ("swallowed_lyrics.mid", swallowed_lyrics),
 ];
 
 /// Every fixture that must be **refused**, with the filename each should be written under.

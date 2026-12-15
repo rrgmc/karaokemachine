@@ -100,6 +100,7 @@ it are the same entry. How the thing is built is [`ARCHITECTURE.md`](../ARCHITEC
 - [A file that marks no word boundary at all draws the same divider](songs.md#a-file-that-marks-no-word-boundary-at-all-draws-the-same-divider)
 - [A file is trusted for the lines it marks, and not for the verse it says nothing about](songs.md#a-file-is-trusted-for-the-lines-it-marks-and-not-for-the-verse-it-says-nothing-about)
 - [A half-read file plays, and says which track was lost](songs.md#a-half-read-file-plays-and-says-which-track-was-lost)
+- [A lyric whose length has one flipped bit is repaired](songs.md#a-lyric-whose-length-has-one-flipped-bit-is-repaired)
 - [A declared lyric encoding must name a real one, and packaging is where that is said](songs.md#a-declared-lyric-encoding-must-name-a-real-one-and-packaging-is-where-that-is-said)
 - [A guessed Latin encoding needs the file's letters or its language behind it](songs.md#a-guessed-latin-encoding-needs-the-files-letters-or-its-language-behind-it)
 - [A name made of marks is not a name](songs.md#a-name-made-of-marks-is-not-a-name)

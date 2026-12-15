@@ -45,6 +45,10 @@ struct Tally {
     repaired_notes: usize,
     /// Tracks abandoned across every file.
     truncated_tracks: usize,
+    /// Files with a text or lyric length repaired, so the events it had swallowed read again.
+    repaired_text: usize,
+    /// Text and lyric lengths repaired across every file.
+    repaired_text_events: usize,
     /// Files that touch the hold pedal at all. The seek defect cannot reach the others.
     uses_hold_pedal: usize,
     /// Files that end with the pedal down on at least one channel.
@@ -141,6 +145,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             tally.clean += usize::from(!truncated && !missing && !dangling);
             tally.repaired_notes += song.repaired_notes;
             tally.truncated_tracks += song.truncated_tracks.len();
+            tally.repaired_text += usize::from(song.repaired_text_events > 0);
+            tally.repaired_text_events += song.repaired_text_events;
 
             let pedal = hold_pedal(&song);
             tally.uses_hold_pedal += usize::from(pedal.used);
@@ -151,13 +157,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             tally.honoured_lifts += pedal.honoured_lifts;
             tally.worst_stranded = tally.worst_stranded.max(pedal.stranded_peak);
 
-            if verbose && (truncated || missing || dangling) {
+            if verbose && (truncated || missing || dangling || song.repaired_text_events > 0) {
                 println!(
-                    "{}\ttruncated={:?}\tmissing={}\trepaired={}",
+                    "{}\ttruncated={:?}\tmissing={}\trepaired={}\ttext_lengths={}",
                     path.display(),
                     song.truncated_tracks,
                     song.missing_tracks,
-                    song.repaired_notes
+                    song.repaired_notes,
+                    song.repaired_text_events
                 );
             }
 
@@ -185,6 +192,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         ("tracks declared but missing", tally.missing),
         ("ended holding a note", tally.dangling),
         ("clean", tally.clean),
+        ("lyric lengths repaired", tally.repaired_text),
         ("uses the hold pedal", tally.uses_hold_pedal),
         ("pedal down at the end", tally.pedal_down_at_end),
         (
@@ -205,8 +213,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     println!();
     println!(
-        "{} tracks abandoned, {} note-offs synthesized",
-        tally.truncated_tracks, tally.repaired_notes
+        "{} tracks abandoned, {} note-offs synthesized, {} text lengths repaired",
+        tally.truncated_tracks, tally.repaired_notes, tally.repaired_text_events
     );
     println!(
         "{} of {} pedal lifts cancelled inside a block ({:.2}%); the worst file leaves {} notes \

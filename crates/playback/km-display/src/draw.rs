@@ -711,6 +711,7 @@ fn draw_with<T: RenderTarget, C>(
     preparing: &mut Preparing,
 ) {
     let (width, height) = canvas.output_size().unwrap_or((1920, 1080));
+    cache.set_budget_px(text_budget_px(width, height));
     let whole = Room::whole(width, height);
     draw_background(
         canvas,
@@ -731,6 +732,27 @@ fn draw_with<T: RenderTarget, C>(
     }
     prepare_lyrics(cache, fonts, theme, frame, layout, preparing);
     keep_idle_cached(cache, fonts, theme, frame, layout, preparing);
+}
+
+/// How many screens' worth of pixel area the text cache may hold.
+///
+/// Two is what `sm-text`'s default of 4 megapixels already was at 1080p, so a 1080p screen keeps
+/// the cache it had.
+const TEXT_BUDGET_SCREENS: usize = 2;
+
+/// How much pixel area the text cache may hold for a `width` x `height` screen.
+///
+/// **It grows with the screen, because every string does.** Each face is sized to the screen's
+/// height and a lyric line can span its width, so at 4096x2160 a long line is up to about 0.9
+/// megapixels and each one is built twice over. A fixed 4 megapixels held a 1080p frame's text
+/// with room to spare and a 4K frame's with none: on a 4K television the cache evicted a waiting
+/// lyric line about once a second, and it blinked while it was rebuilt. Never below `sm-text`'s
+/// default, which is what a 1080p screen comes to anyway.
+fn text_budget_px(width: u32, height: u32) -> usize {
+    let screen = (width as usize).saturating_mul(height as usize);
+    screen
+        .saturating_mul(TEXT_BUDGET_SCREENS)
+        .max(sm_text::cache::DEFAULT_BUDGET_PX)
 }
 
 /// How long one frame may spend building text before it is needed.
@@ -6420,5 +6442,15 @@ mod tests {
         for (name, text, max_columns, want) in cases {
             assert_eq!(ellipsize(text, max_columns), want, "{name}");
         }
+    }
+
+    /// **The text cache grows with the screen**, and a 1080p screen keeps what it always had.
+    #[test]
+    fn the_text_budget_grows_with_the_screen() {
+        let default = sm_text::cache::DEFAULT_BUDGET_PX;
+        assert_eq!(text_budget_px(1920, 1080), default);
+        assert_eq!(text_budget_px(1280, 720), default);
+        assert_eq!(text_budget_px(4096, 2160), 4096 * 2160 * 2);
+        assert!(text_budget_px(3840, 2160) > default * 3);
     }
 }

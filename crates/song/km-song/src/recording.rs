@@ -47,6 +47,7 @@ pub fn song_from_timeline(timeline: LyricTimeline) -> crate::Song {
         truncated_tracks: Vec::new(),
         missing_tracks: 0,
         repaired_notes: 0,
+        repaired_text_events: 0,
     }
 }
 

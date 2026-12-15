@@ -124,6 +124,13 @@ impl<H: CatalogHost> HostCatalog<H> {
 /// Shared because both a song played and a song's words read for a page parse the same file, and
 /// a damaged one should be reported the same way whichever got there first.
 pub fn warn_if_damaged(identity: &str, song: &Song) {
+    if song.repaired_text_events > 0 {
+        tracing::info!(
+            song = %identity,
+            repaired = song.repaired_text_events,
+            "the file had lyric events with a damaged length; repaired, so its words read to the end"
+        );
+    }
     if song.truncated_tracks.is_empty() && song.missing_tracks == 0 {
         return;
     }
