@@ -33,7 +33,7 @@ other rooms depend on it. **Quit** stops it.
 
 | Tab | What you do there |
 |---|---|
-| **Library** | See its name and addresses, its PIN, and how many packages and wallpaper packs it holds. Rename it, set your own password, and choose whether it starts when you sign in. |
+| **Library** | See its name and addresses, its PIN, and how many packages and wallpaper packs it holds. Rename it, set your own password, choose who may read it, and choose whether it starts when you sign in. |
 | **Songs** | Add, list and remove packages. |
 | **Pictures** | Add, list and remove wallpaper packs. |
 | **Problems** | See what the library could not install. |
@@ -49,15 +49,11 @@ computer can read it. Set your own password on the Library tab; until you do, ev
 library is still on its PIN.
 
 **Installing and removing always needs the password. Reading needs none, unless you set a read
-password.** There is no box for the read password on the page yet. A script sets it, signed in with
-the admin password, and `null` clears it:
+password.** It is set on the **Library** tab, in the library's window or in KaraokeMachine Admin:
 
-```sh
-TOKEN=$(curl -s -H 'content-type: application/json' -d '{"password": "<the library password>"}' \
-        http://192.168.1.x:8183/api/v1/admin/login | jq -r .token)
-curl -X PUT -H "authorization: Bearer $TOKEN" -H 'content-type: application/json' \
-     -d '{"password": "<the read password>"}' http://192.168.1.x:8183/library/v1/admin/read-password
-```
+1. Under **Who may read**, the card says whether reading is open or needs a password.
+2. Type the read password in **New password** and press **Set the read password**.
+3. To open reading again, press **Open reading again** on the same card.
 
 **A library with a read password cannot yet serve songs to machines**: they copy its catalog and
 its pictures, and refuse each song when it is queued. Leave reading open for now.
