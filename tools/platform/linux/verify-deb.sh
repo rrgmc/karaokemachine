@@ -5,6 +5,7 @@
 #   tools/platform/linux/verify-deb.sh
 #   tools/platform/linux/verify-deb.sh --no-video       # the package from the no-video/ subfolder instead
 #   tools/platform/linux/verify-deb.sh --system-ffmpeg  # ...from system-ffmpeg/
+#   tools/platform/linux/verify-deb.sh --library        # karaokemachine-library, alone
 #
 # With no argument this verifies the package tools/platform/linux/deb.sh produces by default, which is the
 # video one -- and that is the more valuable test of the two, because it is the build whose Depends
@@ -94,12 +95,14 @@ APT_CACHE="karaokemachine-apt-cache"
 VIDEO=1
 SYSTEM_FFMPEG=0
 TOOLS=0
+LIBRARY=0
 REFRESH=""
 for arg in "$@"; do
   case "$arg" in
     --no-video) VIDEO=0 ;;
     --system-ffmpeg) SYSTEM_FFMPEG=1 ;;   # the package from the system-ffmpeg/ subfolder
     --tools) TOOLS=1 ;;                   # karaokemachine-tools, installed beside the machine
+    --library) LIBRARY=1 ;;               # karaokemachine-library, installed alone
     --refresh) REFRESH="--refresh" ;;   # rebuild the index image against the archive
     *) echo "verify: unknown option $arg" >&2; exit 2 ;;
   esac
@@ -114,6 +117,7 @@ fi
 # not whichever of the two happens to be newest.
 OUT="$(dist_dir karaokemachine linux)"
 [ "$TOOLS" -eq 1 ] && OUT="$(dist_dir karaokemachine-tools linux)"
+[ "$LIBRARY" -eq 1 ] && OUT="$(dist_dir karaokemachine-library linux)"
 [ "$VIDEO" -eq 0 ] && OUT="$OUT/no-video"
 [ "$SYSTEM_FFMPEG" -eq 1 ] && OUT="$OUT/system-ffmpeg"
 
@@ -136,7 +140,7 @@ if [ "$TOOLS" -eq 1 ]; then
 fi
 deb=$(ls -t "$OUT"/*.deb 2>/dev/null | head -1 || true)
 if [ -z "$deb" ]; then
-  echo "verify: no .deb in $OUT -- run tools/platform/linux/deb.sh $( [ "$VIDEO" -eq 0 ] && printf -- '--no-video ' )$( [ "$SYSTEM_FFMPEG" -eq 1 ] && printf -- '--system-ffmpeg ' )first" >&2
+  echo "verify: no .deb in $OUT -- run tools/platform/linux/deb.sh $( [ "$TOOLS" -eq 1 ] && printf -- "--tools " )$( [ "$LIBRARY" -eq 1 ] && printf -- "--library " )$( [ "$VIDEO" -eq 0 ] && printf -- '--no-video ' )$( [ "$SYSTEM_FFMPEG" -eq 1 ] && printf -- '--system-ffmpeg ' )first" >&2
   exit 1
 fi
 echo "verifying $(basename "$deb")"
@@ -156,6 +160,7 @@ deb="$1"
 system_ffmpeg="$2"
 tools="${3:-0}"
 machine_deb="${4:-}"
+library="${5:-0}"
 
 echo "== install"
 # Official Debian images ship /etc/apt/apt.conf.d/docker-clean, whose DPkg::Post-Invoke deletes
@@ -175,6 +180,67 @@ apt-get update -qq
 # install rather than a desktop's.** It is also the stricter reading of property 2 above: a library
 # the machine genuinely needs cannot hide in Recommends and be installed here by accident. A desktop
 # install differs from this one by taking Recommends, which apt does without being asked.
+if [ "$library" = "1" ]; then
+  # Alone, and that is the assertion: the library Depends on nothing of the machine's, so apt has to
+  # satisfy it from the archive with no other file of ours beside it.
+  apt-get install -y -qq --no-install-recommends "/debs/$deb" 2>&1 | tail -5
+  echo
+
+  echo "== it brought no machine with it"
+  if dpkg -s karaokemachine >/dev/null 2>&1; then
+    echo "  FAIL: installing the library installed the machine too"; exit 1
+  fi
+  echo "  PASS: karaokemachine is not installed"
+  echo
+
+  echo "== the account and the unit"
+  if ! getent passwd km-library >/dev/null; then
+    echo "  FAIL: postinst created no km-library account"; exit 1
+  fi
+  unit=/lib/systemd/system/km-library.service
+  if [ ! -f "$unit" ]; then echo "  FAIL: no unit at $unit"; exit 1; fi
+  grep -qx 'User=km-library' "$unit" || { echo "  FAIL: the unit does not run as km-library"; exit 1; }
+  # The machine's check, for the library's reason: enabled means a link under a .wants directory,
+  # and an enabled library is port 8181 open on every interface because a package was installed.
+  links=$(find /etc/systemd/system -name 'km-library.service' 2>/dev/null || true)
+  if [ -n "$links" ]; then
+    echo "  FAIL: installing the package ENABLED the library. Linked from:"
+    echo "$links" | sed 's/^/    /'
+    exit 1
+  fi
+  echo "  PASS: the account exists, and the unit is installed and linked into no target"
+  echo
+
+  echo "== it runs, and serves"
+  km-library --version
+  # `--autostart` registers nothing on Linux, and says so with an error, so a script that expected a
+  # registration notices.
+  if km-library --autostart on >/dev/null 2>&1; then
+    echo "  FAIL: km-library --autostart on succeeded on Linux, where there is nothing to register"; exit 1
+  fi
+  # As the service's own account and in the service's own shape, on loopback so the container
+  # needs no network: the log line is the proof that the catalog opened and the listener bound.
+  mkdir -p /tmp/kml && chown km-library:km-library /tmp/kml
+  log=$(timeout 8 setpriv --reuid=km-library --regid=km-library --init-groups \
+          km-library --data-dir /tmp/kml --api-bind 127.0.0.1:8181 2>&1 || true)
+  if ! printf '%s\n' "$log" | grep -q 'the song library is serving'; then
+    echo "  FAIL: the library did not say it was serving. It said:"
+    printf '%s\n' "$log" | tail -20 | sed 's/^/    /'
+    exit 1
+  fi
+  echo "  PASS: it serves as km-library, from its own data folder"
+  echo
+
+  echo "== removing it keeps the account and the household's packages"
+  apt-get remove -y -qq karaokemachine-library >/dev/null 2>&1
+  if [ -e /usr/bin/km-library ]; then echo "  FAIL: /usr/bin/km-library survived the removal"; exit 1; fi
+  getent passwd km-library >/dev/null || { echo "  FAIL: the removal took the account"; exit 1; }
+  echo "  PASS: the program is gone, and the account is left for whatever it owns"
+  echo
+  echo "== every check ran"
+  exit 0
+fi
+
 if [ "$tools" = "1" ]; then
   # Both in one call, so apt satisfies `Depends: karaokemachine` from the file beside it.
   # `--no-install-recommends` because the machine Recommends the very package being installed, and a
@@ -426,7 +492,7 @@ docker run --rm \
   "${MACHINE_MOUNT[@]+"${MACHINE_MOUNT[@]}"}" \
   -v "$APT_CACHE":/var/cache/apt/archives \
   "$RUN_IMAGE" bash -c "$script" verify-deb "$(basename "$deb")" "$SYSTEM_FFMPEG" \
-    "$TOOLS" "$( [ -n "$MACHINE_DEB" ] && basename "$MACHINE_DEB" )"
+    "$TOOLS" "$( [ -n "$MACHINE_DEB" ] && basename "$MACHINE_DEB" )" "$LIBRARY"
 
 echo
 echo "verified $(basename "$deb")"
