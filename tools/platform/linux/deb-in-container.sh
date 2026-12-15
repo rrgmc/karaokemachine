@@ -139,13 +139,23 @@ build_started=$SECONDS
 T="${CARGO_TARGET_DIR:-/build/target}"
 
 if [ "$TOOLS" -eq 1 ]; then
-  # **Two cargo invocations, because km-admin lives in the second workspace.** One
-  # CARGO_TARGET_DIR covers both, which is what lets the asset list in
-  # tools/cmd/km-package-builder/Cargo.toml name all three under `target/release`.
-  dist_run "cargo build (tools)" \
-    cargo build --release --locked -p km-package-builder -p km-package-simple -p km-song-sync -p km-remote "${FEATURES[@]+"${FEATURES[@]}"}"
-  dist_run "cargo build (km-admin)" \
-    cargo build --release --locked --manifest-path tools/cmd/assets/Cargo.toml -p km-admin
+  # **One cargo invocation per tool, exactly as tools/platform/linux/portable-in-container.sh builds
+  # them.** Cargo unifies features across the packages of one invocation, so four tools built
+  # together are four different builds from the same four built one at a time. The release job
+  # builds this package and then the portable copy in one volume: built together here, the portable
+  # copy compiled all of them a second time, six minutes of a release; built alike, it finds them
+  # fresh. Only the two package builders take `video`, the list portable-in-container.sh keeps.
+  #
+  # km-admin lives in the second workspace. One CARGO_TARGET_DIR covers both, which is what lets the
+  # asset list in tools/cmd/km-package-builder/Cargo.toml name every tool under `target/release`.
+  for t in km-package-builder km-package-simple km-song-sync km-remote km-admin; do
+    case "$t" in
+      km-package-builder|km-package-simple) args=(-p "$t" "${FEATURES[@]+"${FEATURES[@]}"}") ;;
+      km-admin) args=(--manifest-path tools/cmd/assets/Cargo.toml -p km-admin) ;;
+      *) args=(-p "$t") ;;
+    esac
+    dist_run "cargo build ($t)" cargo build --release --locked "${args[@]}"
+  done
 
   for t in km-package-builder km-package-simple km-song-sync km-remote km-admin; do
     if [ ! -x "$T/release/$t" ]; then

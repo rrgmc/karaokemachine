@@ -77,6 +77,10 @@ what "starts at sign-in" writes and one way to take it back. Uninstalling remove
 | macOS | a login item through `SMAppService` | the window, and once at the first start |
 | Linux | a systemd unit the `.deb` installs, disabled | `systemctl enable`, named in the manual |
 
+**The Windows setup's finish page does not offer to start the library.** It is an advanced program,
+and that page is read by somebody who wants the machine. The sign-in task starts it at the next
+sign-in, and the Start menu starts it now.
+
 **On macOS the setup cannot do it.** The `.pkg` installs as root, and a login item belongs to one
 user and is registered by the app itself. So the first start asks once, with the same checkbox the
 window keeps.
