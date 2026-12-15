@@ -819,15 +819,27 @@ again. The cost was sampled every 5 s and is a share of one core:
 The idle screen is cheap: it is drawn only when it changes (see
 [An unchanged screen is not drawn again](video.md#an-unchanged-screen-is-not-drawn-again)). To
 reach it under demo mode, stop the song. A stop is a deliberate act, so it buys the full
-`delay_secs`. What a song costs is the machine doing its job. A song is drawn every refresh because the lyric wipe
-moves every refresh. The wallpaper was the waste: the slideshow went on decoding behind a video that
-covered it. It no longer does, per the
+`delay_secs`. What a song costs is the machine doing its job. A song is drawn every refresh because
+the lyric wipe moves every refresh. The wallpaper was the waste: the slideshow went on decoding
+behind a video that covered it. It no longer does, per the
 [`A song starting changes the picture`](../decisions/interface.md#a-song-starting-changes-the-picture)
 decision.
 
+Measured again the same evening with that change and the weight below deployed, one window of each:
+
+| | before | after |
+|---|---|---|
+| a video song, 120 s | 14.7%, of which `wallpaper-loader` 1.7% | **12.1%**, `wallpaper-loader` not run |
+| a MIDI song, 60 s | 16–22% | 18.2%, of which `wallpaper-loader` 1.8% |
+| the idle screen, 45 s | 2.6–4.0% | 2.5% |
+
+The wallpaper still changes under a MIDI song, which leaves it in sight, and that is the 1.8%. The
+"before" video figure is the 5 s samples averaged over 90 s, the spikes included.
+
 **The IO pressure is page flips, not the disk.** `/proc/pressure/io` read 1.5% on the idle screen,
-4% under a video song and 9–11% under a MIDI song, with the disk idle, and the task in `D` state was the i915 flip worker. A
-task waiting on a flip is counted as waiting on IO. So the figure follows how often the screen is
+4% under a video song and 9–11% under a MIDI song, with the disk idle, and the task in `D` state was
+the i915 flip worker. After the change it read 1.1%, 5.8% and 9.2%: the same picture, since the
+present rate did not change. A task waiting on a flip is counted as waiting on IO. So the figure follows how often the screen is
 presented, and it slows no other program's disk. It is a reading to discount, not a contention to
 fix.
 
@@ -840,4 +852,5 @@ of any two responders on one host. Nothing here needs avahi.
 
 **The unit gives the machine `CPUWeight=1000`**, per
 [`The appliance's machine comes first on a shared CPU`](../decisions/distribution.md#the-appliances-machine-comes-first-on-a-shared-cpu).
-Nothing above was measured under contention, so the weight is a guard rather than a fix.
+The deployed service's cgroup reads `cpu.weight` 1000. Nothing above was measured under contention,
+so the weight is a guard rather than a fix.
