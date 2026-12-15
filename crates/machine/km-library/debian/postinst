@@ -1,7 +1,7 @@
 #!/bin/sh
 # Creates the account km-library.service runs as, and tells systemd the unit is there.
 #
-# **It does not enable or start the unit.** Enabling it opens port 8181 on every interface, and
+# **It does not enable or start the unit.** Enabling it opens port 8183 on every interface, and
 # installing a package should not by itself do that; `sudo systemctl enable --now km-library` is the
 # owner's decision. An upgrade of a library somebody already enabled is the other case: the old
 # process is still running the old binary, so an enabled unit is restarted here.

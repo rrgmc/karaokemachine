@@ -57,8 +57,9 @@ pub const LIBRARY_SERVICE: Service = Service {
     opt_out_var: Some(NO_MDNS_ENV_VAR),
 };
 
-/// A library server's port, when none is given. The next after `km-admin`'s.
-pub const LIBRARY_DEFAULT_PORT: u16 = 8181;
+/// A library server's port, when none is given: the next after `km-song-sync`'s 8182, by `The ports
+/// are adjacent, and the order is the order they arrived` in docs/decisions/api-and-network.md.
+pub const LIBRARY_DEFAULT_PORT: u16 = 8183;
 
 /// What a song library calls itself in a [`Discovery`], where a machine says [`APP`].
 ///

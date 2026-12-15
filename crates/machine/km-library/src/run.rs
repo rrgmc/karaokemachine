@@ -360,9 +360,9 @@ mod tests {
     #[test]
     fn the_window_loads_the_owner_page_on_this_computer() {
         let at = |address: &str| owner_page(address.parse().expect("an address"));
-        assert_eq!(at("0.0.0.0:8181"), "http://127.0.0.1:8181/admin");
+        assert_eq!(at("0.0.0.0:8183"), "http://127.0.0.1:8183/admin");
         assert_eq!(at("[::]:8381"), "http://[::1]:8381/admin");
         assert_eq!(at("127.0.0.1:8481"), "http://127.0.0.1:8481/admin");
-        assert_eq!(at("192.168.1.20:8181"), "http://192.168.1.20:8181/admin");
+        assert_eq!(at("192.168.1.20:8183"), "http://192.168.1.20:8183/admin");
     }
 }

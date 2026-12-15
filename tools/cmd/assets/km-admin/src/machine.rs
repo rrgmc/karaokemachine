@@ -1799,7 +1799,7 @@ mod tests {
     #[test]
     fn what_discover_says_is_what_is_at_the_address() {
         let info = km_api::connect::resolve_from(
-            "127.0.0.1:8181".parse().expect("an address"),
+            "127.0.0.1:8183".parse().expect("an address"),
             &[],
             false,
         );

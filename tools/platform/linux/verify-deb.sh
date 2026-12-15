@@ -201,7 +201,7 @@ if [ "$library" = "1" ]; then
   if [ ! -f "$unit" ]; then echo "  FAIL: no unit at $unit"; exit 1; fi
   grep -qx 'User=km-library' "$unit" || { echo "  FAIL: the unit does not run as km-library"; exit 1; }
   # The machine's check, for the library's reason: enabled means a link under a .wants directory,
-  # and an enabled library is port 8181 open on every interface because a package was installed.
+  # and an enabled library is port 8183 open on every interface because a package was installed.
   links=$(find /etc/systemd/system -name 'km-library.service' 2>/dev/null || true)
   if [ -n "$links" ]; then
     echo "  FAIL: installing the package ENABLED the library. Linked from:"
@@ -222,7 +222,7 @@ if [ "$library" = "1" ]; then
   # needs no network: the log line is the proof that the catalog opened and the listener bound.
   mkdir -p /tmp/kml && chown km-library:km-library /tmp/kml
   log=$(timeout 8 setpriv --reuid=km-library --regid=km-library --init-groups \
-          km-library --data-dir /tmp/kml --api-bind 127.0.0.1:8181 2>&1 || true)
+          km-library --data-dir /tmp/kml --api-bind 127.0.0.1:8183 2>&1 || true)
   if ! printf '%s\n' "$log" | grep -q 'the song library is serving'; then
     echo "  FAIL: the library did not say it was serving. It said:"
     printf '%s\n' "$log" | tail -20 | sed 's/^/    /'

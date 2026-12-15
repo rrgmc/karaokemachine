@@ -3685,8 +3685,8 @@ mod tests {
         };
         let rows = discovered_rows(
             vec![heard("Living Room", "http://192.168.1.42:8177")],
-            vec![heard("Upstairs", "http://192.168.1.20:8181")],
-            "http://192.168.1.20:8181",
+            vec![heard("Upstairs", "http://192.168.1.20:8183")],
+            "http://192.168.1.20:8183",
         );
         let shape: Vec<_> = rows
             .iter()
@@ -3700,7 +3700,7 @@ mod tests {
         let html = discovered(rows);
         assert_eq!(html.matches("song library").count(), 1, "{html}");
         assert!(
-            html.contains(r#"hx-vals='{"machine": "http://192.168.1.20:8181"}'"#),
+            html.contains(r#"hx-vals='{"machine": "http://192.168.1.20:8183"}'"#),
             "a library is chosen as a machine is: {html}"
         );
     }

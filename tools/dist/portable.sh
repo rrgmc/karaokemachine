@@ -389,7 +389,7 @@ BODY
       "km-admin$twin"           8180 "km-admin$twin --port 8280" \
       "km-package-simple$twin"  8181 "km-package-simple$twin --port 8281" \
       "km-song-sync$twin"       8182 "km-song-sync$twin --port 8282" \
-      "km-library$twin"         8181 "km-library$twin --port 8281"
+      "km-library$twin"         8183 "km-library$twin --port 8283"
     cat <<BODY
 
 If an installed machine is running on this computer too, give this one

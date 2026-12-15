@@ -1276,10 +1276,10 @@ Running it
 
     km-library
 
-It listens on every network interface, on port 8181, because the machines in other rooms have to
+It listens on every network interface, on port 8183, because the machines in other rooms have to
 reach it. Its own page is at
 
-    http://<this computer's address>:8181/admin/
+    http://<this computer's address>:8183/admin/
 
 The first start makes a PIN, printed when it starts and kept in its log, and the page asks for it.
 Set a password of your own on the page and the PIN goes away.

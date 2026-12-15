@@ -3,7 +3,7 @@
 # because the box it runs on has nobody signing in. See `The library can start when its owner signs
 # in` in docs/decisions/library.md.
 #
-# **Shipped by the package and not enabled by it.** Enabling it opens port 8181 on every interface,
+# **Shipped by the package and not enabled by it.** Enabling it opens port 8183 on every interface,
 # and installing a package should not by itself do that. `sudo systemctl enable --now km-library` is
 # the decision, and it is the one `km-library --autostart` names on Linux.
 Description=KM Library, the household's song library
@@ -24,7 +24,7 @@ Group=km-library
 # above on the first start.
 StateDirectory=km-library
 StateDirectoryMode=0750
-# No `--api-bind`: the library's own default, every interface on 8181, is what machines in other
+# No `--api-bind`: the library's own default, every interface on 8183, is what machines in other
 # rooms need.
 ExecStart=/usr/bin/km-library --data-dir /var/lib/km-library
 Restart=on-failure

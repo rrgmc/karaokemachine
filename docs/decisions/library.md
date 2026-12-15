@@ -16,7 +16,7 @@ such as a desktop in another room or a Linux box in a cupboard, and starts no au
 
 **It is for the home network only**, on the judgment
 [`Network reach`](api-and-network.md#network-reach) already makes about the machine. It binds
-`0.0.0.0` so that machines can reach it, and it takes the next port, 8181, by
+`0.0.0.0` so that machines can reach it, and it takes the next port, 8183, by
 [`The ports are adjacent, and the order is the order they arrived`](api-and-network.md#the-ports-are-adjacent-and-the-order-is-the-order-they-arrived).
 
 **It takes the machine's routes for installing, listing and removing packages and wallpaper packs,
@@ -108,7 +108,7 @@ only on what `km-library` links, so it installs alone on a server, a NAS or a Ra
 | the unit | `km-library.service`, installed **disabled** |
 | the user it runs as | `km-library`, a system user the package makes and keeps on removal |
 | its files | `/var/lib/km-library`, kept on removal and on purge |
-| the address | `0.0.0.0:8181`, the program's own default |
+| the address | `0.0.0.0:8183`, the program's own default |
 
 **A system user of its own**, not the machine's `karaoke`: a library box usually has no machine on
 it, and the songs it holds are not the business of a desktop session's user. **Purge keeps the

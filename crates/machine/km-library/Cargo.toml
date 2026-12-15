@@ -146,7 +146,7 @@ depends = "$auto"
 extended-description = """\
 km-library holds a household's karaoke song packages and wallpaper packs on one \
 computer, and every karaoke machine on the network can take its songs from it. \
-It has no screen and no sound; its owner's page is at http://<this computer>:8181/admin/.
+It has no screen and no sound; its owner's page is at http://<this computer>:8183/admin/.
 .
 It includes a systemd service, shipped disabled: \
 `sudo systemctl enable --now km-library' starts it now and at every boot, as the \
