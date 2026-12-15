@@ -201,7 +201,10 @@ impl State {
     pub fn start_watching(&self) {
         for (slot, service) in [
             (&self.inner.watcher, km_api::discover::SERVICE),
-            (&self.inner.library_watcher, km_api::discover::LIBRARY_SERVICE),
+            (
+                &self.inner.library_watcher,
+                km_api::discover::LIBRARY_SERVICE,
+            ),
         ] {
             slot.lock()
                 .unwrap_or_else(|poisoned| poisoned.into_inner())

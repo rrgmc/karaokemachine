@@ -229,9 +229,7 @@ async fn renaming_a_library_reaches_the_shared_route() {
     let (status, body) = post_form(&state, "/admin/library/name", "name=Attic").await;
     assert!(status.is_redirection(), "{status} {body}");
     assert!(
-        asked(&server)
-            .await
-            .contains(&wire_path(Call::Rename)),
+        asked(&server).await.contains(&wire_path(Call::Rename)),
         "the rename never reached the library"
     );
 }

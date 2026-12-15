@@ -67,7 +67,12 @@ async fn the_summary_is_where_km_api_says_and_needs_the_admin_password() {
         ),
     )
     .await;
-    assert_eq!(refused.status, StatusCode::UNAUTHORIZED, "{}", refused.text());
+    assert_eq!(
+        refused.status,
+        StatusCode::UNAUTHORIZED,
+        "{}",
+        refused.text()
+    );
 
     let token = library.state().auth().issue().expect("a token").token;
     let answer = http::send(

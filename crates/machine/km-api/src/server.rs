@@ -457,9 +457,7 @@ impl ApiState {
     /// place: [`Self::advertise_as`] with [`crate::LIBRARY_SERVICE`].
     fn app(&self) -> &'static str {
         match self.inner.service.get() {
-            Some(advert)
-                if advert.service.service_type == crate::LIBRARY_SERVICE.service_type =>
-            {
+            Some(advert) if advert.service.service_type == crate::LIBRARY_SERVICE.service_type => {
                 crate::discover::LIBRARY_APP
             }
             _ => crate::discover::APP,

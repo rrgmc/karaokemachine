@@ -878,11 +878,7 @@ impl Pictures for RemoteMachine {
 #[async_trait::async_trait]
 impl Library for RemoteMachine {
     async fn summary(&self) -> Result<km_api::dto::LibrarySummaryDto, AdminError> {
-        self.writing()
-            .await?
-            .library_summary()
-            .await
-            .map_err(fault)
+        self.writing().await?.library_summary().await.map_err(fault)
     }
 }
 
