@@ -319,6 +319,7 @@ async fn every_page_route_is_asked_about_before_it_runs() {
         ("POST", "/admin/library/name"),
         ("POST", "/admin/library/password"),
         ("POST", "/admin/library/autostart"),
+        ("POST", "/admin/library/read-password"),
         // Choosing where the songs come from. Mounted on every host; this one has no song source,
         // so each redirects to the tab, after the guard.
         ("GET", "/admin/machine/library"),
@@ -3764,6 +3765,7 @@ async fn a_tool_pointed_at_a_library_draws_the_librarys_tabs_and_its_own_way_bac
 /// asserted against this, and the route's half against the library itself.
 struct StubLibrary {
     autostart: Mutex<km_api::dto::AutostartDto>,
+    read_password: Mutex<bool>,
     refuse: Option<String>,
 }
 
@@ -3771,6 +3773,7 @@ impl StubLibrary {
     fn saying(autostart: km_api::dto::AutostartDto) -> Arc<Self> {
         Arc::new(Self {
             autostart: Mutex::new(autostart),
+            read_password: Mutex::new(false),
             refuse: None,
         })
     }
@@ -3790,7 +3793,7 @@ impl km_admin_pages::machine::Library for StubLibrary {
             songs: 0,
             wallpaper_packs: 0,
             problems: 0,
-            read_password: false,
+            read_password: *self.read_password.lock().expect("the stub lock holds"),
         })
     }
 
@@ -3810,6 +3813,18 @@ impl km_admin_pages::machine::Library for StubLibrary {
         let mut now = self.autostart.lock().expect("the stub lock holds");
         now.on = on;
         Ok(now.clone())
+    }
+
+    async fn set_read_password(
+        &self,
+        password: Option<&str>,
+    ) -> Result<bool, km_admin_pages::machine::AdminError> {
+        if let Some(said) = &self.refuse {
+            return Err(km_admin_pages::machine::AdminError::Refused(said.clone()));
+        }
+        let mut set = self.read_password.lock().expect("the stub lock holds");
+        *set = password.is_some();
+        Ok(*set)
     }
 }
 
@@ -3909,6 +3924,7 @@ async fn waiting_for_approval_is_said_and_a_refusal_is_the_systems_own_words() {
 
     let refusing = Arc::new(StubLibrary {
         autostart: Mutex::new(autostart(true, false, None)),
+        read_password: Mutex::new(false),
         refuse: Some("The system said no".to_owned()),
     });
     let location = post_form_to(
@@ -3919,6 +3935,57 @@ async fn waiting_for_approval_is_said_and_a_refusal_is_the_systems_own_words() {
     .await;
     assert!(location.contains("kind=bad"), "{location}");
     assert!(location.contains("The+system+said+no"), "{location}");
+}
+
+/// The Library tab says whether reading is open, sets a read password from its box, and opens
+/// reading again from its button, which is drawn only while there is a password to clear.
+#[tokio::test]
+async fn the_read_password_is_set_and_cleared_on_the_library_tab() {
+    let library = StubLibrary::saying(autostart(true, false, None));
+    let app = library_page(library.clone());
+    let (status, text) = get(&app, "/admin/library").await;
+    assert_eq!(status, StatusCode::OK, "{text}");
+    assert!(text.contains("Reading is open"), "{text}");
+    assert!(
+        text.contains(r#"action="/admin/library/read-password""#),
+        "{text}"
+    );
+    assert!(
+        !text.contains(r#"name="clear""#),
+        "nothing to clear while reading is open: {text}"
+    );
+
+    // Too short is said, and changes nothing.
+    let location = post_form_to(&app, "/admin/library/read-password", "password=ab").await;
+    assert!(location.contains("kind=bad"), "{location}");
+    assert!(!*library.read_password.lock().expect("lock"));
+
+    let location = post_form_to(&app, "/admin/library/read-password", "password=family").await;
+    assert!(location.contains("kind=good"), "{location}");
+    assert!(
+        *library.read_password.lock().expect("lock"),
+        "the box set it"
+    );
+    let (_, text) = get(&app, "/admin/library").await;
+    assert!(text.contains("Reading needs a password"), "{text}");
+    assert!(text.contains(r#"name="clear""#), "{text}");
+
+    let location = post_form_to(&app, "/admin/library/read-password", "clear=yes").await;
+    assert!(location.contains("kind=good"), "{location}");
+    assert!(
+        !*library.read_password.lock().expect("lock"),
+        "the button opened reading again"
+    );
+}
+
+/// The read-password card speaks Portuguese where the page does.
+#[tokio::test]
+async fn the_read_password_card_is_in_the_pages_language() {
+    let app = library_page(StubLibrary::saying(autostart(true, false, None)));
+    let (status, text) = get_with(&app, "/admin/library", ("Cookie", "km_locale=pt-BR")).await;
+    assert_eq!(status, StatusCode::OK, "{text}");
+    assert!(text.contains("Quem pode ler"), "{text}");
+    assert!(text.contains("A leitura está aberta"), "{text}");
 }
 
 /// A machine's song source as a stub would have it: what it answers, and what it was asked.

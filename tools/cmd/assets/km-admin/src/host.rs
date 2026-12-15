@@ -900,6 +900,16 @@ impl Library for RemoteMachine {
             .await
             .map_err(fault)
     }
+
+    /// The library's read password, over its admin route.
+    async fn set_read_password(&self, password: Option<&str>) -> Result<bool, AdminError> {
+        self.writing()
+            .await?
+            .set_library_read_password(password)
+            .await
+            .map(|now| now.read_password_set)
+            .map_err(fault)
+    }
 }
 
 #[async_trait::async_trait]

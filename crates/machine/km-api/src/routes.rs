@@ -403,6 +403,12 @@ pub const LIBRARY_SUMMARY_PATH: &str = "/library/v1/admin/summary";
 /// [`crate::dto::AutostartDto`]. Admin. Here for [`LIBRARY_SUMMARY_PATH`]'s reason.
 pub const LIBRARY_AUTOSTART_PATH: &str = "/library/v1/admin/autostart";
 
+/// `PUT` — set a library's read password, or clear it with `null`, as
+/// [`crate::library::PasswordRequest`]; the answer is [`crate::library::ReadPasswordDto`]. Admin
+/// always, by `A library's password is optional for reading and never for changing it`. Here for
+/// [`LIBRARY_SUMMARY_PATH`]'s reason.
+pub const LIBRARY_READ_PASSWORD_PATH: &str = "/library/v1/admin/read-password";
+
 /// What this machine can do, read while the router is built and fixed for the run.
 ///
 /// **A named struct rather than two `bool` arguments**, on [`Extras`]' argument: a call site reading

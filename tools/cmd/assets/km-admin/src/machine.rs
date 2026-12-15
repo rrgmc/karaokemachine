@@ -223,6 +223,9 @@ pub enum Call<'a> {
     LibraryAutostart,
     /// `PUT` — start a song library when its owner signs in, or stop. The same path.
     SetLibraryAutostart,
+    /// `PUT` — set a song library's read password, or clear it so reading is open again. Admin,
+    /// under the library's own prefix as [`Self::LibrarySummary`] is.
+    SetLibraryReadPassword,
 }
 
 /// One path segment, with everything that is not a plain character escaped.
@@ -357,6 +360,7 @@ impl<'a> Call<'a> {
         Call::LibrarySummary,
         Call::LibraryAutostart,
         Call::SetLibraryAutostart,
+        Call::SetLibraryReadPassword,
     ];
 
     /// The prefix [`Self::path`] is relative to: `/api/v1`, or the library's own for the one call
@@ -364,9 +368,10 @@ impl<'a> Call<'a> {
     #[must_use]
     pub fn prefix(self) -> &'static str {
         match self {
-            Self::LibrarySummary | Self::LibraryAutostart | Self::SetLibraryAutostart => {
-                km_api::routes::LIBRARY_PREFIX
-            }
+            Self::LibrarySummary
+            | Self::LibraryAutostart
+            | Self::SetLibraryAutostart
+            | Self::SetLibraryReadPassword => km_api::routes::LIBRARY_PREFIX,
             _ => km_api::routes::API_PREFIX,
         }
     }
@@ -433,6 +438,7 @@ impl<'a> Call<'a> {
             | Self::SetHostCode
             | Self::SetPackageBank(_)
             | Self::SetLibraryAutostart
+            | Self::SetLibraryReadPassword
             | Self::UseBank => reqwest::Method::PUT,
             Self::RemovePackage(_) | Self::RemoveWallpaper(_) | Self::RemoveBank(_) => {
                 reqwest::Method::DELETE
@@ -475,6 +481,7 @@ impl<'a> Call<'a> {
             Self::LoadedBank => Cow::Borrowed("/audio/soundfont"),
             Self::LibrarySummary => Cow::Borrowed("/admin/summary"),
             Self::LibraryAutostart | Self::SetLibraryAutostart => Cow::Borrowed("/admin/autostart"),
+            Self::SetLibraryReadPassword => Cow::Borrowed("/admin/read-password"),
             other => Cow::Borrowed(other.fixed_path()),
         }
     }
@@ -553,7 +560,8 @@ impl<'a> Call<'a> {
             | Self::LoadedBank
             | Self::LibrarySummary
             | Self::LibraryAutostart
-            | Self::SetLibraryAutostart => unreachable!("`path` builds these itself"),
+            | Self::SetLibraryAutostart
+            | Self::SetLibraryReadPassword => unreachable!("`path` builds these itself"),
         }
     }
 }
@@ -890,6 +898,21 @@ impl Client {
         self.json_with(
             Call::SetLibraryAutostart,
             &km_api::dto::AutostartRequest { on },
+        )
+        .await
+    }
+
+    /// Sets a song library's read password, or clears it with `None`; the answer is whether reading
+    /// needs one now. Admin.
+    pub async fn set_library_read_password(
+        &self,
+        password: Option<&str>,
+    ) -> Result<km_api::library::ReadPasswordDto, Refused> {
+        self.json_with(
+            Call::SetLibraryReadPassword,
+            &km_api::library::PasswordRequest {
+                password: password.map(ToOwned::to_owned),
+            },
         )
         .await
     }
@@ -1817,6 +1840,11 @@ mod tests {
                     (method == reqwest::Method::GET || method == reqwest::Method::PUT)
                         && format!("{}{path}", call.prefix())
                             == km_api::routes::LIBRARY_AUTOSTART_PATH
+                }
+                Call::SetLibraryReadPassword => {
+                    method == reqwest::Method::PUT
+                        && format!("{}{path}", call.prefix())
+                            == km_api::routes::LIBRARY_READ_PASSWORD_PATH
                 }
                 _ => {
                     call.prefix() == km_api::routes::API_PREFIX

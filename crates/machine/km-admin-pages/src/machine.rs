@@ -764,6 +764,15 @@ pub trait Library: Send + Sync + 'static {
     ///
     /// A refusal is the system's own sentence, as [`AdminError::Refused`].
     async fn set_autostart(&self, on: bool) -> Result<km_api::dto::AutostartDto, AdminError>;
+
+    /// Sets the library's read password, or clears it with `None` so reading is open again, and
+    /// answers whether reading needs one now.
+    ///
+    /// **The admin's act always**, by `A library's password is optional for reading and never for
+    /// changing it`. The library answers it in process and a tool over
+    /// `PUT /library/v1/admin/read-password`, so the box is the same on both. Whether one is set
+    /// now is [`km_api::dto::LibrarySummaryDto::read_password`], which the tab already reads.
+    async fn set_read_password(&self, password: Option<&str>) -> Result<bool, AdminError>;
 }
 
 /// Where a machine takes its songs from: its own folders, or one song library.

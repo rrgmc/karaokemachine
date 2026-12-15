@@ -71,6 +71,21 @@ impl km_admin_pages::machine::Library for Summary {
                 other => AdminError::Failed(other.to_string()),
             })
     }
+
+    /// The Library tab's read-password box, through the function the route answers from.
+    ///
+    /// **Off the runtime**, because hashing a password is deliberately slow.
+    async fn set_read_password(&self, password: Option<&str>) -> Result<bool, AdminError> {
+        let library = self.0.clone();
+        let password = password.map(ToOwned::to_owned);
+        tokio::task::spawn_blocking(move || library.change_read_password(password.as_deref()))
+            .await
+            .map_err(|error| AdminError::Failed(error.to_string()))?
+            .map_err(|error| match error {
+                ApiError::BadRequest(message) => AdminError::Refused(message),
+                other => AdminError::Failed(other.to_string()),
+            })
+    }
 }
 
 impl Library {
