@@ -1200,6 +1200,39 @@ That is right for measuring how much of a song a channel occupies and wrong for 
 costs 19% on a warm 4,000-file pass, 2.24 s against 2.66 s, for no gain. The parallel and serial
 versions produce byte-identical censuses.
 
+## A lyric whose length has one flipped bit is repaired
+
+**A text or lyric event whose length is one set bit too long gets that bit cleared before the file
+is read, when the bytes leave no doubt.** The damage was found on a television: a line read
+`But that's theÿ priceZÿ we<ÿ paid4ÿ`, and there were no words after it. The event for ` the`
+declared 0x24 bytes instead of 0x04. Read as written, it took the next four lyric events in as
+text, and their timing and header bytes are the stray characters. Where its text claimed to end
+there was no event, and midly, which is not strict, dropped the rest of the track. That is the last
+third of the song's words.
+
+**It is repaired only on evidence, all of which must hold:**
+
+- clearing one set bit of a length under 128 ends the text exactly where a well-formed text or
+  lyric event begins;
+- the text that is kept is not empty and holds no control byte and no 0xFF;
+- the repaired track walks to its end;
+- exactly one bit passes.
+
+The repair rewrites one byte in place, so no chunk changes size. `Song::repaired_text_events`
+counts it, and the served-song log and `truncation_census` report it.
+
+**The printable-text rule exists because the first version was wrong.** A track that walked as
+written held "text events" whose bytes were note data. Clearing a bit there passed every other test
+and left 11 notes hanging. Requiring the kept text to read as text refuses it. Refusing every track
+that walks as written would not do: the same damaged song exists as a `.mid` whose bytes happen to
+walk, and it shows the garbled line and then carries on.
+
+**Rare, and measured over the whole corpus.** Files with a text event that swallows later events
+are a handful. The repair fixes the copies of one song, every copy byte-identical. It leaves alone
+the `.mid` copy of that song, because two bits are wrong in a second length right after the first,
+and repairing one would end the track at the other. It also leaves alone files broken some other way,
+which still read to where they break.
+
 ## A chord is not a word, and a bracket that opens every line is a mark
 
 **Some files write their lines one event at a time, opened with `<`. They spend most of their lyric
