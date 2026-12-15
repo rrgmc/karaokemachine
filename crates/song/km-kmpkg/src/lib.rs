@@ -17,9 +17,13 @@ pub mod language;
 mod lyrics_wire;
 pub mod manifest;
 mod siblings;
+mod source;
 pub mod tag;
 
 pub use sm_pkg::linked;
+
+use crate::source::Reader;
+pub use crate::source::{PackageSource, SongPart, SourceReader};
 
 use std::io::{Read, Seek};
 use std::path::{Path, PathBuf};
@@ -312,11 +316,14 @@ fn format_problems(problems: &[ManifestProblem]) -> String {
 /// Holds the manifest in memory and the path to the archive; song bytes are read on demand.
 #[derive(Debug, Clone)]
 pub struct Package {
+    /// The file, or for a package read through a [`PackageSource`] what that calls it.
     path: PathBuf,
     manifest: Manifest,
     flags: PackageFlags,
     /// The folder a linked package's song files are read from, when somebody has said.
     linked_dir: Option<PathBuf>,
+    /// Where the bytes come from when they are not the file at `path`. See [`Package::open_source`].
+    source: Option<std::sync::Arc<dyn PackageSource>>,
 }
 
 /// The entries a linked package still holds inside itself.
@@ -369,8 +376,38 @@ impl Package {
     pub fn open(path: impl AsRef<Path>) -> Result<Self, PackageError> {
         let path = path.as_ref();
         let display = path.display().to_string();
+        let container = open_container(path, &display)?;
+        Self::from_container(path.to_path_buf(), container, None)
+    }
 
-        let mut container = open_container(path, &display)?;
+    /// Opens a package whose bytes are not a file here, such as one a song library serves, and
+    /// reads its manifest.
+    ///
+    /// **Every read after this goes through `source`**, and every check [`Package::open`] makes is
+    /// made the same way. A linked package's song files are asked of the source too, by their
+    /// names, so no folder is given for them.
+    ///
+    /// # Errors
+    ///
+    /// As [`Package::open`], with the source's own I/O errors as [`PackageError::Io`].
+    pub fn open_source(source: std::sync::Arc<dyn PackageSource>) -> Result<Self, PackageError> {
+        let display = source.describe();
+        let reader = source.open().map_err(|source| PackageError::Io {
+            path: display.clone(),
+            source,
+        })?;
+        let container = Container::open(Reader::Source(reader))
+            .map_err(|error| container_error(error, &display))?;
+        Self::from_container(PathBuf::from(display), container, Some(source))
+    }
+
+    /// The shared body of [`Package::open`] and [`Package::open_source`].
+    fn from_container<R: Read + Seek>(
+        path: PathBuf,
+        mut container: Container<R>,
+        source: Option<std::sync::Arc<dyn PackageSource>>,
+    ) -> Result<Self, PackageError> {
+        let display = path.display().to_string();
         let json = read_manifest_bytes(&mut container, &display)?;
 
         let manifest: Manifest =
@@ -424,11 +461,36 @@ impl Package {
         }
 
         Ok(Self {
-            path: path.to_path_buf(),
+            path,
             manifest,
             flags: container.flags(),
             linked_dir: None,
+            source,
         })
+    }
+
+    /// The container, opened again for one read: from the file, or through the source.
+    fn container(&self) -> Result<Container<Reader>, PackageError> {
+        let display = self.path.display().to_string();
+        let reader = match &self.source {
+            None => Reader::File(std::fs::File::open(&self.path).map_err(|source| {
+                PackageError::Io {
+                    path: display.clone(),
+                    source,
+                }
+            })?),
+            Some(source) => Reader::Source(source.open().map_err(|source| PackageError::Io {
+                path: display.clone(),
+                source,
+            })?),
+        };
+        Container::open(reader).map_err(|error| container_error(error, &display))
+    }
+
+    /// Whether the package is read through a [`PackageSource`] rather than from a file here.
+    #[must_use]
+    pub fn is_from_source(&self) -> bool {
+        self.source.is_some()
     }
 
     /// The header's flags word, unknown bits included.
@@ -477,6 +539,22 @@ impl Package {
             .map_err(|source| PackageError::Linked { number, source })
     }
 
+    /// One linked file and its length: from the folder that was given, or through the source.
+    fn linked_reader(&self, number: u32, name: &str) -> Result<(Reader, u64), PackageError> {
+        if let Some(source) = &self.source {
+            // The source checks nothing a path could escape through: the server that answers it
+            // applies `A linked file is read only from inside one folder` before it opens anything.
+            let (reader, len) = source.open_linked(name).map_err(|error| PackageError::Io {
+                path: format!("{} ({name})", self.path.display()),
+                source: error,
+            })?;
+            return Ok((Reader::Source(reader), len));
+        }
+        let file = self.linked_file(number, name)?;
+        let len = file.len();
+        Ok((Reader::File(file.into_file()), len))
+    }
+
     /// The name of an MP3+G song's graphics entry.
     ///
     /// A package that bundles its files derives it by rule, with [`graphics_entry_for`]. A linked
@@ -496,8 +574,7 @@ impl Package {
         if !self.is_linked() {
             return Ok(graphics_entry_for(&entry.file));
         }
-        let display = self.path.display().to_string();
-        let container = open_container(&self.path, &display)?;
+        let container = self.container()?;
         Self::companion_in(&container, entry.kind, &entry.file).ok_or_else(|| {
             PackageError::MissingEntry {
                 number,
@@ -581,8 +658,7 @@ impl Package {
     /// Not done on open, because it means walking the whole directory; a packaging tool wants it, a
     /// machine loading one song does not.
     pub fn missing_entries(&self) -> Result<Vec<u32>, PackageError> {
-        let display = self.path.display().to_string();
-        let container = open_container(&self.path, &display)?;
+        let container = self.container()?;
 
         Ok(self
             .manifest
@@ -626,6 +702,67 @@ impl Package {
             });
         }
         self.window(number, &entry.file.clone())
+    }
+
+    /// Every stretch of bytes one song is read from: its file, and the `.cdg` or timeline beside
+    /// it.
+    ///
+    /// **For a cache in front of a package that is not on this disk**, which fetches a song when it
+    /// is queued and has to know when it holds all of it. The manifest and the directory are not
+    /// listed: opening the package reads them, and so holds them already.
+    ///
+    /// # Errors
+    ///
+    /// As [`Package::media_reader`]: a song or an entry the package does not have, and a package
+    /// that will not open.
+    pub fn song_parts(&self, number: u32) -> Result<Vec<SongPart>, PackageError> {
+        let entry = self
+            .manifest
+            .song(number)
+            .ok_or(PackageError::NoSuchSong(number))?;
+        if !is_safe_path(&entry.file) {
+            return Err(PackageError::Invalid {
+                path: self.path.display().to_string(),
+                problems: vec![ManifestProblem::UnsafePath {
+                    number,
+                    path: entry.file.clone(),
+                }],
+            });
+        }
+        let container = self.container()?;
+        let mut names = vec![(entry.file.clone(), !entry.kind.is_midi())];
+        if companion_entry_for(entry.kind, &entry.file).is_some() {
+            let companion = Self::companion_in(&container, entry.kind, &entry.file).ok_or_else(
+                || PackageError::MissingEntry {
+                    number,
+                    file: companion_entry_for(entry.kind, &entry.file).unwrap_or_default(),
+                },
+            )?;
+            names.push((companion, false));
+        }
+        names
+            .into_iter()
+            .map(|(name, media)| {
+                let inner = container
+                    .entry(&name)
+                    .ok_or_else(|| PackageError::MissingEntry {
+                        number,
+                        file: name.clone(),
+                    })?;
+                let linked = inner.method == Method::Linked;
+                Ok(SongPart {
+                    linked,
+                    offset: if linked { 0 } else { inner.offset },
+                    len: if linked {
+                        inner.real_len
+                    } else {
+                        inner.stored_len
+                    },
+                    media,
+                    name,
+                })
+            })
+            .collect()
     }
 
     /// An MP3+G song's graphics, read whole.
@@ -703,7 +840,7 @@ impl Package {
             });
         }
 
-        let mut container = open_container(&self.path, &display)?;
+        let mut container = self.container()?;
         let entry = container
             .entry(name)
             .ok_or_else(|| PackageError::MissingEntry {
@@ -715,9 +852,8 @@ impl Package {
         let capped = if entry.method == Method::Linked {
             // The same ceiling as a bundled entry, counted as the bytes arrive: a file on a disk
             // can be any size, whatever the package recorded for it.
-            let file = self.linked_file(number, name)?;
-            let declared = file.len();
-            container::read_capped(&mut file.into_file(), declared, limit)
+            let (mut reader, declared) = self.linked_reader(number, name)?;
+            container::read_capped(&mut reader, declared, limit)
         } else {
             container.read_entry(&entry, limit)
         };
@@ -741,8 +877,7 @@ impl Package {
     /// [`is_seekable_entry`] to ask whether an entry is stored *that must be*. Reads the directory
     /// only — the lengths and methods are already there — so it costs one walk and no reads.
     pub fn media_entries(&self) -> Result<Vec<MediaEntry>, PackageError> {
-        let display = self.path.display().to_string();
-        let container = open_container(&self.path, &display)?;
+        let container = self.container()?;
 
         let mut names: Vec<String> = Vec::new();
         for song in &self.manifest.songs {
@@ -784,7 +919,7 @@ impl Package {
             });
         }
 
-        let container = open_container(&self.path, &display)?;
+        let container = self.container()?;
 
         // The directory is the only table, so the byte range is simply read from it — there is no
         // second copy of a length for this to have to agree with, and a package whose entries do not
@@ -804,10 +939,9 @@ impl Package {
             // A file on the disk is a byte range from zero to its end, so it is the same window a
             // stored entry is. The length is the file's own and not the one the package recorded,
             // because the file is what the decoder reads.
-            let linked = self.linked_file(number, name)?;
-            let len = linked.len();
+            let (reader, len) = self.linked_reader(number, name)?;
             return Ok(EntryWindow {
-                window: sm_pkg::Window::new(linked.into_file(), 0, len).map_err(io)?,
+                window: sm_pkg::Window::new(reader, 0, len).map_err(io)?,
                 name: name.to_owned(),
             });
         }
@@ -851,7 +985,7 @@ impl Package {
 #[derive(Debug)]
 pub struct EntryWindow {
     /// The package's file handle, or a linked file's, over the entry's byte range.
-    window: sm_pkg::Window<std::fs::File>,
+    window: sm_pkg::Window<Reader>,
     /// The entry's name inside the archive.
     name: String,
 }
@@ -870,6 +1004,13 @@ impl EntryWindow {
     #[must_use]
     pub fn len(&self) -> u64 {
         self.window.len()
+    }
+
+    /// Where the entry's bytes start in the file it is read from: the package, or 0 for a linked
+    /// file.
+    #[must_use]
+    pub fn offset(&self) -> u64 {
+        self.window.start()
     }
 
     /// Whether the entry is empty.
@@ -2723,6 +2864,103 @@ mod tests {
             cdg.stored_len,
             cdg.real_len
         );
+    }
+
+    /// A source that reads a package file through the trait, counting how often it is opened.
+    #[derive(Debug)]
+    struct Counted {
+        path: PathBuf,
+        opened: std::sync::atomic::AtomicUsize,
+    }
+
+    impl PackageSource for Counted {
+        fn describe(&self) -> String {
+            "counted".to_owned()
+        }
+
+        fn open(&self) -> std::io::Result<Box<dyn SourceReader>> {
+            self.opened
+                .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            Ok(Box::new(std::fs::File::open(&self.path)?))
+        }
+
+        fn open_linked(&self, name: &str) -> std::io::Result<(Box<dyn SourceReader>, u64)> {
+            Err(std::io::Error::new(
+                std::io::ErrorKind::NotFound,
+                format!("no linked {name}"),
+            ))
+        }
+    }
+
+    /// A package read through a source reads exactly what the file reads, and its parts are the
+    /// byte ranges of the file the song is in.
+    #[test]
+    fn a_package_read_through_a_source_reads_what_the_file_does() {
+        let dir = temp_dir("through-a-source");
+        let source = dir.join("clip.mp4");
+        std::fs::write(&source, pattern(5_000)).expect("source");
+        let audio = dir.join("song.mp3");
+        let graphics = dir.join("song.cdg");
+        std::fs::write(&audio, pattern(9_000)).expect("audio");
+        std::fs::write(&graphics, pattern(40_000)).expect("graphics");
+
+        let path = dir.join("vol1.kmpkg");
+        let mut builder = PackageBuilder::new(meta());
+        builder.add(entry(1), b"midi bytes".to_vec()).expect("midi");
+        builder
+            .add_video_source(entry(2), "media/0002.mp4", &source, None)
+            .expect("video");
+        builder
+            .add_cdg_source(entry(12), "media/0012.mp3", &audio, &graphics, None)
+            .expect("cdg");
+        builder.write(&path).expect("write");
+
+        let counted = std::sync::Arc::new(Counted {
+            path: path.clone(),
+            opened: std::sync::atomic::AtomicUsize::new(0),
+        });
+        let remote = Package::open_source(counted.clone()).expect("open through the source");
+        let local = Package::open(&path).expect("open the file");
+        assert!(remote.is_from_source());
+        assert_eq!(remote.manifest(), local.manifest());
+        assert_eq!(remote.read_song(1).expect("midi"), b"midi bytes");
+        assert_eq!(
+            remote.graphics_bytes(12).expect("graphics"),
+            local.graphics_bytes(12).expect("graphics")
+        );
+        let mut window = remote.media_reader(2).expect("a window");
+        let mut bytes = Vec::new();
+        window.read_to_end(&mut bytes).expect("read the video");
+        assert_eq!(bytes, pattern(5_000));
+        assert!(
+            counted.opened.load(std::sync::atomic::Ordering::Relaxed) >= 4,
+            "every read went through the source"
+        );
+
+        // The parts are where the bytes are in the package file.
+        let whole = std::fs::read(&path).expect("the file");
+        let video = remote.song_parts(2).expect("parts");
+        assert_eq!(video.len(), 1);
+        assert!(video[0].media && !video[0].linked);
+        let start = usize::try_from(video[0].offset).expect("small");
+        let end = start + usize::try_from(video[0].len).expect("small");
+        assert_eq!(&whole[start..end], pattern(5_000).as_slice());
+        assert_eq!(window.offset(), video[0].offset);
+
+        let cdg = remote.song_parts(12).expect("parts");
+        assert_eq!(
+            cdg.iter()
+                .map(|part| (part.name.as_str(), part.media))
+                .collect::<Vec<_>>(),
+            vec![("media/0012.mp3", true), ("media/0012.cdg", false)]
+        );
+        let midi = remote.song_parts(1).expect("parts");
+        assert_eq!(midi.len(), 1);
+        assert!(!midi[0].media);
+        assert!(matches!(
+            remote.song_parts(99),
+            Err(PackageError::NoSuchSong(99))
+        ));
     }
 
     #[test]
