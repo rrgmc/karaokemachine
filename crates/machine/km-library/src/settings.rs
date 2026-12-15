@@ -76,6 +76,12 @@ impl Dirs {
     pub fn logs_dir(&self) -> PathBuf {
         self.data.join("logs")
     }
+
+    /// The window's webview profile, on Windows and macOS. Here rather than beside the executable,
+    /// so an installed folder does not grow a browser profile inside itself.
+    pub fn webview_dir(&self) -> PathBuf {
+        self.data.join("webview")
+    }
 }
 
 /// The settings file.
@@ -105,6 +111,12 @@ pub struct Settings {
     pub package_dirs: Vec<PathBuf>,
     /// The folder linked packages read their song files from, if they are welcome at all.
     pub linked_packages_dir: Option<PathBuf>,
+    /// Whether the first start has asked about starting at sign-in, on macOS where it asks.
+    ///
+    /// **That it asked, and never the answer**: whether the library starts at sign-in is the
+    /// operating system's to say, and a copy here would be a second answer that could disagree.
+    /// See `crate::autostart`.
+    pub autostart_asked: bool,
 }
 
 impl Default for Settings {
@@ -119,6 +131,7 @@ impl Default for Settings {
             package_banks: BTreeMap::new(),
             package_dirs: Vec::new(),
             linked_packages_dir: None,
+            autostart_asked: false,
         }
     }
 }
@@ -187,6 +200,7 @@ mod tests {
             dirs.wallpapers_dir(),
             dirs.upload_dir(),
             dirs.logs_dir(),
+            dirs.webview_dir(),
         ] {
             assert!(path.starts_with("/srv/km-library"), "{}", path.display());
         }
@@ -219,5 +233,33 @@ mod tests {
         let partial = Settings::load(&path).expect("load a partial file");
         assert_eq!(partial.id, "abc");
         assert_eq!(partial.name, DEFAULT_NAME);
+        assert!(
+            !partial.autostart_asked,
+            "a library from before the question has not been asked it"
+        );
+    }
+
+    #[test]
+    fn that_the_first_start_asked_is_remembered_and_nothing_else_about_it() {
+        let scratch = km_testkit::Scratch::new("library-settings-asked");
+        let path = scratch.join(SETTINGS_FILE);
+        let settings = Settings {
+            autostart_asked: true,
+            ..Settings::default()
+        };
+        settings.save(&path).expect("save");
+        assert!(Settings::load(&path).expect("load").autostart_asked);
+
+        let written = std::fs::read_to_string(&path).expect("read");
+        let keys: Vec<&str> = written
+            .lines()
+            .filter_map(|line| line.trim().strip_prefix('"')?.split('"').next())
+            .filter(|key| key.contains("autostart"))
+            .collect();
+        assert_eq!(
+            keys,
+            ["autostart_asked"],
+            "the registration itself is the system's, never a setting"
+        );
     }
 }

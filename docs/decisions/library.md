@@ -88,6 +88,13 @@ by itself open a port on the network.
 fact the operating system holds, and the owner can change it there too. A copy in `settings.json`
 would be a second answer that could disagree.
 
+**What the registration starts is the run that made it.** On Windows the `Run` value is the windowed
+`km-library` with `--background`, which is what starts it to its icon, and with `--data-dir` when the
+run that registered had one, so the same library starts. A value Task Manager switched off counts as
+off. A macOS login item takes no arguments, so the app tells a login launch apart by its own launch
+event. **On Linux `--autostart` registers nothing**: it names `systemctl enable` and exits with an
+error, so a script that expected a registration notices.
+
 ## SoundFonts stay on each machine
 
 **The library holds packages and wallpaper packs, and no instrument banks.** A machine needs its bank
