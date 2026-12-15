@@ -176,6 +176,14 @@ pub(crate) enum Next {
 /// Copies it in, then either hands it to the machine already running here or leaves it for startup.
 pub(crate) fn take(paths: &Paths, settings: &Settings, path: &Path) -> anyhow::Result<Next> {
     let path = absolute(path);
+    // Before the copy: a machine on a library puts nothing in the packages folder.
+    if let crate::settings::Mode::Library { id, .. } = settings.library.mode(paths) {
+        anyhow::bail!(
+            "{} was not taken in: this machine takes its songs from the library {id}, so a \
+             package is installed on the library",
+            path.display()
+        );
+    }
     let (destination, id) = crate::dropped::adopt(
         paths,
         &settings.debug.packages,

@@ -35,7 +35,7 @@ pub mod wallpapers;
 pub use bank::choose_bank;
 pub use place::{MAX_NAME_ATTEMPTS, adopt, adopt_with, is_package, place};
 pub use scan::{packages_to_install, startup_plan, tidy};
-pub use served::{CatalogHost, HostCatalog, warn_if_damaged};
+pub use served::{CatalogHost, Change, HostCatalog, warn_if_damaged};
 
 /// What an [`Installer`] asks of whoever runs it.
 ///

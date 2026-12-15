@@ -8,12 +8,13 @@
 //! `docs/decisions/library.md`.
 //!
 //! What stays the host's is what [`Host`] already asks, plus [`CatalogHost::packages_write_dir`].
+//! [`CatalogHost::refuse`] lets a host turn changes away, which a machine on a library does.
 //! Nothing here plays a song: [`HostCatalog::load`] reads a song's words, never its sound.
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use km_api::machine::{CatalogError, PackageProblem, RescanReport};
+use km_api::machine::{CatalogError, PackageProblem, Refusal, RescanReport};
 use km_catalog::search::SearchQuery;
 use km_catalog::{CatalogSong, InstallReport, InstalledPackage};
 use km_song::{ParseOptions, Song};
@@ -31,6 +32,30 @@ pub trait CatalogHost: Host + Send + Sync + 'static {
     /// The machine's write folder, which on Android is the external one; the library's own
     /// packages folder.
     fn packages_write_dir(&self) -> PathBuf;
+
+    /// Why this host will not make `change` to its catalog now, or `None` when it will.
+    ///
+    /// **`None` unless a host says otherwise**, which is what the library and a machine on its own
+    /// folders answer. A machine that takes its songs from a library refuses every change, because
+    /// the library owns that catalog, its packages and its banks. Asked before anything is copied,
+    /// installed, removed or renumbered.
+    fn refuse(&self, change: Change) -> Option<Refusal> {
+        let _ = change;
+        None
+    }
+}
+
+/// A change to a host's catalog, for [`CatalogHost::refuse`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Change {
+    /// Installing a package, from where it is or copied in first.
+    Install,
+    /// Uninstalling a package, or deleting a refused package's file.
+    Remove,
+    /// Reading the packages folders again.
+    Rescan,
+    /// Moving a package to another bank.
+    MoveBank,
 }
 
 /// [`km_api::Catalog`] over a [`CatalogHost`].
@@ -65,6 +90,13 @@ impl<H: CatalogHost> HostCatalog<H> {
 
     fn installer(&self) -> &Installer {
         self.0.installer()
+    }
+
+    /// [`CatalogHost::refuse`], as the catalog's 409.
+    fn allowed(&self, change: Change) -> Result<(), CatalogError> {
+        self.0
+            .refuse(change)
+            .map_or(Ok(()), |refusal| Err(CatalogError::Unavailable(refusal)))
     }
 }
 
@@ -205,16 +237,20 @@ impl<H: CatalogHost> km_api::Catalog for HostCatalog<H> {
     }
 
     fn delete_problem_file(&self, id: &str) -> Result<(), CatalogError> {
+        self.allowed(Change::Remove)?;
         self.installer().delete_problem_file(self.0.as_ref(), id)
     }
 
     fn install(&self, path: &Path) -> Result<InstallReport, CatalogError> {
         // **Nothing is written down but the bank.** The folders say what is installed, and a scan
         // at every pass is what brings a package back.
+        self.allowed(Change::Install)?;
         self.installer().install(self.0.as_ref(), path)
     }
 
     fn install_copied(&self, path: &Path) -> Result<InstallReport, CatalogError> {
+        // Before the copy, so a host that refuses puts nothing in its folder.
+        self.allowed(Change::Install)?;
         // **One copy policy for every route in**: the manifest names the file, the same id replaces
         // it, `.part` then rename. See [`crate::place`].
         let host: &dyn Host = self.0.as_ref();
@@ -226,11 +262,16 @@ impl<H: CatalogHost> km_api::Catalog for HostCatalog<H> {
     fn rescan(&self) -> Result<RescanReport, CatalogError> {
         // Infallible in itself: a folder that cannot be read is a warning and an empty scan, not a
         // failed request. The `Result` is the trait's, for a double that wants to refuse.
+        // A host that refuses has no folders to read, and answers with an empty pass.
+        if self.0.refuse(Change::Rescan).is_some() {
+            return Ok(RescanReport::default());
+        }
         Ok(self.installer().rescan(self.0.as_ref()))
     }
 
     fn uninstall(&self, package_id: &str) -> Result<usize, CatalogError> {
         // **The file goes first**, then the rows, then the bank. See `Installer::uninstall`.
+        self.allowed(Change::Remove)?;
         self.installer().uninstall(self.0.as_ref(), package_id)
     }
 
@@ -244,6 +285,7 @@ impl<H: CatalogHost> km_api::Catalog for HostCatalog<H> {
 
     /// Moves a package to another block of a thousand, refused while [`Host::busy`].
     fn set_package_bank(&self, package_id: &str, bank: u16) -> Result<usize, CatalogError> {
+        self.allowed(Change::MoveBank)?;
         self.installer()
             .set_package_bank(self.0.as_ref(), package_id, bank)
     }

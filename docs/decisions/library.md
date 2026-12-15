@@ -154,7 +154,9 @@ same song.** The library runs the allocator in
 and the copy carries the result. One printed song book is then right in every room.
 
 **Moving a bank is a library operation.** On a machine using a library,
-`PUT /api/v1/packages/{id}/bank` is refused, because the machine does not own the number.
+`PUT /api/v1/packages/{id}/bank` is refused with `library_owns_banks`, because the machine does not
+own the number. The code is there so a tool that manages machines and libraries alike can send the
+move to the library.
 
 ## A song's bytes are fetched when it is queued
 
