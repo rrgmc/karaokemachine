@@ -1213,7 +1213,7 @@ third of the song's words.
 **It is repaired only on evidence, all of which must hold:**
 
 - clearing one set bit of a length under 128 ends the text exactly where a well-formed text or
-  lyric event begins;
+  lyric event begins, and that event starts inside the bytes the damaged length claimed;
 - the text that is kept is not empty and holds no control byte and no 0xFF;
 - the repaired track walks to its end;
 - exactly one bit passes.
@@ -1228,6 +1228,12 @@ written held "text events" whose bytes were note data. Clearing a bit there pass
 and left 11 notes hanging. Requiring the kept text to read as text refuses it. Refusing every track
 that walks as written would not do: the same damaged song exists as a `.mid` whose bytes happen to
 walk, and it shows the garbled line and then carries on.
+
+**The event has to start inside the damaged text, because the second version was wrong too.** A
+lyric ending in a Latin-1 letter such as `é` (0xE9), followed by a zero delta and the next lyric,
+reads from that last byte as a two-byte delta and then a lyric event. One byte short passed every
+other test, so thousands of ordinary files lost the accent on a word. Their next event starts after
+their text, and a swallowed one starts inside it.
 
 **Rare, and measured over the whole corpus.** Files with a text event that swallows later events
 are a handful. The repair fixes the copies of one song, every copy byte-identical. It leaves alone

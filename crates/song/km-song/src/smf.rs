@@ -428,7 +428,9 @@ fn flipped_length(body: &[u8], text: usize, declared: u8) -> Option<u8> {
         }
         // The cheap test first: text rarely holds 0xFF, so this rejects nearly every candidate
         // before the track is walked.
-        if !starts_text_event(body, next) || parse_track(&body[next..]).is_err() {
+        if !starts_text_event(body, next, text + usize::from(declared))
+            || parse_track(&body[next..]).is_err()
+        {
             continue;
         }
         if found.is_some() {
@@ -439,10 +441,16 @@ fn flipped_length(body: &[u8], text: usize, declared: u8) -> Option<u8> {
     found
 }
 
-/// Whether `at` holds a delta and then a text or lyric event that fits in the track.
-fn starts_text_event(body: &[u8], at: usize) -> bool {
+/// Whether `at` holds a delta and then a text or lyric event that fits in the track, with the
+/// event's header before `swallowed_to`, where the damaged text claimed to end.
+///
+/// That bound is what tells damage from an ordinary file. A lyric ending in a Latin-1 letter such as
+/// `é` (0xE9), followed by a zero delta and the next lyric, reads from its last byte as a two-byte
+/// delta and then a text event: one byte short, every other test passes, and the accent would be
+/// cut off. Its next event starts after its text. A swallowed event starts inside it.
+fn starts_text_event(body: &[u8], at: usize, swallowed_to: usize) -> bool {
     let mut at = at;
-    if read_vlq(body, &mut at).is_err() {
+    if read_vlq(body, &mut at).is_err() || at + 1 >= swallowed_to {
         return false;
     }
     if body.get(at) != Some(&0xFF) || !matches!(body.get(at + 1), Some(0x01 | 0x05)) {
@@ -462,6 +470,22 @@ fn slice(body: &[u8], from: usize, to: usize) -> Result<Vec<u8>, SmfError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A lyric ending in a Latin-1 letter, then a zero delta and the next lyric, is not damage.
+    ///
+    /// Read from its last byte, `ol\xE9` one byte short is a two-byte delta and then a lyric event,
+    /// so every test but where that event starts would pass, and the accent would be cut off. This
+    /// shape is in thousands of real files.
+    #[test]
+    fn an_accented_lyric_before_a_zero_delta_is_left_alone() {
+        let mut file = b"MThd\x00\x00\x00\x06\x00\x00\x00\x01\x01\xE0".to_vec();
+        file.extend(emit_track(&[
+            Event::meta(0x05, b"ol\xE9"),
+            Event::meta(0x05, b" x"),
+            Event::meta(0x2F, b""),
+        ]));
+        assert!(repair_text_lengths(&file).is_none());
+    }
 
     /// The flipped bit is cleared and nothing else changes: the file comes back byte for byte.
     #[cfg(feature = "testing")]
