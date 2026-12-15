@@ -246,7 +246,8 @@ the id `library.source` names, `_kmlibrary._tcp` is browsed for three seconds fo
 `KM_NO_MDNS` declines. A library found elsewhere is followed and `library.address` rewritten. A
 different library at the old address is never adopted.
 
-**The read token is `library/<id>/token`, written by the owner's page and read by the round.**
+**The read token is `library/<id>/token`, written by the owner's page and read by the round and by
+song reads.**
 [`The owner gives a machine a library's read password on its owner's page`](../decisions/library.md#the-owner-gives-a-machine-a-librarys-read-password-on-its-owners-page):
 the card signs in when the library is chosen, so the round never holds a password. Requests carry
 `Authorization: Bearer <token>`, the wallpaper sync included. Without a token a protected library
@@ -305,9 +306,14 @@ of file, the track finishes as at its last frame, and the queue moves on. The th
 song goes, through a guard `VideoSong` drops before it joins the decoder. A video played to its end
 has had every block fetched, so it is wholly cached until the bound evicts it.
 
-**`sm-range` sends no `Authorization` header**, so a library with a read password serves no song
-bytes yet. The catalog and the wallpapers carry the token; the song routes answer 401, and such a
-song is refused in prose at the queue.
+**Song reads carry the read token too**, through `sm_range::Options::headers`, which a client
+fixes when it is built. So `LibrarySongs` reads `library/<id>/token` again before each package
+lookup and, when it changed, forgets every open package and builds a new client over the same
+`cache/`. Every cached block survives, and a password the owner's page gives while the machine runs
+counts from the next song. A video playing through the old client keeps it until the song ends; the
+overlap can only fetch a block twice or count one twice against the bound. A 401 on a song read is
+refused in prose, saying the read password is missing or no longer taken, and the package
+forgotten.
 
 ## One machine per data directory
 
