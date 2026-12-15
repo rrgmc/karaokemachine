@@ -445,6 +445,23 @@ impl ApiState {
         // every machine and is how a remote asks *should I expect to need a password*. An owner who
         // set one from their phone left every client believing there was none until the next restart.
         .with_factory_password(self.factory_password())
+        // **What answered, where it is not a machine.** A library serves this same handler, and an
+        // address typed into a tool has nothing else to tell the two apart by.
+        .with_app(self.app())
+    }
+
+    /// What this host calls itself in `/discover`: [`crate::discover::APP`], or
+    /// [`crate::discover::LIBRARY_APP`] on a host advertising as a library.
+    ///
+    /// **Read off the advertisement rather than a field of its own**, so a host is a library in one
+    /// place: [`Self::advertise_as`] with [`crate::LIBRARY_SERVICE`].
+    fn app(&self) -> &'static str {
+        match self.inner.service.get() {
+            Some(advert) if advert.service.service_type == crate::LIBRARY_SERVICE.service_type => {
+                crate::discover::LIBRARY_APP
+            }
+            _ => crate::discover::APP,
+        }
     }
 
     /// Whether this machine is still on the password it generated for itself.

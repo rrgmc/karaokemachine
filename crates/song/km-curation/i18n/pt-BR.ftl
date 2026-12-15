@@ -55,6 +55,8 @@ header-favorites = { $count ->
 header-machine-title = { $address } — mude em Ajustes
 header-machine-none = nenhuma máquina definida
 header-machine-none-title = Tocar e Instalar não têm para onde ir enquanto isto não for definido
+header-library-no-play = Uma biblioteca de músicas não tem tela para tocar.
+play-library-refused = Uma biblioteca de músicas não tem tela para tocar. Escolha uma máquina em Ajustes para tocar uma música.
 header-version-title = a versão deste programa
 
 header-open-browser = Abrir no navegador
@@ -205,6 +207,7 @@ discovered-none-lead = Nenhuma máquina foi encontrada nesta rede. Uma máquina 
 discovered-none-tail = estiver ligado.
 discovered-select = Usar
 discovered-already-set = já é a atual
+discovered-library = biblioteca de músicas
 
 ## Ajustes: a língua deste programa -------------------------------------------
 

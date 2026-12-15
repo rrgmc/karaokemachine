@@ -1129,6 +1129,18 @@ pub async fn enter(
         return address_says(&words.msg("door-no-machine"));
     };
 
+    // **A row the library browse turned up is a library before anything answers**, so a library
+    // that is switched off still opens on its own tabs. A typed address learns it from the first
+    // `/discover` instead — see `State::host_kind` — and an answer overrides this either way.
+    if client.kind().is_none()
+        && state
+            .libraries_seen()
+            .iter()
+            .any(|sighting| crate::machine::normalize(&sighting.url) == client.base())
+    {
+        client.know(crate::machine::Kind::Library);
+    }
+
     // **Before anything is asked of the machine**, because this button means *let me type one*, and
     // that is as true of a machine that is switched off as of one that is on.
     if form.then.as_deref() == Some("password") {

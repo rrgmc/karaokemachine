@@ -24,18 +24,20 @@
 
 door-heading = Which machine?
 door-password = The machine's password
-door-explained = Everything this program sends goes to the machine you pick here. It has to be switched on, so that it can check the password.
+door-explained = Everything this program sends goes to the machine or song library you pick here. It has to be switched on, so that it can check the password.
 door-chosen-unnamed = The machine you last chose
 door-last-used = last used
 door-another = Use another address
 door-typed = Use this address
 door-address = The machine's address
 door-address-example = 192.168.1.50
+door-library-address = A song library answers on a port of its own, so type it with the address: 192.168.1.50:8181.
 door-looking = Looking for machines on this network…
-door-none-found = No machines answered. Look again once the machine is on, or use another address.
+door-none-found = No machines or song libraries answered. Look again once the machine is on, or use another address.
 door-look-again = Look again
 door-this-one = this one
 door-badge-saved = password saved
+door-badge-library = song library
 door-badge-logged-in = logged in
 door-use = Connect
 door-other-password = Enter a different password

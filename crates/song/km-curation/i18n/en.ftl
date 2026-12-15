@@ -57,6 +57,8 @@ header-favorites = { $count ->
 header-machine-title = { $address } — change it on Settings
 header-machine-none = no machine set
 header-machine-none-title = Play and Install have nowhere to go until this is set
+header-library-no-play = A song library has no screen to play on.
+play-library-refused = A song library has no screen to play on. Choose a machine on Settings to play a song.
 header-version-title = this program's version
 
 header-open-browser = Open in browser
@@ -210,6 +212,7 @@ discovered-none-lead = No machines found on this network. A machine is only foun
 discovered-none-tail = is on.
 discovered-select = Select
 discovered-already-set = already set
+discovered-library = song library
 
 ## Settings: this tool's language ---------------------------------------------
 #

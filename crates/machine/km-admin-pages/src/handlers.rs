@@ -116,7 +116,15 @@ pub(crate) use km_api::cookie::read as cookie;
 pub(crate) async fn chrome(state: &Admin, tab: Tab, locale: sm_locale::Locale) -> Chrome {
     // One call for every switch, which is what the trait method is shaped for: the Debugging pane
     // draws all three of these together and the console's state is only legible beside debugging's.
-    let switches = state.switches.read().await.unwrap_or_default();
+    //
+    // **Not on a library**, which has none of these switches and draws none of them. In its own
+    // process the read is free, but a tool managing one over the network would spend four requests
+    // a page on routes a library does not mount.
+    let switches = if state.capabilities.library {
+        crate::machine::SwitchState::default()
+    } else {
+        state.switches.read().await.unwrap_or_default()
+    };
     chrome_from(state, tab, switches, locale).await
 }
 

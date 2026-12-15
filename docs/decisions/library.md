@@ -246,6 +246,10 @@ the same rule: an empty copy falls through to the shipped set.
 a library as a machine to sing on. The TXT records are the machine's: `id`, `url`, and `auth`, which
 says whether reading needs a password.
 
+**`/discover` says so too**, as `app: "km-library"` where a machine says `karaokemachine`. An
+address typed into a tool has no advert to go by, so this is how the tool knows which tabs to draw.
+A remote that checks `app` keeps refusing a library as a machine to sing on.
+
 **A machine anchors on the library's id**, by
 [`A machine is known by its id, and its address is a cache`](api-and-network.md#a-machine-is-known-by-its-id-and-its-address-is-a-cache).
 A library that moves address overnight is followed. A different library at the old address is not

@@ -180,6 +180,36 @@ pub struct FoundRow {
     /// **For the label only.** An advertised id is unchecked, so [`crate::handlers::enter`] asks the
     /// machine for its id before it spends a saved password.
     pub saved: bool,
+    /// Whether it was heard advertising as a song library rather than as a machine.
+    ///
+    /// **A label beside the name**, by `km-admin manages a library too, with fewer tabs than a
+    /// machine`: the door lists both, and picking either is the same act. What is drawn after it is
+    /// decided by what the host says of itself — see `State::host_kind`.
+    pub library: bool,
+}
+
+/// What a browse turned up, as the door's rows: the machines, then the song libraries.
+///
+/// **A function of the sightings rather than of the watchers**, so a test can hand it adverts. The
+/// watchers open a multicast socket, which no test may.
+pub fn found_rows(
+    machines: Vec<km_api::discover::Sighting>,
+    libraries: Vec<km_api::discover::Sighting>,
+    chosen: Option<&str>,
+    saved: impl Fn(&str) -> bool,
+) -> Vec<FoundRow> {
+    let machines = machines.into_iter().map(|sighting| (sighting, false));
+    let libraries = libraries.into_iter().map(|sighting| (sighting, true));
+    machines
+        .chain(libraries)
+        .map(|(sighting, library)| FoundRow {
+            chosen: chosen == Some(sighting.url.as_str()),
+            saved: sighting.id.as_deref().is_some_and(&saved),
+            name: sighting.name,
+            url: sighting.url,
+            library,
+        })
+        .collect()
 }
 
 /// The machines a browse turned up, as a fragment the door pulls in after it has drawn.
@@ -294,19 +324,12 @@ pub async fn found(
     // its id turns up there, which is the exception `machine.json` records.
     state.follow_machine();
     let chosen = state.machine();
-    let found = state
-        .machines_seen()
-        .into_iter()
-        .map(|sighting| FoundRow {
-            chosen: chosen.as_deref() == Some(sighting.url.as_str()),
-            saved: sighting
-                .id
-                .as_deref()
-                .is_some_and(|id| state.holds_password_for(id)),
-            name: sighting.name,
-            url: sighting.url,
-        })
-        .collect();
+    let found = found_rows(
+        state.machines_seen(),
+        state.libraries_seen(),
+        chosen.as_deref(),
+        |id| state.holds_password_for(id),
+    );
     render(&Found { found }, locale)
 }
 
@@ -742,6 +765,49 @@ pub fn job_fragment(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn heard(name: &str, id: &str, url: &str) -> km_api::discover::Sighting {
+        km_api::discover::Sighting {
+            name: name.to_owned(),
+            id: Some(id.to_owned()),
+            url: url.to_owned(),
+        }
+    }
+
+    /// A browse lists libraries beside machines, each labelled by the service it was heard on.
+    ///
+    /// **Hand-built sightings, because the watchers open a multicast socket**, which no test may.
+    #[test]
+    fn the_door_lists_libraries_beside_machines() {
+        let rows = found_rows(
+            vec![heard("Living Room", "m-1", "http://192.168.1.10:8177")],
+            vec![heard("Upstairs", "lib-1", "http://192.168.1.20:8181")],
+            Some("http://192.168.1.20:8181"),
+            |id| id == "lib-1",
+        );
+        let summary: Vec<_> = rows
+            .iter()
+            .map(|row| (row.name.as_str(), row.library, row.chosen, row.saved))
+            .collect();
+        assert_eq!(
+            summary,
+            [
+                ("Living Room", false, false, false),
+                ("Upstairs", true, true, true),
+            ]
+        );
+
+        let drawn = Found { found: rows }
+            .render_with_values(&filters::values(crate::words::messages(
+                sm_locale::Locale::English,
+            )))
+            .expect("the fragment draws");
+        assert_eq!(
+            drawn.matches("song library").count(),
+            1,
+            "the library and only the library is labelled: {drawn}"
+        );
+    }
 
     fn bank(here: bool, on_the_machine: bool) -> BankRow {
         BankRow {

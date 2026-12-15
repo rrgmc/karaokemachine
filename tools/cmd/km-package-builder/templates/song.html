@@ -12,7 +12,7 @@
     {% match song.effective_artist() %}{% when Some with (a) %}<span class="dim">&mdash; {{ a }}</span>{% when None %}{% endmatch %}
   </h2>
   <span class="row">
-    <button hx-post="/songs/{{ song.id }}/play" hx-target="#action-result" hx-swap="innerHTML">&#9654; {{ "song-test-play"|t }}</button>
+    <button class="play-control" hx-post="/songs/{{ song.id }}/play" hx-target="#action-result" hx-swap="innerHTML">&#9654; {{ "song-test-play"|t }}</button>
     <button hx-post="/songs/{{ song.id }}/reveal" hx-target="#action-result" hx-swap="innerHTML">&#8599; {{ "song-open-in-os"|t }}</button>
     {# The browse row's ≈ button, opening where that one does, and named here because this row
        names every button in it. #}
@@ -303,7 +303,7 @@
           <td class="num">{% if other.file_count > 1 %}<span class="tag warn">{{ other.file_count }}</span>{% else %}1{% endif %}</td>
           <td class="actions">
             <span class="row">
-              <button hx-post="/songs/{{ other.id }}/play" hx-target="#action-result"
+              <button class="play-control" hx-post="/songs/{{ other.id }}/play" hx-target="#action-result"
                       hx-swap="innerHTML" title="{{ "song-test-play-version-title"|t }}">&#9654;</button>
               {# The one judgment left for a person, and it sits beside the button that lets them
                  make it: play both, then say so. A dismissal is permanent -- the pair never groups
