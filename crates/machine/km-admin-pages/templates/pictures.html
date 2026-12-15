@@ -1,73 +1,51 @@
 {% extends "layout.html" %}
 {% block content %}
 
-<section class="card">
-  <h2>{{ "picture-add"|t }}</h2>
-  {% if first_upload_replaces %}
-  <p class="banner banner-warn">
-    {{ "pictures-bundled-hint"|t }}
-  </p>
-  {% endif %}
-  <p class="hint">{{ "picture-kinds-hint"|t }}</p>
-  <form method="post" action="/admin/pictures/upload" enctype="multipart/form-data">
-    <input type="file" name="file" accept="{{ accepts }}" aria-label="{{ "picture-add"|t }}" required>
-    <button type="submit">{{ "action-add"|t }}</button>
-  </form>
-</section>
-
-{# **A link out to the host's own searching, and not the searching itself.** Nothing in this crate
-   finds pictures, and `A fourth program, rather than a fourth tab on the owner's page` is why rather
-   than how: a machine that searched stock photograph APIs would need the internet it may not have,
-   somebody's Pixabay key on a box every phone in the house can reach, and a hundred JPEG decodes
-   while it is meant to be playing a song.
-
-   So the host serves that page — through `Admin::shell`, so it wears this chrome — and this is the
-   door. `Capabilities::searching` names the contract: a host that sets it must serve
-   `/admin/pictures/find`. #}
-{% if chrome.capabilities.searching %}
-<section class="card">
-  <h2>{{ "pictures-find-heading"|t }}</h2>
-  <p class="hint">{{ "pictures-find-hint"|t }}</p>
-  <p><a href="/admin/pictures/find">{{ "pictures-find-link"|t }}</a></p>
-</section>
-{% endif %}
-
 {# What is on the screen right now, and the button that moves it on. **Absent where `rotation` is
-   off**: a surface that can send a picture but not manage the folder has nothing to say about which
-   one is showing this second, and *Show the next one* is a control over a screen in another room.
-
-   **Absent on a library too**, which holds the packs every machine copies and shows none of them:
-   there is no screen for a picture to be on. Its packs are the list below. #}
+   off**: a surface that cannot manage the folder has nothing to say about which picture is showing
+   this second. **Absent on a library too**, which holds packs and shows none of them. #}
 {% if chrome.capabilities.rotation && !chrome.capabilities.library %}
-<section class="card">
+<section class="card" id="showing">
   <h2>{{ "action-on-screen"|t }}</h2>
-  <p class="hint">{{ whose }}</p>
   {% match problem %}
   {% when Some with (problem) %}
   <p class="banner banner-warn">{{ problem }}</p>
   {% when None %}
   {% endmatch %}
-
-  <dl class="facts">
-    <dt>{{ "tab-pictures"|t }}</dt><dd>{{ count }}</dd>
-    <dt>{{ "picture-showing"|t }}</dt>
-    <dd>
-      {% match current %}
-      {% when Some with (current) %}{{ current }}
-      {% when None %}{{ "picture-showing-nothing"|t }}
-      {% endmatch %}
-    </dd>
-    <dt>{{ "picture-changes-every"|t }}</dt><dd>{{ interval }}</dd>
-  </dl>
-
-  <form method="post" action="/admin/pictures/next" class="inline">
-    <button type="submit">{{ "picture-next"|t }}</button>
+  <form method="post" action="/admin/pictures/next?at=showing" class="row">
+    <div class="what">
+      <b>{% match current %}{% when Some with (current) %}{{ current }}{% when None %}{{ "picture-showing-nothing"|t }}{% endmatch %}</b>
+      <small>{{ whose }} {{ "tab-pictures"|t }}: {{ count }} · {{ "picture-changes-every"|t }} {{ interval }}</small>
+    </div>
+    <div class="how"><button type="submit">{{ "picture-next"|t }}</button></div>
   </form>
 </section>
 {% endif %}
 
+<section class="card" id="add">
+  <h2>{{ "picture-add"|t }}</h2>
+  {% if first_upload_replaces %}
+  <p class="banner banner-warn">{{ "pictures-bundled-hint"|t }}</p>
+  {% endif %}
+  <form method="post" action="/admin/pictures/upload?at=folder" enctype="multipart/form-data" class="row">
+    <div class="what"><small>{{ "picture-kinds-hint"|t }}</small></div>
+    <div class="how">
+      <input type="file" name="file" accept="{{ accepts }}" aria-label="{{ "picture-add"|t }}" required>
+      <button type="submit" class="primary">{{ "action-add"|t }}</button>
+    </div>
+  </form>
+  {# **A link out to the host's own searching, and not the searching itself**: `A fourth program,
+     rather than a fourth tab on the owner's page` says why the machine must not search. #}
+  {% if chrome.capabilities.searching %}
+  <div class="row">
+    <div class="what"><b>{{ "pictures-find-heading"|t }}</b><small>{{ "pictures-find-hint"|t }}</small></div>
+    <div class="how"><a href="/admin/pictures/find">{{ "pictures-find-link"|t }}</a></div>
+  </div>
+  {% endif %}
+</section>
+
 {% if chrome.capabilities.rotation && !pictures.is_empty() %}
-<section class="card">
+<section class="card" id="folder">
   <h2>{{ "picture-in-folder"|t }}</h2>
   <table>
     <thead>
@@ -82,7 +60,7 @@
         <td>
           {% match picture.why_not_removable %}
           {% when Some with (why) %}
-          <span class="hint">{{ why }}</span>
+          <span class="note">{{ why }}</span>
           {% when None %}
           <a class="danger" href="/admin/pictures/{{ picture.id }}/remove"
              aria-label="{{ picture.remove_label }}">{{ "action-remove"|t }}</a>

@@ -245,6 +245,76 @@ async fn post_form_to(app: &Router, path: &str, body: &str) -> String {
     answer.location().to_owned()
 }
 
+/// Every form on a page that posts to `action`, each up to its `</form>`.
+///
+/// **An action is matched with or without its `?at=` section**, which is where the page asks the
+/// redirect to land and not part of the route: `/admin/machine/demo` must not match
+/// `/admin/machine/demo-delay`, so the character after the path has to be `"` or `?`.
+fn forms_for<'a>(body: &'a str, action: &str) -> Vec<&'a str> {
+    let mut forms = Vec::new();
+    for opener in [
+        format!(r#"action="{action}""#),
+        format!(r#"action="{action}?"#),
+    ] {
+        let mut rest = body;
+        while let Some((_, after)) = rest.split_once(opener.as_str()) {
+            let form = after.split_once("</form>").map_or(after, |(form, _)| form);
+            forms.push(form);
+            rest = after;
+        }
+    }
+    forms
+}
+
+/// The one form on a page that posts to `action`.
+fn form_for<'a>(body: &'a str, action: &str) -> &'a str {
+    let forms = forms_for(body, action);
+    assert!(!forms.is_empty(), "no form for {action} in {body}");
+    forms[0]
+}
+
+/// The section with this `id`, up to its `</section>`.
+fn section_of<'a>(body: &'a str, id: &str) -> &'a str {
+    let opener = format!(r#"<section class="card" id="{id}">"#);
+    let (_, after) = body
+        .split_once(opener.as_str())
+        .unwrap_or_else(|| panic!("no section {id} in {body}"));
+    after
+        .split_once("</section>")
+        .map_or(after, |(inside, _)| inside)
+}
+
+/// Whether the switch in a form shows on, and that its press posts the opposite.
+///
+/// **A switch is a submit button that posts the state it does not show**: off, it carries
+/// `name="<field>" value="yes"`; on, it carries no name, so pressing it posts nothing, which is off.
+fn switch_shows(form: &str, field: &str) -> bool {
+    let (on, button) = switch_in(form);
+    assert_eq!(
+        button.contains(&format!(r#"name="{field}" value="yes""#)),
+        !on,
+        "a switch posts the state it does not show: {button}"
+    );
+    on
+}
+
+/// Whether the switch button in a form shows on, and the button's own markup.
+///
+/// The three developer switches carry their answer in a hidden `enabled` field instead of on the
+/// button, so this is the half [`switch_shows`] shares with them.
+fn switch_in(form: &str) -> (bool, &str) {
+    let (_, button) = form
+        .split_once(r#"class="switch" role="switch""#)
+        .unwrap_or_else(|| panic!("no switch in {form}"));
+    let button = button.split_once('>').map_or(button, |(tag, _)| tag);
+    let on = button.contains(r#"aria-checked="true""#);
+    assert!(
+        on || button.contains(r#"aria-checked="false""#),
+        "a switch says which way it is: {button}"
+    );
+    (on, button)
+}
+
 /// The text of a page a host's `Admin::shell` drew, which answers outside any router.
 async fn shell_text(response: axum::response::Response) -> String {
     let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
@@ -430,17 +500,14 @@ async fn the_owners_page_turns_demo_mode_on_for_a_night_or_for_good() {
         // Off out of the box, and the card says so.
         let (status, body) = get(&app, "/admin/machine").await;
         assert_eq!(status, StatusCode::OK, "{surface}");
+        // Read inside the demo form: the announcement's forms carry a field of the same name, and
+        // that one is on out of the box.
+        let demo_form = form_for(&body, "/admin/machine/demo");
         assert!(
-            body.contains(r#"action="/admin/machine/demo""#),
-            "{surface}: {body}"
+            demo_form.contains(r#"name="enabled" value="yes""#)
+                && demo_form.contains(r#"name="persist" value="yes""#),
+            "two boxes, two answers: {demo_form}"
         );
-        // Read inside the demo form: the announcement's form has a box of the same name, and that
-        // one is ticked out of the box.
-        let demo_form = body
-            .split_once(r#"action="/admin/machine/demo""#)
-            .and_then(|(_, after)| after.split_once("</form>"))
-            .map(|(form, _)| form)
-            .expect("the demo form closes");
         assert!(
             !demo_form.contains(r#"name="enabled" value="yes" checked"#),
             "nothing should be ticked yet: {demo_form}"
@@ -462,13 +529,14 @@ async fn the_owners_page_turns_demo_mode_on_for_a_night_or_for_good() {
         // Both boxes come back ticked, which is what makes the card readable as state rather than as a
         // pair of buttons.
         let (_, body) = get(&app, "/admin/machine").await;
+        let demo_form = form_for(&body, "/admin/machine/demo");
         assert!(
-            body.contains(r#"name="enabled" value="yes" checked"#),
-            "{body}"
+            demo_form.contains(r#"name="enabled" value="yes" checked"#),
+            "{demo_form}"
         );
         assert!(
-            body.contains(r#"name="persist" value="yes" checked"#),
-            "{body}"
+            demo_form.contains(r#"name="persist" value="yes" checked"#),
+            "{demo_form}"
         );
 
         // An unticked box posts nothing at all, which is the whole of "off".
@@ -499,11 +567,15 @@ async fn the_owners_page_sets_the_delay_and_writing_it_down_is_not_optional() {
         // The box is drawn with the machine's own delay in it, on its own action.
         let (status, body) = get(&app, "/admin/machine").await;
         assert_eq!(status, StatusCode::OK, "{surface}");
+        let delay_form = form_for(&body, "/admin/machine/demo-delay");
         assert!(
-            body.contains(r#"action="/admin/machine/demo-delay""#),
-            "{body}"
+            delay_form.contains(r#"name="delay_secs" value="60""#),
+            "{delay_form}"
         );
-        assert!(body.contains(r#"name="delay_secs" value="60""#), "{body}");
+        assert!(
+            !delay_form.contains(r#"name="persist""#),
+            "the delay is always written down, so its form has no persist: {delay_form}"
+        );
         // The browser is told the same cap the route enforces, so the two cannot drift.
         assert!(
             body.contains(&format!(
@@ -542,10 +614,10 @@ async fn the_owners_page_sets_the_delay_and_writing_it_down_is_not_optional() {
     }
 }
 
-/// The box is drawn ticked on a machine that ends songs on silence, and unticking it reaches the
-/// machine. An unticked box sends no field, so an empty form is the way to turn it off.
+/// The switch is drawn on for a machine that ends songs on silence, and pressing it reaches the
+/// machine. An on switch posts no field, so an empty form is the way to turn it off.
 #[tokio::test]
-async fn ending_a_song_on_silence_is_a_box_on_the_machine_page() {
+async fn ending_a_song_on_silence_is_a_switch_on_the_machine_page() {
     for host in BOTH_HOSTS {
         let surface = host.name();
         let (app, state) = nested_as(
@@ -557,12 +629,11 @@ async fn ending_a_song_on_silence_is_a_box_on_the_machine_page() {
         let (status, body) = get(&app, "/admin/machine").await;
         assert_eq!(status, StatusCode::OK, "{surface}");
         assert!(
-            body.contains(r#"action="/admin/machine/end-on-silence""#),
-            "{body}"
-        );
-        assert!(
-            body.contains(r#"name="end_on_silence" value="yes" checked"#),
-            "{surface}: {body}"
+            switch_shows(
+                form_for(&body, "/admin/machine/end-on-silence"),
+                "end_on_silence"
+            ),
+            "{surface}: on out of the box"
         );
 
         let (status, _) = post_form(&app, "/admin/machine/end-on-silence", "").await;
@@ -612,7 +683,6 @@ async fn a_newer_release_is_a_card_on_the_machine_page() {
             "Download karaokemachine-setup-1.1.0-windows-x64.exe",
             r#"href="https://example.invalid/tag/v1.1.0""#,
             r#"name="version" value="1.1.0""#,
-            r#"name="automatic" value="yes" checked"#,
             "Last checked on 2025-12-10.",
         ] {
             assert!(
@@ -620,6 +690,13 @@ async fn a_newer_release_is_a_card_on_the_machine_page() {
                 "{surface}: no {expected:?} in {body}"
             );
         }
+        assert!(
+            switch_shows(
+                form_for(&body, "/admin/machine/updates/automatic"),
+                "automatic"
+            ),
+            "{surface}: checking daily is on"
+        );
 
         let (status, _) = post_form(&app, "/admin/machine/updates/automatic", "").await;
         assert!(status.is_redirection(), "{surface}: {status}");
@@ -646,7 +723,7 @@ async fn a_newer_release_is_a_card_on_the_machine_page() {
 }
 
 #[tokio::test]
-async fn key_and_tempo_for_recorded_songs_is_a_box_on_the_machine_page() {
+async fn key_and_tempo_for_recorded_songs_is_a_switch_on_the_machine_page() {
     for host in BOTH_HOSTS {
         let surface = host.name();
         let (app, state) = nested_as(
@@ -658,12 +735,11 @@ async fn key_and_tempo_for_recorded_songs_is_a_box_on_the_machine_page() {
         let (status, body) = get(&app, "/admin/machine").await;
         assert_eq!(status, StatusCode::OK, "{surface}");
         assert!(
-            body.contains(r#"action="/admin/machine/adjust-recordings""#),
-            "{body}"
-        );
-        assert!(
-            body.contains(r#"name="adjust_recordings" value="yes" checked"#),
-            "{surface}: {body}"
+            switch_shows(
+                form_for(&body, "/admin/machine/adjust-recordings"),
+                "adjust_recordings"
+            ),
+            "{surface}: on out of the box"
         );
 
         let (status, _) = post_form(&app, "/admin/machine/adjust-recordings", "").await;
@@ -682,7 +758,7 @@ async fn key_and_tempo_for_recorded_songs_is_a_box_on_the_machine_page() {
 }
 
 #[tokio::test]
-async fn the_window_menu_is_a_box_on_the_machine_page() {
+async fn the_window_menu_is_a_switch_on_the_machine_page() {
     for host in BOTH_HOSTS {
         let surface = host.name();
         let (app, state) = nested_as(
@@ -694,8 +770,8 @@ async fn the_window_menu_is_a_box_on_the_machine_page() {
         let (status, body) = get(&app, "/admin/machine").await;
         assert_eq!(status, StatusCode::OK, "{surface}");
         assert!(
-            body.contains(r#"name="window_menu" value="yes" checked"#),
-            "{surface}: {body}"
+            switch_shows(form_for(&body, "/admin/machine/window-menu"), "window_menu"),
+            "{surface}: on out of the box"
         );
 
         let (status, _) = post_form(&app, "/admin/machine/window-menu", "").await;
@@ -709,7 +785,7 @@ async fn the_window_menu_is_a_box_on_the_machine_page() {
 }
 
 #[tokio::test]
-async fn display_panels_are_a_box_on_the_machine_page() {
+async fn display_panels_are_a_switch_on_the_machine_page() {
     for host in BOTH_HOSTS {
         let surface = host.name();
         let (app, state) = nested_as(
@@ -721,8 +797,11 @@ async fn display_panels_are_a_box_on_the_machine_page() {
         let (status, body) = get(&app, "/admin/machine").await;
         assert_eq!(status, StatusCode::OK, "{surface}");
         assert!(
-            body.contains(r#"name="display_panels" value="yes" checked"#),
-            "{surface}: {body}"
+            switch_shows(
+                form_for(&body, "/admin/machine/display-panels"),
+                "display_panels"
+            ),
+            "{surface}: on out of the box"
         );
 
         let (status, _) = post_form(&app, "/admin/machine/display-panels", "").await;
@@ -785,9 +864,9 @@ async fn the_folder_for_linked_packages_is_a_box_on_the_songs_page() {
     }
 }
 
-/// Allowing linked packages is one box on the Songs page, beside the box for the folder.
+/// Allowing linked packages is one switch on the Songs page, beside the box for the folder.
 #[tokio::test]
-async fn allowing_linked_packages_is_a_box_on_the_songs_page() {
+async fn allowing_linked_packages_is_a_switch_on_the_songs_page() {
     for host in BOTH_HOSTS {
         let surface = host.name();
         let (app, state) = nested_as(
@@ -799,20 +878,19 @@ async fn allowing_linked_packages_is_a_box_on_the_songs_page() {
         let (status, body) = get(&app, "/admin/songs").await;
         assert_eq!(status, StatusCode::OK, "{surface}");
         assert!(
-            body.contains(r#"action="/admin/machine/linked-packages""#),
-            "{surface}: {body}"
-        );
-        assert!(
-            body.contains(r#"name="linked_packages" value="yes">"#),
-            "off until its owner says otherwise, {surface}: {body}"
+            !switch_shows(
+                form_for(&body, "/admin/machine/linked-packages"),
+                "linked_packages"
+            ),
+            "off until its owner says otherwise, {surface}"
         );
         assert!(
             body.contains("No folder is set"),
             "the card says the switch alone installs nothing, {surface}: {body}"
         );
         assert!(
-            body.contains(r#"action="/admin/machine/linked-packages/folder""#)
-                && body.contains(r#"name="dir" value="""#),
+            form_for(&body, "/admin/machine/linked-packages/folder")
+                .contains(r#"name="dir" value="""#),
             "the folder is a box of its own, empty while none is set, {surface}: {body}"
         );
 
@@ -826,20 +904,23 @@ async fn allowing_linked_packages_is_a_box_on_the_songs_page() {
         assert!(state.controller().linked_packages().enabled, "{surface}");
         let (_, body) = get(&app, "/admin/songs").await;
         assert!(
-            body.contains(r#"name="linked_packages" value="yes" checked"#),
-            "{surface}: {body}"
+            switch_shows(
+                form_for(&body, "/admin/machine/linked-packages"),
+                "linked_packages"
+            ),
+            "{surface}"
         );
 
-        // An unticked box posts nothing, which turns it off.
+        // An on switch posts nothing, which turns it off.
         let (status, _) = post_form(&app, "/admin/machine/linked-packages", "").await;
         assert!(status.is_redirection(), "{surface}: {status}");
         assert!(!state.controller().linked_packages().enabled, "{surface}");
     }
 }
 
-/// Keeping the evening is one box on the singers pane, beside what the machine asks of a singer.
+/// Keeping the evening is one switch on the singers pane, beside what the machine asks of a singer.
 #[tokio::test]
-async fn keeping_the_evening_is_a_box_on_the_machine_page() {
+async fn keeping_the_evening_is_a_switch_on_the_machine_page() {
     for host in BOTH_HOSTS {
         let surface = host.name();
         let (app, state) = nested_as(
@@ -851,12 +932,11 @@ async fn keeping_the_evening_is_a_box_on_the_machine_page() {
         let (status, body) = get(&app, "/admin/machine").await;
         assert_eq!(status, StatusCode::OK, "{surface}");
         assert!(
-            body.contains(r#"action="/admin/machine/keep-evening""#),
-            "{surface}: {body}"
-        );
-        assert!(
-            body.contains(r#"name="keep_evening" value="yes">"#),
-            "off until its owner says otherwise, {surface}: {body}"
+            !switch_shows(
+                form_for(&body, "/admin/machine/keep-evening"),
+                "keep_evening"
+            ),
+            "off until its owner says otherwise, {surface}"
         );
 
         let (status, _) = post_form(&app, "/admin/machine/keep-evening", "keep_evening=yes").await;
@@ -864,11 +944,14 @@ async fn keeping_the_evening_is_a_box_on_the_machine_page() {
         assert!(state.controller().keep_evening(), "{surface}");
         let (_, body) = get(&app, "/admin/machine").await;
         assert!(
-            body.contains(r#"name="keep_evening" value="yes" checked"#),
-            "{surface}: {body}"
+            switch_shows(
+                form_for(&body, "/admin/machine/keep-evening"),
+                "keep_evening"
+            ),
+            "{surface}"
         );
 
-        // An unticked box posts nothing, which turns it off.
+        // An on switch posts nothing, which turns it off.
         let (status, _) = post_form(&app, "/admin/machine/keep-evening", "").await;
         assert!(status.is_redirection(), "{surface}: {status}");
         assert!(!state.controller().keep_evening(), "{surface}");
@@ -889,21 +972,26 @@ async fn the_owners_page_sets_what_the_machine_asks_of_a_singer() {
         // Drawn with the machine's own values: no name asked, no cap on a phone, ten waiting.
         let (status, body) = get(&app, "/admin/machine").await;
         assert_eq!(status, StatusCode::OK, "{surface}");
+        // Whitespace collapsed, because where a long tag breaks is the template's layout.
+        let singers = form_for(&body, "/admin/machine/singers")
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ");
         assert!(
-            body.contains(r#"action="/admin/machine/singers""#),
-            "{body}"
+            singers.contains(r#"name="max_waiting" value="10""#),
+            "{singers}"
         );
-        assert!(body.contains(r#"name="max_waiting" value="10""#), "{body}");
         assert!(
-            body.contains(r#"<option value="arrival" selected>"#),
-            "songs queue in the order asked until the owner chooses turns: {body}"
+            singers.contains(r#"<option value="arrival" selected>"#),
+            "songs queue in the order asked until the owner chooses turns: {singers}"
         );
         assert!(
-            body.contains(
-                r#"name="max_per_device"
-               value="""#
-            ),
-            "an empty box is no limit: {body}"
+            singers.contains(r#"name="max_per_device" value="""#),
+            "an empty box is no limit: {singers}"
+        );
+        assert!(
+            singers.contains(r#"class="switch""#) && singers.contains(r#"name="name_required""#),
+            "asking for a name is a box on the same form, saved with the rest: {singers}"
         );
 
         let (status, _) = post_form(
@@ -967,9 +1055,11 @@ async fn the_owners_page_sets_what_the_machine_asks_of_a_singer() {
     }
 }
 
-/// The announcement is one form: the switch and the length are saved together, and both stick.
+/// The announcement is two forms to one route: the switch saves on one press and carries the length
+/// hidden, and the length has its own Save and carries the switch hidden. Both answers always reach
+/// the route together, so neither form can undo the other.
 #[tokio::test]
-async fn the_owners_page_sets_the_announcement_and_its_length_on_one_form() {
+async fn the_owners_page_sets_the_announcement_and_its_length_on_one_route() {
     for host in BOTH_HOSTS {
         let surface = host.name();
         let (app, state) = nested_as(
@@ -981,20 +1071,34 @@ async fn the_owners_page_sets_the_announcement_and_its_length_on_one_form() {
         // Drawn with the machine's own values, and the cap the route enforces.
         let (status, body) = get(&app, "/admin/machine").await;
         assert_eq!(status, StatusCode::OK, "{surface}");
+        let forms = forms_for(&body, "/admin/machine/announcement");
+        assert_eq!(forms.len(), 2, "a switch and a length: {body}");
+        let (switch, length) = (forms[0], forms[1]);
         assert!(
-            body.contains(r#"action="/admin/machine/announcement""#),
-            "{body}"
+            switch_shows(switch, "enabled"),
+            "{surface}: on out of the box"
         );
-        assert!(body.contains(r#"name="length_secs" value="5""#), "{body}");
         assert!(
-            body.contains(&format!(
+            switch.contains(r#"type="hidden" name="length_secs" value="5""#),
+            "the switch keeps the length: {switch}"
+        );
+        assert!(
+            length.contains(r#"type="hidden" name="enabled" value="yes""#),
+            "the length keeps the switch: {length}"
+        );
+        assert!(
+            length.contains(r#"name="length_secs" value="5""#),
+            "{length}"
+        );
+        assert!(
+            length.contains(&format!(
                 r#"max="{}""#,
                 km_api::machine::MAX_ANNOUNCEMENT_SECS
             )),
-            "{body}"
+            "{length}"
         );
 
-        // An unticked box posts nothing, and that is the switch going off with the length kept.
+        // An on switch posts nothing of its own, and that is the switch going off with the length kept.
         let (status, _) = post_form(&app, "/admin/machine/announcement", "length_secs=8").await;
         assert!(status.is_redirection(), "{surface}: {status}");
         let announcement = state.controller().announcement();
@@ -1206,7 +1310,10 @@ async fn the_machine_tab_always_offers_a_change_and_a_reset() {
         assert!(body.contains(r#"type="password""#), "{surface}: {body}");
         // The two controls this change added, on the same tab.
         assert!(body.contains("Sign out everywhere"), "{surface}: {body}");
-        assert!(body.contains("Turn debugging on"), "{surface}: {body}");
+        assert!(
+            !switch_in(form_for(&body, "/admin/machine/debug")).0,
+            "{surface}: debugging is a switch, and off"
+        );
 
         let resets = body.contains("Reset to a new PIN");
         match host {
@@ -1252,17 +1359,29 @@ async fn the_machine_tabs_errands_are_a_strip_outside_every_form() {
     ] {
         assert!(body.contains(pane), "{pane} is missing: {body}");
     }
-    // The addresses panel stays *above* the strip: it is built from public reads and is what the
-    // tab is for, where the panes are things somebody came to change.
+    // **Which machine this is leads the General pane**, the pane that opens: its name, its
+    // addresses and its version are the first section there, ahead of anything to change.
+    let general = body.find(r#"class="pane general""#).expect("General");
+    let access = body.find(r#"class="pane access""#).expect("Access");
+    let about = body
+        .find(r#"id="name""#)
+        .expect("the section about the machine");
+    assert!(
+        general < about && about < access,
+        "the section about the machine fell out of the General pane"
+    );
+    assert_eq!(
+        body[general..].find("<section"),
+        body[general..].find(r#"<section class="card" id="name""#),
+        "the section about the machine is not the first on General"
+    );
     let addresses = body
-        .find("addresses")
-        .or_else(|| body.find("machine-unreachable"));
-    if let Some(addresses) = addresses {
-        assert!(
-            addresses < body.find(r#"class="settings""#).expect("the strip"),
-            "the addresses panel fell inside the strip"
-        );
-    }
+        .find(r#"class="addresses""#)
+        .expect("the addresses list");
+    assert!(
+        about < addresses && addresses < access,
+        "the addresses are not in the section about the machine"
+    );
 }
 
 /// The Sound tab offers one row per output, and every spelling behind a link.
@@ -1538,7 +1657,7 @@ async fn a_tools_capabilities_take_the_machines_own_controls_away() {
     // A tool that sends a package sees the one it sent and corrects it — see
     // `What it is not is a second /admin/`.
     assert!(
-        songs.contains("/bank\""),
+        songs.contains("/bank?at=packages\""),
         "a tool moves a package between blocks: {songs}"
     );
 
@@ -1817,19 +1936,19 @@ async fn every_pane_the_machine_tab_draws_has_a_selector_that_opens_it() {
         "only found {machine_panes:?} in the machine's markup; the scanner is broken"
     );
     // **Choosing a machine is not one of the panes**, and asserted here because this is the test
-    // that knows what the panes are: it lives in the information card, where the name and the
-    // addresses are, so it is reachable without pressing anything — which is the point of it, since
+    // that knows what the panes are: it lives in the section about the machine, where the name and
+    // the addresses are, so it is reachable on the pane that opens — which is the point of it, since
     // somebody reaches for it when the machine those facts describe has gone away.
     assert!(
         !tool_panes.iter().any(|pane| pane == "elsewhere"),
-        "the chooser belongs in the card, not behind a tab: {tool_panes:?}"
+        "the chooser belongs in the section, not behind a tab: {tool_panes:?}"
     );
     assert!(
-        tool_page.contains(r#"<div class="choose">"#),
+        section_of(&tool_page, "name").contains(r#"href="/admin/connect""#),
         "a tool draws the chooser only it has: {tool_page}"
     );
     assert!(
-        !machine_page.contains(r#"<div class="choose">"#),
+        !section_of(&machine_page, "name").contains(r#"href="/admin/connect""#),
         "and the machine does not, being unable to point itself at another machine"
     );
 
@@ -1868,18 +1987,14 @@ async fn the_information_panel_names_the_machine() {
         let (app, _state) = nested_as_with_password(host, Arc::new(SpyGuard::default()));
         let (_, body) = get(&app, "/admin/machine").await;
 
-        // **The facts list and not the whole page.** Every page carries the machine's name in its
-        // heading, so a search over the body would pass with the card empty — which is the state
-        // this test is about.
-        let facts = body
-            .split_once(r#"<dl class="facts">"#)
-            .and_then(|(_, rest)| rest.split_once("</dl>"))
-            .map(|(facts, _)| facts)
-            .unwrap_or_else(|| panic!("{surface}: the panel has no facts list: {body}"));
+        // **The section about the machine and not the whole page.** Every page carries the
+        // machine's name in its sidebar, so a search over the body would pass with the section
+        // empty — which is the state this test is about.
+        let about = section_of(&body, "name");
         let name = ApiConfig::default().machine_name;
         assert!(
-            facts.contains(&name),
-            "{surface}: the facts do not name the machine: {facts}"
+            about.contains(&format!(r#"name="name" value="{name}""#)),
+            "{surface}: the section does not name the machine: {about}"
         );
     }
 }
@@ -1891,19 +2006,23 @@ async fn the_debugging_pane_carries_three_switches() {
         let surface = host.name();
         let (app, _state) = nested_as_with_password(host, Arc::new(SpyGuard::default()));
         let (_, body) = get(&app, "/admin/machine").await;
-        assert!(body.contains("/admin/machine/debug"), "{surface}: {body}");
+        let developer = section_of(&body, "developer");
+        for action in [
+            "/admin/machine/debug",
+            "/admin/machine/dev-remote",
+            "/admin/machine/performance",
+        ] {
+            let form = form_for(developer, action);
+            assert!(!switch_in(form).0, "{surface}: {action} is off: {form}");
+            assert!(
+                form.contains(r#"type="hidden" name="enabled" value="yes""#),
+                "{surface}: pressing {action} turns it on: {form}"
+            );
+        }
+        // The console says out loud that it is not the only switch involved.
         assert!(
-            body.contains("/admin/machine/dev-remote"),
-            "{surface}: {body}"
-        );
-        assert!(
-            body.contains("/admin/machine/performance"),
-            "{surface}: {body}"
-        );
-        // The console's card says out loud that it is not the only switch involved.
-        assert!(
-            body.contains("Needs debugging on as well"),
-            "{surface}: {body}"
+            form_for(developer, "/admin/machine/dev-remote").contains("Needs debugging too"),
+            "{surface}: {developer}"
         );
     }
 }
@@ -1921,33 +2040,40 @@ async fn the_console_card_blames_the_switch_that_is_off_and_otherwise_the_restar
         let surface = host.name();
         let (app, _state) = nested_as_with_password(host, Arc::new(SpyGuard::default()));
 
+        // **Read inside the console's own form**, and the restart as its warning rather than as
+        // text: every switch's description also says when it takes effect.
+        let restart = r#"banner banner-warn">Takes effect at the next restart."#;
+        let console = |body: &str| form_for(body, "/admin/machine/dev-remote").to_owned();
+
         // Nothing asked for, nothing to explain.
         let (_, body) = get(&app, "/admin/machine").await;
+        let form = console(&body);
         assert!(
-            !body.contains("It needs both"),
-            "{surface}: the console is off and wants no banner: {body}"
+            !form.contains("It needs both"),
+            "{surface}: the console is off and wants no warning: {form}"
         );
-        assert!(
-            !body.contains("takes effect the next time"),
-            "{surface}: {body}"
-        );
+        assert!(!form.contains(restart), "{surface}: {form}");
 
         // The console alone: the other switch is what is missing, and it is a switch.
         post_form(&app, "/admin/machine/dev-remote", "enabled=yes").await;
         let (_, body) = get(&app, "/admin/machine").await;
-        assert!(body.contains("It needs both"), "{surface}: {body}");
+        assert!(
+            console(&body).contains("It needs both"),
+            "{surface}: {body}"
+        );
 
         // Both switches now on, and the run they were pressed in still has neither. What is left is
-        // a restart, so that is what the card says.
+        // a restart, so that is what the row says.
         post_form(&app, "/admin/machine/debug", "enabled=yes").await;
         let (_, body) = get(&app, "/admin/machine").await;
+        let form = console(&body);
         assert!(
-            body.contains("takes effect the next time"),
-            "{surface}: both are on, so the card asks for a restart: {body}"
+            form.contains(restart),
+            "{surface}: both are on, so the row asks for a restart: {form}"
         );
         assert!(
-            !body.contains("It needs both"),
-            "{surface}: debugging is on, and the card must not say otherwise: {body}"
+            !form.contains("It needs both"),
+            "{surface}: debugging is on, and the row must not say otherwise: {form}"
         );
     }
 }
@@ -2056,7 +2182,7 @@ async fn a_machine_on_its_factory_password_says_so_on_every_page() {
                 "{surface}: {path} does not carry the banner"
             );
             assert!(
-                body.contains(r#"href="/admin/machine?pane=access""#),
+                body.contains(r#"href="/admin/machine?pane=access#password""#),
                 "{surface}: {path}'s banner does not link to the pane that fixes it"
             );
         }
@@ -2198,7 +2324,10 @@ async fn something_that_just_happened_is_reported_on_the_page_it_happened_on() {
         let (status, body) = get(&app, "/admin/songs?kind=good&said=Added+16+songs.").await;
         assert_eq!(status, StatusCode::OK, "{surface}");
         assert!(body.contains("Added 16 songs."), "{surface}: {body}");
-        assert!(body.contains("banner-good"), "{surface}: {body}");
+        assert!(
+            body.contains(r#"class="notice notice-good" role="status""#),
+            "{surface}: {body}"
+        );
     }
 }
 
@@ -2868,13 +2997,13 @@ async fn the_controls_that_destroy_no_file_are_still_one_click() {
     let (app, _) = nested(Arc::new(SpyGuard::default()));
     let (status, body) = get(&app, "/admin/songs").await;
     assert_eq!(status, StatusCode::OK);
-    assert!(body.contains(r#"action="/admin/songs/vol1/bank""#));
+    assert!(body.contains(r#"action="/admin/songs/vol1/bank?at=packages""#));
 
     let (_, body) = get(&app, "/admin/pictures").await;
-    assert!(body.contains(r#"action="/admin/pictures/next""#));
+    assert!(body.contains(r#"action="/admin/pictures/next?at=showing""#));
 
     let (_, body) = get(&app, "/admin/machine").await;
-    assert!(body.contains(r#"action="/admin/machine/name""#));
+    assert!(body.contains(r#"action="/admin/machine/name?at=name""#));
 }
 
 /// A well-formed multipart body past axum's 2 MB default reaches the handler on every upload route.
@@ -2980,7 +3109,7 @@ async fn a_browser_that_asks_for_portuguese_gets_portuguese_pages() {
 async fn the_machine_language_picker_names_each_language_in_its_own_words() {
     let (app, _) = nested(Arc::new(SpyGuard::default()));
     let (_, body) = get(&app, "/admin/machine").await;
-    assert!(body.contains("<h2>Screen language</h2>"), "{body}");
+    assert!(body.contains("<b>Screen language</b>"), "{body}");
     assert!(body.contains("Português (Brasil)"), "{body}");
     assert!(body.contains(">English<"), "{body}");
 }
@@ -3208,6 +3337,7 @@ async fn each_card_sits_on_the_pane_named_for_its_topic() {
         let pane_of = |action: &str| {
             let at = body
                 .find(&format!(r#"action="{action}""#))
+                .or_else(|| body.find(&format!(r#"action="{action}?"#)))
                 .unwrap_or_else(|| panic!("{surface}: no form for {action}"));
             // The panes stand in strip order, so the last one opened before the form holds it.
             EVERY_PANE
@@ -3237,7 +3367,7 @@ async fn each_card_sits_on_the_pane_named_for_its_topic() {
             assert_eq!(pane_of(action), pane, "{surface}: {action}");
         }
         assert!(
-            !body.contains(r#"action="/admin/machine/linked-packages""#),
+            forms_for(&body, "/admin/machine/linked-packages").is_empty(),
             "{surface}: linked packages is on the Songs page"
         );
     }
@@ -3370,22 +3500,19 @@ async fn where_to_find_it_leads_with_the_name() {
         let (status, body) = get(&app, "/admin/machine").await;
         assert_eq!(status, StatusCode::OK);
 
-        let facts = body.find(r#"class="facts""#).expect("the facts list");
-        let addresses = body
+        let about = section_of(&body, "name");
+        let name = about
+            .find(r#"name="name""#)
+            .expect("the name leads the section");
+        let addresses = about
             .find(r#"class="addresses""#)
-            .or_else(|| body.find(r#"class="empty""#));
+            .or_else(|| about.find("Machine not reachable."));
         if let Some(addresses) = addresses {
             assert!(
-                facts < addresses,
+                name < addresses,
                 "{surface} put the addresses above the name"
             );
         }
-        // And the whole card is still above the strip, which is what the panel is for: it is built
-        // from public reads, where every pane below it is something somebody came to change.
-        assert!(
-            facts < body.find(r#"class="settings""#).expect("the strip"),
-            "{surface} let the panel fall inside the strip"
-        );
     }
 }
 
@@ -3415,8 +3542,8 @@ async fn a_hosts_own_page_can_carry_a_notice() {
         let markup = shell_text(response).await;
 
         assert!(
-            markup.contains(&format!("banner-{wanted}")),
-            "no banner of that kind: {markup}"
+            markup.contains(&format!(r#"class="notice notice-{wanted}""#)),
+            "no notice of that kind: {markup}"
         );
         assert!(markup.contains(&said), "the sentence is missing");
         assert!(
@@ -3486,7 +3613,7 @@ async fn the_sound_tab_moves_the_words_against_the_audio() {
         let (status, body) = get(&app, "/admin/sound").await;
         assert_eq!(status, StatusCode::OK, "{surface}");
         assert!(
-            body.contains(r#"action="/admin/sound/lyric-offset""#),
+            body.contains(r#"action="/admin/sound/lyric-offset?at=lyric-offset""#),
             "{surface} should draw the control: {body}"
         );
         assert!(
@@ -3552,7 +3679,7 @@ async fn the_slider_is_behind_a_link_and_the_reading_is_not() {
 
     let (_, body) = get(&app, "/admin/sound").await;
     assert!(
-        body.contains(r#"href="/admin/sound?level=1""#),
+        body.contains(r#"href="/admin/sound?level=1#output""#),
         "the link that reveals the slider should be there: {body}"
     );
     assert!(
@@ -3566,7 +3693,7 @@ async fn the_slider_is_behind_a_link_and_the_reading_is_not() {
         "asking for it should draw it: {body}"
     );
     assert!(
-        body.contains(r#"action="/admin/sound/level""#),
+        body.contains(r#"action="/admin/sound/level?at=output""#),
         "and it should post somewhere: {body}"
     );
 }
@@ -3688,7 +3815,7 @@ async fn a_librarys_strip_has_no_machine_or_sound_and_a_machine_has_no_library_t
     assert!(!text.contains(r#"href="/admin/sound""#));
     assert!(!text.contains(r#"href="/admin/machine""#));
     assert!(
-        text.contains("could not be read"),
+        text.contains("Could not read the library"),
         "no summary is said, not drawn as zeros: {text}"
     );
 
@@ -3747,7 +3874,7 @@ async fn a_tool_pointed_at_a_library_draws_the_librarys_tabs_and_its_own_way_bac
         "the picture search is reached from a library too: {text}"
     );
     assert!(
-        !text.contains(r#"action="/admin/pictures/next""#),
+        forms_for(&text, "/admin/pictures/next").is_empty(),
         "a library has no screen to move on: {text}"
     );
 
@@ -3862,19 +3989,15 @@ fn autostart(available: bool, on: bool, detail: Option<&str>) -> km_api::dto::Au
 /// *Start when I sign in* is a box on the Library tab, ticked as the system says, and pressing
 /// Save changes the registration and says what the system says now.
 #[tokio::test]
-async fn starting_at_sign_in_is_a_box_on_the_library_tab() {
+async fn starting_at_sign_in_is_a_switch_on_the_library_tab() {
     let library = StubLibrary::saying(autostart(true, false, None));
     let app = library_page(library.clone());
     let (status, text) = get(&app, "/admin/library").await;
     assert_eq!(status, StatusCode::OK, "{text}");
     assert!(text.contains("Start when I sign in"), "{text}");
     assert!(
-        text.contains(r#"action="/admin/library/autostart""#),
-        "{text}"
-    );
-    assert!(
-        text.contains(r#"name="on" value="yes">"#),
-        "unticked, as the system says: {text}"
+        !switch_shows(form_for(&text, "/admin/library/autostart"), "on"),
+        "off, as the system says: {text}"
     );
 
     let location = post_form_to(&app, "/admin/library/autostart", "on=yes").await;
@@ -3885,11 +4008,11 @@ async fn starting_at_sign_in_is_a_box_on_the_library_tab() {
     );
     let (_, text) = get(&app, "/admin/library").await;
     assert!(
-        text.contains(r#"name="on" value="yes" checked"#),
-        "ticked once it is on: {text}"
+        switch_shows(form_for(&text, "/admin/library/autostart"), "on"),
+        "on once it is on: {text}"
     );
 
-    // An unticked box sends nothing, and turns it off.
+    // An on switch sends nothing, and turns it off.
     let location = post_form_to(&app, "/admin/library/autostart", "").await;
     assert!(location.contains("kind=good"), "{location}");
     assert!(!library.autostart.lock().expect("lock").on);
@@ -3904,7 +4027,7 @@ async fn where_there_is_no_sign_in_the_box_is_hidden_and_the_detail_is_said() {
     let (status, text) = get(&app, "/admin/library").await;
     assert_eq!(status, StatusCode::OK, "{text}");
     assert!(
-        !text.contains(r#"action="/admin/library/autostart""#),
+        forms_for(&text, "/admin/library/autostart").is_empty(),
         "no box where nothing can be registered: {text}"
     );
     assert!(text.contains(instead), "the detail beside it: {text}");
@@ -3947,7 +4070,7 @@ async fn the_read_password_is_set_and_cleared_on_the_library_tab() {
     assert_eq!(status, StatusCode::OK, "{text}");
     assert!(text.contains("Reading is open"), "{text}");
     assert!(
-        text.contains(r#"action="/admin/library/read-password""#),
+        text.contains(r#"action="/admin/library/read-password?at=read-password""#),
         "{text}"
     );
     assert!(
@@ -4077,12 +4200,12 @@ fn a_found_library() -> km_admin_pages::machine::FoundLibrary {
     }
 }
 
-/// *This machine* says where the songs come from and links to choosing, and only where the host
-/// can switch.
+/// *Songs* says where the songs come from and links to choosing, and only where the host can
+/// switch. *This machine* no longer carries the card.
 #[tokio::test]
-async fn where_the_songs_come_from_is_a_card_on_the_machine_tab_where_the_host_can_switch() {
+async fn where_the_songs_come_from_is_a_card_on_the_songs_tab_where_the_host_can_switch() {
     let app = machine_with_source(StubSource::new(Some(Vec::new())));
-    let (status, text) = get(&app, "/admin/machine").await;
+    let (status, text) = get(&app, "/admin/songs").await;
     assert_eq!(status, StatusCode::OK, "{text}");
     assert!(text.contains(r#"id="songs-from""#), "{text}");
     assert!(
@@ -4091,15 +4214,73 @@ async fn where_the_songs_come_from_is_a_card_on_the_machine_tab_where_the_host_c
     );
     assert!(text.contains(r#"href="/admin/machine/library""#), "{text}");
     assert!(
-        !text.contains(r#"action="/admin/machine/library/local""#),
+        !text.contains(r#"action="/admin/machine/library/local?at=songs-from""#),
         "no way back offered while nothing is chosen: {text}"
     );
 
-    let (_, text) = get(&nested(Arc::new(SpyGuard::default())).0, "/admin/machine").await;
+    let (_, text) = get(&app, "/admin/machine").await;
+    assert!(
+        !text.contains(r#"id="songs-from""#),
+        "This machine no longer draws it: {text}"
+    );
+
+    let (_, text) = get(&nested(Arc::new(SpyGuard::default())).0, "/admin/songs").await;
     assert!(
         !text.contains(r#"id="songs-from""#),
         "a host that cannot switch draws no card: {text}"
     );
+}
+
+/// A machine running on a library lists the library's packages and offers nothing that would
+/// install, move or remove one, nor linked packages: every one of those is refused on a library.
+#[tokio::test]
+async fn on_a_library_the_songs_tab_offers_nothing_the_machine_would_refuse() {
+    let source = StubSource::new(Some(Vec::new()));
+    let library = km_admin_pages::machine::Source::Library {
+        id: STUB_LIBRARY.to_owned(),
+        address: Some(format!("192.168.1.20:{}", km_api::LIBRARY_DEFAULT_PORT)),
+    };
+    {
+        let mut sources = source.sources.lock().expect("lock");
+        sources.running = library.clone();
+        sources.next = library;
+    }
+    let app = machine_with_source(source);
+    let (status, text) = get(&app, "/admin/songs").await;
+    assert_eq!(status, StatusCode::OK, "{text}");
+    assert!(text.contains(r#"id="songs-from""#), "{text}");
+    assert!(text.contains("From the song library"), "{text}");
+    assert!(
+        text.contains("Volume 1"),
+        "the library's packages are still listed: {text}"
+    );
+    for absent in [
+        r#"action="/admin/songs/upload?at=packages""#,
+        r#"action="/admin/songs/vol1/bank?at=packages""#,
+        r#"href="/admin/songs/vol1/remove""#,
+        r#"action="/admin/machine/linked-packages?at=linked""#,
+        "not in a folder this machine owns",
+    ] {
+        assert!(!text.contains(absent), "{absent} on a library: {text}");
+    }
+    assert!(
+        text.contains(r#"action="/admin/machine/library/local?at=songs-from""#),
+        "the way back is still offered: {text}"
+    );
+
+    // The same machine on its own songs offers all of it.
+    let (_, text) = get(
+        &machine_with_source(StubSource::new(Some(Vec::new()))),
+        "/admin/songs",
+    )
+    .await;
+    for present in [
+        r#"action="/admin/songs/upload?at=packages""#,
+        r#"action="/admin/songs/vol1/bank?at=packages""#,
+        r#"action="/admin/machine/linked-packages?at=linked""#,
+    ] {
+        assert!(text.contains(present), "{present} on its own songs: {text}");
+    }
 }
 
 /// The page for choosing lists what answered on the network, each sent back with the id it was
@@ -4154,14 +4335,14 @@ async fn a_chosen_library_waits_for_the_next_start_and_the_way_back_is_offered()
     assert_eq!(asked[0].id.as_deref(), Some(STUB_LIBRARY));
     assert_eq!(asked[0].password, None, "a blank box is no password");
 
-    let (_, text) = get(&app, "/admin/machine").await;
+    let (_, text) = get(&app, "/admin/songs").await;
     assert!(
         text.contains(STUB_LIBRARY),
         "the next start's library is named: {text}"
     );
     assert!(text.contains("starts again"), "the wait is said: {text}");
     assert!(
-        text.contains(r#"action="/admin/machine/library/local""#),
+        text.contains(r#"action="/admin/machine/library/local?at=songs-from""#),
         "{text}"
     );
     let (_, listing) = get(&app, "/admin/machine/library").await;
@@ -4169,7 +4350,7 @@ async fn a_chosen_library_waits_for_the_next_start_and_the_way_back_is_offered()
 
     let location = post_form_to(&app, "/admin/machine/library/local", "").await;
     assert!(location.contains("kind=good"), "{location}");
-    let (_, text) = get(&app, "/admin/machine").await;
+    let (_, text) = get(&app, "/admin/songs").await;
     assert!(
         !text.contains("starts again"),
         "nothing waits any more: {text}"

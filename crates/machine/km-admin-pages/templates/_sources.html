@@ -1,28 +1,29 @@
 {# Where the songs come from now, and from the next start when that differs. Included where a
-   `sources: Sources` and a `power: bool` are in scope: the *This machine* tab's card and the page for
-   choosing a library. **A choice waits for the next start**, by `Switching takes effect when the
+   `sources: Sources` and a `power: bool` are in scope: the *Songs* tab's first section and the page
+   for choosing a library. **A choice waits for the next start**, by `Switching takes effect when the
    machine starts again`, so the pending line and the restart are said together. #}
-<dl class="facts">
-  <dt>{{ "source-now"|t }}</dt>
-  <dd>
+<div class="row">
+  <div class="what"><b>{{ "source-now"|t }}</b></div>
+  <div class="how"><span class="value">
     {% if let Some(id) = sources.running.id() %}{{ "source-library"|t }} <span class="mono">{{ id }}</span>{% else %}{{ "source-local"|t }}{% endif %}
-  </dd>
-  {% if sources.pending() %}
-  <dt>{{ "source-next"|t }}</dt>
-  <dd>
-    {% if let Some(id) = sources.next.id() %}{{ "source-library"|t }} <span class="mono">{{ id }}</span>{% else %}{{ "source-local"|t }}{% endif %}
-  </dd>
-  {% endif %}
-  {% if let Some(address) = sources.next.address() %}
-  <dt>{{ "source-address"|t }}</dt>
-  <dd class="mono">{{ address }}</dd>
-  {% endif %}
-</dl>
+  </span></div>
+</div>
 {% if sources.pending() %}
-<p class="banner banner-warn">{{ "source-pending"|t }}</p>
-{% if power %}
-<form method="post" action="/admin/machine/power/restart" class="inline">
-  <button type="submit">{{ "power-restart"|t }}</button>
-</form>
+<div class="row">
+  <div class="what"><b>{{ "source-next"|t }}</b><small class="banner banner-warn">{{ "source-pending"|t }}</small></div>
+  <div class="how">
+    <span class="value">{% if let Some(id) = sources.next.id() %}{{ "source-library"|t }} <span class="mono">{{ id }}</span>{% else %}{{ "source-local"|t }}{% endif %}</span>
+    {% if power %}
+    <form method="post" action="/admin/machine/power/restart" class="inline">
+      <button type="submit">{{ "power-restart"|t }}</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
 {% endif %}
+{% if let Some(address) = sources.next.address() %}
+<div class="row">
+  <div class="what"><b>{{ "source-address"|t }}</b></div>
+  <div class="how"><span class="value mono">{{ address }}</span></div>
+</div>
 {% endif %}

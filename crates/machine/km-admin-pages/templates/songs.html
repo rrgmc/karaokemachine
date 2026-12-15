@@ -1,18 +1,50 @@
 {% extends "layout.html" %}
 {% block content %}
 
-<section class="card">
+{# **Where the songs come from**: this machine's own folders, or one song library. First on this tab,
+   because it decides what the rest of it is. Only the machine's own host can switch. Choosing is a
+   page of its own, because looking on the network takes seconds. #}
+{% match sources %}
+{% when Some with (sources) %}
+<section class="card" id="songs-from">
+  <h2>{{ "source-heading"|t }}</h2>
+  {% include "_sources.html" %}
+  <div class="row">
+    <div class="how">
+      {% if sources.next.is_library() %}
+      <form method="post" action="/admin/machine/library/local?at=songs-from" class="inline">
+        <button type="submit">{{ "source-use-local"|t }}</button>
+      </form>
+      {% endif %}
+      <a href="/admin/machine/library">{{ "source-choose"|t }}</a>
+    </div>
+  </div>
+</section>
+{% when None %}
+{% endmatch %}
+
+{# **On a library nothing here installs, moves or removes**: every one of those is refused while the
+   machine runs on one, so the controls are left out rather than drawn to be refused. An upload lands
+   on the list below it, where the package it sent now is. #}
+{% if !self.on_a_library() %}
+<section class="card" id="add">
   <h2>{{ "songs-add"|t }}</h2>
-  <p class="hint">{{ "songs-add-hint"|t }}</p>
-  <form method="post" action="/admin/songs/upload" enctype="multipart/form-data">
-    <input type="file" name="file" accept="{{ accepts }}" aria-label="{{ "songs-add"|t }}" required>
-    <button type="submit">{{ "action-add"|t }}</button>
+  <form method="post" action="/admin/songs/upload?at=packages" enctype="multipart/form-data" class="row">
+    <div class="what"><small>{{ "songs-add-hint"|t }}</small></div>
+    <div class="how">
+      <input type="file" name="file" accept="{{ accepts }}" aria-label="{{ "songs-add"|t }}" required>
+      <button type="submit" class="primary">{{ "action-add"|t }}</button>
+    </div>
   </form>
 </section>
+{% endif %}
 
-<section class="card">
+<section class="card" id="packages">
   {% if chrome.capabilities.library %}
   <h2>{{ "action-in-library"|t }}</h2>
+  {% else if self.on_a_library() %}
+  <h2>{{ "action-from-library"|t }}</h2>
+  <p class="hint">{{ "songs-from-library-hint"|t }}</p>
   {% else %}
   <h2>{{ "action-on-machine"|t }}</h2>
   {% endif %}
@@ -21,23 +53,25 @@
   {% else %}
   <p class="hint">{{ songs_count }}</p>
   {# **The count survives when the table does not**, which is the line `installed_packages` draws:
-     what a surface without it loses is *removing a package and moving one between blocks*, not
-     knowing what is on the machine. A tool that could not say how many songs a machine holds would
-     be unable to confirm that the package it just sent arrived. #}
+     a tool that could not say how many songs a machine holds could not confirm that the package it
+     just sent arrived. #}
   {% if chrome.capabilities.installed_packages %}
   <table>
     <thead>
-      <tr><th>{{ "column-package"|t }}</th><th>{{ "column-version"|t }}</th><th>{{ "tab-songs"|t }}</th><th>{{ "column-numbers"|t }}</th><th></th></tr>
+      <tr><th>{{ "column-package"|t }}</th><th>{{ "column-version"|t }}</th><th class="num">{{ "tab-songs"|t }}</th><th class="num">{{ "column-numbers"|t }}</th>{% if !self.on_a_library() %}<th></th>{% endif %}</tr>
     </thead>
     <tbody>
     {% for package in packages %}
       <tr>
         <td>{{ package.title }}{% for flag in package.flags %} <span class="badge badge-quiet">{{ flag }}</span>{% endfor %}
-          {% match package.reads_from %}{% when Some with (said) %}<div class="hint">{{ said }}</div>{% when None %}{% endmatch %}</td>
+          {% match package.reads_from %}{% when Some with (said) %}<div class="note">{{ said }}</div>{% when None %}{% endmatch %}</td>
         <td>{{ package.version }}</td>
         <td class="num">{{ package.songs }}</td>
+        {% if self.on_a_library() %}
+        <td class="num">{{ package.bank }}</td>
+        {% else %}
         <td class="num">
-          <form method="post" action="/admin/songs/{{ package.id }}/bank" class="inline">
+          <form method="post" action="/admin/songs/{{ package.id }}/bank?at=packages" class="inline">
             <input type="number" name="bank" value="{{ package.bank }}" min="1" max="9999"
                    aria-label="{{ package.bank_label }}">
             <button type="submit">{{ "column-move"|t }}</button>
@@ -46,12 +80,13 @@
         <td>
           {% match package.why_not_removable %}
           {% when Some with (why) %}
-          <span class="hint">{{ why }}</span>
+          <span class="note">{{ why }}</span>
           {% when None %}
           <a class="danger" href="/admin/songs/{{ package.id }}/remove"
              aria-label="{{ package.remove_label }}">{{ "action-remove"|t }}</a>
           {% endmatch %}
         </td>
+        {% endif %}
       </tr>
     {% endfor %}
     </tbody>
@@ -60,34 +95,30 @@
   {% endif %}
 </section>
 
-{# Below the packages, because it says whether a linked package reaches its folder. The folder is a
-   path on the machine's disk, and the machine checks it. A machine with no such route answers
-   `None`, and the card is not drawn. #}
+{# **Linked packages**: whether the machine takes them, and the folder they play from -- a path on
+   the machine's disk, which the machine checks. A machine with no such route answers `None`, and
+   so does one on a library; neither draws the section. #}
 {% match linked_packages %}
 {% when Some with (linked) %}
-<section class="card">
+<section class="card" id="linked">
   <h2>{{ "linked-packages-heading"|t }}</h2>
-  <p class="hint">{{ "linked-packages-hint"|t }}</p>
-  {% if linked.folder_unset %}
-  <p class="hint">{{ "linked-packages-folder-unset"|t }}</p>
-  {% endif %}
-  {% if linked.folder_missing %}
-  <p class="hint">{{ "linked-packages-folder-missing"|t }}</p>
-  {% endif %}
-  <form method="post" action="/admin/machine/linked-packages">
-    <label class="check">
-      <input type="checkbox" name="linked_packages" value="yes"{% if linked.enabled %} checked{% endif %}>
-      {{ "linked-packages-enabled"|t }}
-    </label>
-    <button type="submit">{{ "linked-packages-save"|t }}</button>
+  <form method="post" action="/admin/machine/linked-packages?at=linked" class="row">
+    <div class="what"><b>{{ "linked-packages-enabled"|t }}</b><small>{{ "linked-packages-hint"|t }}</small></div>
+    <div class="how">
+      <button type="submit" class="switch" role="switch" aria-checked="{{ linked.enabled }}" aria-label="{{ "linked-packages-enabled"|t }}"{% if !linked.enabled %} name="linked_packages" value="yes"{% endif %}></button>
+    </div>
   </form>
-  <form method="post" action="/admin/machine/linked-packages/folder">
-    <label>
-      {{ "linked-packages-folder"|t }}
-      <input type="text" name="dir" value="{{ linked.dir }}" spellcheck="false" autocomplete="off">
+  <form method="post" action="/admin/machine/linked-packages/folder?at=linked" class="row">
+    <label class="what" for="linked-folder">
+      <b>{{ "linked-packages-folder"|t }}</b>
+      <small>{{ "linked-packages-folder-hint"|t }}</small>
+      {% if linked.folder_unset %}<small class="banner banner-warn">{{ "linked-packages-folder-unset"|t }}</small>{% endif %}
+      {% if linked.folder_missing %}<small class="banner banner-warn">{{ "linked-packages-folder-missing"|t }}</small>{% endif %}
     </label>
-    <p class="hint">{{ "linked-packages-folder-hint"|t }}</p>
-    <button type="submit">{{ "linked-packages-folder-save"|t }}</button>
+    <div class="how">
+      <input type="text" id="linked-folder" name="dir" value="{{ linked.dir }}" spellcheck="false" autocomplete="off">
+      <button type="submit">{{ "linked-packages-folder-save"|t }}</button>
+    </div>
   </form>
 </section>
 {% when None %}

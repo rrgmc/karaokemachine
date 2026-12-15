@@ -54,13 +54,13 @@ package would hold a second copy of every file. The package lists of the machine
 
 **The machine takes none until you allow it.** A linked package makes the machine read files from
 its disk, at paths that whoever built the package wrote. Allow it for packages you built, or from
-somebody you trust. Two things turn it on, and both are on the **Linked packages** card, on the
+somebody you trust. Two things turn it on, and both are in the **Linked packages** section, on the
 **Songs** tab of [the setup page](setup.md) and of `km-admin`:
 
 1. **Set the folder.** Type the full path of the folder on the machine, such as
-   `<your karaoke folder>`, and press **Save the folder**. The card says when that folder is not
+   `<your karaoke folder>`, and press **Save the folder**. The section says when that folder is not
    there.
-2. **Tick the box**, and press **Save**.
+2. **Turn on Take linked packages.** The switch saves as you press it.
 
 `settings.json` holds both, as `"linked_packages": { "enabled": true, "dir": "<your karaoke folder>" }`.
 `karaokemachine --show-paths` says where that file is.
@@ -79,7 +79,7 @@ the **Problems** tab, with the reason.
 
 - **A song whose file is missing does not play**, and the machine goes to the next song.
 - **Removing a linked package deletes the package file.** Your song files stay where they are.
-- **Unticking the box removes the songs of every linked package**, once nothing is playing.
+- **Turning the switch off removes the songs of every linked package**, once nothing is playing.
 
 ## The carol package
 
