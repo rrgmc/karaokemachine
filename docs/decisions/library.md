@@ -19,9 +19,12 @@ such as a desktop in another room or a Linux box in a cupboard, and starts no au
 `0.0.0.0` so that machines can reach it, and it takes the next port, 8181, by
 [`The ports are adjacent, and the order is the order they arrived`](api-and-network.md#the-ports-are-adjacent-and-the-order-is-the-order-they-arrived).
 
-**It takes the machine's upload routes**, `POST /admin/packages/upload` and
-`POST /admin/wallpapers`, with the same meaning. `km-admin` and `km-package-builder` then send to a
-library as they send to a machine, and neither needs to know which one it is talking to.
+**It takes the machine's routes for installing, listing and removing packages and wallpaper packs,
+with the same meaning**: `GET /packages` and `GET /wallpapers` to list them,
+`POST /admin/packages/upload`, `POST /admin/packages` and `POST /admin/wallpapers` to install,
+`POST /admin/packages/rescan`, and `DELETE /admin/packages/{id}` and `DELETE /admin/wallpapers/{id}`
+to remove. `km-admin`, `km-package-builder` and any other client then manage a library over the
+network as they manage a machine, and none of them needs to know which one it is talking to.
 
 ## On a desktop the library lives in the icon bar, and its window manages it
 
@@ -34,6 +37,14 @@ could not install. From it the owner installs, removes and inspects packages and
 the machine and `km-admin`. The library is a third, serving the Songs and Pictures tabs and the
 Problems tab, and nothing that belongs to a machine with a screen and sound. One page set keeps
 "install a package" the same act in every program.
+
+**`km-admin` manages a library too, with fewer tabs than a machine.** Its front door lists
+libraries beside machines. Opened on a library, it shows the Songs and Pictures tabs, where the
+owner installs, lists and removes packages and wallpaper packs, and the Library tab. It shows
+nothing a library does not have: no Sound tab, no screen language, no microphones, no rotation, no
+password reset. Its searching for pictures sends to a library as it sends to a machine. It goes
+through the routes above, so a library on another computer is managed from here exactly as the
+library's own window manages it.
 
 **Closing the window leaves the library running, which is the exception to
 [`A running server has an icon in the bar`](interface.md#a-running-server-has-an-icon-in-the-bar).**
