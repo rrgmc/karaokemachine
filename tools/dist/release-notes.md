@@ -22,13 +22,15 @@ the portable copies and the remote on its own.
 
 ## What changed
 
-- **Songs can be chosen and queued on the machine's own screen**, with a mouse, a touch screen or a
-  television remote. The panels stay above the lyrics while a song plays.
-- **A toolbar along the bottom of the screen** opens the songs, the queue and the settings, and
-  drags through the song that is playing.
-- **Phones, tablets and the Meta Quest use the same panels** as every other screen.
-- **The owner can switch the screen's panels off** for a public night, so the room uses only phones.
-- **A Linux box can run the machine beside other services** without the machine switching it off.
+- **A song library, KM Library, holds the household's songs and pictures for every machine.** Put
+  packages and wallpaper packs on one computer, and each machine in the house takes its songs from
+  there. It comes with the Windows and macOS setup programs, and as a Debian package of its own.
+- **A machine switches to the library on its owner's page**, and back to its own songs with one
+  button, keeping the songs, numbers and queue it had.
+- **A library can ask for a password before it serves songs**, set on its own Library tab.
+- **With a mouse, clicking a song in the Songs list queues it**, and pressing *Queue* again on the
+  song just queued takes it back out.
+- **On a phone the toolbar and the Songs and Queue panels are sized for a finger.**
 
 ## Every file
 
