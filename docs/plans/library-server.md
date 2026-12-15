@@ -128,9 +128,10 @@ PianoMachine adopts them in milestone 8. That milestone is part of this plan, no
 
 ### 7. Distribution and the manual
 
-- [ ] `km-library` in the Windows setup, the macOS `.pkg` and the Linux `.deb` and tarball, and a
-      chapter in [`docs/manual/`](../manual/).
-- [ ] The Windows setup's **Start the song library when I sign in** task, ticked by default and
+- [x] `km-library` in the Windows setup, the macOS `.pkg` and the Linux `.deb` and tarball. On
+      Linux it is a `.deb` of its own, `karaokemachine-library`, and it is in the portable tarball.
+- [ ] A chapter in [`docs/manual/`](../manual/).
+- [x] The Windows setup's **Start the song library when I sign in** task, ticked by default and
       calling `--autostart on`, with the uninstaller calling `off`. The `.deb`'s systemd unit,
       installed disabled.
 - [ ] Move what this plan found into `docs/architecture/`, and delete this file.

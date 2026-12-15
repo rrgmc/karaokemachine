@@ -358,8 +358,8 @@ the one that costs work.
 
 ## The Windows installer
 
-One Inno Setup 6 installer carrying all eight products behind five component checkboxes; 75 MiB from
-a 187 MiB payload.
+One Inno Setup 6 installer carrying every product, one component checkbox per program and one for the
+command-line tools; 75 MiB from a 187 MiB payload, measured before KM Library joined it.
 
 **It gathers, it does not build.** The payload is `dist/bin/windows`, so nothing about features, DLLs,
 console twins or READMEs is written down a second time. `dist/bin-console/windows` is not opened.
@@ -419,7 +419,7 @@ in a stock build, so reading a long `Path` back truncates it.
 
 1. Install silently into a scratch directory with `/TASKS=""`, so it cannot touch this machine's
    PATH or associations.
-2. Run `--version` on all eight with a bare PATH, and assert the **exit status**. That proves every
+2. Run `--version` on every executable with a bare PATH, and assert the **exit status**. That proves every
    imported DLL resolved from the install folder.
 3. Uninstall, and assert the directory is gone.
 4. Install `remote` alone, and assert it carries neither the assets nor the DLLs. Without that half,
@@ -463,6 +463,18 @@ doubles the license's apostrophes, because it goes into a Pascal literal in `Upd
 is where the terms are shown. The name and the size are deliberately *not* escaped. They also go into
 a `[Tasks]` description, which is plain text, and neither can carry an apostrophe.
 
+**A fifth task starts the song library at sign-in**, ticked by default and gated on the `library`
+component. Its `[Run]` entry calls `km-library --autostart on`, which owns the `Run` value it writes,
+as `--register` owns the association; it carries no `nowait`, for the same reason. The decision is
+[`The library can start when its owner signs in`](../decisions/library.md#the-library-can-start-when-its-owner-signs-in).
+
+**Taking it back is in `[Code]`, not `[UninstallRun]`**, because it has a condition `[UninstallRun]`
+cannot express. `off` removes the value whatever it names, and the uninstaller asks it only when the
+value starts *this* install's `km-library.exe`. Without that, the round trip's scratch uninstall
+would take away the developer's own library's registration, and so would uninstalling one copy while
+a portable one is the copy that starts. The round trip installs with `/TASKS=""`, so it never writes a
+`Run` value; it never runs `--autostart` either way.
+
 **The round trip asserts only the negative half**: that a `/TASKS=""` install leaves nothing in
 `%APPDATA%`. The positive case is untestable there. Inno resolves `{userappdata}` through the shell
 folders, which no environment variable redirects. So proving it would mean writing a real request
@@ -485,7 +497,13 @@ and the recipient clicks through. The decision is
 
 ## The macOS installer
 
-One `.pkg` carrying all eight products behind six visible ticks; 80 MiB from a 150 MiB payload.
+One `.pkg` carrying every product, one visible tick per application and one for the command-line
+tools; 80 MiB from a 150 MiB payload, measured before `KM Library.app` joined it.
+
+**`KM Library.app` is a component like the other applications, and its package makes no login
+item.** The package installs as root and a login item belongs to one user, so the app asks at its
+first start. See
+[`The library can start when its owner signs in`](../decisions/library.md#the-library-can-start-when-its-owner-signs-in).
 
 **A seventh component package with no payload at all.** `soundfont` is built with `pkgbuild
 --nopayload`: no `--root` and no `--install-location`. Its whole content is a postinstall that writes
@@ -652,6 +670,12 @@ Two installs either side of a bundle rename left orphans behind:
 
 The uninstaller scans `/Applications`, `$BINDIR` and `pkgutil --pkgs` and asks the existing test about
 every entry. That finds all six without being told any of them exists.
+
+**The library's login item is taken back before its bundle goes**, and by the library:
+`km-library --autostart off`, run as `$SUDO_USER`, because a login item belongs to the user who made
+it and the script runs as root. It reaches only the user who ran the uninstaller. Any other account's
+login item is left for macOS to drop once its app has gone. Best effort, and said under `--dry-run`
+rather than done.
 
 It was right from the first build and **unfindable**. Only two Installer panes named it, and not even
 the README beside it did. `Uninstall KaraokeMachine.command` is the tarball's answer ported. `.command`
@@ -1012,6 +1036,31 @@ cannot take away a link of the same name that somebody else owns.
 package. `verify-deb.sh --tools` installs both `.deb`s in a clean container and canonicalises what
 `ldd` reports for `libavcodec`. `ldd` prints the rpath as written, `tools/../lib/…`. So comparing the
 text rather than the file makes a check fail on a package that is correct.
+
+### A third package, for the song library
+
+`deb.sh --library` builds `karaokemachine-library` from `km-library`'s own `[package.metadata.deb]`,
+per [`On Linux the library is a package of its own`](../decisions/library.md#on-linux-the-library-is-a-package-of-its-own).
+It is the plain opposite of the tools package in three ways, each for a reason:
+
+- **`/usr/bin`, not `/opt`.** It carries no assets and links no ffmpeg, so there is nothing for an
+  rpath or `discover_asset_dir` to find, and the FHS layout costs nothing.
+- **`$auto` for `depends`.** Without the `desktop` feature it opens nothing with `dlopen`, so
+  `dpkg-shlibdeps` sees everything it links. The build asserts the result names no `karaokemachine`
+  and no `libav`, so the package can never start dragging the machine in.
+- **A unit, a user and a state folder.** `km-library.service` is installed and never enabled:
+  the `postinst` makes the `km-library` system user and reloads systemd, and enables nothing.
+  `StateDirectory=` makes `/var/lib/km-library` owned by that user on the first start.
+
+`task dist:deb:library` stages it into `dist/karaokemachine-library/linux/`, and the release builds
+it on both architectures. `verify-deb.sh --library` installs it **alone**, with
+`--no-install-recommends`, and asserts that the machine did not come with it, that the user exists,
+that nothing enabled the unit, that `--autostart on` refuses, and that the program serves when run as
+that user. It removes the package last and asserts the user survives it.
+
+**The headless library installs no SIGTERM handler**, so `systemctl stop` ends it on the signal's
+default: no mDNS goodbye, and a package upload in flight is cut off. A known limit rather than a
+choice; a handler that drains the server belongs in `km-library`, not in the unit.
 
 ### The warm cache lies when there is more than one checkout
 

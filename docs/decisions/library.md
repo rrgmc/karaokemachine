@@ -95,6 +95,30 @@ off. A macOS login item takes no arguments, so the app tells a login launch apar
 event. **On Linux `--autostart` registers nothing**: it names `systemctl enable` and exits with an
 error, so a script that expected a registration notices.
 
+## On Linux the library is a package of its own
+
+**`karaokemachine-library` is a third `.deb`, beside the machine's and `karaokemachine-tools`.** The
+tools package Depends on the machine, which brings SDL, the GPU stack, the fonts and the appliance's
+own unit, and a box that holds songs in a cupboard needs none of them. The library's package Depends
+only on what `km-library` links, so it installs alone on a server, a NAS or a Raspberry Pi.
+
+| What | Where |
+|---|---|
+| the program | `/usr/bin/km-library`, built without the `desktop` feature |
+| the unit | `km-library.service`, installed **disabled** |
+| the user it runs as | `km-library`, a system user the package makes and keeps on removal |
+| its files | `/var/lib/km-library`, kept on removal and on purge |
+| the address | `0.0.0.0:8181`, the program's own default |
+
+**A system user of its own**, not the machine's `karaoke`: a library box usually has no machine on
+it, and the songs it holds are not the business of a desktop session's user. **Purge keeps the
+songs** for the reason uninstalling everywhere else does: a package is the program, and the
+library's packages and pictures are the household's.
+
+On Windows and macOS the library is one more program in the full setup, the way every other one is.
+The Windows setup does not stop a running library before it updates or removes it; Restart Manager
+asks to close it, as it does for every other program there.
+
 ## SoundFonts stay on each machine
 
 **The library holds packages and wallpaper packs, and no instrument banks.** A machine needs its bank
