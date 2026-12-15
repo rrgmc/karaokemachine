@@ -3111,6 +3111,29 @@ somebody already uses from a keyboard.
 the Songs panel alone does not raise it, because an on-screen keyboard covers half of a landscape
 tablet while somebody may only want to scroll or pick a filter.
 
+**The search field answers copy, cut and paste from a keyboard.** The platform's own modifier with
+C, X or V (Command on macOS, Ctrl elsewhere), and the older Ctrl+Insert, Shift+Delete and
+Shift+Insert. The field has no selection, so copy and cut take all of it; a paste takes the
+clipboard's first line with words on it, so a copied list does not run together into one search.
+
+## On touch, a point is never smaller than the display's own
+
+**The transport bar and the panels lay out in points of a 720th of the screen's height, and on
+touch that point grows to the display's own where the display's is larger.** Height alone is right
+for a television and a desktop window, whose physical size grows with their pixels. A landscape
+phone 1080 pixels tall was a 1080p television to it, and its 44 pt finger targets and their words
+came out near four millimetres. The display scale SDL reports, the Android density or the iOS and
+macOS backing scale, is how many pixels the platform itself spends on a point.
+
+**The words grow with the targets.** The interface face is opened a second time at the same growth
+for touch, so a larger button does not hold the same small label. Mouse and D-pad keep the height's
+rule, so a television never changes. A desktop touchscreen or a tablet, whose height already outruns
+its density, comes out where it was.
+
+**On a phone, fewer rows fit, and that is the trade.** While a song plays the Songs and Queue
+panels stop above the lyrics, so on a phone they show a row or two at finger size rather than
+several too small to hit.
+
 ## The `Q` queue overlay stays beside the Queue panel
 
 **`Q` remains the lightweight mid-song glance at who is up next, while the Queue panel is for

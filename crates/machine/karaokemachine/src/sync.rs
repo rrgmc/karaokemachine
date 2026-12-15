@@ -1066,7 +1066,7 @@ pub(crate) fn run(paths: &Paths, settings: &Settings, request: &Request) -> anyh
         open_fonts(&ttf, settings, &bundled, with_cjk, &theme, height).map_err(|error| {
             anyhow::anyhow!("no usable font: {error}. Set display.font in settings.json")
         })?;
-    let mut font_sizes = crate::display::font_sizes_for(&theme, height);
+    let mut font_sizes = crate::display::font_sizes_for(&theme, height, 1.0);
     let mut events = sdl
         .event_pump()
         .map_err(|error| anyhow::anyhow!("no event pump: {error}"))?;
@@ -1171,7 +1171,7 @@ pub(crate) fn run(paths: &Paths, settings: &Settings, request: &Request) -> anyh
                     screen.height = new_height as f32;
                     // The same seam the machine's resize goes through. A drag that moves no rounded
                     // point size opens no font file.
-                    let wanted = crate::display::font_sizes_for(&theme, new_height);
+                    let wanted = crate::display::font_sizes_for(&theme, new_height, 1.0);
                     if wanted != font_sizes
                         && let Ok(rebuilt) =
                             open_fonts(&ttf, settings, &bundled, with_cjk, &theme, new_height)

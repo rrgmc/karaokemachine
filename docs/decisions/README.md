@@ -466,6 +466,7 @@ it are the same entry. How the thing is built is [`ARCHITECTURE.md`](../ARCHITEC
 - [The machine's own panels for songs and the queue](interface.md#the-machines-own-panels-for-songs-and-the-queue)
 - [The transport bar replaces the strip where a pointer or touch can reach it](interface.md#the-transport-bar-replaces-the-strip-where-a-pointer-or-touch-can-reach-it)
 - [Desktop search uses `/` and `Ctrl+F`, not bare letters](interface.md#desktop-search-uses--and-ctrlf-not-bare-letters)
+- [On touch, a point is never smaller than the display's own](interface.md#on-touch-a-point-is-never-smaller-than-the-displays-own)
 - [The `Q` queue overlay stays beside the Queue panel](interface.md#the-q-queue-overlay-stays-beside-the-queue-panel)
 - [On Linux, pointer movement reveals the desktop interface](interface.md#on-linux-pointer-movement-reveals-the-desktop-interface)
 - [`display.panels` turns interactive panels off for a hosted public night](interface.md#displaypanels-turns-interactive-panels-off-for-a-hosted-public-night)

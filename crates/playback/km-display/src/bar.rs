@@ -176,8 +176,8 @@ impl TransportBar {
         tooltip_hit: Option<BarHit>,
         mode: Mode,
     ) -> Self {
-        let px = (height / 720.0).max(1.0);
-        let scale = Scale::new(px, mode);
+        // At a display scale of one: the height alone, as a television and a test lay it out.
+        let scale = crate::scale::ui_scale(height, 1.0, mode);
         Self::with_scale(width, height, state, pointer, tooltip_hit, scale)
     }
 
