@@ -1,0 +1,32 @@
+[package]
+name = "km-install"
+description = "Installing song packages into a catalog: the folder scan, the install, bank allocation and the reconcile"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+km-songcode = { workspace = true }
+km-kmpkg = { workspace = true }
+km-catalog = { workspace = true }
+# For the three types an install answers in -- `CatalogError`, `PackageProblem` and `RescanReport` --
+# which the routes already speak. Both callers serve those routes, the machine now and `km-library`
+# after it, so answering in them costs neither anything and saves a translation at every call.
+km-api = { workspace = true }
+tracing = { workspace = true }
+# The stamp an install writes beside a package's rows.
+time = { workspace = true }
+
+# **No SDL, no audio, no settings file.** What is machine-specific -- where a bank is written down,
+# whether something is playing, which folders are scanned -- reaches this crate through `Host`, so the
+# library server can install a package without linking any of it. See the crate's `lib.rs`.
+
+[dev-dependencies]
+km-testkit = { workspace = true }
+km-song = { workspace = true, features = ["testing"] }

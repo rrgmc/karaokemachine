@@ -84,6 +84,7 @@ paths() {
   cat <<'ROWS'
 machine|crates/machine/karaokemachine/
 machine|crates/machine/km-queue/
+machine|crates/machine/km-install/
 machine|crates/machine/km-admin-pages/
 machine|crates/machine/km-machine-ios/
 machine|crates/playback/

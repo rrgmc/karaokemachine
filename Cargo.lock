@@ -2505,6 +2505,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "km-install"
+version = "1.32.1"
+dependencies = [
+ "km-api",
+ "km-catalog",
+ "km-kmpkg",
+ "km-song",
+ "km-songcode",
+ "km-testkit",
+ "time",
+ "tracing",
+]
+
+[[package]]
 name = "km-kmpkg"
 version = "1.32.1"
 dependencies = [
