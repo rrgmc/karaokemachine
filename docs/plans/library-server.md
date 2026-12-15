@@ -83,6 +83,9 @@ PianoMachine adopts them in milestone 8. That milestone is part of this plan, no
 - [ ] Windows and macOS: an icon in the bar with `Show window`, `Open in browser` and `Quit`. The
       window closes to the icon.
 - [ ] Linux runs headless, as it does today for the other tools.
+- [ ] `--autostart on|off`: the `Run` value on Windows and `SMAppService` on macOS. A **Start when
+      I sign in** checkbox in the window reads the registration itself, and the first start on macOS
+      asks once.
 
 ### 5. A machine on a library
 
@@ -106,6 +109,9 @@ PianoMachine adopts them in milestone 8. That milestone is part of this plan, no
 
 - [ ] `km-library` in the Windows setup, the macOS `.pkg` and the Linux `.deb` and tarball, and a
       chapter in [`docs/manual/`](../manual/).
+- [ ] The Windows setup's **Start the song library when I sign in** task, ticked by default and
+      calling `--autostart on`, with the uninstaller calling `off`. The `.deb`'s systemd unit,
+      installed disabled.
 - [ ] Move what this plan found into `docs/architecture/`, and delete this file.
 
 ### 8. PianoMachine

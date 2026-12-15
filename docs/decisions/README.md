@@ -389,6 +389,7 @@ it are the same entry. How the thing is built is [`ARCHITECTURE.md`](../ARCHITEC
 
 - [One library serves every machine in the house](library.md#one-library-serves-every-machine-in-the-house)
 - [On a desktop the library lives in the icon bar, and its window manages it](library.md#on-a-desktop-the-library-lives-in-the-icon-bar-and-its-window-manages-it)
+- [The library can start when its owner signs in](library.md#the-library-can-start-when-its-owner-signs-in)
 - [SoundFonts stay on each machine](library.md#soundfonts-stay-on-each-machine)
 - [A machine takes its songs from its own folders or from one library, never both](library.md#a-machine-takes-its-songs-from-its-own-folders-or-from-one-library-never-both)
 - [Each machine keeps a copy of the library's catalog, and searches the copy](library.md#each-machine-keeps-a-copy-of-the-librarys-catalog-and-searches-the-copy)

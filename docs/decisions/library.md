@@ -47,6 +47,34 @@ menu stops it.
 only backend there links the library that the desktop feature refuses. The owner's page is reached
 in a browser at the library's address.
 
+## The library can start when its owner signs in
+
+**A library that has to be started by hand is off on the evening it is needed.** So both the setup
+and the library's window offer to start it at sign-in, and it starts to its icon with no window.
+
+**The program owns the registration, and everything else asks it.** `km-library --autostart on` and
+`off` make and remove it, as `--register` already owns the file associations that the Windows
+setup asks for. The setup and the window's checkbox both call it, so there is one definition of
+what "starts at sign-in" writes and one way to take it back. Uninstalling removes it.
+
+| Platform | What it writes | Where it is offered |
+|---|---|---|
+| Windows | a value under the current user's `Run` key | a task in the setup, ticked by default, and the window |
+| macOS | a login item through `SMAppService` | the window, and once at the first start |
+| Linux | a systemd unit the `.deb` installs, disabled | `systemctl enable`, named in the manual |
+
+**On macOS the setup cannot do it.** The `.pkg` installs as root, and a login item belongs to one
+user and is registered by the app itself. So the first start asks once, with the same checkbox the
+window keeps.
+
+**On Linux it is a service, not a login.** The box a library runs on there has nobody signing in,
+so it starts with the computer. The unit ships disabled, because installing a package should not
+by itself open a port on the network.
+
+**The checkbox reads the registration, not a setting.** Whether the library starts at sign-in is a
+fact the operating system holds, and the owner can change it there too. A copy in `settings.json`
+would be a second answer that could disagree.
+
 ## SoundFonts stay on each machine
 
 **The library holds packages and wallpaper packs, and no instrument banks.** A machine needs its bank
