@@ -34,8 +34,11 @@
 
 {# What is on the screen right now, and the button that moves it on. **Absent where `rotation` is
    off**: a surface that can send a picture but not manage the folder has nothing to say about which
-   one is showing this second, and *Show the next one* is a control over a screen in another room. #}
-{% if chrome.capabilities.rotation %}
+   one is showing this second, and *Show the next one* is a control over a screen in another room.
+
+   **Absent on a library too**, which holds the packs every machine copies and shows none of them:
+   there is no screen for a picture to be on. Its packs are the list below. #}
+{% if chrome.capabilities.rotation && !chrome.capabilities.library %}
 <section class="card">
   <h2>{{ "action-on-screen"|t }}</h2>
   <p class="hint">{{ whose }}</p>

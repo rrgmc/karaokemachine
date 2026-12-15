@@ -87,7 +87,7 @@ PianoMachine adopts them in milestone 8. That milestone is part of this plan, no
       `-256.png`, `.ico` and `.icns`. `km_display::icon`'s test holds it byte-identical to the
       machine's outside that corner, and `icon/README.md` gains its rows.
 
-- [ ] `km-admin-pages` gains a third host: Songs, Pictures and Problems, and a Library tab with the
+- [x] `km-admin-pages` gains a third host: Songs, Pictures and Problems, and a Library tab with the
       name, the address, the PIN while it is the generated one, and the counts.
 - [ ] Windows and macOS: an icon in the bar with `Show window`, `Open in browser` and `Quit`. The
       window closes to the icon.
