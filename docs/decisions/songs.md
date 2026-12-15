@@ -1219,7 +1219,9 @@ third of the song's words.
 - exactly one bit passes.
 
 The repair rewrites one byte in place, so no chunk changes size. `Song::repaired_text_events`
-counts it, and the served-song log and `truncation_census` report it.
+counts it, and the served-song log and `truncation_census` report it. A repaired file has more lines
+and syllables than it was stored with, and no stored count says which file is damaged, so analysis
+revision 17 reads every song again.
 
 **The printable-text rule exists because the first version was wrong.** A track that walked as
 written held "text events" whose bytes were note data. Clearing a bit there passed every other test
