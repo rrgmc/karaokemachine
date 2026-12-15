@@ -170,6 +170,27 @@ builds in sequence take 33 to 44 minutes. The `windows-build` matrix runs `dist.
 and `cmd.sh` over three groups of tools, and uploads each `dist/` folder. The `windows` job lays
 them back out and runs `bin.sh --no-build`, then signs and packages them.
 
+**Release CI stages the macOS programs the same way, in the same four parts.** One runner staging
+them in sequence spent 28.5 of the `macos` job's 31 minutes in v1.32.1, and was the release's
+slowest job. `macos-signing` checks the secrets once on Linux, so without them no Mac runner starts.
+Each `macos-build` part makes its own keychain with `tools/platform/macos/ci-keychain.sh` and signs
+what it stages with the Developer ID Application identity, because staging is where a bundle is
+sealed. The part packs `dist/` with `ditto`, since an artifact's zip drops the executable bit, symlinks
+and extended attributes a seal covers. The `macos` job unpacks the four, runs `bin.sh --no-build`
+with the identity set, because the gather re-signs the machine's console copy, and then both
+installers with `--no-build --notarize`. Expected: each part about as long as its Windows twin,
+7 to 9 minutes, and the whole chain about 14. A plan runs five Mac jobs at once, and a release
+asks for six with `ios` and `ci`'s macOS job; the `ci` one waits, and nothing waits for it.
+
+**The `.deb`'s tools are built one cargo invocation each, the way the portable copy builds them.**
+Cargo unifies features across the packages of one invocation, so `deb.sh --tools` building four
+tools in one `cargo build` produced different builds of them from `portable.sh`'s one-at-a-time
+loop. The release's Linux jobs run both in one build volume, and the portable step compiled the
+same tools a second time: 6m46s after the package's 6m7s in v1.32.1. Built alike, the portable step
+finds those five fresh and links only the four tools the package does not carry. The package's
+programs are unchanged in what they hold; only the feature resolution of their shared dependencies
+is now each tool's own, as on every other platform.
+
 **Release CI builds no console twin.** The setup programs leave the twins out, and the portable
 archive copies `dist/bin`, so no release carrier holds one. A twin repeats its program's
 link-time optimization pass. Measured outside CI, that pass takes 36 seconds for the machine and 50

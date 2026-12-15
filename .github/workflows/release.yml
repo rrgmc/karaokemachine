@@ -14,6 +14,8 @@ name: Release
 # | linux   | ubuntu, Docker | both `.deb` files, the tarball, the portable copy         |
 # | linux-arm64 | ubuntu on arm64, Docker | the same four, for arm64                    |
 # | android | ubuntu         | the machine's APK, and the remote's                       |
+# | macos-signing | ubuntu   | none: whether the Mac jobs below run at all               |
+# | macos-build | macos      | none: four parts that stage and sign the programs         |
 # | macos   | macos          | both notarized `.pkg` files                               |
 # | ios     | macos          | both unsigned `.ipa` files                                |
 # | tizen   | ubuntu, Docker | the machine's test-signed `.tpk`, for a Samsung television |
@@ -21,8 +23,8 @@ name: Release
 # | carols  | ubuntu         | the carol pack                                            |
 #
 # **The macOS packages are published notarized or not at all.** Notarizing takes two Developer ID
-# certificates and an Apple account, which reach the `macos` job as secrets. Without them that job
-# builds nothing and warns. The `release` job then passes `--elsewhere macos`, so the page still
+# certificates and an Apple account, which reach the macOS jobs as secrets. Without them
+# `macos-signing` warns and the two that build are skipped. The `release` job then passes `--elsewhere macos`, so the page still
 # names both packages, and a Mac adds them with `task release:macos`. The decision is
 # `CI builds every release carrier, and a Mac can add the macOS packages` in
 # docs/decisions/distribution.md.
@@ -310,6 +312,9 @@ jobs:
       - run: bash tools/platform/linux/deb.sh --library
       - run: bash tools/platform/linux/tarball.sh
       # Copies the tarball's folder and builds the tools beside it, in the same image and volume.
+      # The five `deb.sh --tools` built are fresh, because both scripts build one tool per cargo
+      # invocation with the same features. km-library is fresh from the steps above, so only the four
+      # tools no earlier step built are linked here.
       - run: bash tools/platform/linux/portable.sh --no-build
 
       - run: bash tools/platform/linux/verify-deb.sh
@@ -471,15 +476,18 @@ jobs:
   # when they are not.** A package Gatekeeper refuses is never published, so there is no unsigned
   # fallback here. A Mac adds the packages instead, as `--elsewhere macos` in the `release` job says.
   #
+  # Three jobs, the Windows shape: this one decides, `macos-build` stages the programs in four
+  # parallel parts, and `macos` packages and notarizes them. Deciding once, on Linux, is what lets the
+  # other two be skipped whole rather than start four Mac runners to do nothing.
+  #
   # The certificates arrive as one base64 `.p12` holding both identities, the Developer ID
-  # Application and the Developer ID Installer. They go into a keychain made for this job, which also
-  # holds the notarytool profile under the name `pkg.sh` defaults to. `KM_NOTARY_KEYCHAIN` points
-  # notarytool at that keychain. The team id is a variable, because every signature prints it.
-  # See `Signing a macOS release` in docs/decisions/distribution.md.
-  macos:
+  # Application and the Developer ID Installer. `tools/platform/macos/ci-keychain.sh` puts them in a
+  # keychain made for each job, and in the `macos` job the notarytool profile too. The team id is a
+  # variable, because every signature prints it. See `Signing a macOS release` in
+  # docs/decisions/distribution.md.
+  macos-signing:
     needs: tag
-    runs-on: macos-latest
-    timeout-minutes: 180
+    runs-on: ubuntu-latest
     outputs:
       enabled: ${{ steps.signing.outputs.enabled }}
     env:
@@ -511,66 +519,121 @@ jobs:
           fi
           echo "enabled=true" >> "$GITHUB_OUTPUT"
 
+  # **The programs build in four parallel parts, for the reason `windows-build` gives.** One runner
+  # staged the machine and ten tools in sequence, each ending in a link-time optimization pass, and
+  # took 28 of the job's 31 minutes. The parts are the Windows ones, and each stages exactly as
+  # `tools/dist/bin.sh` would.
+  #
+  # **Each part signs what it stages**, with the Developer ID Application identity, because staging
+  # is where a bundle is sealed: signing afterwards would mean re-sealing every bundle outside the
+  # scripts that know how. So each part makes the keychain, without the notary profile.
+  #
+  # **The staged tree travels as a `ditto` archive**, not as the artifact's own zip. An artifact
+  # keeps neither the executable bit nor symlinks nor extended attributes, and a bundle's seal covers
+  # all three. `ditto -x` merges the four back into one `dist/`.
+  #
+  # With `ios` and `ci`'s `desktop (macos-latest)` this is six Mac jobs at once, against the five a
+  # GitHub plan runs together. The `ci` one is created last and waits for a runner, which costs
+  # nothing: `release` waits for the `macos` job longer.
+  macos-build:
+    needs: macos-signing
+    if: needs.macos-signing.outputs.enabled == 'true'
+    runs-on: macos-latest
+    timeout-minutes: 120
+    strategy:
+      matrix:
+        include:
+          - part: machine
+            stage: tools/platform/macos/app-bundle.sh
+          - part: tools
+            stage: tools/dist/cmd.sh km-pack km-lyrics km-site-pack km-package-builder
+          - part: remote
+            stage: tools/dist/cmd.sh km-package-simple km-song-sync km-remote km-library
+          - part: assets
+            stage: tools/dist/cmd.sh km-admin km-wallpaper-pack
+    env:
+      KM_MACOS_CERTIFICATES_P12_B64: ${{ secrets.KM_MACOS_CERTIFICATES_P12_B64 }}
+      KM_MACOS_CERTIFICATES_PASSWORD: ${{ secrets.KM_MACOS_CERTIFICATES_PASSWORD }}
+    steps:
       - uses: actions/checkout@v7
-        if: steps.signing.outputs.enabled == 'true'
         with:
           ref: ${{ env.TAG }}
+      - run: bash tools/platform/macos/ci-keychain.sh create
 
-      # The keychain password protects a file that is deleted when the job ends, so a random one
-      # serves. The partition list lets codesign and productbuild use the keys without a dialog.
-      - name: Keychain
-        if: steps.signing.outputs.enabled == 'true'
-        run: |
-          keychain="$RUNNER_TEMP/signing.keychain-db"
-          password="$(openssl rand -hex 24)"
-          printf '%s' "$KM_MACOS_CERTIFICATES_P12_B64" | base64 -d > "$RUNNER_TEMP/signing.p12"
-          security create-keychain -p "$password" "$keychain"
-          security set-keychain-settings -lut 21600 "$keychain"
-          security unlock-keychain -p "$password" "$keychain"
-          security import "$RUNNER_TEMP/signing.p12" -k "$keychain" -f pkcs12 -A \
-            -P "$KM_MACOS_CERTIFICATES_PASSWORD"
-          rm -f "$RUNNER_TEMP/signing.p12"
-          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$keychain" > /dev/null
-          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
-          xcrun notarytool store-credentials karaokemachine --keychain "$keychain" \
-            --apple-id "$KM_NOTARY_APPLE_ID" --team-id "$KM_APPLE_TEAM_ID" --password "$KM_NOTARY_PASSWORD"
-          echo "KM_NOTARY_KEYCHAIN=$keychain" >> "$GITHUB_ENV"
-
-      # The LGPL ffmpeg that `fetch-ffmpeg.sh` builds takes openh264 from Homebrew.
+      # The LGPL ffmpeg that `fetch-ffmpeg.sh` builds takes openh264 from Homebrew, and staging
+      # copies it into each bundle from there.
       - name: Tools
-        if: steps.signing.outputs.enabled == 'true'
         run: |
           rustup toolchain install --no-self-update
           brew install openh264
       - uses: actions/cache@v6
-        if: steps.signing.outputs.enabled == 'true'
         with:
           path: ~/Library/Caches/karaokemachine/assets
           key: assets-macos-${{ hashFiles('tools/setup/ffmpeg-pin.sh', 'tools/setup/fetch-*.sh') }}
-      - if: steps.signing.outputs.enabled == 'true'
-        run: |
+      - run: |
           bash tools/setup/fetch-assets.sh
           bash tools/setup/fetch-ffmpeg.sh
 
-      - if: steps.signing.outputs.enabled == 'true'
-        run: bash tools/platform/macos/installer.sh --notarize
-      - if: steps.signing.outputs.enabled == 'true'
-        run: bash tools/platform/macos/installer-remote.sh --notarize
+      - run: bash ${{ matrix.stage }}
+      - run: ditto -c -k --sequesterRsrc --keepParent dist "$RUNNER_TEMP/macos-staged-${{ matrix.part }}.zip"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: macos-staged-${{ matrix.part }}
+          path: ${{ runner.temp }}/macos-staged-${{ matrix.part }}.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+
+      - if: always()
+        run: bash tools/platform/macos/ci-keychain.sh delete
+
+  # Gathers the four parts, then both installers package what was staged and notarize it.
+  # `bin.sh --no-build` runs first, on its own, because it re-signs the machine's console copy as it
+  # takes it out of the bundle -- so the identity has to be in the environment by then, which
+  # `ci-keychain.sh` sees to.
+  macos:
+    needs: [macos-signing, macos-build]
+    if: needs.macos-signing.outputs.enabled == 'true'
+    runs-on: macos-latest
+    timeout-minutes: 90
+    env:
+      KM_MACOS_CERTIFICATES_P12_B64: ${{ secrets.KM_MACOS_CERTIFICATES_P12_B64 }}
+      KM_MACOS_CERTIFICATES_PASSWORD: ${{ secrets.KM_MACOS_CERTIFICATES_PASSWORD }}
+      KM_NOTARY_APPLE_ID: ${{ secrets.KM_NOTARY_APPLE_ID }}
+      KM_NOTARY_PASSWORD: ${{ secrets.KM_NOTARY_PASSWORD }}
+      KM_APPLE_TEAM_ID: ${{ vars.KM_APPLE_TEAM_ID }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
+      - run: bash tools/platform/macos/ci-keychain.sh create --notary
+      # `cargo pkgid` reads the version for the gather, so the toolchain is still needed here.
+      - run: rustup toolchain install --no-self-update
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: macos-staged-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/staged
+      - name: Unpack the staged folders
+        run: |
+          for part in "$RUNNER_TEMP"/staged/macos-staged-*.zip; do
+            ditto -x -k "$part" .
+          done
+      - run: bash tools/dist/bin.sh --no-build
+
+      - run: bash tools/platform/macos/installer.sh --no-build --notarize
+      - run: bash tools/platform/macos/installer-remote.sh --no-build --notarize
 
       # Only the notarized packages are built here, and `release.sh` takes only those in any case.
       - uses: actions/upload-artifact@v7
-        if: steps.signing.outputs.enabled == 'true'
         with:
           name: macos
           path: dist/setup/macos/*.pkg
           if-no-files-found: error
 
       - if: always()
-        run: |
-          rm -f "$RUNNER_TEMP/signing.p12"
-          if [ -n "${KM_NOTARY_KEYCHAIN:-}" ]; then
-            security delete-keychain "$KM_NOTARY_KEYCHAIN" || true
-          fi
+        run: bash tools/platform/macos/ci-keychain.sh delete
 
   # Unsigned on purpose: the person installing signs with their own Apple ID. See `An iOS carrier is
   # unsigned, and the person installing signs it` in docs/decisions/distribution.md. So this job,
@@ -734,7 +797,29 @@ jobs:
   # macOS is among the platforms when the `macos` job built its packages, and is named as coming from
   # elsewhere when it did not.
   release:
-    needs: [ci, windows, linux, linux-arm64, android, macos, ios, tizen, webos, carols]
+    needs:
+      - ci
+      - windows-build
+      - windows
+      - linux
+      - linux-arm64
+      - android
+      - macos-signing
+      - macos-build
+      - macos
+      - ios
+      - tizen
+      - webos
+      - carols
+    # **`macos-build` and `macos` are skipped, not failed, when the signing secrets are not set**, and
+    # a skipped need skips this job by default. So it runs unless a need failed or was cancelled.
+    # Every job that can be skipped by a failure upstream has that upstream listed above, so a failure
+    # anywhere is a `failure` here; `macos-signing` succeeding is what says `tag` did.
+    if: >-
+      ${{ !cancelled()
+          && needs.macos-signing.result == 'success'
+          && !contains(needs.*.result, 'failure')
+          && !contains(needs.*.result, 'cancelled') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -767,7 +852,7 @@ jobs:
           name: android
           path: ports
       - uses: actions/download-artifact@v8
-        if: needs.macos.outputs.enabled == 'true'
+        if: needs.macos-signing.outputs.enabled == 'true'
         with:
           name: macos
           path: dist/setup/macos
@@ -791,7 +876,7 @@ jobs:
       - name: Fill the draft
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          MACOS: ${{ needs.macos.outputs.enabled }}
+          MACOS: ${{ needs.macos-signing.outputs.enabled }}
         run: |
           if [ "$MACOS" = "true" ]; then
             bash tools/dist/release.sh --upload --platforms windows,macos,linux,linux-arm64,android,quest,ios,tizen,webos
