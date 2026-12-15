@@ -359,8 +359,8 @@ mod tests {
     #[test]
     fn a_data_folder_goes_with_it_so_the_same_library_starts() {
         assert_eq!(
-            launch(r"C:\km\km-library.exe", Some(r"D:\tunes\library")).command_line(),
-            r#""C:\km\km-library.exe" --background --data-dir "D:\tunes\library""#
+            launch(r"D:\tunes\km-library.exe", Some(r"D:\tunes\library")).command_line(),
+            r#""D:\tunes\km-library.exe" --background --data-dir "D:\tunes\library""#
         );
     }
 
