@@ -194,6 +194,9 @@ impl Offscreen {
         dim: f32,
         shape: Option<(u32, u32)>,
     ) {
+        // **Once per frame, or the cache never evicts.** It keeps every string used since the last
+        // call, and the stream draws here at a video's frame rate for as long as a song plays.
+        self.cache.begin_frame();
         draw(
             &mut self.canvas,
             &mut self.cache,

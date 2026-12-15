@@ -4786,8 +4786,8 @@ checksum = "0c790de23124f9ab44544d7ac05d60440adc586479ce501c1d6d7da3cd8c9cf5"
 
 [[package]]
 name = "sm-android"
-version = "0.9.1"
-source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.9.1#2684487afdf3a650d05ceac79501644b0ed7b171"
+version = "0.9.2"
+source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.9.2#b4105c04493c720960f7d1b44b4aa8a55d1b8679"
 dependencies = [
  "jni 0.22.4",
  "ndk-context",
@@ -4796,8 +4796,8 @@ dependencies = [
 
 [[package]]
 name = "sm-androidlog"
-version = "0.9.1"
-source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.9.1#2684487afdf3a650d05ceac79501644b0ed7b171"
+version = "0.9.2"
+source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.9.2#b4105c04493c720960f7d1b44b4aa8a55d1b8679"
 dependencies = [
  "tracing",
  "tracing-subscriber",
@@ -4805,8 +4805,8 @@ dependencies = [
 
 [[package]]
 name = "sm-audio-out"
-version = "0.9.1"
-source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.9.1#2684487afdf3a650d05ceac79501644b0ed7b171"
+version = "0.9.2"
+source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.9.2#b4105c04493c720960f7d1b44b4aa8a55d1b8679"
 dependencies = [
  "cpal",
  "thiserror 2.0.20",
@@ -4816,8 +4816,8 @@ dependencies = [
 
 [[package]]
 name = "sm-bank"
-version = "0.9.1"
-source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.9.1#2684487afdf3a650d05ceac79501644b0ed7b171"
+version = "0.9.2"
+source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.9.2#b4105c04493c720960f7d1b44b4aa8a55d1b8679"
 dependencies = [
  "rustls",
  "sha1 0.11.0",
@@ -4830,8 +4830,8 @@ dependencies = [
 
 [[package]]
 name = "sm-discover"
-version = "0.9.1"
-source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.9.1#2684487afdf3a650d05ceac79501644b0ed7b171"
+version = "0.9.2"
+source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.9.2#b4105c04493c720960f7d1b44b4aa8a55d1b8679"
 dependencies = [
  "getrandom 0.4.3",
  "mdns-sd",
@@ -4844,8 +4844,8 @@ dependencies = [
 
 [[package]]
 name = "sm-fixes"
-version = "0.9.1"
-source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.9.1#2684487afdf3a650d05ceac79501644b0ed7b171"
+version = "0.9.2"
+source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.9.2#b4105c04493c720960f7d1b44b4aa8a55d1b8679"
 dependencies = [
  "serde",
  "serde_json",
@@ -4853,8 +4853,8 @@ dependencies = [
 
 [[package]]
 name = "sm-folders"
-version = "0.9.1"
-source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.9.1#2684487afdf3a650d05ceac79501644b0ed7b171"
+version = "0.9.2"
+source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.9.2#b4105c04493c720960f7d1b44b4aa8a55d1b8679"
 dependencies = [
  "directories",
  "form_urlencoded",
@@ -4862,16 +4862,16 @@ dependencies = [
 
 [[package]]
 name = "sm-ios"
-version = "0.9.1"
-source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.9.1#2684487afdf3a650d05ceac79501644b0ed7b171"
+version = "0.9.2"
+source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.9.2#b4105c04493c720960f7d1b44b4aa8a55d1b8679"
 dependencies = [
  "tracing",
 ]
 
 [[package]]
 name = "sm-locale"
-version = "0.9.1"
-source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.9.1#2684487afdf3a650d05ceac79501644b0ed7b171"
+version = "0.9.2"
+source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.9.2#b4105c04493c720960f7d1b44b4aa8a55d1b8679"
 dependencies = [
  "askama",
  "fluent-bundle",
@@ -4881,8 +4881,8 @@ dependencies = [
 
 [[package]]
 name = "sm-lyrics"
-version = "0.9.1"
-source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.9.1#2684487afdf3a650d05ceac79501644b0ed7b171"
+version = "0.9.2"
+source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.9.2#b4105c04493c720960f7d1b44b4aa8a55d1b8679"
 dependencies = [
  "chardetng",
  "encoding_rs",
@@ -4892,16 +4892,16 @@ dependencies = [
 
 [[package]]
 name = "sm-melody"
-version = "0.9.1"
-source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.9.1#2684487afdf3a650d05ceac79501644b0ed7b171"
+version = "0.9.2"
+source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.9.2#b4105c04493c720960f7d1b44b4aa8a55d1b8679"
 dependencies = [
  "serde",
 ]
 
 [[package]]
 name = "sm-mirror"
-version = "0.9.1"
-source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.9.1#2684487afdf3a650d05ceac79501644b0ed7b171"
+version = "0.9.2"
+source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.9.2#b4105c04493c720960f7d1b44b4aa8a55d1b8679"
 dependencies = [
  "axum",
  "serde",
@@ -4916,13 +4916,13 @@ dependencies = [
 
 [[package]]
 name = "sm-osopen"
-version = "0.9.1"
-source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.9.1#2684487afdf3a650d05ceac79501644b0ed7b171"
+version = "0.9.2"
+source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.9.2#b4105c04493c720960f7d1b44b4aa8a55d1b8679"
 
 [[package]]
 name = "sm-pkg"
-version = "0.9.1"
-source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.9.1#2684487afdf3a650d05ceac79501644b0ed7b171"
+version = "0.9.2"
+source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.9.2#b4105c04493c720960f7d1b44b4aa8a55d1b8679"
 dependencies = [
  "crc32fast",
  "flate2",
@@ -4931,8 +4931,8 @@ dependencies = [
 
 [[package]]
 name = "sm-qr"
-version = "0.9.1"
-source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.9.1#2684487afdf3a650d05ceac79501644b0ed7b171"
+version = "0.9.2"
+source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.9.2#b4105c04493c720960f7d1b44b4aa8a55d1b8679"
 dependencies = [
  "qrcode",
  "sdl3",
@@ -4941,8 +4941,8 @@ dependencies = [
 
 [[package]]
 name = "sm-range"
-version = "0.9.1"
-source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.9.1#2684487afdf3a650d05ceac79501644b0ed7b171"
+version = "0.9.2"
+source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.9.2#b4105c04493c720960f7d1b44b4aa8a55d1b8679"
 dependencies = [
  "axum",
  "futures-core",
@@ -4955,8 +4955,8 @@ dependencies = [
 
 [[package]]
 name = "sm-register"
-version = "0.9.1"
-source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.9.1#2684487afdf3a650d05ceac79501644b0ed7b171"
+version = "0.9.2"
+source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.9.2#b4105c04493c720960f7d1b44b4aa8a55d1b8679"
 dependencies = [
  "anyhow",
  "tracing",
@@ -4965,8 +4965,8 @@ dependencies = [
 
 [[package]]
 name = "sm-text"
-version = "0.9.1"
-source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.9.1#2684487afdf3a650d05ceac79501644b0ed7b171"
+version = "0.9.2"
+source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.9.2#b4105c04493c720960f7d1b44b4aa8a55d1b8679"
 dependencies = [
  "sdl3",
  "sdl3-ttf-sys",
@@ -4976,8 +4976,8 @@ dependencies = [
 
 [[package]]
 name = "sm-ui"
-version = "0.9.1"
-source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.9.1#2684487afdf3a650d05ceac79501644b0ed7b171"
+version = "0.9.2"
+source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.9.2#b4105c04493c720960f7d1b44b4aa8a55d1b8679"
 dependencies = [
  "sdl3",
  "sdl3-ttf-sys",
@@ -4986,8 +4986,8 @@ dependencies = [
 
 [[package]]
 name = "sm-web-guard"
-version = "0.9.1"
-source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.9.1#2684487afdf3a650d05ceac79501644b0ed7b171"
+version = "0.9.2"
+source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.9.2#b4105c04493c720960f7d1b44b4aa8a55d1b8679"
 dependencies = [
  "argon2",
  "axum",
@@ -5001,13 +5001,13 @@ dependencies = [
 
 [[package]]
 name = "sm-web-static"
-version = "0.9.1"
-source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.9.1#2684487afdf3a650d05ceac79501644b0ed7b171"
+version = "0.9.2"
+source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.9.2#b4105c04493c720960f7d1b44b4aa8a55d1b8679"
 
 [[package]]
 name = "sm-webshell"
-version = "0.9.1"
-source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.9.1#2684487afdf3a650d05ceac79501644b0ed7b171"
+version = "0.9.2"
+source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.9.2#b4105c04493c720960f7d1b44b4aa8a55d1b8679"
 dependencies = [
  "tao",
  "tracing",
