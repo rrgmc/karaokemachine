@@ -3704,6 +3704,21 @@ fn run_with(
             flash = Some(Flashed::from(notice));
         }
 
+        // -- and a song library that stopped answering --------------------------------------------
+        //
+        // A song that ended early or was skipped because of it. One atomic, and on the machine's own
+        // songs never anything else.
+        if machine.take_library_notice() {
+            let words = km_display::words::messages(machine.locale());
+            flash = Some(Flashed {
+                text: words
+                    .msg(km_display::words::LIBRARY_STOPPED_ANSWERING)
+                    .into_owned(),
+                kind: km_display::FlashKind::Failed,
+                until: Some(Instant::now() + FLASH_FAILED),
+            });
+        }
+
         // -- and F10 ------------------------------------------------------------------------------
         //
         // Only failures arrive here: a folder that opened is a file manager window in front of the
@@ -5387,6 +5402,12 @@ fn queue_number(machine: &Machine, entry: &mut NumberEntry, number: SongCode) {
 
     match machine.installer().lock_library().song(number) {
         Ok(Some(song)) => {
+            // On a song library this fetches the song, or refuses it while the library does not
+            // answer, as every other road into the queue does.
+            if let Err(error) = machine.prepare_song(number) {
+                entry.show_message(error.to_string());
+                return;
+            }
             let request = km_queue::QueueRequest {
                 number,
                 title: song.title,

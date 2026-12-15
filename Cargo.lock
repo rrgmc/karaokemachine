@@ -2271,6 +2271,7 @@ dependencies = [
  "sm-locale",
  "sm-mirror",
  "sm-osopen",
+ "sm-range",
  "sm-register",
  "tao",
  "thiserror 2.0.20",

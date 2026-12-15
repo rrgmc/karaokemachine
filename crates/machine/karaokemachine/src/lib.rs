@@ -62,6 +62,7 @@ mod fetch;
 mod firstrun;
 mod handed;
 mod library_copy;
+mod library_songs;
 #[cfg(test)]
 mod library_parity;
 mod machine;
