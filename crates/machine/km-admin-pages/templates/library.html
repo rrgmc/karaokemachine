@@ -93,6 +93,43 @@
   </form>
 </section>
 
+{# **Who may read**, by `A library's password is optional for reading and never for changing it`.
+   Open by default; a password here makes machines and tools sign in before they read. Whether one
+   is set is the summary's, so a summary that could not be read says neither. Setting and clearing
+   are the admin's, which every route behind this page already is. #}
+<section class="card" id="read-password">
+  <h2>{{ "read-password-heading"|t }}</h2>
+  {% match summary %}
+  {% when Some with (summary) %}
+  {% if summary.read_password %}
+  <p class="note">{{ "read-password-is-set"|t }}</p>
+  {% else %}
+  <p class="note">{{ "read-password-is-open"|t }}</p>
+  {% endif %}
+  {% when None %}
+  {% endmatch %}
+  <p class="hint">{{ "read-password-hint"|t }}</p>
+  <p class="hint">{{ "read-password-limit"|t }}</p>
+  <form method="post" action="/admin/library/read-password">
+    <label>
+      {{ "password-new"|t }}
+      <input type="password" name="password" minlength="4" autocomplete="new-password"
+             placeholder="{{ "password-placeholder"|t }}">
+    </label>
+    <button type="submit">{{ "read-password-save"|t }}</button>
+  </form>
+  {% match summary %}
+  {% when Some with (summary) %}
+  {% if summary.read_password %}
+  <form method="post" action="/admin/library/read-password">
+    <input type="hidden" name="clear" value="yes">
+    <button type="submit">{{ "read-password-clear"|t }}</button>
+  </form>
+  {% endif %}
+  {% when None %}
+  {% endmatch %}
+</section>
+
 <section class="card">
   <h2>{{ "library-name"|t }}</h2>
   <p class="hint">{{ "library-name-hint"|t }}</p>

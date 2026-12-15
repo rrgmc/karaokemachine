@@ -44,7 +44,6 @@ use km_api::handlers::{Body, Params, Peer, Segment};
 use km_api::routes::ADMIN_PAGE_PATH;
 use km_api::{Access, ApiConfig, ApiError, ApiState, Events};
 use km_install::{HostCatalog, Installer};
-use serde::{Deserialize, Serialize};
 use sm_web_guard::{LoginError, PasswordGate};
 
 pub mod autostart;
@@ -71,7 +70,7 @@ pub const APP_NAME: &str = "KaraokeMachine Library";
 /// Where the library's own routes live. `km_api::library` holds them, for the machine to read.
 pub const LIBRARY_PREFIX: &str = km_api::library::PREFIX;
 
-pub use km_api::library::{PasswordRequest, ReadToken};
+pub use km_api::library::{PasswordRequest, ReadPasswordDto, ReadToken};
 
 /// The TXT record saying whether reading needs a password.
 pub const AUTH_TXT: &str = "auth";
@@ -197,7 +196,7 @@ impl Library {
             )
             .route(&format!("{LIBRARY_PREFIX}/login"), post(read_login))
             .route(
-                &format!("{LIBRARY_PREFIX}/admin/read-password"),
+                km_api::routes::LIBRARY_READ_PASSWORD_PATH,
                 put(set_read_password),
             )
             .route(
@@ -392,13 +391,6 @@ async fn linked_file(
     sm_range::serve_file(base.join(&relative), &headers).await
 }
 
-/// Whether reading needs a password, as the read password's route answers.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct ReadPasswordDto {
-    /// Whether one is set.
-    pub read_password_set: bool,
-}
-
 /// `POST /library/v1/login` — the read password for a token.
 async fn read_login(
     State(library): State<Library>,
@@ -441,26 +433,40 @@ async fn set_read_password(
             "setting the read password needs the admin password".to_owned(),
         ));
     }
-    let hash = match body.password.as_deref().map(str::trim) {
-        None | Some("") => None,
-        Some(password) => {
-            if password.chars().count() < km_api::MIN_PASSWORD_CHARS {
-                return Err(ApiError::BadRequest(format!(
-                    "a password wants at least {} characters",
-                    km_api::MIN_PASSWORD_CHARS
-                )));
-            }
-            Some(sm_web_guard::hash_password(password).map_err(|error| {
-                ApiError::Internal(format!("the password could not be stored: {error}"))
-            })?)
-        }
-    };
-    library
-        .host
-        .change(|settings| settings.read_password_hash.clone_from(&hash))?;
-    library.read.set_hash(hash);
-    tracing::info!(set = library.read.is_set(), "the read password changed");
     Ok(Json(ReadPasswordDto {
-        read_password_set: library.read.is_set(),
+        read_password_set: library.change_read_password(body.password.as_deref())?,
     }))
+}
+
+impl Library {
+    /// Sets the read password, or clears it with `None` or a blank one, and answers whether reading
+    /// needs one now.
+    ///
+    /// **One function for the route and the owner's page**, so the Library tab's box is the act
+    /// `PUT /library/v1/admin/read-password` is. Whoever calls it has already checked for the admin.
+    ///
+    /// # Errors
+    ///
+    /// A password shorter than `km_api::MIN_PASSWORD_CHARS`, or settings that will not save.
+    pub fn change_read_password(&self, password: Option<&str>) -> Result<bool, ApiError> {
+        let hash = match password.map(str::trim) {
+            None | Some("") => None,
+            Some(password) => {
+                if password.chars().count() < km_api::MIN_PASSWORD_CHARS {
+                    return Err(ApiError::BadRequest(format!(
+                        "a password wants at least {} characters",
+                        km_api::MIN_PASSWORD_CHARS
+                    )));
+                }
+                Some(sm_web_guard::hash_password(password).map_err(|error| {
+                    ApiError::Internal(format!("the password could not be stored: {error}"))
+                })?)
+            }
+        };
+        self.host
+            .change(|settings| settings.read_password_hash.clone_from(&hash))?;
+        self.read.set_hash(hash);
+        tracing::info!(set = self.read.is_set(), "the read password changed");
+        Ok(self.read.is_set())
+    }
 }

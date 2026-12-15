@@ -66,6 +66,16 @@ pub struct PasswordRequest {
     pub password: Option<String>,
 }
 
+/// Whether reading needs a password, as the read password's route answers.
+///
+/// **Here rather than in `km-library`**, so a tool setting it over the network reads the answer
+/// into the type the library wrote it from.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ReadPasswordDto {
+    /// Whether one is set.
+    pub read_password_set: bool,
+}
+
 /// A read token.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ReadToken {

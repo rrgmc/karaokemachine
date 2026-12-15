@@ -1091,6 +1091,43 @@ pub async fn set_library_autostart(
     }
 }
 
+/// `POST /admin/library/read-password` — make reading need a password, or open it again.
+///
+/// [`PasswordForm`]'s two buttons: Set sends the typed password, Open reading sends `clear`. By
+/// `A library's password is optional for reading and never for changing it`, this is the admin's
+/// act, which the guard in front of every route here already makes it.
+pub async fn set_library_read_password(
+    State(state): State<Admin>,
+    headers: HeaderMap,
+    Form(form): Form<PasswordForm>,
+) -> Response {
+    let locale = state.locale(&headers);
+    let words = crate::words::messages(locale);
+    let Some(library) = &state.library else {
+        return Redirect::to("/admin/machine").into_response();
+    };
+    let password = if form.clear.is_some() {
+        None
+    } else {
+        let typed = form.password.trim();
+        let min = km_api::MIN_PASSWORD_CHARS;
+        if typed.chars().count() < min {
+            let min = i64::try_from(min).unwrap_or(i64::MAX);
+            return back_to(
+                "library",
+                "bad",
+                &words.msg_with("read-password-too-short", &[("min", min.into())]),
+            );
+        }
+        Some(typed)
+    };
+    match library.set_read_password(password).await {
+        Err(error) => refusal(&state, "library", &error, locale),
+        Ok(true) => back_to("library", "good", &words.msg("read-password-set")),
+        Ok(false) => back_to("library", "good", &words.msg("read-password-cleared")),
+    }
+}
+
 /// `POST /admin/library/name`.
 ///
 /// [`set_name`]'s rule and the machine's own tidying, answered on the Library tab: a library has no

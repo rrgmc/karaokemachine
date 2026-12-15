@@ -457,3 +457,77 @@ async fn the_library_tab_draws_starting_at_sign_in_as_the_system_says() {
         "the box is drawn exactly where the system has a sign-in: {text}"
     );
 }
+
+/// The Library tab's read-password box sets the password the route sets, so a reader is turned
+/// away until it signs in, and its Open reading button clears it again.
+#[tokio::test]
+async fn the_library_tab_sets_and_clears_the_read_password() {
+    let scratch = Scratch::new("library-pages-read-box");
+    let library = open(&scratch);
+    let app = library.router();
+    let admin = admin_token(&library);
+
+    let tab = http::send(
+        app.clone(),
+        page(Method::GET, "/admin/library", &admin, None),
+    )
+    .await;
+    let text = tab.text();
+    assert!(text.contains("Reading is open"), "{text}");
+    assert!(
+        text.contains(r#"action="/admin/library/read-password""#),
+        "{text}"
+    );
+
+    let set = http::send(
+        app.clone(),
+        page(
+            Method::POST,
+            "/admin/library/read-password",
+            &admin,
+            Some("password=family-room"),
+        ),
+    )
+    .await;
+    assert!(
+        set.location().starts_with("/admin/library?kind=good"),
+        "{}",
+        set.location()
+    );
+    assert!(library.read_protected(), "the box set it");
+    assert!(
+        library.host().settings().read_password_hash.is_some(),
+        "and it was saved"
+    );
+    assert_eq!(summary(&app, &admin).await["read_password"], true);
+    let catalog = http::send(app.clone(), http::get(km_api::library::CATALOG_PATH)).await;
+    assert_eq!(
+        catalog.status,
+        StatusCode::UNAUTHORIZED,
+        "a reader must sign in now"
+    );
+    let tab = http::send(
+        app.clone(),
+        page(Method::GET, "/admin/library", &admin, None),
+    )
+    .await;
+    assert!(
+        tab.text().contains("Reading needs a password"),
+        "{}",
+        tab.text()
+    );
+
+    let cleared = http::send(
+        app.clone(),
+        page(
+            Method::POST,
+            "/admin/library/read-password",
+            &admin,
+            Some("clear=yes"),
+        ),
+    )
+    .await;
+    assert!(cleared.location().starts_with("/admin/library?kind=good"));
+    assert!(!library.read_protected(), "reading is open again");
+    assert_eq!(library.host().settings().read_password_hash, None);
+}
