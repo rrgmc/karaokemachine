@@ -213,11 +213,18 @@ pub struct Song {
     pub missing_tracks: usize,
     /// Note-offs synthesized for notes left sounding when their track's data ran out.
     pub repaired_notes: usize,
+    /// Text and lyric events whose length had one bit set that should be clear, repaired so the
+    /// events they had swallowed are read again. See [`smf::repair_text_lengths`].
+    pub repaired_text_events: usize,
 }
 
 impl Song {
     /// Parses a standard MIDI or Soft Karaoke file.
     pub fn parse(bytes: &[u8], options: &ParseOptions) -> Result<Self, SongError> {
+        // Before midly sees it: a lyric event that swallowed the ones after it ends its track there.
+        let repaired = smf::repair_text_lengths(bytes);
+        let repaired_text_events = repaired.as_ref().map_or(0, |(_, count)| *count);
+        let bytes = repaired.as_ref().map_or(bytes, |(file, _)| file.as_slice());
         let (header, track_iter) = midly::parse(bytes)?;
         // Read from the MThd chunk before iterating: `TrackIter` decrements its own hint as it goes
         // and has nothing left to say by the end.
@@ -509,6 +516,7 @@ impl Song {
             truncated_tracks,
             missing_tracks,
             repaired_notes,
+            repaired_text_events,
         })
     }
 

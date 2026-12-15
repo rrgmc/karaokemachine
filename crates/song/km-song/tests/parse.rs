@@ -633,11 +633,41 @@ fn an_unbalanced_note_on_is_turned_off_even_in_a_well_formed_file() {
     );
 }
 
+/// A lyric whose length had one bit flipped no longer takes the rest of the song's words with it.
+///
+/// Read as written, `had ` swallows the next four lyric events and the track ends where its text
+/// claims to: no word after it survives, and the swallowed bytes show as text.
+#[test]
+fn a_lyric_with_a_flipped_length_bit_is_repaired_and_every_word_reads() {
+    let clean = parse(&testing::lyric_events());
+    let song = parse(&testing::swallowed_lyrics());
+    assert_eq!(song.repaired_text_events, 1);
+    assert!(
+        song.truncated_tracks.is_empty(),
+        "the track reads to its end"
+    );
+    let words = |song: &Song| {
+        song.lyrics
+            .lines
+            .iter()
+            .flat_map(|line| line.syllables.iter())
+            .map(|s| s.text.clone())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(words(&song), words(&clean), "every word, and nothing else");
+    assert_eq!(
+        song.lyrics, clean.lyrics,
+        "with the timing it was written with"
+    );
+}
 /// A clean fixture is left exactly as it was: no repair, no truncation, nothing invented.
 #[test]
 fn a_well_formed_file_reports_nothing_and_gains_nothing() {
     for (name, build) in testing::FIXTURES {
-        if name.starts_with("truncated_") || name.starts_with("unbalanced_") {
+        if name.starts_with("truncated_")
+            || name.starts_with("unbalanced_")
+            || name.starts_with("swallowed_")
+        {
             continue;
         }
         let song = parse(&build());
@@ -649,6 +679,10 @@ fn a_well_formed_file_reports_nothing_and_gains_nothing() {
         assert_eq!(
             song.repaired_notes, 0,
             "{name}: synthesized a note-off it did not need"
+        );
+        assert_eq!(
+            song.repaired_text_events, 0,
+            "{name}: repaired a text length that was not damaged"
         );
     }
 }
