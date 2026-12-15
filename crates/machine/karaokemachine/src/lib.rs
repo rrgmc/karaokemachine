@@ -61,6 +61,8 @@ mod evening_store;
 mod fetch;
 mod firstrun;
 mod handed;
+#[cfg(test)]
+mod library_parity;
 mod machine;
 mod notify;
 pub mod opened;
