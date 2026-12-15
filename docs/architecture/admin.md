@@ -404,6 +404,28 @@ client into the second workspace, which its `exclude` refuses. `km-admin/tests/l
 the routes a library answers from `wiremock`; `km-library/tests/surface.rs` holds the real library
 to the same names.
 
+## Where a machine's songs come from: the one trait only the machine answers
+
+**`SongSource` is `Option` on `Admin`, set by `with_song_source`, and only the machine sets it.**
+Choosing a song library writes the machine's settings and signs in to the library from the machine,
+and `ThisMachine` is an `ApiState`, which can do neither. So `karaokemachine/src/admin.rs` hands the
+page the machine itself, as `library_source::SourceCard`. A tool and a library leave it `None`, and
+the card is not drawn; the routes redirect to the tab.
+
+| Where | What |
+|---|---|
+| *This machine*, General | the **Where the songs come from** card: now, from the next start when that differs, a restart where `identity.power`, a link to choose, and **Use this machine's own songs** |
+| `GET /admin/machine/library` | the libraries `look` found, each sending the id it was offered under; the address box; the read-password box when a redirect names the library that asked |
+| `POST /admin/machine/library` | `SongSource::choose`; every refusal comes back to the page as a notice, and the password never rides in the URL |
+| `POST /admin/machine/library/local` | `SongSource::use_own_songs` |
+
+**The choosing is a page of its own because looking takes seconds.** `look` browses for three, and
+the tab is drawn far more often than anybody switches. The tab's card makes no network call.
+
+**`_sources.html` is included by both pages**, so *now* and *from the next start* are worded once.
+`km-admin-pages`' tests drive the page over a stub; `karaokemachine`'s `library_source` tests drive
+the choosing against a real library on loopback.
+
 ## What the seam absorbed
 
 Each of these was something the page had to know and now does not. Each is a real difference between
