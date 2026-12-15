@@ -944,19 +944,32 @@ pub fn main(shell: Shell) -> anyhow::Result<()> {
         // Asked of `WallpaperSettings::folder` rather than restated here, which is what makes the
         // claim that there is *one* definition of this rule true: `Settings::wallpaper_config` and
         // the display loop's re-resolution ask the same function.
-        let wallpaper = peek_settings(&paths)
-            .map(|settings| settings.wallpaper)
-            .unwrap_or_default();
-        let (shown, source) = wallpaper.folder(&paths);
+        //
+        // On a library the copy of the library's packs takes the owner's folder's place, as it does
+        // in `Machine::new`, and nobody drops their own into a copy the next sync replaces.
+        let peeked = peek_settings(&paths).unwrap_or_default();
+        let mut paths = paths.clone();
+        let on_a_library = match peeked.library.mode(&paths) {
+            crate::settings::Mode::Library { files, .. } => {
+                paths.library_wallpapers = Some(files.wallpapers.clone());
+                true
+            }
+            crate::settings::Mode::Local => false,
+        };
+        let (shown, source) = peeked.wallpaper.folder(&paths);
         say(format!(
             "wallpapers {}   ({})",
             shown.display(),
-            source.describe()
+            if on_a_library && source == WallpaperSource::Owner {
+                "the library's packs, copied to this machine"
+            } else {
+                source.describe()
+            }
         ));
         // Where to put your own, unless that is already what is being shown — and suppressed for a
         // folder named by the setting too, because that beats this one outright, so pointing at it
         // would be an invitation the machine would then ignore.
-        if !matches!(source, WallpaperSource::Owner | WallpaperSource::Setting) {
+        if !on_a_library && !matches!(source, WallpaperSource::Owner | WallpaperSource::Setting) {
             let own = paths.wallpapers_dir();
             say(format!(
                 "           {}   ({})",

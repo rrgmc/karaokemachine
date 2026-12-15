@@ -184,6 +184,9 @@ km-logsettings = { workspace = true }
 ureq = { workspace = true }
 # Whether a newer release is out. See `src/updates.rs`; its `ureq` is the one above.
 km-updates = { workspace = true }
+# The copy of a song library's wallpaper packs, kept by name and checksum. See `src/library_copy.rs`;
+# its `ureq` is the one above too.
+sm-mirror = { workspace = true }
 
 tokio = { workspace = true }
 qrcode = { workspace = true }

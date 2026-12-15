@@ -140,8 +140,8 @@ crates/
                            # Under machine/ because it answers in km-api's types.
     km-library/            # the song library server, headless: the household's packages and
                            # wallpaper packs for every machine. Serves km-api's `shared_router`
-                           # over a `HostCatalog`, plus its own `/library/v1/` routes: a package
-                           # by byte range, a linked file, the wallpaper folder for mirroring, and
+                           # over a `HostCatalog`, plus its own `/library/v1/` routes: the whole
+                           # catalog for a machine's copy, a package by byte range, a linked file, the wallpaper folder for mirroring, and
                            # the optional read password. Advertised as `_kmlibrary._tcp`.
     km-admin-pages/        # the owner's page at `/admin/`: packages, pictures, sound, the
                            # machine itself, and what it found and could not use. **One page set

@@ -349,6 +349,73 @@ async fn an_installed_package_is_served_whole_and_by_range() {
 }
 
 #[tokio::test]
+async fn the_catalog_is_served_whole_for_a_machine_to_copy() {
+    let scratch = Scratch::new("library-catalog");
+    let library = open(&scratch);
+    let app = library.router();
+    let admin = admin_token(&library);
+
+    let empty = http::send(app.clone(), http::get("/library/v1/catalog")).await;
+    assert_eq!(empty.status, StatusCode::OK);
+    assert!(empty.body.is_empty(), "an empty catalog is no rows");
+
+    let installed = upload(
+        &app,
+        "/api/v1/admin/packages/upload",
+        &admin,
+        "vol.kmpkg",
+        &a_package(&scratch),
+    )
+    .await;
+    assert_eq!(installed.status, StatusCode::OK, "{}", installed.text());
+
+    let page = http::send(app.clone(), http::get("/library/v1/catalog?limit=10")).await;
+    assert_eq!(page.status, StatusCode::OK);
+    let version = library
+        .state()
+        .catalog()
+        .catalog_version()
+        .expect("a version");
+    assert_eq!(
+        page.header(km_api::library::CATALOG_VERSION_HEADER),
+        Some(version.to_string().as_str())
+    );
+    let rows: Vec<km_api::library::CopiedSongDto> = page
+        .text()
+        .lines()
+        .map(|line| serde_json::from_str(line).expect("a row"))
+        .collect();
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].title, "A Song");
+    assert!(!rows[0].file.is_empty(), "the file a machine plays from");
+
+    let after = http::send(
+        app.clone(),
+        http::get(&format!(
+            "/library/v1/catalog?after={}",
+            rows[0].number.number()
+        )),
+    )
+    .await;
+    assert!(after.body.is_empty(), "nothing after the last song");
+
+    // A read password closes it with the rest of reading.
+    let set = http::send(
+        app.clone(),
+        request(
+            Method::PUT,
+            "/library/v1/admin/read-password",
+            Some(&admin),
+            Some(json!({ "password": "family-room" })),
+        ),
+    )
+    .await;
+    assert_eq!(set.status, StatusCode::OK);
+    let closed = http::send(app, http::get("/library/v1/catalog")).await;
+    assert_eq!(closed.status, StatusCode::UNAUTHORIZED);
+}
+
+#[tokio::test]
 async fn a_wallpaper_pack_is_listed_for_mirroring_and_a_soundfont_is_refused() {
     use std::io::Write as _;
     let scratch = Scratch::new("library-wallpapers");

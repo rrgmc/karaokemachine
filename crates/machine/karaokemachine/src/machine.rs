@@ -936,6 +936,12 @@ impl Machine {
         // because a `Paths` exists before there is a settings file to read — it is what names it.
         paths.extra_package_dirs.clone_from(&settings.package_dirs);
         let mode = settings.library.mode(&paths);
+        // On a library the copy of its wallpaper packs takes the owner's folder's place, so the
+        // display, the pictures page and `--show-paths` all read the copy. See `Wallpapers are
+        // copied to each machine`.
+        if let Mode::Library { files, .. } = &mode {
+            paths.library_wallpapers = Some(files.wallpapers.clone());
+        }
         // On a library, the local `packages` and `wallpapers` folders are not made: that mode
         // writes nothing outside its own folder.
         let created = match &mode {
@@ -1203,6 +1209,77 @@ impl Machine {
                 "this machine takes its songs from the library {id}, so {what} is done on the \
                  library; switch to this machine's own songs to change them here"
             )),
+        }
+    }
+
+    /// Which library catalog the catalog is a copy of, and at which version. `None` on the
+    /// machine's own songs, and on a library before the first copy has arrived.
+    pub(crate) fn catalog_copy_of(&self) -> Option<km_catalog::CopyOf> {
+        self.lock_library().copy_of().ok().flatten()
+    }
+
+    /// Replaces the catalog with the copy of the library's gathered in `incoming`.
+    ///
+    /// One transaction under the catalog's lock, so a search sees the old copy or the new one. See
+    /// [`crate::library_copy`].
+    pub(crate) fn replace_catalog_with_copy(
+        &self,
+        incoming: &Path,
+        copy: &km_catalog::CopyOf,
+    ) -> Result<(), km_catalog::LibraryError> {
+        debug_assert!(self.mode.is_library(), "only a library's copy is replaced");
+        self.lock_library().replace_with_copy(incoming, copy)
+    }
+
+    /// Where the library was last found, as `library.address` holds it.
+    pub(crate) fn library_address(&self) -> Option<String> {
+        self.lock_settings().library.address.clone()
+    }
+
+    /// Remembers where the library was found, when that is somewhere else.
+    ///
+    /// **A cache, not an identity**: written only after the library at the new address answered
+    /// with the id this machine follows.
+    pub(crate) fn set_library_address(&self, address: &str) {
+        {
+            let mut settings = self.lock_settings();
+            if settings.library.address.as_deref() == Some(address) {
+                return;
+            }
+            settings.library.address = Some(address.to_owned());
+        }
+        self.save_settings();
+    }
+
+    /// The read password waiting to be exchanged for a token, if the owner typed one.
+    pub(crate) fn library_read_password(&self) -> Option<String> {
+        self.lock_settings()
+            .library
+            .read_password
+            .clone()
+            .filter(|password| !password.is_empty())
+    }
+
+    /// Takes the read password out of the settings file, once it has been used.
+    pub(crate) fn forget_library_read_password(&self) {
+        let had = self.lock_settings().library.read_password.take().is_some();
+        if had {
+            self.save_settings();
+        }
+    }
+
+    /// The copy of the library's wallpaper packs changed: look at the folder again, and show it.
+    pub(crate) fn library_wallpapers_changed(&self) {
+        let mut state = self.lock_state();
+        state.wallpaper_dir_stale = true;
+        state.wallpaper_requested = true;
+    }
+
+    /// Starts keeping the copies of the library's catalog and wallpaper packs, on a library. Called
+    /// once, by `run`, and nowhere in a test, so no test that builds a machine reaches the network.
+    pub fn start_following_library(self: &Arc<Self>) {
+        if let Mode::Library { id, files } = &self.mode {
+            crate::library_copy::start(Arc::downgrade(self), id.clone(), files.as_ref().clone());
         }
     }
 
