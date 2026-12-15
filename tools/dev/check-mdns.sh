@@ -38,36 +38,31 @@ fail() {
   found=1
 }
 
-# Every tracked Rust file, so a crate added outside the workspace is covered too.
-files="$(git ls-files '*.rs')"
-
-# `grep -v` on a line whose first non-space characters are `//` drops doc comments and ordinary
-# ones together, which is what lets the files that explain this rule go on explaining it.
+# Every tracked Rust file, so a crate added outside the workspace is covered too. One `git grep` per
+# question rather than a `grep` per file: a fork per file is most of a minute on Windows.
+#
+# Each hit is `path:line:text`. Dropping a hit whose text starts with `//` drops doc comments and
+# ordinary ones together, which is what lets the files that explain this rule go on explaining it.
 code_hits() {
-  grep -n "$@" 2>/dev/null | grep -v ':[[:space:]]*//' || true
+  git grep -n "$@" -- '*.rs' 2>/dev/null | grep -Ev '^[^:]*:[0-9]+:[[:space:]]*//' || true
 }
 
 # -- No daemon of our own, and sm-discover through one module -------------------------------------
 
-reached=0
-while IFS= read -r file; do
-  [ -n "$file" ] || continue
-  hits="$(code_hits -e 'ServiceDaemon::new' "$file")"
-  while IFS= read -r hit; do
-    [ -n "$hit" ] || continue
-    fail "$file:${hit%%:*} opens an mDNS daemon; go through km_api::discover, which hands sm-discover the SERVICE"
-  done <<< "$hits"
+while IFS= read -r hit; do
+  [ -n "$hit" ] || continue
+  fail "${hit%%:*}:$(cut -d: -f2 <<< "$hit") opens an mDNS daemon; go through km_api::discover, which hands sm-discover the SERVICE"
+done <<< "$(code_hits -e 'ServiceDaemon::new')"
 
-  hits="$(code_hits -e 'sm_discover' "$file")"
-  [ -n "$hits" ] || continue
-  if [ "$file" = "$owner" ]; then
+reached=0
+while IFS= read -r hit; do
+  [ -n "$hit" ] || continue
+  if [ "${hit%%:*}" = "$owner" ]; then
     reached=1
     continue
   fi
-  while IFS= read -r hit; do
-    fail "$file:${hit%%:*} names sm_discover; use km_api::discover, so every call carries its SERVICE"
-  done <<< "$hits"
-done <<< "$files"
+  fail "${hit%%:*}:$(cut -d: -f2 <<< "$hit") names sm_discover; use km_api::discover, so every call carries its SERVICE"
+done <<< "$(code_hits -e 'sm_discover')"
 
 if [ "$reached" -eq 0 ]; then
   fail "$owner no longer reaches sm_discover; it is the one module that does"
@@ -78,18 +73,14 @@ fi
 # The other half of the invariant, and the half that was obeyed wrongly: a browse opens the same
 # socket a bind does, so a test that builds a watcher or a real locator raises the same dialog
 # without ever naming an address. Tests drive a `Registry` by hand and pass `find::NoLocator`.
-while IFS= read -r file; do
-  [ -n "$file" ] || continue
-  case "$file" in
+while IFS= read -r hit; do
+  [ -n "$hit" ] || continue
+  case "${hit%%:*}" in
     */tests/*|tests/*|*/tests.rs|tests.rs|*/testing.rs|testing.rs) ;;
     *) continue ;;
   esac
-  hits="$(code_hits -e 'Watcher::start' -e 'Mdns::new' -e 'discover::browse' "$file")"
-  [ -n "$hits" ] || continue
-  while IFS= read -r hit; do
-    fail "$file:${hit%%:*} opens a browse from a test; pass find::NoLocator or drive a Registry"
-  done <<< "$hits"
-done <<< "$files"
+  fail "${hit%%:*}:$(cut -d: -f2 <<< "$hit") opens a browse from a test; pass find::NoLocator or drive a Registry"
+done <<< "$(code_hits -e 'Watcher::start' -e 'Mdns::new' -e 'discover::browse')"
 
 if [ "$found" -ne 0 ]; then
   printf '\n%s\n' "sm-discover opens every daemon, reached through km_api::discover so that KM_NO_MDNS
