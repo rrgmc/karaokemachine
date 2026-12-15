@@ -313,9 +313,11 @@ fn data_len(status: u8) -> usize {
 /// and every word in it.
 ///
 /// A length is changed only on evidence. Clearing one of its set bits must end the text exactly
-/// where a well-formed text event begins, the text left must hold no 0xFF, and the track must then
-/// walk cleanly to its end. A length over 127, or one where two candidates pass, is left alone. The repair rewrites one byte
-/// in place, so no chunk changes size and nothing else in the file moves.
+/// where a well-formed text event begins, the text left must be printable and not empty, and the
+/// repaired track must walk to its end. That holds whether or not the track walked as written: the
+/// same damage in another file happened to land on bytes that walk, and showed the swallowed
+/// events as text. A length over 127, or one where two candidates pass, is left alone. The repair
+/// rewrites one byte in place, so no chunk changes size and nothing else in the file moves.
 pub fn repair_text_lengths(bytes: &[u8]) -> Option<(Vec<u8>, usize)> {
     if bytes.len() < 14 || &bytes[0..4] != b"MThd" {
         return None;
@@ -330,9 +332,17 @@ pub fn repair_text_lengths(bytes: &[u8]) -> Option<(Vec<u8>, usize)> {
             break;
         };
         if &bytes[at..at + 4] == b"MTrk" {
-            let body = out.as_deref().unwrap_or(bytes)[start..end].to_vec();
-            let fixes = text_length_fixes(&body);
-            if !fixes.is_empty() {
+            let body = &bytes[start..end];
+            let fixes = text_length_fixes(body);
+            // And the repair must leave a track that walks to its end, or it is not the answer.
+            let walks = !fixes.is_empty() && {
+                let mut fixed = body.to_vec();
+                for (offset, value) in &fixes {
+                    fixed[*offset] = *value;
+                }
+                parse_track(&fixed).is_ok()
+            };
+            if walks {
                 let file = out.get_or_insert_with(|| bytes.to_vec());
                 for (offset, value) in &fixes {
                     file[start + offset] = *value;
@@ -407,9 +417,13 @@ fn flipped_length(body: &[u8], text: usize, declared: u8) -> Option<u8> {
         }
         let candidate = declared & !(1 << bit);
         let next = text + usize::from(candidate);
-        // A shorter text that still holds 0xFF still holds a swallowed event: the candidate landed
-        // on a later event and would keep the ones between as text.
-        if body.get(text..next).is_none_or(|kept| kept.contains(&0xFF)) {
+        // What is kept must read as text. A shorter text still holding 0xFF still holds a swallowed
+        // event, because the candidate landed on a later one. Control bytes, or nothing at all, mean
+        // the "text event" was never text: a track that walks as written can hold note data that
+        // looks like a swallowing lyric, and re-cutting it would change the music.
+        if body.get(text..next).is_none_or(|kept| {
+            kept.is_empty() || !kept.iter().all(|&b| b >= 0x20 && b != 0x7F && b != 0xFF)
+        }) {
             continue;
         }
         // The cheap test first: text rarely holds 0xFF, so this rejects nearly every candidate
