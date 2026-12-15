@@ -53,14 +53,14 @@ library is still on its PIN.
 **Installing and removing always needs the password. Reading needs none, unless you set a read
 password.** It is set on the **Library** tab, in the library's window or in KaraokeMachine Admin:
 
-1. Under **Who may read**, the card says whether reading is open or needs a password.
+1. Under **Who may read**, the tab says whether reading is open or needs a password.
 2. Type the read password in **New password** and press **Set the read password**.
-3. To open reading again, press **Open reading again** on the same card.
+3. To open reading again, press **Open reading again** in the same section.
 
 **A machine given the read password reads everything with it**: the catalog, the pictures and the
 songs. After you change the read password, a machine refuses the songs it has to ask the library
 for, saying the library needs its read password, until you choose the same library again on its
-card with the new one. It uses the new one from the next song, with no restart.
+**Songs** tab with the new one. It uses the new one from the next song, with no restart.
 
 ## Put packages and pictures on it
 
@@ -97,7 +97,7 @@ book all work from the copy. A song's file is fetched when the song is queued, a
 on the machine. A video's opening is fetched at the queue and the rest while it plays. Pictures are
 copied to the machine.
 
-**To go back, press Use this machine's own songs** on the same card, and start the machine again.
+**To go back, press Use this machine's own songs** in the same section, and start the machine again.
 It comes back with exactly the packages, numbers and banks it had, and the queue it kept for its
 own songs. Each source keeps its own queue.
 

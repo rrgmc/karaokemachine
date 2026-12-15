@@ -3815,7 +3815,7 @@ async fn a_librarys_strip_has_no_machine_or_sound_and_a_machine_has_no_library_t
     assert!(!text.contains(r#"href="/admin/sound""#));
     assert!(!text.contains(r#"href="/admin/machine""#));
     assert!(
-        text.contains("could not be read"),
+        text.contains("Could not read the library"),
         "no summary is said, not drawn as zeros: {text}"
     );
 

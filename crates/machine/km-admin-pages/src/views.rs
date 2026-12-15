@@ -781,7 +781,7 @@ pub struct ProblemsPage {
 /// The Library tab, on a song library's own page.
 ///
 /// **The summary is `Option`** for the chrome's reason: a host that cannot read it still draws the
-/// name and the password cards, and says the facts could not be read rather than drawing zeros.
+/// name and the password sections, and says the facts could not be read rather than drawing zeros.
 #[derive(Template)]
 #[template(path = "library.html")]
 pub struct LibraryPage {
