@@ -54,7 +54,7 @@ use km_songcode::SongCode;
 use crate::audiofocus;
 use crate::cdg::CdgSong;
 use crate::engine::{Engine, Sound};
-use crate::settings::{Paths, Settings, tidy};
+use crate::settings::{Mode, Paths, Settings, tidy};
 use crate::timed::TimedSong;
 use crate::video::VideoSong;
 
@@ -739,6 +739,13 @@ struct State {
 /// The karaoke machine.
 pub struct Machine {
     paths: Paths,
+    /// Where this run takes its songs from, read from `library.source` once at the start.
+    ///
+    /// **Held for the run, never re-read**: the queue and the kept evening hold numbers, and a
+    /// number means a different song in each mode. On a library, nothing writes the local catalog,
+    /// the `packages` and `wallpapers` folders or `settings.package_banks`. See
+    /// [`Machine::refuse_on_a_library`].
+    mode: Mode,
     /// What `evening.json` holds, as far as this process knows.
     ///
     /// One lock for the write, the switch and the shutdown, so a write that began before the
@@ -919,7 +926,16 @@ impl Machine {
         // The owner's extra package folders, joined to the ones the platform decides. Done here
         // because a `Paths` exists before there is a settings file to read — it is what names it.
         paths.extra_package_dirs.clone_from(&settings.package_dirs);
-        paths.create().with_context(|| {
+        let mode = settings.library.mode(&paths);
+        // On a library, the local `packages` and `wallpapers` folders are not made: that mode
+        // writes nothing outside its own folder.
+        let created = match &mode {
+            Mode::Local => paths.create(),
+            Mode::Library { files, .. } => paths
+                .create_shared()
+                .and_then(|()| std::fs::create_dir_all(&files.root)),
+        };
+        created.with_context(|| {
             format!(
                 "could not create {} and {}",
                 paths.config_dir.display(),
@@ -932,8 +948,14 @@ impl Machine {
         // plays. Best-effort: a scratch folder that will not go is not a reason not to start.
         purge_auditions(&paths.data_dir.join(crate::settings::AUDITION_SUBDIR));
 
-        let library = Library::open(paths.library_file())
-            .with_context(|| format!("could not open {}", paths.library_file().display()))?;
+        // `library.sqlite`, or on a library the copy of its catalog. Until the copy is fetched, the
+        // copy is an empty catalog.
+        let catalog_file = mode.catalog_file(&paths);
+        let library = Library::open(&catalog_file)
+            .with_context(|| format!("could not open {}", catalog_file.display()))?;
+        if let Mode::Library { id, .. } = &mode {
+            tracing::info!(library = %id, "songs come from a library; this machine's own folders are left as they are");
+        }
         let mics = settings.mic_registry();
         let playback = ApiSettings {
             transpose: settings.playback.transpose,
@@ -989,6 +1011,7 @@ impl Machine {
 
         Ok(Self {
             paths,
+            mode,
             settings: Mutex::new(settings),
             installer: km_install::Installer::new(library),
             // Slot 1 unless a slot was remembered, and the two are read from the same place
@@ -1140,8 +1163,38 @@ impl Machine {
     ///
     /// At startup the distinction collapses: this runs before the API binds and before the display
     /// thread exists, so the queue is empty by construction and the gate always opens.
+    ///
+    /// **On a library there are no folders to read**, and nothing is scanned: the catalog is the
+    /// copy of the library's, and a scan would install the local folders into it and record their
+    /// banks in `settings.package_banks`.
     pub fn rescan_now(&self) -> RescanReport {
+        if self.mode.is_library() {
+            return RescanReport::default();
+        }
         self.installer.rescan(self)
+    }
+
+    /// Where this run takes its songs from. See [`Mode`].
+    pub fn mode(&self) -> &Mode {
+        &self.mode
+    }
+
+    /// Refuses, on a library, an act that would write the local catalog, the `packages` or
+    /// `wallpapers` folders, or `settings.package_banks`.
+    ///
+    /// **The one gate for `The two modes write no file in common`** in
+    /// `docs/decisions/library.md`, asked by every road that installs, removes or moves: the API's
+    /// package and wallpaper routes, a drop on the window and an upload. The sentence names what
+    /// was asked, `what`, and is owner-facing prose. Moving a bank alone carries a code, see
+    /// [`LIBRARY_OWNS_BANKS`].
+    pub(crate) fn refuse_on_a_library(&self, what: &str) -> Result<(), String> {
+        match &self.mode {
+            Mode::Local => Ok(()),
+            Mode::Library { id, .. } => Err(format!(
+                "this machine takes its songs from the library {id}, so {what} is done on the \
+                 library; switch to this machine's own songs to change them here"
+            )),
+        }
     }
 
     /// The song whose lyric timeline is on the screen: a MIDI song, or an UltraStar or LRC song's
@@ -3451,17 +3504,15 @@ impl Machine {
     /// At most once in [`crate::evening_store::KEEP_PREVIOUS_EVERY`], the file first becomes the
     /// earlier copy.
     fn write_evening(&self, store: &mut EveningStore, kept: crate::evening_store::Kept) {
+        let [file, previous] = self.evening_files();
         let now = Instant::now();
         if store.rotated_at.is_none_or(|at| {
             now.saturating_duration_since(at) >= crate::evening_store::KEEP_PREVIOUS_EVERY
         }) {
-            crate::evening_store::rotate(
-                &self.paths.evening_file(),
-                &self.paths.evening_previous_file(),
-            );
+            crate::evening_store::rotate(&file, &previous);
             store.rotated_at = Some(now);
         }
-        match crate::evening_store::write(&self.paths.evening_file(), &kept) {
+        match crate::evening_store::write(&file, &kept) {
             Ok(()) => {
                 store.written = Some(kept);
                 store.failing = false;
@@ -3494,13 +3545,9 @@ impl Machine {
         if !keep {
             return;
         }
-        // The file first, and the earlier copy when the file is absent or cannot be used.
-        let read = [
-            self.paths.evening_file(),
-            self.paths.evening_previous_file(),
-        ]
-        .into_iter()
-        .find_map(|path| {
+        // The file first, and the earlier copy when the file is absent or cannot be used. This
+        // mode's, so an evening kept on a library never comes back as songs of the local catalog.
+        let read = self.evening_files().into_iter().find_map(|path| {
             let kept = crate::evening_store::load(&path)?;
             match Evening::restore(kept.evening, order, Instant::now()) {
                 Ok(evening) => Some((evening, kept.word)),
@@ -3547,15 +3594,11 @@ impl Machine {
         self.write_evening(&mut store, kept);
     }
 
-    /// How many songs and singers a kept evening holds while the machine waits, for the screen.
+    /// Removes this mode's file and its earlier copy, so no start reads an evening that has ended.
     ///
-    /// `None` when the machine is not waiting.
-    /// Removes the file and its earlier copy, so no start reads an evening that has ended.
+    /// **Only this mode's.** An evening kept in the other mode is that mode's, and waits for it.
     fn forget_the_kept_evening(&self, store: &mut EveningStore) {
-        for path in [
-            self.paths.evening_file(),
-            self.paths.evening_previous_file(),
-        ] {
+        for path in self.evening_files() {
             if let Err(error) = crate::evening_store::remove(&path) {
                 tracing::error!(%error, file = %path.display(), "could not remove a kept evening");
             }
@@ -3566,6 +3609,17 @@ impl Machine {
         store.rotated_at = Some(Instant::now());
     }
 
+    /// The kept evening's file and its earlier copy, for the mode this run is in.
+    ///
+    /// `evening.json` in the data directory on the machine's own folders, and below
+    /// `library/<library id>/` on a library. See [`Mode::evening_files`].
+    fn evening_files(&self) -> [PathBuf; 2] {
+        self.mode.evening_files(&self.paths)
+    }
+
+    /// How many songs and singers a kept evening holds while the machine waits, for the screen.
+    ///
+    /// `None` when the machine is not waiting.
     pub fn kept_evening_waiting(&self) -> Option<(usize, usize)> {
         let state = self.lock_state();
         state

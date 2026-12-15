@@ -77,8 +77,8 @@ pub enum Mode {
     Library {
         /// The library's id.
         id: String,
-        /// Every file the mode writes. See [`km_dirs::library_files`].
-        files: km_dirs::LibraryFiles,
+        /// Every file the mode writes. See [`km_dirs::library_files`]. Boxed, for `Local`'s size.
+        files: Box<km_dirs::LibraryFiles>,
     },
 }
 
@@ -106,9 +106,7 @@ impl Mode {
     pub fn evening_files(&self, paths: &Paths) -> [PathBuf; 2] {
         match self {
             Self::Local => [paths.evening_file(), paths.evening_previous_file()],
-            Self::Library { files, .. } => {
-                [files.evening.clone(), files.evening_previous.clone()]
-            }
+            Self::Library { files, .. } => [files.evening.clone(), files.evening_previous.clone()],
         }
     }
 }
@@ -126,7 +124,7 @@ impl LibrarySettings {
             LibrarySource::Library(id) => match km_dirs::library_files(&paths.data_dir, id) {
                 Some(files) => Mode::Library {
                     id: id.clone(),
-                    files,
+                    files: Box::new(files),
                 },
                 None => {
                     tracing::error!(

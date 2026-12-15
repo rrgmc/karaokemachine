@@ -251,7 +251,12 @@ mod tests {
     fn every_library_mode_file_is_below_the_library_folder() {
         let data = Path::new("data");
         let below = data.join(LIBRARY_FOLDER);
-        for id in ["3f9a0c21d4e5b6a7", "a", "living-room_2", &"f".repeat(MAX_LIBRARY_ID)] {
+        for id in [
+            "3f9a0c21d4e5b6a7",
+            "a",
+            "living-room_2",
+            &"f".repeat(MAX_LIBRARY_ID),
+        ] {
             let files = library_files(data, id).expect("a well-formed id");
             assert_eq!(files.root, below.join(id));
             for path in files.all() {
