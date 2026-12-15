@@ -159,8 +159,9 @@ each mode, so the mode is held for the run and switching is a restart. The decis
 | File | What it holds |
 |---|---|
 | `catalog.sqlite` | the copy of the library's catalog, opened in place of `library.sqlite` |
+| `catalog.incoming.sqlite` | a new copy being gathered, removed once it has replaced `catalog.sqlite` |
 | `cache/` | song bytes fetched when a song is queued |
-| `wallpapers/` | the copy of the library's wallpaper packs |
+| `wallpapers/` | the copy of the library's wallpaper packs, which takes the owner's folder's place |
 | `token` | the read token the library issued, when it has a read password |
 | `evening.json`, `evening.previous.json` | the evening kept on this library |
 
@@ -185,6 +186,58 @@ reaches them. A SoundFont upload is not refused: banks stay on each machine.
 **`switching_to_a_library_and_back_leaves_the_local_catalog_folders_and_banks_as_they_were`** runs
 a local evening, a start on a library and a start back. It compares every file outside `library/`
 byte for byte, with `settings.json` compared by its banks.
+
+### The copies, and how they are kept
+
+**One thread, `library-copy`, runs a round every 30 seconds** (`karaokemachine/src/library_copy.rs`).
+`run` starts it through `Machine::start_following_library`, beside the update check, so no test
+that builds a machine reaches the network. Its first round runs at once. A round finds the library,
+signs in if there is a password to use, then brings the catalog and the wallpaper packs into step.
+
+**The catalog copy follows `catalog_version`.** `GET /api/v1/discover` is public and carries the
+library's id and version. When the pair matches what `catalog.sqlite` records as `copy_of` and
+`catalog_version` in its `meta` table, the round copies nothing. Otherwise it lists
+`GET /api/v1/packages` for the banks, then pages `GET /library/v1/catalog` through `export_after`
+into `catalog.incoming.sqlite`. That route is the export with every column a machine plays from:
+the file, the encoding, the fixes, the melody channel, hidden words and loudness, which `SongDto`
+leaves out. Every page carries `x-km-catalog-version`. A page at another version means the catalog
+moved part-way, and the gathering is thrown away and tried again, up to three times.
+`Library::replace_with_copy` then attaches the gathered file and replaces every package, song and
+tag in one transaction, under the installer's lock. A search sees the old copy or the new one. The
+copy takes the library's version as its own, so the display's counts and an offline remote
+mirroring this machine follow it with nothing more.
+
+**Replaced whole, never merged**, for the reason the offline remote's mirror gives: the export says
+what the library has, not what it gained. A package's path is empty in the copy, because the
+library's file is not on this machine. Where a song's bytes come from is the queue-time fetch's
+question.
+
+**The wallpaper copy follows the library's manifest.** `sm_mirror::Mirror::sync` brings
+`library/<id>/wallpapers/` into step with `/library/v1/wallpapers/manifest.json`, by name and
+checksum. The round fetches the manifest and syncs only when it differs from the last one that
+synced, so the copy's files are hashed once a run and then only on a change. `Paths::wallpapers_dir`
+answers the copy on a library, through `Paths::library_wallpapers`, which `Machine::new` fills from
+the mode. So the display, the Pictures page and `--show-paths` read the copy, and an empty copy falls
+through to the shipped set by the rule that already governs the owner's folder. A changed copy sets
+the display's `wallpaper_dir_stale`.
+
+**Absence is not evidence.** A library that does not answer, answers under another id, or fails
+part-way leaves both copies as they were. `sm_mirror` already promises that for the folder, and the
+catalog's gathering file is only swapped in whole. A problem is logged once until it changes.
+
+**The library is found by its id.** `library.address` is tried first. When it does not answer with
+the id `library.source` names, `_kmlibrary._tcp` is browsed for three seconds for that id, which
+`KM_NO_MDNS` declines. A library found elsewhere is followed and `library.address` rewritten. A
+different library at the old address is never adopted.
+
+**The read token is `library/<id>/token`, and the password is `library.read_password` until it is
+used.** The decision says the machine keeps the token and not how the owner hands over the
+password, and the owner's page has no card for it yet. So the password is typed into the settings
+file. The round signs in with `POST /library/v1/login`, writes the token, and removes the key from
+the file. A library with no read password also clears it. A refused password stays where the owner
+can see it and is not tried again that run. Requests then carry `Authorization: Bearer <token>`,
+the wallpaper sync included. Without a token a protected library answers 401, and the copies stay
+as they are.
 
 ## One machine per data directory
 

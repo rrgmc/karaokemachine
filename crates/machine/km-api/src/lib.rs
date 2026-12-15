@@ -21,6 +21,7 @@
 //!   when there is not one.
 //! * [`listener`] — holding the port, for the platforms that take it away while nobody is looking.
 //! * [`discover`] — the mDNS advertisement and the always-public discovery payload.
+//! * [`library`] — what a song library serves a machine beside these routes, and its bodies.
 //! * [`server`] — shared state, authorization, binding and serving.
 //!
 //! See `docs/ARCHITECTURE.md` for the design and `CLAUDE.md` for the rule that changes of direction
@@ -46,6 +47,7 @@ pub mod error;
 pub mod events;
 pub mod files;
 pub mod handlers;
+pub mod library;
 pub mod listener;
 pub mod machine;
 pub mod ops;

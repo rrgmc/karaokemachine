@@ -15,6 +15,7 @@
 //! avoid are real — silently renumbering changes the identity of somebody's songs and silently
 //! overwriting loses them — and neither is reachable through a number.
 
+mod copy;
 pub mod search;
 
 use std::collections::hash_map::DefaultHasher;
@@ -25,6 +26,7 @@ use km_kmpkg::{Package, SongEntry};
 use rusqlite::types::ValueRef;
 use rusqlite::{Connection, OptionalExtension, params};
 
+pub use crate::copy::CopyOf;
 pub use crate::search::{SearchField, SearchQuery, SortOrder, fts_match_query};
 
 // Re-exported so callers can name a song's kind without depending on `km-kmpkg` directly: the

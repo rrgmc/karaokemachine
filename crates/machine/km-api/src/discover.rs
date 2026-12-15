@@ -26,8 +26,8 @@ use serde::{Deserialize, Serialize};
 
 pub use sm_discover::{
     Advert, AdvertAction, AdvertError, MAX_NAME_BYTES, Service, Sighting, advert_action,
-    advertisable_addresses, display_name, known, new_instance_id, rank_of_address, sighting_url,
-    tidy_name, watch,
+    advertisable_addresses, browse, display_name, known, new_instance_id, rank_of_address,
+    sighting_url, tidy_name, watch,
 };
 
 use crate::connect::{ConnectInfo, ConnectProblem};

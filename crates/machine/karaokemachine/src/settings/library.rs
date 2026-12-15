@@ -25,6 +25,16 @@ pub struct LibrarySettings {
     /// different library at this one is not adopted. Meaningless while the source is `local`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub address: Option<String>,
+    /// The library's read password, **until it has been exchanged for a token**.
+    ///
+    /// `A library's password is optional for reading and never for changing it` says a machine
+    /// keeps the token, keyed by the library's id, and not how the owner hands the machine the
+    /// password. Until the owner's page has a card for it, the password is typed here. The machine
+    /// signs in with it, writes the token to `library/<id>/token`, and removes this key from the
+    /// file, so the password is held only until it has been used. A password the library refuses
+    /// stays, and is not tried again this run.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub read_password: Option<String>,
 }
 
 /// `library.source`: `local`, or one library named by its id.
@@ -158,6 +168,7 @@ mod tests {
         let library = LibrarySettings {
             source: LibrarySource::Library("3f9a0c21d4e5b6a7".to_owned()),
             address: Some("192.168.1.x:8181".to_owned()),
+            read_password: None,
         };
         let json = serde_json::to_value(&library).expect("serialize");
         assert_eq!(
@@ -181,6 +192,7 @@ mod tests {
         let settings = LibrarySettings {
             source: LibrarySource::Library("3f9a0c21d4e5b6a7".to_owned()),
             address: None,
+            read_password: None,
         };
         let mode = settings.mode(&paths);
         assert!(mode.is_library());
@@ -204,6 +216,7 @@ mod tests {
         let settings = LibrarySettings {
             source: LibrarySource::Library("../elsewhere".to_owned()),
             address: None,
+            read_password: None,
         };
         assert_eq!(settings.mode(&paths), Mode::Local);
     }
