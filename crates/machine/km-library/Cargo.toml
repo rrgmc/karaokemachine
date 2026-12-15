@@ -1,0 +1,56 @@
+[package]
+name = "km-library"
+description = "The song library server: one computer holds the household's packages and wallpaper packs for every machine"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "km-library"
+path = "src/main.rs"
+
+[dependencies]
+km-songcode = { workspace = true }
+km-kmpkg = { workspace = true }
+km-catalog = { workspace = true }
+# The scan, the install, the banks and the reconcile, and the catalog the routes answer from: the
+# machine's own, through `km_install::HostCatalog`. The library cannot take the machine's crate,
+# which links SDL and the audio engine, and this is the part the two share.
+km-install = { workspace = true }
+# The routes. The library serves the machine's catalog, package and wallpaper routes with the
+# machine's handlers -- `km_api::routes::shared_router` -- and adds its own beside them.
+km-api = { workspace = true }
+km-queue = { workspace = true }
+km-song = { workspace = true }
+sm-locale = { workspace = true }
+# Where the library keeps its files when no `--data-dir` is given, and the portable copy's rule.
+km-dirs = { workspace = true }
+km-logfile = { workspace = true }
+# A package's file served by byte range, and the wallpaper folder served for mirroring.
+sm-range = { workspace = true }
+sm-mirror = { workspace = true }
+# The optional read password and the token it issues.
+sm-web-guard = { workspace = true, features = ["password"] }
+
+axum = { workspace = true }
+tower-http = { workspace = true }
+tokio = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+clap = { workspace = true }
+anyhow = { workspace = true }
+
+[dev-dependencies]
+km-testkit = { workspace = true, features = ["http"] }
+km-song = { workspace = true, features = ["testing"] }
+km-api = { workspace = true, features = ["testing"] }
+km-kmpkg = { workspace = true }
+zip = { workspace = true }

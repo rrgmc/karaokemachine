@@ -176,6 +176,12 @@ record in `settings.json`, `debug.packages` and the folders, the linked-packages
 that makes pruning wait, and `not_mine_to_delete`. No `Host` method is called while one of the
 installer's locks is held, so the machine's "one lock at a time" rule still holds.
 
+**The catalog the routes answer from is `km_install::HostCatalog`, for both hosts.** It is the one
+`km_api::Catalog` implementation, over any `CatalogHost` (a `Host` that holds an `Installer` and
+names its write folder). The machine serves `machine.catalog()`, and `km-library` serves the same
+type over its `LibraryHost`, so a search, a lyric or a package install answers from one piece of code
+on either. The copy policy an upload goes through (`km_install::adopt`) moved with it.
+
 **`packages_to_install` sorts by file name, and that sort now carries the whole stability guarantee
 on its own.** Order decides which of two packages wanting one bank keeps it and which takes the
 next. An unsorted scan would therefore give the same folder different numbers on two starts. A

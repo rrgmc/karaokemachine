@@ -83,6 +83,8 @@ struct Inner {
     /// Empty is the ordinary case and not a degraded one — see [`crate::power`] for why an absent
     /// capability is an unmounted route rather than a route that refuses.
     power: OnceLock<Arc<dyn Power>>,
+    /// What this host advertises itself as, when it is not a machine. See [`ApiState::advertise_as`].
+    service: OnceLock<crate::discover::HostAdvert>,
     /// The machine's own recent log, where the program running it keeps one.
     ///
     /// A `OnceLock` beside [`Inner::power`] for that field's reasons, and absent for the same kind
@@ -182,6 +184,7 @@ impl ApiState {
                 factory_password,
                 name,
                 power: OnceLock::new(),
+                service: OnceLock::new(),
                 log_tap: OnceLock::new(),
                 // True before anything is bound, because the only caller that can make it false is
                 // the listener itself, and a machine whose API never started publishes its own
@@ -266,6 +269,18 @@ impl ApiState {
     /// [`crate::routes::router_with`] reads to decide whether the power routes exist at all.
     pub fn power(&self) -> Option<&dyn Power> {
         self.inner.power.get().map(Arc::as_ref)
+    }
+
+    /// Advertises this host under a service type of its own, with TXT records of its own.
+    ///
+    /// **For a host that is not a machine**: `km-library` advertises `_kmlibrary._tcp` so that a
+    /// remote browsing for machines never offers a library as one to sing on. A machine never calls
+    /// this and advertises [`crate::SERVICE_TYPE`].
+    ///
+    /// **Call it before serving, and once**, for [`ApiState::set_power`]'s reasons. Returns whether
+    /// it took.
+    pub fn advertise_as(&self, service: crate::discover::HostAdvert) -> bool {
+        self.inner.service.set(service).is_ok()
     }
 
     /// Installs the machine's own recent log.
@@ -708,15 +723,6 @@ pub async fn bind_with(
     state: ApiState,
     extras: crate::routes::Extras,
 ) -> std::io::Result<Listening> {
-    let config = state.config().clone();
-    let listener = tokio::net::TcpListener::bind(config.bind).await?;
-    let local_addr = listener.local_addr()?;
-
-    // Resolve against the address actually bound, not the one requested: with port 0 they differ,
-    // and the URL on screen has to name the port a phone can reach.
-    let connect = resolve(local_addr, config.factory_password);
-    state.set_connect_info(connect.clone());
-
     // **Binding no longer decides whether this machine is advertised.** It used to: a single
     // `Advert::start` here, and on failure a `warn!` and `None` for the life of the process. That is
     // exactly the shape of the fault it caused — on every cold boot of the appliance the machine
@@ -730,9 +736,27 @@ pub async fn bind_with(
     // `Advert` for the same name. Nothing is lost by waiting for the task — `tokio::time::interval`
     // fires its first tick immediately, so a machine whose network is already up begins advertising
     // microseconds into `serve` rather than microseconds before it.
-    let advert = Arc::new(Mutex::new(None));
-
     let router = crate::routes::router_with(state.clone(), extras);
+    bind_router(state, router).await
+}
+
+/// The same, serving a router the caller built.
+///
+/// **For a host that serves part of the machine's surface beside its own**, which is `km-library`:
+/// it builds its router from [`crate::routes::shared_router`] and its own routes, and binds here so it
+/// is served, re-resolved, held and advertised exactly as a machine is.
+///
+/// # Errors
+///
+/// When the port cannot be bound.
+pub async fn bind_router(state: ApiState, router: axum::Router) -> std::io::Result<Listening> {
+    let config = state.config().clone();
+    let listener = tokio::net::TcpListener::bind(config.bind).await?;
+    let local_addr = listener.local_addr()?;
+    let connect = resolve(local_addr, config.factory_password);
+    state.set_connect_info(connect.clone());
+    // See `bind_with`: the advertiser task owns the advertisement, start to finish.
+    let advert = Arc::new(Mutex::new(None));
     Ok(Listening {
         local_addr,
         connect,
@@ -792,6 +816,19 @@ async fn run_connect_refresher(state: ApiState, bound: SocketAddr) {
     }
 }
 
+/// What [`run_advertiser`] compares to decide whether to publish again: the name, and any TXT records
+/// of a host's own.
+fn advert_key(name: &str, extra: &[(String, String)]) -> String {
+    let mut key = name.to_owned();
+    for (field, value) in extra {
+        key.push('\0');
+        key.push_str(field);
+        key.push('=');
+        key.push_str(value);
+    }
+    key
+}
+
 /// Keeps the mDNS advertisement matching the address the machine is actually reachable at.
 ///
 /// **A separate task from [`run_connect_refresher`] rather than a branch inside it**, for three
@@ -832,7 +869,12 @@ async fn run_advertiser(state: ApiState, port: u16, slot: Arc<Mutex<Option<Adver
         // could have lost it — before this, a test could only open a daemon by getting `bind` wrong
         // once, and now there is something that would try again every five seconds.
         let wanted = advertisable_addresses(&state.connect_info().urls);
-        let wanted_name = state.machine_name();
+        // A host advertising under a service of its own also publishes TXT records of its own, which
+        // can change while it runs -- the library's `auth` follows its read password. They are folded
+        // into the name this compares, so a change to either is republished.
+        let service = state.inner.service.get();
+        let extra = service.map(|service| (service.txt)()).unwrap_or_default();
+        let wanted_name = advert_key(&state.machine_name(), &extra);
         let current = published
             .as_ref()
             .map(|(name, addresses)| (name.as_str(), addresses.as_slice()));
@@ -861,11 +903,14 @@ async fn run_advertiser(state: ApiState, port: u16, slot: Arc<Mutex<Option<Adver
                 // Built after the address rather than before it: `discovery()` reads
                 // `connect_info`, and the whole point here is that it has just changed.
                 let discovery = state.discovery();
+                let mut txt = discovery.txt_records();
+                txt.extend(extra.iter().cloned());
+                let advertised = service.map_or(&SERVICE, |service| service.service);
                 match Advert::start(
-                    &SERVICE,
+                    advertised,
                     &discovery.name,
                     &discovery.id,
-                    &discovery.txt_records(),
+                    &txt,
                     &addresses,
                     port,
                 ) {

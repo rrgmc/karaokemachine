@@ -15,6 +15,8 @@ workspace = true
 km-songcode = { workspace = true }
 km-kmpkg = { workspace = true }
 km-catalog = { workspace = true }
+# The words of a MIDI song, for the lyrics route: `served` parses one the way the machine does.
+km-song = { workspace = true }
 # For the three types an install answers in -- `CatalogError`, `PackageProblem`, `RescanReport` --
 # which the routes already speak. Both callers serve those routes, the machine now and `km-library`
 # after it, so answering in them costs neither anything and saves a translation at every call.
@@ -22,6 +24,8 @@ km-api = { workspace = true }
 tracing = { workspace = true }
 # The stamp an install writes beside a package's rows.
 time = { workspace = true }
+# Counting the pictures in a wallpaper pack, for a host that links no display. See `wallpapers`.
+zip = { workspace = true }
 
 # **No SDL, no audio, no settings file.** What is machine-specific -- where a bank is written down,
 # whether something is playing, which folders are scanned -- reaches this crate through `Host`, so

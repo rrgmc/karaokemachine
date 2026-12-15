@@ -627,25 +627,8 @@ pub fn router_with(state: ApiState, extras: Extras) -> Router {
 /// same state and mounted differently, and a reader should not have to count arguments to see it.
 fn api_router(config: &crate::ApiConfig, capabilities: Capabilities) -> Router<ApiState> {
     let public = Router::new()
-        .route("/discover", get(handlers::discover))
         .route("/connect", get(handlers::connect))
         .route("/state", get(handlers::get_state))
-        .route("/songs", get(handlers::search_songs))
-        // Before `/songs/{number}`: `export` is a word, not a code. Routing prefers a static
-        // segment over a parameter, so the order here is documentation rather than a load-bearing
-        // detail — but the same mistake in `km-package-builder` cost an afternoon, so it is written
-        // down.
-        //
-        // **Now that a code may begin with letters this is worth one more sentence**, because the
-        // obvious worry is that `export` might parse as one. It cannot: a code is letters *then
-        // digits*, and `export` has no digits, so `SongCode` refuses it. The static route wins
-        // regardless; both facts would have to change together for this to break.
-        .route("/songs/export", get(handlers::export_songs))
-        // Here for the same reason, and it survives the same test: `book.pdf` is letters and a dot
-        // and no digits, so `SongCode::from_str` refuses it outright.
-        .route("/songs/book.pdf", get(handlers::song_book))
-        .route("/songs/{number}", get(handlers::get_song))
-        .route("/songs/{number}/lyrics", get(handlers::get_lyrics))
         .route(
             "/queue",
             get(handlers::get_queue)
@@ -698,7 +681,6 @@ fn api_router(config: &crate::ApiConfig, capabilities: Capabilities) -> Router<A
         .route("/audio/outputs", get(handlers::get_audio_outputs))
         .route("/audio/soundfont", get(handlers::get_audio_soundfont))
         .route("/audio/soundfonts", get(handlers::get_audio_soundfonts))
-        .route("/wallpapers", get(handlers::get_wallpapers))
         // Changing the picture needs the control level, like every write that is not a queue entry
         // or a singer's knob. Putting a new one into the rotation lives under `/admin/`.
         .route("/wallpapers/next", post(handlers::next_wallpaper))
@@ -713,7 +695,6 @@ fn api_router(config: &crate::ApiConfig, capabilities: Capabilities) -> Router<A
         // Whether a card names each queued song before it starts. Public read, admin write.
         .route("/announcement", get(handlers::get_announcement))
         .route("/singers/rules", get(handlers::get_singer_rules))
-        .route("/packages", get(handlers::get_packages))
         // Reporting whether debugging is on is public; turning it on is not. Using the answer and
         // changing the state are different acts — the same split `/demo` makes one screen over.
         .route("/debug", get(handlers::get_debug))
@@ -743,18 +724,12 @@ fn api_router(config: &crate::ApiConfig, capabilities: Capabilities) -> Router<A
         .route("/evening/keep", get(handlers::get_keep_evening))
         .route("/linked-packages", get(handlers::get_linked_packages))
         .route("/events", get(handlers::events))
-        // Any code or the admin password, for a token of the level it opens. Open, like
-        // `/admin/login`, and behind the same rate limiter.
-        .route("/login", post(handlers::login_any))
         // The caller's own level and the room's, so a remote knows which buttons to draw.
         .route("/access", get(handlers::get_access));
 
     // Every path here demands an admin token, by virtue of where it is. `login` is the documented
     // exception and `needs_admin_token` is what implements it.
     let mut admin = Router::new()
-        .route("/login", post(handlers::login))
-        .route("/logout", post(handlers::logout))
-        .route("/password", post(handlers::set_admin_password))
         // Sign out everywhere. Password-independent on purpose: an owner who wants every phone
         // logged out should not have to change the password and then tell the house the new one.
         .route("/sessions/reset", post(handlers::reset_sessions))
@@ -786,12 +761,6 @@ fn api_router(config: &crate::ApiConfig, capabilities: Capabilities) -> Router<A
             "/audio/soundfonts/{id}",
             delete(handlers::delete_audio_soundfont),
         )
-        .route(
-            "/wallpapers",
-            post(handlers::upload_wallpaper)
-                .layer(DefaultBodyLimit::max(handlers::MAX_WALLPAPER_BYTES)),
-        )
-        .route("/wallpapers/{id}", delete(handlers::delete_wallpaper))
         .route("/mics/{id}", put(handlers::put_mic))
         // No `GET` twin, and that is not an omission: `/discover` is always public and always
         // carries the name, so the read side was built before the write side and by somebody else.
@@ -809,23 +778,6 @@ fn api_router(config: &crate::ApiConfig, capabilities: Capabilities) -> Router<A
         // splits them the way `persist` splits the two demo routes above.
         .route("/announcement", put(handlers::put_announcement))
         .route("/singers/rules", put(handlers::put_singer_rules))
-        // **Install is admin.** It names a path on the machine's disk and installs whatever is there,
-        // which is the one write a stranger must not be able to perform; `km-package-builder`
-        // keeps a password of its own, so nothing about it needs this public.
-        .route("/packages", post(handlers::install_package))
-        // **A path of its own rather than a content-type branch on the route above.** That one means
-        // "install what is already at this path"; this means "here are the bytes".
-        //
-        // **Both static segments sit before `/packages/{id}`**, so neither can be shadowed by a
-        // package whose id happens to be `upload` or `rescan`.
-        .route(
-            "/packages/upload",
-            post(handlers::upload_package)
-                .layer(DefaultBodyLimit::max(handlers::MAX_PACKAGE_BYTES)),
-        )
-        .route("/packages/rescan", post(handlers::rescan_packages))
-        .route("/packages/{id}", delete(handlers::uninstall_package))
-        .route("/packages/{id}/bank", put(handlers::set_package_bank))
         // Turning debugging on, which is what mounts the two routes in `DEBUG_SURFACE`. An owner's
         // act, so it is here; using them is not, so they are not.
         .route("/debug", put(handlers::put_debug))
@@ -906,7 +858,10 @@ fn api_router(config: &crate::ApiConfig, capabilities: Capabilities) -> Router<A
         admin = admin.route("/audio/level", put(handlers::put_audio_level));
     }
 
-    let mut api = public.nest("/admin", admin);
+    // The routes a library answers too, from the same handlers. See [`shared_public`].
+    let mut api = public
+        .merge(shared_public())
+        .nest("/admin", admin.merge(shared_admin()));
 
     if config.debug_enabled {
         // The body **is** the song, so the 2 MB axum puts on every request is the wrong limit here:
@@ -926,6 +881,107 @@ fn api_router(config: &crate::ApiConfig, capabilities: Capabilities) -> Router<A
     // A distinct code, because "you called a path that does not exist" and "the song you asked
     // for does not exist" are different problems and only one of them is fixable by the client.
     api.fallback(unknown_endpoint)
+}
+
+/// The public routes a machine and a library both answer, relative to [`API_PREFIX`].
+///
+/// **One table, mounted by both hosts**, so `GET /api/v1/songs` on a library is the machine's route
+/// with the machine's handler and the machine's DTOs, and the two cannot drift apart. What differs
+/// between the hosts is the [`crate::Catalog`] behind the state, and both of those are
+/// `km_install::HostCatalog`. See `The library still answers every search itself` in
+/// `docs/decisions/library.md`.
+///
+/// Discovery, the whole catalog surface, the package and wallpaper lists, and the login that hands
+/// out a token.
+pub fn shared_public() -> Router<ApiState> {
+    Router::new()
+        .route("/discover", get(handlers::discover))
+        .route("/songs", get(handlers::search_songs))
+        // Before `/songs/{number}`: `export` is a word, not a code. Routing prefers a static
+        // segment over a parameter, so the order here is documentation rather than a load-bearing
+        // detail — but the same mistake in `km-package-builder` cost an afternoon, so it is written
+        // down.
+        //
+        // **Now that a code may begin with letters this is worth one more sentence**, because the
+        // obvious worry is that `export` might parse as one. It cannot: a code is letters *then
+        // digits*, and `export` has no digits, so `SongCode` refuses it. The static route wins
+        // regardless; both facts would have to change together for this to break.
+        .route("/songs/export", get(handlers::export_songs))
+        // Here for the same reason, and it survives the same test: `book.pdf` is letters and a dot
+        // and no digits, so `SongCode::from_str` refuses it outright.
+        .route("/songs/book.pdf", get(handlers::song_book))
+        .route("/songs/{number}", get(handlers::get_song))
+        .route("/songs/{number}/lyrics", get(handlers::get_lyrics))
+        .route("/packages", get(handlers::get_packages))
+        .route("/wallpapers", get(handlers::get_wallpapers))
+        // Any code or the admin password, for a token of the level it opens. Open, like
+        // `/admin/login`, and behind the same rate limiter.
+        .route("/login", post(handlers::login_any))
+}
+
+/// The admin routes a machine and a library both answer, relative to [`ADMIN_PREFIX`].
+///
+/// Logging in and out, the admin password, and installing, listing and removing packages and
+/// wallpaper packs: `km-admin` and `km-package-builder` manage either host through these without
+/// knowing which one they are talking to.
+pub fn shared_admin() -> Router<ApiState> {
+    Router::new()
+        .route("/login", post(handlers::login))
+        .route("/logout", post(handlers::logout))
+        .route("/password", post(handlers::set_admin_password))
+        .route(
+            "/wallpapers",
+            post(handlers::upload_wallpaper)
+                .layer(DefaultBodyLimit::max(handlers::MAX_WALLPAPER_BYTES)),
+        )
+        .route("/wallpapers/{id}", delete(handlers::delete_wallpaper))
+        // **Install is admin.** It names a path on the host's disk and installs whatever is there,
+        // which is the one write a stranger must not be able to perform; `km-package-builder`
+        // keeps a password of its own, so nothing about it needs this public.
+        .route("/packages", post(handlers::install_package))
+        // **A path of its own rather than a content-type branch on the route above.** That one means
+        // "install what is already at this path"; this means "here are the bytes".
+        //
+        // **Both static segments sit before `/packages/{id}`**, so neither can be shadowed by a
+        // package whose id happens to be `upload` or `rescan`.
+        .route(
+            "/packages/upload",
+            post(handlers::upload_package)
+                .layer(DefaultBodyLimit::max(handlers::MAX_PACKAGE_BYTES)),
+        )
+        .route("/packages/rescan", post(handlers::rescan_packages))
+        .route("/packages/{id}", delete(handlers::uninstall_package))
+        // On a library this is where a bank moves, which `The library assigns the banks` makes a
+        // library operation.
+        .route("/packages/{id}/bank", put(handlers::set_package_bank))
+}
+
+/// [`shared_public`] and [`shared_admin`] served under [`API_PREFIX`] behind the same guard the
+/// machine's own router uses, for a host that serves nothing else of the machine's.
+///
+/// `km-library` is the caller: it adds its own routes beside this and serves the result. The
+/// guard is [`ApiState::authorize`], so the prefix is the permission here exactly as it is on a
+/// machine. An unknown path under `/api/` answers [`ApiError::UNKNOWN_ENDPOINT`] rather than
+/// falling through to whatever the host serves at its root.
+pub fn shared_router(state: ApiState) -> Router {
+    let api = shared_public()
+        .nest("/admin", shared_admin())
+        .fallback(unknown_endpoint);
+    let guard = state.clone();
+    Router::new()
+        .nest(API_PREFIX, api)
+        .route("/api/{*rest}", axum::routing::any(unknown_endpoint))
+        .with_state(state)
+        .layer(from_fn(move |request: Request, next: Next| {
+            let state = guard.clone();
+            async move {
+                let path = request.uri().path().to_owned();
+                if let Err(error) = state.authorize(request.method(), &path, request.headers()) {
+                    return error.into_response();
+                }
+                next.run(request).await
+            }
+        }))
 }
 
 /// Answers a path that is not an endpoint.

@@ -2244,6 +2244,7 @@ dependencies = [
  "km-fixes",
  "km-install",
  "km-kmpkg",
+ "km-library",
  "km-logfile",
  "km-logsettings",
  "km-logtap",
@@ -2517,6 +2518,7 @@ dependencies = [
  "km-testkit",
  "time",
  "tracing",
+ "zip",
 ]
 
 [[package]]
@@ -2542,6 +2544,36 @@ version = "1.32.1"
 dependencies = [
  "km-kmpkg",
  "whatlang",
+]
+
+[[package]]
+name = "km-library"
+version = "1.32.1"
+dependencies = [
+ "anyhow",
+ "axum",
+ "clap",
+ "km-api",
+ "km-catalog",
+ "km-dirs",
+ "km-install",
+ "km-kmpkg",
+ "km-logfile",
+ "km-queue",
+ "km-song",
+ "km-songcode",
+ "km-testkit",
+ "serde",
+ "serde_json",
+ "sm-locale",
+ "sm-mirror",
+ "sm-range",
+ "sm-web-guard",
+ "tokio",
+ "tower-http 0.7.1",
+ "tracing",
+ "tracing-subscriber",
+ "zip",
 ]
 
 [[package]]
@@ -4828,6 +4860,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "sm-mirror"
+version = "0.9.0"
+source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.9.0#9a34ed08f9f0914c48c5a9cae0d67c2fdb8d31d2"
+dependencies = [
+ "axum",
+ "serde",
+ "serde_json",
+ "sha2 0.11.0",
+ "sm-range",
+ "thiserror 2.0.20",
+ "tokio",
+ "tracing",
+ "ureq",
+]
+
+[[package]]
 name = "sm-osopen"
 version = "0.9.0"
 source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.9.0#9a34ed08f9f0914c48c5a9cae0d67c2fdb8d31d2"
@@ -4850,6 +4898,20 @@ dependencies = [
  "qrcode",
  "sdl3",
  "sdl3-ttf-sys",
+]
+
+[[package]]
+name = "sm-range"
+version = "0.9.0"
+source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.9.0#9a34ed08f9f0914c48c5a9cae0d67c2fdb8d31d2"
+dependencies = [
+ "axum",
+ "futures-core",
+ "sha2 0.11.0",
+ "thiserror 2.0.20",
+ "tokio",
+ "tracing",
+ "ureq",
 ]
 
 [[package]]
@@ -4888,7 +4950,13 @@ name = "sm-web-guard"
 version = "0.9.0"
 source = "git+https://github.com/rrgmc/songmachine-lib?tag=v0.9.0#9a34ed08f9f0914c48c5a9cae0d67c2fdb8d31d2"
 dependencies = [
+ "argon2",
  "axum",
+ "ctutils",
+ "getrandom 0.4.3",
+ "hmac",
+ "sha2 0.11.0",
+ "thiserror 2.0.20",
  "tracing",
 ]
 

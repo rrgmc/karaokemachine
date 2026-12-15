@@ -1,0 +1,386 @@
+//! The song library server: one computer holds the household's packages and wallpaper packs for
+//! every machine.
+//!
+//! **No screen and no sound.** It needs the catalog, the package reader and the API, and nothing
+//! that draws or plays, so it runs on a desktop in another room or a box in a cupboard. The
+//! decisions are in `docs/decisions/library.md`; the plan it is built to is
+//! `docs/plans/library-server.md`.
+//!
+//! **The machine's routes, from the machine's code.** Discovery, the whole catalog surface and the
+//! package and wallpaper routes are `km_api::routes::shared_router`, over a catalog that is
+//! `km_install::HostCatalog` — the same two pieces the machine serves them from. What this crate
+//! adds is beside them, under [`LIBRARY_PREFIX`]:
+//!
+//! * `GET /library/v1/packages/{id}` — a package's file, by byte range (`sm-range`).
+//! * `GET /library/v1/packages/{id}/linked/{path}` — one file of a linked package, read only from
+//!   inside the library's folder for linked packages.
+//! * `GET /library/v1/wallpapers/manifest.json` and `…/files/{name}` — the wallpaper packs, for a
+//!   machine to mirror (`sm-mirror`).
+//! * `POST /library/v1/login` — the read password for a token, when one is set.
+//! * `PUT /library/v1/admin/read-password` — setting or clearing it, with the admin password.
+//!
+//! Where to look: [`settings`] for the files, [`host`] for the catalog and the controller, and
+//! [`Library`] for how they are put together and served.
+
+use std::net::{IpAddr, Ipv4Addr, SocketAddr};
+use std::sync::Arc;
+
+use axum::Json;
+use axum::Router;
+use axum::extract::{Request, State};
+use axum::http::{HeaderMap, StatusCode, header};
+use axum::middleware::{Next, from_fn_with_state};
+use axum::response::{IntoResponse, Response};
+use axum::routing::{get, post, put};
+use km_api::handlers::{Body, Peer, Segment};
+use km_api::{Access, ApiConfig, ApiError, ApiState, Events};
+use km_install::{HostCatalog, Installer};
+use serde::{Deserialize, Serialize};
+use sm_web_guard::{LoginError, PasswordGate};
+
+pub mod host;
+pub mod settings;
+
+pub use crate::host::LibraryHost;
+pub use crate::settings::{Dirs, Settings};
+
+/// The library's port: the next after `km-admin`'s, by `The ports are adjacent, and the order is
+/// the order they arrived`.
+pub const DEFAULT_PORT: u16 = km_api::LIBRARY_DEFAULT_PORT;
+
+/// Where the library's own routes live.
+pub const LIBRARY_PREFIX: &str = "/library/v1";
+
+/// The TXT record saying whether reading needs a password.
+pub const AUTH_TXT: &str = "auth";
+
+/// The address the library binds by default: every interface, so machines can reach it.
+///
+/// **`0.0.0.0` and not loopback**, unlike the workstation tools: a library no machine can reach
+/// is not one. It is for the home network, on the judgment `Network reach` makes about the
+/// machine.
+#[must_use]
+pub fn default_bind() -> SocketAddr {
+    SocketAddr::new(IpAddr::V4(Ipv4Addr::UNSPECIFIED), DEFAULT_PORT)
+}
+
+/// A library, opened and ready to serve.
+#[derive(Clone)]
+pub struct Library {
+    host: Arc<LibraryHost>,
+    state: ApiState,
+    read: Arc<PasswordGate>,
+}
+
+impl std::fmt::Debug for Library {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("Library")
+            .field("host", &self.host)
+            .finish_non_exhaustive()
+    }
+}
+
+impl Library {
+    /// Opens the library in `dirs`, generating an id and an admin PIN at the first start, and
+    /// reads its packages folders.
+    ///
+    /// # Errors
+    ///
+    /// A settings file that will not read or write, and a catalog that will not open.
+    pub fn open(dirs: Dirs, bind: SocketAddr) -> anyhow::Result<Self> {
+        std::fs::create_dir_all(&dirs.config)?;
+        std::fs::create_dir_all(&dirs.data)?;
+        // Both made up front: a machine mirroring the wallpapers wants an empty list from a library
+        // with none, not a 404, and an owner wants to find the packages folder.
+        std::fs::create_dir_all(dirs.packages_dir())?;
+        std::fs::create_dir_all(dirs.wallpapers_dir())?;
+        let settings_file = dirs.settings_file();
+        let fresh = !settings_file.is_file();
+        let mut settings = Settings::load(&settings_file)?;
+        let generated = settings.ensure_admin_password();
+        if fresh || generated.is_some() {
+            settings.save(&settings_file)?;
+        }
+        // A staged upload a killed run left behind is nobody's.
+        let _ = std::fs::remove_dir_all(dirs.upload_dir());
+
+        let catalog = km_catalog::Library::open(dirs.catalog_file())
+            .map_err(|error| anyhow::anyhow!("{}: {error}", dirs.catalog_file().display()))?;
+        let config = ApiConfig {
+            bind,
+            admin_password_hash: settings.admin_password_hash.clone(),
+            factory_password: settings.admin_factory_pin.is_some(),
+            session_epoch: settings.session_epoch,
+            machine_name: settings.name.clone(),
+            instance_id: settings.id.clone(),
+            ..ApiConfig::default()
+        };
+        let read = Arc::new(PasswordGate::read().with_hash(settings.read_password_hash.clone()));
+        let host = Arc::new(LibraryHost::new(dirs, Installer::new(catalog), settings));
+
+        let report = km_install::CatalogHost::installer(host.as_ref()).rescan(host.as_ref());
+        tracing::info!(
+            installed = report.installed,
+            removed = report.removed.len(),
+            problems = report.problems,
+            "the packages folders have been read"
+        );
+
+        let state = ApiState::with_events(
+            Arc::new(HostCatalog::new(Arc::clone(&host))),
+            Arc::clone(&host) as Arc<dyn km_api::Controller>,
+            config,
+            Events::new(),
+        );
+        let gate = Arc::clone(&read);
+        state.advertise_as(km_api::HostAdvert {
+            service: &km_api::LIBRARY_SERVICE,
+            txt: Arc::new(move || vec![(AUTH_TXT.to_owned(), auth_word(&gate).to_owned())]),
+        });
+        Ok(Self { host, state, read })
+    }
+
+    /// The API state, shared with the machine's handlers.
+    pub fn state(&self) -> &ApiState {
+        &self.state
+    }
+
+    /// The catalog, folders and settings.
+    pub fn host(&self) -> &Arc<LibraryHost> {
+        &self.host
+    }
+
+    /// The PIN the library generated, while it is still the admin password.
+    pub fn factory_pin(&self) -> Option<String> {
+        self.host.lock_settings().admin_factory_pin.clone()
+    }
+
+    /// Whether reading needs a password.
+    pub fn read_protected(&self) -> bool {
+        self.read.is_set()
+    }
+
+    /// Every route the library answers.
+    pub fn router(&self) -> Router {
+        let own = Router::new()
+            .route(
+                &format!("{LIBRARY_PREFIX}/packages/{{id}}"),
+                get(package_file),
+            )
+            .route(
+                &format!("{LIBRARY_PREFIX}/packages/{{id}}/linked/{{*path}}"),
+                get(linked_file),
+            )
+            .route(&format!("{LIBRARY_PREFIX}/login"), post(read_login))
+            .route(
+                &format!("{LIBRARY_PREFIX}/admin/read-password"),
+                put(set_read_password),
+            )
+            .with_state(self.clone())
+            .nest(
+                &format!("{LIBRARY_PREFIX}/wallpapers"),
+                sm_mirror::router(self.host.dirs().wallpapers_dir()),
+            );
+        km_api::routes::shared_router(self.state.clone())
+            .merge(own)
+            .layer(from_fn_with_state(self.clone(), read_gate))
+            .layer(tower_http::trace::TraceLayer::new_for_http())
+    }
+
+    /// Claims the port, ready to serve.
+    ///
+    /// # Errors
+    ///
+    /// When the port cannot be bound.
+    pub async fn bind(&self) -> std::io::Result<km_api::Listening> {
+        km_api::bind_router(self.state.clone(), self.router()).await
+    }
+}
+
+/// Reads `--api-bind`: a port alone keeps `default`'s interface, an `ADDRESS:PORT` is taken whole.
+///
+/// The machine's rule for the same flag, and an error rather than a fallback for its reason: a value
+/// that will not read, quietly replaced by the default port, is the collision the flag was typed to
+/// avoid.
+///
+/// # Errors
+///
+/// A value that is neither.
+pub fn resolve_bind(value: &str, default: SocketAddr) -> anyhow::Result<SocketAddr> {
+    let value = value.trim();
+    if let Ok(port) = value.parse::<u16>() {
+        return Ok(SocketAddr::new(default.ip(), port));
+    }
+    value.parse::<SocketAddr>().map_err(|_| {
+        anyhow::anyhow!(
+            "could not read '{value}' as somewhere to bind: give a port on its own, like `8181`, \
+             or a full address, like `0.0.0.0:8181`"
+        )
+    })
+}
+
+/// What the `auth` TXT record says.
+fn auth_word(gate: &PasswordGate) -> &'static str {
+    if gate.is_set() { "password" } else { "none" }
+}
+
+/// Whether a path is open whatever the read password says.
+///
+/// Discovery, because it is how a client learns that a password is needed at all. The logins,
+/// because they are how it gets past one. And the admin routes, which the admin password guards.
+fn open_to_all(path: &str) -> bool {
+    path == "/api/v1/discover"
+        || path == km_api::routes::LOGIN_PATH
+        || path == km_api::routes::ADMIN_LOGIN_PATH
+        || path.starts_with("/api/v1/admin/")
+        || path == format!("{LIBRARY_PREFIX}/login")
+        || path.starts_with(&format!("{LIBRARY_PREFIX}/admin/"))
+}
+
+/// The read password, over every route that reads.
+///
+/// **Optional**: with none set every request passes, which is `PasswordGate::read`'s own rule. A
+/// token for the read level passes, and so does an admin token: whoever may change the library may
+/// read it.
+async fn read_gate(State(library): State<Library>, request: Request, next: Next) -> Response {
+    let path = request.uri().path();
+    if open_to_all(path)
+        || library.read.allows_headers(request.headers())
+        || library.state.caller_access(request.headers()) == Access::Admin
+    {
+        return next.run(request).await;
+    }
+    (
+        StatusCode::UNAUTHORIZED,
+        [(header::WWW_AUTHENTICATE, "Bearer")],
+        ApiError::Unauthorized(
+            "this library needs its read password: POST /library/v1/login".to_owned(),
+        ),
+    )
+        .into_response()
+}
+
+/// `GET /library/v1/packages/{id}` — the package's file, whole or by range.
+async fn package_file(
+    State(library): State<Library>,
+    Segment(id): Segment<String>,
+    headers: HeaderMap,
+) -> Response {
+    let Some(path) = library.host.package_file(&id) else {
+        return ApiError::NotFound(format!("package '{id}'")).into_response();
+    };
+    sm_range::serve_file(path, &headers).await
+}
+
+/// `GET /library/v1/packages/{id}/linked/{path}` — one of a linked package's song files.
+///
+/// **Checked before anything is opened**, by the rule `A linked file is read only from inside one
+/// folder`: the path is lexically safe, and once resolved it is still inside the library's folder
+/// for linked packages, below the package's own folder there. Only a linked package has any.
+async fn linked_file(
+    State(library): State<Library>,
+    axum::extract::Path((id, relative)): axum::extract::Path<(String, String)>,
+    headers: HeaderMap,
+) -> Response {
+    let Some((package, folder)) = library.host.linked_package(&id) else {
+        return ApiError::NotFound(format!("linked package '{id}'")).into_response();
+    };
+    if let Err(error) = km_kmpkg::linked::open_in(&folder, package.linked_root(), &relative) {
+        return ApiError::NotFound(format!("{relative}: {error}")).into_response();
+    }
+    let base = match package.linked_root() {
+        Some(root) => folder.join(root),
+        None => folder,
+    };
+    sm_range::serve_file(base.join(&relative), &headers).await
+}
+
+/// A password, for `POST /library/v1/login` and the read password's route.
+#[derive(Debug, Clone, Deserialize)]
+pub struct PasswordRequest {
+    /// The password, or `None` to clear the read password.
+    pub password: Option<String>,
+}
+
+/// A read token.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ReadToken {
+    /// The bearer token. A machine keeps it, keyed by the library's id.
+    pub token: String,
+    /// `None`: a read token lasts until the read password changes.
+    pub expires_in_secs: Option<u64>,
+}
+
+/// Whether reading needs a password, as the read password's route answers.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ReadPasswordDto {
+    /// Whether one is set.
+    pub read_password_set: bool,
+}
+
+/// `POST /library/v1/login` — the read password for a token.
+async fn read_login(
+    State(library): State<Library>,
+    peer: Peer,
+    Body(body): Body<PasswordRequest>,
+) -> Result<Json<ReadToken>, ApiError> {
+    let password = body.password.unwrap_or_default();
+    let grant = library
+        .read
+        .login(peer.rate_limit_key(), &password)
+        .map_err(|error| match error {
+            LoginError::NotConfigured => {
+                ApiError::NotFound("this library has no read password; reading is open".to_owned())
+            }
+            LoginError::Rejected => ApiError::Unauthorized("incorrect password".to_owned()),
+            LoginError::RateLimited { retry_after_secs } => ApiError::TooManyRequests {
+                retry_after_secs,
+                message: format!("too many attempts; try again in {retry_after_secs}s"),
+            },
+            LoginError::BadStoredHash => {
+                ApiError::Internal("the stored password hash is unreadable".to_owned())
+            }
+        })?;
+    Ok(Json(ReadToken {
+        token: grant.token,
+        expires_in_secs: grant.expires_in_secs,
+    }))
+}
+
+/// `PUT /library/v1/admin/read-password` — sets the read password, or clears it with `null`.
+///
+/// **Admin always**: reading may be open, changing who may read never is.
+async fn set_read_password(
+    State(library): State<Library>,
+    headers: HeaderMap,
+    Body(body): Body<PasswordRequest>,
+) -> Result<Json<ReadPasswordDto>, ApiError> {
+    if library.state.caller_access(&headers) != Access::Admin {
+        return Err(ApiError::Unauthorized(
+            "setting the read password needs the admin password".to_owned(),
+        ));
+    }
+    let hash = match body.password.as_deref().map(str::trim) {
+        None | Some("") => None,
+        Some(password) => {
+            if password.chars().count() < km_api::MIN_PASSWORD_CHARS {
+                return Err(ApiError::BadRequest(format!(
+                    "a password wants at least {} characters",
+                    km_api::MIN_PASSWORD_CHARS
+                )));
+            }
+            Some(sm_web_guard::hash_password(password).map_err(|error| {
+                ApiError::Internal(format!("the password could not be stored: {error}"))
+            })?)
+        }
+    };
+    library
+        .host
+        .change(|settings| settings.read_password_hash.clone_from(&hash))?;
+    library.read.set_hash(hash);
+    tracing::info!(set = library.read.is_set(), "the read password changed");
+    Ok(Json(ReadPasswordDto {
+        read_password_set: library.read.is_set(),
+    }))
+}

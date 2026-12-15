@@ -22,6 +22,7 @@ members = [
     "crates/machine/km-queue",
     "crates/machine/km-api",
     "crates/machine/km-install",
+    "crates/machine/km-library",
     "crates/machine/km-admin-pages",
     "crates/machine/karaokemachine",
     "crates/machine/km-machine-ios",
@@ -189,6 +190,10 @@ sm-ui = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.9.0" }
 sm-web-guard = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.9.0" }
 sm-web-static = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.9.0" }
 sm-webshell = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.9.0" }
+# The library server's: a package served by byte range, and the wallpaper folder served for
+# mirroring. Taken by `km-library` alone.
+sm-range = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.9.0" }
+sm-mirror = { git = "https://github.com/rrgmc/songmachine-lib", tag = "v0.9.0" }
 # Putting that same stream into a file, for the runs nobody is watching a console for. Shared by all
 # three programs here that can be started by their icon — the machine, the package builder and the
 # offline remote — which is the same three `km-console` serves and for a related reason: a
@@ -245,6 +250,8 @@ km-api = { path = "crates/machine/km-api" }
 # Out of the machine's crate because the library server does the same thing for every machine in
 # the house, and it cannot link SDL and the audio engine to do it. See `docs/decisions/library.md`.
 km-install = { path = "crates/machine/km-install" }
+# The song library server, as a library for the tests that hold it to the machine's answers.
+km-library = { path = "crates/machine/km-library" }
 # The owner's page, at `/admin/`. **One page set behind two hosts**: this machine serves
 # it in its own process, and `tools/cmd/assets/km-admin` serves the same markup over HTTP against a
 # machine on the network, with a trait per tab as the seam. Nothing in its handlers names `ApiState`,
