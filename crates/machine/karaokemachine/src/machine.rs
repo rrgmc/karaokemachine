@@ -1036,6 +1036,7 @@ impl Machine {
             Mode::Local => None,
             Mode::Library { files, .. } => Some(crate::library_songs::LibrarySongs::new(
                 &files.cache,
+                &files.token,
                 crate::library_songs::Budget::standard(settings.library.cache_bytes()),
             )),
         };
@@ -3096,6 +3097,7 @@ impl Machine {
         if let Mode::Library { files, .. } = &self.mode {
             self.library_songs = Some(crate::library_songs::LibrarySongs::new(
                 &files.cache,
+                &files.token,
                 budget,
             ));
         }

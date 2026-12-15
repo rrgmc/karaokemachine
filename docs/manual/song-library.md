@@ -57,8 +57,10 @@ password.** It is set on the **Library** tab, in the library's window or in Kara
 2. Type the read password in **New password** and press **Set the read password**.
 3. To open reading again, press **Open reading again** on the same card.
 
-**A library with a read password cannot yet serve songs to machines**: they copy its catalog and
-its pictures, and refuse each song when it is queued. Leave reading open for now.
+**A machine given the read password reads everything with it**: the catalog, the pictures and the
+songs. After you change the read password, a machine refuses the songs it has to ask the library
+for, saying the library needs its read password, until you choose the same library again on its
+card with the new one. It uses the new one from the next song, with no restart.
 
 ## Put packages and pictures on it
 

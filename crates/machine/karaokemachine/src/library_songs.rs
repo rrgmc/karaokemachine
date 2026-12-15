@@ -21,10 +21,15 @@
 //!   of the decoder, and the decoder reads only what is already in the cache, so it never waits on
 //!   the network itself. When the library stops answering and the lead runs out, the reader ends
 //!   the file there, and the machine says "The song library stopped answering".
+//! * **A library with a read password is read with the token** the owner's page kept in
+//!   `library/<id>/token`, as `Authorization: Bearer`. The token is read again before each package
+//!   is looked up, and a new one rebuilds the range client over the same cache folder, so a
+//!   password given while the machine runs counts from the next song. A library that answers 401
+//!   refuses the song in words that say the read password is missing or no longer taken.
 
 use std::collections::HashMap;
 use std::io::{Read, Seek, SeekFrom};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
@@ -95,7 +100,7 @@ pub(crate) enum Unservable {
     /// The library did not answer.
     Offline(String),
     /// It answered, and cannot serve this song: a package it no longer has, a file it replaced,
-    /// a read password this machine has no way to send.
+    /// a read password this machine was not given or that the library no longer takes.
     Refused(String),
 }
 
@@ -122,12 +127,50 @@ impl std::fmt::Display for Unservable {
     }
 }
 
+/// Why a library that answered 401 refused a song.
+pub(crate) const NEEDS_READ_PASSWORD: &str = "it needs its read password, and this machine's is \
+     missing or no longer taken; give it on this machine's owner's page, under This machine, Where \
+     the songs come from";
+
 /// Sorts a range read's failure.
 fn from_range(error: &RangeError) -> Unservable {
-    if error.is_unreachable() {
-        Unservable::Offline(error.to_string())
-    } else {
-        Unservable::Refused(error.to_string())
+    match error {
+        RangeError::Status { status: 401, .. } => {
+            Unservable::Refused(NEEDS_READ_PASSWORD.to_owned())
+        }
+        error if error.is_unreachable() => Unservable::Offline(error.to_string()),
+        error => Unservable::Refused(error.to_string()),
+    }
+}
+
+/// The read token the owner's page kept in `file`, when there is one.
+fn read_token(file: &Path) -> Option<String> {
+    let token = std::fs::read_to_string(file).ok()?;
+    let token = token.trim();
+    (!token.is_empty()).then(|| token.to_owned())
+}
+
+/// A range client over the cache folder, sending `token` on every request when there is one.
+/// `None`, said in the log, when the folder cannot be used.
+fn build_client(cache: &Path, budget: Budget, token: Option<&str>) -> Option<Client> {
+    let options = sm_range::Options {
+        block_size: budget.block,
+        read_ahead: budget.read_ahead,
+        headers: token
+            .map(|token| ("authorization".to_owned(), format!("Bearer {token}")))
+            .into_iter()
+            .collect(),
+        ..sm_range::Options::default()
+    };
+    match Client::with_options(cache, budget.cache, options) {
+        Ok(client) => Some(client),
+        Err(error) => {
+            tracing::error!(
+                %error,
+                "the cache for the song library's songs cannot be used; no song can be fetched"
+            );
+            None
+        }
     }
 }
 
@@ -346,11 +389,22 @@ impl LibrarySong {
     }
 }
 
+/// The range client, and the read token it sends.
+#[derive(Debug)]
+struct Reader {
+    token: Option<String>,
+    /// `None` when the cache folder could not be opened, which leaves every song unservable.
+    client: Option<Client>,
+}
+
 /// The songs of the one library a machine follows: its packages, opened, and the cache.
 #[derive(Debug)]
 pub(crate) struct LibrarySongs {
-    /// `None` when the cache folder could not be opened, which leaves every song unservable.
-    client: Option<Client>,
+    /// The cache folder, which every client this run builds shares.
+    cache: PathBuf,
+    /// `library/<id>/token`, which the owner's page may write while the machine runs.
+    token: PathBuf,
+    reader: Mutex<Reader>,
     budget: Budget,
     packages: Mutex<HashMap<String, (String, Opened)>>,
     /// A notice owed to the screen: a song ended or was skipped because the library stopped
@@ -359,35 +413,49 @@ pub(crate) struct LibrarySongs {
 }
 
 impl LibrarySongs {
-    /// The songs of a library, cached in `cache`.
-    pub(crate) fn new(cache: &Path, budget: Budget) -> Self {
-        let options = sm_range::Options {
-            block_size: budget.block,
-            read_ahead: budget.read_ahead,
-            ..sm_range::Options::default()
-        };
-        let client = match Client::with_options(cache, budget.cache, options) {
-            Ok(client) => Some(client),
-            Err(error) => {
-                tracing::error!(
-                    %error,
-                    "the cache for the song library's songs cannot be used; no song can be fetched"
-                );
-                None
-            }
-        };
+    /// The songs of a library, cached in `cache`, read with the token in `token` when there is one.
+    pub(crate) fn new(cache: &Path, token: &Path, budget: Budget) -> Self {
+        let held = read_token(token);
+        let client = build_client(cache, budget, held.as_deref());
         Self {
-            client,
+            cache: cache.to_owned(),
+            token: token.to_owned(),
+            reader: Mutex::new(Reader {
+                token: held,
+                client,
+            }),
             budget,
             packages: Mutex::new(HashMap::new()),
             notice: Arc::new(AtomicBool::new(false)),
         }
     }
 
+    /// The client for the token kept now, rebuilt when the token changed since the last ask.
+    ///
+    /// **The packages open with the old client are forgotten**, since each sends that client's
+    /// token, and the new client opens the same cache folder, so every block already fetched is
+    /// still there. A song playing through the old client keeps it until the song ends. Until
+    /// then two clients count one folder, which costs at most a block fetched twice or a block
+    /// counted against the bound twice, and never a wrong byte: a block is keyed by URL and ETag.
+    fn client(&self) -> Option<Client> {
+        let token = read_token(&self.token);
+        let mut reader = self.reader.lock().unwrap_or_else(PoisonError::into_inner);
+        if reader.token != token {
+            tracing::info!(
+                "the song library's read token changed; songs are read with the one kept now"
+            );
+            self.forget_all();
+            reader.client = None;
+            reader.client = build_client(&self.cache, self.budget, token.as_deref());
+            reader.token = token;
+        }
+        reader.client.clone()
+    }
+
     /// Bytes the cache holds now.
     #[cfg(test)]
     pub(crate) fn cached_bytes(&self) -> u64 {
-        self.client.as_ref().map_or(0, Client::cached_bytes)
+        self.client().map_or(0, |client| client.cached_bytes())
     }
 
     /// Whether every byte of a song is in the cache, asking the library for nothing but the
@@ -410,13 +478,15 @@ impl LibrarySongs {
 
     /// A library package, from those already open or opened now at `base`.
     fn package(&self, base: &str, id: &str) -> Result<Opened, Unservable> {
+        // Asked first: a new token forgets every open package, and takes `packages` to do it.
+        let client = self.client();
         let mut packages = self.packages.lock().unwrap_or_else(PoisonError::into_inner);
         if let Some((at, opened)) = packages.get(id)
             && at == base
         {
             return Ok(opened.clone());
         }
-        let client = self.client.clone().ok_or_else(|| {
+        let client = client.ok_or_else(|| {
             Unservable::Refused("this machine's cache for library songs cannot be used".to_owned())
         })?;
         let url = format!("{base}{}", km_api::library::package_path(id));

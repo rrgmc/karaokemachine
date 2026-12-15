@@ -471,7 +471,6 @@ read-password-heading = Who may read
 read-password-is-open = Reading is open: any machine or tool on the network can read this library's songs and pictures.
 read-password-is-set = Reading needs a password: machines and tools sign in before they read.
 read-password-hint = Installing and removing always need the library's password above, whatever you choose here. A machine asks for the read password when its owner chooses this library.
-read-password-limit = For now, a machine cannot play songs from a library with a read password: it copies the catalog and the pictures, and refuses each song when it is queued. Leave reading open for now.
 read-password-save = Set the read password
 read-password-clear = Open reading again
 read-password-set = Reading now needs the password.
