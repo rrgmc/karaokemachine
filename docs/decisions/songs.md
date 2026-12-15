@@ -1236,11 +1236,15 @@ reads from that last byte as a two-byte delta and then a lyric event. One byte s
 other test, so thousands of ordinary files lost the accent on a word. Their next event starts after
 their text, and a swallowed one starts inside it.
 
-**Rare, and measured over the whole corpus.** Files with a text event that swallows later events
-are a handful. The repair fixes the copies of one song, every copy byte-identical. It leaves alone
-the `.mid` copy of that song, because two bits are wrong in a second length right after the first,
-and repairing one would end the track at the other. It also leaves alone files broken some other way,
-which still read to where they break.
+**Rare, and measured over the whole corpus.** `truncation_census` over every file repairs 29 and
+leaves nothing sounding. 26 are byte-identical copies of the one song. The other 3 carry the credit
+`@ILyrics entered with WinKaraoke Creator` declared four bytes too long, which swallowed the next event's
+header and garbled that event. Left alone:
+
+- the `.mid` copy of the song, where a second length right after the first is two bits wrong, so
+  repairing one would end the track at the other;
+- a lyric whose length is two bits wrong, refused by the last-byte rule;
+- files broken some other way, which still read to where they break.
 
 ## A chord is not a word, and a bracket that opens every line is a mark
 
