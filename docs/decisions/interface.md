@@ -1583,7 +1583,9 @@ nothing but Task Manager stops it.
 **Closing the window still quits**, and there is deliberately no minimize-to-tray. A program somebody
 believes they closed must not be left running behind an icon they may not have noticed. So the
 `Closing the window is the quit` position in `The package builder's window` and `The remote's window`
-stands unchanged. The icon adds a case rather than altering one.
+stands unchanged. The icon adds a case rather than altering one. **The library server is the one
+exception**: machines in other rooms depend on it for the evening, so its window closes to the icon.
+See [`On a desktop the library lives in the icon bar, and its window manages it`](library.md#on-a-desktop-the-library-lives-in-the-icon-bar-and-its-window-manages-it).
 
 **The icon belongs to the executable, not to the window.** It is the windowed executable of each
 pair, in every mode, and never the console twin. The console twin has a console in the taskbar and a
