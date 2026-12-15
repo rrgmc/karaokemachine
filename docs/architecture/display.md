@@ -966,7 +966,7 @@ therefore carries no thickness, because there is no single right one for a frame
 their way to the screen. So a picture song and the machine's own screen share an entry; a string and
 the same string ringed more heavily are two. A ringed string holds one entry where the fill and the
 outline were two. The composition is larger than a glyph run by twice the ring on each axis. So
-`BUDGET_PX` covers more strings rather than fewer.
+the cache's budget covers more strings rather than fewer.
 
 **`render_to_image` takes a `Backdrop`**: the image, the scrim and the shape. They are one fact rather
 than three loose arguments, and they differ in nothing else between a wallpaper and a song's own
@@ -1036,6 +1036,20 @@ building, so a cache hit costs nothing. The card's rows are asked for first, the
 then the lyric rows, then `prepare_lyrics`, then `keep_idle_cached`. The first build left unfinished
 stops every later request in that frame. The cache builds one string at a time, so a second request
 would abandon the first one's stages, and both would start over on every frame.
+
+**A string that may wait must not be evicted while it is on screen, or it blinks.** The cache held
+a fixed 4 megapixels, enough for a 1080p frame's text with room to spare. On a 4096x2160 television
+a long lyric line is up to about 0.9 megapixels, and the frame's text came to more than the cache
+held. Each new string evicted the least recently used, which was a row the last frame drew and this
+one had not reached yet. Measured on the appliance with logging around each held-back row: the line
+waiting in the top row was evicted about once a second, left off for the 8 frames its rebuild took,
+and shown again. It stopped only when it was sung, because a sung line is built whole rather than
+left off. Two changes answer it. `draw` sizes the budget to the screen, two screens of pixel area
+and never under `sm-text`'s default, which is what 1080p already had. And `sm-text` since 0.9.2
+never evicts a string used this frame or the one before, so even a frame that asks for more than the
+budget goes over it rather than dropping a row it is drawing. That rule needs `begin_frame` once a
+frame. `Offscreen::draw` now calls it, because the stream draws through it at a video's frame rate
+and a cache that is never advanced never evicts.
 
 **A preparation slice can still overrun by a stage.** The card's first frame measured 5.5 to 12 ms in
 preparation on the iPad, with no single draw over 1 ms. One indivisible stage of a title in the
