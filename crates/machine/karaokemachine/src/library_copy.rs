@@ -5,8 +5,9 @@
 //! `Wallpapers are copied to each machine`, `The library advertises under a name of its own` and
 //! `A library's password is optional for reading and never for changing it`.
 //!
-//! **One thread, one round every [`CHECK_EVERY`].** A round finds the library, signs in when the
-//! owner typed a read password, and then brings each copy into step:
+//! **One thread, one round every [`CHECK_EVERY`].** A round finds the library and brings each copy
+//! into step, reading with the token the owner's page kept when the library has a read password
+//! (see [`crate::library_source`]):
 //!
 //! * **The catalog** follows `catalog_version`. `GET /api/v1/discover` is public, cheap and carries
 //!   the library's id and version, so a round where nothing changed costs one request. When the
@@ -20,7 +21,7 @@
 //!
 //! **Absence is never evidence.** A library that does not answer, answers with another id, or fails
 //! part-way leaves both copies exactly as they were; the next round tries again. Nothing here writes
-//! outside `library/<id>/` except `library.address` and `library.read_password` in the settings.
+//! outside `library/<id>/` except `library.address` in the settings.
 //!
 //! **Found by its id.** `library.address` is a cache. When it does not answer with the id this
 //! machine follows, `_kmlibrary._tcp` is browsed for that id (which `KM_NO_MDNS` declines), and a
@@ -34,8 +35,7 @@ use std::time::{Duration, Instant};
 
 use km_api::discover::Discovery;
 use km_api::library::{
-    CATALOG_PATH, CATALOG_VERSION_HEADER, CopiedSongDto, LOGIN_PATH, ReadToken,
-    WALLPAPERS_MANIFEST_PATH,
+    CATALOG_PATH, CATALOG_VERSION_HEADER, CopiedSongDto, WALLPAPERS_MANIFEST_PATH,
 };
 use km_catalog::{CatalogSong, CopyOf, InstalledPackage, Library, SongCode};
 use km_dirs::LibraryFiles;
@@ -149,8 +149,6 @@ pub(crate) struct Follower {
     find: Finder,
     /// The base URL the library last answered on.
     base: Option<String>,
-    /// A read password the library refused, not tried again this run.
-    refused_password: Option<String>,
     /// The wallpaper manifest the copy was last brought into step with.
     wallpapers_seen: Option<sm_mirror::Manifest>,
     /// The last problem logged, so a library that is off for the evening is said once.
@@ -172,13 +170,12 @@ impl Follower {
             agent,
             find,
             base: None,
-            refused_password: None,
             wallpapers_seen: None,
             last_said: None,
         }
     }
 
-    /// One round: find the library, sign in, and bring both copies into step.
+    /// One round: find the library, and bring both copies into step.
     pub(crate) fn round(&mut self, machine: &Machine) -> Round {
         let mut round = Round::default();
         let Some(discovery) = self.reach(machine) else {
@@ -189,7 +186,6 @@ impl Follower {
             return round;
         };
         round.reached = true;
-        self.sign_in(machine);
 
         let mut problems = Vec::new();
         match self.copy_catalog(machine, &discovery) {
@@ -211,7 +207,8 @@ impl Follower {
         }
         if round.locked {
             problems.push(format!(
-                "the song library {} needs its read password; put it in library.read_password",
+                "the song library {} needs its read password; give it to this machine on its \
+                 owner's page, under This machine, Where the songs come from",
                 self.id
             ));
         }
@@ -298,70 +295,6 @@ impl Follower {
             200 => Ok(response),
             401 => Err(Problem::Locked),
             status => Err(Problem::Failed(format!("{url} answered {status}"))),
-        }
-    }
-
-    /// Exchanges the read password the owner typed for a token, once.
-    ///
-    /// The password leaves the settings file as soon as it has been used, whichever way: a token
-    /// replaces it, and a library with no read password needs none. A password the library refuses
-    /// stays where the owner can see it, and is not tried again this run.
-    fn sign_in(&mut self, machine: &Machine) {
-        let Some(password) = machine.library_read_password() else {
-            return;
-        };
-        if self.refused_password.as_deref() == Some(password.as_str()) {
-            return;
-        }
-        let Some(base) = self.base.clone() else {
-            return;
-        };
-        let url = format!("{base}{LOGIN_PATH}");
-        let body = serde_json::json!({ "password": password }).to_string();
-        let answered = self
-            .agent
-            .post(&url)
-            .header("content-type", "application/json")
-            .send(&body);
-        let Ok(mut response) = answered else {
-            return;
-        };
-        match response.status().as_u16() {
-            200 => {
-                let token = response
-                    .body_mut()
-                    .read_to_string()
-                    .ok()
-                    .and_then(|body| serde_json::from_str::<ReadToken>(&body).ok());
-                let Some(token) = token else {
-                    self.say("the library's sign-in answered something unreadable".to_owned());
-                    return;
-                };
-                let written = std::fs::create_dir_all(&self.files.root).and_then(|()| {
-                    km_api::files::replace(&self.files.token, token.token.as_bytes())
-                });
-                if let Err(error) = written {
-                    self.say(format!(
-                        "the library's read token could not be kept: {error}"
-                    ));
-                    return;
-                }
-                tracing::info!(library = %self.id, "signed in to the song library");
-                machine.forget_library_read_password();
-            }
-            404 => {
-                tracing::info!(library = %self.id, "the song library has no read password; reading is open");
-                machine.forget_library_read_password();
-            }
-            401 => {
-                tracing::error!(
-                    library = %self.id,
-                    "the song library refused the password in library.read_password"
-                );
-                self.refused_password = Some(password);
-            }
-            // Rate-limited, or something else that may pass: the next round tries again.
-            _ => {}
         }
     }
 
@@ -543,12 +476,12 @@ impl Follower {
 }
 
 /// The base URL for an address as `library.address` holds it.
-fn base_url(address: &str) -> String {
+pub(crate) fn base_url(address: &str) -> String {
     km_api::discover::known::normalize(address, km_api::LIBRARY_DEFAULT_PORT)
 }
 
 /// The address `library.address` holds for a base URL: host and port, as the settings spell it.
-fn address_of(base: &str) -> String {
+pub(crate) fn address_of(base: &str) -> String {
     base.trim_end_matches('/')
         .trim_start_matches("http://")
         .to_owned()
@@ -564,4 +497,4 @@ fn remove_incoming(incoming: &Path) {
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

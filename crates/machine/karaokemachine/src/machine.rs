@@ -1231,19 +1231,28 @@ impl Machine {
         self.lock_library().replace_with_copy(incoming, copy)
     }
 
-    /// Where the library was last found, as `library.address` holds it.
+    /// Where the library this run follows was last found, as `library.address` holds it.
+    ///
+    /// **`None` once the owner has chosen another source for the next start**: the address then
+    /// belongs to that choice, and the library this run follows is found on the network instead.
     pub(crate) fn library_address(&self) -> Option<String> {
-        self.lock_settings().library.address.clone()
+        let settings = self.lock_settings();
+        self.still_chosen(&settings.library.source)
+            .then(|| settings.library.address.clone())
+            .flatten()
     }
 
     /// Remembers where the library was found, when that is somewhere else.
     ///
     /// **A cache, not an identity**: written only after the library at the new address answered
-    /// with the id this machine follows.
+    /// with the id this machine follows, and only while the settings still name that library, so a
+    /// round of the library this run follows cannot overwrite where the owner's next choice is.
     pub(crate) fn set_library_address(&self, address: &str) {
         {
             let mut settings = self.lock_settings();
-            if settings.library.address.as_deref() == Some(address) {
+            if !self.still_chosen(&settings.library.source)
+                || settings.library.address.as_deref() == Some(address)
+            {
                 return;
             }
             settings.library.address = Some(address.to_owned());
@@ -1251,21 +1260,39 @@ impl Machine {
         self.save_settings();
     }
 
-    /// The read password waiting to be exchanged for a token, if the owner typed one.
-    pub(crate) fn library_read_password(&self) -> Option<String> {
-        self.lock_settings()
-            .library
-            .read_password
-            .clone()
-            .filter(|password| !password.is_empty())
+    /// Whether `source` is still the library this run follows.
+    fn still_chosen(&self, source: &crate::settings::LibrarySource) -> bool {
+        match (&self.mode, source) {
+            (Mode::Library { id, .. }, crate::settings::LibrarySource::Library(chosen)) => {
+                id == chosen
+            }
+            _ => false,
+        }
     }
 
-    /// Takes the read password out of the settings file, once it has been used.
-    pub(crate) fn forget_library_read_password(&self) {
-        let had = self.lock_settings().library.read_password.take().is_some();
-        if had {
-            self.save_settings();
+    /// `library` in the settings: the source the next start will take its songs from.
+    pub(crate) fn library_settings(&self) -> crate::settings::LibrarySettings {
+        self.lock_settings().library.clone()
+    }
+
+    /// Chooses the source the next start takes its songs from, and writes it down now.
+    ///
+    /// **Written at once**, as an install is: it is a deliberate act on the owner's page, and a
+    /// choice lost to a power cut would be a machine starting on the wrong songs. **It changes
+    /// nothing in this run**: the mode was read once, by [`Machine::new`], because a song number
+    /// means a different song in each mode. See `Switching takes effect when the machine starts
+    /// again` in `docs/decisions/library.md`.
+    pub(crate) fn choose_library_source(
+        &self,
+        source: crate::settings::LibrarySource,
+        address: Option<String>,
+    ) {
+        {
+            let mut settings = self.lock_settings();
+            settings.library.source = source;
+            settings.library.address = address;
         }
+        self.save_settings();
     }
 
     /// The copy of the library's wallpaper packs changed: look at the folder again, and show it.
