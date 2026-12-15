@@ -29,6 +29,8 @@ songs survive a restart.
 - **Add it from a browser**, on the **Songs** tab of [the setup page](setup.md).
 - **Send it through [the API](api.md).**
 
+With several machines in the house, install it once on a [song library](song-library.md) instead.
+
 The Menu's file browser lets you choose several packages at once. The machine installs them one at
 a time, and says what happened to each.
 

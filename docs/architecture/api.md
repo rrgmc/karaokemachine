@@ -567,6 +567,26 @@ owner's page stay open, and a read token or an admin token passes the rest. The 
 whether one is set. That is the one place the machine's rule about TXT records and passwords does
 not apply, by `docs/decisions/library.md`.
 
+### What the library takes from songmachine-lib
+
+**The parts that know nothing about karaoke are songmachine-lib's**, because PianoMachine's library,
+planned in its own repository, is to use the same ones. That repository takes a crate only when two
+applications use it. The catalog, its copy, the banks, the queue-time fetch and the owner's pages
+stay here.
+
+| Piece | Crate | Here |
+|---|---|---|
+| Advertising and finding a service, `Known`, `choose`, the `url` TXT check | `sm-discover` | `km_api::discover`, with the service type as a parameter |
+| Opening a package from any seekable source, not only a `File` | `sm-pkg` | `km_kmpkg::Package::open_source` |
+| A file served by HTTP `Range`, and a `Read + Seek` client with read-ahead and a bounded disk cache | `sm-range` | `/library/v1/packages/{id}`, and a machine's `cache/` |
+| The optional read password and the token it issues | `sm-web-guard` | `PasswordGate::read()` |
+| A folder kept in step with a server's list, by name and checksum | `sm-mirror` | `/library/v1/wallpapers`, and a machine's `wallpapers/` copy |
+
+**`km-library` depends on neither the machine's crate nor SDL nor the audio engine.** It installs
+through `km-install` and serves through `km-api`. Its window is the remote's and the package
+builder's shell (`tao`, `wry`, `km-tray`) behind the `desktop` feature, showing its own `/admin/`;
+see [`desktop-shell.md`](desktop-shell.md).
+
 ## Singers
 
 **`km_queue::seats::Seats` is the registry, and it is pure state.** It draws no randomness and

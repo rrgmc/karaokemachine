@@ -1,6 +1,6 @@
 //! The machine and the song library answer the routes they share alike.
 //!
-//! **The two shared tests the library-server plan asks for**: one over the catalog routes and one
+//! **Two shared tests**: one over the catalog routes and one
 //! over the package and wallpaper routes, each sent to a machine's router and to a library's, with
 //! the same package or pack, and asserted to answer the same. They hold to account the move that
 //! gave both one implementation (`km_install::HostCatalog`, `km_api::routes::shared_router`): a

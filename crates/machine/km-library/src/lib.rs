@@ -3,8 +3,8 @@
 //!
 //! **No screen and no sound.** It needs the catalog, the package reader and the API, and nothing
 //! that draws or plays, so it runs on a desktop in another room or a box in a cupboard. The
-//! decisions are in `docs/decisions/library.md`; the plan it is built to is
-//! `docs/plans/library-server.md`.
+//! decisions are in `docs/decisions/library.md`, and how it is built in `docs/architecture/api.md`
+//! and `docs/architecture/persistence.md`.
 //!
 //! **The machine's routes, from the machine's code.** Discovery, the whole catalog surface and the
 //! package and wallpaper routes are `km_api::routes::shared_router`, over a catalog that is
