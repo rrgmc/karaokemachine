@@ -22,6 +22,12 @@ use sdl3::keyboard::{Keycode, Mod};
 /// How long without interaction before the Songs panel auto-hides itself.
 const AUTO_HIDE: Duration = Duration::from_secs(20);
 
+/// How long a pressed Queue button takes to fade from the flash back to its own color.
+const FLASH: Duration = Duration::from_millis(450);
+
+/// The frame interval a fading flash asks for.
+const FLASH_FRAME: Duration = Duration::from_millis(16);
+
 /// What a key press on [`SongsController`] asks the display loop to do next.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SongsKeyOutcome {
@@ -70,6 +76,8 @@ pub struct SongsController {
     tx: mpsc::Sender<Reply>,
     rx: mpsc::Receiver<Reply>,
     last_error: Option<String>,
+    /// The song whose Queue button was last pressed, and when.
+    flash: Option<(SongCode, Instant)>,
 }
 
 impl Default for SongsController {
@@ -103,7 +111,15 @@ impl SongsController {
             tx,
             rx,
             last_error: None,
+            flash: None,
         }
+    }
+
+    /// How much of the Queue button's flash is left at `now`: `1.0` at the press, `0.0` once spent.
+    fn flash_left(&self, now: Instant) -> Option<(SongCode, f32)> {
+        let (code, at) = self.flash?;
+        let gone = now.saturating_duration_since(at);
+        (gone < FLASH).then(|| (code, 1.0 - gone.as_secs_f32() / FLASH.as_secs_f32()))
     }
 
     /// Whether the Songs panel is currently open.
@@ -218,6 +234,14 @@ impl SongsController {
         if self.loading {
             let poll = Duration::from_millis(16);
             wake = Some(wake.map_or(poll, |d| d.min(poll)));
+        }
+        // A fading flash wants frames until it is spent, and one more to draw it gone.
+        if let Some((_, at)) = self.flash {
+            let left = FLASH.saturating_sub(now.saturating_duration_since(at));
+            if !left.is_zero() {
+                let next = left.min(FLASH_FRAME);
+                wake = Some(wake.map_or(next, |d| d.min(next)));
+            }
         }
         wake
     }
@@ -502,7 +526,8 @@ impl SongsController {
             }
             SongsHit::Queue(idx) => {
                 if let Some(row) = self.rows.get(idx) {
-                    self.enqueue_song(row.code, api, rt);
+                    self.flash = Some((row.code, Instant::now()));
+                    self.toggle_song(row.code, api, rt);
                 }
             }
         }
@@ -612,6 +637,7 @@ impl SongsController {
             active_initial: self.initial,
             rail_scroll: self.rail_scroll.offset(),
             focus: self.focus,
+            flash: self.flash_left(Instant::now()),
         };
         Some(SongsPanel::for_screen(room_w, room_h, state, pointer, mode))
     }
@@ -729,18 +755,81 @@ impl SongsController {
         });
     }
 
-    fn enqueue_song(&self, code: SongCode, api: &ApiState, rt: &tokio::runtime::Handle) {
+    /// Queues `code`, or takes it back out when it is the queue's last entry.
+    ///
+    /// **The queue is read where the change is made**, on the blocking thread, rather than from
+    /// the checkmark on the frame: a phone may have queued or removed a song since that frame was
+    /// drawn, and the last entry is exactly what that changes.
+    fn toggle_song(&self, code: SongCode, api: &ApiState, rt: &tokio::runtime::Handle) {
         let api = api.clone();
         let tx = self.tx.clone();
         rt.spawn(async move {
             let result = km_api::ops::off_runtime(&api, move |state| {
-                km_api::ops::enqueue(state, code)?;
-                Ok(())
+                match entry_to_unqueue(&state.controller().queue(), code) {
+                    Some(entry_id) => km_api::ops::dequeue(state, entry_id).map(|_| ()),
+                    None => km_api::ops::enqueue(state, code).map(|_| ()),
+                }
             })
             .await;
             if let Err(error) = result {
                 let _ = tx.send(Reply::ActionError(error.to_string()));
             }
         });
+    }
+}
+
+/// The entry a press of a row's Queue button takes away instead of queueing `code` again.
+///
+/// **Only the queue's last entry, and only when it is this song**: a second press straight after
+/// the first undoes it. A song waiting further up is queued again, because a room may want the
+/// same song twice — and a song that is only playing is queued again too, so the button never
+/// stops the song on the deck.
+fn entry_to_unqueue(queue: &[km_queue::queue::QueueEntry], code: SongCode) -> Option<u64> {
+    queue
+        .last()
+        .filter(|entry| entry.number == code)
+        .map(|entry| entry.id)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use km_queue::queue::QueueEntry;
+
+    fn entry(id: u64, number: u32) -> QueueEntry {
+        QueueEntry {
+            id,
+            number: SongCode::new(number),
+            title: format!("Song {number}"),
+            artist: None,
+            singer: None,
+            duration_ms: 0,
+            seat: None,
+        }
+    }
+
+    #[test]
+    fn a_song_not_waiting_is_queued() {
+        let queue = [entry(1, 1001)];
+        assert_eq!(entry_to_unqueue(&queue, SongCode::new(2002)), None);
+        assert_eq!(entry_to_unqueue(&[], SongCode::new(2002)), None);
+    }
+
+    #[test]
+    fn the_last_entry_is_taken_back() {
+        let queue = [entry(1, 2002), entry(2, 1001)];
+        assert_eq!(entry_to_unqueue(&queue, SongCode::new(1001)), Some(2));
+    }
+
+    #[test]
+    fn a_song_further_up_is_queued_again() {
+        let queue = [entry(1, 1001), entry(2, 2002)];
+        assert_eq!(entry_to_unqueue(&queue, SongCode::new(1001)), None);
+    }
+
+    #[test]
+    fn of_two_copies_only_the_last_goes() {
+        let queue = [entry(1, 1001), entry(2, 2002), entry(3, 1001)];
+        assert_eq!(entry_to_unqueue(&queue, SongCode::new(1001)), Some(3));
     }
 }

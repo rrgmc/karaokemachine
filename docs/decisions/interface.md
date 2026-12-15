@@ -3070,6 +3070,14 @@ Going through the same operations as the HTTP handlers keeps every open phone in
 happened on screen. A song queued from the screen carries the same origin as a song dialed on the
 number pad, with no singer; picking a singer on screen is left out for now.
 
+**A row's *Queue* takes the song back out only when it is the queue's last entry.** A second
+press straight after the first undoes it. Anywhere further up, the press queues the song again,
+because a room may want the same song twice. A song that is only playing is queued again too; the
+button never stops the song on the deck.
+
+**The press lights the button and fades back over about half a second**, at once and before the
+queue answers, so a press is visibly taken even when the checkmark does not move.
+
 ## The transport bar replaces the strip where a pointer or touch can reach it
 
 **Along the bottom of the playing screen sits a transport bar with Restart, Play/Pause (the
