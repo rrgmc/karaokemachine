@@ -39,7 +39,9 @@ Problems tab, and nothing that belongs to a machine with a screen and sound. One
 "install a package" the same act in every program.
 
 **`km-admin` manages a library too, with fewer tabs than a machine.** Its front door lists
-libraries beside machines. Opened on a library, it shows the Songs and Pictures tabs, where the
+libraries beside machines. It finds them on the network the way it finds machines, by browsing
+`_kmlibrary._tcp` beside `_karaokemachine._tcp`, and an address typed in still works for either.
+Opened on a library, it shows the Songs and Pictures tabs, where the
 owner installs, lists and removes packages and wallpaper packs, and the Library tab. It shows
 nothing a library does not have: no Sound tab, no screen language, no microphones, no rotation, no
 password reset. Its searching for pictures sends to a library as it sends to a machine. It goes

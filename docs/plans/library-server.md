@@ -104,7 +104,9 @@ PianoMachine adopts them in milestone 8. That milestone is part of this plan, no
 
 ### 6. The tools
 
-- [ ] `km-admin` and `km-package-builder` list libraries beside machines and send to them.
+- [ ] `km-admin` and `km-package-builder` list libraries beside machines and send to them, finding
+      both by discovery (`_kmlibrary._tcp` beside `_karaokemachine._tcp`) as well as by a typed
+      address.
 - [ ] `km-admin` opens a library as a fourth `km-admin-pages` capability set: Songs, Pictures and
       Library, installing, listing and removing packages and wallpaper packs over HTTP, and none of
       a machine's Sound, screen language, microphone, rotation or password-reset controls.
