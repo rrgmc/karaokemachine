@@ -232,8 +232,8 @@ impl SongsPanel {
         pointer: Option<(f32, f32)>,
         mode: Mode,
     ) -> Self {
-        let px = (height / 720.0).max(1.0);
-        let scale = Scale::new(px, mode);
+        // At a display scale of one: the height alone, as a television and a test lay it out.
+        let scale = crate::scale::ui_scale(height, 1.0, mode);
         Self::with_scale(width, height, state, pointer, scale)
     }
 
@@ -315,7 +315,13 @@ impl SongsPanel {
         // Table column header + scrollable results viewport below the header row (plus a vertical
         // letter rail on TV).
         let col_header_y = header_y + target + (gap * 0.75).round();
-        let col_header_h = scale.pt(if scale.is_tv() { 26.0 } else { 20.0 }).round();
+        let col_header_h = scale
+            .pt(if scale.is_tv() || scale.is_touch() {
+                26.0
+            } else {
+                20.0
+            })
+            .round();
         let list_y = col_header_y + col_header_h + scale.pt(4.0).round();
         let list_h = (card.y + card.h - pad_y - list_y).max(0.0);
         let row_gap = scale.pt(4.0).round();
@@ -536,6 +542,12 @@ impl SongsPanel {
         let col_code = catalog.msg(words::SONGS_COL_CODE);
         let col_title = catalog.msg(words::SONGS_COL_TITLE);
         let col_artist = catalog.msg(words::SONGS_COL_ARTIST);
+        // One step up from tiny on touch, as the rows below it are.
+        let header_size = if self.scale.is_touch() {
+            Size::Small
+        } else {
+            Size::Tiny
+        };
         layer.label(
             FRect::new(
                 cols.code_x,
@@ -544,7 +556,7 @@ impl SongsPanel {
                 self.col_header.h,
             ),
             &col_code,
-            Size::Tiny,
+            header_size,
             ui.dim,
             Align::Left,
         );
@@ -556,7 +568,7 @@ impl SongsPanel {
                 self.col_header.h,
             ),
             &col_title,
-            Size::Tiny,
+            header_size,
             ui.dim,
             Align::Left,
         );
@@ -568,7 +580,7 @@ impl SongsPanel {
                 self.col_header.h,
             ),
             &col_artist,
-            Size::Tiny,
+            header_size,
             ui.dim,
             Align::Left,
         );
@@ -578,6 +590,21 @@ impl SongsPanel {
         }
 
         layer
+    }
+
+    /// The face a result row's words are drawn in, and how much wider that is than
+    /// [`Size::Small`].
+    ///
+    /// A touch row is the 44 pt finger target rather than the mouse's 30 pt, so on a phone the
+    /// small face sat in rows half again its height and read as too small. Touch draws the row in
+    /// the full face instead, which is `1 / 0.7` the small one in `sm-text` -- about the ratio the
+    /// row itself grew by.
+    fn row_text(&self) -> (Size, f32) {
+        if self.scale.is_touch() {
+            (Size::Large, 1.0 / 0.7)
+        } else {
+            (Size::Small, 1.0)
+        }
     }
 
     /// Horizontal column layout shared by the table header and every result row.
@@ -591,8 +618,9 @@ impl SongsPanel {
         let row_w = (self.viewport.w - sb_room).max(0.0);
         let gap = s.gap();
         let pad_x = s.pt(8.0).round();
-        let code_w = s.pt(if s.is_tv() { 104.0 } else { 74.0 });
-        let len_w = s.pt(if s.is_tv() { 82.0 } else { 56.0 });
+        let (_, grow) = self.row_text();
+        let code_w = s.pt(if s.is_tv() { 104.0 } else { 74.0 * grow });
+        let len_w = s.pt(if s.is_tv() { 82.0 } else { 56.0 * grow });
         let check_w = s.pt(if s.is_tv() { 28.0 } else { 22.0 });
         let btn_w = s.pt(if s.is_tv() { 104.0 } else { 72.0 });
 
@@ -724,6 +752,7 @@ impl SongsPanel {
         let btn_inset = ((self.row_h - btn_h) / 2.0).round();
 
         let lbl_queue = catalog.msg(words::SONGS_ACTION_QUEUE);
+        let (row_size, _) = self.row_text();
 
         let max_scroll = (self.content_h - self.viewport.h).max(0.0);
         let scroll = if self.state.scroll.is_finite() {
@@ -735,6 +764,14 @@ impl SongsPanel {
         let mut pressable_idx = 0usize;
         let mut focused_pressable: Option<usize> = None;
 
+        // With a mouse the whole row queues its song, not only the Queue button: the row is a
+        // pressable fill under the button, so the button still wins where the two overlap. Touch
+        // keeps the button alone, because a finger flicking the list lands on rows.
+        let row_pressable = self.scale.mode == Mode::Mouse;
+        let hover = self
+            .pointer
+            .filter(|&(x, y)| self.state.open_popup.is_none() && inside(self.viewport, x, y));
+
         for (i, song) in self.state.rows.iter().enumerate() {
             let ry = self.viewport.y - scroll + i as f32 * (self.row_h + self.row_gap);
             // Skip rows completely outside the visible viewport.
@@ -742,7 +779,20 @@ impl SongsPanel {
                 continue;
             }
             let row = FRect::new(self.viewport.x, ry, cols.row_w, self.row_h);
-            content.fill(row, ui.raised, s.pt(6.0).round());
+            if row_pressable {
+                let lit = hover.is_some_and(|(x, y)| inside(row, x, y));
+                content.push(
+                    row,
+                    Kind::Fill {
+                        color: if lit { ui.line } else { ui.raised },
+                        radius: s.pt(6.0).round(),
+                    },
+                    Some(SongsHit::Queue(i)),
+                );
+                pressable_idx += 1;
+            } else {
+                content.fill(row, ui.raised, s.pt(6.0).round());
+            }
 
             let code_rect = FRect::new(cols.code_x, row.y, cols.code_w, row.h);
             let title_rect = FRect::new(cols.title_x, row.y, cols.title_w, row.h);
@@ -754,17 +804,17 @@ impl SongsPanel {
             content.label(
                 code_rect,
                 &song.code.to_string(),
-                Size::Small,
+                row_size,
                 ui.accent,
                 Align::Left,
             );
-            content.label(title_rect, &song.title, Size::Small, ui.ink, Align::Left);
+            content.label(title_rect, &song.title, row_size, ui.ink, Align::Left);
             if let Some(artist) = song.artist.as_deref().filter(|a| !a.is_empty()) {
-                content.label(artist_rect, artist, Size::Small, ui.dim, Align::Left);
+                content.label(artist_rect, artist, row_size, ui.dim, Align::Left);
             }
             if song.duration_ms > 0 {
                 let dur = format_duration(song.duration_ms);
-                content.label(len_rect, &dur, Size::Small, ui.dim, Align::Right);
+                content.label(len_rect, &dur, row_size, ui.dim, Align::Right);
             }
             if song.queued {
                 content.push(
@@ -1352,6 +1402,58 @@ mod tests {
             1,
             "only the one queued row carries a checkmark"
         );
+    }
+
+    /// With a mouse, a click anywhere on a result row queues it; touch keeps the button alone.
+    #[test]
+    fn a_mouse_click_anywhere_on_a_row_queues_it() {
+        let ui = Theme::default().ui();
+        let catalog = words::messages(Locale::English);
+        for (mode, expected) in [(Mode::Mouse, Some(SongsHit::Queue(1))), (Mode::Touch, None)] {
+            let panel = SongsPanel::for_screen(1280.0, 720.0, base_state(false), None, mode);
+            let cols = panel.row_columns();
+            let vp = panel.viewport();
+            let row_y = vp.y + panel.row_h + panel.row_gap + panel.row_h / 2.0;
+            for x in [
+                cols.code_x + 2.0,
+                cols.title_x + cols.title_w / 2.0,
+                cols.artist_x + 2.0,
+            ] {
+                assert_eq!(
+                    panel.hit(x, row_y, catalog, ui),
+                    expected,
+                    "{mode:?} at x={x}"
+                );
+            }
+            // The button itself queues in every mode.
+            let bx = cols.queue_x + cols.btn_w / 2.0;
+            assert_eq!(
+                panel.hit(bx, row_y, catalog, ui),
+                Some(SongsHit::Queue(1)),
+                "{mode:?}: the Queue button"
+            );
+        }
+    }
+
+    /// A touch row is taller than a mouse row, so its words are drawn in the larger face.
+    #[test]
+    fn touch_rows_draw_their_words_in_the_full_face() {
+        let ui = Theme::default().ui();
+        let catalog = words::messages(Locale::English);
+        for (mode, expected) in [(Mode::Mouse, Size::Small), (Mode::Touch, Size::Large)] {
+            let panel = SongsPanel::for_screen(1280.0, 720.0, base_state(false), None, mode);
+            let results = panel.results_view(catalog, ui);
+            let title = results
+                .content
+                .widgets
+                .iter()
+                .find_map(|w| match &w.kind {
+                    Kind::Label { text, size, .. } if text == "Bohemian Rhapsody" => Some(*size),
+                    _ => None,
+                })
+                .expect("title label");
+            assert_eq!(title, expected, "{mode:?}");
+        }
     }
 
     #[test]
