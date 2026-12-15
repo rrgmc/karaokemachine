@@ -464,8 +464,25 @@ pub async fn songs_page(
 ) -> Response {
     let locale = state.locale(&headers);
     // Getting off the runtime is the implementation's decision now — see `Songs::packages`, where
-    // the catalog mutex an install holds for seconds is what makes it one.
-    let packages = state.songs.packages().await.unwrap_or_default();
+    // the catalog mutex an install holds for seconds is what makes it one. Where the songs come from
+    // is local and asks nothing of the network; together, so the page waits once.
+    let (packages, sources) = tokio::join!(state.songs.packages(), song_sources(&state));
+    let packages = packages.unwrap_or_default();
+    // **Asked only while a choice waits for the next start**, the one moment the card offers a
+    // restart. Only the machine's own host has a song source, so a tool drawing this tab for a
+    // library never asks `identity`, whose route a library does not mount.
+    let power = if sources
+        .as_ref()
+        .is_some_and(crate::machine::Sources::pending)
+    {
+        state
+            .machine
+            .identity()
+            .await
+            .is_ok_and(|identity| identity.power)
+    } else {
+        false
+    };
 
     let total_songs: usize = packages.iter().map(|listing| listing.song_count).sum();
     let words = crate::words::messages(locale);
@@ -520,7 +537,12 @@ pub async fn songs_page(
     // A host with no such switch, or one that cannot be read, draws no card. **Nor does a library**,
     // whose folder for linked packages is a line in its `settings.json` rather than a switch: its
     // controller has no `set_linked_packages`, and a card whose Save can only be refused is left out.
-    let linked_packages = if state.capabilities.library {
+    // **Nor a machine on a library**: the packages it plays are the library's, and a linked package
+    // reaches this machine only through its own folders, which it does not read while on one.
+    let on_a_library = sources
+        .as_ref()
+        .is_some_and(|sources| sources.running.is_library());
+    let linked_packages = if state.capabilities.library || on_a_library {
         None
     } else {
         state
@@ -554,6 +576,8 @@ pub async fn songs_page(
             packages,
             accepts: km_api::uploads::accept_for(km_api::machine::Upload::Package),
             linked_packages,
+            sources,
+            power,
         },
         locale,
     )
@@ -1207,11 +1231,10 @@ pub async fn machine_page(
     // two questions with no dependency between them, and over HTTP a page that waits out the first
     // before starting the second cannot say *the machine is not answering* until it has waited
     // twice.
-    let (identity, switches, access, sources) = tokio::join!(
+    let (identity, switches, access) = tokio::join!(
         state.machine.identity(),
         state.switches.read(),
-        state.machine.access(),
-        song_sources(&state)
+        state.machine.access()
     );
     let identity = identity.unwrap_or_default();
     let mut switches = switches.unwrap_or_default();
@@ -1257,7 +1280,6 @@ pub async fn machine_page(
             updates,
             power: identity.power,
             shutdown: identity.shutdown,
-            sources,
         },
         locale,
     )
@@ -1323,7 +1345,7 @@ pub async fn song_source_page(
     headers: HeaderMap,
 ) -> Response {
     let Some(source) = state.song_source.clone() else {
-        return Redirect::to("/admin/machine").into_response();
+        return Redirect::to("/admin/songs").into_response();
     };
     let locale = state.locale(&headers);
     // The look waits seconds; the rest is local. Together, so the page waits once.
@@ -1346,7 +1368,7 @@ pub async fn song_source_page(
     };
     views::page(
         &views::SongSourcePage {
-            chrome: chrome(&state, Tab::Machine, locale).await,
+            chrome: chrome(&state, Tab::Songs, locale).await,
             notice,
             sources: sources.ok(),
             found,
@@ -1384,7 +1406,7 @@ pub async fn choose_library(
     Form(form): Form<LibraryChoiceForm>,
 ) -> Response {
     let Some(source) = state.song_source.clone() else {
-        return Redirect::to("/admin/machine").into_response();
+        return Redirect::to("/admin/songs").into_response();
     };
     let words = crate::words::messages(state.locale(&headers));
     let address = form.address.trim().to_owned();
@@ -1449,7 +1471,7 @@ pub async fn choose_library(
 /// `POST /admin/machine/library/local` — the machine's own songs again, from the next start.
 pub async fn use_own_songs(State(state): State<Admin>, headers: HeaderMap) -> Response {
     let Some(source) = state.song_source.clone() else {
-        return Redirect::to("/admin/machine").into_response();
+        return Redirect::to("/admin/songs").into_response();
     };
     let locale = state.locale(&headers);
     match source.use_own_songs().await {

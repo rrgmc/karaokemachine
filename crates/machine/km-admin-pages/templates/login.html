@@ -12,7 +12,7 @@
 </head>
 <body class="centered">
 
-<main class="card">
+<main class="sign-in">
   <h1>{{ "admin-title"|t }}</h1>
   {% match notice %}
   {% when Some with (notice) %}
@@ -24,7 +24,7 @@
       {{ "password-field"|t }}
       <input type="password" name="password" autocomplete="current-password" autofocus required>
     </label>
-    <button type="submit">{{ "sign-in"|t }}</button>
+    <button type="submit" class="primary">{{ "sign-in"|t }}</button>
   </form>
 </main>
 

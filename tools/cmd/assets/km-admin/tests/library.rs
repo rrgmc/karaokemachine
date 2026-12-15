@@ -270,12 +270,17 @@ async fn starting_at_sign_in_is_read_and_set_over_the_librarys_route() {
     let (status, text) = get(&state, "/admin/library").await;
     assert_eq!(status, StatusCode::OK, "{text}");
     assert!(
-        text.contains(r#"action="/admin/library/autostart""#),
-        "the checkbox is drawn: {text}"
+        text.contains(r#"action="/admin/library/autostart?at=autostart""#),
+        "the switch is drawn: {text}"
     );
+    let form = text
+        .split_once(r#"action="/admin/library/autostart?at=autostart""#)
+        .and_then(|(_, after)| after.split_once("</form>"))
+        .map(|(form, _)| form)
+        .expect("the switch's form closes");
     assert!(
-        text.contains(r#"name="on" value="yes" checked"#),
-        "ticked, as the library says: {text}"
+        form.contains(r#"role="switch" aria-checked="true""#) && !form.contains(r#"name="on""#),
+        "on, as the library says, and pressing it posts nothing, which is off: {form}"
     );
 
     Mock::given(method("PUT"))
@@ -304,7 +309,7 @@ async fn starting_at_sign_in_is_read_and_set_over_the_librarys_route() {
         .expect("the change never reached the library");
     let body: km_api::dto::AutostartRequest =
         serde_json::from_slice(&sent.body).expect("an autostart body");
-    assert!(!body.on, "an unticked box turns it off");
+    assert!(!body.on, "an empty post turns it off");
     assert_eq!(
         sent.headers
             .get("authorization")
@@ -322,7 +327,7 @@ async fn the_read_password_is_set_and_cleared_over_the_librarys_route() {
     let (status, text) = get(&state, "/admin/library").await;
     assert_eq!(status, StatusCode::OK, "{text}");
     assert!(
-        text.contains(r#"action="/admin/library/read-password""#),
+        text.contains(r#"action="/admin/library/read-password?at=read-password""#),
         "the box is drawn: {text}"
     );
     assert!(

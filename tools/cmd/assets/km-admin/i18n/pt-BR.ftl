@@ -18,14 +18,14 @@
 
 door-heading = Qual máquina?
 door-password = A senha da máquina
-door-explained = Tudo o que este programa envia vai para a máquina ou a biblioteca de músicas escolhida aqui. Ela precisa estar ligada, para poder conferir a senha.
+door-explained = Tudo o que este programa envia vai para cá. Precisa estar ligada, para conferir a senha.
 door-chosen-unnamed = A última máquina escolhida
 door-last-used = usada por último
 door-another = Usar outro endereço
 door-typed = Usar este endereço
 door-address = O endereço da máquina
 door-address-example = 192.168.1.50
-door-library-address = Uma biblioteca de músicas responde em uma porta própria, então digite-a junto com o endereço: 192.168.1.50:8183.
+door-library-address = Uma biblioteca de músicas tem porta própria: 192.168.1.50:8183.
 door-looking = Procurando máquinas nesta rede…
 door-none-found = Nenhuma máquina ou biblioteca de músicas respondeu. Procure de novo quando a máquina estiver ligada, ou use outro endereço.
 door-look-again = Procurar de novo
@@ -47,7 +47,7 @@ door-where = A senha é um código de seis dígitos na tela da própria máquina
 
 door-locale-heading = Em que idioma este programa está
 door-locale-save = Salvar
-door-locale-note = Isto vale para as páginas que você está lendo, neste computador. O que aparece na tela da máquina é Idioma da tela, na aba Esta máquina.
+door-locale-note = O idioma destas páginas. A tela da máquina é configurada em Idioma da tela.
 door-locale-changed = Estas páginas agora estão neste idioma.
 door-needs-an-address = Digite um endereço, ou escolha uma máquina.
 door-no-machine = Não foi possível usar esse endereço.
@@ -84,8 +84,8 @@ job-stop = Parar
 ## A tabela de bancos --------------------------------------------------------
 
 sound-heading = Som
-sound-lead = Um banco de som fornece os instrumentos com que uma música MIDI é tocada. Baixe um aqui e envie-o para a máquina.
-sound-note = A nota de cada linha vem de ouvir aquele banco. A licença mostrada é a que o próprio arquivo do banco declara. Os downloads vêm do endereço de cada editor; este projeto não espelha nada. Se a sua máquina tiver conexão própria com a internet, ela mesma pode baixar bancos.
+sound-lead = Um banco de som é o conjunto de instrumentos com que as músicas MIDI tocam. Baixe um e envie-o para a máquina.
+sound-note = As notas vêm de ouvir cada banco; as licenças são as que cada arquivo declara. Os downloads vêm de cada editor.
 
 banks-no-answer = A máquina não respondeu, então esta lista não pode mostrar quais bancos ela já tem. Você ainda pode baixar bancos; eles ficam salvos neste computador.
 
@@ -113,7 +113,7 @@ bank-remove-confirm = Remover { $bank } da pasta deste programa? A máquina mant
 
 packs-heading = Pacotes neste computador
 packs-empty = Nenhum pacote ainda. Uma busca concluída salva o pacote dela aqui, e ele fica até você removê-lo.
-packs-note = Cada pacote é um arquivo zip que você pode enviar para quantas máquinas quiser. Remover um apaga apenas deste computador; uma máquina mantém o que já recebeu.
+packs-note = Um pacote é um zip que pode ir para quantas máquinas quiser. Removê-lo aqui não mexe nas cópias das máquinas.
 
 column-pack = Pacote
 column-pictures = Imagens
@@ -124,7 +124,7 @@ pack-remove-confirm = Remover { $pack } da pasta deste programa? Uma máquina pa
 ## Procurando imagens --------------------------------------------------------
 
 pictures-heading = Imagens
-pictures-lead = Encontre imagens de fundo com contraste suficiente para as letras continuarem legíveis e envie-as para a máquina. O contraste é medido na parte da tela que as letras ocupam. A comparação é com a cor com que são desenhadas e com o escurecimento que a máquina aplica.
+pictures-lead = Encontre fundos sobre os quais as letras continuam legíveis, e envie-os para a máquina.
 
 providers-heading = Onde procurar
 provider-no-account = não precisa de conta
@@ -140,7 +140,7 @@ key-remember-windows-lead = Gravada na pasta deste programa.
 key-remember-windows-warning = O Windows não tem uma configuração por arquivo, só para o dono, que este programa possa aplicar. Então a sua pasta de perfil protege a chave, e nada mais a protege.
 
 pack-name-field = Nome do pacote
-pack-name-hint = Entra no nome do zip, que também é como a máquina vai chamá-lo. Letras minúsculas, dígitos e traços; qualquer outra coisa é descartada, e o que sobra é mostrado de volta aqui.
+pack-name-hint = Também é o nome que a máquina mostra. Letras minúsculas, dígitos e traços.
 pack-name-needed = Dê um nome a este pacote antes de procurar. Ele entra no nome do arquivo, que é como você vai distinguir dois pacotes.
 
 terms-field = O que procurar, um por linha
@@ -151,13 +151,13 @@ contrast-hint = 7,0 é WCAG AAA, que é o contraste com que o pacote da própria
 ask-width-field = Pedir pelo menos (px de largura)
 ask-width-hint = O que se pede ao provedor, pela descrição que ele mesmo dá da fotografia.
 keep-width-field = Manter pelo menos (px de largura)
-keep-width-hint = A largura que o arquivo baixado precisa ter de fato, que muitas vezes é menor do que o provedor informou. Se todos os resultados forem rejeitados como too_small_on_disk, reduza este valor.
+keep-width-hint = O que o arquivo baixado precisa ter de fato. Reduza se tudo for rejeitado como too_small_on_disk.
 
 action-save = Salvar
 action-forget-keys = Esquecer todas as chaves lembradas
 
 search-heading = Procurar
-search-note = Só a etapa de busca baixa alguma coisa. Medir e montar reaproveitam o que já foi baixado, então você pode mudar as opções acima e rodar de novo sem procurar de novo.
+search-note = Só a busca baixa arquivos. Mude as opções e rode de novo sem buscar de novo.
 search-kept = O pacote pronto fica salvo neste computador. Envie-o para uma máquina pela lista abaixo.
 action-search = Procurar, medir e montar
 

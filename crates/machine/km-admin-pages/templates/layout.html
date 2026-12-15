@@ -4,42 +4,61 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>{{ chrome.title }}</title>
-  {# **This crate's own route and not the machine's `/icon.png`**, which exists in one host and was
-     being asked of every host. The bytes are the host's — four programs in this product can be open
-     at once and the favicon is what tells two tabs apart. See `Admin::icon_png`. #}
+  {# **This crate's own route and not the machine's `/icon.png`**: the bytes are the host's, and the
+     favicon is what tells two programs' tabs apart. See `Admin::icon_png`. #}
   <link rel="icon" href="/admin/static/icon.png?v={{ chrome.assets }}">
   <link rel="stylesheet" href="/admin/static/admin.css?v={{ chrome.assets }}">
-  {# **The scripts a host asked for, on every page that host serves.**
-
-     `/admin/ is the owner's page` says the machine's pages carry no script, and they still do not:
-     the machine declares none, so this loop draws nothing and every page it serves is byte-for-byte
-     scriptless — `no_page_the_machine_serves_carries_a_script` holds that. What a host declares
-     reaches the tabs as well as its own pages, because the upload forms are this crate's markup and
-     a form post that reports nothing while it runs cannot be told from a program that has stopped.
-
-     `defer`, in the order given: htmx first, then the script that listens to it. #}
+  {# **The scripts a host asked for.** The machine declares none, so every page it serves stays
+     scriptless -- `no_page_the_machine_serves_carries_a_script` holds that. `defer`, in order. #}
   {% for script in chrome.scripts %}<script src="{{ script }}" defer></script>
   {% endfor %}
-  {# Empty for every page but the farewell, which is the only one that has anything to put in a
-     head — a meta refresh bringing the tab back after a restart. #}
+  {# Empty for every page but the farewell, which puts a meta refresh here. #}
   {% block head %}{% endblock %}
 </head>
-<body>
+<body class="{% if chrome.front_door %}door-page{% else %}app{% endif %}">
 
-<header class="top">
-  <h1>{{ chrome.machine_name }}</h1>
-  {# The heading is the *machine's* name on both surfaces, because that is what the page is about.
-     **Which program is drawing it is a second fact and only one host has one**: `What the tool calls
-     itself` requires km-admin's pages to say *KaraokeMachine Admin*, and on the machine's own pages a label
-     would be the box introducing itself to somebody already looking at its address. #}
-  <p class="sub">
-    {{ "admin-title"|t }}{% match chrome.program %}{% when Some with (program) %} <span class="program">{{ program }}</span>{% when None %}{% endmatch %}
-  </p>
-</header>
+{# **An application window, not a document.** The strip is a sidebar on a wide screen and a bar
+   across the top on a narrow one; the machine's name heads it. Which program is drawing it is a
+   second fact only a tool has (`What the tool calls itself`), so it is a sub-line there and absent
+   on the machine's own pages.
 
+   **The strip is one order on both surfaces** (`Two admin surfaces, one vocabulary`). *Different
+   machine* is a tool's way back to its front door and sits apart at the foot. Problems is the
+   machine's alone. A library's strip is Library, Songs, Pictures and Problems. The whole strip is
+   absent on a front door, which has no machine to be about. #}
+{% if !chrome.front_door %}
+<aside class="side">
+  <div class="who">
+    <h1>{{ chrome.machine_name }}</h1>
+    {% match chrome.program %}{% when Some with (program) %}<p class="program">{{ program }}</p>{% when None %}{% endmatch %}
+  </div>
+  <nav class="tabs">
+    {% if chrome.capabilities.library %}
+    <a href="/admin/library" {% if chrome.tab.is(Tab::Library) %}aria-current="page"{% endif %}><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v16M9.5 4v16M14 4v16M17.5 5l3.5 15"/></svg><span>{{ "tab-library"|t }}</span></a>
+    {% else %}
+    <a href="/admin/machine" {% if chrome.tab.is(Tab::Machine) %}aria-current="page"{% endif %}><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span>{{ "tab-machine"|t }}</span></a>
+    {% endif %}
+    <a href="/admin/songs" {% if chrome.tab.is(Tab::Songs) %}aria-current="page"{% endif %}><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span>{{ "tab-songs"|t }}</span></a>
+    <a href="/admin/pictures" {% if chrome.tab.is(Tab::Pictures) %}aria-current="page"{% endif %}><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-10 9"/></svg><span>{{ "tab-pictures"|t }}</span></a>
+    {% if !chrome.capabilities.library %}
+    <a href="/admin/sound" {% if chrome.tab.is(Tab::Sound) %}aria-current="page"{% endif %}><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg><span>{{ "tab-sound"|t }}</span></a>
+    {% endif %}
+    {% if chrome.capabilities.problems %}
+    <a href="/admin/problems" {% if chrome.tab.is(Tab::Problems) %}aria-current="page"{% endif %}><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5M12 17.2v.1"/></svg><span>{{ "tab-problems"|t }}</span>{% if chrome.problems > 0 %} <span class="badge badge-bad">{{ chrome.problems }}</span>{% endif %}</a>
+    {% endif %}
+  </nav>
+  {% if chrome.capabilities.choose_machine %}
+  <nav class="tabs elsewhere">
+    <a href="/admin/connect"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h15l-3.5-3.5M20 16H5l3.5 3.5"/></svg><span>{{ "machine-elsewhere"|t }}</span></a>
+  </nav>
+  {% endif %}
+</aside>
+{% endif %}
+
+<div class="content">
 {% if chrome.factory_password %}
-{# A library has no Access pane, and no screen for its PIN to be on: its password card is on the
-   Library tab, beside the PIN itself. #}
+{# On every tab: hiding it on one somebody may never open would hide the most important thing here. A
+   library has no Access pane; its password section is on the Library tab. #}
 {% if chrome.capabilities.library %}
 <p class="banner banner-warn">
   {{ "factory-password-banner-library"|t }}
@@ -48,71 +67,32 @@
 {% else %}
 <p class="banner banner-warn">
   {{ "factory-password-banner"|t }}
-  <a href="/admin/machine?pane=access">{{ "factory-password-change"|t }}</a>
+  <a href="/admin/machine?pane=access#password">{{ "factory-password-change"|t }}</a>
 </p>
 {% endif %}
 {% endif %}
 
-{# **The strip is one order on both surfaces**, which is `Two admin surfaces, one vocabulary`: a page
-   existing on both has the same name, in the same case, in the same place. *This machine* leads
-   because every other page can do nothing until this one has an address — the tool's reason — and
-   because it is the tab about the machine on the machine's own pages, which is a different reason for
-   the same answer.
-
-   Two entries are gated, and neither is a divergence. **Different machine** is the way back to a
-   tool's front door, and the machine needs none: it has no say over which machine it is. **Problems**
-   reads faults out of the machine's own state and identifies its rows by a path the API refuses to
-   publish, so a tool has nothing to draw. Both were argued in `Two admin surfaces, one vocabulary`
-   long before either was a flag.
-
-   **The whole strip is absent on a front door**, which is the one page with no machine to be about --
-   see `Admin::door`. It is also why the *Different machine* entry is never `aria-current`: the page
-   it leads to has no strip to mark it on, so unlike a tab it cannot be the page you are looking at
-   while this is drawn.
-
-   **A library's strip is Library, Songs, Pictures and Problems**, by `The window is the owner's
-   page, served by the library`: *Library* takes *This machine*'s place, first for the same reason,
-   and *Sound* is absent because a library has none. #}
-{% if !chrome.front_door %}
-<nav class="tabs">
-  {% if chrome.capabilities.choose_machine %}
-  <a href="/admin/connect">{{ "machine-elsewhere"|t }}</a>
-  {% endif %}
-  {% if chrome.capabilities.library %}
-  <a href="/admin/library" {% if chrome.tab.is(Tab::Library) %}aria-current="page"{% endif %}>{{ "tab-library"|t }}</a>
-  {% else %}
-  <a href="/admin/machine" {% if chrome.tab.is(Tab::Machine) %}aria-current="page"{% endif %}>{{ "tab-machine"|t }}</a>
-  {% endif %}
-  <a href="/admin/songs" {% if chrome.tab.is(Tab::Songs) %}aria-current="page"{% endif %}>{{ "tab-songs"|t }}</a>
-  <a href="/admin/pictures" {% if chrome.tab.is(Tab::Pictures) %}aria-current="page"{% endif %}>{{ "tab-pictures"|t }}</a>
-  {% if !chrome.capabilities.library %}
-  <a href="/admin/sound" {% if chrome.tab.is(Tab::Sound) %}aria-current="page"{% endif %}>{{ "tab-sound"|t }}</a>
-  {% endif %}
-  {% if chrome.capabilities.problems %}
-  <a href="/admin/problems" {% if chrome.tab.is(Tab::Problems) %}aria-current="page"{% endif %}>{{ "tab-problems"|t }}{% if chrome.problems > 0 %} <span class="badge badge-bad">{{ chrome.problems }}</span>{% endif %}</a>
-  {% endif %}
-</nav>
-{% endif %}
-
-{% match notice %}
-{% when Some with (notice) %}
-<p class="banner banner-{{ notice.kind }}">{{ notice.text }}</p>
-{% when None %}
-{% endmatch %}
-
 <main>
 {% block content %}{% endblock %}
 </main>
+</div>
 
-{# The live region a host's script fills, under the same condition as the script itself, so one
-   field decides both: a host that declares none gets no tray, and the machine's pages stay free of
-   an element nothing there could fill. Outside `<main>` because a fixed-position live region is not
-   part of the document's reading order -- it announces what just happened, where the banner above
-   says it in place.
+{# **What a save said, as a toast rather than a banner at the top**: a save comes back to the section
+   it was made in (see `place::keep_place`), so a banner at the top would be off screen. A good
+   one fades by itself; a warning or a failure stays until its close box is ticked, which is a
+   checkbox and `:checked` because the machine's pages carry no script. #}
+{% match notice %}
+{% when Some with (notice) %}
+<input type="checkbox" id="notice-close" class="notice-close" aria-hidden="true" tabindex="-1">
+<div class="notice notice-{{ notice.kind }}" role="status">
+  <span>{{ notice.text }}</span>
+  <label for="notice-close" aria-label="{{ "action-close"|t }}">&times;</label>
+</div>
+{% when None %}
+{% endmatch %}
 
-   `data-sending` is what an upload's indicator says while a form post is in flight. It rides here
-   rather than on each form because the tray is already the one element gated on a script, and a
-   catalog string has to reach a script somehow. #}
+{# The live region a host's script fills, under the same condition as the script itself.
+   `data-sending` is what an upload's indicator says while a form post is in flight. #}
 {% if !chrome.scripts.is_empty() %}
 <div id="toasts" aria-live="polite" data-sending="{{ "upload-sending"|t }}"></div>
 {% endif %}

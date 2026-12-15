@@ -452,7 +452,7 @@ async fn the_library_tab_draws_starting_at_sign_in_as_the_system_says() {
     let said: km_api::dto::AutostartDto =
         serde_json::from_slice(&route.body).expect("an autostart body");
     assert_eq!(
-        text.contains(r#"action="/admin/library/autostart""#),
+        text.contains(r#"action="/admin/library/autostart?at=autostart""#),
         said.available,
         "the box is drawn exactly where the system has a sign-in: {text}"
     );
@@ -475,7 +475,7 @@ async fn the_library_tab_sets_and_clears_the_read_password() {
     let text = tab.text();
     assert!(text.contains("Reading is open"), "{text}");
     assert!(
-        text.contains(r#"action="/admin/library/read-password""#),
+        text.contains(r#"action="/admin/library/read-password?at=read-password""#),
         "{text}"
     );
 
