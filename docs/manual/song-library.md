@@ -78,16 +78,19 @@ Any of these works, and each sees the others' changes:
 
 ## Put a machine on the library
 
-1. Open the machine's [setup page](setup.md), **This machine**, **General**.
-2. On the **Where the songs come from** card, press **Choose a song library**.
+1. Open the machine's [setup page](setup.md), **Songs**.
+2. In the **Where the songs come from** section at the top, press **Choose a song library**.
 3. Pick the library under **Found on the network** and press **Use this library**. If it is not
    listed, type its address under **By address**, such as `192.168.1.x:8183`.
 4. If the library has a read password, the page asks for it. The machine signs in once and keeps
    only what the library gives back, never the password.
 
 **The change takes effect when the machine starts again.** Until then it keeps the songs and the
-queue it has. On the appliance, **Restart the application** sits beside the card's waiting line.
+queue it has. On the appliance, **Restart the application** sits beside the section's waiting line.
 Anywhere else, close the machine and start it again.
+
+**On a library, the Songs tab lists the library's packages and nothing to change them.** Adding,
+moving and removing are done on the library, and linked packages are not taken.
 
 **The machine keeps a copy of the library's catalog**, so searching, dialing a number and the song
 book all work from the copy. A song's file is fetched when the song is queued, and kept in a cache

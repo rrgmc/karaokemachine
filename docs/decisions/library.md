@@ -153,11 +153,19 @@ is the switch itself: choosing a library keeps its token in that library's folde
 ## Switching takes effect when the machine starts again
 
 **The owner chooses on the owner's page, and the machine goes on as it is until its next start.**
-*This machine* has a card, **Where the songs come from**. It says what the songs come from now and,
+The *Songs* tab opens with a section, **Where the songs come from**. It says what the songs come from now and,
 when the owner has chosen something else, what they come from from the next start, with a line
 saying the change waits for the machine to start again. **Choose a song library** opens a page
 listing the libraries found on the network, with a box for an address, and **Use this machine's own
 songs** goes back.
+
+**The section is on *Songs* because it decides what that tab is.** It sat on *This machine* at first,
+which left *Songs* offering controls that were refused on every row of a library's list.
+
+**On a library, *Songs* lists the library's packages and offers nothing to change them.** No
+**Add songs**, no **Move**, no **Remove**, and no **Linked packages** section. Each of these is refused
+while the machine runs on a library, by the rule above, so the control is left out rather than drawn
+to be refused. The decision is on what this run uses, not on what the next start will.
 
 **A live switch was the alternative, and it was declined.** A song number means a different song
 in each mode, so switching under a running machine would have to replace the catalog, the queue,
