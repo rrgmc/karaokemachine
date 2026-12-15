@@ -539,6 +539,14 @@ pub const NO_SOUND: &str = "no_sound";
 /// sure of would take out an arbitrary instrument.
 pub const NO_MELODY_CHANNEL: &str = "no_melody_channel";
 
+/// The stable name for moving a package's bank on a machine that takes its songs from a library.
+///
+/// **Owner-facing, and coded all the same.** The library assigns the banks, so the request can never
+/// succeed here. A tool that manages machines and libraries alike reads the code to send the move to
+/// the library instead, which a sentence cannot tell it. See `The library assigns the banks` in
+/// `docs/decisions/library.md`.
+pub const LIBRARY_OWNS_BANKS: &str = "library_owns_banks";
+
 fn has_no_key(kind: SongKind) -> Refusal {
     Refusal::coded(
         no_key_code(kind),
@@ -3334,6 +3342,8 @@ impl Machine {
     /// still on the television after being removed reads as a broken button, which is what `The
     /// wallpaper folder is chosen again, not once` asks this route to avoid.
     pub fn delete_wallpaper(&self, id: &str) -> Result<(), ControlError> {
+        self.refuse_on_a_library("removing a wallpaper")
+            .map_err(|reason| ControlError::Unavailable(reason.into()))?;
         // Resolved through a fresh scan rather than by rebuilding a path out of the id, which is the
         // rule `delete_soundfont` keeps: ids are slugged and do not round-trip, so a crafted one has
         // nothing to reach. The path deleted is the one the *scan* produced, never `dir.join(name)`
@@ -3676,6 +3686,14 @@ fn api_wallpaper_source(
     }
 }
 
+/// A refusal from [`Machine::refuse_on_a_library`], as the catalog's 409.
+///
+/// No code: it is owner-facing prose, by `A refusal travels as a code` for what only the owner can
+/// reach. Moving a bank is the one exception, see [`LIBRARY_OWNS_BANKS`].
+fn on_a_library(reason: String) -> CatalogError {
+    CatalogError::Unavailable(reason.into())
+}
+
 /// Why a package's file is not this machine's to delete, in a sentence, or `None` if it is.
 ///
 /// **One copy of the rule, two callers, and that is the point.** The installer's uninstall reaches
@@ -3954,7 +3972,14 @@ impl Catalog for Machine {
     /// song in the package changes its number, and the queue holds numbers. The same rule and the
     /// same 409 as changing the audio output device. The rest is
     /// [`km_install::Installer::set_package_bank`].
+    ///
+    /// **Refused on a machine using a library**, with [`LIBRARY_OWNS_BANKS`]: the library assigns the
+    /// banks, and this machine does not own the number.
     fn set_package_bank(&self, package_id: &str, bank: u16) -> Result<usize, CatalogError> {
+        self.refuse_on_a_library("moving a package to another bank")
+            .map_err(|reason| {
+                CatalogError::Unavailable(Refusal::coded(LIBRARY_OWNS_BANKS, reason))
+            })?;
         self.installer.set_package_bank(self, package_id, bank)
     }
 
@@ -3966,6 +3991,9 @@ impl Catalog for Machine {
     }
 
     fn install_copied(&self, path: &Path) -> Result<InstallReport, CatalogError> {
+        // Before the copy, so a machine on a library puts nothing in the packages folder.
+        self.refuse_on_a_library("installing a package")
+            .map_err(on_a_library)?;
         // **One copy policy, three callers.** `dropped::adopt` opens the package for its name and
         // its id before anything is copied, then applies the naming rules — a name the manifest
         // decides, `.part` then rename, an older file of the same package swept away — and puts it
@@ -3983,6 +4011,8 @@ impl Catalog for Machine {
     }
 
     fn install(&self, path: &Path) -> Result<InstallReport, CatalogError> {
+        self.refuse_on_a_library("installing a package")
+            .map_err(on_a_library)?;
         // **Nothing is written down but the bank.** Installing used to append the path to
         // `settings.packages` so the package would come back after a restart; the folders say that
         // now, and a scan at every pass is what brings it back.
@@ -4018,12 +4048,16 @@ impl Catalog for Machine {
     }
 
     fn delete_problem_file(&self, id: &str) -> Result<(), CatalogError> {
+        self.refuse_on_a_library("removing a package")
+            .map_err(on_a_library)?;
         // Refused for exactly the sentence `why_problem_not_removable` gives a page, because both
         // come from `not_mine_to_delete`. A bank the refused package reserved is released here too.
         self.installer.delete_problem_file(self, id)
     }
 
     fn uninstall(&self, package_id: &str) -> Result<usize, CatalogError> {
+        self.refuse_on_a_library("removing a package")
+            .map_err(on_a_library)?;
         // **The file goes first**, then the rows, then the bank. This is the alternative that
         // `docs/architecture/persistence.md` considered and rejected: "an API call that destroys the
         // owner's only copy of a package". It is the decision now, and what the sharper behavior
@@ -5247,6 +5281,11 @@ impl Controller for Machine {
     }
 
     fn accept_upload(&self, kind: Upload, staged: &Path) -> Result<String, ControlError> {
+        // A bank is the machine's own in either mode; a package or a wallpaper is not, on a library.
+        if matches!(kind, Upload::Package | Upload::Wallpaper) {
+            self.refuse_on_a_library("installing packages and wallpapers")
+                .map_err(|reason| ControlError::Unavailable(reason.into()))?;
+        }
         match kind {
             // The one placement policy this crate has, and the reason it is reached from here rather
             // than reimplemented: the manifest names the file, the same id replaces it, `.part` and

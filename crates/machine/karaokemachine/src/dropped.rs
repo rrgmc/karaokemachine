@@ -255,6 +255,8 @@ impl DropInstaller {
 /// `km_install::Installer` gives a refused package, and for the same reason: a Windows
 /// path is one unbreakable word and would take the whole line the reason needs.
 fn install(machine: &Arc<Machine>, path: &Path) -> Result<String, String> {
+    // Before the copy: a machine on a library puts nothing in the packages folder.
+    machine.refuse_on_a_library("installing a package")?;
     let debug_packages = machine.debug_packages();
     let (destination, _id) = adopt(
         machine.paths(),
