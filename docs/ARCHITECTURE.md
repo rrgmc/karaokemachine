@@ -129,6 +129,13 @@ crates/
                            # the point**: `tools/cmd/assets/km-admin` reads it from outside the
                            # workspace, so anything with TLS in it here would defeat the exclusion.
     km-api/                # axum HTTP + WebSocket server, the admin prefix, discovery advert
+    km-install/            # installing packages into a catalog: the folder scan, the install, bank
+                           # allocation and the reconcile, with the open archives and the refused
+                           # files. NO SDL and NO audio, because the library server does the same
+                           # for every machine in the house and cannot link either. What is the
+                           # machine's -- the bank record in settings.json, the folders, the queue
+                           # that makes pruning wait -- reaches it through its `Host` trait.
+                           # Under machine/ because it answers in km-api's types.
     km-admin-pages/        # the owner's page at `/admin/`: packages, pictures, sound, the
                            # machine itself, and what it found and could not use. **One page set
                            # behind two hosts** -- this machine through `in_process`, and
