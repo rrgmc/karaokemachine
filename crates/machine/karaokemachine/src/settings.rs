@@ -1418,7 +1418,7 @@ pub struct Settings {
     ///
     /// **Here rather than only in the catalog, and that is load-bearing**: the bank has to be
     /// known *before* the install, because the install writes it into every song's number. It is in
-    /// the catalog too, and [`crate::machine::Machine::ensure_bank`] reads that as its second
+    /// the catalog too, and [`km_install::Installer::ensure_bank`] reads that as its second
     /// source — a settings file that was lost or rescued from a `settings.json.bad` would otherwise
     /// let an already-installed package be moved to a different bank under a live queue.
     ///
@@ -3779,32 +3779,6 @@ mod tests {
     }
 
     #[test]
-    fn a_tidied_path_is_absolute_and_free_of_the_windows_long_path_prefix() {
-        // `Cargo.toml` exists relative to the crate, so this exercises the canonicalising branch.
-        let tidied = tidy(Path::new("Cargo.toml"));
-        assert!(tidied.is_absolute());
-        assert!(
-            !tidied.to_string_lossy().starts_with(r"\\?\"),
-            "settings.json is hand-edited; {} would invite somebody to 'fix' it",
-            tidied.display()
-        );
-        assert!(tidied.ends_with("Cargo.toml"));
-    }
-
-    #[test]
-    fn a_path_that_does_not_exist_is_left_as_it_was() {
-        // Canonicalising fails, and inventing an absolute path would be worse than keeping what the
-        // caller said.
-        let given = Path::new("no/such/package.kmpkg");
-        assert_eq!(tidy(given), given.to_path_buf());
-    }
-
-    /// Makes an empty file, which is all the scan looks at — it reads names, never contents.
-    fn touch(path: &Path) {
-        std::fs::write(path, b"").expect("write a file");
-    }
-
-    #[test]
     fn packages_live_beside_the_catalog_and_not_among_the_assets() {
         // The guard against somebody later "making this consistent" with wallpapers and the
         // SoundFont. It is not an asset: the asset tree is read-only where it counts -- root-owned
@@ -3829,60 +3803,6 @@ mod tests {
         assert!(!paths.packages_dir().is_dir());
         paths.create().expect("directories");
         assert!(paths.packages_dir().is_dir());
-    }
-
-    #[test]
-    fn a_folder_that_is_not_there_is_made_rather_than_being_an_error() {
-        let scratch = Scratch::new("packages-missing");
-        let dir = scratch.paths().packages_dir();
-        assert_eq!(packages_to_install(&dir), Vec::<PathBuf>::new());
-        assert!(dir.is_dir(), "the scan should have made it");
-    }
-
-    #[test]
-    fn only_packages_are_picked_up_and_the_order_is_by_name() {
-        let scratch = Scratch::new("packages-order");
-        let dir = scratch.paths().packages_dir();
-        std::fs::create_dir_all(&dir).expect("the folder");
-        // Made out of order, so a scan that just returned what the filesystem said would be caught
-        // on at least one platform.
-        touch(&dir.join("vol2.kmpkg"));
-        touch(&dir.join("vol1.kmpkg"));
-        // Neither of these is a package: one is the wrong extension, and the other is what the
-        // curation tool leaves beside a build.
-        touch(&dir.join("notes.txt"));
-        touch(&dir.join("vol1.kmpkg.bak"));
-        // A directory is never a package, whatever it is called. Nothing puts one beside a package
-        // any more — media lives inside the `.kmpkg` — but a folder somebody made by hand, or left
-        // behind by an interrupted copy, must still be passed over rather than opened.
-        std::fs::create_dir_all(dir.join("vol1.kmpkg.d")).expect("a stray directory");
-
-        let found = packages_to_install(&dir);
-        let names: Vec<_> = found
-            .iter()
-            .map(|path| {
-                path.file_name()
-                    .expect("a name")
-                    .to_string_lossy()
-                    .to_string()
-            })
-            .collect();
-        assert_eq!(names, vec!["vol1.kmpkg", "vol2.kmpkg"]);
-        assert!(
-            found.iter().all(|path| path.is_absolute()),
-            "install takes a path, not a name: {found:?}"
-        );
-    }
-
-    #[test]
-    fn the_extension_is_matched_whatever_case_it_was_copied_in() {
-        // The folder is somewhere a person copies files into, and Windows hands back whatever case
-        // the copy had.
-        let scratch = Scratch::new("packages-case");
-        let dir = scratch.paths().packages_dir();
-        std::fs::create_dir_all(&dir).expect("the folder");
-        touch(&dir.join("SHOUTED.KMPKG"));
-        assert_eq!(packages_to_install(&dir).len(), 1);
     }
 
     #[test]
@@ -3920,21 +3840,6 @@ mod tests {
         // ...and a file written before this existed still loads.
         let older = serde_json::json!({ "packages": [], "packages_ignored": [] });
         serde_json::from_value::<Settings>(older).expect("a settings file from before this key");
-    }
-
-    #[test]
-    fn what_the_folder_holds_is_what_is_offered() {
-        // The old pair of tests here asserted that a package already in `settings.packages` was not
-        // offered twice, and that one the owner had uninstalled stayed out while its file remained.
-        // Neither is this function's business any more: deduplication is by package **id** in
-        // `machine::startup_plan`, because the same file can be in two folders under two names; and
-        // an uninstall deletes the file, so there is nothing left to keep out.
-        let scratch = Scratch::new("packages-folder-is-truth");
-        let dir = scratch.paths().packages_dir();
-        std::fs::create_dir_all(&dir).expect("the folder");
-        let package = dir.join("vol1.kmpkg");
-        touch(&package);
-        assert_eq!(packages_to_install(&dir), vec![tidy(&package)]);
     }
 
     /// With no second candidate — which is every platform but Android — a handed-in file is written

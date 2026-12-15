@@ -808,7 +808,7 @@ packages, and a singer picks a song and not a file.
 machine has to fill it either way. Honoring the one a package's id implies takes nothing from anybody
 and changes nothing already installed.
 
-`Machine::ensure_bank` reads three things, in order:
+`Installer::ensure_bank`, in `km-install`, reads three things, in order:
 
 1. the bank recorded in settings;
 2. the bank the *catalog* holds, written back into settings;
@@ -910,7 +910,7 @@ rather than a package.** An owner may move an installed volume with
 `PUT /api/v1/packages/{id}/bank`. The book they print next needs to follow it. That is a statement
 about one machine's state, made by the person who can see it, and it reaches only the paper.
 
-**The allocator is `choose_bank`, pure and beside the `Machine` rather than inside it.** Building a
+**The allocator is `choose_bank`, pure and in `km-install` rather than in `Machine`.** Building a
 `Machine` needs an audio device and an instrument bank, so branching logic put inside one goes
 unexercised.
 
@@ -937,7 +937,7 @@ answers `no song 500` as it does for any number nobody holds, rather than refusi
 are pressed. What a number below 1000 comes to mean is a separate decision. This one only keeps the
 block free for it.
 
-**A recorded 0 is a stale value.** `Machine::ensure_bank` reads past a bank of 0 in settings or in
+**A recorded 0 is a stale value.** `Installer::ensure_bank` reads past a bank of 0 in settings or in
 the catalog. It allocates as though nothing were recorded, and it logs where the package went. The
 alternative is a package refused at every start by a rule the machine itself now holds. That is a
 machine that quietly lost songs, over a number nobody typed.

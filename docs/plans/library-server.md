@@ -67,7 +67,8 @@ PianoMachine adopts them in milestone 8. That milestone is part of this plan, no
 
 - [x] Raise the songmachine-lib tag. `km-api` advertises and browses through `sm-discover`, and
       `km-kmpkg` opens through `sm-pkg`'s source.
-- [ ] Move scan, install, banks and reconcile out of `Machine` into a crate of their own.
+- [x] Move scan, install, banks and reconcile out of `Machine` into a crate of their own:
+      `km-install`, with the machine as its `Host`.
 
 ### 3. `km-library`, headless
 

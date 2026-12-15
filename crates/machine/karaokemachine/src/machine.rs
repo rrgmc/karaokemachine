@@ -24,7 +24,7 @@
 //! sending a command; a mutex on this side cannot stall it.
 
 use anyhow::Context as _;
-use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
+use std::collections::{HashMap, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
@@ -41,6 +41,7 @@ use km_audio::audio::Command;
 use km_catalog::search::SearchQuery;
 use km_catalog::{CatalogSong, InstallReport, InstalledPackage, Library, SongKind};
 use km_display::lyrics::MAX_LYRIC_OFFSET_MS;
+use km_install::library_failed;
 use km_kmpkg::Package;
 use km_queue::Transport;
 use km_queue::evening::{Evening, Proof, Request, RequestError, RequestState, RequestedSong};
@@ -745,9 +746,13 @@ pub struct Machine {
     /// never while either is held.
     evening_store: Mutex<EveningStore>,
     settings: Mutex<Settings>,
-    library: Mutex<Library>,
-    /// Open archives, by package id. A package's manifest is parsed once rather than on every song.
-    packages: Mutex<HashMap<String, Arc<Package>>>,
+    /// The catalog, the open archives and the packages refused this start.
+    ///
+    /// **Its own crate, so the library server installs the way this machine does.** What is this
+    /// machine's — the bank record in `settings.json`, the folders, the queue that makes pruning
+    /// wait — reaches it through the `km_install::Host` impl below. Its three locks keep this
+    /// header's rule: none is held while a host method takes `settings` or `state`.
+    installer: km_install::Installer,
     engine: Engine,
     events: Events,
     state: Mutex<State>,
@@ -769,18 +774,11 @@ pub struct Machine {
     /// taken first and `state`, `settings` and `library` are taken inside it, never the reverse.
     /// Nothing reachable from `advance` takes it again, so it needs no re-entrancy.
     advancing: Mutex<()>,
-    /// Packages found and refused, so something other than the log can say so.
-    ///
-    /// In memory only, and deliberately: it describes what *this* start found, and a package fixed
-    /// between two runs should leave no trace. There is no companion list of packages the owner
-    /// chose to ignore, either: an uninstall deletes the file, so there is nothing left for a
-    /// rescan to put back.
-    problems: Mutex<Vec<PackageProblem>>,
     /// Which SoundFont slot the switcher is on, when it is on at all.
     ///
-    /// In memory only, like `problems` and for a stronger version of the same reason: the switcher
-    /// is run-only by decision, so nothing it does may outlive the process. An evening of
-    /// comparing banks must not leave the machine playing the last one somebody pressed.
+    /// In memory only, like the installer's refused packages and for a stronger version of the same
+    /// reason: the switcher is run-only by decision, so nothing it does may outlive the process. An
+    /// evening of comparing banks must not leave the machine playing the last one somebody pressed.
     soundfont_slot: Mutex<SoundFontSlot>,
     /// Fetches a bank when somebody asks for one, and says how it is going.
     ///
@@ -797,8 +795,8 @@ pub struct Machine {
     updates: km_updates::Checker,
     /// A setup program's tick box, while it is being carried out.
     ///
-    /// In memory only, like `problems` and `soundfont_slot`: the durable half is the request file
-    /// [`crate::firstrun`] owns, and this is only what *this* start is doing about it.
+    /// In memory only, like the refused packages and `soundfont_slot`: the durable half is the
+    /// request file [`crate::firstrun`] owns, and this is only what *this* start is doing about it.
     first_run: Mutex<FirstRun>,
     /// Whether the machine is on the screen.
     ///
@@ -992,9 +990,7 @@ impl Machine {
         Ok(Self {
             paths,
             settings: Mutex::new(settings),
-            library: Mutex::new(library),
-            packages: Mutex::new(HashMap::new()),
-            problems: Mutex::new(Vec::new()),
+            installer: km_install::Installer::new(library),
             // Slot 1 unless a slot was remembered, and the two are read from the same place
             // `Engine::start` read it from — so the label on the screen and the bank in the audio
             // thread cannot disagree about which slot this is. Where nothing was remembered:
@@ -1121,7 +1117,7 @@ impl Machine {
     ///
     /// A package that will not open, or whose bank is taken, is logged and remembered rather than
     /// fatal — the rest of the catalog is still worth having, and
-    /// [`Machine::record_package_problem`] puts it above the title until somebody fixes it.
+    /// [`km_install::Installer::problems`] puts it above the title until somebody fixes it.
     pub fn install_startup_packages(&self) {
         let report = self.rescan_now();
         tracing::info!(
@@ -1138,172 +1134,14 @@ impl Machine {
     /// that "a rescan does what a restart does" is true rather than merely intended. Everything the
     /// startup pass needs is here; `install_startup_packages` only logs and discards the report.
     ///
-    /// The two halves are gated differently, because only one of them can take anything away:
-    ///
-    /// * **Installing always runs.** A package that is new takes a free bank and adds rows; it
-    ///   disturbs nothing that is playing or queued, so there is nothing to wait for.
-    /// * **Pruning waits for the machine to be idle** — but only when there is something to prune,
-    ///   which is the uncommon case. Somebody dropping a file in reaches the empty-`doomed` path and
-    ///   is never refused. See [`prunable`] for the rule and what deferring costs.
+    /// Installing always runs, and pruning waits while a song is loaded or queued — see
+    /// [`km_install::Installer::rescan`] for the rule, and [`km_install::Host::busy`] for this
+    /// machine's half of it.
     ///
     /// At startup the distinction collapses: this runs before the API binds and before the display
     /// thread exists, so the queue is empty by construction and the gate always opens.
     pub fn rescan_now(&self) -> RescanReport {
-        let mut installed: BTreeSet<String> = BTreeSet::new();
-        let mut count = 0usize;
-        for path in self.startup_candidates() {
-            if let Some(id) = self.install_and_report(&path) {
-                installed.insert(id);
-                count += 1;
-            }
-        }
-        let (removed, deferred) = self.reconcile_catalog(&installed);
-        RescanReport {
-            installed: count,
-            removed,
-            deferred,
-            problems: self.lock_problems().len(),
-        }
-    }
-
-    /// Removes catalog rows for packages this pass did not install.
-    ///
-    /// **The other half of the folders being the truth**, and the half that fixes a fault nothing
-    /// else ever did: `Machine::uninstall` was the only thing that removed a package, so a `.kmpkg`
-    /// taken out of a folder left its songs in the catalog for ever — counted on the idle screen,
-    /// dialable, and failing at the moment somebody picked one.
-    ///
-    /// **Reconciled against what actually installed**, which means a file that is present but will
-    /// not open loses its rows too. That is deliberate: the machine cannot serve songs out of an
-    /// archive it cannot read, so rows that survived would be exactly the phantoms this exists to
-    /// remove — and the fault is not silent, because `install_and_report` has already put the file's
-    /// name and the reason above the title.
-    ///
-    /// Safe to do at all only because a folder that is not there is not an unplugged drive; see
-    /// `No removable media`. And safe to do *here* without asking what is playing, because this runs
-    /// before the API binds and before the display thread exists, so the queue is empty by
-    /// construction. Anything that reconciles while the machine is running has to earn that
-    /// separately.
-    fn reconcile_catalog(&self, installed: &BTreeSet<String>) -> (Vec<String>, Vec<String>) {
-        // What is in the catalog and was not installed this pass. Asked before the gate, because
-        // whether there is anything to prune is what decides whether the gate matters at all.
-        let doomed: Vec<String> = match self.lock_library().packages() {
-            Ok(packages) => packages
-                .into_iter()
-                .map(|package| package.id)
-                .filter(|id| !installed.contains(id))
-                .collect(),
-            Err(error) => {
-                tracing::error!(%error, "could not read the catalog to reconcile it");
-                return (Vec::new(), Vec::new());
-            }
-        };
-        let (prune, deferred) = prunable(doomed, !self.output_change_allowed());
-        for id in &deferred {
-            tracing::info!(
-                package = %id,
-                "leaving a package in the catalog for now: it is gone from the folders, but \
-                 something is playing or queued and its numbers may be in the queue"
-            );
-        }
-        if prune.is_empty() {
-            return (Vec::new(), deferred);
-        }
-
-        let keep: Vec<&str> = installed
-            .iter()
-            .map(String::as_str)
-            .chain(deferred.iter().map(String::as_str))
-            .collect();
-        let dropped = {
-            let mut library = self.lock_library();
-            match library.retain_packages(&keep) {
-                Ok(dropped) => dropped,
-                Err(error) => {
-                    tracing::error!(%error, "could not reconcile the catalog against the folders");
-                    return (Vec::new(), deferred);
-                }
-            }
-        };
-        for id in &dropped {
-            // At `warn` and one line each: this is the machine forgetting songs it was holding
-            // yesterday, and the log is the only account of it.
-            tracing::warn!(
-                package = %id,
-                "dropping a package from the catalog: it is not in any folder the machine scans"
-            );
-            self.lock_packages().remove(id);
-        }
-        (dropped, deferred)
-    }
-
-    /// The packages to install this pass, in order, each one only once.
-    ///
-    /// Splits the filesystem half from the deciding half: this gathers the candidates and hands them
-    /// to [`startup_plan`], which is pure and therefore testable without an audio device, a
-    /// catalog or a real `.kmpkg`.
-    fn startup_candidates(&self) -> Vec<PathBuf> {
-        let debug = self.lock_settings().debug.packages.clone();
-        let scanned = self
-            .paths
-            .packages_dirs()
-            .into_iter()
-            .flat_map(|dir| crate::settings::packages_to_install(&dir));
-        startup_plan(debug.into_iter().chain(scanned), package_id_of)
-    }
-
-    /// Installs one package, saying what happened either way.
-    ///
-    /// A failure is **remembered as well as logged**. The scan runs at every start, so a package
-    /// that will not open or that collides is a standing fault, and a log line is the one place
-    /// nobody standing in front of a television can read. See [`Machine::package_problems`].
-    /// Returns the package's id when it went in, so the caller can reconcile against it.
-    fn install_and_report(&self, path: &Path) -> Option<String> {
-        match self.install(path) {
-            Ok(report) => {
-                tracing::info!(
-                    package = %report.package_id,
-                    songs = report.songs_added,
-                    "installed"
-                );
-                // A package that failed and has since been fixed must stop being reported.
-                self.forget_package_problem(path);
-                Some(report.package_id)
-            }
-            Err(error) => {
-                tracing::error!(path = %path.display(), %error, "could not install a package");
-                self.record_package_problem(path, &error);
-                None
-            }
-        }
-    }
-
-    /// Notes a package that could not be installed, replacing any earlier note for the same file.
-    ///
-    /// **One sentence per fault.** Two packages cannot claim one number, so the faults that reach
-    /// here are a file that will not open and a bank already taken — each of which is a sentence
-    /// with a remedy.
-    fn record_package_problem(&self, path: &Path, error: &CatalogError) {
-        let package_id = Package::open(path)
-            .ok()
-            .map(|package| package.manifest().package.id.clone());
-        let path = path.display().to_string();
-        let problem = PackageProblem {
-            reason: reason_without_path(&path, &error.to_string()),
-            path,
-            package_id,
-        };
-        let mut problems = self.lock_problems();
-        problems.retain(|held| held.path != problem.path);
-        problems.push(problem);
-    }
-
-    /// Drops any note about a package, because it has just installed.
-    ///
-    /// (See [`reason_without_path`] for why the reason stored beside it does not name the file.)
-    fn forget_package_problem(&self, path: &Path) {
-        let path = path.display().to_string();
-        self.lock_problems().retain(|held| held.path != path);
+        self.installer.rescan(self)
     }
 
     /// The song whose lyric timeline is on the screen: a MIDI song, or an UltraStar or LRC song's
@@ -2940,29 +2778,14 @@ impl Machine {
     }
 
     /// A catalog song's row and the package that holds it, opened.
+    ///
+    /// The catalog lock is dropped before any file I/O, so a slow archive read never blocks a
+    /// search; see [`km_install::Installer::package_for`].
     fn package_for(
         &self,
         number: SongCode,
     ) -> Result<Option<(CatalogSong, Arc<km_kmpkg::Package>)>, CatalogError> {
-        // The library lock is taken and dropped before any file I/O, so a slow archive read never
-        // blocks a search.
-        let (row, package_path) = {
-            let library = self.lock_library();
-            let Some(row) = library.song(number).map_err(library_failed)? else {
-                return Ok(None);
-            };
-            let path = library.package_path_for(number).map_err(library_failed)?;
-            (row, path)
-        };
-        let Some(package_path) = package_path else {
-            return Err(CatalogError::Failed(format!(
-                "song {number} names package '{}', which is not installed",
-                row.package_id
-            )));
-        };
-
-        let package = self.open_package(&row.package_id, Path::new(&package_path))?;
-        Ok(Some((row, package)))
+        self.installer.package_for(self, number)
     }
 
     /// Parses a catalog song out of its package.
@@ -3063,40 +2886,6 @@ impl Machine {
             .map_err(|error| CatalogError::Failed(format!("song {number}: {error}")))?;
         warn_if_damaged(&number.to_string(), &song);
         Ok(Some((LoadedMedia::Midi(Arc::new(song)), row)))
-    }
-
-    /// An open package, from the cache or freshly opened.
-    fn open_package(&self, id: &str, path: &Path) -> Result<Arc<Package>, CatalogError> {
-        let cached = self.lock_packages().get(id).cloned();
-        let package = match cached {
-            // A package that bundles its files is the same whatever the settings say.
-            Some(package) if !package.is_linked() => return Ok(package),
-            Some(package) => package,
-            // The same doubled path `install` above had: `PackageError` names the file itself.
-            None => Arc::new(
-                Package::open(path).map_err(|error| CatalogError::Failed(error.to_string()))?,
-            ),
-        };
-        // **Asked at every load, cached or not.** A linked package installed while they were
-        // allowed must stop playing when the owner turns them off, and must follow a folder the
-        // owner changes. The cache therefore keeps a linked package only for the folder it was
-        // given.
-        let package = if package.is_linked() {
-            let settings = self.linked_packages();
-            let folder = settings
-                .folder()
-                .map_err(|refusal| CatalogError::Failed(format!("package '{id}': {refusal}")))?;
-            if package.linked_dir() == Some(folder) {
-                package
-            } else {
-                Arc::new(Package::clone(&package).with_linked_dir(folder))
-            }
-        } else {
-            package
-        };
-        self.lock_packages()
-            .insert(id.to_owned(), Arc::clone(&package));
-        Ok(package)
     }
 
     /// Applies a settings change to the engine, returning what now holds.
@@ -3280,7 +3069,7 @@ impl Machine {
     /// contract, where a lookup that may decline to answer would be the wrong promise. A miss and a
     /// busy catalog are both `None` here, and neither is an error worth showing.
     pub fn song_preview(&self, number: SongCode) -> SongPreviewLookup {
-        let Ok(library) = self.library.try_lock() else {
+        let Some(library) = self.installer.try_lock_library() else {
             return SongPreviewLookup::Busy;
         };
         match library.song(number) {
@@ -3296,99 +3085,7 @@ impl Machine {
 
     /// Packages this start found and refused, newest last.
     pub fn package_problems(&self) -> Vec<PackageProblem> {
-        self.lock_problems().clone()
-    }
-
-    /// The bank a package's songs are dialled in, if one has been decided.
-    ///
-    /// Settings only, and deliberately cheap: no allocation, no library lock. `None` means nobody
-    /// has put this package anywhere yet — [`ensure_bank`](Self::ensure_bank) is what answers that.
-    pub fn bank_for(&self, package_id: &str) -> Option<u16> {
-        self.lock_settings().package_banks.get(package_id).copied()
-    }
-
-    /// The bank to install a package into, allocating one if it has none.
-    ///
-    /// **The machine assigns this, and a package only suggests.** That reverses half of what the
-    /// prefix it replaces did, and the reversal has an argument rather than being a convenience: a
-    /// prefix was a *name*, chosen for meaning, which two packagers could both want and which could
-    /// not be taken back without renumbering; a bank is a *slot* with no meaning, the machine must
-    /// fill it either way, and honoring a suggestion that is free takes nothing from anybody and
-    /// changes nothing already installed.
-    ///
-    /// The order is what makes it safe, and each step is load-bearing:
-    ///
-    /// 1. **Settings**, so a package keeps the bank it was given.
-    /// 2. **The catalog**, written back into settings — because a `settings.json` that was lost or
-    ///    rescued from a `settings.json.bad` starts from an empty map, and without this step an
-    ///    already-installed package could be moved to a different bank under a live queue. With it,
-    ///    *automatic banking never moves a package that already has a bank, from either source*.
-    /// 3. **The bank the package asks for**, and then the next free one after it — see
-    ///    [`choose_bank`], which is where that half lives so it can be tested.
-    ///
-    /// The taken set is the **union** of what the catalog holds and what settings record, because
-    /// settings also hold banks for packages that failed to install — handing one of those out would
-    /// move a package the next time its file was fixed.
-    ///
-    /// **A recorded bank 0 is a stale value, not an assignment**, and is the one thing that reads
-    /// past step 1 and step 2. Bank 0 is the machine's own and `Library::install` refuses it, so a
-    /// package pinned there by a hand-edited `settings.json` would be refused at every start, which
-    /// is a machine that quietly lost songs.
-    /// It is banked as though nothing had been recorded, and the move is logged.
-    ///
-    /// `wanted` comes from [`km_kmpkg::PackageMeta::wanted_bank`], so the answer is the same one
-    /// `km-pack book` prints for the same file.
-    pub fn ensure_bank(&self, package_id: &str, wanted: u16) -> Result<u16, String> {
-        if let Some(bank) = self.bank_for(package_id).filter(|bank| *bank != 0) {
-            return Ok(bank);
-        }
-
-        let installed = {
-            let library = self
-                .library
-                .lock()
-                .unwrap_or_else(|error| error.into_inner());
-            if let Some(bank) = library
-                .bank_of(package_id)
-                .ok()
-                .flatten()
-                .filter(|b| *b != 0)
-            {
-                self.record_bank(package_id, bank);
-                return Ok(bank);
-            }
-            library.banks().unwrap_or_default()
-        };
-
-        let mut taken: BTreeSet<u16> = installed.into_iter().collect();
-        taken.extend(self.lock_settings().package_banks.values().copied());
-
-        let bank = choose_bank(wanted, &taken).ok_or_else(|| {
-            format!(
-                "this machine already holds {} packages, which is every bank it can assign",
-                km_songcode::MAX_BANK
-            )
-        })?;
-        if self.bank_for(package_id) == Some(0) {
-            tracing::warn!(
-                package = package_id,
-                bank,
-                "bank 0 is the machine's own; this package takes another bank"
-            );
-        }
-        self.record_bank(package_id, bank);
-        Ok(bank)
-    }
-
-    /// Writes a package's bank down, **before** the install that depends on it.
-    ///
-    /// The same ordering the prefix used and for the same reason: the answer has to survive an
-    /// install that then fails, or the next attempt would allocate a different bank.
-    fn record_bank(&self, package_id: &str, bank: u16) {
-        self.lock_settings()
-            .package_banks
-            .insert(package_id.to_owned(), bank);
-        self.save_settings();
+        self.installer.problems()
     }
 
     /// How much is installed, for the idle screen to state — counted only if it has moved.
@@ -3405,7 +3102,7 @@ impl Machine {
     /// done by the caller: two separate reads could straddle an install and pair a version with
     /// counts from the other side of it.
     pub fn catalog_counts(&self, known: Option<u64>) -> CatalogCounts {
-        let Ok(library) = self.library.try_lock() else {
+        let Some(library) = self.installer.try_lock_library() else {
             return CatalogCounts::Busy;
         };
         let Ok(version) = library.catalog_version() else {
@@ -3424,22 +3121,9 @@ impl Machine {
         }
     }
 
-    fn lock_problems(&self) -> MutexGuard<'_, Vec<PackageProblem>> {
-        self.problems
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-    }
-
+    /// The catalog, locked. It lives in [`km_install::Installer`], which the library server shares.
     fn lock_library(&self) -> MutexGuard<'_, Library> {
-        self.library
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-    }
-
-    fn lock_packages(&self) -> MutexGuard<'_, HashMap<String, Arc<Package>>> {
-        self.packages
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
+        self.installer.lock_library()
     }
 
     /// Starts the daily check for a newer release. Called once, by `run`.
@@ -3922,31 +3606,6 @@ impl State {
     }
 }
 
-/// The first free bank at or after `wanted`, wrapping, or `None` when every one is held.
-///
-/// **Never bank 0**, which is the machine's own and holds no package by any road — see
-/// `Bank 0 is the machine's own`. Nothing derived can land there either
-/// ([`km_kmpkg::PackageMeta::suggested_bank`] returns 1 to `MAX_BANK`), and
-/// [`km_songcode::SongCode::in_bank`] would refuse the number even if something did, so this
-/// function, the book and the catalog agree without any of them knowing about the others.
-///
-/// **Probing from `wanted` rather than scanning from the bottom**, and the reason is not tidiness. A
-/// package that loses a tie lands *beside* where every other machine puts it rather than at the far
-/// end of the range, so the book printed from the file is wrong by one thousand rather than by
-/// wherever the range happened to be empty.
-///
-/// Pure, and that is why it exists apart from [`Machine::ensure_bank`]: constructing a `Machine`
-/// needs an audio device and an instrument bank, so the allocator went in with no test at all.
-fn choose_bank(wanted: u16, taken: &BTreeSet<u16>) -> Option<u16> {
-    // `wanted` is clamped rather than trusted: it comes from a manifest by way of `wanted_bank`,
-    // which already refuses an out-of-range value, but a caller that got that wrong should probe
-    // from somewhere real rather than skip most of the range.
-    let start = wanted.clamp(1, km_songcode::MAX_BANK);
-    (0..km_songcode::MAX_BANK)
-        .map(|step| (start - 1 + step) % km_songcode::MAX_BANK + 1)
-        .find(|bank| !taken.contains(bank))
-}
-
 /// The API's word for which rule chose the wallpaper folder.
 ///
 /// Two enums rather than one, and it is the seam the whole crate is built on: `km-api` describes a
@@ -3963,37 +3622,11 @@ fn api_wallpaper_source(
     }
 }
 
-fn library_failed(error: km_catalog::LibraryError) -> CatalogError {
-    CatalogError::Failed(error.to_string())
-}
-
-/// Which missing packages may be dropped now, and which wait.
-///
-/// **Split by whether there is anything to prune, not by whether the machine is busy**, and that is
-/// the whole of the rule. Refusing a rescan outright while something is playing would gut the
-/// feature: the moment it is wanted is a party, when somebody has just handed over a stick and the
-/// machine has been going all evening. But almost every rescan has nothing to remove — it is
-/// somebody adding a package — so the gate is reached only in the uncommon case and never stands
-/// between the owner and a file they just dropped in.
-///
-/// `busy` is the machine having something loaded or queued.
-///
-/// **What deferring costs**: a package whose file was taken away mid-party keeps its rows until the
-/// machine is idle, so its numbers stay dialable and fail at load. That is what a file deleted under
-/// a running machine does anyway — this declines to fix it live rather than causing it. The alternative removes rows a queue entry points
-/// at, and a singer losing their turn in silence is worse than a number that says it cannot be
-/// opened.
-fn prunable(doomed: Vec<String>, busy: bool) -> (Vec<String>, Vec<String>) {
-    if doomed.is_empty() || !busy {
-        return (doomed, Vec::new());
-    }
-    (Vec::new(), doomed)
-}
-
 /// Why a package's file is not this machine's to delete, in a sentence, or `None` if it is.
 ///
-/// **One copy of the rule, two callers, and that is the point.** [`Machine::uninstall`] turns this
-/// into a `Rejected`, and `Catalog::why_not_removable` hands it to a page so the Remove control is
+/// **One copy of the rule, two callers, and that is the point.** The installer's uninstall reaches
+/// it through `Host::why_not_removable` and turns it into a `Rejected`, and
+/// `Catalog::why_not_removable` hands it to a page so the Remove control is
 /// never drawn — so a page that leaves the button out leaves it out for exactly the sentence the
 /// route would have refused with, rather than for a rule it restated and can get wrong.
 ///
@@ -4007,35 +3640,6 @@ fn prunable(doomed: Vec<String>, busy: bool) -> (Vec<String>, Vec<String>) {
 ///
 /// Free rather than a method, so it can be tested against a [`Paths`] rooted at a scratch directory,
 /// with no machine, no catalog and no audio device.
-/// The one refused package a delete names, or why it names none.
-///
-/// **A free function so it can be tested**, which the operation around it cannot be: building a
-/// `Machine` needs an audio engine and a library on disk, so the pieces of it worth pinning are
-/// pulled out here exactly as [`not_mine_to_delete`] is.
-///
-/// Two answers matter and only one of them is obvious:
-///
-/// * **Nothing matched** is [`CatalogError::NotFound`], and it usually means the good thing — a
-///   rescan took the file in between a page being drawn and its link being pressed.
-/// * **More than one matched** is a refusal rather than a coin toss. The id carries a 32-bit
-///   fingerprint of the whole path, so this needs a genuine collision to fire at all and very
-///   likely never will — which is precisely why it is written down: the one time it did fire, a
-///   bare `find` would silently delete whichever file came first, and that is the worst outcome
-///   this operation has available.
-fn resolve_problem(problems: &[PackageProblem], id: &str) -> Result<PackageProblem, CatalogError> {
-    let mut matched = problems.iter().filter(|problem| problem.id() == id);
-    let Some(problem) = matched.next() else {
-        return Err(CatalogError::NotFound(format!("package '{id}'")));
-    };
-    if matched.next().is_some() {
-        return Err(CatalogError::Rejected(format!(
-            "two of the refused files answer to \"{id}\", so neither was deleted: remove one of \
-             them yourself and the next pass will sort the rest out"
-        )));
-    }
-    Ok(problem.clone())
-}
-
 fn not_mine_to_delete(paths: &Paths, debug_packages: &[PathBuf], path: &Path) -> Option<String> {
     // **Nothing named in `debug.` is the machine's to remove**, neither the file nor the entry.
     // Refused rather than half-done: dropping the rows alone would not stick, because the next pass
@@ -4066,66 +3670,6 @@ fn not_mine_to_delete(paths: &Paths, debug_packages: &[PathBuf], path: &Path) ->
     }
 
     None
-}
-
-/// A package's id, for the startup pass's deduplication. `None` if the file will not open.
-///
-/// Costs one zip central-directory seek and one manifest parse per candidate, which is nothing
-/// beside indexing the songs — and a good deal less than indexing them twice.
-fn package_id_of(path: &Path) -> Option<String> {
-    Package::open(path)
-        .ok()
-        .map(|package| package.manifest().package.id.clone())
-}
-
-/// Which candidates to install this pass, in order, each package only once.
-///
-/// The deciding half of the startup pass, kept apart from the filesystem and the installing so it
-/// can be tested against a path-to-id map with no `.kmpkg`, no catalog and no audio device — the
-/// same split [`crate::settings::packages_to_install`] makes for the same reason.
-///
-/// **Deduplicated by package id, not by path**, and that is the whole reason this exists. Nothing is
-/// remembered between starts any more, so the old channel for this — appending to
-/// `settings.packages` and re-reading it per folder — is gone. Deduplicating by path would be
-/// cheaper and would miss the case that actually happens: **one package present twice under two
-/// names**, in the packages folder and in a `package_dirs` folder, or as one of the `-2` copies
-/// `dropped::free_name` mints. [`Library::install`] replaces by id, so installing it twice is
-/// *correct* and merely re-indexes a four-thousand-song package for nothing, at every start,
-/// invisibly: the digest check means it does not even register as a catalog version move.
-///
-/// Paths are deduplicated too, ahead of the ids, because it is free and it catches the same file
-/// named twice — a `debug.packages` entry spelling a file that is also in a scanned folder, or two
-/// `package_dirs` entries that are the same folder. Both sides go through [`tidy`].
-///
-/// A candidate whose id cannot be read is **kept rather than dropped**, so it reaches
-/// [`Machine::install_and_report`] and fails there — one place records a fault, and it is the one
-/// that puts it above the title.
-fn startup_plan(
-    candidates: impl IntoIterator<Item = PathBuf>,
-    id_of: impl Fn(&Path) -> Option<String>,
-) -> Vec<PathBuf> {
-    let mut seen_paths: HashSet<PathBuf> = HashSet::new();
-    let mut seen_ids: BTreeSet<String> = BTreeSet::new();
-    let mut plan: Vec<PathBuf> = Vec::new();
-
-    for path in candidates {
-        if !seen_paths.insert(tidy(&path)) {
-            continue;
-        }
-        if let Some(id) = id_of(&path)
-            && !seen_ids.insert(id.clone())
-        {
-            tracing::info!(
-                package = %id,
-                path = %path.display(),
-                "skipping a second copy of a package already offered this pass"
-            );
-            continue;
-        }
-        plan.push(path);
-    }
-
-    plan
 }
 
 /// Moves one finished upload out of the staging folder and into `dir`, and says what it is called.
@@ -4199,35 +3743,73 @@ fn place_wallpaper(dir: &Path, staged: &Path) -> Result<usize, ControlError> {
     Ok(km_display::Playlist::scan(dir, &[]).len())
 }
 
-/// The reason a package was refused, with the file it happened to taken off the front.
+/// What the installer asks of this machine.
 ///
-/// [`PackageProblem`] carries the path in a field of its own, and **all three things that show a
-/// problem to somebody deliberately show the file's name instead of it** — the idle screen
-/// (`display::package_notice`), the machine's own remote (`remote.rs`) and `PackageProblemDto::file`,
-/// each of which says so in a comment. The reason then put the whole path back past all three. On a
-/// television that is not merely redundant: the notice gets two lines above the title, its word wrap can
-/// only break on whitespace, and one Windows path is one unbreakable word — so the path took a whole
-/// line and the reason fell off the end, leaving a sentence ending in a bare colon.
-///
-/// Stripping rather than rendering the error a second way, because there is only one place the two
-/// spellings can disagree: both strings come from `Path::display` on the same path, in this same
-/// function. Rebuilding a path-free message instead would mean a second copy of every `#[error]`
-/// string in `PackageError` — and the CLI tools that print those *want* the file named, so the
-/// attribute cannot simply lose it.
-///
-/// Every variant begins with the path and then either `: ` (`Io`, `Manifest`) or a space and a verb
-/// (`Archive`, `NoManifest`, `Invalid`), so both joins are taken off. A reason that does not begin
-/// with the path is returned untouched.
-pub(crate) fn reason_without_path(path: &str, reason: &str) -> String {
-    let Some(rest) = reason.strip_prefix(path) else {
-        return reason.to_owned();
-    };
-    let rest = rest.strip_prefix(": ").unwrap_or(rest).trim_start();
-    // Never leave nothing at all: a reason that was only the path is worse than the path.
-    if rest.is_empty() {
-        return reason.to_owned();
+/// Every method here takes the settings or the state lock for itself, which is safe because the
+/// installer calls none of them while holding one of its own.
+impl km_install::Host for Machine {
+    fn named_packages(&self) -> Vec<PathBuf> {
+        self.debug_packages()
     }
-    rest.to_owned()
+
+    fn package_dirs(&self) -> Vec<PathBuf> {
+        self.paths.packages_dirs()
+    }
+
+    fn recorded_bank(&self, package_id: &str) -> Option<u16> {
+        self.lock_settings().package_banks.get(package_id).copied()
+    }
+
+    fn recorded_banks(&self) -> Vec<u16> {
+        self.lock_settings()
+            .package_banks
+            .values()
+            .copied()
+            .collect()
+    }
+
+    /// In `settings.json`, saved at once, so the answer survives an install that then fails.
+    fn record_bank(&self, package_id: &str, bank: u16) {
+        self.lock_settings()
+            .package_banks
+            .insert(package_id.to_owned(), bank);
+        self.save_settings();
+    }
+
+    fn forget_bank(&self, package_id: &str) {
+        if self
+            .lock_settings()
+            .package_banks
+            .remove(package_id)
+            .is_some()
+        {
+            self.save_settings();
+        }
+    }
+
+    /// The linked-packages gate. Asked of a fresh copy of the settings at each use, so turning
+    /// linked packages off holds for the next install as well as the next song.
+    fn admit(&self, package: &Package) -> Result<(), String> {
+        self.linked_packages()
+            .admit(package)
+            .map_err(|refusal| refusal.to_string())
+    }
+
+    fn linked_folder(&self) -> Result<PathBuf, String> {
+        self.linked_packages()
+            .folder()
+            .map(Path::to_path_buf)
+            .map_err(|refusal| refusal.to_string())
+    }
+
+    /// Something loaded or queued, whose number a removal or a renumbering could take away.
+    fn busy(&self) -> bool {
+        !self.output_change_allowed()
+    }
+
+    fn why_not_removable(&self, path: &Path) -> Option<String> {
+        not_mine_to_delete(&self.paths, &self.debug_packages(), path)
+    }
 }
 
 impl Catalog for Machine {
@@ -4314,55 +3896,12 @@ impl Catalog for Machine {
 
     /// Moves a package to another block of a thousand.
     ///
-    /// **Refused while anything is playing or queued.** Every song in the package changes its
-    /// number, and the queue holds numbers — so a queue built before the change would name songs
-    /// that no longer exist, and the song on screen would be one nobody could ask for again. The
-    /// same rule and the same 409 as changing the audio output device, for the same shape of reason:
-    /// the request is well formed and the machine is not in a state where it means anything.
-    ///
-    /// **This is the only thing that ever moves an installed package**, which is what makes
-    /// [`Machine::ensure_bank`] safe to run at every start: automatic banking never moves a package
-    /// that already has a bank, so a printed book and a phone's favorites go stale only when
-    /// somebody deliberately asks for it.
-    ///
-    /// The assignment is written to settings **first**, so that it survives a restart even if the
-    /// catalog write fails, and so that a package which is not installed yet is banked where it
-    /// was asked to be when it next goes in.
+    /// **Refused while anything is playing or queued**, through [`km_install::Host::busy`]: every
+    /// song in the package changes its number, and the queue holds numbers. The same rule and the
+    /// same 409 as changing the audio output device. The rest is
+    /// [`km_install::Installer::set_package_bank`].
     fn set_package_bank(&self, package_id: &str, bank: u16) -> Result<usize, CatalogError> {
-        if !self.output_change_allowed() {
-            return Err(CatalogError::Unavailable(
-                "a package's bank cannot change while a song is playing or queued: every song in \
-                 it would be renumbered under the queue"
-                    .into(),
-            ));
-        }
-        if let Some(owner) = self
-            .lock_library()
-            .package_holding(bank)
-            .map_err(library_failed)?
-            && owner != package_id
-        {
-            return Err(CatalogError::Rejected(format!(
-                "bank {bank} already belongs to the package {owner}"
-            )));
-        }
-
-        self.lock_settings()
-            .package_banks
-            .insert(package_id.to_owned(), bank);
-        self.save_settings();
-
-        // A package that is not installed has nothing to re-key, and that is a success rather than a
-        // 404: the assignment is recorded and takes effect when it next installs.
-        let changed = self
-            .lock_library()
-            .set_package_bank(package_id, bank)
-            .map_err(library_failed)?;
-
-        // The archive's manifest is unchanged, but a cached one is keyed by package id and its songs
-        // now answer to different numbers; drop it rather than reason about what is still valid.
-        self.lock_packages().remove(package_id);
-        Ok(changed)
+        self.installer.set_package_bank(self, package_id, bank)
     }
 
     fn rescan(&self) -> Result<RescanReport, CatalogError> {
@@ -4390,60 +3929,10 @@ impl Catalog for Machine {
     }
 
     fn install(&self, path: &Path) -> Result<InstallReport, CatalogError> {
-        // No `could not open {path}:` in front of it: every `PackageError` variant already names the
-        // file, so a prefix here printed the path twice. That was not merely untidy — the idle
-        // screen gives a notice two lines, `wrap` cannot break a Windows path, and the second copy
-        // pushed the actual reason off the end. What reached the television was a sentence ending in
-        // a bare colon, which reads as no reason at all.
-        let package =
-            Package::open(path).map_err(|error| CatalogError::Rejected(error.to_string()))?;
-        // Before the bank is reserved, so a package this machine will not take leaves nothing
-        // behind. The path leads the sentence, as it leads every `PackageError`, and the Problems
-        // tab takes it off again.
-        self.linked_packages()
-            .admit(&package)
-            .map_err(|refusal| CatalogError::Rejected(format!("{}: {refusal}", path.display())))?;
-        let now = timestamp();
-        // Where it goes, decided before the install because the install writes the bank into every
-        // song's number. Taken outside the library lock — it takes that lock itself, and the rule
-        // here is never to hold two.
-        //
-        // `wanted_bank()` and not `meta.bank`: a package that names no bank asks for the one its id
-        // implies, which is the same answer `km-pack book` prints for the same file. Reading the
-        // field raw here is what made the two disagree.
-        let meta = &package.manifest().package;
-        let bank = self
-            .ensure_bank(&meta.id, meta.wanted_bank())
-            .map_err(CatalogError::Rejected)?;
-        let report = {
-            let mut library = self.lock_library();
-            library
-                .install(&package, bank, &now)
-                .map_err(|error| match error {
-                    // A bank another package holds is the caller's problem to resolve rather than a
-                    // server fault — and it is now the *only* clash an install can have, since two
-                    // packages in different thousands cannot claim one number.
-                    taken @ km_catalog::LibraryError::BankTaken { .. } => {
-                        CatalogError::Rejected(taken.to_string())
-                    }
-                    other => CatalogError::Failed(other.to_string()),
-                })?
-        };
-
-        // A reinstall replaces the archive under the same id, so the cached manifest is stale.
-        self.lock_packages().remove(&report.package_id);
-
-        // A package that had been refused and has now gone in must stop being complained about,
-        // whichever route installed it. Cleared here rather than only in `install_and_report` so
-        // that fixing the collision and installing through the API takes the notice off the screen.
-        self.forget_package_problem(path);
-
-        // **Nothing is written down, and that is the change.** Installing used to append the path
-        // to `settings.packages` so the package would come back after a restart; the folders say
-        // that now, and a scan at every pass is what brings it back. So there is no list to keep,
-        // no temporary path to decline to write, and no ignore entry to clear — an install that
-        // touches no settings at all cannot leave one disagreeing with the other.
-        Ok(report)
+        // **Nothing is written down but the bank.** Installing used to append the path to
+        // `settings.packages` so the package would come back after a restart; the folders say that
+        // now, and a scan at every pass is what brings it back.
+        self.installer.install(self, path)
     }
 
     fn why_not_removable(&self, package: &InstalledPackage) -> Option<String> {
@@ -4475,150 +3964,17 @@ impl Catalog for Machine {
     }
 
     fn delete_problem_file(&self, id: &str) -> Result<(), CatalogError> {
-        // Resolved out of the list as it is now, never joined onto a folder — `PackageProblem::id`
-        // says why, and it is the rule `delete_wallpaper` and `delete_soundfont` already follow.
-        // Cloned out so the lock is not held across the filesystem work below.
-        let problem = resolve_problem(&self.lock_problems(), id)?;
-        let path = PathBuf::from(&problem.path);
-
-        // **The refusal, and not the resolution, is what keeps this safe.** Resolving against the
-        // machine's own list already stops an invented id reaching the filesystem — but the list
-        // includes `debug.packages` entries, which name files anywhere on the disk. So the order
-        // matters: found first, then asked whether it is ours at all.
-        if let Some(reason) =
-            not_mine_to_delete(&self.paths, &self.lock_settings().debug.packages, &path)
-        {
-            return Err(CatalogError::Rejected(reason));
-        }
-
-        // **Simpler than `uninstall` in exactly one way.** That one
-        // has to delete the file before dropping the rows, because the folders are the truth and
-        // rows left behind a live file come straight back on the next pass. There are no rows here
-        // at all — the package never opened far enough to have any — so this is a file and a note,
-        // and nothing can be left disagreeing about them.
-        match std::fs::remove_file(&path) {
-            // At `warn` for `uninstall`'s reason: it is the only account anywhere of a file the
-            // machine destroyed.
-            Ok(()) => tracing::warn!(
-                path = %path.display(),
-                "deleted a refused package's file at the owner's request"
-            ),
-            // Somebody's file manager got there first, which is the outcome this was asked for.
-            // Dropping the note is all that is left to do.
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => tracing::info!(
-                path = %path.display(),
-                "the refused package's file was already gone; forgetting it"
-            ),
-            Err(error) => {
-                return Err(CatalogError::Failed(format!(
-                    "\"{}\" could not be removed, so nothing was deleted: {error}",
-                    path.display()
-                )));
-            }
-        }
-
-        self.forget_package_problem(&path);
-
-        // **A refusal can have left a bank reserved, and nothing else would ever release it.**
-        // `install` calls `ensure_bank` *before* `library.install`, deliberately, so that the answer
-        // survives an install that then fails — which means a package that opened and failed later
-        // holds a thousand numbers it has no rows in. `package_id` is `Some` exactly when the
-        // package opened, so it is precisely the case that can have a reservation.
-        //
-        // The argument is `uninstall`'s own, word for word: deleting the file is the owner saying it
-        // is not coming back. This is the second exception to *a package that merely stopped being
-        // found keeps its reservation*, and the rule is intact — that one is about a file that is
-        // still somewhere, and this one is about a file this machine has just destroyed.
-        if let Some(package_id) = &problem.package_id
-            && self
-                .lock_settings()
-                .package_banks
-                .remove(package_id)
-                .is_some()
-        {
-            self.save_settings();
-        }
-        Ok(())
+        // Refused for exactly the sentence `why_problem_not_removable` gives a page, because both
+        // come from `not_mine_to_delete`. A bank the refused package reserved is released here too.
+        self.installer.delete_problem_file(self, id)
     }
 
     fn uninstall(&self, package_id: &str) -> Result<usize, CatalogError> {
-        // The archive's path is read before the rows go, since that is where it is recorded.
-        let path = self.lock_library().packages().ok().and_then(|packages| {
-            packages
-                .into_iter()
-                .find(|package| package.id == package_id)
-                .map(|package| PathBuf::from(package.path))
-        });
-
-        let Some(path) = path else {
-            return Err(CatalogError::NotFound(format!("package '{package_id}'")));
-        };
-
-        // Both refusals live in [`not_mine_to_delete`], which is also what
-        // `Catalog::why_not_removable` answers with — so what a page is *told* and what this route
-        // *does* cannot drift apart, and a page that omits its Remove button omits it for the very
-        // sentence this would have failed with.
-        if let Some(reason) =
-            not_mine_to_delete(&self.paths, &self.lock_settings().debug.packages, &path)
-        {
-            return Err(CatalogError::Rejected(reason));
-        }
-
-        // **The file goes first, and a failure here fails the whole operation.** The catalog is
-        // reconciled against the folders at every pass, so dropping the rows while the file stayed
-        // would mean the next pass putting the package straight back — a loop whose cause the owner
-        // cannot see from the sofa. Refusing leaves the machine exactly as it was and says what to
-        // do about it.
-        //
-        // This is the alternative `docs/architecture/persistence.md` considered and rejected, in as
-        // many words: "an API call that destroys the owner's only copy of a package". It is the
-        // decision now, and what was traded away for it is the ignore list — which had no job left
-        // once the folders became the truth. What the sharper behavior obliges instead is that
-        // `packages.uninstall` is admin by default, and that this is said at `warn`: it is the only
-        // account anywhere of a file the machine destroyed.
-        match std::fs::remove_file(&path) {
-            Ok(()) => tracing::warn!(
-                package = package_id,
-                path = %path.display(),
-                "deleted a package's file: uninstalling is what does that now"
-            ),
-            // Somebody's file manager got there first. Nothing to undo, and the rows are all that
-            // is left to remove.
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => tracing::info!(
-                path = %path.display(),
-                "the package's file was already gone; removing its rows"
-            ),
-            Err(error) => {
-                return Err(CatalogError::Failed(format!(
-                    "\"{}\" could not be removed, so nothing was uninstalled: {error}",
-                    path.display()
-                )));
-            }
-        }
-
-        let removed = {
-            let mut library = self.lock_library();
-            library.uninstall(package_id).map_err(library_failed)?
-        };
-        if removed == 0 {
-            return Err(CatalogError::NotFound(format!("package '{package_id}'")));
-        }
-        self.lock_packages().remove(package_id);
-        self.forget_package_problem(&path);
-
-        // An explicit uninstall is the owner saying it is not coming back, so the bank goes with it.
-        // A package that merely stopped being found keeps its reservation — see
-        // [`Library::retain_packages`] — because that is what lets it come back with the same song
-        // numbers rather than whatever is free next.
-        if self
-            .lock_settings()
-            .package_banks
-            .remove(package_id)
-            .is_some()
-        {
-            self.save_settings();
-        }
-        Ok(removed)
+        // **The file goes first**, then the rows, then the bank. This is the alternative that
+        // `docs/architecture/persistence.md` considered and rejected: "an API call that destroys the
+        // owner's only copy of a package". It is the decision now, and what the sharper behavior
+        // obliges is that `packages.uninstall` is admin by default.
+        self.installer.uninstall(self, package_id)
     }
 
     fn song_count(&self) -> Result<usize, CatalogError> {
@@ -6053,22 +5409,6 @@ fn next_sweep(tries_left: u8, stuck: usize, now: Instant) -> Option<AuditionSwee
     })
 }
 
-/// An ISO-8601 timestamp, to the second, in UTC.
-///
-/// The only place the machine needs a wall-clock time is stamping an install.
-fn timestamp() -> String {
-    let at = time::OffsetDateTime::now_utc();
-    format!(
-        "{:04}-{:02}-{:02}T{:02}:{:02}:{:02}Z",
-        at.year(),
-        u8::from(at.month()),
-        at.day(),
-        at.hour(),
-        at.minute(),
-        at.second()
-    )
-}
-
 /// What just happened, as far as demo mode's clock is concerned.
 ///
 /// The whole timing policy is which of these is reported and what [`demo_resume_after`] does with
@@ -6393,10 +5733,6 @@ mod tests {
     use super::*;
 
     use km_testkit::Scratch;
-
-    fn held(banks: &[u16]) -> BTreeSet<u16> {
-        banks.iter().copied().collect()
-    }
 
     /// A MIDI song loaded from nothing but bytes, for the two questions the words flag answers.
     fn loaded_midi(lyrics_hidden: bool) -> Loaded {
@@ -6868,73 +6204,6 @@ mod tests {
         assert_eq!(demo_starts_in(true, false, true, now, now, true), None);
     }
 
-    /// A refused package at a path, for the resolution tests.
-    fn refused(path: &str) -> PackageProblem {
-        PackageProblem {
-            path: path.to_owned(),
-            package_id: None,
-            reason: "could not read manifest.json".to_owned(),
-        }
-    }
-
-    /// The two files sharing a name resolve to one row each, and neither shadows the other.
-    ///
-    /// The observed case: the same package in two of the folders the machine scans.
-    #[test]
-    fn each_of_two_refused_files_with_one_name_resolves_to_itself() {
-        let problems = vec![
-            refused("/data/packages/carols.kmpkg"),
-            refused("/tunes/karaoke/carols.kmpkg"),
-        ];
-        for problem in &problems {
-            let found = resolve_problem(&problems, &problem.id()).expect("resolved");
-            assert_eq!(found.path, problem.path);
-        }
-    }
-
-    /// An id nothing answers to is a miss, and a crafted one is only ever a miss.
-    ///
-    /// **This is what "never joined onto a folder" means in practice.** The id is compared against
-    /// ids computed from paths the machine itself recorded, so a browser cannot name a file the
-    /// machine never found — there is no traversal to attempt, because there is no join.
-    #[test]
-    fn an_id_that_names_no_problem_is_not_found() {
-        let problems = vec![refused("/data/packages/carols.kmpkg")];
-        for id in [
-            "nothing-00000000",
-            "../../etc/passwd",
-            "..%2f..%2fetc%2fpasswd",
-            "/data/packages/carols.kmpkg",
-        ] {
-            assert!(
-                matches!(
-                    resolve_problem(&problems, id),
-                    Err(CatalogError::NotFound(_))
-                ),
-                "{id} resolved to something"
-            );
-        }
-    }
-
-    /// Two files answering to one id delete neither, and say why.
-    ///
-    /// Needs a fingerprint collision to happen for real, which is why it is arranged here by hand:
-    /// the branch has to be reachable to be worth having, and the alternative to having it is
-    /// deleting an arbitrary one of the two.
-    #[test]
-    fn two_files_answering_to_one_id_delete_neither() {
-        let one = refused("/data/packages/carols.kmpkg");
-        // The same path twice is the only way to force a collision without knowing one, and it
-        // exercises the same branch: `record_package_problem` de-dupes by path, so a real list
-        // cannot hold this — which is the point. The guard is against the case nobody arranged.
-        let problems = vec![one.clone(), one.clone()];
-        let why = match resolve_problem(&problems, &one.id()) {
-            Err(CatalogError::Rejected(why)) => why,
-            other => panic!("expected a refusal, got {other:?}"),
-        };
-        assert!(why.contains("two of the refused files"), "{why}");
-    }
-
     /// A package in the folder the machine owns is the machine's to delete.
     #[test]
     fn a_package_in_the_packages_folder_is_the_machines_to_delete() {
@@ -7113,230 +6382,6 @@ mod tests {
             soundfont_label(3, 5, "musescore", false),
             "sf 3/5 musescore"
         );
-    }
-
-    /// The shape that put a bare colon on a television: the reason is stored beside the path, so it
-    /// must not repeat it. These are the real `PackageError` spellings, both joins.
-    #[test]
-    fn a_stored_reason_does_not_repeat_the_path_it_sits_beside() {
-        // At the length one really is, because the length is the point: a path this long is a single
-        // unbreakable word to the notice's wrap, so a second copy of it took the reason off screen.
-        let path = r"D:\tunes\karaoke\build\scratch\fx.kmpkg";
-        assert_eq!(
-            reason_without_path(
-                path,
-                &format!("{path}: The system cannot find the file specified. (os error 2)")
-            ),
-            "The system cannot find the file specified. (os error 2)"
-        );
-        assert_eq!(
-            reason_without_path(
-                path,
-                &format!("{path} is not a readable package: bad signature")
-            ),
-            "is not a readable package: bad signature"
-        );
-    }
-
-    /// The same package under two names goes in once, and the copy that is skipped is the later one.
-    ///
-    /// This is the case a path-keyed dedupe cannot see, and it is the one that happens: one volume
-    /// in the packages folder and the same volume in a `package_dirs` folder, or one of the `-2`
-    /// copies `dropped::free_name` mints. Installing it twice is *correct* and merely re-indexes
-    /// every song in it for nothing, at every start, without saying so.
-    #[test]
-    fn the_same_package_under_two_names_is_installed_once() {
-        let first = PathBuf::from(r"D:\tunes\karaoke\vol1.kmpkg");
-        let second = PathBuf::from(r"D:\tunes\elsewhere\vol1-2.kmpkg");
-        let plan = startup_plan(vec![first.clone(), second], |_| Some("vol1".to_owned()));
-        assert_eq!(
-            plan,
-            vec![first],
-            "the first spelling wins and the second is skipped"
-        );
-    }
-
-    /// A `debug.packages` entry naming a file that the scan also finds installs once, not twice.
-    ///
-    /// Naming a file that is already in the packages folder is the easy mistake with that list, so
-    /// it is an ordinary shape rather than a corner case.
-    #[test]
-    fn a_debug_path_that_is_also_in_the_packages_folder_is_installed_once() {
-        let named = PathBuf::from(r"D:\tunes\karaoke\vol1.kmpkg");
-        let plan = startup_plan(vec![named.clone(), named.clone()], |_| {
-            Some("vol1".to_owned())
-        });
-        assert_eq!(plan, vec![named], "one path named twice is one package");
-    }
-
-    /// The debug list is offered before the scan, so an entry there decides which copy installs.
-    #[test]
-    fn the_debug_list_goes_first_and_the_scan_cannot_displace_it() {
-        let debug = PathBuf::from(r"D:\builds\vol1.kmpkg");
-        let scanned = PathBuf::from(r"D:\tunes\karaoke\vol1.kmpkg");
-        let plan = startup_plan(vec![debug.clone(), scanned], |_| Some("vol1".to_owned()));
-        assert_eq!(plan, vec![debug]);
-    }
-
-    /// A file that will not open is still offered, so that one place records the fault.
-    ///
-    /// Dropping it here would lose it silently: [`Machine::install_and_report`] is what turns a
-    /// refusal into a note above the title, and it cannot do that for something it never saw.
-    #[test]
-    fn a_package_that_will_not_open_is_still_offered() {
-        let broken = PathBuf::from(r"D:\tunes\karaoke\truncated.kmpkg");
-        let plan = startup_plan(vec![broken.clone()], |_| None);
-        assert_eq!(plan, vec![broken]);
-    }
-
-    /// Two packages with different ids both go in — so the tests above are not passing vacuously.
-    #[test]
-    fn two_different_packages_both_install() {
-        let first = PathBuf::from(r"D:\tunes\karaoke\vol1.kmpkg");
-        let second = PathBuf::from(r"D:\tunes\karaoke\vol2.kmpkg");
-        let plan = startup_plan(vec![first.clone(), second.clone()], |path| {
-            Some(path.file_stem()?.to_string_lossy().into_owned())
-        });
-        assert_eq!(plan, vec![first, second]);
-    }
-
-    /// The common rescan — somebody added a package — is never gated on anything.
-    ///
-    /// This is the case the whole split exists for. A rescan that removes nothing cannot disturb a
-    /// queue, so making it wait for an idle machine would refuse the feature at exactly the moment
-    /// it is wanted: a party, with a stick just handed over.
-    #[test]
-    fn an_empty_prune_set_needs_no_gate_even_while_playing() {
-        let (prune, deferred) = prunable(Vec::new(), true);
-        assert!(prune.is_empty());
-        assert!(
-            deferred.is_empty(),
-            "nothing to defer and nothing to refuse"
-        );
-    }
-
-    /// A busy machine defers removals rather than refusing the rescan.
-    ///
-    /// Not a 409: the additive half succeeded, and telling the caller nothing happened when
-    /// something did is worse than telling it what is still outstanding.
-    #[test]
-    fn a_busy_machine_defers_removals_rather_than_refusing() {
-        let (prune, deferred) = prunable(vec!["vol1".to_owned()], true);
-        assert!(prune.is_empty(), "nothing is taken away under a live queue");
-        assert_eq!(
-            deferred,
-            vec!["vol1".to_owned()],
-            "and the caller is told so"
-        );
-    }
-
-    /// An idle machine prunes there and then, exactly as a restart would.
-    #[test]
-    fn an_idle_machine_prunes_live() {
-        let (prune, deferred) = prunable(vec!["vol1".to_owned(), "vol2".to_owned()], false);
-        assert_eq!(prune, vec!["vol1".to_owned(), "vol2".to_owned()]);
-        assert!(deferred.is_empty());
-    }
-
-    /// A reason that is about something other than this file is left exactly as it is — a bank
-    /// collision names two packages and neither join is at the front.
-    #[test]
-    fn a_reason_that_does_not_name_the_path_is_untouched() {
-        let reason = "every bank from 1 to 999 is taken";
-        assert_eq!(reason_without_path("/songs/vol2.kmpkg", reason), reason);
-        // And the degenerate case: stripping must never leave an empty sentence behind.
-        assert_eq!(
-            reason_without_path("/songs/vol2.kmpkg", "/songs/vol2.kmpkg"),
-            "/songs/vol2.kmpkg"
-        );
-    }
-
-    /// A package that asks for a free bank gets it, which is the case that makes numbers the same
-    /// on every machine.
-    #[test]
-    fn a_free_bank_is_given_to_whoever_asks_for_it() {
-        assert_eq!(choose_bank(831, &held(&[])), Some(831));
-        assert_eq!(choose_bank(831, &held(&[1, 2, 611])), Some(831));
-    }
-
-    /// A tie sends the loser to the *next* bank, not to the bottom of the range.
-    #[test]
-    fn a_taken_bank_probes_forward_rather_than_falling_to_the_lowest_free() {
-        assert_eq!(choose_bank(500, &held(&[500])), Some(501));
-        assert_eq!(choose_bank(500, &held(&[500, 501, 502])), Some(503));
-        // The point of probing: bank 1 is free throughout and is deliberately not the answer.
-        assert!(!held(&[500, 501, 502]).contains(&1));
-    }
-
-    #[test]
-    fn probing_wraps_round_the_end_of_the_range() {
-        let taken = held(&[km_songcode::MAX_BANK]);
-        assert_eq!(choose_bank(km_songcode::MAX_BANK, &taken), Some(1));
-    }
-
-    /// Bank 0 is the machine's own and nothing here may hand it out.
-    ///
-    /// Asserted over the whole range rather than for one input, because the failure would be a
-    /// silent one: a package would simply be sitting on the three-digit numbers.
-    #[test]
-    fn bank_zero_is_never_given_out_however_full_the_machine_is() {
-        let everything: BTreeSet<u16> = (1..km_songcode::MAX_BANK).collect();
-        assert_eq!(
-            choose_bank(1, &everything),
-            Some(km_songcode::MAX_BANK),
-            "the last free bank is found by wrapping, and it is not 0"
-        );
-        for wanted in [0, 1, 500, km_songcode::MAX_BANK] {
-            let chosen = choose_bank(wanted, &held(&[])).expect("a bank");
-            assert_ne!(chosen, 0, "wanted {wanted}");
-        }
-    }
-
-    /// Every assignable bank held is the one refusal left, and the count is what the message says.
-    #[test]
-    fn a_machine_holding_every_assignable_bank_has_none_to_give() {
-        let full: BTreeSet<u16> = (1..=km_songcode::MAX_BANK).collect();
-        assert_eq!(full.len(), usize::from(km_songcode::MAX_BANK));
-        assert_eq!(choose_bank(1, &full), None);
-        assert_eq!(choose_bank(742, &full), None);
-        // ...and bank 0 being free is not a way out: it is not this function's to give.
-        assert!(!full.contains(&0));
-    }
-
-    /// The two halves agree: what a package asks for is what it is given on an empty machine.
-    ///
-    /// This is the property that was broken — the book derived a bank from the id and the machine
-    /// did not — so it is worth pinning end to end rather than trusting the two call sites to stay
-    /// in step.
-    #[test]
-    fn what_a_package_asks_for_is_what_an_empty_machine_gives_it() {
-        for id in ["brasil-vol1", "brasil-vol2", "ingles", "a", ""] {
-            let meta = km_kmpkg::PackageMeta {
-                id: id.to_owned(),
-                name: id.to_owned(),
-                version: "1.0.0".to_owned(),
-                publisher: None,
-                created: None,
-                volume: None,
-            };
-            assert_eq!(
-                choose_bank(meta.wanted_bank(), &held(&[])),
-                Some(meta.wanted_bank()),
-                "id {id:?}"
-            );
-        }
-    }
-
-    #[test]
-    fn a_timestamp_looks_like_an_iso_8601_instant() {
-        let stamp = timestamp();
-        assert_eq!(stamp.len(), 20, "{stamp}");
-        assert!(stamp.ends_with('Z'));
-        assert_eq!(stamp.as_bytes()[4], b'-');
-        assert_eq!(stamp.as_bytes()[10], b'T');
-        // Somewhere this side of 2020 and the other side of 2100, which is all this needs to be.
-        let year: i32 = stamp[..4].parse().expect("a year");
-        assert!((2020..2100).contains(&year), "{stamp}");
     }
 
     // -- staged auditions ------------------------------------------------------------------------

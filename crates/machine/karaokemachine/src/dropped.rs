@@ -40,8 +40,9 @@ use std::sync::mpsc::{Receiver, Sender, TryRecvError, channel};
 use std::thread;
 
 use km_api::machine::Catalog as _;
+use km_install::reason_without_path;
 
-use crate::machine::{Machine, reason_without_path};
+use crate::machine::Machine;
 use crate::settings::Paths;
 
 /// The most files one drop may hand over before the rest are refused.
@@ -251,7 +252,7 @@ impl DropInstaller {
 /// Puts one dropped package where it belongs and installs it.
 ///
 /// The error is a sentence for the screen, already stripped of the path — the same treatment
-/// `Machine::record_package_problem` gives a startup failure, and for the same reason: a Windows
+/// `km_install::Installer` gives a refused package, and for the same reason: a Windows
 /// path is one unbreakable word and would take the whole line the reason needs.
 fn install(machine: &Arc<Machine>, path: &Path) -> Result<String, String> {
     let debug_packages = machine.debug_packages();
@@ -282,7 +283,7 @@ fn install(machine: &Arc<Machine>, path: &Path) -> Result<String, String> {
 /// is one, and this is it.
 ///
 /// Nothing is installed here: on the cold path the ordinary startup scan finds the file where this
-/// left it, which is the behavior `settings::packages_to_install` has always had.
+/// left it, which is the behavior `km_install::packages_to_install` has always had.
 ///
 /// Returns where it landed **and what it calls itself**, because both callers need the id and
 /// opening the package a second time to get it would be reading a manifest off a spinning disk
@@ -482,7 +483,7 @@ fn free_name(dir: &Path, stem: &str, id: &str) -> Result<PathBuf, String> {
 
 /// Whether a file sits directly in this folder, rather than merely below it.
 ///
-/// Directly, because that is all [`crate::settings::packages_to_install`] scans: a package two
+/// Directly, because that is all [`km_install::packages_to_install`] scans: a package two
 /// folders down inside the packages folder is not installed by a restart, so leaving it where it is
 /// would make a drop work once and never again.
 ///
