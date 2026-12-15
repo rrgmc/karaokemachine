@@ -202,7 +202,10 @@ tracing-subscriber = { workspace = true }
 time = { workspace = true }
 
 [dev-dependencies]
-km-testkit = { workspace = true }
+km-testkit = { workspace = true, features = ["http"] }
+# The song library server, for the tests that hold it to the machine's answers on the routes the
+# two share. See `library_parity`.
+km-library = { workspace = true }
 # The synthetic fixtures, so the wiring can be tested without the corpus.
 km-song = { workspace = true, features = ["testing"] }
 # The in-memory machine, so `toggle_demo` can be driven through the real `Controller` trait. A real

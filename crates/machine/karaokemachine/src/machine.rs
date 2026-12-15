@@ -32,16 +32,17 @@ use std::time::{Duration, Instant};
 
 use km_api::events::{EndReason, Event, Events};
 use km_api::machine::{
-    AudioOutput, AudioOutputs, Catalog, CatalogError, ControlError, Controller, NowPlaying, Origin,
+    AudioOutput, AudioOutputs, CatalogError, ControlError, Controller, NowPlaying, Origin,
     PackageProblem, Refusal, RescanReport, Settings as ApiSettings, SettingsPatch, Snapshot,
     SoundFontChoice, SoundFontStatus, SoundKind, TransportCommand, Upload, WallpaperState,
 };
 use km_audio::TrackPlayer;
 use km_audio::audio::Command;
 use km_catalog::search::SearchQuery;
-use km_catalog::{CatalogSong, InstallReport, InstalledPackage, Library, SongKind};
+use km_catalog::{CatalogSong, Library, SongKind};
 use km_display::lyrics::MAX_LYRIC_OFFSET_MS;
-use km_install::library_failed;
+use km_install::wallpapers::{move_into, picture_id};
+use km_install::{CatalogHost, HostCatalog, warn_if_damaged};
 use km_kmpkg::Package;
 use km_queue::Transport;
 use km_queue::evening::{Evening, Proof, Request, RequestError, RequestState, RequestedSong};
@@ -3245,10 +3246,13 @@ impl Machine {
         let mut images: HashMap<PathBuf, usize> = HashMap::new();
         for entry in playlist.entries() {
             let container = entry.container().to_path_buf();
-            if images.insert(container.clone(), 0).is_none() {
+            // `entry` rather than `insert`: inserting again put the count back to zero, so every pack
+            // reported one picture however many it held.
+            let count = images.entry(container.clone()).or_insert_with(|| {
                 order.push(container.clone());
-            }
-            *images.get_mut(&container).unwrap_or(&mut 0) += 1;
+                0
+            });
+            *count += 1;
         }
 
         order
@@ -3686,14 +3690,6 @@ fn api_wallpaper_source(
     }
 }
 
-/// A refusal from [`Machine::refuse_on_a_library`], as the catalog's 409.
-///
-/// No code: it is owner-facing prose, by `A refusal travels as a code` for what only the owner can
-/// reach. Moving a bank is the one exception, see [`LIBRARY_OWNS_BANKS`].
-fn on_a_library(reason: String) -> CatalogError {
-    CatalogError::Unavailable(reason.into())
-}
-
 /// Why a package's file is not this machine's to delete, in a sentence, or `None` if it is.
 ///
 /// **One copy of the rule, two callers, and that is the point.** The installer's uninstall reaches
@@ -3744,57 +3740,6 @@ fn not_mine_to_delete(paths: &Paths, debug_packages: &[PathBuf], path: &Path) ->
     None
 }
 
-/// Moves one finished upload out of the staging folder and into `dir`, and says what it is called.
-///
-/// **A rename first and a copy only if that fails**, which is the ordinary shape and worth stating
-/// here because the staging folder is inside the data directory: on the same filesystem the rename
-/// is atomic and free, and the copy is for a data directory somebody has put across a mount point.
-///
-/// The name is the staged file's own, which is safe because it is not the client's: the handler
-/// sanitised it before a byte was written, and what is on disk is what that produced.
-fn move_into(dir: &Path, staged: &Path) -> Result<String, ControlError> {
-    let name = staged
-        .file_name()
-        .ok_or_else(|| ControlError::Rejected("the upload has no name".to_owned()))?
-        .to_string_lossy()
-        .into_owned();
-    std::fs::create_dir_all(dir).map_err(|error| {
-        ControlError::Unavailable(format!("could not make {}: {error}", dir.display()).into())
-    })?;
-    let destination = dir.join(&name);
-    if std::fs::rename(staged, &destination).is_err() {
-        std::fs::copy(staged, &destination).map_err(|error| {
-            ControlError::Unavailable(format!("could not keep the upload: {error}").into())
-        })?;
-        let _ = std::fs::remove_file(staged);
-    }
-    Ok(name)
-}
-
-/// A stable id for one file in the wallpaper folder.
-///
-/// **The whole file name, extension included**, where [`crate::soundfont::bank_id`] slugs the stem.
-/// The difference is not an inconsistency: a folder holds one `.sf2` per bank, and a wallpaper
-/// folder very reasonably holds `sunset.jpg` beside `sunset.png`, which a stem-based id would give
-/// one id and make one of them undeletable.
-///
-/// Like a bank id it does not need to round-trip: [`Machine::delete_wallpaper`] finds the file by
-/// matching a fresh scan rather than by joining this onto the folder, which is what stops a crafted
-/// id reaching the filesystem.
-fn picture_id(path: &Path) -> Option<String> {
-    let name = path.file_name()?.to_str()?;
-    let mut id = String::with_capacity(name.len());
-    for ch in name.chars() {
-        if ch.is_ascii_alphanumeric() {
-            id.push(ch.to_ascii_lowercase());
-        } else if !id.ends_with('-') {
-            id.push('-');
-        }
-    }
-    let id = id.trim_matches('-').to_owned();
-    if id.is_empty() { None } else { Some(id) }
-}
-
 /// Puts an uploaded wallpaper into the owner's folder, and says how many pictures are now in it.
 ///
 /// **A zip is moved in whole and never unpacked.** Unpacking is the obvious thing to write here and
@@ -3813,6 +3758,46 @@ fn place_wallpaper(dir: &Path, staged: &Path) -> Result<usize, ControlError> {
     // The folder's own count, with no `debug.wallpapers` extras: this answers "what did my upload
     // land beside", and an extra is not in the folder and is not something an upload can affect.
     Ok(km_display::Playlist::scan(dir, &[]).len())
+}
+
+/// The catalog the routes serve, which is `km_install`'s and the library server's too.
+impl CatalogHost for Machine {
+    fn installer(&self) -> &km_install::Installer {
+        &self.installer
+    }
+
+    fn packages_write_dir(&self) -> PathBuf {
+        self.paths.packages_write_dir()
+    }
+
+    /// Every change, on a library, through [`Machine::refuse_on_a_library`].
+    ///
+    /// **Moving a bank carries [`LIBRARY_OWNS_BANKS`]**: the library assigns the banks, and this
+    /// machine does not own the number. The rest is owner-facing prose, by `A refusal travels as a
+    /// code`. A rescan is refused quietly: [`km_install::HostCatalog`] answers it with an empty pass.
+    fn refuse(&self, change: km_install::Change) -> Option<Refusal> {
+        let what = match change {
+            km_install::Change::Install => "installing a package",
+            km_install::Change::Remove => "removing a package",
+            km_install::Change::Rescan => "reading the packages folders",
+            km_install::Change::MoveBank => "moving a package to another bank",
+        };
+        let reason = self.refuse_on_a_library(what).err()?;
+        Some(match change {
+            km_install::Change::MoveBank => Refusal::coded(LIBRARY_OWNS_BANKS, reason),
+            _ => reason.into(),
+        })
+    }
+}
+
+impl Machine {
+    /// This machine's catalog, as the routes answer from it.
+    ///
+    /// **The one implementation of [`km_api::Catalog`]**, shared with `km-library`: a machine and a
+    /// library answer every catalog route from the same code. Cheap: it clones the `Arc`.
+    pub fn catalog(self: &Arc<Self>) -> HostCatalog<Machine> {
+        HostCatalog::new(Arc::clone(self))
+    }
 }
 
 /// What the installer asks of this machine.
@@ -3881,232 +3866,6 @@ impl km_install::Host for Machine {
 
     fn why_not_removable(&self, path: &Path) -> Option<String> {
         not_mine_to_delete(&self.paths, &self.debug_packages(), path)
-    }
-}
-
-impl Catalog for Machine {
-    fn search(&self, query: &SearchQuery) -> Result<Vec<CatalogSong>, CatalogError> {
-        self.lock_library().search(query).map_err(library_failed)
-    }
-
-    fn song(&self, number: SongCode) -> Result<Option<CatalogSong>, CatalogError> {
-        self.lock_library().song(number).map_err(library_failed)
-    }
-
-    fn song_in_package(
-        &self,
-        package_id: &str,
-        content_hash: &str,
-    ) -> Result<Option<CatalogSong>, CatalogError> {
-        self.lock_library()
-            .song_in_package(package_id, content_hash)
-            .map_err(library_failed)
-    }
-
-    fn song_by_content(&self, content_hash: &str) -> Result<Option<CatalogSong>, CatalogError> {
-        self.lock_library()
-            .song_by_content(content_hash)
-            .map_err(library_failed)
-    }
-
-    fn has_package(&self, package_id: &str) -> Result<bool, CatalogError> {
-        self.lock_library()
-            .has_package(package_id)
-            .map_err(library_failed)
-    }
-
-    fn load(&self, number: SongCode) -> Result<Option<Arc<Song>>, CatalogError> {
-        // This exists to serve the lyrics endpoint, so the kind is checked *before* anything is
-        // loaded: opening a video decoder in order to answer "there are no lyrics" would spawn a
-        // thread and read a file for nothing. A video song has no lyric timeline at all — its words
-        // are pixels in its own picture — so the endpoint reports it as having none.
-        let Some(row) = self.lock_library().song(number).map_err(library_failed)? else {
-            return Ok(None);
-        };
-        // A song whose words are turned off reports none, before anything is opened. The endpoint
-        // answers a video the same way and for the same reason: what it is asked is whether there
-        // are words to read, and a client that fetched the timeline would draw what the television
-        // is refusing to.
-        if row.lyrics_hidden {
-            return Ok(None);
-        }
-        // An UltraStar or LRC song's timeline is read out of its package without its audio: loading
-        // the song whole would start a decoder thread to answer a question about its words.
-        if row.kind.carries_timeline() {
-            let Some((_, package)) = self.package_for(number)? else {
-                return Ok(None);
-            };
-            let timeline = package
-                .lyric_timeline(u32::from(number.slot()))
-                .map_err(|error| CatalogError::Failed(format!("song {number}: {error}")))?;
-            return Ok(Some(Arc::new(km_song::recording::song_from_timeline(
-                timeline,
-            ))));
-        }
-        // A video and an MP3+G song have no timeline, and both would otherwise start a decoder
-        // thread here just to be told so.
-        if !row.kind.is_midi() {
-            return Ok(None);
-        }
-        Ok(self
-            .load_from_catalog(number)?
-            .and_then(|(media, _)| match media {
-                LoadedMedia::Midi(song) => Some(song),
-                LoadedMedia::Video { .. } | LoadedMedia::Cdg { .. } | LoadedMedia::Timed { .. } => {
-                    None
-                }
-            }))
-    }
-
-    fn packages(&self) -> Result<Vec<InstalledPackage>, CatalogError> {
-        self.lock_library().packages().map_err(library_failed)
-    }
-
-    fn package_problems(&self) -> Vec<PackageProblem> {
-        Machine::package_problems(self)
-    }
-
-    /// Moves a package to another block of a thousand.
-    ///
-    /// **Refused while anything is playing or queued**, through [`km_install::Host::busy`]: every
-    /// song in the package changes its number, and the queue holds numbers. The same rule and the
-    /// same 409 as changing the audio output device. The rest is
-    /// [`km_install::Installer::set_package_bank`].
-    ///
-    /// **Refused on a machine using a library**, with [`LIBRARY_OWNS_BANKS`]: the library assigns the
-    /// banks, and this machine does not own the number.
-    fn set_package_bank(&self, package_id: &str, bank: u16) -> Result<usize, CatalogError> {
-        self.refuse_on_a_library("moving a package to another bank")
-            .map_err(|reason| {
-                CatalogError::Unavailable(Refusal::coded(LIBRARY_OWNS_BANKS, reason))
-            })?;
-        self.installer.set_package_bank(self, package_id, bank)
-    }
-
-    fn rescan(&self) -> Result<RescanReport, CatalogError> {
-        // Infallible in itself: a folder that cannot be read is a warning and an empty scan, not a
-        // failed request, exactly as it is at startup. The `Result` is the trait's, for a double
-        // that wants to refuse.
-        Ok(self.rescan_now())
-    }
-
-    fn install_copied(&self, path: &Path) -> Result<InstallReport, CatalogError> {
-        // Before the copy, so a machine on a library puts nothing in the packages folder.
-        self.refuse_on_a_library("installing a package")
-            .map_err(on_a_library)?;
-        // **One copy policy, three callers.** `dropped::adopt` opens the package for its name and
-        // its id before anything is copied, then applies the naming rules — a name the manifest
-        // decides, `.part` then rename, an older file of the same package swept away — and puts it
-        // in the write folder. A dropped file reaches it directly, a double-clicked `.kmpkg` reaches
-        // it from `cli` before there is a machine at all, and this is how the API route reaches it
-        // from another crate.
-        let (destination, _id) = crate::dropped::adopt(
-            &self.paths,
-            &self.debug_packages(),
-            &self.linked_packages(),
-            path,
-        )
-        .map_err(CatalogError::Rejected)?;
-        self.install(&destination)
-    }
-
-    fn install(&self, path: &Path) -> Result<InstallReport, CatalogError> {
-        self.refuse_on_a_library("installing a package")
-            .map_err(on_a_library)?;
-        // **Nothing is written down but the bank.** Installing used to append the path to
-        // `settings.packages` so the package would come back after a restart; the folders say that
-        // now, and a scan at every pass is what brings it back.
-        self.installer.install(self, path)
-    }
-
-    fn why_not_removable(&self, package: &InstalledPackage) -> Option<String> {
-        not_mine_to_delete(
-            &self.paths,
-            &self.lock_settings().debug.packages,
-            Path::new(&package.path),
-        )
-    }
-
-    fn package_bytes(&self, package: &InstalledPackage) -> Option<u64> {
-        std::fs::metadata(&package.path).ok().map(|meta| meta.len())
-    }
-
-    fn why_problem_not_removable(&self, problem: &PackageProblem) -> Option<String> {
-        // The same predicate `why_not_removable` asks one method above, and deliberately not a
-        // second rule that happens to agree: a refused package sits in the very folders an
-        // installed one does, and `debug.packages` is exactly where a package being worked on and
-        // therefore failing is most likely to be.
-        not_mine_to_delete(
-            &self.paths,
-            &self.lock_settings().debug.packages,
-            Path::new(&problem.path),
-        )
-    }
-
-    fn problem_bytes(&self, problem: &PackageProblem) -> Option<u64> {
-        std::fs::metadata(&problem.path).ok().map(|meta| meta.len())
-    }
-
-    fn delete_problem_file(&self, id: &str) -> Result<(), CatalogError> {
-        self.refuse_on_a_library("removing a package")
-            .map_err(on_a_library)?;
-        // Refused for exactly the sentence `why_problem_not_removable` gives a page, because both
-        // come from `not_mine_to_delete`. A bank the refused package reserved is released here too.
-        self.installer.delete_problem_file(self, id)
-    }
-
-    fn uninstall(&self, package_id: &str) -> Result<usize, CatalogError> {
-        self.refuse_on_a_library("removing a package")
-            .map_err(on_a_library)?;
-        // **The file goes first**, then the rows, then the bank. This is the alternative that
-        // `docs/architecture/persistence.md` considered and rejected: "an API call that destroys the
-        // owner's only copy of a package". It is the decision now, and what the sharper behavior
-        // obliges is that `packages.uninstall` is admin by default.
-        self.installer.uninstall(self, package_id)
-    }
-
-    fn song_count(&self) -> Result<usize, CatalogError> {
-        self.lock_library().song_count().map_err(library_failed)
-    }
-
-    fn export(
-        &self,
-        after: Option<SongCode>,
-        limit: usize,
-    ) -> Result<Vec<CatalogSong>, CatalogError> {
-        self.lock_library()
-            .export_after(after, limit)
-            .map_err(library_failed)
-    }
-
-    fn catalog_version(&self) -> Result<u64, CatalogError> {
-        self.lock_library()
-            .catalog_version()
-            .map_err(library_failed)
-    }
-
-    fn artists(
-        &self,
-        contains: Option<&str>,
-        hidden: &[String],
-    ) -> Result<Vec<(String, usize)>, CatalogError> {
-        self.lock_library()
-            .artists(contains, hidden)
-            .map_err(library_failed)
-    }
-
-    fn languages(&self, hidden: &[String]) -> Result<Vec<(String, usize)>, CatalogError> {
-        self.lock_library()
-            .languages(hidden)
-            .map_err(library_failed)
-    }
-
-    fn tags(&self, hidden: &[String]) -> Result<Vec<(String, usize)>, CatalogError> {
-        self.lock_library().tags(hidden).map_err(library_failed)
-    }
-
-    fn letters(&self, hidden: &[String]) -> Result<Vec<(char, usize)>, CatalogError> {
-        self.lock_library().letters(hidden).map_err(library_failed)
     }
 }
 
@@ -5300,7 +5059,8 @@ impl Controller for Machine {
                 )
                 .map_err(ControlError::Rejected)?;
                 let report = self
-                    .install(&destination)
+                    .installer
+                    .install(self, &destination)
                     .map_err(|error| ControlError::Unavailable(error.to_string().into()))?;
                 // One spelling of the sentence, in `km-api`'s DTO — `dropped::install` is the other
                 // caller and reaches the same conversion.
@@ -5785,29 +5545,6 @@ fn volume_for_bank(slot_volume: Option<f32>, machine_volume: f32) -> f32 {
     slot_volume.unwrap_or(machine_volume).clamp(0.0, 1.0)
 }
 
-/// Says once, in the log, that a file did not read all the way through.
-///
-/// `Song::parse` cannot do this itself: it takes bytes and has no idea what they were called, and a
-/// warning nobody can trace back to a file is not a warning. It is deliberately not an error — the
-/// song plays, and 2.01% of the parsed corpus is truncated somewhere — but a catalog holding
-/// a damaged file should be findable without re-deriving which one it was.
-///
-/// Nothing is said about a repaired note on its own. A note-off synthesized in an otherwise
-/// well-formed file is the parser doing its job on 2.91% of that corpus, and a line per song in
-/// thirty-four would be noise; it is worth reporting only as detail beside a truncation.
-fn warn_if_damaged(identity: &str, song: &Song) {
-    if song.truncated_tracks.is_empty() && song.missing_tracks == 0 {
-        return;
-    }
-    tracing::warn!(
-        song = %identity,
-        truncated = ?song.truncated_tracks,
-        missing = song.missing_tracks,
-        repaired = song.repaired_notes,
-        "the file did not read to the end; everything past the damage is lost"
-    );
-}
-
 /// The on-screen label for the bank in force.
 ///
 /// Short because it is on screen for the whole song beside the lyrics, and it leads with the slot
@@ -5826,6 +5563,7 @@ mod tests {
     use super::*;
     use std::collections::BTreeMap;
 
+    use km_api::machine::Catalog as _;
     use km_testkit::Scratch;
 
     /// A MIDI song loaded from nothing but bytes, for the two questions the words flag answers.
@@ -6790,7 +6528,10 @@ mod tests {
             )
             .expect("build a machine"),
         );
-        let report = machine.install(&package_path).expect("install the package");
+        let report = machine
+            .catalog()
+            .install(&package_path)
+            .expect("install the package");
         assert_eq!(report.songs_added, 8, "all eight songs should install");
         (root, machine, log, eight_codes())
     }
@@ -8115,6 +7856,7 @@ mod tests {
             .expect("build a machine"),
         );
         machine
+            .catalog()
             .install(&root.join("vol1.kmpkg"))
             .expect("install the package");
         machine.restore_evening();
@@ -8421,7 +8163,7 @@ mod tests {
 
         // An evening on the machine's own songs.
         let machine = started_in(&root, keeping_the_evening());
-        assert_eq!(Catalog::song_count(machine.as_ref()), Ok(8));
+        assert_eq!(machine.catalog().song_count(), Ok(8));
         an_evening_under_way(&machine, &codes);
         machine.keep_evening_tick();
         machine.persist();
@@ -8439,7 +8181,7 @@ mod tests {
             panic!("the machine follows the library");
         };
         assert_eq!(
-            Catalog::song_count(machine.as_ref()),
+            machine.catalog().song_count(),
             Ok(0),
             "the local folders are not read into the library's catalog"
         );
@@ -8449,20 +8191,17 @@ mod tests {
         );
 
         // Every road that writes the local side is refused, and moving a bank says why by code.
-        match Catalog::set_package_bank(machine.as_ref(), km_kmpkg::EXAMPLE_ID, 9) {
+        match machine.catalog().set_package_bank(km_kmpkg::EXAMPLE_ID, 9) {
             Err(CatalogError::Unavailable(refusal)) => {
                 assert_eq!(refusal.code, Some(LIBRARY_OWNS_BANKS));
             }
             other => panic!("moving a bank on a library answered {other:?}"),
         }
         let package = paths.packages_dir().join("vol1.kmpkg");
-        assert!(Catalog::install(machine.as_ref(), &package).is_err());
-        assert!(Catalog::install_copied(machine.as_ref(), &package).is_err());
-        assert!(Catalog::uninstall(machine.as_ref(), km_kmpkg::EXAMPLE_ID).is_err());
-        assert_eq!(
-            Catalog::rescan(machine.as_ref()),
-            Ok(RescanReport::default())
-        );
+        assert!(machine.catalog().install(&package).is_err());
+        assert!(machine.catalog().install_copied(&package).is_err());
+        assert!(machine.catalog().uninstall(km_kmpkg::EXAMPLE_ID).is_err());
+        assert_eq!(machine.catalog().rescan(), Ok(RescanReport::default()));
         let staged = root.join("upload.png");
         std::fs::write(&staged, b"another picture").expect("write");
         for kind in [Upload::Package, Upload::Wallpaper] {
@@ -8489,7 +8228,7 @@ mod tests {
         local.package_banks = banks;
         let machine = started_in(&root, local);
         assert_eq!(machine.mode(), &Mode::Local);
-        assert_eq!(Catalog::song_count(machine.as_ref()), Ok(8));
+        assert_eq!(machine.catalog().song_count(), Ok(8));
         assert_eq!(
             queued_numbers(&machine),
             vec![codes[0], codes[1], codes[2]],
@@ -8675,18 +8414,27 @@ mod tests {
         let (_root, machine, package_path, library, _codes) =
             a_machine_and_a_linked_package("linked-off", Settings::default());
 
-        let refused = machine.install(&package_path).expect_err("off by default");
+        let refused = machine
+            .catalog()
+            .install(&package_path)
+            .expect_err("off by default");
         assert!(
             matches!(&refused, CatalogError::Rejected(why) if why.contains("turned off")),
             "{refused}"
         );
 
         machine.lock_settings().linked_packages.enabled = true;
-        let refused = machine.install(&package_path).expect_err("no folder set");
+        let refused = machine
+            .catalog()
+            .install(&package_path)
+            .expect_err("no folder set");
         assert!(refused.to_string().contains("no folder set"), "{refused}");
 
         machine.lock_settings().linked_packages.dir = Some(library.join("not-there"));
-        let refused = machine.install(&package_path).expect_err("no such folder");
+        let refused = machine
+            .catalog()
+            .install(&package_path)
+            .expect_err("no such folder");
         assert!(refused.to_string().contains("is not there"), "{refused}");
 
         assert!(
@@ -8749,7 +8497,7 @@ mod tests {
             a_machine_and_a_linked_package("linked-plays", Settings::default());
         linked_packages_on(&machine, &library);
 
-        let report = machine.install(&package_path).expect("install");
+        let report = machine.catalog().install(&package_path).expect("install");
         assert_eq!(report.songs_added, 8);
         let installed = machine.lock_library().packages().expect("list");
         assert!(installed[0].flags.is_linked(), "the catalog keeps the flag");
@@ -8905,7 +8653,10 @@ mod tests {
         linked_packages_on(&machine, &library);
         machine.rescan_now();
 
-        machine.uninstall(km_kmpkg::EXAMPLE_ID).expect("uninstall");
+        machine
+            .catalog()
+            .uninstall(km_kmpkg::EXAMPLE_ID)
+            .expect("uninstall");
         assert!(!package_path.exists(), "the package file is the machine's");
         for number in 1..=8 {
             assert!(

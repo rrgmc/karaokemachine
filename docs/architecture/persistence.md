@@ -173,12 +173,14 @@ letters, digits, `-` and `_`, up to 64 bytes, and answers `None` for anything el
 **On a library the machine writes nothing of local mode's.** `Machine::new` opens the copy instead
 of `library.sqlite` and makes the shared folders only, through `Paths::create_shared`, so no
 `packages/` or `wallpapers/` folder appears. `rescan_now` reads no folder. Everything that would
-install, remove or move asks `Machine::refuse_on_a_library` first: the catalog's `install`,
-`install_copied`, `uninstall`, `delete_problem_file` and `set_package_bank`, package and wallpaper
-uploads, removing a wallpaper, a drop on the window, and a `.kmpkg` handed over by the operating
-system, which `handed::take` refuses from the settings before there is a machine. Moving a bank is
-refused with the code `library_owns_banks`, and the rest with prose, because only the owner reaches
-them. A SoundFont upload is not refused: banks stay on each machine.
+install, remove or move asks `Machine::refuse_on_a_library` first. The catalog routes reach it
+through `km_install::CatalogHost::refuse`, which `HostCatalog` asks before `install`,
+`install_copied`, `uninstall`, `delete_problem_file`, `rescan` and `set_package_bank`. The trait's
+default refuses nothing, so `km-library` is unaffected. Package and wallpaper uploads, removing a
+wallpaper and a drop on the window ask the machine directly, and a `.kmpkg` handed over by the
+operating system is refused by `handed::take` from the settings, before there is a machine. Moving a
+bank is refused with the code `library_owns_banks`, and the rest with prose, because only the owner
+reaches them. A SoundFont upload is not refused: banks stay on each machine.
 
 **`switching_to_a_library_and_back_leaves_the_local_catalog_folders_and_banks_as_they_were`** runs
 a local evening, a start on a library and a start back. It compares every file outside `library/`
@@ -220,6 +222,12 @@ and the refused packages. What is the machine's reaches it through `km_install::
 record in `settings.json`, `debug.packages` and the folders, the linked-packages gate, the queue
 that makes pruning wait, and `not_mine_to_delete`. No `Host` method is called while one of the
 installer's locks is held, so the machine's "one lock at a time" rule still holds.
+
+**The catalog the routes answer from is `km_install::HostCatalog`, for both hosts.** It is the one
+`km_api::Catalog` implementation, over any `CatalogHost` (a `Host` that holds an `Installer` and
+names its write folder). The machine serves `machine.catalog()`, and `km-library` serves the same
+type over its `LibraryHost`, so a search, a lyric or a package install answers from one piece of code
+on either. The copy policy an upload goes through (`km_install::adopt`) moved with it.
 
 **`packages_to_install` sorts by file name, and that sort now carries the whole stability guarantee
 on its own.** Order decides which of two packages wanting one bank keeps it and which takes the

@@ -46,6 +46,42 @@ pub const SERVICE: Service = Service {
 /// The DNS-SD service type. [`SERVICE`]'s, under the name it had before `sm-discover`.
 pub const SERVICE_TYPE: &str = SERVICE.service_type;
 
+/// What a song library server advertises itself as. See `docs/decisions/library.md`.
+///
+/// **Defined here rather than in `km-library`**, because this module is the one that reaches
+/// `sm-discover`, and the opt-out is the same `KM_NO_MDNS` a machine honours.
+pub const LIBRARY_SERVICE: Service = Service {
+    service_type: "_kmlibrary._tcp.local.",
+    default_port: LIBRARY_DEFAULT_PORT,
+    fallback_name: "km-library",
+    opt_out_var: Some(NO_MDNS_ENV_VAR),
+};
+
+/// A library server's port, when none is given. The next after `km-admin`'s.
+pub const LIBRARY_DEFAULT_PORT: u16 = 8181;
+
+/// How a host other than a machine is advertised: under its own [`Service`], with TXT records of
+/// its own beside the [`Discovery`] ones.
+///
+/// `txt` is a function rather than a list because a record can change while the host runs — the
+/// library's `auth` follows its read password — and the advertiser republishes when it does.
+#[derive(Clone)]
+pub struct HostAdvert {
+    /// The service type and opt-out.
+    pub service: &'static Service,
+    /// The extra TXT records, read each time the advertiser looks.
+    pub txt: std::sync::Arc<dyn Fn() -> Vec<(String, String)> + Send + Sync>,
+}
+
+impl std::fmt::Debug for HostAdvert {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("HostAdvert")
+            .field("service", &self.service.service_type)
+            .finish_non_exhaustive()
+    }
+}
+
 /// The payload's own version, so a future client can tell what it is looking at.
 pub const PROTOCOL_VERSION: u32 = 1;
 
