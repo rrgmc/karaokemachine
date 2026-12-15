@@ -837,3 +837,7 @@ A second socket bound that way as another user beside the running machine bound 
 reached the machine, the machine's answer reached it, and so did the rest of the LAN's mDNS traffic.
 Multicast goes to every socket on the port. Only unicast to 5353 lands on one of them, which is true
 of any two responders on one host. Nothing here needs avahi.
+
+**The unit gives the machine `CPUWeight=1000`**, per
+[`The appliance's machine comes first on a shared CPU`](../decisions/distribution.md#the-appliances-machine-comes-first-on-a-shared-cpu).
+Nothing above was measured under contention, so the weight is a guard rather than a fix.

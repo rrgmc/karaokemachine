@@ -165,6 +165,18 @@ ExecStart=/usr/bin/karaokemachine
 Restart=always
 RestartSec=2
 
+# **The machine first when the CPU is contended**, because a box under a television may also run other
+# services (containers, a home-automation hub), and a song that stutters is the one failure the room
+# hears. Ten times the default of 100 that every other unit and every container scope gets. A weight
+# is only a share under contention: it reserves nothing and costs nothing while the CPU has room,
+# which is nearly always (an idle screen is a few percent of one core, a song about a fifth).
+#
+# **CPUWeight rather than Nice.** Under cgroup v2 a nice value orders threads only inside one cgroup,
+# and the services this competes with each sit in their own, so Nice= would order nothing that
+# matters. Real-time scheduling for the audio thread is the stronger guarantee and is not here: it
+# needs the application to ask for it as well as a LimitRTPRIO= to allow it.
+CPUWeight=1000
+
 # How long a stop is given before SIGKILL. Unset, the default is **90 seconds** -- and a power
 # button that leaves the television lit for a minute and a half reads as a button that did not
 # work, which is exactly the thing somebody then holds down.
