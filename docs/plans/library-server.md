@@ -98,15 +98,16 @@ PianoMachine adopts them in milestone 8. That milestone is part of this plan, no
 
 ### 5. A machine on a library
 
-- [ ] `library.source` in settings, and a card on the owner's page to choose a library from those
-      found or by address, and to switch back to `local`.
-- [ ] Every library-mode file under `library/<library id>/`, the kept evening per mode, and a test
+- [x] `library.source` in settings.
+- [ ] A card on the owner's page to choose a library from those found or by address, and to
+      switch back to `local`.
+- [x] Every library-mode file under `library/<library id>/`, the kept evening per mode, and a test
       that switching to a library and back leaves the local catalog, folders and banks as they
       were.
 - [ ] The catalog copy, following `catalog_version`.
 - [ ] Fetching at queue time, the bounded cache, and refusing with `library_offline`.
 - [ ] Wallpaper packs copied into the machine's own folder.
-- [ ] `PUT /packages/{id}/bank` refused on a machine using a library.
+- [x] `PUT /packages/{id}/bank` refused on a machine using a library.
 
 ### 6. The tools
 

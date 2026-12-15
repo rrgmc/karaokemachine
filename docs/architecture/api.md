@@ -654,7 +654,13 @@ refusal rather than nothing.
 | `no_sound` | the engine cannot play at all | `error-no-sound` |
 | `queue_full` | the queue is at `MAX_QUEUED` | `error-queue-full` |
 | `player_offline` | never this machine: another server whose separate player is not connected | `error-player-offline` |
+| `library_owns_banks` | moving a package to another bank on a machine using a library | none: owner-only, read by a tool to send the move to the library |
 | `unavailable` | everything else, including anything owner-only | `error-unavailable` |
+
+**`library_owns_banks` is the one owner-only refusal with a code.** Moving a bank on a machine that
+uses a library can never succeed there, and a tool reads the code to send the move to the library
+instead. No remote page moves a bank, so no surface has a sentence for it. See
+[`The library assigns the banks`](../decisions/library.md#the-library-assigns-the-banks).
 
 **`player_offline` is the one code this machine never sends.** It is there for another server that
 serves this API in front of a separate player. Such a server also sends `player_online: false` in
