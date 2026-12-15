@@ -17,6 +17,8 @@
 //! **Never on Linux**: `wry` links libwebkit2gtk and `tray-icon` libayatana-appindicator at load
 //! time, which is the `desktop` feature's standing refusal there.
 
+use std::path::PathBuf;
+
 use anyhow::Result;
 use tao::event::{Event, StartCause, WindowEvent};
 use tao::event_loop::{ControlFlow, EventLoop, EventLoopBuilder, EventLoopProxy};
@@ -46,6 +48,8 @@ const TRAY_ICON_PNG: &[u8] = include_bytes!("../../../../icon/km-library-256.png
 enum Wake {
     /// The icon in the bar, or the macOS application menu, was used.
     Tray(km_tray::Command),
+    /// The server ended on its own: nothing is left for the icon to stand for.
+    ServerEnded,
 }
 
 /// Puts the icon in the bar, keeps the window behind it, and runs the event loop. Never returns.
@@ -58,12 +62,16 @@ pub(crate) fn run(
     let event_loop: EventLoop<Wake> = EventLoopBuilder::with_user_event().build();
     let proxy = event_loop.create_proxy();
 
-    // **Built hidden**, and shown at the first turn of the loop when this is not a start at
-    // sign-in: on macOS that is only knowable once the application has finished launching.
+    running.when_ended({
+        let proxy = proxy.clone();
+        move || {
+            let _ = proxy.send_event(Wake::ServerEnded);
+        }
+    });
+
+    // **Built hidden**, and shown at the first turn of the loop unless this is a start at sign-in:
+    // on macOS that is only knowable once the application has finished launching.
     let window = build_window(&event_loop, url, &library);
-    // **Held**: dropping the icon takes it out of the bar.
-    let tray = build_tray(url, window.is_some(), &proxy);
-    let has_an_icon = tray.is_some();
 
     // ⌘Q, ⌘C and ⌘V on macOS, which a shell with no menu bar has none of. Nothing on Windows.
     let _app_menu = km_tray::install_app_menu(APP_NAME, {
@@ -72,9 +80,9 @@ pub(crate) fn run(
             let _ = proxy.send_event(Wake::Tray(command));
         }
     })
-    .inspect_err(
-        |error| tracing::debug!(%error, "no menu bar; the library is serving all the same"),
-    )
+    .inspect_err(|error| {
+        tracing::debug!(%error, "no menu bar; the library is serving all the same");
+    })
     .ok();
 
     if window.is_none() {
@@ -84,15 +92,18 @@ pub(crate) fn run(
     }
 
     let opened = url.to_owned();
+    // **Made on `StartCause::Init`, not before the loop**: `tray-icon`'s rule on macOS, and
+    // harmless on Windows. Held here, because dropping it takes the icon out of the bar.
+    let mut tray: Option<km_tray::Tray> = None;
     event_loop.run(move |event, _target, control_flow| {
         *control_flow = ControlFlow::Wait;
-        let _held = &tray;
         match event {
             Event::NewEvents(StartCause::Init) => {
+                tray = build_tray(&opened, window.is_some(), &proxy);
                 if shows_the_window_at_start(
                     background,
                     platform::launched_at_sign_in(),
-                    has_an_icon,
+                    tray.is_some(),
                 ) {
                     show(window.as_ref());
                 }
@@ -103,12 +114,22 @@ pub(crate) fn run(
                 event: WindowEvent::CloseRequested,
                 ..
             } => {
-                if let Some((window, _)) = window.as_ref() {
-                    window.set_visible(false);
+                if tray.is_some() {
+                    if let Some((window, _)) = window.as_ref() {
+                        window.set_visible(false);
+                    }
+                } else {
+                    // No icon to come back from: closing the only sign of the library is quitting it.
+                    running.stop();
+                    *control_flow = ControlFlow::Exit;
                 }
             }
             // The Dock tile, clicked while the window is hidden.
             Event::Reopen { .. } => show(window.as_ref()),
+            Event::UserEvent(Wake::ServerEnded) => {
+                tracing::error!("the library stopped serving; closing its icon");
+                *control_flow = ControlFlow::Exit;
+            }
             Event::UserEvent(Wake::Tray(command)) => match command {
                 km_tray::Command::Quit => {
                     running.stop();
@@ -124,6 +145,9 @@ pub(crate) fn run(
                 | km_tray::Command::OpenTheWatchPage
                 | km_tray::Command::OpenTheSetupPage => {}
             },
+            Event::LoopDestroyed => {
+                tray = None;
+            }
             _ => {}
         }
     });
@@ -215,8 +239,7 @@ fn build_window(
         }
     };
 
-    // Named, or WebView2 puts a profile folder beside the executable.
-    let mut context = wry::WebContext::new(Some(library.host().dirs().webview_dir()));
+    let mut context = wry::WebContext::new(webview_data_dir(library));
     let webview = match WebViewBuilder::new_with_web_context(&mut context)
         .with_url(url)
         // A link out of the owner's page belongs in a browser, not in this window.
@@ -233,4 +256,17 @@ fn build_window(
         }
     };
     Some((window, webview))
+}
+
+/// Where WebView2 keeps its profile: the library's data folder, not beside the executable.
+///
+/// **Windows only**, as in the other shells: WKWebView keeps its state in the application's own
+/// container and discards the path, so one returned there would be a folder nothing opens. Made
+/// here, so a folder that cannot be made is a default profile rather than no window.
+fn webview_data_dir(library: &Library) -> Option<PathBuf> {
+    if !cfg!(windows) {
+        return None;
+    }
+    let dir = library.host().dirs().webview_dir();
+    std::fs::create_dir_all(&dir).ok().map(|()| dir)
 }

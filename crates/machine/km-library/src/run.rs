@@ -121,6 +121,8 @@ pub(crate) struct Running {
     runtime: tokio::runtime::Runtime,
     server: tokio::task::JoinHandle<std::io::Result<()>>,
     stop: Option<tokio::sync::oneshot::Sender<()>>,
+    /// Fires when the server task ends, however it ends.
+    ended: Option<tokio::sync::oneshot::Receiver<()>>,
 }
 
 impl Running {
@@ -138,12 +140,27 @@ impl Running {
         }
     }
 
+    /// Calls `then` once the server has ended, from a task on the runtime.
+    ///
+    /// **A loop that owns the main thread has to end when the server does**, or the icon sits in
+    /// the bar in front of a library that is no longer serving.
+    #[cfg_attr(not(feature = "desktop"), allow(dead_code))]
+    pub(crate) fn when_ended(&mut self, then: impl FnOnce() + Send + 'static) {
+        if let Some(ended) = self.ended.take() {
+            self.runtime.spawn(async move {
+                let _ = ended.await;
+                then();
+            });
+        }
+    }
+
     /// Waits for the server, which a headless run does until it is killed.
     fn wait(self) -> anyhow::Result<()> {
         let Self {
             runtime,
             server,
             stop: _stop,
+            ended: _ended,
         } = self;
         runtime
             .block_on(server)
@@ -213,13 +230,21 @@ pub fn run(shell: Shell) -> anyhow::Result<()> {
     }
 
     let (stop, stopped) = tokio::sync::oneshot::channel::<()>();
-    let server = runtime.spawn(listening.serve_with_shutdown(async move {
-        let _ = stopped.await;
-    }));
+    let (end, ended) = tokio::sync::oneshot::channel::<()>();
+    let server = runtime.spawn(async move {
+        let served = listening
+            .serve_with_shutdown(async move {
+                let _ = stopped.await;
+            })
+            .await;
+        let _ = end.send(());
+        served
+    });
     let running = Running {
         runtime,
         server,
         stop: Some(stop),
+        ended: Some(ended),
     };
 
     #[cfg(feature = "desktop")]
