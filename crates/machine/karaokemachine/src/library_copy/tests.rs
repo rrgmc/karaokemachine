@@ -184,7 +184,7 @@ pub(crate) fn files_of(machine: &Machine) -> LibraryFiles {
 }
 
 /// A follower that finds nothing on the network.
-fn follower(machine: &Machine, id: &str) -> Follower {
+pub(crate) fn follower(machine: &Machine, id: &str) -> Follower {
     follower_finding(machine, id, None)
 }
 

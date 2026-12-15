@@ -73,6 +73,7 @@ pub fn refusal_key(code: &str) -> &'static str {
         km_app_codes::NOTHING_LOADED => "error-nothing-loaded",
         km_app_codes::NOTHING_QUEUED => "error-nothing-queued",
         km_app_codes::NO_SOUND => "error-no-sound",
+        km_app_codes::LIBRARY_OFFLINE => "error-library-offline",
         // A singer's seat and requests. `km-queue` refuses, and `km-api` names each refusal.
         "name_taken" => "error-name-taken",
         "name_required" => "error-name-required",
@@ -191,6 +192,8 @@ mod km_app_codes {
     pub const NOTHING_QUEUED: &str = "nothing_queued";
     /// The machine cannot make sound at all.
     pub const NO_SOUND: &str = "no_sound";
+    /// A machine on a song library that does not answer, asked for a song it has not cached.
+    pub const LIBRARY_OFFLINE: &str = "library_offline";
 
     /// Every code above, for the test that compares them with the machine's own.
     ///
@@ -206,6 +209,7 @@ mod km_app_codes {
         NOTHING_LOADED,
         NOTHING_QUEUED,
         NO_SOUND,
+        LIBRARY_OFFLINE,
     ];
 }
 
@@ -403,6 +407,7 @@ mod tests {
         "error-nothing-loaded",
         "error-nothing-queued",
         "error-no-sound",
+        "error-library-offline",
         "error-no-favorites",
         "error-no-demo",
         "error-player-offline",

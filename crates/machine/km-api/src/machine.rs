@@ -1507,6 +1507,20 @@ pub trait Controller: Send + Sync + 'static {
     /// Queues a song. Returns the new entry's id.
     fn queue_add(&self, request: QueueRequest) -> Result<u64, ControlError>;
 
+    /// Readies a song's bytes before a person's ask puts it in the queue or holds it as a request.
+    ///
+    /// **Asked by every road a person takes to the queue**: [`crate::ops::enqueue`],
+    /// [`crate::ops::add_request`] and [`crate::ops::accept_request`], so a song that cannot be
+    /// played is refused to the phone that asked rather than at the microphone. A machine on a song
+    /// library fetches the song here, and refuses with `library_offline` while the library does not
+    /// answer and the song is not wholly cached (`A song's bytes are fetched when it is queued` in
+    /// `docs/decisions/library.md`). The default readies nothing, which is right for every host
+    /// whose songs are on its own disk.
+    fn prepare_song(&self, number: SongCode) -> Result<(), ControlError> {
+        let _ = number;
+        Ok(())
+    }
+
     /// Drops a queued song by id.
     fn queue_remove(&self, id: u64) -> Result<QueueEntry, ControlError>;
 

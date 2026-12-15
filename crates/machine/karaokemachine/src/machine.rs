@@ -271,6 +271,55 @@ pub struct AnnouncementView {
     pub total: Duration,
 }
 
+/// Where a song's bytes are. See [`Machine::song_source`].
+pub(crate) enum SongSource {
+    /// A package on this machine's disk.
+    Local(Arc<Package>),
+    /// A song library's package, read through the cache.
+    Library(crate::library_songs::LibrarySong),
+}
+
+impl SongSource {
+    /// The package the song is in, whichever it is. Everything but a library video reads it the
+    /// same way.
+    fn package(&self) -> &Arc<Package> {
+        match self {
+            Self::Local(package) => package,
+            Self::Library(song) => song.package(),
+        }
+    }
+}
+
+/// What the keypad gets back when it queues a number. See [`Machine::queue_keyed`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum Keyed {
+    /// It is in the queue.
+    Queued,
+    /// It is being fetched from the library, and joins the queue when that answers.
+    Fetching,
+    /// It was refused, and this says why.
+    Refused(String),
+}
+
+/// Numbers the keypad is fetching from the library, and the refusals waiting to be shown.
+#[derive(Debug, Default)]
+struct KeypadFetches {
+    fetching: Vec<SongCode>,
+    refusals: VecDeque<String>,
+}
+
+/// Who asked for a song to be loaded, which decides whether a library that cannot serve it owes
+/// the screen "The song library stopped answering".
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Asked {
+    /// The queue, or a song opened again on a new output: somebody is waiting for it.
+    ByTheQueue,
+    /// Demo mode, which nobody asked for, and which tries another song when one will not load.
+    ByTheDemo,
+    /// A route reading the song's words, which is answered with a refusal and plays nothing.
+    ForItsWords,
+}
+
 /// A song loaded from the catalog and ready to hand to the engine.
 ///
 /// Separate from [`Media`] because the engine's half can only be sent once: a [`TrackPlayer`] is
@@ -755,6 +804,12 @@ pub struct Machine {
     /// the `packages` and `wallpapers` folders or `settings.package_banks`. See
     /// [`Machine::refuse_on_a_library`].
     mode: Mode,
+    /// On a library, its songs: the packages opened over the network and the bounded cache in
+    /// `library/<id>/cache/`. `None` on the machine's own songs. See [`Machine::song_source`].
+    library_songs: Option<crate::library_songs::LibrarySongs>,
+    /// Numbers typed on the keypad being fetched from the library, and what refused them. See
+    /// [`Machine::queue_keyed`].
+    keypad: Mutex<KeypadFetches>,
     /// What `evening.json` holds, as far as this process knows.
     ///
     /// One lock for the write, the switch and the shutdown, so a write that began before the
@@ -971,6 +1026,13 @@ impl Machine {
         if let Mode::Library { id, .. } = &mode {
             tracing::info!(library = %id, "songs come from a library; this machine's own folders are left as they are");
         }
+        let library_songs = match &mode {
+            Mode::Local => None,
+            Mode::Library { files, .. } => Some(crate::library_songs::LibrarySongs::new(
+                &files.cache,
+                crate::library_songs::Budget::standard(settings.library.cache_bytes()),
+            )),
+        };
         let mics = settings.mic_registry();
         let playback = ApiSettings {
             transpose: settings.playback.transpose,
@@ -1027,6 +1089,8 @@ impl Machine {
         Ok(Self {
             paths,
             mode,
+            library_songs,
+            keypad: Mutex::new(KeypadFetches::default()),
             settings: Mutex::new(settings),
             installer: km_install::Installer::new(library),
             // Slot 1 unless a slot was remembered, and the two are read from the same place
@@ -1228,7 +1292,12 @@ impl Machine {
         copy: &km_catalog::CopyOf,
     ) -> Result<(), km_catalog::LibraryError> {
         debug_assert!(self.mode.is_library(), "only a library's copy is replaced");
-        self.lock_library().replace_with_copy(incoming, copy)
+        self.lock_library().replace_with_copy(incoming, copy)?;
+        // A package may have been replaced with the catalog, so each is opened again when asked.
+        if let Some(songs) = &self.library_songs {
+            songs.forget_all();
+        }
+        Ok(())
     }
 
     /// Where the library this run follows was last found, as `library.address` holds it.
@@ -2122,7 +2191,7 @@ impl Machine {
             // stream. The song is opened again from its package, at the new device's rate.
             (_, Origin::Catalog { number, .. } | Origin::Demo { number }) => {
                 let number = *number;
-                match self.load_from_catalog(number) {
+                match self.load_from_catalog(number, Asked::ByTheQueue) {
                     Ok(Some((media, _row))) => {
                         let (media, load) = split_media(media, loaded.melody_channel, loaded.fixes);
                         let mut state = self.lock_state();
@@ -2395,7 +2464,7 @@ impl Machine {
         // Bluetooth link is about a second that would otherwise be silence after the decision.
         self.engine.send(Command::Wake);
 
-        let loaded = match self.load_from_catalog(number) {
+        let loaded = match self.load_from_catalog(number, Asked::ByTheDemo) {
             Ok(Some((media, row))) => {
                 let fixes = fixes_for(&row.fixes, &row.title);
                 let (media, load) = split_media(media, row.melody_channel, fixes);
@@ -2643,7 +2712,7 @@ impl Machine {
                 break;
             };
             self.publish_queue();
-            match self.load_from_catalog(entry.number) {
+            match self.load_from_catalog(entry.number, Asked::ByTheQueue) {
                 Ok(Some((media, row))) => {
                     let fixes = fixes_for(&row.fixes, &row.title);
                     let (media, load) = split_media(media, row.melody_channel, fixes);
@@ -2954,22 +3023,164 @@ impl Machine {
         self.installer.package_for(self, number)
     }
 
+    /// Where a song's bytes are: the local package, or a library's through the cache.
+    ///
+    /// **The one function that knows**, by the plan's `Machine asks one function where a song's
+    /// bytes are`. On a library the song is readied as its turn comes: a song wholly in the cache
+    /// needs nothing more, and any other needs the library to answer now, so a video further down
+    /// the queue that the library cannot serve is refused here and skipped, rather than playing
+    /// only its opening. `asked` says whether that refusal owes the screen its notice.
+    pub(crate) fn song_source(
+        &self,
+        number: SongCode,
+        asked: Asked,
+    ) -> Result<Option<(CatalogSong, SongSource)>, CatalogError> {
+        let Some(songs) = &self.library_songs else {
+            return Ok(self
+                .package_for(number)?
+                .map(|(row, package)| (row, SongSource::Local(package))));
+        };
+        let Some(row) = self
+            .lock_library()
+            .song(number)
+            .map_err(|error| CatalogError::Failed(error.to_string()))?
+        else {
+            return Ok(None);
+        };
+        let base = self.library_base();
+        let ready = match asked {
+            Asked::ByTheQueue => songs.for_its_turn(base.as_deref(), &row),
+            Asked::ByTheDemo | Asked::ForItsWords => match &base {
+                Some(base) => songs.prepare(base, &row),
+                None => Err(crate::library_songs::Unservable::Offline(
+                    "this machine has not found the song library yet".to_owned(),
+                )),
+            },
+        };
+        match ready {
+            Ok(song) => Ok(Some((row, SongSource::Library(song)))),
+            Err(unservable) => {
+                tracing::warn!(%number, "{unservable}");
+                Err(CatalogError::Unavailable(unservable.refusal()))
+            }
+        }
+    }
+
+    /// The same machine with its library's songs read with other amounts, small enough for a test
+    /// to see a cache fill and a lead run out.
+    #[cfg(test)]
+    pub(crate) fn with_library_budget(mut self, budget: crate::library_songs::Budget) -> Self {
+        if let Mode::Library { files, .. } = &self.mode {
+            self.library_songs = Some(crate::library_songs::LibrarySongs::new(
+                &files.cache,
+                budget,
+            ));
+        }
+        self
+    }
+
+    /// The library's songs, for a test that asks the cache.
+    #[cfg(test)]
+    pub(crate) fn library_songs(&self) -> Option<&crate::library_songs::LibrarySongs> {
+        self.library_songs.as_ref()
+    }
+
+    /// The library's base URL, from where it was last found.
+    fn library_base(&self) -> Option<String> {
+        self.library_address()
+            .map(|address| crate::library_copy::base_url(&address))
+    }
+
+    /// Queues a number typed on the television's keypad.
+    ///
+    /// **Never waits on the network**, because the caller is the display thread and a fetch of a
+    /// video's opening takes seconds. On the machine's own songs the song is queued here. On a
+    /// library a thread, `keypad-fetch`, fetches it and queues it, as the API's `prepare_song` and
+    /// `queue_add` do for a phone, and the answer is [`Keyed::Fetching`]. While it fetches,
+    /// [`Machine::keypad_fetching`] names the number; a refusal arrives through
+    /// [`Machine::take_keypad_refusal`].
+    pub(crate) fn queue_keyed(self: &Arc<Self>, number: SongCode) -> Keyed {
+        let song = match self.lock_library().song(number) {
+            Ok(Some(song)) => song,
+            // The message a real machine gives when somebody punches in a number nobody has.
+            Ok(None) => return Keyed::Refused(format!("no song {number}")),
+            Err(error) => return Keyed::Refused(error.to_string()),
+        };
+        let request = QueueRequest {
+            number,
+            title: song.title,
+            artist: song.artist,
+            singer: None,
+            duration_ms: song.duration_ms,
+            seat: None,
+        };
+        if self.library_songs.is_none() {
+            return match self.queue_add(request) {
+                Ok(_) => Keyed::Queued,
+                Err(error) => Keyed::Refused(error.to_string()),
+            };
+        }
+        self.lock_keypad().fetching.push(number);
+        let machine = Arc::clone(self);
+        let spawned = std::thread::Builder::new()
+            .name("keypad-fetch".to_owned())
+            .spawn(move || {
+                let queued = machine
+                    .prepare_song(number)
+                    .and_then(|()| machine.queue_add(request).map(drop));
+                let mut keypad = machine.lock_keypad();
+                if let Some(at) = keypad.fetching.iter().position(|n| *n == number) {
+                    keypad.fetching.remove(at);
+                }
+                if let Err(error) = queued {
+                    keypad.refusals.push_back(error.to_string());
+                }
+            });
+        match spawned {
+            Ok(_) => Keyed::Fetching,
+            Err(error) => {
+                self.lock_keypad().fetching.retain(|n| *n != number);
+                Keyed::Refused(format!("could not start fetching song {number}: {error}"))
+            }
+        }
+    }
+
+    /// The number the keypad is fetching from the library, the latest when there are several.
+    pub(crate) fn keypad_fetching(&self) -> Option<SongCode> {
+        self.lock_keypad().fetching.last().copied()
+    }
+
+    /// The next refusal of a number the keypad fetched, to show where the number was typed.
+    pub(crate) fn take_keypad_refusal(&self) -> Option<String> {
+        self.lock_keypad().refusals.pop_front()
+    }
+
+    fn lock_keypad(&self) -> MutexGuard<'_, KeypadFetches> {
+        self.keypad
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    /// Whether the screen owes "The song library stopped answering": a song ended or was skipped
+    /// because the library it is read from stopped answering. Drained by the display.
+    pub fn take_library_notice(&self) -> bool {
+        self.library_songs
+            .as_ref()
+            .is_some_and(crate::library_songs::LibrarySongs::take_notice)
+    }
+
     /// Parses a catalog song out of its package.
     fn load_from_catalog(
         &self,
         number: SongCode,
+        asked: Asked,
     ) -> Result<Option<(LoadedMedia, CatalogSong)>, CatalogError> {
-        let Some((row, package)) = self.package_for(number)? else {
+        let Some((row, source)) = self.song_source(number, asked)? else {
             return Ok(None);
         };
+        let package = source.package();
 
         if row.kind.is_video() {
-            // A window into the package, not a file beside it and not bytes in memory: the decoder
-            // seeks to the entry's byte range and reads the archive as a file from there.
-            let media = package
-                .media_reader(u32::from(number.slot()))
-                .map_err(|error| CatalogError::Failed(format!("song {number}: {error}")))?;
-            let name = media.name().to_owned();
             // The device's rate, so the track resamples once on the way out. Falls back to a common
             // rate when nothing has been probed yet, which only happens if no device exists at all —
             // in which case playback is refused before this matters.
@@ -2977,8 +3188,30 @@ impl Machine {
                 0 => 48_000,
                 rate => rate,
             };
-            let (song, track) = VideoSong::open_from(media, &name, rate)
-                .map_err(|error| CatalogError::Failed(format!("song {number}: {error}")))?;
+            let slot = u32::from(number.slot());
+            let (song, track) = match &source {
+                // A window into the package, not a file beside it and not bytes in memory: the
+                // decoder seeks to the entry's byte range and reads the archive as a file from
+                // there.
+                SongSource::Local(package) => {
+                    let media = package
+                        .media_reader(slot)
+                        .map_err(|error| CatalogError::Failed(format!("song {number}: {error}")))?;
+                    let name = media.name().to_owned();
+                    VideoSong::open_from(media, &name, rate)
+                }
+                // The same window over the library's package, read through the cache with a
+                // background reader keeping ahead of the decoder.
+                SongSource::Library(song) => {
+                    let (media, streaming) = song
+                        .video_reader(slot)
+                        .map_err(|error| CatalogError::Failed(format!("song {number}: {error}")))?;
+                    let name = media.name().to_owned();
+                    VideoSong::open_from(media, &name, rate)
+                        .map(|(video, track)| (video.with_guard(Box::new(streaming)), track))
+                }
+            }
+            .map_err(|error| CatalogError::Failed(format!("song {number}: {error}")))?;
             return Ok(Some((LoadedMedia::Video { song, track }, row)));
         }
 
@@ -3879,6 +4112,20 @@ impl CatalogHost for Machine {
     /// **Moving a bank carries [`LIBRARY_OWNS_BANKS`]**: the library assigns the banks, and this
     /// machine does not own the number. The rest is owner-facing prose, by `A refusal travels as a
     /// code`. A rescan is refused quietly: [`km_install::HostCatalog`] answers it with an empty pass.
+    /// On a library, the library's package read through the cache, by [`Machine::song_source`].
+    /// The lyrics route reads a song's words through this.
+    fn song_package(
+        &self,
+        number: SongCode,
+    ) -> Result<Option<(CatalogSong, Arc<Package>)>, CatalogError> {
+        if self.library_songs.is_none() {
+            return self.installer.package_for(self, number);
+        }
+        Ok(self
+            .song_source(number, Asked::ForItsWords)?
+            .map(|(row, source)| (row, Arc::clone(source.package()))))
+    }
+
     fn refuse(&self, change: km_install::Change) -> Option<Refusal> {
         let what = match change {
             km_install::Change::Install => "installing a package",
@@ -4103,6 +4350,28 @@ impl Controller for Machine {
             .entries()
             .cloned()
             .collect()
+    }
+
+    /// On a library, fetches the song into the cache, or refuses it. See
+    /// [`crate::library_songs::LibrarySongs::prepare`]. On the machine's own songs, nothing.
+    fn prepare_song(&self, number: SongCode) -> Result<(), ControlError> {
+        let Some(songs) = &self.library_songs else {
+            return Ok(());
+        };
+        let row = self
+            .lock_library()
+            .song(number)
+            .map_err(|error| ControlError::Failed(error.to_string()))?
+            .ok_or_else(|| ControlError::NotFound(format!("song {number}")))?;
+        let Some(base) = self.library_base() else {
+            return Err(ControlError::Unavailable(
+                crate::library_songs::Unservable::Offline(String::new()).refusal(),
+            ));
+        };
+        songs.prepare(&base, &row).map(drop).map_err(|unservable| {
+            tracing::info!(%number, "{unservable}; refused at the queue");
+            ControlError::Unavailable(unservable.refusal())
+        })
     }
 
     fn queue_add(&self, request: QueueRequest) -> Result<u64, ControlError> {
@@ -5821,6 +6090,7 @@ mod tests {
             NOTHING_LOADED,
             NOTHING_QUEUED,
             NO_SOUND,
+            crate::library_songs::LIBRARY_OFFLINE,
         ];
         for code in codes {
             let key = km_remote_pages::words::refusal_key(code);
@@ -8624,11 +8894,16 @@ mod tests {
             a_machine_and_a_linked_package("linked-turned-off", Settings::default());
         linked_packages_on(&machine, &library);
         machine.rescan_now();
-        assert!(machine.load_from_catalog(codes[0]).expect("load").is_some());
+        assert!(
+            machine
+                .load_from_catalog(codes[0], Asked::ByTheQueue)
+                .expect("load")
+                .is_some()
+        );
 
         machine.lock_settings().linked_packages.enabled = false;
         let refused = machine
-            .load_from_catalog(codes[0])
+            .load_from_catalog(codes[0], Asked::ByTheQueue)
             .err()
             .expect("the package is cached, and the gate is asked anyway");
         assert!(refused.to_string().contains("turned off"), "{refused}");
@@ -8647,14 +8922,19 @@ mod tests {
             a_machine_and_a_linked_package("linked-folder-moves", Settings::default());
         linked_packages_on(&machine, &library);
         machine.rescan_now();
-        assert!(machine.load_from_catalog(codes[0]).expect("load").is_some());
+        assert!(
+            machine
+                .load_from_catalog(codes[0], Asked::ByTheQueue)
+                .expect("load")
+                .is_some()
+        );
 
         // An empty folder: the package is still welcome, and its files are not here.
         let empty = root.join("empty");
         std::fs::create_dir_all(&empty).expect("make the folder");
         machine.lock_settings().linked_packages.dir = Some(empty);
         let refused = machine
-            .load_from_catalog(codes[0])
+            .load_from_catalog(codes[0], Asked::ByTheQueue)
             .err()
             .expect("the cached package is not kept for another folder");
         assert!(

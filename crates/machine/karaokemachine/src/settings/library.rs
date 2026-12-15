@@ -25,6 +25,14 @@ pub struct LibrarySettings {
     /// different library at this one is not adopted. Meaningless while the source is `local`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub address: Option<String>,
+    /// The bound on the cache of song bytes fetched from the library, in MiB. Absent is
+    /// [`crate::library_songs::DEFAULT_CACHE_MIB`].
+    ///
+    /// **Bytes the cache may hold, evicted least recently used first.** A song queued is fetched
+    /// into it, and a song wholly in it plays while the library does not answer, so a larger bound
+    /// is more of the evening that survives the library being switched off.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cache_mib: Option<u64>,
 }
 
 /// `library.source`: `local`, or one library named by its id.
@@ -112,6 +120,14 @@ impl Mode {
 }
 
 impl LibrarySettings {
+    /// The cache's bound in bytes. See [`LibrarySettings::cache_mib`].
+    #[must_use]
+    pub fn cache_bytes(&self) -> u64 {
+        self.cache_mib
+            .unwrap_or(crate::library_songs::DEFAULT_CACHE_MIB)
+            .saturating_mul(1024 * 1024)
+    }
+
     /// The mode these settings ask for, below the data directory in `paths`.
     ///
     /// **An id that cannot be a folder name is `Local`, said loudly.** Only a hand-edited file can
@@ -158,6 +174,7 @@ mod tests {
         let library = LibrarySettings {
             source: LibrarySource::Library("3f9a0c21d4e5b6a7".to_owned()),
             address: Some("192.168.1.x:8181".to_owned()),
+            cache_mib: None,
         };
         let json = serde_json::to_value(&library).expect("serialize");
         assert_eq!(
@@ -166,6 +183,17 @@ mod tests {
         );
         let back: LibrarySettings = serde_json::from_value(json).expect("deserialize");
         assert_eq!(back, library);
+    }
+
+    #[test]
+    fn the_cache_is_four_gibibytes_unless_the_file_says() {
+        assert_eq!(
+            LibrarySettings::default().cache_bytes(),
+            4 * 1024 * 1024 * 1024
+        );
+        let settings: LibrarySettings =
+            serde_json::from_str(r#"{ "source": "local", "cache_mib": 512 }"#).expect("read");
+        assert_eq!(settings.cache_bytes(), 512 * 1024 * 1024);
     }
 
     #[test]
@@ -181,6 +209,7 @@ mod tests {
         let settings = LibrarySettings {
             source: LibrarySource::Library("3f9a0c21d4e5b6a7".to_owned()),
             address: None,
+            cache_mib: None,
         };
         let mode = settings.mode(&paths);
         assert!(mode.is_library());
@@ -204,6 +233,7 @@ mod tests {
         let settings = LibrarySettings {
             source: LibrarySource::Library("../elsewhere".to_owned()),
             address: None,
+            cache_mib: None,
         };
         assert_eq!(settings.mode(&paths), Mode::Local);
     }
