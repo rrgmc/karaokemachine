@@ -62,7 +62,8 @@ pub enum DisplayAction {
     ToggleConnect,
     /// Show or hide the queue.
     ToggleQueue,
-    /// Open the Songs search panel with the search field focused (`/` or `Ctrl+F` on desktop).
+    /// Open the Songs search panel with the search field focused: `/` or `Ctrl+F`, a keyboard's
+    /// Find, or a remote's search key.
     OpenSongs,
     /// Turn demo mode on or off, and ask for a song when it goes on.
     ///
@@ -472,6 +473,10 @@ pub fn action_for(key: Keycode, ctrl: bool) -> Option<DisplayAction> {
         K::D => DisplayAction::ToggleDemo,
         // Desktop search: `/` opens the Songs panel without stealing single-letter hotkeys.
         K::Slash => DisplayAction::OpenSongs,
+        // A remote's search key, and a keyboard's Find. Android's `KEYCODE_SEARCH` reaches SDL as
+        // `AC_SEARCH`, and that is what many remotes' search or microphone buttons send. Standard
+        // usages, like the media keys below, so no remote is named to bind them.
+        K::AcSearch | K::Find => DisplayAction::OpenSongs,
 
         K::Escape => DisplayAction::Escape,
         // A TV remote's BACK button and a phone's back gesture both arrive here. SDL's Android
@@ -611,6 +616,17 @@ mod tests {
         ];
         for (key, action) in cases {
             assert_eq!(action_for(key, false), Some(action), "{key:?}");
+        }
+    }
+
+    #[test]
+    fn a_remotes_search_key_and_a_keyboards_find_open_the_songs_panel() {
+        for key in [Keycode::AcSearch, Keycode::Find, Keycode::Slash] {
+            assert_eq!(
+                action_for(key, false),
+                Some(DisplayAction::OpenSongs),
+                "{key:?}"
+            );
         }
     }
 
