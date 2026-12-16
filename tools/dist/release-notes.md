@@ -22,15 +22,16 @@ the portable copies and the remote on its own.
 
 ## What changed
 
-- **A song library, KM Library, holds the household's songs and pictures for every machine.** Put
-  packages and wallpaper packs on one computer, and each machine in the house takes its songs from
-  there. It comes with the Windows and macOS setup programs, and as a Debian package of its own.
-- **A machine switches to the library on its owner's page**, and back to its own songs with one
-  button, keeping the songs, numbers and queue it had.
-- **A library can ask for a password before it serves songs**, set on its own Library tab.
-- **With a mouse, clicking a song in the Songs list queues it**, and pressing *Queue* again on the
-  song just queued takes it back out.
-- **On a phone the toolbar and the Songs and Queue panels are sized for a finger.**
+- **A lyric line waiting to be sung no longer blinks on a 4K television.**
+- **A song whose file damaged one lyric's length shows its words to the end**, instead of losing
+  every word after the damaged one.
+- **The owner's page and KaraokeMachine Admin look and work like a settings window**: a sidebar of
+  tabs, one row per setting, and switches that save on one press.
+- **Where the songs come from is chosen on the Songs tab**, and on a song library that tab offers
+  only what the library allows.
+- **Turning off "Start the song library when I sign in" works on Windows.**
+- **The wallpaper stops cycling behind a video or MP3+G song**, and on a Linux box shared with other
+  services the machine comes first for the CPU.
 
 ## Every file
 

@@ -15,6 +15,42 @@ What the next release gives is one file per change in [`changelog.d/`](changelog
 pull requests never edit the same lines here. A release gathers them into a section below; see
 [`RELEASE.md`](RELEASE.md). `bash tools/dist/changelog.sh preview` prints that section now.
 
+## [1.34.0] - 2026-12-15
+
+### Changed
+
+- **The Windows setup's last page no longer offers to start the song library.** It still installs,
+  starts at the next sign-in when that box is ticked, and opens from the Start menu.
+- **The owner's page and KaraokeMachine Admin look and work like a settings window.** The tabs are a
+  sidebar, each setting is one row with its control on the right, and an on/off setting is a switch
+  that saves on one press. Saving keeps you where you were instead of jumping to the top of the
+  page, what it did shows briefly at the bottom, and the descriptions are a sentence each.
+- **Where the songs come from is chosen on the Songs tab now**, at the top, instead of on This
+  machine.
+- **On a song library, the Songs tab no longer offers what the machine would refuse.** It lists the
+  library's packages without Add songs, Move, Remove or Linked packages, and no longer says that
+  each package "is not in a folder this machine owns".
+- **The wallpaper stops cycling behind a video or MP3+G song.** Their picture covers it, so the
+  machine no longer decodes a new background every half minute that nobody sees. A song starting
+  still brings a new picture, ready for when the song ends.
+- **On a Linux box that also runs other services, the machine comes first for the CPU.** Its
+  service now carries ten times the usual share when the processor is busy, so a song keeps playing
+  smoothly beside containers. It reserves nothing while the processor has room.
+
+### Fixed
+
+- **Turning off "Start the song library when I sign in" works on Windows.** It used to fail with
+  access denied and leave the library starting at every sign-in; turning it on again also failed to
+  clear Task Manager's "disabled" mark.
+- **A lyric line waiting to be sung no longer blinks on a 4K television.** The machine kept too
+  little room for a 4K screen's text. Each time a new string was drawn, the line waiting its turn
+  was dropped and rebuilt, and it vanished for a fraction of a second about once a second until it
+  was sung. The line being sung was never affected.
+- **A song whose file damaged one lyric's length shows its words to the end.** One wrong bit in a
+  word's length made it swallow the next few words, which showed as stray characters such as `ÿ`,
+  and every word after it was lost. The machine now corrects that bit when the file leaves no
+  doubt about it.
+
 ## [1.33.0] - 2026-12-15
 
 ### Added
