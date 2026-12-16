@@ -22,16 +22,14 @@ the portable copies and the remote on its own.
 
 ## What changed
 
-- **A lyric line waiting to be sung no longer blinks on a 4K television.**
-- **A song whose file damaged one lyric's length shows its words to the end**, instead of losing
-  every word after the damaged one.
-- **The owner's page and KaraokeMachine Admin look and work like a settings window**: a sidebar of
-  tabs, one row per setting, and switches that save on one press.
-- **Where the songs come from is chosen on the Songs tab**, and on a song library that tab offers
-  only what the library allows.
-- **Turning off "Start the song library when I sign in" works on Windows.**
-- **The wallpaper stops cycling behind a video or MP3+G song**, and on a Linux box shared with other
-  services the machine comes first for the CPU.
+- **A remote's search key opens the song search**, and typing a letter on a remote's keyboard
+  searches instead of pressing a shortcut, so a stray key cannot skip the song being sung.
+- **More of a USB remote's buttons work**: Home, the menu button, a media button, and Page Up and
+  Page Down through the songs or the queue.
+- **The song search on a television shows five songs during a song, not two**, and the picked song
+  is lit along its whole row.
+- **The keyboard uses the keys a desktop already uses**: `F11` or `Alt+Enter` fills the screen,
+  `Ctrl+Q` stops the machine, and `Esc` no longer does.
 
 ## Every file
 

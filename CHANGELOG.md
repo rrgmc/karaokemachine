@@ -15,6 +15,33 @@ What the next release gives is one file per change in [`changelog.d/`](changelog
 pull requests never edit the same lines here. A release gathers them into a section below; see
 [`RELEASE.md`](RELEASE.md). `bash tools/dist/changelog.sh preview` prints that section now.
 
+## [1.35.0] - 2026-12-16
+
+### Added
+
+- **A remote's search key opens the song search.** So does a keyboard's Find key.
+- **Typing a letter on a remote's keyboard searches for a song.** It no longer presses a
+  one-letter shortcut, so a stray `N` cannot skip the song being sung. It is on by default on
+  Android, Samsung and LG televisions. On a computer used as the player, turn on *Keyboard is a
+  remote's* on the *This machine* page.
+- **More of a USB remote's buttons work.** Home opens the song search, the menu button shows the
+  queue, and a media button brings up the song's controls. Page Up and Page Down move a page
+  through the songs or the queue. Once the search is open, the search button jumps between the
+  search box and the list.
+
+### Changed
+
+- **The keyboard uses the keys a desktop already uses.** `F11` fills the screen, with `Alt+Enter`
+  as a second way that also works on a Mac, and bare `F` now does nothing. `Ctrl+I` opens the remote
+  in this computer's browser, beside `I`, which shows its address. `Ctrl+0` puts the song back in
+  its own key, and a remote's keyboard can press it too. `Home` opens the song search. The
+  SoundFont bank switcher moved from `Ctrl+1`…`Ctrl+9` to `Alt+1`…`Alt+9`.
+- **`Esc` no longer stops the machine.** In a window it does nothing, so one stray press cannot end
+  the evening. `Ctrl+Q` stops the machine.
+- **The song search on a television shows five songs during a song, not two.** Its rows and words
+  are the smaller ones a computer uses, and it keeps the letter column on the left. The song a
+  remote has picked is now lit along its whole row, where before it was hard to see.
+
 ## [1.34.0] - 2026-12-15
 
 ### Changed
