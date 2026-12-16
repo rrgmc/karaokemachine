@@ -510,7 +510,7 @@ impl SongsController {
                 }
                 TextInputEvent::Ignored => {
                     // Consume printable / editing keys while the search box is focused so bare
-                    // letter hotkeys (`F`, `Q`, `N`, etc.) never fire while typing.
+                    // letter hotkeys (`Q`, `N`, `W`, etc.) never fire while typing.
                     return SongsKeyOutcome::Consumed;
                 }
             }

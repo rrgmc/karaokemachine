@@ -589,7 +589,7 @@ whole length. This is the same fault `volume_for_bank` exists for, in a second p
 stale boost would arrive on a song that had not asked for one.
 
 **The reference is read from the bank that is sounding, not from one resolved at startup**, because
-`Ctrl+1`…`Ctrl+9` can have replaced it since. `reference_lufs` joins a bank to its table row by
+`Alt+1`…`Alt+9` can have replaced it since. `reference_lufs` joins a bank to its table row by
 filename, exactly as `measured_level` does. It **falls back where `measured_level` abstains**. An
 unknown bank's `music_volume` must be left alone. An unknown bank's *reference* has to be guessed at,
 because abstaining would mean no levelling.
@@ -802,7 +802,7 @@ too, since a machine with no bank plays a test tone and nothing else there says 
 
 Everything above changes what the machine plays *at the next start*. The switcher —
 [`Switching the bank while it plays`](../decisions/audio.md#switching-the-bank-while-it-plays) —
-changes what this process is playing right now, from `Ctrl+1`…`Ctrl+9`. It needed four things that
+changes what this process is playing right now, from `Alt+1`…`Alt+9`. It needed four things that
 were not there.
 
 **The synthesizer cannot be re-banked in place.** `rustysynth`'s `Synthesizer` holds its
@@ -889,15 +889,16 @@ So the bank is assigned with `close: false`, and the stream is not touched.
 new bank. The label says which of the two states it is in, because "chosen" and "sounding" are
 different claims.
 
-**The keys needed a modifier where nothing else did.** `action_for` took a bare `Keycode`, and
-`Ctrl+1` shares a keycode with the song-number keypad's `1`. So the function takes a `ctrl: bool`,
-and the Ctrl arm sits above the digit arms. A second entry point checked first in the event loop
-would have left that precedence implicit and split across two files. A `bool` rather than SDL's
-`Mod`, because Control is the only modifier any binding consults. The layout already speaks for
-shift: `Plus` and `Less` arrive as themselves.
+**The keys need a modifier.** `Alt+1` shares a keycode with the song-number keypad's `1`, so
+`action_for` takes a `Held` of Control and Alt, and the Alt arm sits above the digit arms. A second
+entry point checked first in the event loop would have left that precedence implicit and split
+across two files. Two flags rather than SDL's `Mod`, because those are the only modifiers any
+binding consults. The layout already speaks for shift: `Plus` and `Less` arrive as themselves.
+**With Alt held, the loop reads the key from its scancode**, unmodified, because macOS's Option
+types another character (`Option+1` is `¡`) and SDL reports that as the keycode.
 
 **`SelectSoundFont` is in the auto-repeat exclusion list**, beside `ToggleFullscreen`, `Escape`,
-`Back` and `OpenPackagesFolder`. A held `Ctrl+2` would drop and rebuild the audio stream at the
+`Back` and `OpenPackagesFolder`. A held `Alt+2` would drop and rebuild the audio stream at the
 repeat rate. `ensure_open` gives up on a song after three failed opens. So the worst case is not a
 stutter but a song that is simply gone.
 

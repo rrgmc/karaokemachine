@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Fills the machine's Ctrl+2..Ctrl+9 SoundFont slots with the banks already on this box.
+# Fills the machine's Alt+2..Alt+9 SoundFont slots with the banks already on this box.
 #
 #   bash tools/dev/soundfont-debug.sh                 # find them and fill the slots
 #   bash tools/dev/soundfont-debug.sh --choose        # tick the ones you want, from all of the table
@@ -12,9 +12,9 @@
 #
 # ## What the slots are for
 #
-# `Ctrl+1`..`Ctrl+9` play a numbered bank from now on, keeping the song and its position -- so the
+# `Alt+1`..`Alt+9` play a numbered bank from now on, keeping the song and its position -- so the
 # same bar can be heard under two banks a second apart, which is the only way a comparison means
-# anything. Ctrl+1 is always the bank the machine resolved for itself, so it needs no configuration
+# anything. Alt+1 is always the bank the machine resolved for itself, so it needs no configuration
 # and is the reference the rest are judged against; this fills 2 upwards.
 #
 # A non-empty list is what turns the switcher on, keys and on-screen label together, so `--clear`
@@ -37,7 +37,7 @@
 #
 # Two things it does that are worth knowing before you tick something:
 #
-#   * **Order is the table's, not the order you tick.** The highest-ranked bank you choose is Ctrl+2.
+#   * **Order is the table's, not the order you tick.** The highest-ranked bank you choose is Alt+2.
 #     Same rule the plain command uses, so the two cannot disagree about what a slot means.
 #   * **A bank that is not cached is downloaded**, through tools/setup/fetch-assets.sh and its pinned
 #     digests -- but not before it has told you which ones and how much, and asked. Some rows in that
@@ -89,7 +89,7 @@ DIST_SCRIPT=soundfont-debug
 # CACHE: where a fetched bank was put.
 . tools/setup/asset-cache.sh
 
-# How many slots there are to fill. Ctrl+1 is the bundled bank and is not one of them, so this is
+# How many slots there are to fill. Alt+1 is the bundled bank and is not one of them, so this is
 # nine keys minus that one. The machine refuses more than this too -- it is the number of keys, and
 # neither side may be the only one that knows it.
 SLOTS=8
@@ -156,7 +156,7 @@ host_path() {
   if command -v cygpath > /dev/null 2>&1; then cygpath -m "$1"; else printf '%s' "$1"; fi
 }
 
-# The bundled bank, so a cached copy of the same file does not spend a slot saying what Ctrl+1
+# The bundled bank, so a cached copy of the same file does not spend a slot saying what Alt+1
 # already says. Empty in a checkout that has never fetched assets, in which case nothing is skipped
 # and the cached copy is genuinely worth a slot.
 #
@@ -184,7 +184,7 @@ bundled_bank() {
 # Two tests, and the second is the one that does the work. `-ef` catches a symlink or a hard link --
 # which is how tools/dev/worktree.sh seeds a worktree's banks. But the cache and `assets/soundfont/`
 # hold **separate copies** of the same download, so `-ef` alone says they differ and slot 2 comes out
-# as a second Ctrl+1.
+# as a second Alt+1.
 #
 # Comparing filenames is exact rather than a heuristic here: every name on both sides comes from
 # `SF_NAME` in the pinned bank table, so `GeneralUser-GS.sf2` is one download by construction. A
@@ -224,7 +224,7 @@ for key in $KM_BANKS; do
   km_bank "$key" || continue
   [ -n "$SF_NAME" ] || continue
   file="$CACHE/$SF_NAME"
-  # The bundled bank is Ctrl+1 whatever happens, so a copy of it may never spend a slot saying the
+  # The bundled bank is Alt+1 whatever happens, so a copy of it may never spend a slot saying the
   # same thing -- and there is certainly no point offering to download one. `same_bank` compares
   # filenames when neither `-ef` test applies, so this works before the file is there.
   if [ -n "$BUNDLED_BANK" ] && same_bank "$file" "$BUNDLED_BANK"; then
@@ -462,7 +462,7 @@ if [ "$ACTION" = "choose" ]; then
 
   # Six spaces so the header lands under the labels rather than under the `> [x] ` the picker draws
   # in front of each one.
-  title="$(printf 'Choose up to %s banks for Ctrl+2..Ctrl+9 (Ctrl+1 is always the bundled bank)\n      %-17s %10s %6s  %-6s %s' \
+  title="$(printf 'Choose up to %s banks for Alt+2..Alt+9 (Alt+1 is always the bundled bank)\n      %-17s %10s %6s  %-6s %s' \
     "$SLOTS" BANK SIZE SPREAD STATE NOTE)"
 
   # `cargo run` rather than a staged binary, deliberately: nothing may assume cargo builds into
@@ -515,7 +515,7 @@ if [ "$ACTION" = "choose" ]; then
   fi
 
   # In the order the picker was given them, which is the table's -- so the highest-ranked bank
-  # ticked is Ctrl+2, exactly as the plain command would have put it there.
+  # ticked is Alt+2, exactly as the plain command would have put it there.
   # Every chosen key resolved to a row, and refused by name if it is not one -- a key the picker
   # invented would otherwise become a slot pointing at nothing.
   wanted=""
@@ -529,7 +529,7 @@ if [ "$ACTION" = "choose" ]; then
 
   # **The slots are filled by walking the rows in order**, not by walking what came back -- so the
   # order is the table's whatever order the picker returns, and the highest-ranked bank ticked is
-  # Ctrl+2. km-pick does sort by input order, but that would make this file's one visible promise
+  # Alt+2. km-pick does sort by input order, but that would make this file's one visible promise
   # depend on a detail of another program.
   PICKED=()
   TO_FETCH=()
@@ -625,12 +625,12 @@ while [ "$index" -lt "$FOUND" ]; do
 done
 
 echo
-echo "Ctrl+1 is the bundled bank and is always there, whatever is in the slots."
+echo "Alt+1 is the bundled bank and is always there, whatever is in the slots."
 if [ -n "$SKIPPED_BUNDLED" ]; then
   echo "The cached '$SKIPPED_BUNDLED' is that same file, so it is not given a slot of its own."
 fi
 if [ "$FOUND" -gt "$SLOTS" ]; then
-  echo "$DIST_SCRIPT: warning -- $((FOUND - SLOTS)) bank(s) past Ctrl+9 will not be set." >&2
+  echo "$DIST_SCRIPT: warning -- $((FOUND - SLOTS)) bank(s) past Alt+9 will not be set." >&2
   echo "      The order is the ranking in soundfont-banks.conf, so the ones left out" >&2
   echo "      are the ones it ranks lowest. Name the rest by hand with --set-debug-soundfonts." >&2
 fi

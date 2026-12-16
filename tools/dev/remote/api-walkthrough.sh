@@ -65,7 +65,7 @@ call GET /audio/outputs
 # which is otherwise invisible from off the box. The same answer `--show-paths` prints.
 call GET /audio/soundfont
 # ...and every bank it could be switched to, which is a different question again: this one says what
-# the *setting* names, and during a `Ctrl+1`..`Ctrl+9` A/B the two disagree on purpose. `offers` is
+# the *setting* names, and during a `Alt+1`..`Alt+9` A/B the two disagree on purpose. `offers` is
 # what the machine would download if asked -- the nine it offers, minus the bundled one and minus
 # whatever is already installed -- and `fetching` is how the last download went.
 call GET /audio/soundfonts

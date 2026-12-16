@@ -10,8 +10,8 @@
 //! `docs/ARCHITECTURE.md` records the trade.
 //!
 //! [`own_url`] and [`reachable_url`] are two further questions neither of those crates should
-//! answer, and they are not one question. `F11` opens a browser on this box, so it asks *how does
-//! this box reach its own server*. The icon in the bar names an address for a phone in somebody's
+//! answer, and they are not one question. `Ctrl+I` opens a browser on this box, so it asks *how
+//! does this box reach its own server*. The icon in the bar names an address for a phone in somebody's
 //! hand, so it asks *where is the machine* and takes the first only where there is no answer to the
 //! second. Both live here because both are that same fact read a further way.
 

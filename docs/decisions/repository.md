@@ -136,7 +136,7 @@ is nothing this project may mirror.
 
 ## Choosing the debug banks from a list
 
-**`task soundfont:debug:choose` ticks any of the sixty-three into `Ctrl+2`…`Ctrl+9`, and fetches
+**`task soundfont:debug:choose` ticks any of the sixty-three into `Alt+2`…`Alt+9`, and fetches
 what is ticked and missing.** The command it sits beside can only reach the top of the table. It
 keeps the first eight rows already cached, and the table is in rank order, so the slots are
 structurally the highest-ranked cached banks. The other fifty-four are otherwise reachable only by
@@ -181,7 +181,7 @@ one from scratch. It needs no shell script parsing `settings.json`, and there is
 development box by policy.
 
 **Slot order is the table's, not the order things were ticked.** The highest-ranked bank chosen is
-`Ctrl+2`, which is the rule the plain command already uses. So the two cannot disagree about what a
+`Alt+2`, which is the rule the plain command already uses. So the two cannot disagree about what a
 slot means. Ticking order is invisible on a checkbox list anyway, so making it significant would be
 making a hidden thing load-bearing.
 
@@ -208,7 +208,7 @@ obscurely.
 **Nine, ranked, and the table holds sixty-three.** `rank` in `soundfont-banks.conf` is the field that
 separates the two. A ranked row is the shortlist `/dev/` opens on and offers a button for. An
 unranked one is behind `?all=true` there. Otherwise it is reached from a shell, through
-`task soundfont BANK=<id>` or the `Ctrl+1`…`Ctrl+9` switcher. Rank 1 is the bundled bank, so the
+`task soundfont BANK=<id>` or the `Alt+1`…`Alt+9` switcher. Rank 1 is the bundled bank, so the
 shortlist offers eight buttons.
 
 **Nine because the switcher has nine keys and a phone has one screen** — not because the measurements
@@ -238,7 +238,7 @@ at either width, because nothing here is a change to the machine.
 
 **The caller is the `/dev/` page, and that is the whole of the intended audience.** It is the page for
 somebody working on the machine rather than singing at it. `Switching the bank while it plays` in
-[`audio.md`](audio.md) makes the same split with `Ctrl+1`…`Ctrl+9`. Being fetchable over HTTP does
+[`audio.md`](audio.md) makes the same split with `Alt+1`…`Alt+9`. Being fetchable over HTTP does
 not change the argument against sixty rows on a phone.
 
 **A person's ear ranks the nine, not the metric.**

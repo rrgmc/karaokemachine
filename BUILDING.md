@@ -1467,13 +1467,13 @@ nothing here can reach a release.
 
 The commands above change which bank the machine *starts* on, which means a restart per comparison.
 That is long enough that the first bank has left your ear when the second one plays. The switcher is
-the other way. `Ctrl+1`…`Ctrl+9` change the bank mid-song, keeping the song and its position, so the
+the other way. `Alt+1`…`Alt+9` change the bank mid-song, keeping the song and its position, so the
 same bar can be heard under two banks a second apart.
 
 ```sh
 task soundfont:debug:choose            # tick which banks go in the slots, from all sixty-three
 task soundfont:debug:list              # the banks on this box, and the slot each would get
-task soundfont:debug                   # fill Ctrl+2..Ctrl+9 with them
+task soundfont:debug                   # fill Alt+2..Alt+9 with them
 task soundfont:debug:clear             # empty the slots, turning the switcher off
 ```
 
@@ -1487,9 +1487,9 @@ task soundfont:debug:clear             # empty the slots, turning the switcher o
   at the prompt. The list stays up, and nothing else you ticked is lost.
 - **The list itself is `km-pick`**, a hundred lines around `inquire`'s `MultiSelect` that knows
   nothing about SoundFonts.
-- **The slots are in table order either way.** The highest-ranked bank you tick is `Ctrl+2`, so the
+- **The slots are in table order either way.** The highest-ranked bank you tick is `Alt+2`, so the
   two commands cannot disagree about what a slot means.
-- **`Ctrl+1` is always the bundled bank**, whatever is in the slots. That gives one digit that cannot
+- **`Alt+1` is always the bundled bank**, whatever is in the slots. That gives one digit that cannot
   be misconfigured, and a fixed reference to judge the rest against.
 - **A non-empty list is the on-switch.** With no slots filled the keys do nothing, and nothing is
   drawn. With any filled, the name of the bank in force is on screen for the whole session. A
@@ -1524,7 +1524,7 @@ reaches a checkout somebody has just built, so it cannot serve both. What tells 
 the machine there. The three setup programs therefore pre-write `{"display": {"fullscreen": true}}`
 where there is no `settings.json`, beside the `first-run-soundfont.json` they already place.
 
-`--fullscreen` and `--windowed` move one run either way and write nothing down; `F` still toggles.
+`--fullscreen` and `--windowed` move one run either way and write nothing down; `F11` still toggles.
 See `The setup programs pre-write a settings file` in `docs/decisions/distribution.md`.
 
 **`--stream` is the cheapest proof the screen draws on a platform.** It needs no display server, no X
@@ -1596,7 +1596,7 @@ cargo run -p karaokemachine -- -v                          # this crate's debug 
   get the same behavior on the appliance, which has no tick box. `--show-paths` names a pending
   request; deleting that file, or choosing any bank yourself, calls it off.
 - **`--set-debug-soundfonts` takes `<path>`, `<path>=<name>` or `<path>=<name>=<level>`**, in slot
-  order from `Ctrl+2`. The name is what the on-screen label shows; the level is what that bank was
+  order from `Alt+2`. The name is what the on-screen label shows; the level is what that bank was
   measured to want. Reach for `task soundfont:debug` instead unless you are naming banks the table
   does not know.
 - **`debug.wallpapers` is the same idea for pictures**, and has no flag. It is a list of extra images

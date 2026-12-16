@@ -28,7 +28,7 @@ use km_display::numbers::{NumberAction, NumberEntry};
 use km_display::text::Fonts;
 use km_display::theme::Theme;
 use km_display::wallpaper::{Fit, Loader, Playlist, Schedule, Shuffle, WallpaperConfig};
-use km_display::{BrowserKey, DisplayAction, action_for, pixel_density, window_to_pixels};
+use km_display::{DisplayAction, Held, action_for, pixel_density, window_to_pixels};
 use km_queue::Transport;
 use sdl3::event::Event as SdlEvent;
 use sdl3::keyboard::Mod;
@@ -455,7 +455,7 @@ const FILE_MANAGER: bool = !cfg!(any(
     feature = "webos"
 ));
 
-/// Whether `F11` opens the singer's remote in a browser.
+/// Whether `Ctrl+I` opens the singer's remote in a browser.
 ///
 /// **The fourth question in this family, not a fourth spelling of the same one.** [`KEY_HINTS`] asks
 /// whether there is a keyboard, [`DRAG_AND_DROP`] whether there is somewhere to drag a file *from*,
@@ -482,7 +482,7 @@ const WEB_BROWSER: bool = !cfg!(any(
     feature = "tizen",
     feature = "webos"
 ));
-
+/// Whether the connect panel says `Ctrl+I` opens the remote here.
 /// Which key the connect panel says out loud opens the remote here, if any.
 ///
 /// **The sixth question in this family and the one that is not [`WEB_BROWSER`]**, which is worth
@@ -499,18 +499,7 @@ const WEB_BROWSER: bool = !cfg!(any(
 ///
 /// **A failed press explains itself and an absent line does not**, which is why the asymmetry runs
 /// this way round rather than the other.
-///
-/// **macOS is offered the modified spelling, because the bare key never arrives there.** The window
-/// server takes `F11` for *Show Desktop* before an application is offered the press, so a panel
-/// naming it would be naming a key that does nothing on the one platform this line exists to serve.
-/// `Ctrl+F11` is the same binding and reaches it everywhere; only what the panel promises splits.
-pub(crate) const BROWSER_KEY_HINT: Option<BrowserKey> = if cfg!(target_os = "macos") {
-    Some(BrowserKey::CtrlF11)
-} else if cfg!(target_os = "windows") {
-    Some(BrowserKey::F11)
-} else {
-    None
-};
+pub(crate) const BROWSER_KEY_HINT: bool = cfg!(any(target_os = "windows", target_os = "macos"));
 
 /// Whether `T` can hold the window in front of the other applications.
 ///
@@ -730,7 +719,7 @@ impl TopEdgeSwipe {
 /// reading is that SDL restores the windowed size itself, and it does — but the window this machine
 /// creates when it starts fullscreen is created at the *display's* mode (see `run`), so SDL's idea of
 /// the windowed size is the whole screen. Without the resize below, leaving fullscreen produces a
-/// window exactly the size of the panel and `F` looks like a dead key. The outward trip needs the
+/// window exactly the size of the panel and `F11` looks like a dead key. The outward trip needs the
 /// display's mode and the return trip needs the windowed rect; they are two different numbers.
 fn apply_fullscreen(
     canvas: &mut Canvas<Window>,
@@ -816,7 +805,7 @@ fn reachable_position(rect: WindowRect, displays: &[Rect]) -> Option<(i32, i32)>
 /// What a closing display should write back about where the window was, or `None` for nothing.
 ///
 /// **Only a window closed in a window writes its rect.** One closed fullscreen keeps the rect it
-/// had before, which is also the one `F` would have returned it to. There is no flag half, unlike
+/// had before, which is also the one `F11` would have returned it to. There is no flag half, unlike
 /// [`fullscreen_to_remember`]: `--fullscreen` and `--windowed` say how the window starts, not where
 /// it sits. Android is excluded for [`fullscreen_to_remember`]'s platform reason.
 fn window_rect_to_remember(closed_fullscreen: bool, windowed: WindowRect) -> Option<WindowRect> {
@@ -1703,7 +1692,7 @@ pub struct DisplayConfig {
     pub fullscreen: bool,
     /// Whether to write the window's fullscreen state back to settings when the display closes.
     ///
-    /// **False for a run that was told what to do.** `F` and `Escape` toggle fullscreen at the
+    /// **False for a run that was told what to do.** `F11` and `Escape` toggle fullscreen at the
     /// machine, and a person who leaves it one way means it — losing that at every restart is the
     /// bug this closes. But `--fullscreen` and `--windowed` are documented as moving one process and
     /// writing nothing down, and that is worth keeping: a debugging run against an appliance's own
@@ -1757,7 +1746,7 @@ pub struct DisplayConfig {
     /// numbers on screen, so the meter is built whenever either of the two asks for it. Asking for the panel must not start filling somebody's journal, and
     /// asking for the log must go on working with nothing on screen.
     pub frame_stats: bool,
-    /// Whether `F11` has a singer's remote to open.
+    /// Whether `Ctrl+I` has a singer's remote to open.
     ///
     /// From `api.serve_remote`, which is the same value that decides whether `km-remote-pages` is
     /// merged at `/`. Carried here rather than asked of the API because the API cannot answer it:
@@ -2609,6 +2598,7 @@ fn run_with(
                 }
                 SdlEvent::KeyDown {
                     keycode: Some(key),
+                    scancode,
                     keymod,
                     repeat,
                     ..
@@ -2693,10 +2683,26 @@ fn run_with(
                         pacing.redraw();
                         continue;
                     }
-                    // Either Control key. SDL has no combined constant, and the two are the same
-                    // key as far as any binding here is concerned.
-                    let ctrl = keymod.intersects(Mod::LCTRLMOD | Mod::RCTRLMOD);
-                    let Some(action) = action_for(key, ctrl) else {
+                    // Either Control key, and either Alt. SDL has no combined constants, and the
+                    // two of each are the same key as far as any binding here is concerned.
+                    let held = Held {
+                        ctrl: keymod.intersects(Mod::LCTRLMOD | Mod::RCTRLMOD),
+                        alt: keymod.intersects(Mod::LALTMOD | Mod::RALTMOD),
+                    };
+                    // **With Alt held, the key is read from where it sits, not from what it
+                    // types.** macOS's Option types another character (`Option+1` is `¡`) and SDL
+                    // hands that character over as the keycode, so `Alt+1` would never reach slot
+                    // 1 there.
+                    let bound = if held.alt {
+                        scancode
+                            .and_then(|scancode| {
+                                sdl3::keyboard::Keycode::from_scancode(scancode, Mod::NOMOD, true)
+                            })
+                            .unwrap_or(key)
+                    } else {
+                        key
+                    };
+                    let Some(action) = action_for(bound, held) else {
                         // Named rather than silently dropped: a remote whose button arrives as an
                         // unexpected keycode is indistinguishable from a dead button otherwise, and
                         // that is exactly the confusion the TV's BACK caused.
@@ -2706,10 +2712,10 @@ fn run_with(
                     // And a bound key too, so a remote's button can be followed to what it did:
                     // a panel that closed is otherwise indistinguishable from one that was shut.
                     tracing::debug!(?key, ?action, repeat, "key");
-                    // Auto-repeat is for a key somebody means to hold. None of these is: a held `F`
-                    // toggles fullscreen at the repeat rate and lands on whichever parity it stopped
-                    // on -- often the one it started from, which looks exactly like the key not
-                    // working -- and a held Escape or BACK walks past the leave-fullscreen step into
+                    // Auto-repeat is for a key somebody means to hold. None of these is: a held
+                    // `F11` toggles fullscreen at the repeat rate and lands on whichever parity it
+                    // stopped on -- often the one it started from, which looks exactly like the key
+                    // not working -- and a held BACK walks past the leave-fullscreen step into
                     // `break 'running`, ending the evening. A held `F10` is the same fault with the
                     // loudest symptom of the four: thirty file-manager windows, none of which this
                     // process can close again. A held `Ctrl+F10` is the quietest and the most
@@ -2718,7 +2724,7 @@ fn run_with(
                     // A held `D` is the fullscreen fault with a worse ending than a wrong parity:
                     // each repeat that lands on "on" also asks for a song, so a catalog would be
                     // drawn from thirty times and the mode would settle wherever the key was let
-                    // go. A held `Ctrl+2` is worse than any of them: each repeat drops the audio
+                    // go. A held `Alt+2` is worse than any of them: each repeat drops the audio
                     // stream and rebuilds the synthesizer, so the song would stutter for as long as
                     // the key was down and might not survive it -- three failed opens and the
                     // engine gives up on the song altogether. Every other binding is either
@@ -2994,11 +3000,11 @@ fn run_with(
                             }
                             continue;
                         }
-                        // The escape hatch: out of fullscreen first, and quit only from a window, so
-                        // one keypress cannot end a song by accident.
+                        // The escape hatch: out of fullscreen, and never out of the machine, so one
+                        // keypress cannot end a song by accident.
                         //
-                        // On an appliance that safeguard does not exist, because there is no
-                        // fullscreen to leave — and it turns out that is exactly where it was needed.
+                        // On an appliance there is no fullscreen to leave, and Escape quitting was
+                        // once exactly the fault there.
                         // **A Google TV remote's BACK button arrives here as `Escape`, not as
                         // `AC_BACK`**, so Escape was quitting outright on the first press, mid-song,
                         // with none of `Back`'s level logic. Verified on the device: an injected
@@ -3075,12 +3081,13 @@ fn run_with(
                                 bar_until = None;
                                 continue;
                             }
+                            // **A window is where Escape stops, and it never quits.** One stray
+                            // press would end the evening, and `Ctrl+Q` already says quit.
                             if !FULLSCREEN_IS_FIXED {
                                 if is_fullscreen(&canvas) {
                                     apply_fullscreen(&mut canvas, &sdl.mouse(), false, windowed);
-                                    continue;
                                 }
-                                break 'running;
+                                continue;
                             }
                             DisplayAction::Back
                         }
@@ -5144,7 +5151,7 @@ fn show_packages_folder(machine: &Machine, failures: &std::sync::mpsc::Sender<St
     }
 }
 
-/// The URL `F11` should open, or the reason there is not one.
+/// The URL `Ctrl+I` should open, or the reason there is not one.
 ///
 /// Split out from [`show_remote`] so it can be asserted without launching a browser, which is the
 /// reason [`folder_to_show`] is split from its own caller and the reason `sm_osopen::command_for` is
@@ -5193,7 +5200,7 @@ fn show_setup_page(api: &ApiState, failures: &std::sync::mpsc::Sender<String>) {
     open_in_browser(setup_url(api), "the setup page", failures);
 }
 
-/// Opens the singer's remote in whatever this computer uses for web pages. `F11`.
+/// Opens the singer's remote in whatever this computer uses for web pages. `Ctrl+I`.
 ///
 /// The same shape as [`show_packages_folder`] in every respect that matters, and for the same
 /// reasons: **off this thread**, because `sm_osopen::open_url` blocks until the child process exits

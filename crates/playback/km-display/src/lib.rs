@@ -41,14 +41,15 @@ pub mod words;
 
 pub use crate::bar::{BarGlyph, BarHit, TransportBar, TransportBarState};
 pub use crate::catalog::CatalogSummary;
-pub use crate::connect::{BrowserKey, ConnectInfo, ConnectPanel, ConnectProblem, QrMatrix};
+pub use crate::connect::{ConnectInfo, ConnectPanel, ConnectProblem, QrMatrix};
 pub use crate::draw::{
     Announcement, Background, DeveloperMode, FaultArea, Faults, Flash, FlashKind, Frame, NextUp,
     Screen, SongInfo, position_reserve, version_reserve,
 };
 pub use crate::icon::set_window_icon;
 pub use crate::input::{
-    Direction, DisplayAction, TRANSPORT_COMMANDS, TransportCommand, action_for, transport_command,
+    Direction, DisplayAction, Held, TRANSPORT_COMMANDS, TransportCommand, action_for,
+    transport_command,
 };
 pub use crate::keypad::{Key, Keypad, MIN_KEY_PX, pixel_density, window_to_pixels};
 pub use crate::lyrics::{LyricFrame, LyricView, ROWS, VisibleLine};

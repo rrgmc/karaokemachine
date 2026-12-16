@@ -78,7 +78,7 @@ struct Cli {
     /// Run full screen, whatever `display.fullscreen` says.
     ///
     /// Applies to this run only. Nothing is written to settings.json, including the window size and
-    /// position, which are normally saved when the machine closes. `F` still toggles.
+    /// position, which are normally saved when the machine closes. `F11` still toggles.
     #[arg(long, conflicts_with = "windowed")]
     fullscreen: bool,
 
@@ -223,7 +223,7 @@ struct Cli {
     // rest against. Checking every bank matters more for a list than for one path: nine written
     // unchecked would be up to nine keys that each fail in front of a room.
     // `tools/dev/soundfont-debug.sh` — `task soundfont:debug` — finds the banks already here.
-    /// Fill the `Ctrl+2`…`Ctrl+9` sound bank slots, and exit.
+    /// Fill the `Alt+2`…`Alt+9` sound bank slots, and exit.
     ///
     /// Each entry is `<path>`, `<path>=<name>` or `<path>=<name>=<volume>`, where the name is the
     /// on-screen label. Slots are filled in the order given, starting at 2; slot 1 is always the
@@ -241,7 +241,7 @@ struct Cli {
     // `tools/dev/soundfont-debug.sh --choose` opens its list with the current slots ticked; the
     // alternative was reading `settings.json` from a shell, which would want a JSON parser this box
     // deliberately does not have.
-    /// Print the `Ctrl+2`…`Ctrl+9` sound bank slots, and exit.
+    /// Print the `Alt+2`…`Alt+9` sound bank slots, and exit.
     ///
     /// One line per slot, in the same `<path>=<name>=<volume>` form `--set-debug-soundfonts` reads,
     /// so the output can be passed straight back. Prints nothing when the switcher is off.
@@ -1688,8 +1688,8 @@ fn set_debug_soundfonts(
     const MAX_SLOTS: usize = 8;
     if specs.len() > MAX_SLOTS {
         anyhow::bail!(
-            "{} banks were given and there are only {MAX_SLOTS} slots to put them in: Ctrl+1 is \
-             always the bundled bank, so Ctrl+2 to Ctrl+9 are what is left.",
+            "{} banks were given and there are only {MAX_SLOTS} slots to put them in: Alt+1 is \
+             always the bundled bank, so Alt+2 to Alt+9 are what is left.",
             specs.len()
         );
     }
@@ -1726,12 +1726,12 @@ fn set_debug_soundfonts(
     settings.save(paths)?;
 
     say(format!(
-        "SoundFont slots set: {count} bank{} in Ctrl+2 to Ctrl+{}.",
+        "SoundFont slots set: {count} bank{} in Alt+2 to Ctrl+{}.",
         if count == 1 { "" } else { "s" },
         count + 1
     ));
     say(
-        "Ctrl+1 is the bundled bank and is always there. The name of whichever bank is\nplaying is drawn on screen for as long as any slot is filled.",
+        "Alt+1 is the bundled bank and is always there. The name of whichever bank is\nplaying is drawn on screen for as long as any slot is filled.",
     );
     // The property that makes this safe to leave configured, said where somebody is deciding
     // whether to leave it configured.

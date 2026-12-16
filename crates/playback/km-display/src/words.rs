@@ -262,8 +262,6 @@ pub const CONNECT_FACTORY_PIN: &str = "connect-factory-pin";
 pub const CONNECT_OTHER_ADDRESSES: &str = "connect-other-addresses";
 /// The key that opens the remote in this computer's own browser.
 pub const CONNECT_BROWSER_KEY: &str = "connect-browser-key";
-/// The same sentence for a platform that only reaches the key with Control held.
-pub const CONNECT_BROWSER_KEY_CTRL: &str = "connect-browser-key-ctrl";
 
 /// The window's Menu button.
 pub const MENU_BUTTON: &str = "menu-button";
@@ -410,7 +408,6 @@ pub const ALL_IDS: &[&str] = &[
     CONNECT_FACTORY_PIN,
     CONNECT_OTHER_ADDRESSES,
     CONNECT_BROWSER_KEY,
-    CONNECT_BROWSER_KEY_CTRL,
     LIBRARY_STOPPED_ANSWERING,
     LIBRARY_FETCHING,
 ];

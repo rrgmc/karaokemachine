@@ -1920,7 +1920,7 @@ impl Machine {
 
     /// Writes down whether the window was fullscreen when it closed.
     ///
-    /// **So that `F` outlives the process.** Fullscreen was a thing somebody could change at the
+    /// **So that `F11` outlives the process.** Fullscreen was a thing somebody could change at the
     /// machine and could not keep: the toggle moved the window and nothing else, so every restart
     /// went back to whatever `display.fullscreen` had always said. Somebody who takes a machine
     /// fullscreen and closes it has said what they want that machine to do.
@@ -2871,7 +2871,7 @@ impl Machine {
         // song. The bank switcher already paid for this lesson once; see `volume_for_bank`.
         //
         // The reference comes from the bank that is sounding *now* rather than from one resolved at
-        // startup, because `Ctrl+1`…`Ctrl+9` can have replaced it since — and a bank swap changes
+        // startup, because `Alt+1`…`Alt+9` can have replaced it since — and a bank swap changes
         // what a MIDI song renders at, so it changes what a media song has to come down to.
         // **A MIDI song's level is read from its own events, here, rather than from its package.**
         // It costs a fifth of a millisecond on a song that has already been parsed, and taking it
@@ -2900,7 +2900,7 @@ impl Machine {
         let (song_gain, gain_source) = match (loaded.loudness_lufs, midi_estimate) {
             // A media song, brought down to the level the bank renders MIDI at. The reference comes
             // from the bank sounding *now* rather than one resolved at startup, because
-            // `Ctrl+1`…`Ctrl+9` can have replaced it since.
+            // `Alt+1`…`Alt+9` can have replaced it since.
             (Some(lufs), _) if normalize_media => match self.engine.sound() {
                 Sound::SoundFont { path, .. } => (
                     km_loudness::gain_for(reference_lufs(&path), lufs),
