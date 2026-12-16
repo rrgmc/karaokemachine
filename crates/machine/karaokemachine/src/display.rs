@@ -2471,6 +2471,8 @@ fn run_with(
     // alternative is deciding on the first drop whether the machine is somewhere drops happen.
     let mut installer = DropInstaller::spawn(Arc::clone(&machine));
     let mut flash: Option<Flashed> = None;
+    // The music volume a mute key took away, in percent, so the next press puts it back.
+    let mut muted_from: Option<u32> = None;
     // The question before a key empties an evening the machine kept across a restart.
     let mut new_evening = NewEveningQuestion::default();
     // What the window title was last built from, rather than the title itself. `SDL_SetWindowTitle`
@@ -2594,7 +2596,7 @@ fn run_with(
                     repeat: false,
                     ..
                 } => {
-                    tracing::debug!(?scancode, "a key with no name");
+                    tracing::info!(?scancode, "a key with no name");
                 }
                 SdlEvent::KeyDown {
                     keycode: Some(key),
@@ -2666,19 +2668,22 @@ fn run_with(
                             crate::queue_panel::QueueKeyOutcome::Ignored => {}
                         }
                     }
-                    // A remote's keyboard: a letter is the start of a song search, never a
-                    // shortcut. After both panels, so an open field takes its own typing; before
-                    // the table, so `N` cannot skip the song somebody is singing. Not while a kept
-                    // evening waits: its question names `N`, and asks for nothing else.
-                    if machine.remote_keyboard()
+                    // A bare letter is the start of a song search on every platform, never a
+                    // shortcut: the commands are on `Ctrl`. After both panels, so an open field
+                    // takes its own typing. One exception: while a kept evening waits, its question
+                    // names `N`, and a remote with no `Ctrl` key must still be able to answer it.
+                    let letter = crate::songs_panel::search_letter(key, keymod);
+                    let answers_evening = machine.kept_evening_waiting().is_some()
+                        && key == sdl3::keyboard::Keycode::N
+                        && letter.is_some();
+                    if !answers_evening
                         && machine.display_panels()
-                        && machine.kept_evening_waiting().is_none()
-                        && let Some(letter) = crate::songs_panel::search_letter(key, keymod)
+                        && let Some(letter) = letter
                     {
                         settings_open = false;
                         show_queue = false;
                         queue_panel.close();
-                        bar_mode = Some(keyboard_songs_mode(bar_mode, true));
+                        bar_mode = Some(keyboard_songs_mode(bar_mode));
                         songs.type_letter(letter, &api, &runtime);
                         pacing.redraw();
                         continue;
@@ -2702,11 +2707,18 @@ fn run_with(
                     } else {
                         key
                     };
-                    let Some(action) = action_for(bound, held) else {
+                    let bound_action = if answers_evening {
+                        Some(DisplayAction::Skip)
+                    } else {
+                        action_for(bound, held)
+                    };
+                    let Some(action) = bound_action else {
                         // Named rather than silently dropped: a remote whose button arrives as an
                         // unexpected keycode is indistinguishable from a dead button otherwise, and
-                        // that is exactly the confusion the TV's BACK caused.
-                        tracing::debug!(?key, "no binding for this key");
+                        // that is exactly the confusion the TV's BACK caused. At info, so the
+                        // journal of a box nobody turned debugging on for still names it: a new
+                        // remote's buttons are read off one press each.
+                        tracing::info!(?key, ?scancode, "no binding for this key");
                         continue;
                     };
                     // And a bound key too, so a remote's button can be followed to what it did:
@@ -2750,6 +2762,9 @@ fn run_with(
                                 | DisplayAction::RescanPackages
                                 | DisplayAction::SelectSoundFont(_)
                                 | DisplayAction::ToggleDemo
+                                // A held mute is the fullscreen fault again: sound off and on at
+                                // the repeat rate, settling on whichever the key was let go on.
+                                | DisplayAction::ToggleMute
                                 // Held `Ctrl+Q` would ask to shut down once per repeat. The first
                                 // one is the only one that can mean anything and the rest arrive at
                                 // an operating system already going down.
@@ -3011,13 +3026,26 @@ fn run_with(
                         // `KEYCODE_ESCAPE` reproduces the exact log signature a real BACK press
                         // leaves. So where fullscreen is fixed, Escape *is* the remote's back button
                         // and must mean the same thing.
+                        //
+                        // **Back closes and cancels, and never ends a song.** Each press takes away
+                        // one thing on screen, in this order and then `handle`'s, and a song is not
+                        // one of them: a stray press on the remote's most-pressed button used to
+                        // stop whoever was singing.
                         DisplayAction::Back => {
+                            if settings_open {
+                                settings_open = false;
+                                continue;
+                            }
                             if songs.is_open() {
                                 songs.close();
                                 continue;
                             }
                             if queue_panel.is_open() {
                                 queue_panel.close();
+                                continue;
+                            }
+                            if show_connect {
+                                show_connect = false;
                                 continue;
                             }
                             if bar_seek_active {
@@ -3027,6 +3055,11 @@ fn run_with(
                             if bar_focus.is_some() {
                                 bar_focus = None;
                                 bar_until = None;
+                                continue;
+                            }
+                            let now = Instant::now();
+                            if strip_until.is_some_and(|until| now < until) {
+                                strip_until = None;
                                 continue;
                             }
                             DisplayAction::Back
@@ -3042,10 +3075,7 @@ fn run_with(
                                     bar_focus = None;
                                     bar_until = None;
                                 } else {
-                                    bar_mode = Some(keyboard_songs_mode(
-                                        bar_mode,
-                                        machine.remote_keyboard(),
-                                    ));
+                                    bar_mode = Some(keyboard_songs_mode(bar_mode));
                                     bar_until = Some(Instant::now() + STRIP_LINGER);
                                     bar_focus = Some(
                                         last_bar
@@ -3149,8 +3179,7 @@ fn run_with(
                                 settings_open = false;
                                 show_queue = false;
                                 queue_panel.close();
-                                bar_mode =
-                                    Some(keyboard_songs_mode(bar_mode, machine.remote_keyboard()));
+                                bar_mode = Some(keyboard_songs_mode(bar_mode));
                                 songs.open(&api, &runtime, true);
                             }
                             continue;
@@ -3184,6 +3213,15 @@ fn run_with(
                         // switching it off mid-demo changes nothing visible whatsoever.
                         DisplayAction::ToggleDemo => {
                             flash = Some(toggle_demo(machine.as_ref()));
+                            continue;
+                        }
+                        // Answered on the flash band too, since nothing else on screen shows the
+                        // volume, and mute's memory is this loop's own.
+                        DisplayAction::VolumeUp
+                        | DisplayAction::VolumeDown
+                        | DisplayAction::ToggleMute => {
+                            flash = Some(change_volume(machine.as_ref(), &mut muted_from, action));
+                            pacing.redraw();
                             continue;
                         }
                         // **The key sets the flag and nothing else.** Building and dropping the
@@ -3222,7 +3260,6 @@ fn run_with(
                     pointer_seen = true;
                     bar_mode = Some(pointer_mode(
                         bar_mode,
-                        machine.remote_keyboard(),
                         songs.is_open() || queue_panel.is_open(),
                     ));
                     bar_until = Some(Instant::now() + BAR_LINGER);
@@ -3292,7 +3329,6 @@ fn run_with(
                     pointer_seen = true;
                     bar_mode = Some(pointer_mode(
                         bar_mode,
-                        machine.remote_keyboard(),
                         songs.is_open() || queue_panel.is_open(),
                     ));
                     // Right-click anywhere in a desktop window toggles the Songs panel directly.
@@ -4858,34 +4894,26 @@ fn run_with(
 
 /// The scale a Songs panel opened from a key is drawn at.
 ///
-/// A desktop keyboard is somebody at the desk, so the mouse's scale, as it always was. A remote's
-/// keyboard is somebody across the room, so the television's scale, where the D-pad's highlight
-/// and the letter rail are drawn, on a desktop too. Only touch keeps its own scale: a finger on
-/// the screen is nearer than either.
-fn keyboard_songs_mode(
-    current: Option<km_display::UiMode>,
-    remote_keyboard: bool,
-) -> km_display::UiMode {
-    match (remote_keyboard, current) {
-        (false, _) => km_display::UiMode::Mouse,
-        (true, Some(km_display::UiMode::Touch)) => km_display::UiMode::Touch,
-        (true, _) => km_display::UiMode::Tv,
+/// The television's scale, where the D-pad's highlight and the letter rail are drawn, on a desktop
+/// too: a keyboard may be a remote's, across the room, and the machine cannot tell which keyboard it
+/// is. The D-pad's panel draws its rows at the mouse's sizes, so a keyboard at the desk loses
+/// nothing. Only touch keeps its own scale: a finger on the screen is nearer than either.
+fn keyboard_songs_mode(current: Option<km_display::UiMode>) -> km_display::UiMode {
+    match current {
+        Some(km_display::UiMode::Touch) => km_display::UiMode::Touch,
+        _ => km_display::UiMode::Tv,
     }
 }
 
 /// The scale a pointer moving or clicking puts the screen in.
 ///
-/// The mouse's, as it always was, but for one case: with a remote's keyboard, a Songs or Queue
-/// panel already at the television's scale keeps it. A remote that is also an air mouse moves the
-/// pointer whenever it is held, so the panel would otherwise flip between the two layouts under the
-/// D-pad. The pointer still clicks; it only stops choosing the layout.
-fn pointer_mode(
-    current: Option<km_display::UiMode>,
-    remote_keyboard: bool,
-    panel_open: bool,
-) -> km_display::UiMode {
+/// The mouse's, as it always was, but for one case: a Songs or Queue panel already at the
+/// television's scale keeps it. A remote that is also an air mouse moves the pointer whenever it
+/// is held, so the panel would otherwise flip between the two layouts under the D-pad. The pointer
+/// still clicks; it only stops choosing the layout.
+fn pointer_mode(current: Option<km_display::UiMode>, panel_open: bool) -> km_display::UiMode {
     match current {
-        Some(km_display::UiMode::Tv) if remote_keyboard && panel_open => km_display::UiMode::Tv,
+        Some(km_display::UiMode::Tv) if panel_open => km_display::UiMode::Tv,
         _ => km_display::UiMode::Mouse,
     }
 }
@@ -5270,7 +5298,7 @@ fn open_in_browser(
 /// `set_demo` failing is a failure, and it is the one that gets the red band.
 ///
 /// **Switching off leaves the song playing**, which is the same bargain the API route makes: this
-/// is a mode, not a transport command, and `N` is one key away for somebody who meant stop.
+/// is a mode, not a transport command, and `Ctrl+N` is one key away for somebody who meant stop.
 ///
 /// Generic over the trait rather than taking `&Machine`, purely so the three outcomes can be tested
 /// against `km_api::testing::TestMachine` — starting a real one needs an audio device, a catalog and
@@ -5295,6 +5323,67 @@ fn toggle_demo<C: km_api::machine::Controller>(machine: &C) -> Flashed {
         }
     };
     tracing::info!(on, %text, "demo mode was switched from the keyboard");
+    Flashed {
+        text,
+        kind: km_display::FlashKind::Done,
+        until: Some(Instant::now() + FLASH_DONE),
+    }
+}
+
+/// Moves the music volume for a volume key, and says where it went on the flash band.
+///
+/// **`muted_from` is the volume mute took the music away from**, so a second press puts it back
+/// where it was. The loop holds it, and nothing writes it down. A volume key while muted starts
+/// from silence and forgets it: the music is already coming back, so a second mute press should
+/// mute again rather than jump. If a phone moved the volume up since, mute mutes from there.
+///
+/// Whole percentages, as the phone's remote shows the same number, so the two cannot disagree
+/// about a level by a rounding.
+///
+/// Generic over the trait for [`toggle_demo`]'s reason: the arithmetic can be tested against
+/// `km_api::testing::TestMachine`.
+fn change_volume<C: km_api::machine::Controller>(
+    machine: &C,
+    muted_from: &mut Option<u32>,
+    action: DisplayAction,
+) -> Flashed {
+    let now = (machine.snapshot().settings.music_volume * 100.0).round() as u32;
+    let step = u32::from(km_display::input::VOLUME_STEP_PERCENT);
+    let percent = match action {
+        DisplayAction::VolumeUp => {
+            *muted_from = None;
+            now.saturating_add(step).min(100)
+        }
+        DisplayAction::VolumeDown => {
+            *muted_from = None;
+            now.saturating_sub(step)
+        }
+        _ => match muted_from.take() {
+            Some(was) if now == 0 => was,
+            _ if now == 0 => 100,
+            _ => {
+                *muted_from = Some(now);
+                0
+            }
+        },
+    };
+    let result = machine.update_settings(&SettingsPatch {
+        music_volume_milli: Some(percent * 10),
+        ..Default::default()
+    });
+    if let Err(error) = result {
+        tracing::warn!(%error, "the volume could not be moved");
+        return Flashed {
+            text: error.to_string(),
+            kind: km_display::FlashKind::Failed,
+            until: Some(Instant::now() + FLASH_FAILED),
+        };
+    }
+    let text = match (action, percent) {
+        (DisplayAction::ToggleMute, 0) => "sound off".to_owned(),
+        (DisplayAction::ToggleMute, _) => format!("sound on · volume {percent}%"),
+        _ => format!("volume {percent}%"),
+    };
     Flashed {
         text,
         kind: km_display::FlashKind::Done,
@@ -5376,20 +5465,22 @@ fn handle(
             }
         }
         DisplayAction::Back => {
-            // Up one level, and out from the top. Four levels, in this order, because each is a
-            // thing on screen that a person would expect back to undo:
+            // The last of the levels the event loop starts, in this order:
             //
             //   1. the queue overlay     -> close it
             //   2. a number being typed  -> clear it
-            //   3. a song loaded         -> stop it, which unloads and returns to the idle screen
-            //   4. nothing               -> leave
+            //   3. a song loaded         -> nothing: back never ends a song
+            //   4. nothing               -> leave, where the window is the whole screen
             //
             // The typed-number level matters more than it looks: without it, mistyping a number and
             // reaching for back would close the machine instead of correcting the digits.
             //
-            // No confirmation at any level — Android's TV guidelines forbid gating back behind one —
-            // and every press does something visible, so back is never a dead key and never loops.
-            // At most four presses leave from anywhere.
+            // **Leaving is only for a platform with no other way out**, Android, iOS and the
+            // televisions, which have no window chrome and no `Ctrl+Q`. On a desktop and the Linux
+            // appliance, back from an empty screen does nothing, where it used to quit — and on the
+            // appliance, quitting is the service restarting under a television.
+            //
+            // No confirmation at any level — Android's TV guidelines forbid gating back behind one.
             //
             // Logged because one press must produce exactly one of these. A remote that delivers a
             // button twice — which is how the touch keypad's doubled digits turned out — would show
@@ -5401,13 +5492,13 @@ fn handle(
             } else if entry.is_active() {
                 tracing::debug!("back: clearing the number being typed");
                 entry.clear();
-            } else if machine.snapshot().transport == Transport::Idle {
-                tracing::debug!("back: nothing left to leave, stopping the machine");
+            } else if machine.snapshot().transport != Transport::Idle {
+                tracing::debug!("back: a song is loaded, and back never ends one");
+            } else if FULLSCREEN_IS_FIXED {
+                tracing::debug!("back: nothing left to close, leaving the machine");
                 return true;
             } else {
-                tracing::debug!("back: stopping the song");
-                // `Stop` unloads rather than merely pausing, so the next press sees `Idle` and quits.
-                report(entry, machine.transport(TransportCommand::Stop));
+                tracing::debug!("back: nothing left to close");
             }
         }
         DisplayAction::Escape
@@ -5438,6 +5529,9 @@ fn handle(
         }
         DisplayAction::ShowBar => {
             // Likewise: the bar is the event loop's own.
+        }
+        DisplayAction::VolumeUp | DisplayAction::VolumeDown | DisplayAction::ToggleMute => {
+            // Likewise: they answer on the flash band, and mute's memory is the loop's.
         }
         DisplayAction::Quit => return true,
     }
@@ -6137,6 +6231,69 @@ mod tests {
         }
     }
 
+    mod volume_keys {
+        use km_api::testing::TestMachine;
+
+        use super::*;
+
+        fn percent(machine: &TestMachine) -> u32 {
+            (machine.snapshot().settings.music_volume * 100.0).round() as u32
+        }
+
+        #[test]
+        fn a_volume_key_steps_the_music_volume_and_stops_at_the_ends() {
+            let machine = TestMachine::new();
+            let mut muted = None;
+            assert_eq!(percent(&machine), 100);
+
+            let flash = change_volume(&machine, &mut muted, DisplayAction::VolumeUp);
+            assert_eq!(percent(&machine), 100, "full stays full");
+            assert_eq!(flash.text, "volume 100%");
+
+            let flash = change_volume(&machine, &mut muted, DisplayAction::VolumeDown);
+            assert_eq!(percent(&machine), 95);
+            assert_eq!(flash.text, "volume 95%");
+            assert_eq!(flash.kind, km_display::FlashKind::Done);
+
+            for _ in 0..30 {
+                change_volume(&machine, &mut muted, DisplayAction::VolumeDown);
+            }
+            assert_eq!(percent(&machine), 0, "silence stays silence");
+        }
+
+        #[test]
+        fn mute_puts_the_music_back_where_it_was() {
+            let machine = TestMachine::new();
+            let mut muted = None;
+            change_volume(&machine, &mut muted, DisplayAction::VolumeDown);
+            change_volume(&machine, &mut muted, DisplayAction::VolumeDown);
+
+            let flash = change_volume(&machine, &mut muted, DisplayAction::ToggleMute);
+            assert_eq!(percent(&machine), 0);
+            assert_eq!(flash.text, "sound off");
+
+            let flash = change_volume(&machine, &mut muted, DisplayAction::ToggleMute);
+            assert_eq!(percent(&machine), 90);
+            assert_eq!(flash.text, "sound on · volume 90%");
+        }
+
+        /// A volume key while muted brings the music up from silence, and mute then mutes again
+        /// rather than jumping back to the level it forgot.
+        #[test]
+        fn a_volume_key_while_muted_forgets_the_old_level() {
+            let machine = TestMachine::new();
+            let mut muted = None;
+            change_volume(&machine, &mut muted, DisplayAction::ToggleMute);
+            change_volume(&machine, &mut muted, DisplayAction::VolumeUp);
+            assert_eq!(percent(&machine), 5);
+
+            change_volume(&machine, &mut muted, DisplayAction::ToggleMute);
+            assert_eq!(percent(&machine), 0);
+            change_volume(&machine, &mut muted, DisplayAction::ToggleMute);
+            assert_eq!(percent(&machine), 5);
+        }
+    }
+
     mod demo_key {
         use km_api::testing::{Recorded, TestMachine};
 
@@ -6332,33 +6489,27 @@ mod tests {
         let _ = std::fs::remove_dir_all(&scratch);
     }
 
-    /// A desktop's `/` keeps the mouse's scale it always had, and a remote's keyboard draws for the
-    /// sofa everywhere but on a touch screen. The desktop case is the one measured: a remote's D-pad
-    /// at the mouse's scale moved a highlight nobody could see.
+    /// A keyboard draws for the sofa everywhere but on a touch screen, because it may be a remote's.
+    /// The desktop case is the one measured: a remote's D-pad at the mouse's scale moved a highlight
+    /// nobody could see.
     #[test]
-    fn a_remotes_keyboard_opens_songs_at_the_televisions_scale() {
+    fn a_keyboard_opens_songs_at_the_televisions_scale() {
         use km_display::UiMode;
-        assert_eq!(keyboard_songs_mode(None, false), UiMode::Mouse);
-        assert_eq!(keyboard_songs_mode(Some(UiMode::Tv), false), UiMode::Mouse);
-        assert_eq!(keyboard_songs_mode(None, true), UiMode::Tv);
-        assert_eq!(keyboard_songs_mode(Some(UiMode::Tv), true), UiMode::Tv);
-        assert_eq!(
-            keyboard_songs_mode(Some(UiMode::Touch), true),
-            UiMode::Touch
-        );
-        assert_eq!(keyboard_songs_mode(Some(UiMode::Mouse), true), UiMode::Tv);
+        assert_eq!(keyboard_songs_mode(None), UiMode::Tv);
+        assert_eq!(keyboard_songs_mode(Some(UiMode::Tv)), UiMode::Tv);
+        assert_eq!(keyboard_songs_mode(Some(UiMode::Touch)), UiMode::Touch);
+        assert_eq!(keyboard_songs_mode(Some(UiMode::Mouse)), UiMode::Tv);
     }
 
     /// An air mouse held still enough to press buttons still drifts, and each drift was a layout
-    /// flip. Only an open panel at the television's scale, with a remote's keyboard, is kept.
+    /// flip. Only an open panel at the television's scale is kept.
     #[test]
-    fn a_pointer_leaves_a_remotes_open_panel_at_the_televisions_scale() {
+    fn a_pointer_leaves_an_open_panel_at_the_televisions_scale() {
         use km_display::UiMode;
-        assert_eq!(pointer_mode(Some(UiMode::Tv), true, true), UiMode::Tv);
-        assert_eq!(pointer_mode(Some(UiMode::Tv), true, false), UiMode::Mouse);
-        assert_eq!(pointer_mode(Some(UiMode::Tv), false, true), UiMode::Mouse);
-        assert_eq!(pointer_mode(Some(UiMode::Touch), true, true), UiMode::Mouse);
-        assert_eq!(pointer_mode(None, true, true), UiMode::Mouse);
+        assert_eq!(pointer_mode(Some(UiMode::Tv), true), UiMode::Tv);
+        assert_eq!(pointer_mode(Some(UiMode::Tv), false), UiMode::Mouse);
+        assert_eq!(pointer_mode(Some(UiMode::Touch), true), UiMode::Mouse);
+        assert_eq!(pointer_mode(None, true), UiMode::Mouse);
     }
 
     /// The idle pad is a platform decision and the transport strip is not.

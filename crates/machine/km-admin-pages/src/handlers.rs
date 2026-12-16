@@ -1276,7 +1276,6 @@ pub async fn machine_page(
             adjust_recordings: switches.adjust_recordings,
             window_menu: switches.window_menu,
             display_panels: switches.display_panels,
-            remote_keyboard: switches.remote_keyboard,
             keep_evening: switches.keep_evening,
             updates,
             power: identity.power,
@@ -2746,24 +2745,6 @@ pub async fn set_display_panels(
     }
 }
 
-/// `POST /admin/machine/remote-keyboard` — whether a bare letter on a keyboard searches for a song.
-pub async fn set_remote_keyboard(
-    State(state): State<Admin>,
-    headers: HeaderMap,
-    Form(form): Form<RemoteKeyboardForm>,
-) -> Response {
-    let words = crate::words::messages(state.locale(&headers));
-    match state
-        .switches
-        .set_remote_keyboard(form.remote_keyboard.is_some())
-        .await
-    {
-        Err(error) => refusal_on(&state, Pane::General, &error, state.locale(&headers)),
-        Ok(true) => back_to_pane(Pane::General, "good", &words.msg("remote-keyboard-on")),
-        Ok(false) => back_to_pane(Pane::General, "good", &words.msg("remote-keyboard-off")),
-    }
-}
-
 /// `POST /admin/machine/sessions` — sign out everywhere.
 ///
 /// **Password-independent, and that is the point.** An owner who wants every phone in the house
@@ -2953,13 +2934,6 @@ pub struct WindowMenuForm {
 pub struct DisplayPanelsForm {
     /// Present when the box is ticked, absent when it is not.
     pub display_panels: Option<String>,
-}
-
-/// Whether a keyboard here belongs to a remote.
-#[derive(Debug, Clone, Default, serde::Deserialize)]
-pub struct RemoteKeyboardForm {
-    /// Present when the box is ticked, absent when it is not.
-    pub remote_keyboard: Option<String>,
 }
 
 /// Whether the machine checks once a day for a newer release.

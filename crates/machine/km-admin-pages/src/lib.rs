@@ -586,10 +586,6 @@ pub fn router(state: Admin) -> Router {
             "/machine/display-panels",
             post(handlers::set_display_panels),
         )
-        .route(
-            "/machine/remote-keyboard",
-            post(handlers::set_remote_keyboard),
-        )
         .route("/machine/keep-evening", post(handlers::set_keep_evening))
         .route("/machine/updates/check", post(handlers::check_for_updates))
         .route(

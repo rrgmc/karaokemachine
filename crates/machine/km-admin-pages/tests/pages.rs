@@ -815,41 +815,6 @@ async fn display_panels_are_a_switch_on_the_machine_page() {
     }
 }
 
-#[tokio::test]
-async fn the_remote_keyboard_is_a_switch_on_the_machine_page() {
-    for host in BOTH_HOSTS {
-        let surface = host.name();
-        let (app, state) = nested_as(
-            host,
-            TestMachine::with_catalog(6),
-            Arc::new(SpyGuard::default()),
-        );
-
-        let (status, body) = get(&app, "/admin/machine").await;
-        assert_eq!(status, StatusCode::OK, "{surface}");
-        assert!(
-            !switch_shows(
-                form_for(&body, "/admin/machine/remote-keyboard"),
-                "remote_keyboard"
-            ),
-            "{surface}: off for the test machine, as for a desktop"
-        );
-
-        let (status, _) = post_form(
-            &app,
-            "/admin/machine/remote-keyboard",
-            "remote_keyboard=yes",
-        )
-        .await;
-        assert!(status.is_redirection(), "{surface}: {status}");
-        assert!(state.controller().remote_keyboard(), "{surface}");
-
-        let (status, _) = post_form(&app, "/admin/machine/remote-keyboard", "").await;
-        assert!(status.is_redirection(), "{surface}: {status}");
-        assert!(!state.controller().remote_keyboard(), "{surface}");
-    }
-}
-
 /// The folder for linked packages is a box on the Songs page, and the machine checks the path.
 #[tokio::test]
 async fn the_folder_for_linked_packages_is_a_box_on_the_songs_page() {

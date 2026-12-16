@@ -369,12 +369,6 @@ impl Switches for RemoteMachine {
             .ok()
             .filter(|panels| panels.available)
             .map(|panels| panels.enabled);
-        let remote_keyboard = client
-            .remote_keyboard()
-            .await
-            .ok()
-            .filter(|keyboard| keyboard.available)
-            .map(|keyboard| keyboard.enabled);
 
         Ok(SwitchState {
             singers,
@@ -384,7 +378,6 @@ impl Switches for RemoteMachine {
             adjust_recordings: adjust_recordings.enabled,
             window_menu,
             display_panels,
-            remote_keyboard,
             keep_evening,
             updates,
             linked_packages,
@@ -492,15 +485,6 @@ impl Switches for RemoteMachine {
         self.writing()
             .await?
             .set_display_panels(on)
-            .await
-            .map(|stored| stored.enabled)
-            .map_err(fault)
-    }
-
-    async fn set_remote_keyboard(&self, on: bool) -> Result<bool, AdminError> {
-        self.writing()
-            .await?
-            .set_remote_keyboard(on)
             .await
             .map(|stored| stored.enabled)
             .map_err(fault)

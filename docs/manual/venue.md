@@ -84,7 +84,7 @@ title, the artist and the singer's name. Demo songs are not announced.
 **While a song plays, the line under its title names the next song and its singer.** The singer's
 name is blue, so the next singer finds it from across the room.
 
-**The queue on the machine's screen shows a wait beside each song.** Press `Q` or `F6` on the
+**The queue on the machine's screen shows a wait beside each song.** Press `Ctrl+L` or `F6` on the
 machine to show it, and the room sees who is near. Its top line also counts the songs that wait for
 a turn. See [The keyboard](keyboard.md).
 

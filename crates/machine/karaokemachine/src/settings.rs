@@ -391,23 +391,6 @@ pub struct DisplaySettings {
     /// asked which one this is, so the guess is made where a wrong one costs a pad somebody can
     /// turn off rather than a machine nobody can enter a number on.
     pub number_pad: bool,
-    /// Whether a keyboard here belongs to a remote: a letter starts a song search rather than
-    /// pressing a one-letter shortcut. **Defaults to on for Android, Tizen and webOS**, where there
-    /// is no keyboard of the machine's own.
-    ///
-    /// A keyboard that reaches one of those is an air-mouse remote with letter keys on its back,
-    /// or a wireless keyboard on the sofa. Someone holding it wants to find a song, and nothing
-    /// there names the letter shortcuts: the strip's hints are desktop only. So `N` skipping the
-    /// song somebody is singing is a trap rather than a feature.
-    ///
-    /// **A setting and not a `cfg!`, because the platform cannot always know.** The Debian
-    /// appliance shares one binary with a Linux desktop, an air mouse moves the pointer that would
-    /// otherwise reveal a desktop, and a desktop computer may be the player with a remote's
-    /// receiver plugged in. The owner's page switches it, and the screen reads it at each key
-    /// press. It also sets the scale a keyboard-opened Songs panel is drawn at: a television's, unless a
-    /// pointer or touch has already chosen one. See `A remote's keyboard searches` in
-    /// `docs/decisions/interface.md`.
-    pub remote_keyboard: bool,
     /// Whether to show the display at all.
     ///
     /// Off gives a headless machine: the API, the engine and the catalog, no window. Useful on a
@@ -468,12 +451,6 @@ impl Default for DisplaySettings {
             number_pad: cfg!(any(
                 target_os = "android",
                 target_os = "ios",
-                feature = "tizen",
-                feature = "webos"
-            )),
-            // Not iOS, unlike the pad: a keyboard on an iPad is the owner's own keyboard.
-            remote_keyboard: cfg!(any(
-                target_os = "android",
                 feature = "tizen",
                 feature = "webos"
             )),
@@ -2073,23 +2050,12 @@ mod tests {
         );
     }
 
-    /// A keyboard searches where the machine has no keyboard of its own, and a file from before the
-    /// setting takes that answer. Asserted against the `cfg!` for the pad's reason: a literal would
-    /// be right only on the platform it was written on.
+    /// A display block that still carries the retired `remote_keyboard` switch loads: serde ignores
+    /// the unknown field, so an older `settings.json` is not refused.
     #[test]
-    fn a_keyboard_is_a_remotes_where_the_machine_has_none_of_its_own() {
-        let expected = cfg!(any(
-            target_os = "android",
-            feature = "tizen",
-            feature = "webos"
-        ));
-        assert_eq!(DisplaySettings::default().remote_keyboard, expected);
-        let older: DisplaySettings = serde_json::from_str(r#"{"number_pad": true}"#)
-            .expect("an older display block must still load");
-        assert_eq!(older.remote_keyboard, expected);
-        let chosen: DisplaySettings = serde_json::from_str(r#"{"remote_keyboard": true}"#)
-            .expect("the setting is read by its name");
-        assert!(chosen.remote_keyboard);
+    fn a_retired_remote_keyboard_field_is_ignored() {
+        let _: DisplaySettings = serde_json::from_str(r#"{"remote_keyboard": true}"#)
+            .expect("a display block with the retired field must still load");
     }
 
     /// A settings file written before this field existed still loads, and takes the platform's

@@ -1688,35 +1688,6 @@ pub async fn put_display_panels(
     }))
 }
 
-/// `GET /api/v1/display/remote-keyboard`
-///
-/// Whether a keyboard here belongs to a remote. Public, like the switches above.
-pub async fn get_remote_keyboard(
-    State(state): State<ApiState>,
-) -> Json<crate::dto::RemoteKeyboardDto> {
-    Json(crate::dto::RemoteKeyboardDto {
-        enabled: state.controller().remote_keyboard(),
-        available: state.controller().has_display_panels(),
-    })
-}
-
-/// `PUT /api/v1/admin/display/remote-keyboard`
-///
-/// Under `/admin/` because it is installation configuration and is written down. The reply is what
-/// the machine stored. See [`Controller::set_remote_keyboard`].
-///
-/// [`Controller::set_remote_keyboard`]: crate::machine::Controller::set_remote_keyboard
-pub async fn put_remote_keyboard(
-    State(state): State<ApiState>,
-    Body(body): Body<crate::dto::RemoteKeyboardRequest>,
-) -> ApiResult<Json<crate::dto::RemoteKeyboardDto>> {
-    let enabled = state.controller().set_remote_keyboard(body.enabled)?;
-    Ok(Json(crate::dto::RemoteKeyboardDto {
-        enabled,
-        available: state.controller().has_display_panels(),
-    }))
-}
-
 /// `GET /api/v1/evening/keep`
 ///
 /// Whether the evening outlives the machine's process. Public, like the switches above.

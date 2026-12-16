@@ -2322,7 +2322,7 @@ It is there with the remote turned off, because the setup page is served either 
 on the General pane, and takes effect at the next mouse movement. A machine sharing a desk with other
 work may not want a button appearing over the song. `Ctrl+I` and a dropped file still work with it off.
 With it off, a pointer hidden with
-[`C`](interface.md#c-shows-or-hides-the-mouse-pointer-in-the-mode-the-window-is-in) stays hidden.
+[`Ctrl+P`](interface.md#ctrlp-shows-or-hides-the-mouse-pointer-in-the-mode-the-window-is-in) stays hidden.
 
 **On Linux, the button appears once a pointer moves.** The machine cannot tell a Linux desktop from
 a mouseless appliance at startup, so it stays hidden until pointer movement shows a desktop. See

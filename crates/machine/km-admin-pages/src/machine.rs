@@ -447,10 +447,6 @@ pub struct SwitchState {
     ///
     /// `None` from a headless machine or one with no such route, and the page then draws no card.
     pub display_panels: Option<bool>,
-    /// Whether a bare letter on a keyboard starts a song search rather than a shortcut.
-    ///
-    /// `None` from a headless machine or one with no such route, and the page then draws no card.
-    pub remote_keyboard: Option<bool>,
     /// Whether the evening outlives the machine's process.
     ///
     /// `None` from a machine that has no such route, and the page then draws no card for it.
@@ -995,9 +991,6 @@ pub trait Switches: Send + Sync + 'static {
 
     /// Say whether the screen shows interactive panels, answering with what the machine stored.
     async fn set_display_panels(&self, on: bool) -> Result<bool, AdminError>;
-
-    /// Say whether a keyboard here belongs to a remote, answering with what the machine stored.
-    async fn set_remote_keyboard(&self, on: bool) -> Result<bool, AdminError>;
 
     /// Say whether the evening outlives the machine's process, answering with what it stored.
     async fn set_keep_evening(&self, on: bool) -> Result<bool, AdminError>;

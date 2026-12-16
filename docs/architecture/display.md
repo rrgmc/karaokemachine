@@ -137,7 +137,7 @@ created at the *display's* mode rather than at `width`/`height`. The kmsdrm aspe
 [`appliance.md`](appliance.md) turned on that.
 
 **`display.always_on_top` is applied after the window exists rather than as a creation flag.** So
-starting in front and being put there by `T` are one code path. A creation flag would leave the key
+starting in front and being put there by `Ctrl+T` are one code path. A creation flag would leave the key
 with no way to undo itself.
 
 That costs one FFI call. sdl3-rs wraps `SDL_WINDOW_ALWAYS_ON_TOP` only
@@ -212,11 +212,12 @@ rather than restating either.
 first step. The theme makes the activity fullscreen, and there is no desktop to return to. A remote that
 dropped the television out of fullscreen would leave nobody a way back.
 
-**`DisplayAction::Back` goes up one level**: a number being typed is cleared, a loaded song is stopped,
-and from an empty idle screen the loop breaks. No level asks for confirmation, because Android's TV
-guidelines forbid gating back behind one. The level structure keeps a stray remote press from ending
-the evening without needing a prompt. The overlay closes first, which is a fourth rung and exactly
-what "up one level" should mean.
+**`DisplayAction::Back` closes one thing a press and never ends a song.** The loop's arm takes
+Settings, the two panels, the connect panel, the bar and the strip; `handle` then takes the queue
+overlay and a number being typed. With a song loaded it does nothing more. From an empty idle screen
+it breaks the loop only where `FULLSCREEN_IS_FIXED`, the platforms with no other way out. No level
+asks for confirmation, because Android's TV guidelines forbid gating back behind one. A loaded song
+was a level once, and stopping it was the press a remote most often made by accident.
 
 **The television disagreed about which key that is.** SDL maps Android's `AKEYCODE_BACK` to `AC_BACK`,
 so `AC_BACK` was the only binding. A real Google TV remote's BACK arrives as **`Escape`**. On an
@@ -275,7 +276,7 @@ The idle screen shows the URL in large type with a **QR code** beside it, rebuil
 changes. Pressing **I**, or the first few seconds after startup, shows the same panel during playback.
 
 **Three sizes, not two, and the third is a different panel rather than a smaller one.** `PanelSize`
-is `Full` (the idle screen), `Overlay` (`I`, and the greeting) and `Standing`. `Standing` stays up for
+is `Full` (the idle screen), `Overlay` (`Ctrl+J`, and the greeting) and `Standing`. `Standing` stays up for
 the length of a demo song and holds a QR code with the address as its caption and nothing else. One
 expression anchors all three to the bottom-right corner. The corner is where this screen puts the
 address, and a size that moved would be a second rule about where to look.
@@ -664,7 +665,7 @@ Three details each fix something a rendered frame showed:
 - **The count is omitted when the queue is empty**, because "0 songs waiting" beside "Nothing queued"
   says the same thing twice.
 
-**Reachable from a television, which a `Q` binding was not.** A TV remote has a D-pad, an OK button and
+**Reachable from a television, which a letter binding was not.** A TV remote has a D-pad, an OK button and
 a back button, and no letter keys. So `Keypad::playing` gained a `QUEUE` key. A six-key strip is wide
 enough to reach the margins, and everything it can reach is along the bottom of the screen. The demo
 line yields to it, and the standing connect panel goes for the same reason. The strip is a deliberate
@@ -1238,8 +1239,8 @@ That is the same reason the loop intercepts Escape, the fullscreen toggle and th
 toggle. The handler still gets an explicit arm for all three, so adding an action stays a compile
 error. That is exactly how `ToggleAlwaysOnTop` and `ToggleStripPin` announced themselves.
 
-Each modified key is paired with its bare one. `F10` shows the folder and `Ctrl+F10` reads it again.
-`I` shows the remote's address and `Ctrl+I` opens it here. `F12` draws the meter, and `Ctrl+F12`
+Each modified function key is paired with its bare one. `F10` shows the folder and `Ctrl+F10` reads
+it again. `F12` draws the meter, and `Ctrl+F12`
 stops the strip vanishing from under whoever is reading it. `F11` past the strip is fullscreen, and
 `Alt+Enter` is its second spelling, because macOS's window server takes bare `F11` for
 *Show Desktop* before an application is offered the press.
