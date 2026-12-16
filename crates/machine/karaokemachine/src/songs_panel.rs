@@ -452,7 +452,7 @@ impl SongsController {
         }
         // A remote's queue key goes to the queue from here as the header's Queue button does.
         // Before the field, which would otherwise take it as a key it does not use.
-        if key == Keycode::MediaSelect {
+        if matches!(key, Keycode::Application | Keycode::Menu) {
             self.close();
             return SongsKeyOutcome::OpenQueue { dpad: true };
         }

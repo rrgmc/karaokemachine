@@ -133,7 +133,7 @@ impl QueueController {
         // A remote's queue key closes what it opened, as Back does.
         if matches!(
             key,
-            Keycode::Escape | Keycode::AcBack | Keycode::MediaSelect
+            Keycode::Escape | Keycode::AcBack | Keycode::Application | Keycode::Menu
         ) {
             self.close();
             return QueueKeyOutcome::Consumed;

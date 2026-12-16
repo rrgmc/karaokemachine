@@ -198,9 +198,9 @@ pub enum DisplayAction {
     Home,
     /// Bring the transport bar up during a song with Play/Pause highlighted, or put it away again.
     ///
-    /// A keyboard's Menu key, which a remote's ≡ button sends: the song's own controls are the menu
-    /// a song has. Nothing while no song plays, when the bar has no position to show and the D-pad
-    /// moves on the number pad.
+    /// A launch key that means "open the media player", which some remotes carry on a button of
+    /// its own: the song's own controls are the media player a karaoke machine has. Nothing while no
+    /// song plays, when the bar has no position to show and the D-pad moves on the number pad.
     ShowBar,
     /// Keep the window in front of every other application, or let it fall back into the stack.
     ///
@@ -498,13 +498,13 @@ pub fn action_for(key: Keycode, ctrl: bool) -> Option<DisplayAction> {
         // hint and no change to SDL's Java.
         K::AcBack => DisplayAction::Back,
         K::AcHome => DisplayAction::Home,
-        // A launch key, which means "open the music player" and which a karaoke machine has no
-        // other use for. It gives a remote the queue's glance, which `Q` gives up where a remote's
-        // keyboard searches. Android probably launches its own music app instead.
-        K::MediaSelect => DisplayAction::ToggleQueue,
         // The keyboard's Menu key: `Application` from a Windows or Linux keyboard, `Menu` from
-        // Android's. A remote's ≡ sends it, and it opens context menus elsewhere.
-        K::Application | K::Menu => DisplayAction::ShowBar,
+        // Android's. A remote's ≡ sends it, and ≡ is the picture on the queue's own button. It gives a
+        // remote the queue's glance, which `Q` gives up where a remote's keyboard searches.
+        K::Application | K::Menu => DisplayAction::ToggleQueue,
+        // A launch key, which means "open the media player" and which a karaoke machine has no
+        // other use for. Android probably launches its own music app instead.
+        K::MediaSelect => DisplayAction::ShowBar,
 
         // A remote's media keys, and a keyboard's. Previous restarts rather than going back a song,
         // as in every player: the machine keeps no history of what was sung. On a Samsung
@@ -653,17 +653,17 @@ mod tests {
     }
 
     #[test]
-    fn a_remotes_home_closes_panels_and_its_media_key_shows_the_queue() {
+    fn a_remotes_home_closes_panels_its_menu_key_shows_the_queue_and_its_media_key_the_bar() {
         assert_eq!(
             action_for(Keycode::AcHome, false),
             Some(DisplayAction::Home)
         );
         assert_eq!(
             action_for(Keycode::MediaSelect, false),
-            Some(DisplayAction::ToggleQueue)
+            Some(DisplayAction::ShowBar)
         );
         for menu in [Keycode::Application, Keycode::Menu] {
-            assert_eq!(action_for(menu, false), Some(DisplayAction::ShowBar));
+            assert_eq!(action_for(menu, false), Some(DisplayAction::ToggleQueue));
         }
     }
 
