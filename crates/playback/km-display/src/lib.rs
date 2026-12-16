@@ -48,8 +48,8 @@ pub use crate::draw::{
 };
 pub use crate::icon::set_window_icon;
 pub use crate::input::{
-    Direction, DisplayAction, Held, TRANSPORT_COMMANDS, TransportCommand, action_for,
-    transport_command,
+    Direction, DisplayAction, EVDEV_KEY_CONFIG, Held, TRANSPORT_COMMANDS, TransportCommand,
+    action_for, action_for_evdev, transport_command,
 };
 pub use crate::keypad::{Key, Keypad, MIN_KEY_PX, pixel_density, window_to_pixels};
 pub use crate::lyrics::{LyricFrame, LyricView, ROWS, VisibleLine};

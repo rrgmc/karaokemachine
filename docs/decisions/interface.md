@@ -3254,6 +3254,7 @@ meaning too:
 | Page Up, Page Down | A page through the Songs and Queue lists, carrying the D-pad's row. Unbound outside them |
 | Volume up, Volume down | The music volume, 5% a press, said on the flash band |
 | Mute | The music off, and back on at the volume it had |
+| `KEY_CONFIG` (`0x0C0183`, *Consumer Control Configuration*), on Linux | The guide melody on or off |
 | `MEDIA_NEXT` | Nothing |
 
 **Next is unbound, because a stray press ended the song being sung.** It is a button among the ones
@@ -3267,6 +3268,13 @@ no control the machine can reach, and the sound card's level is
 the room is balanced. Mute remembers the level only in the running screen: a volume key while muted
 starts from silence, and a restart while muted comes back silent. On Windows the operating system
 moves its own volume on the same press, which is the launch keys' bargain below.
+
+**`KEY_CONFIG` is the melody, and it is bound by its Linux input code.** SDL has no name for it, so it
+arrives as an unknown key, and only the raw code it carries says which button it was. That code is
+the evdev one only under SDL's own evdev and Wayland back ends, so the binding is Linux's. The
+measured remote carries it beside the number pad's `3`, where it was a dead button; nothing else on
+the machine has a claim on what a configuration key means. `action_for_evdev` in `input.rs` is the
+table, for the next button SDL cannot name.
 
 **Android keeps Home, and probably the launch keys, for itself.** Those rows are for a desktop and
 the Linux appliance; the search key, the Menu key and the page keys reach the machine on Android

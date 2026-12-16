@@ -65,6 +65,9 @@ A remote's media keys, or a keyboard's, work during a song too:
 | Rewind, Fast-forward | Go back or forward ten seconds |
 | Volume up, Volume down | Turn the music up or down by 5% |
 | Mute | Turn the music off, and back on at the same volume |
+| Config, on Linux | Turn the guide melody on or off |
+
+**Config** is a button some remotes have beside the number pad's `3`. It does the job of `Ctrl+M`.
 
 **Next does nothing**, so a stray press on a remote cannot end the song being sung. Skip with `F4`,
 `Ctrl+N` or the bar's Next.
