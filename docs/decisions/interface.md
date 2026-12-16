@@ -3135,6 +3135,7 @@ opened the remote while `F` was fullscreen, and `F` was fullscreen while `Ctrl+F
 | Put the song back in its own key | `Ctrl+0` | `K` |
 | Change the SoundFont bank | `Alt+1`…`Alt+9` | `Ctrl+1`…`Ctrl+9` |
 | `Esc` in a window | nothing | quit |
+| Open the song search | also `Home` | `/`, `Ctrl+F`, Find, a remote's search key |
 
 **`F11` is fullscreen, as almost everywhere, and `Alt+Enter` is the spelling macOS lets through.**
 Its window server takes `F11` for *Show Desktop* before an application is offered the press.
@@ -3154,6 +3155,9 @@ most European layouts, as both at once. Read as Control, `AltGr+Q` would have qu
 **`Esc` never quits.** It closes what is open and leaves fullscreen, and in a window it stops there.
 One stray press would end the evening, and `Ctrl+Q` already says quit. On a television `Esc` is the
 remote's Back, which [`Leaving the app`](#leaving-the-app) describes and which is unchanged.
+
+**`Home` opens the song search**, the job a remote's Home has: choosing a song is the machine's
+home. Nothing on the screen has a start of line for the key to move to.
 
 **`F1`…`F9` stay the transport strip**, for [`The transport strip names its
 keys`](#the-transport-strip-names-its-keys).

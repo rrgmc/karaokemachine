@@ -64,8 +64,8 @@ A remote's media keys, or a keyboard's, work during a song too:
 
 ## Searching for a song
 
-`/` or `Ctrl+F` opens the song search with the cursor in it. So does a remote's search key, or a
-keyboard's Find key.
+`/`, `Ctrl+F` or `Home` opens the song search with the cursor in it. So does a remote's search key,
+or a keyboard's Find key.
 
 **A remote with letter keys searches as you type.** Some remotes have a small keyboard on the back.
 With *Keyboard is a remote's* on, a letter opens the song search with that letter typed, and the
