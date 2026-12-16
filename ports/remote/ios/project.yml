@@ -37,7 +37,7 @@ settings:
   base:
     # Default marketing version when opened directly in Xcode; `tools/port/remote/ios/build.sh`
     # overrides this on every build from `Cargo.toml` (stripping any `-rc.N` prerelease suffix).
-    MARKETING_VERSION: "1.34.0"
+    MARKETING_VERSION: "1.35.0"
     SWIFT_VERSION: "5.0"
     # iPhone and iPad both. The page is a phone layout -- one fluid column with a bottom tab bar --
     # and it is perfectly readable on an iPad, which is the device the owner's Go remote actually
@@ -110,7 +110,7 @@ targets:
         # (numeric X.Y.Z without any prerelease suffix). CFBundleVersion is the build within it, and
         # is the one that must rise between uploads of the same version.
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
-        CFBundleVersion: "39"
+        CFBundleVersion: "40"
         UILaunchScreen:
           UIColorName: LaunchBackground
         # Not locked, matching the Android application. This is a phone held in a hand and the page
