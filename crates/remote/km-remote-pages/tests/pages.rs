@@ -6719,23 +6719,58 @@ async fn the_live_script_asks_again_when_the_singers_change() {
 
 // -- a newer release -----------------------------------------------------------------------------
 
-/// A checker over a manifest on disk, which is as far as a test may reach: never the network.
-fn checker_over(name: &str, version: &str) -> (km_updates::Checker, std::path::PathBuf) {
+/// A checker over a manifest this test serves on loopback, which is as far as a test may reach:
+/// never the network.
+///
+/// **The manifest is held back until the sender is dropped or sent to.** A manifest read from disk
+/// finished inside the time the handler took to draw its answer, often enough that CI saw a card
+/// with the check already over and no refresh on it. Held, the check is running for as long as the
+/// test says it is.
+fn checker_over(
+    name: &str,
+    version: &str,
+) -> (
+    km_updates::Checker,
+    std::path::PathBuf,
+    std::sync::mpsc::Sender<()>,
+) {
+    use std::io::{BufRead, BufReader, Write};
+
     let dir = std::env::temp_dir().join(format!(
         "km-remote-pages-updates-{name}-{:?}",
         std::thread::current().id()
     ));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).expect("a scratch folder");
-    let manifest = dir.join("update.json");
-    std::fs::write(
-        &manifest,
-        format!(
-            r#"{{"schema": 1, "version": "{version}", "tag": "v{version}", "prerelease": false,
-                "notes": "", "url": "https://example.invalid/tag/v{version}", "assets": {{}}}}"#
-        ),
-    )
-    .expect("write the manifest");
+    let manifest = format!(
+        r#"{{"schema": 1, "version": "{version}", "tag": "v{version}", "prerelease": false,
+            "notes": "", "url": "https://example.invalid/tag/v{version}", "assets": {{}}}}"#
+    );
+
+    // Loopback only: a test binary that binds anything wider raises a firewall prompt per build.
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("a loopback port");
+    let address = listener.local_addr().expect("the port it got");
+    let (release, held) = std::sync::mpsc::channel::<()>();
+    std::thread::spawn(move || {
+        let Ok((mut stream, _)) = listener.accept() else {
+            return;
+        };
+        // Read the whole request before answering, or the client may see its connection reset.
+        let mut reader = BufReader::new(stream.try_clone().expect("a second handle"));
+        let mut line = String::new();
+        while reader.read_line(&mut line).is_ok_and(|read| read > 2) {
+            line.clear();
+        }
+        // Sent or dropped, either one lets the answer go.
+        let _ = held.recv();
+        let _ = write!(
+            stream,
+            "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\
+             Connection: close\r\n\r\n{manifest}",
+            manifest.len()
+        );
+    });
+
     let checker = km_updates::Checker::new(km_updates::Config {
         app: "km-remote".to_owned(),
         version: "1.0.0".to_owned(),
@@ -6743,12 +6778,9 @@ fn checker_over(name: &str, version: &str) -> (km_updates::Checker, std::path::P
         automatic: true,
         keeps_switch: true,
         downloads: km_updates::Downloads::ReleasePage,
-        manifest_url: format!(
-            "file://{}",
-            manifest.display().to_string().replace('\\', "/")
-        ),
+        manifest_url: format!("http://{address}/update.json"),
     });
-    (checker, dir)
+    (checker, dir, release)
 }
 
 /// Waits for a check the card started, without the network and without a fixed sleep.
@@ -6767,7 +6799,7 @@ async fn settled(checker: &km_updates::Checker) {
 /// than a file, and its three controls reach the checker.
 #[tokio::test]
 async fn an_installed_remote_offers_a_newer_release_on_the_setup_tab() {
-    let (checker, dir) = checker_over("offer", "1.1.0");
+    let (checker, dir, release) = checker_over("offer", "1.1.0");
     let mut harness = Harness::offline();
     harness.remote = harness.remote.clone().with_updates(checker.clone());
 
@@ -6784,6 +6816,7 @@ async fn an_installed_remote_offers_a_newer_release_on_the_setup_tab() {
         card.contains(r#"hx-trigger="load delay:2s""#),
         "a running check refreshes itself: {card}"
     );
+    release.send(()).expect("the manifest is still waiting");
     settled(&checker).await;
 
     let card = harness.get("/setup/updates").await;
