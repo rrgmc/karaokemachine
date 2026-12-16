@@ -1513,7 +1513,7 @@ pub struct SoundFontsDto {
     /// The `id` of the bank `audio.soundfont` names, or `"bundled"`.
     ///
     /// **What the machine will come back on, not necessarily what is sounding this second.** A debug
-    /// slot (`Ctrl+1`…`Ctrl+9`) is run-only by decision and never writes the setting, so during an
+    /// slot (`Alt+1`…`Alt+9`) is run-only by decision and never writes the setting, so during an
     /// A/B the two genuinely differ — and a picker that moved its tick to follow a keypress would be
     /// claiming a choice nobody made. `GET /audio/soundfont` is the one that answers "what is
     /// sounding".

@@ -26,7 +26,7 @@ use super::*;
 impl Machine {
     /// Switches the SoundFont to a switcher slot, keeping the song where it was.
     ///
-    /// **`Ctrl+1`…`Ctrl+9`, and nothing else reaches this.** Off unless `debug.soundfonts` names at
+    /// **`Alt+1`…`Alt+9`, and nothing else reaches this.** Off unless `debug.soundfonts` names at
     /// least one bank.
     ///
     /// **The slot is written down; `audio.soundfont` still is not.** Which of those two is
@@ -118,7 +118,7 @@ impl Machine {
         let banks = crate::soundfont::installed(&self.paths);
         // Which row is selected is decided by the *setting*, not by what the engine happens to hold:
         // a debug slot may have swapped the bank for this run, and the picker must go on showing
-        // what the machine will come back on. `Ctrl+1`…`Ctrl+9` are explicitly run-only.
+        // what the machine will come back on. `Alt+1`…`Alt+9` are explicitly run-only.
         //
         // **And it is now a name against a name.** While the setting held a path this had to
         // compare two spellings of one file, and getting that wrong reported the *bundled* bank as
@@ -463,7 +463,7 @@ impl Machine {
 
     /// Chooses a bank and keeps the choice, putting it in force without stopping the song.
     ///
-    /// **The persistent half of what `Ctrl+1`…`Ctrl+9` does for one run**, and it is the same
+    /// **The persistent half of what `Alt+1`…`Alt+9` does for one run**, and it is the same
     /// protocol `--set-soundfont` follows at a shell, deliberately: check the bank plays, work out
     /// the level, write `settings.json`, stash what the level was so choosing another bank later
     /// does not inherit this one's reduction. A second protocol would be a second thing to disagree
@@ -643,7 +643,7 @@ impl Machine {
 
         // `selected` comes back from here rather than being worked out again, so "is this the bank
         // in force?" has one answer in this file. Note what that answer is about: the *setting*, not
-        // what the engine is holding. A `Ctrl+1`…`Ctrl+9` slot swaps the bank for this run without
+        // what the engine is holding. A `Alt+1`…`Alt+9` slot swaps the bank for this run without
         // writing anything, and deleting a file has no business undoing a debug switch.
         let (banks, selected) = self.soundfont_banks();
         let Some(bank) = banks.iter().find(|bank| bank.id == id) else {

@@ -891,7 +891,7 @@ this machine keeps.
 
 ## Switching the bank while it plays
 
-**`Ctrl+1`…`Ctrl+9` change the SoundFont without restarting the machine, keeping the song and its
+**`Alt+1`…`Alt+9` change the SoundFont without restarting the machine, keeping the song and its
 position, and the whole feature is off until `debug.soundfonts` names a bank.** Comparing two banks
 by ear otherwise means a restart each time. By then the first bank is no longer in anybody's ear. So
 the comparison the exercise is for is the one thing it cannot deliver.

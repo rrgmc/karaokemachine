@@ -223,7 +223,7 @@ decision. Every size is supported and none is privileged, so nothing here may as
 matrix the geometry tests loop over. It spans 0.45 to 2.37 in aspect ratio, precisely so a layout
 cannot pass by being right about one screen.
 
-**That fix was only half the trip, and the other half broke `F`.** SDL restores a window to the size
+**That fix was only half the trip, and the other half broke `F11`.** SDL restores a window to the size
 it was *created* at, and the fix had just made that the whole display. So leaving fullscreen gave back
 a window exactly the size of the panel. The key worked and changed nothing anybody could see; the
 only difference was the cursor reappearing. **The outward trip wants the display's mode and the
@@ -234,8 +234,8 @@ for both.**
 change is asynchronous wherever a window manager has to agree, and it overwrites a size set before it
 lands.
 
-**Auto-repeat was the second way `F` could look dead.** Holding the key toggled fullscreen at the
-repeat rate and stopped on whichever parity the release gave. Held Escape or BACK was worse: the
+**Auto-repeat was the second way `F11` could look dead.** Holding the key toggled fullscreen at the
+repeat rate and stopped on whichever parity the release gave. Held BACK was worse: the
 repeats walk past the leave-fullscreen step into the exit. The machine drops repeats for those three
 and nothing else, because every other binding is either idempotent or worth repeating.
 

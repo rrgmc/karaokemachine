@@ -288,7 +288,7 @@ pub struct DisplaySettings {
     /// there is no settings file to overwrite. See `The setup programs pre-write a settings file`
     /// in `docs/decisions/distribution.md`.
     ///
-    /// **Written back when the display closes**, so `F` outlives the process: a machine left
+    /// **Written back when the display closes**, so `F11` outlives the process: a machine left
     /// fullscreen starts fullscreen. Only where the value actually changed, and only on a run that
     /// was not told what to do — `--fullscreen` and `--windowed` override it for one run and write
     /// nothing down, which is the same discipline `--api-bind` keeps and is what stops a debugging
@@ -431,7 +431,7 @@ pub struct DisplaySettings {
     ///
     /// The Menu offers *Choose songs* and *Install packages*, which a phone's own Menu offers too.
     /// **Defaults to on**, because a mouse over the window is somebody at the machine. An owner
-    /// whose machine shares a desk with other work can turn it off. `F11` and a dropped `.kmpkg`
+    /// whose machine shares a desk with other work can turn it off. `Ctrl+I` and a dropped `.kmpkg`
     /// still work with it off. Other platforms ignore it. See
     /// `On Windows and macOS, the window has a Menu` in `docs/decisions/remotes.md`.
     pub window_menu: bool,
@@ -1141,14 +1141,14 @@ pub struct DebugSettings {
     /// serializes as `null` and is still `None` on the way back in, so the build decides every time
     /// and nothing is baked in behind anybody's back.
     pub enabled: Option<bool>,
-    /// Banks `Ctrl+2`…`Ctrl+9` switch between, in slot order.
+    /// Banks `Alt+2`…`Alt+9` switch between, in slot order.
     ///
     /// **Non-empty is what turns the switcher on**, keys and on-screen label together. Empty means
     /// the keys do nothing, nothing is drawn and no bank but the resolved one is ever opened — the
     /// same bargain [`crate::display::FrameMeter`] strikes, and for the same reason: a diagnostic
     /// is something you ask for by name.
     ///
-    /// `Ctrl+1` is not in here. It is always the bank the machine would have resolved for itself,
+    /// `Alt+1` is not in here. It is always the bank the machine would have resolved for itself,
     /// so there is a fixed reference to compare every entry against and one digit that cannot be
     /// misconfigured. Written by `--set-debug-soundfonts`, which opens every bank before it writes.
     pub soundfonts: Vec<DebugBank>,
@@ -1160,7 +1160,7 @@ pub struct DebugSettings {
     /// on its own bank.
     ///
     /// **`None` is slot 1**, the bank the machine resolves for itself, so a session that pressed
-    /// `Ctrl+1` last leaves no entry here at all. That is why a machine that has never used the
+    /// `Alt+1` last leaves no entry here at all. That is why a machine that has never used the
     /// switcher writes nothing.
     ///
     /// **This is the half of the switcher that *is* remembered, and the other half still is not.**

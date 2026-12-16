@@ -161,7 +161,7 @@ pub struct Engine {
     shared: Arc<SharedState>,
     /// What is playing the notes, which the switcher can change while the machine runs.
     ///
-    /// Behind a mutex for the same reason `output` is: `Ctrl+2` can replace the bank while the
+    /// Behind a mutex for the same reason `output` is: `Alt+2` can replace the bank while the
     /// machine runs, and a plain field decided once at startup would leave every surface that names
     /// the bank — the log line, `GET /audio/soundfont`, the on-screen label — naming the one the
     /// machine started with.

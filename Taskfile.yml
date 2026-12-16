@@ -9,7 +9,7 @@
 #   task assets                     # the GM SoundFont, once per machine
 #   task soundfont:list             # ...and the sixty-two other banks it knows how to fetch
 #   task soundfont BANK=musescore   # play one of them here, locally; task soundfont:clear undoes it
-#   task soundfont:debug:choose     # tick which banks Ctrl+2..Ctrl+9 switch between
+#   task soundfont:debug:choose     # tick which banks Alt+2..Alt+9 switch between
 #   task dist                       # stage everything this platform can carry
 #   task dist VERBOSE=1             # ...watching the builds; staging is quiet by default
 #   task run                        # start the staged machine and hand the prompt back
@@ -671,11 +671,11 @@ tasks:
       - '"{{.SH}}" tools/dev/soundfont.sh --clear'
 
   # The switcher, which is the other way to hear a different bank and the one for comparing two.
-  # `soundfont` above changes which bank the machine starts on; these fill Ctrl+2..Ctrl+9 so it can
+  # `soundfont` above changes which bank the machine starts on; these fill Alt+2..Alt+9 so it can
   # be changed while a song plays, keeping the song and its position. Run-only: pressing a key never
   # writes `audio.soundfont`, so the two commands cannot disagree about what the machine starts with.
   soundfont:debug:
-    desc: '...put every bank on this box in the Ctrl+2-Ctrl+9 slots, for switching mid-song'
+    desc: '...put every bank on this box in the Alt+2-Alt+9 slots, for switching mid-song'
     cmds:
       - '"{{.SH}}" tools/dev/soundfont-debug.sh {{.CLI_ARGS}}'
 

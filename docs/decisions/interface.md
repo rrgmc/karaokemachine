@@ -6,8 +6,9 @@
 
 ## Windowed mode
 
-**Desktop only.** On Windows, macOS and Linux `F` toggles fullscreen and `Esc` leaves it (or quits,
-from a window), with the cursor shown only while windowed. **Android is always fullscreen.** It is a
+**Desktop only.** On Windows, macOS and Linux `F11` or `Alt+Enter` toggles fullscreen and `Esc`
+leaves it, with the cursor shown only while windowed. `Esc` never quits, from a window either: one
+stray press would end the evening, and `Ctrl+Q` is the quit key. **Android is always fullscreen.** It is a
 fixed-function appliance with no desktop to return to. A remote that dropped the television out
 of fullscreen would leave nobody a way back. Compiled out there rather than merely unreachable.
 
@@ -26,7 +27,7 @@ both takes the whole screen away from the person debugging it. The default is of
 programs pre-write `{"display": {"fullscreen": true}}` where there is no settings file, which is
 [`The setup programs pre-write a settings file`](distribution.md#the-setup-programs-pre-write-a-settings-file).
 
-**How the window was left is written back when it closes**, so `F` outlives the process. It was a
+**How the window was left is written back when it closes**, so `F11` outlives the process. It was a
 control somebody could work and could not keep. The toggle moved the window and nothing else, and
 every restart went back to what `display.fullscreen` had always said. Somebody who takes a machine
 fullscreen and closes it has said what they want that machine to do.
@@ -41,12 +42,12 @@ data directory onto a desktop.
 already keeps. **That is now what decides whether the close writes anything at all.** The two
 rules are one rule: a run that was told what to do does not get to speak for the machine. So a
 debugging run against an appliance's own `--data-dir` cannot turn its television into a window from
-then on. A flag run that is *then* toggled with `F` still writes nothing; the whole run was declared
+then on. A flag run that is *then* toggled with `F11` still writes nothing; the whole run was declared
 temporary at the point it was started. That is a smaller surprise than the alternative.
 
 The pair rather than one flag, because either direction is something somebody has to be able to
 override. A debugging run against an appliance's settings is one example, and a checkout build
-driving a real television is the other. `F` still toggles from wherever a flag left it, and neither
+driving a real television is the other. `F11` still toggles from wherever a flag left it, and neither
 reaches Android, which has no command line.
 
 **No migration carries a default to machines already installed**, deliberately. A default only ever
@@ -55,19 +56,18 @@ reaches an install with no settings file.
 ## The window can be told to stay in front
 
 **`T` holds the window above every other application, and `display.always_on_top` is where it is
-remembered.** Beside `F`, because the two are the same question about the same window. The question is
-how much of the screen the machine takes, and whether it keeps it.
+remembered.** It asks what `F11` asks about the same window: how much of the screen the machine
+takes, and whether it keeps it.
 
 **It is for the machine that shares a screen.** One driving a television owns the panel and will
 never reach for this. One on a desk beside a browser and a chat window is behind them on the first
 click, and the words go with it. That is the whole of what a karaoke machine is for. Fullscreen is
 not the same answer and cannot be: the point here is that the other windows stay usable.
 
-**A letter and not a `Ctrl+F<n>`.** The modified function keys are the debugging shelf:
-`Ctrl+1`…`Ctrl+9` for banks, `Ctrl+F12` for the strip. The two product controls among them,
-`Ctrl+F10` and `Ctrl+F11`, are there only because the bare key each pairs with carries it.
-This is a control an owner is meant to find, and the letters are for whoever is standing at the
-machine.
+**A letter and not a modified key.** The modified keys are mostly the debugging shelf:
+`Alt+1`…`Alt+9` for banks, `Ctrl+F12` for the strip. The product controls among them, `Ctrl+F10`,
+`Ctrl+I` and `Ctrl+0`, are there because the bare key each pairs with carries it. This is a control
+an owner is meant to find, and the letters are for whoever is standing at the machine.
 
 **The window is asked rather than tracked**, exactly as fullscreen is, because a compositor may
 decline. Wayland is the case that does: a client there does not get to place itself in the stack. A
@@ -96,7 +96,7 @@ one of them, and `C` in fullscreen would then change nothing anybody could see.
 A machine whose mouse gets knocked turns the Menu off on the owner's page, and then the pointer stays
 hidden.
 
-**A letter beside `F` and `T`**, for their reason: it is the third question about the same window.
+**A letter beside `F11` and `T`**, for their reason: it is the third question about the same window.
 Both switches are written back when the display closes, on the rules `T` follows. Android and iOS
 draw no pointer, so they neither read the key nor write the settings.
 
@@ -108,9 +108,9 @@ it closes. A machine on a desk is moved beside the other windows and sized to fi
 Losing that at every start is losing the arrangement somebody made.
 
 **Only a close in a window writes it.** A machine closed fullscreen keeps the rect it had, which is
-also the one `F` returns to. A maximized or minimized window writes nothing either: neither is a
+also the one `F11` returns to. A maximized or minimized window writes nothing either: neither is a
 rect somebody chose. A maximized rect saved as a plain one can no longer be restored to anything
-smaller. `F` goes back to the rect the window left, not to the middle of the screen.
+smaller. `F11` goes back to the rect the window left, not to the middle of the screen.
 
 **Any run writes it, including one given `--fullscreen` or `--windowed`.** Those flags decide how
 the window starts, and [`Windowed mode`](#windowed-mode) keeps a flag run from rewriting that. Where
@@ -953,20 +953,20 @@ not Android's public directory or whatever the owner named in `settings.package_
 opening three windows is a surprise, and somebody who set those knows
 where they are.
 
-## F11 opens the remote in a browser
+## Ctrl+I opens the remote in a browser
 
-**`F11` hands the machine's own address to whatever this computer uses for web pages — desktop only,
+**`Ctrl+I` hands the machine's own address to whatever this computer uses for web pages — desktop only,
 and silent unless it fails.** It finishes a question the connect panel raises and cannot answer. `I`
 puts the URL and a QR code on the television, which is exactly right for somebody holding a phone.
 It is no answer at all for somebody sitting at the machine. They would have to read a URL off a
 screen and type it into a browser running on the same box.
 
 **The panel says which key it is, on Windows and macOS.** A key nothing mentions is a key nobody
-presses, and everything else on that panel is addressed to a phone. `F11 opens the remote in a
+presses, and everything else on that panel is addressed to a phone. `Ctrl+I opens the remote in a
 browser` is the one line on it for whoever is sitting at the machine. It is drawn beside the code and
 under the address count, in the same dim face the count is in.
 
-**It stops at those two operating systems, and the key does not.** `F11` is worth *attempting*
+**It stops at those two operating systems, and the key does not.** `Ctrl+I` is worth *attempting*
 anywhere there might be a browser, and a press that fails says why on the screen. An offer made
 before anybody presses anything is a different promise. The machine cannot tell a Linux desktop from
 the appliance. The constants that gate `F10` and the file manager record why, and this one leans on
@@ -986,18 +986,17 @@ wrapped first and this takes what is left.
 
 **Whole or not at all, where every other capped block on this screen is cut with an `…`.** Those can
 be cut because the reader can go and find the rest. This is the only instruction on the panel, and
-`F11 opens the remo…` spends a row to name no key. The portrait phone is where that bites, nine
+`Ctrl+I opens the remo…` spends a row to name no key. The portrait phone is where that bites, nine
 characters filling a line there, and it is the screen that already cuts the loopback sentence.
 
 **The standing card does not carry it**, for the reason it carries no sentence at all. It is a code,
 its address and padding, with no row to share and nowhere to put another. Somebody at the machine
 during a demo song presses `I`.
 
-**`F11` is the fullscreen key almost everywhere, and taking it is the cost of this rather than an
-oversight.** This application's fullscreen is `F`, with `Escape` to leave, so a key that did nothing
-honored the convention. Nothing is taken from anybody, because `F11` was never bound. What
-it does is open a window — visible, harmless, and undone by closing it. And a key reserved for a
-convention it does not implement teaches nobody that convention; it just sits there.
+**`Ctrl+I`, beside `I`.** `I` shows where the remote is, and `Ctrl+I` opens it here: the pairing
+`F10` and `Ctrl+F10` already use. It is one key on every platform, so the panel names one spelling
+everywhere. It was `F11`, with `Ctrl+F11` on macOS, until fullscreen took `F11` back; see
+[`The keyboard follows the desktop's conventions`](#the-keyboard-follows-the-desktops-conventions).
 
 **Loopback, not the address on the television.** The panel names an address a *phone* can route to,
 which is a different question from the one a browser on this box is asking. The two answers differ
@@ -1008,28 +1007,6 @@ the network. It also reaches the machine when it has no network at all, where th
 says *No network* and has no URL to offer. But a machine bound to one specific address has
 **nothing** listening on loopback, so `--api-bind 192.168.1.42:8177` must be opened at that address.
 `connect::own_url` is those three cases and is tested as such.
-
-### On macOS the key is `Ctrl+F11`, because the bare one never arrives
-
-**macOS keeps `F11` for *Show Desktop*, in the window server, so the press is never offered to an
-application.** On an Apple keyboard left at its defaults it is Volume Down as well. A panel naming
-`F11` there is a panel naming a key that does nothing. That is the one platform the line exists to
-serve, since everything else on the panel answers a phone.
-
-**`Ctrl+F11` is bound on every platform, and only the panel splits.** Two spellings of one binding
-rather than two bindings. Both press `OpenRemote`, both work everywhere, and what a platform decides
-is which of them it is willing to promise before anybody has pressed anything. The alternative was a
-macOS-only swap, which puts a fact about one operating system inside the keyboard table.
-`km-display` draws for five of them and holds an opinion about none. `ConnectInfo::browser_key` is
-the seam that already exists for exactly this, and it now carries the key rather than a yes.
-
-**The cost is a second spelling on Windows and Linux that nothing announces**, which is the smaller
-of the two costs on offer. It is reachable, harmless and does what the bare key does; the panel goes
-on naming one key, so nobody has two things to learn.
-
-**It joins `Ctrl+F10` on the shelf the modified function keys otherwise keep for debugging.** Their
-pairing carries both, not the digit. `F10` shows you where songs go, and `Ctrl+F10` picks up what
-you put there — the same key as the one beside it.
 
 **Two refusals, and they are different failures deserving different sentences.** With
 `api.serve_remote` false, `/` is the API's diagnostic landing page. So the key says the setting's name
@@ -2002,9 +1979,10 @@ And every code is capped against the panel's width. Sized from the height alone,
 on a 1080×2400 phone is 384 pixels in a 594-pixel box. That left the text column negative and drew
 the words across the code.
 
-**The three rows are a budget and not a list of three detail lines.** That is what lets the key hint
-in [`F11 opens the remote in a browser`](#f11-opens-the-remote-in-a-browser) be drawn without the box
-moving. A box that grew for it would put a QR code through the words being sung. Every size here is
+**The three rows are a budget and not a list of three detail lines.** That is what lets the key
+hint in [`Ctrl+I opens the remote in a browser`](#ctrli-opens-the-remote-in-a-browser) be drawn
+without the box moving. A box that grew for it would put a QR code through the words being sung.
+Every size here is
 anchored under the lyric band, and the clearance is not the same on every screen. The ultrawide
 leaves the standing card nine pixels against a row costing forty-four, where the 16:9 screens leave
 about 0.038 of the height. That measurement is a test rather than a paragraph, because it is the
@@ -2600,14 +2578,14 @@ position is about what a person at the keyboard is allowed to do. Of those, open
 one that reaches *outside* the machine, where this does not.
 
 **`D`, a bare letter, because the function row is full and has nothing to pair with.** `F1`…`F9` are
-the transport strip, `F10` is the packages folder, `F11` the remote and `F12` the frame meter.
-`Ctrl+F11` is free, but the only modified key on that row that is not a debugging control is
+the transport strip, `F10` is the packages folder, `F11` fullscreen and `F12` the frame meter.
+The only modified key on that row that is not a debugging control is
 `Ctrl+F10`. Its whole argument is the pairing: `F10` shows you where songs go, and `Ctrl+F10` picks
 up what you put there.
 
 Nothing on that row pairs with demo mode, so a `Ctrl+F<n>` would be an
 arbitrary number beside an unrelated key. The letters are for whoever is standing at the machine,
-which is exactly who this is for. The same reasoning put `T` beside `F`, rather than on a
+which is exactly who this is for. The same reasoning put `T` on a letter, rather than on a
 modifier.
 
 **Turning it on asks for a song rather than moving the deadline.** The clock counts *idleness*, so a
@@ -3144,12 +3122,53 @@ disagree with what the key does.
 movement reveals a desktop). The strip stays on D-pad platforms until D-pad focus and TV scale
 land in the bar and panels, at which point OK during a song brings the bar there too.
 
+## The keyboard follows the desktop's conventions
+
+**Where a desktop already has a key for something, the machine uses that key, and one key does one
+job.** The table in `km-display`'s `input.rs` grew one binding at a time, and by the end `F11`
+opened the remote while `F` was fullscreen, and `F` was fullscreen while `Ctrl+F` searched.
+
+| Job | Key | Was |
+|---|---|---|
+| Fullscreen | `F11`, or `Alt+Enter` | `F` |
+| Open the remote in a browser | `Ctrl+I`, beside `I` | `F11`, `Ctrl+F11` on macOS |
+| Put the song back in its own key | `Ctrl+0` | `K` |
+| Change the SoundFont bank | `Alt+1`…`Alt+9` | `Ctrl+1`…`Ctrl+9` |
+| `Esc` in a window | nothing | quit |
+| Open the song search | also `Home` | `/`, `Ctrl+F`, Find, a remote's search key |
+
+**`F11` is fullscreen, as almost everywhere, and `Alt+Enter` is the spelling macOS lets through.**
+Its window server takes `F11` for *Show Desktop* before an application is offered the press.
+`Alt+Enter` is the other common fullscreen key, and one second spelling serves every platform, where
+the old `Ctrl+F11` was a macOS exception the connect panel had to know about.
+
+**`Ctrl+0` resets the key the way a browser resets its zoom**, beside `+` and `-`. It is the one
+key-reset a remote's keyboard can still reach: a remote's keyboard turns `K` into search. That
+leaves `Ctrl` with a digit one job, so the bank switcher moved to `Alt`.
+
+**`Alt` with a digit is read from where the key sits, not from what it types.** macOS's Option types
+another character (`Option+1` is `¡`), and SDL reports that character as the keycode.
+
+**Control and Alt together press nothing.** Windows reports AltGr, which types `/`, `@` and `€` on
+most European layouts, as both at once. Read as Control, `AltGr+Q` would have quit the machine.
+
+**`Esc` never quits.** It closes what is open and leaves fullscreen, and in a window it stops there.
+One stray press would end the evening, and `Ctrl+Q` already says quit. On a television `Esc` is the
+remote's Back, which [`Leaving the app`](#leaving-the-app) describes and which is unchanged.
+
+**`Home` opens the song search**, the job a remote's Home has: choosing a song is the machine's
+home. Nothing on the screen has a start of line for the key to move to.
+
+**`F1`…`F9` stay the transport strip**, for [`The transport strip names its
+keys`](#the-transport-strip-names-its-keys).
+
 ## Desktop search uses `/` and `Ctrl+F`, not bare letters
 
 **On a desktop, `/` or `Ctrl+F` on the idle or playing screen opens the Songs panel with the search
-field focused.** Bare letters (`F`, `T`, `C`, `I`, `Q`, `N`, `R`, `M`) stay intact as single-letter
+field focused.** Bare letters (`T`, `C`, `I`, `Q`, `N`, `R`, `M`) stay intact as single-letter
 hotkeys on the idle and playing screens. Turning bare typing into search would steal every shortcut
-somebody already uses from a keyboard.
+somebody already uses from a keyboard. **Bare `F` does nothing**, so the letter means one thing:
+with `Ctrl`, find.
 
 **On a touch screen, the on-screen keyboard rises only after tapping the search field.** Opening
 the Songs panel alone does not raise it, because an on-screen keyboard covers half of a landscape
@@ -3169,7 +3188,8 @@ are standard key codes, like the media keys, so binding them names no remote.
 **With `display.remote_keyboard` on, a bare letter opens the Songs panel with that letter typed,
 and presses no shortcut.** An open panel whose field has lost the typing takes it back. Digits
 stay the song number, and Control, Alt and the platform key still reach their shortcuts, so
-`Ctrl+Q` still quits. A kept evening's question is the exception: while it waits, `N` answers it,
+`Ctrl+Q` still quits and `Ctrl+0` still puts the song back in its own key. `+`, `-`, `,` and `.`
+are not letters and keep their jobs. A kept evening's question is the exception: while it waits, `N` answers it,
 because that is the key it names. The panel opens at the television's scale unless a pointer or touch has
 already set the screen's scale.
 

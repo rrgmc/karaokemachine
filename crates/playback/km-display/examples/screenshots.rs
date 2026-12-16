@@ -133,7 +133,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         // `tools/dev/screenshots.sh` and the key hint is a Windows and macOS line. A published
         // picture showing less than most readers will see is a picture that misleads about the
         // panel, which is the same reason the address above is invented rather than real.
-        info.browser_key = Some(km_display::BrowserKey::F11);
+        info.browser_key = true;
         info
     };
     let mut typing = NumberEntry::new();

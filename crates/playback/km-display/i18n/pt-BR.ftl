@@ -164,8 +164,7 @@ connect-other-addresses = { $count ->
     [one] mais { $count } endereço
    *[other] mais { $count } endereços
  }
-connect-browser-key = F11 abre o controle remoto no navegador
-connect-browser-key-ctrl = Ctrl+F11 abre o controle remoto no navegador
+connect-browser-key = Ctrl+I abre o controle remoto no navegador
 
 ## O número que alguém está digitando
 

@@ -49,7 +49,7 @@ the address and QR code.</sub></td>
 | `F7` | `-` | Lower the key |
 | `F8` | `+` | Raise the key |
 | `F9` | `M` | Turn the guide melody on and off, for a song that has one |
-| | `K` | Put the song back in its own key |
+| `Ctrl+0` | | Put the song back in its own key |
 
 A remote's media keys, or a keyboard's, work during a song too:
 
@@ -64,13 +64,13 @@ A remote's media keys, or a keyboard's, work during a song too:
 
 ## Searching for a song
 
-`/` or `Ctrl+F` opens the song search with the cursor in it. So does a remote's search key, or a
-keyboard's Find key.
+`/`, `Ctrl+F` or `Home` opens the song search with the cursor in it. So does a remote's search key,
+or a keyboard's Find key.
 
 **A remote with letter keys searches as you type.** Some remotes have a small keyboard on the back.
 With *Keyboard is a remote's* on, a letter opens the song search with that letter typed, and the
-one-letter keys on this page stop working. `Ctrl` with a letter still works. The switch is in the
-Screen card on the *This machine* page. It is on to begin with on an Android, Samsung or LG
+one-letter keys on this page stop working. `Ctrl` with a key still works, `Ctrl+0` included, and so
+do `+`, `-`, `,` and `.`. The switch is in the Screen card on the *This machine* page. It is on to begin with on an Android, Samsung or LG
 television. Turn it on for a computer you use as the player with such a remote plugged in.
 
 ## The screen and the window
@@ -79,13 +79,16 @@ television. Turn it on for a computer you use as the player with such a remote p
 |---|---|
 | `W` | Show the next wallpaper |
 | `I` | Show the address and QR code |
-| `F` | Fill the screen |
+| `F11`, or `Alt+Enter` | Fill the screen |
 | `T` | Keep the window in front of everything else |
 | `C` | Show or hide the mouse pointer |
-| `Esc` | Leave full screen. In a window, stop the machine |
+| `Esc` | Close what is open, and leave full screen. It never stops the machine |
 | `Back`, on a TV remote or a phone | Go back one step, and leave the machine from the first screen |
 | `F12` | Show how the picture is doing |
 | `Ctrl+F12` | Stop the strip of buttons timing out |
+
+**`F11`** fills the screen, and pressing it again goes back to a window. A Mac keeps `F11` for
+itself, so use `Alt+Enter` (`Option+Return`) there.
 
 **`T`** is for a machine that shares a screen with other windows. The machine remembers the setting.
 Some Linux desktops do not let an application place itself, and there the key does nothing.
@@ -104,9 +107,9 @@ writes nothing to the log. The machine forgets `F12` and `Ctrl+F12` when it clos
 | `D` | Turn demo mode on and off |
 | `F10` | Open the packages folder |
 | `Ctrl+F10` | Read the packages folder again |
-| `F11`, or `Ctrl+F11` on a Mac | Open the remote in this computer's browser |
+| `Ctrl+I` | Open the remote in this computer's browser |
 | `Ctrl+Q` | Stop the machine |
-| `Ctrl+1`–`Ctrl+9` | Change to another SoundFont bank that `debug.soundfonts` names, to compare them |
+| `Alt+1`–`Alt+9` | Change to another SoundFont bank that `debug.soundfonts` names, to compare them |
 
 **A machine that kept its evening through a restart waits for one of two keys.** The screen says
 so, and it plays nothing until then.
@@ -126,8 +129,7 @@ machine starts the next song.
 
 **`Ctrl+F10`** lets a package you just copied in play without a restart.
 
-**`F11`** opens the page a phone gets. macOS keeps `F11` for itself, and the panel names the key
-that works on this computer.
+**`Ctrl+I`** opens the page a phone gets. `I` shows its address.
 
 **`Ctrl+Q`** closes the application. On the Linux appliance it switches the box off, as its power
 button does. On a box set up to run other services too, it does nothing.
