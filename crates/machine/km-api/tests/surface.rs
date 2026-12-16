@@ -4624,6 +4624,48 @@ async fn display_panels_are_public_to_read_and_admin_to_switch() {
     assert_eq!(body["enabled"], false, "{body}");
 }
 
+#[tokio::test]
+async fn the_remote_keyboard_is_public_to_read_and_admin_to_switch() {
+    let mut harness = Harness::with_password("carols1975")
+        .at_the_machine()
+        .tokenless();
+
+    let body = harness
+        .ok(Method::GET, "/display/remote-keyboard", None)
+        .await;
+    assert_eq!(body["enabled"], false, "{body}");
+    assert_eq!(body["available"], true, "{body}");
+
+    let (status, _) = harness
+        .put("/admin/display/remote-keyboard", json!({ "enabled": true }))
+        .await;
+    assert_eq!(
+        status,
+        StatusCode::UNAUTHORIZED,
+        "switching it needs a token"
+    );
+
+    harness.log_in("carols1975").await;
+    let (status, body) = harness
+        .put("/admin/display/remote-keyboard", json!({ "enabled": true }))
+        .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
+    assert_eq!(body["enabled"], true, "{body}");
+    assert!(
+        harness
+            .machine
+            .recorded()
+            .iter()
+            .any(|entry| matches!(entry, Recorded::RemoteKeyboardSet(true))),
+        "the switch did not reach the controller"
+    );
+
+    let body = harness
+        .ok(Method::GET, "/display/remote-keyboard", None)
+        .await;
+    assert_eq!(body["enabled"], true, "{body}");
+}
+
 /// The console's switch is public to read and admin to move, exactly as debugging's is.
 ///
 /// **And it reports `served: false` while it is on**, which is the state this pair exists for: the

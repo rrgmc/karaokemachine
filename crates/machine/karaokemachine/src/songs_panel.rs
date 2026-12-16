@@ -73,6 +73,31 @@ pub fn clipboard_key(key: Keycode, keymod: Mod) -> Option<ClipboardKey> {
     }
 }
 
+/// The letter `key` types under `keymod`, where a remote's keyboard starts a search with it.
+///
+/// `A` to `Z` alone, and none with Control, Alt or the platform key held: those are shortcuts, and
+/// `Ctrl+Q` must still quit. Digits are not letters here, because a digit is a song number. Shift
+/// and Caps Lock give the capital, which the search folds away but the field shows as typed.
+///
+/// Read from the key press rather than from SDL's text event, because text input is not on yet
+/// when the first letter arrives: it is this letter that turns it on.
+#[must_use]
+pub fn search_letter(key: Keycode, keymod: Mod) -> Option<char> {
+    let held =
+        Mod::LCTRLMOD | Mod::RCTRLMOD | Mod::LALTMOD | Mod::RALTMOD | Mod::LGUIMOD | Mod::RGUIMOD;
+    if keymod.intersects(held) {
+        return None;
+    }
+    let letter = char::from_u32(key as u32).filter(char::is_ascii_lowercase)?;
+    let shift = keymod.intersects(Mod::LSHIFTMOD | Mod::RSHIFTMOD);
+    let caps = keymod.intersects(Mod::CAPSMOD);
+    Some(if shift != caps {
+        letter.to_ascii_uppercase()
+    } else {
+        letter
+    })
+}
+
 /// What a key press on [`SongsController`] asks the display loop to do next.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SongsKeyOutcome {
@@ -211,6 +236,23 @@ impl SongsController {
         }
         self.fetch_filters(api, rt);
         self.trigger_search(api, rt);
+    }
+
+    /// Starts or continues a search with `letter`, opening the panel if it is closed.
+    ///
+    /// What a remote's keyboard does with a letter. An open panel whose field has lost the
+    /// typing (D-pad focus in the rows, say) takes it back, so the letter lands in the search
+    /// rather than falling through to a shortcut.
+    pub fn type_letter(&mut self, letter: char, api: &ApiState, rt: &tokio::runtime::Handle) {
+        if self.open {
+            self.open_popup = None;
+            self.focus = None;
+            self.input.activate();
+        } else {
+            self.open(api, rt, true);
+        }
+        let mut text = [0; 4];
+        self.handle_text_input(letter.encode_utf8(&mut text), api, rt);
     }
 
     /// Resets the inactivity auto-hide timer (called on pointer movement or interaction inside
@@ -866,6 +908,29 @@ fn entry_to_unqueue(queue: &[km_queue::queue::QueueEntry], code: SongCode) -> Op
 mod tests {
     use super::*;
     use km_queue::queue::QueueEntry;
+
+    #[test]
+    fn a_bare_letter_types_itself_and_shift_or_caps_lock_capitalize_it() {
+        assert_eq!(search_letter(Keycode::A, Mod::NOMOD), Some('a'));
+        assert_eq!(search_letter(Keycode::Z, Mod::NOMOD), Some('z'));
+        assert_eq!(search_letter(Keycode::N, Mod::LSHIFTMOD), Some('N'));
+        assert_eq!(search_letter(Keycode::N, Mod::CAPSMOD), Some('N'));
+        assert_eq!(
+            search_letter(Keycode::N, Mod::CAPSMOD | Mod::RSHIFTMOD),
+            Some('n')
+        );
+    }
+
+    #[test]
+    fn a_modified_letter_a_digit_or_a_symbol_is_not_a_search() {
+        assert_eq!(search_letter(Keycode::Q, Mod::LCTRLMOD), None);
+        assert_eq!(search_letter(Keycode::F, Mod::RALTMOD), None);
+        assert_eq!(search_letter(Keycode::C, Mod::LGUIMOD), None);
+        assert_eq!(search_letter(Keycode::_1, Mod::NOMOD), None);
+        assert_eq!(search_letter(Keycode::Space, Mod::NOMOD), None);
+        assert_eq!(search_letter(Keycode::Slash, Mod::NOMOD), None);
+        assert_eq!(search_letter(Keycode::AcSearch, Mod::NOMOD), None);
+    }
 
     fn entry(id: u64, number: u32) -> QueueEntry {
         QueueEntry {

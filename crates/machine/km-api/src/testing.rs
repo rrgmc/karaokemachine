@@ -121,6 +121,8 @@ pub enum Recorded {
     WindowMenuSet(bool),
     /// Interactive display panels switched on or off.
     DisplayPanelsSet(bool),
+    /// A keyboard was said to belong to a remote, or not.
+    RemoteKeyboardSet(bool),
     /// Keeping the evening across a restart was switched.
     KeepEveningSet(bool),
     /// The linked-packages switch was set.
@@ -297,6 +299,8 @@ struct Inner {
     /// Whether a desktop window shows its Menu button. Held so a read follows a write.
     window_menu: bool,
     display_panels: bool,
+    /// Whether a keyboard here belongs to a remote. Held so a read follows a write.
+    remote_keyboard: bool,
     /// Whether the evening outlives the process. Held so a read follows a write.
     keep_evening: bool,
     /// Whether linked packages are allowed. Held so a read follows a write.
@@ -436,6 +440,7 @@ impl TestMachine {
                 },
                 window_menu: true,
                 display_panels: true,
+                remote_keyboard: false,
                 keep_evening: false,
                 linked_packages: false,
                 linked_dir: None,
@@ -1896,6 +1901,17 @@ impl Controller for TestMachine {
         let mut inner = self.lock();
         inner.display_panels = enabled;
         inner.recorded.push(Recorded::DisplayPanelsSet(enabled));
+        Ok(enabled)
+    }
+
+    fn remote_keyboard(&self) -> bool {
+        self.lock().remote_keyboard
+    }
+
+    fn set_remote_keyboard(&self, enabled: bool) -> Result<bool, ControlError> {
+        let mut inner = self.lock();
+        inner.remote_keyboard = enabled;
+        inner.recorded.push(Recorded::RemoteKeyboardSet(enabled));
         Ok(enabled)
     }
 

@@ -231,6 +231,10 @@ display-panels-heading = Panels on the screen
 display-panels-hint = Search, queue and playback on the machine's own screen. Turn off where guests can reach it.
 display-panels-on = The screen shows interactive panels.
 display-panels-off = Interactive panels on the screen are off.
+remote-keyboard-heading = Keyboard is a remote's
+remote-keyboard-hint = Typing a letter searches for a song instead of pressing a shortcut. For a remote with letter keys, or a keyboard on the sofa.
+remote-keyboard-on = Typing a letter now searches for a song.
+remote-keyboard-off = Letters are shortcuts again.
 
 updates-heading = Newer versions
 updates-hint = Reads one small file from the release page. Installs nothing.

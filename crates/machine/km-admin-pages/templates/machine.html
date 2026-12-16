@@ -79,7 +79,7 @@
 
     {# What the *television* does: its language (which is not what this page is in), and the two
        things it draws for whoever stands at it. #}
-    {% if chrome.capabilities.screen_language || window_menu.is_some() || display_panels.is_some() %}
+    {% if chrome.capabilities.screen_language || window_menu.is_some() || display_panels.is_some() || remote_keyboard.is_some() %}
     <section class="card" id="screen">
       <h2>{{ "group-screen"|t }}</h2>
       {% if chrome.capabilities.screen_language %}
@@ -112,6 +112,16 @@
         <div class="what"><b>{{ "display-panels-heading"|t }}</b><small>{{ "display-panels-hint"|t }}</small></div>
         <div class="how">
           <button type="submit" class="switch" role="switch" aria-checked="{{ shown }}" aria-label="{{ "display-panels-heading"|t }}"{% if !shown %} name="display_panels" value="yes"{% endif %}></button>
+        </div>
+      </form>
+      {% when None %}
+      {% endmatch %}
+      {% match remote_keyboard %}
+      {% when Some with (on) %}
+      <form method="post" action="/admin/machine/remote-keyboard?at=screen" class="row">
+        <div class="what"><b>{{ "remote-keyboard-heading"|t }}</b><small>{{ "remote-keyboard-hint"|t }}</small></div>
+        <div class="how">
+          <button type="submit" class="switch" role="switch" aria-checked="{{ on }}" aria-label="{{ "remote-keyboard-heading"|t }}"{% if !on %} name="remote_keyboard" value="yes"{% endif %}></button>
         </div>
       </form>
       {% when None %}
