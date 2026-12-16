@@ -53,6 +53,10 @@ pub enum DisplayAction {
     /// Lower the key by a semitone.
     TransposeDown,
     /// Reset the key to the written one.
+    ///
+    /// `Ctrl+0`, the way a browser resets its zoom: `+` and `-` move the key and `Ctrl+0` puts it
+    /// back. Not a bare letter, which a remote's keyboard turns into search, and not a bare `0`,
+    /// which is a song number.
     TransposeReset,
     /// Turn the guide melody on or off.
     ToggleMelody,
@@ -91,9 +95,13 @@ pub enum DisplayAction {
     Focus(Direction),
     /// Enter or leave fullscreen.
     ///
+    /// `F11`, the fullscreen key almost everywhere, and `Alt+Enter`, the other common one. The
+    /// second spelling is for macOS, whose window server takes `F11` for *Show Desktop* before an
+    /// application is offered it.
+    ///
     /// Desktop only in effect: an appliance build has nothing to return to, so it refuses this.
     ToggleFullscreen,
-    /// Leave fullscreen, or quit if already windowed.
+    /// Close what is open, or leave fullscreen. Never quit: `Ctrl+Q` does that.
     Escape,
     /// Show the packages folder in the operating system's file manager.
     ///
@@ -108,13 +116,7 @@ pub enum DisplayAction {
     /// worse table than one that always says what the key means. `km-app`'s `FILE_MANAGER` is what
     /// declines it where there is nothing to open a folder in.
     ///
-    /// `F10`, because it is the first key past the strip's nine. It was `F12` until the meter
-    /// wanted a key: the argument for `F12` was that `F10` and `F11` were both worth leaving
-    /// alone — `F11` because it is the fullscreen key on every desktop there is, even though this
-    /// machine uses `F`. Deference to a convention this application does not implement is a thin
-    /// reason to leave a key doing nothing, and it went when there were three things to bind and
-    /// three keys left. See [`Self::OpenRemote`], which took `F11` and owes that argument an
-    /// answer.
+    /// `F10`, because it is the first key past the strip's nine.
     OpenPackagesFolder,
     /// Open the singer's remote in whatever this computer uses for web pages.
     ///
@@ -127,16 +129,9 @@ pub enum DisplayAction {
     /// answer at all for somebody sitting at the machine — who would have to read a URL off a
     /// screen and type it into a browser on the same box. One key does it.
     ///
-    /// `F11` **is** the fullscreen key almost everywhere, and taking it is what this binding costs.
-    /// Three things make it payable: this application's fullscreen is `F`, with `Escape` to leave;
-    /// `F11` carries no other meaning here, so nothing is taken away from anybody; and what it does
-    /// is open a window, which is visible, harmless and undone by closing it. A key that does
-    /// nothing teaches nobody the convention it is being reserved for.
-    ///
-    /// **`Ctrl+F11` reaches it too, everywhere**, because on macOS the bare key never arrives: the
-    /// window server takes `F11` for *Show Desktop* before an application is offered it. The second
-    /// spelling costs a line in the table and is what the panel names on that platform; which key
-    /// the panel names is the caller's, through `ConnectInfo::browser_key`.
+    /// **`Ctrl+I`, beside `I`**: `I` shows where the remote is, `Ctrl+I` opens it here. The same
+    /// pairing as `F10` and `Ctrl+F10`, and the same key on every platform, so the panel names one
+    /// spelling everywhere. It was `F11` until fullscreen took that key back.
     OpenRemote,
     /// Show or hide what the frame meter has been measuring.
     ///
@@ -157,7 +152,7 @@ pub enum DisplayAction {
     /// **`Ctrl+F10`, beside the key that opens the folder**: `F10` shows you where songs go,
     /// `Ctrl+F10` picks up what you put there. A modifier rather than a key of its own because
     /// there is no bare function key left — the strip owns `F1`…`F9`, `F10` is the folder, `F11`
-    /// goes to the remote and `F12` to the performance overlay.
+    /// is fullscreen and `F12` the performance overlay.
     ///
     /// **The pairing is the point, not the digit.** This was written as `Ctrl+F12` against a keymap
     /// where `F12` opened the folder, and moved when that key did; if the function row is
@@ -190,8 +185,8 @@ pub enum DisplayAction {
     Back,
     /// Keep the window in front of every other application, or let it fall back into the stack.
     ///
-    /// `T`, beside `F`. Both are window-mode keys, and the letters are for whoever is standing at
-    /// the machine — which is exactly who this is for. A modified function key was the alternative
+    /// `T`, a letter, because the letters are for whoever is standing at the machine — which is
+    /// exactly who this is for. A modified function key was the alternative
     /// and is the wrong shelf: the `Ctrl+F<n>` row is where the debugging controls live, and this
     /// is a product control an owner is meant to reach for.
     ///
@@ -227,9 +222,13 @@ pub enum DisplayAction {
     ToggleStripPin,
     /// Play through a numbered SoundFont slot from now on.
     ///
-    /// `Ctrl+1`…`Ctrl+9`, and the only binding here that needs a modifier at all — which is why
-    /// [`action_for`] takes one. The bare digits are the song-number keypad and were bound long
-    /// before this, so an unmodified `1` must go on meaning `Digit('1')`.
+    /// `Alt+1`…`Alt+9`, and the reason [`Held`] carries Alt. The bare digits are the song-number
+    /// keypad, so an unmodified `1` must go on meaning `Digit('1')`; `Ctrl` with a digit is the
+    /// key reset, `Ctrl+0`, and a row where `Ctrl+0` reset the key and `Ctrl+1` changed the bank
+    /// would be two unrelated jobs on one modifier. It was `Ctrl+1`…`Ctrl+9` until then.
+    ///
+    /// **The caller reads the digit from the unmodified key.** macOS's Option types a different
+    /// character (`Option+1` is `¡`), and SDL hands that character over as the keycode.
     ///
     /// **A debugging control, and not a product one.** Slot 1 is the bank the machine resolved for
     /// itself and the rest come from `debug.soundfonts`; where that is empty the caller does nothing
@@ -369,23 +368,55 @@ fn transport_command_for(key: Keycode) -> Option<&'static TransportCommand> {
     TRANSPORT_COMMANDS.get(index)
 }
 
+/// Which modifier keys were held, as far as any binding here cares.
+///
+/// Two flags rather than SDL's modifier bitflags, because Control and Alt are the only modifiers
+/// any binding consults. Shift is spoken for by the layout — `Plus` and `Less` arrive here as
+/// themselves — and this table would be a worse place to decide that than the keyboard is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Held {
+    /// Either Control key.
+    pub ctrl: bool,
+    /// Either Alt key, Option on a Mac.
+    pub alt: bool,
+}
+
+impl Held {
+    /// No modifier.
+    pub const NONE: Self = Self {
+        ctrl: false,
+        alt: false,
+    };
+    /// Control alone.
+    pub const CTRL: Self = Self {
+        ctrl: true,
+        alt: false,
+    };
+    /// Alt alone.
+    pub const ALT: Self = Self {
+        ctrl: false,
+        alt: true,
+    };
+}
+
 /// Maps a key press to an action, or `None` if the key is not bound.
 ///
-/// `ctrl` is whether either Control key was held. A `bool` rather than SDL's modifier bitflags
-/// because Control is the only modifier any binding consults, and one that took the whole set would
-/// invite a second: shift is already spoken for by the layout — `Plus` and `Less` arrive here as
-/// themselves — and this table would be a worse place to decide that than the keyboard is.
+/// **The modifiers are read here rather than in the event loop**, deliberately. `Ctrl+0`, `Alt+1`
+/// and `1` are different bindings that share a keycode, so something has to decide which wins;
+/// doing it in the caller would leave that order implicit and split across two files, where here
+/// it is the order of the arms below.
 ///
-/// **The modifier is read here rather than in the event loop**, deliberately, and it is the reason
-/// this signature changed. `Ctrl+1` and `1` are different bindings that share a keycode, so
-/// something has to decide which wins; doing it in the caller would leave that order implicit and
-/// split across two files, where here it is the order of the arms below.
-pub fn action_for(key: Keycode, ctrl: bool) -> Option<DisplayAction> {
+/// **Control and Alt together are unbound.** Windows reports AltGr, which types symbols on most
+/// European layouts, as Control and Alt at once; reading that as `Ctrl` would make `AltGr+Q` quit.
+pub fn action_for(key: Keycode, held: Held) -> Option<DisplayAction> {
     use Keycode as K;
+    if held.ctrl && held.alt {
+        return None;
+    }
     // Above everything, because these keycodes are the keypad's and would otherwise be claimed by
     // it. Nine slots because there are nine digits worth reaching blind; a tenth bank is a bank
     // somebody has to look up, which is what a settings file is for.
-    if ctrl {
+    if held.alt {
         return match key {
             K::_1 | K::Kp1 => Some(DisplayAction::SelectSoundFont(1)),
             K::_2 | K::Kp2 => Some(DisplayAction::SelectSoundFont(2)),
@@ -396,14 +427,22 @@ pub fn action_for(key: Keycode, ctrl: bool) -> Option<DisplayAction> {
             K::_7 | K::Kp7 => Some(DisplayAction::SelectSoundFont(7)),
             K::_8 | K::Kp8 => Some(DisplayAction::SelectSoundFont(8)),
             K::_9 | K::Kp9 => Some(DisplayAction::SelectSoundFont(9)),
+            // The other common fullscreen key, and the one macOS lets through: its window server
+            // takes `F11` for Show Desktop before an application is offered it.
+            K::Return | K::Return2 | K::KpEnter => Some(DisplayAction::ToggleFullscreen),
+            // Every other key with Alt held is unbound rather than falling through.
+            _ => None,
+        };
+    }
+    if held.ctrl {
+        return match key {
+            // Like a browser's zoom: `+` and `-` move the key, `Ctrl+0` puts it back.
+            K::_0 | K::Kp0 => Some(DisplayAction::TransposeReset),
             // Beside the key that opens the folder: F10 shows you where songs go, Ctrl+F10 picks up
             // what you put there.
             K::F10 => Some(DisplayAction::RescanPackages),
-            // The same key as the bare `F11`, and the only binding here that repeats one. macOS
-            // takes `F11` for Show Desktop in the window server, so the press never reaches an
-            // application and the panel names this spelling there; everywhere else it is a second
-            // way to a key that already works, which costs a line and takes nothing.
-            K::F11 => Some(DisplayAction::OpenRemote),
+            // Beside `I`, which shows where the remote is: `Ctrl+I` opens it here.
+            K::I => Some(DisplayAction::OpenRemote),
             // Beside the frame meter, and a diagnostic like it: F12 draws what the meter measures,
             // Ctrl+F12 stops the strip vanishing from under whoever is working on it.
             K::F12 => Some(DisplayAction::ToggleStripPin),
@@ -415,7 +454,8 @@ pub fn action_for(key: Keycode, ctrl: bool) -> Option<DisplayAction> {
             // spelling for it — `km-tray` puts `⌘/Ctrl+Q` on its Quit item, so the machine now agrees
             // with the two tools that have a menu.
             K::Q => Some(DisplayAction::Quit),
-            // Desktop search: `Ctrl+F` opens the Songs panel with the search field focused.
+            // Desktop search: `Ctrl+F` opens the Songs panel with the search field focused. Bare
+            // `F` is unbound, so the letter does one job.
             K::F => Some(DisplayAction::OpenSongs),
             // Every other key with Control held is unbound rather than falling through to its
             // unmodified meaning. `Ctrl+Space` pausing the song would be a binding nobody wrote.
@@ -451,7 +491,6 @@ pub fn action_for(key: Keycode, ctrl: bool) -> Option<DisplayAction> {
         // included because plus needs shift on most layouts and singers reaching for it will miss.
         K::Plus | K::Equals | K::KpPlus => DisplayAction::TransposeUp,
         K::Minus | K::KpMinus => DisplayAction::TransposeDown,
-        K::K => DisplayAction::TransposeReset,
         K::M => DisplayAction::ToggleMelody,
 
         // The D-pad on a television remote, and the arrow keys on a keyboard: the same events.
@@ -464,11 +503,9 @@ pub fn action_for(key: Keycode, ctrl: bool) -> Option<DisplayAction> {
         K::W => DisplayAction::NextWallpaper,
         K::I => DisplayAction::ToggleConnect,
         K::Q => DisplayAction::ToggleQueue,
-        K::F => DisplayAction::ToggleFullscreen,
-        // Beside `F`, because the two are the same question about the same window: how much of the
-        // screen the machine takes, and whether it stays in front of what else is on it.
+        // Two questions about the window, beside `F11`'s third: whether it stays in front of what
+        // else is on the screen, and whether the pointer shows over it.
         K::T => DisplayAction::ToggleAlwaysOnTop,
-        // The third question about the same window: whether the pointer shows over it.
         K::C => DisplayAction::ToggleCursor,
         K::D => DisplayAction::ToggleDemo,
         // Desktop search: `/` opens the Songs panel without stealing single-letter hotkeys.
@@ -507,7 +544,9 @@ pub fn action_for(key: Keycode, ctrl: bool) -> Option<DisplayAction> {
         // presses — which is why the test below asserts the
         // table's length rather than merely asserting that these three keys are not in it.
         K::F10 => DisplayAction::OpenPackagesFolder,
-        K::F11 => DisplayAction::OpenRemote,
+        // Fullscreen, as on nearly every desktop. `Alt+Enter` above is the spelling macOS lets
+        // through.
+        K::F11 => DisplayAction::ToggleFullscreen,
         K::F12 => DisplayAction::TogglePerformance,
 
         // The transport strip, by number. Last, so nothing above can be shadowed by the table, and
@@ -528,19 +567,19 @@ mod tests {
     #[test]
     fn digits_map_from_both_the_number_row_and_the_keypad() {
         assert_eq!(
-            action_for(Keycode::_7, false),
+            action_for(Keycode::_7, Held::NONE),
             Some(DisplayAction::Digit('7'))
         );
         assert_eq!(
-            action_for(Keycode::Kp7, false),
+            action_for(Keycode::Kp7, Held::NONE),
             Some(DisplayAction::Digit('7'))
         );
         assert_eq!(
-            action_for(Keycode::_0, false),
+            action_for(Keycode::_0, Held::NONE),
             Some(DisplayAction::Digit('0'))
         );
         assert_eq!(
-            action_for(Keycode::Kp0, false),
+            action_for(Keycode::Kp0, Held::NONE),
             Some(DisplayAction::Digit('0'))
         );
     }
@@ -562,7 +601,7 @@ mod tests {
         for (expected, key) in rows.into_iter().enumerate() {
             let digit = char::from_digit(expected as u32, 10).expect("digit");
             assert_eq!(
-                action_for(key, false),
+                action_for(key, Held::NONE),
                 Some(DisplayAction::Digit(digit)),
                 "digit {digit} should be bound"
             );
@@ -572,11 +611,11 @@ mod tests {
     #[test]
     fn enter_submits_from_either_enter_key() {
         assert_eq!(
-            action_for(Keycode::Return, false),
+            action_for(Keycode::Return, Held::NONE),
             Some(DisplayAction::Submit)
         );
         assert_eq!(
-            action_for(Keycode::KpEnter, false),
+            action_for(Keycode::KpEnter, Held::NONE),
             Some(DisplayAction::Submit)
         );
     }
@@ -586,15 +625,15 @@ mod tests {
         // Plus requires shift on most layouts, so equals has to work too or the key control is
         // effectively unreachable for whoever is singing.
         assert_eq!(
-            action_for(Keycode::Equals, false),
+            action_for(Keycode::Equals, Held::NONE),
             Some(DisplayAction::TransposeUp)
         );
         assert_eq!(
-            action_for(Keycode::Plus, false),
+            action_for(Keycode::Plus, Held::NONE),
             Some(DisplayAction::TransposeUp)
         );
         assert_eq!(
-            action_for(Keycode::KpPlus, false),
+            action_for(Keycode::KpPlus, Held::NONE),
             Some(DisplayAction::TransposeUp)
         );
     }
@@ -615,7 +654,7 @@ mod tests {
             ),
         ];
         for (key, action) in cases {
-            assert_eq!(action_for(key, false), Some(action), "{key:?}");
+            assert_eq!(action_for(key, Held::NONE), Some(action), "{key:?}");
         }
     }
 
@@ -623,7 +662,7 @@ mod tests {
     fn a_remotes_search_key_and_a_keyboards_find_open_the_songs_panel() {
         for key in [Keycode::AcSearch, Keycode::Find, Keycode::Slash] {
             assert_eq!(
-                action_for(key, false),
+                action_for(key, Held::NONE),
                 Some(DisplayAction::OpenSongs),
                 "{key:?}"
             );
@@ -633,36 +672,35 @@ mod tests {
     #[test]
     fn transport_and_display_keys_are_bound() {
         assert_eq!(
-            action_for(Keycode::Space, false),
+            action_for(Keycode::Space, Held::NONE),
             Some(DisplayAction::TogglePause)
         );
-        assert_eq!(action_for(Keycode::N, false), Some(DisplayAction::Skip));
         assert_eq!(
-            action_for(Keycode::M, false),
+            action_for(Keycode::N, Held::NONE),
+            Some(DisplayAction::Skip)
+        );
+        assert_eq!(
+            action_for(Keycode::M, Held::NONE),
             Some(DisplayAction::ToggleMelody)
         );
         assert_eq!(
-            action_for(Keycode::W, false),
+            action_for(Keycode::W, Held::NONE),
             Some(DisplayAction::NextWallpaper)
         );
         assert_eq!(
-            action_for(Keycode::I, false),
+            action_for(Keycode::I, Held::NONE),
             Some(DisplayAction::ToggleConnect)
         );
         assert_eq!(
-            action_for(Keycode::Q, false),
+            action_for(Keycode::Q, Held::NONE),
             Some(DisplayAction::ToggleQueue)
         );
         assert_eq!(
-            action_for(Keycode::F, false),
-            Some(DisplayAction::ToggleFullscreen)
-        );
-        assert_eq!(
-            action_for(Keycode::D, false),
+            action_for(Keycode::D, Held::NONE),
             Some(DisplayAction::ToggleDemo)
         );
         assert_eq!(
-            action_for(Keycode::Escape, false),
+            action_for(Keycode::Escape, Held::NONE),
             Some(DisplayAction::Escape)
         );
     }
@@ -673,14 +711,14 @@ mod tests {
         // build could not be exited at all — there is no window chrome there, Escape never arrives,
         // and no on-screen key quits.
         assert_eq!(
-            action_for(Keycode::AcBack, false),
+            action_for(Keycode::AcBack, Held::NONE),
             Some(DisplayAction::Back)
         );
-        // Distinct on purpose. Escape's job is fullscreen first, quit second, which is a desktop
-        // notion; Back goes up a level and only leaves from the top.
+        // Distinct on purpose. Escape closes things and leaves fullscreen, a desktop notion, and
+        // never quits; Back goes up a level and only leaves from the top.
         assert_ne!(
-            action_for(Keycode::AcBack, false),
-            action_for(Keycode::Escape, false)
+            action_for(Keycode::AcBack, Held::NONE),
+            action_for(Keycode::Escape, Held::NONE)
         );
     }
 
@@ -689,76 +727,153 @@ mod tests {
         // A function key past the end of the table, and asserting it stays unbound is what holds
         // `transport_command_for` to stopping rather than wrapping round.
         //
-        // `F13` is the only witness left: `F10` goes to the packages folder, `F11` to the remote
+        // `F13` is the only witness left: `F10` goes to the packages folder, `F11` to fullscreen
         // and `F12` to the frame meter, and the run of function keys a keyboard actually has ends
         // here — so there is no fourth binding coming and no second witness to be had.
-        assert_eq!(action_for(Keycode::F13, false), None);
-        assert_eq!(action_for(Keycode::Tab, false), None);
-        assert_eq!(action_for(Keycode::LShift, false), None);
+        assert_eq!(action_for(Keycode::F13, Held::NONE), None);
+        assert_eq!(action_for(Keycode::Tab, Held::NONE), None);
+        assert_eq!(action_for(Keycode::LShift, Held::NONE), None);
+        // `F` and `K` were fullscreen and the key reset; each moved to a key a remote can reach or
+        // a desktop expects, and the letters do nothing rather than something left over.
+        assert_eq!(action_for(Keycode::F, Held::NONE), None);
+        assert_eq!(action_for(Keycode::K, Held::NONE), None);
     }
 
     #[test]
-    fn ctrl_and_a_digit_selects_a_soundfont_slot() {
+    fn alt_and_a_digit_selects_a_soundfont_slot() {
         for slot in 1..=9u8 {
             let digit = char::from(b'0' + slot);
             let row = Keycode::from_name(&digit.to_string()).expect("a digit keycode");
             assert_eq!(
-                action_for(row, true),
+                action_for(row, Held::ALT),
                 Some(DisplayAction::SelectSoundFont(slot)),
-                "Ctrl+{digit} should select slot {slot}"
+                "Alt+{digit} should select slot {slot}"
             );
+            // And Control with the same digit does not, so `Ctrl` with a digit means only the key
+            // reset on `Ctrl+0`.
+            assert_eq!(action_for(row, Held::CTRL), None, "Ctrl+{digit}");
+        }
+        // Nine banks, not ten.
+        assert_eq!(action_for(Keycode::_0, Held::ALT), None);
+    }
+
+    /// `Ctrl+0` puts the song back in its own key, the way a browser resets its zoom, and the bare
+    /// `0` stays a song number.
+    #[test]
+    fn ctrl_0_resets_the_key_beside_plus_and_minus() {
+        for zero in [Keycode::_0, Keycode::Kp0] {
+            assert_eq!(
+                action_for(zero, Held::CTRL),
+                Some(DisplayAction::TransposeReset)
+            );
+            assert_eq!(
+                action_for(zero, Held::NONE),
+                Some(DisplayAction::Digit('0'))
+            );
+        }
+        assert_eq!(
+            action_for(Keycode::Minus, Held::NONE),
+            Some(DisplayAction::TransposeDown)
+        );
+        assert_eq!(
+            action_for(Keycode::Plus, Held::NONE),
+            Some(DisplayAction::TransposeUp)
+        );
+    }
+
+    /// `F11` is fullscreen, and `Alt+Enter` is the spelling macOS lets through.
+    ///
+    /// Asserted together so the two spellings cannot drift apart, and with the bare `Enter` beside
+    /// them: `Alt` must not take the keypad's Submit away.
+    #[test]
+    fn f11_and_alt_enter_are_fullscreen() {
+        assert_eq!(
+            action_for(Keycode::F11, Held::NONE),
+            Some(DisplayAction::ToggleFullscreen)
+        );
+        for enter in [Keycode::Return, Keycode::KpEnter] {
+            assert_eq!(
+                action_for(enter, Held::ALT),
+                Some(DisplayAction::ToggleFullscreen)
+            );
+            assert_eq!(action_for(enter, Held::NONE), Some(DisplayAction::Submit));
+        }
+        assert_eq!(action_for(Keycode::F11, Held::CTRL), None);
+    }
+
+    /// Control and Alt together are unbound, because Windows reports AltGr that way.
+    ///
+    /// AltGr types `/`, `@` and `€` on most European layouts. Read as Control, `AltGr+Q` would quit
+    /// the machine and `AltGr+0` reset the key.
+    #[test]
+    fn altgr_presses_nothing() {
+        let altgr = Held {
+            ctrl: true,
+            alt: true,
+        };
+        for key in [Keycode::Q, Keycode::F, Keycode::I, Keycode::_0, Keycode::_1] {
+            assert_eq!(action_for(key, altgr), None, "{key:?}");
         }
     }
 
     #[test]
+    fn alt_does_not_borrow_the_meaning_of_an_unmodified_key() {
+        assert_eq!(action_for(Keycode::Space, Held::ALT), None);
+        assert_eq!(action_for(Keycode::N, Held::ALT), None);
+        assert_eq!(action_for(Keycode::Q, Held::ALT), None);
+        assert_eq!(action_for(Keycode::F4, Held::ALT), None);
+    }
+
+    #[test]
     fn a_bare_digit_is_still_a_song_number() {
-        // The regression this whole modifier argument exists to prevent. `Ctrl+1` and `1` share a
+        // The regression this whole modifier argument exists to prevent. `Alt+1` and `1` share a
         // keycode, and a switcher that claimed the keypad would take the machine's primary input
         // away — on a build where `debug.soundfonts` is empty and the switcher does nothing at all.
         assert_eq!(
-            action_for(Keycode::_1, false),
+            action_for(Keycode::_1, Held::NONE),
             Some(DisplayAction::Digit('1'))
         );
         assert_eq!(
-            action_for(Keycode::Kp1, false),
+            action_for(Keycode::Kp1, Held::NONE),
             Some(DisplayAction::Digit('1'))
         );
     }
 
     #[test]
     fn ctrl_does_not_borrow_the_meaning_of_an_unmodified_key() {
-        // Holding Control must not pause the song, skip it or leave fullscreen. Every binding that
-        // is not a slot digit is unbound while it is held, rather than falling through.
-        assert_eq!(action_for(Keycode::Space, true), None);
-        assert_eq!(action_for(Keycode::N, true), None);
-        assert_eq!(action_for(Keycode::F, true), Some(DisplayAction::OpenSongs));
+        // Holding Control must not pause the song, skip it or leave fullscreen. Every key without a
+        // Control binding of its own is unbound while it is held, rather than falling through.
+        assert_eq!(action_for(Keycode::Space, Held::CTRL), None);
+        assert_eq!(action_for(Keycode::N, Held::CTRL), None);
         assert_eq!(
-            action_for(Keycode::Slash, false),
+            action_for(Keycode::F, Held::CTRL),
             Some(DisplayAction::OpenSongs)
         );
-        assert_eq!(action_for(Keycode::F1, true), None);
+        assert_eq!(
+            action_for(Keycode::Slash, Held::NONE),
+            Some(DisplayAction::OpenSongs)
+        );
+        assert_eq!(action_for(Keycode::F1, Held::CTRL), None);
         // Demo mode is the newest of them and the one with the most to undo: `Ctrl+D` must not
         // start the machine singing by itself.
-        assert_eq!(action_for(Keycode::D, true), None);
+        assert_eq!(action_for(Keycode::D, Held::CTRL), None);
         // And the window must not go in front of everything because somebody reached for a
         // Control-key shortcut their browser has and this application has not.
-        assert_eq!(action_for(Keycode::T, true), None);
-        // And zero, which is a keypad digit with no slot behind it — nine banks, not ten.
-        assert_eq!(action_for(Keycode::_0, true), None);
+        assert_eq!(action_for(Keycode::T, Held::CTRL), None);
     }
 
     #[test]
     fn the_three_keys_past_the_strip_are_bound_and_are_not_transport_commands() {
         assert_eq!(
-            action_for(Keycode::F10, false),
+            action_for(Keycode::F10, Held::NONE),
             Some(DisplayAction::OpenPackagesFolder)
         );
         assert_eq!(
-            action_for(Keycode::F11, false),
-            Some(DisplayAction::OpenRemote)
+            action_for(Keycode::F11, Held::NONE),
+            Some(DisplayAction::ToggleFullscreen)
         );
         assert_eq!(
-            action_for(Keycode::F12, false),
+            action_for(Keycode::F12, Held::NONE),
             Some(DisplayAction::TogglePerformance)
         );
         // The half that is easy to lose, and it stopped being hypothetical when `F10` was taken.
@@ -787,31 +902,30 @@ mod tests {
     #[test]
     fn ctrl_f10_reads_the_folders_beside_the_key_that_opens_them() {
         assert_eq!(
-            action_for(Keycode::F10, true),
+            action_for(Keycode::F10, Held::CTRL),
             Some(DisplayAction::RescanPackages)
         );
         assert_eq!(
-            action_for(Keycode::F10, false),
+            action_for(Keycode::F10, Held::NONE),
             Some(DisplayAction::OpenPackagesFolder),
             "the modifier must not take the bare key's meaning with it"
         );
     }
 
-    /// `Ctrl+F11` opens the remote, because on macOS the bare key never arrives.
+    /// `Ctrl+I` opens the remote here, beside `I`, which shows where it is.
     ///
-    /// The one binding in this table with two spellings, and the pair is asserted together for the
-    /// reason the `F10` pair above is: the second spelling exists only to say the same thing, so a
-    /// change that takes the bare key away from `OpenRemote` and leaves this one behind would be a
-    /// panel naming a key that means something else.
+    /// The same pairing test as `Ctrl+F10`'s: both halves on one key, so the modifier cannot
+    /// quietly take the bare key's meaning.
     #[test]
-    fn ctrl_f11_reaches_the_remote_where_the_bare_key_cannot() {
+    fn ctrl_i_opens_the_remote_beside_the_key_that_shows_its_address() {
         assert_eq!(
-            action_for(Keycode::F11, true),
+            action_for(Keycode::I, Held::CTRL),
             Some(DisplayAction::OpenRemote)
         );
         assert_eq!(
-            action_for(Keycode::F11, false),
-            Some(DisplayAction::OpenRemote)
+            action_for(Keycode::I, Held::NONE),
+            Some(DisplayAction::ToggleConnect),
+            "the modifier must not take the bare key's meaning with it"
         );
     }
 
@@ -823,32 +937,32 @@ mod tests {
     #[test]
     fn ctrl_f12_pins_the_strip_beside_the_meter_it_sits_under() {
         assert_eq!(
-            action_for(Keycode::F12, true),
+            action_for(Keycode::F12, Held::CTRL),
             Some(DisplayAction::ToggleStripPin)
         );
         assert_eq!(
-            action_for(Keycode::F12, false),
+            action_for(Keycode::F12, Held::NONE),
             Some(DisplayAction::TogglePerformance),
             "the modifier must not take the bare key's meaning with it"
         );
     }
 
-    /// The two window-mode keys are neighbors and stay distinct.
+    /// The window keys stay distinct.
     ///
-    /// `F` and `T` answer different questions about the same window, and a table that ever
-    /// answered both with one action would be a machine where asking for one gave you the other.
+    /// `F11`, `T` and `C` answer different questions about the same window, and a table that ever
+    /// answered two with one action would be a machine where asking for one gave you the other.
     #[test]
-    fn the_window_keys_sit_together_and_mean_different_things() {
+    fn the_window_keys_mean_different_things() {
         assert_eq!(
-            action_for(Keycode::F, false),
+            action_for(Keycode::F11, Held::NONE),
             Some(DisplayAction::ToggleFullscreen)
         );
         assert_eq!(
-            action_for(Keycode::T, false),
+            action_for(Keycode::T, Held::NONE),
             Some(DisplayAction::ToggleAlwaysOnTop)
         );
         assert_eq!(
-            action_for(Keycode::C, false),
+            action_for(Keycode::C, Held::NONE),
             Some(DisplayAction::ToggleCursor)
         );
         assert!(transport_command_for(Keycode::T).is_none());
@@ -860,9 +974,12 @@ mod tests {
     /// action, somebody glancing at what is next has ended the evening instead.
     #[test]
     fn quit_takes_the_modifier_and_leaves_the_queue_alone() {
-        assert_eq!(action_for(Keycode::Q, true), Some(DisplayAction::Quit));
         assert_eq!(
-            action_for(Keycode::Q, false),
+            action_for(Keycode::Q, Held::CTRL),
+            Some(DisplayAction::Quit)
+        );
+        assert_eq!(
+            action_for(Keycode::Q, Held::NONE),
             Some(DisplayAction::ToggleQueue)
         );
     }
@@ -885,7 +1002,7 @@ mod tests {
         ];
         let mut actions: Vec<DisplayAction> = keys
             .into_iter()
-            .filter_map(|key| action_for(key, false))
+            .filter_map(|key| action_for(key, Held::NONE))
             .collect();
         let before = actions.len();
         actions.sort_by_key(|action| format!("{action:?}"));
@@ -927,7 +1044,7 @@ mod tests {
         );
         for (key, command) in keys.into_iter().zip(TRANSPORT_COMMANDS) {
             assert_eq!(
-                action_for(key, false),
+                action_for(key, Held::NONE),
                 Some(command.action),
                 "{} should be reached by {}",
                 command.label_id,
@@ -941,28 +1058,28 @@ mod tests {
         // Two ways to the same place, deliberately: the letters are for whoever learned them, the
         // function keys for whoever is reading the strip. Neither may drift from the other.
         assert_eq!(
-            action_for(Keycode::F1, false),
-            action_for(Keycode::Space, false)
+            action_for(Keycode::F1, Held::NONE),
+            action_for(Keycode::Space, Held::NONE)
         );
         assert_eq!(
-            action_for(Keycode::F4, false),
-            action_for(Keycode::N, false)
+            action_for(Keycode::F4, Held::NONE),
+            action_for(Keycode::N, Held::NONE)
         );
         assert_eq!(
-            action_for(Keycode::F5, false),
-            action_for(Keycode::R, false)
+            action_for(Keycode::F5, Held::NONE),
+            action_for(Keycode::R, Held::NONE)
         );
         assert_eq!(
-            action_for(Keycode::F6, false),
-            action_for(Keycode::Q, false)
+            action_for(Keycode::F6, Held::NONE),
+            action_for(Keycode::Q, Held::NONE)
         );
         assert_eq!(
-            action_for(Keycode::F8, false),
-            action_for(Keycode::Plus, false)
+            action_for(Keycode::F8, Held::NONE),
+            action_for(Keycode::Plus, Held::NONE)
         );
         assert_eq!(
-            action_for(Keycode::F9, false),
-            action_for(Keycode::M, false)
+            action_for(Keycode::F9, Held::NONE),
+            action_for(Keycode::M, Held::NONE)
         );
     }
 

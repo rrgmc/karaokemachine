@@ -96,10 +96,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             "0.0.0.0:8177",
         );
         info.factory_pin = Some("482913".to_owned());
-        // What a Windows build says. This example is run on whatever is to hand, and the row this
-        // adds is one of the things worth looking at. The macOS spelling is longer and is the one
-        // that tests the geometry; this is the one that shows the ordinary panel.
-        info.browser_key = Some(km_display::BrowserKey::F11);
+        // What a Windows or macOS build says. This example is run on whatever is to hand, and the
+        // row this adds is one of the things worth looking at.
+        info.browser_key = true;
         info
     };
 

@@ -213,10 +213,7 @@ connect-other-addresses = { $count ->
  }
 # Drawn beside the code and only where the key exists — Windows and macOS. Everything else on this
 # panel answers a phone; this is the line for whoever is sitting at the machine.
-connect-browser-key = F11 opens the remote in a browser
-# macOS, where the window server takes the bare key for Show Desktop and the press never reaches the
-# machine at all.
-connect-browser-key-ctrl = Ctrl+F11 opens the remote in a browser
+connect-browser-key = Ctrl+I opens the remote in a browser
 
 ## The number a singer is dialling
 

@@ -30,32 +30,16 @@ pub struct ConnectInfo {
     /// PIN exactly as long as the generated password is the one in force, so this being `Some` is
     /// already "still on the factory password"; a bool beside it would be the same fact twice.
     pub factory_pin: Option<String>,
-    /// Which key opens the remote in this computer's own browser, where there is one.
+    /// Whether `Ctrl+I` opens the remote in this computer's own browser, so the panel says so.
     ///
     /// **The panel's address answers a phone and says nothing to the person sitting at the machine**,
-    /// who would have to read a URL off a screen and type it into a browser on the same box. `F11`
-    /// is the answer to that, and a key nothing mentions is a key nobody presses.
+    /// who would have to read a URL off a screen and type it into a browser on the same box.
+    /// `Ctrl+I` is the answer to that, and a key nothing mentions is a key nobody presses.
     ///
     /// **Handed in rather than worked out here**, exactly as [`Self::factory_pin`] is: whether
-    /// there is a browser to open, and which spelling of the key reaches it, are facts about the
-    /// operating system, and this crate draws for five of them. `karaokemachine`'s
-    /// `BROWSER_KEY_HINT` is the one place that decides.
-    pub browser_key: Option<BrowserKey>,
-}
-
-/// The key the connect panel should name as the way to the remote on this computer.
-///
-/// **Two spellings of one binding rather than two bindings.** Both press
-/// [`DisplayAction::OpenRemote`](crate::DisplayAction::OpenRemote) and both work everywhere; what
-/// varies is which one the panel is willing to promise. macOS takes bare `F11` for *Show Desktop*
-/// in the window server, so a press there never reaches an application and a panel naming it would
-/// be naming a key that does nothing.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum BrowserKey {
-    /// `F11`.
-    F11,
-    /// `Ctrl+F11`.
-    CtrlF11,
+    /// there is a browser to open is a fact about the operating system, and this crate draws for
+    /// five of them. `karaokemachine`'s `BROWSER_KEY_HINT` is the one place that decides.
+    pub browser_key: bool,
 }
 
 /// Why the web UI cannot be reached.
@@ -100,7 +84,7 @@ impl ConnectInfo {
             reachable: true,
             problem: None,
             factory_pin: None,
-            browser_key: None,
+            browser_key: false,
         }
     }
 
@@ -112,7 +96,7 @@ impl ConnectInfo {
             reachable: false,
             problem: Some(problem),
             factory_pin: None,
-            browser_key: None,
+            browser_key: false,
         }
     }
 
@@ -245,14 +229,9 @@ impl ConnectInfo {
             // either, and each of them already spends its whole panel on the sentence explaining
             // itself — a second instruction under that is one more line in the one place lines are
             // short. That the key still works in those states is true and is not this line's to say.
-            hint: self.browser_key.map(|key| {
-                words
-                    .msg(match key {
-                        BrowserKey::F11 => crate::words::CONNECT_BROWSER_KEY,
-                        BrowserKey::CtrlF11 => crate::words::CONNECT_BROWSER_KEY_CTRL,
-                    })
-                    .into_owned()
-            }),
+            hint: self
+                .browser_key
+                .then(|| words.msg(crate::words::CONNECT_BROWSER_KEY).into_owned()),
             is_problem: false,
         }
     }
@@ -516,7 +495,7 @@ mod tests {
             reachable: true,
             problem: None,
             factory_pin: None,
-            browser_key: None,
+            browser_key: false,
         };
         let panel = info.panel(EN);
         assert!(panel.is_problem);
@@ -529,29 +508,17 @@ mod tests {
             ConnectInfo::reachable(vec!["http://192.168.1.42:8177".to_owned()], "0.0.0.0:8177");
         assert_eq!(info.panel(EN).hint, None, "no key, nothing to offer");
 
-        info.browser_key = Some(BrowserKey::F11);
+        info.browser_key = true;
         assert_eq!(
             info.panel(EN).hint.as_deref(),
-            Some("F11 opens the remote in a browser")
+            Some("Ctrl+I opens the remote in a browser")
         );
         assert_eq!(
             info.panel(PT).hint.as_deref(),
-            Some("F11 abre o controle remoto no navegador")
+            Some("Ctrl+I abre o controle remoto no navegador")
         );
         // The line is not folded into the detail, which stays the address count and the PIN.
         assert_eq!(info.panel(EN).detail, None);
-
-        // The other spelling, which is what macOS is offered because the bare key never reaches an
-        // application there. Same sentence, same place, one key named differently.
-        info.browser_key = Some(BrowserKey::CtrlF11);
-        assert_eq!(
-            info.panel(EN).hint.as_deref(),
-            Some("Ctrl+F11 opens the remote in a browser")
-        );
-        assert_eq!(
-            info.panel(PT).hint.as_deref(),
-            Some("Ctrl+F11 abre o controle remoto no navegador")
-        );
     }
 
     /// The setup page still opens on this box with no address for a phone, and it asks for the PIN.
@@ -588,7 +555,7 @@ mod tests {
             ConnectProblem::ServerFailed("in use".to_owned()),
         ] {
             let mut info = ConnectInfo::unreachable(problem, bound.clone());
-            info.browser_key = Some(BrowserKey::CtrlF11);
+            info.browser_key = true;
             let panel = info.panel(EN);
             assert_eq!(panel.url, None);
             assert_eq!(
@@ -598,7 +565,7 @@ mod tests {
         }
 
         let mut nothing = ConnectInfo::reachable(Vec::new(), "0.0.0.0:8177");
-        nothing.browser_key = Some(BrowserKey::F11);
+        nothing.browser_key = true;
         assert_eq!(nothing.panel(EN).hint, None);
     }
 

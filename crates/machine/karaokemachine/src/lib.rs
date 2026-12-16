@@ -208,9 +208,9 @@ pub struct Options {
     /// `Options::default()` and so is unaffected either way.
     ///
     /// **`None` carries a second meaning, and it is the one that is easy to miss**: it is also what
-    /// entitles the run to write down how the window was *left* when the display closes, so that `F`
-    /// outlives the process. `Some` in either direction turns that off along with everything else,
-    /// which is the whole of how "this run writes nothing" stays true. See
+    /// entitles the run to write down how the window was *left* when the display closes, so that
+    /// `F11` outlives the process. `Some` in either direction turns that off along with everything
+    /// else, which is the whole of how "this run writes nothing" stays true. See
     /// `DisplayConfig::remember_fullscreen`.
     pub fullscreen: Option<bool>,
     /// Report frame statistics once a second — `fps`, mean and worst draw time, mean and worst
@@ -620,7 +620,7 @@ pub fn run(paths: Paths, config: Settings, options: Options) -> anyhow::Result<(
             // The flag if one was given, settings otherwise.
             fullscreen: options.fullscreen.unwrap_or(settings.display.fullscreen),
             // **And the window's state at close goes back to settings, unless a flag chose it.**
-            // `F` is a thing somebody changes at the machine and could not keep; a flag is one
+            // `F11` is a thing somebody changes at the machine and could not keep; a flag is one
             // process by decision and must not rewrite an appliance's settings from a debugging run.
             // So the presence of the override is exactly the question, and `is_none` is the answer.
             remember_fullscreen: options.fullscreen.is_none(),

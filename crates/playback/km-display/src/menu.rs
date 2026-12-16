@@ -16,7 +16,7 @@ use sm_ui::{Kind, Layer, Scale, Style, Theme as UiTheme};
 /// One of the Menu's items.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MenuItem {
-    /// Open the singer's remote, in the browser `F11` opens.
+    /// Open the singer's remote, in the browser `Ctrl+I` opens.
     ChooseSongs,
     /// Pick a `.kmpkg` in the system file browser and install it.
     InstallPackage,

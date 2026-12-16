@@ -4368,7 +4368,7 @@ fn card_lines<'f>(
     //
     // **Whole or not at all, which is the one place this departs from every other capped block on
     // this screen.** Those cut with an `…` because the reader can go and find the rest; this is the
-    // only instruction on the panel, and `F11 opens the remo…` spends a row to name no key. So it is
+    // only instruction on the panel, and `Ctrl+I opens the remo…` spends a row to name no key. So it is
     // wrapped uncapped and drawn only if it fits.
     let hint = info.hint.as_deref().and_then(|hint| {
         let room = DETAIL_MAX_LINES
@@ -5910,11 +5910,6 @@ mod tests {
     /// characters fill a line there and the address count alone runs to three, so the hint is not
     /// drawn; asserted as an exact list, so a second screen joining it is a failure and not a
     /// silence.
-    ///
-    /// **Both spellings of the key are measured, and the modified one is five characters longer.**
-    /// macOS is the platform that gets `Ctrl+F11`, and a line that fits one way and not the other
-    /// would be a panel that says less on the platform it says most to. The two lists are asserted
-    /// separately so a screen that only the longer sentence loses is named as itself.
     #[test]
     fn the_key_hint_is_said_whole_or_not_at_all() {
         let theme = Theme::default();
@@ -5927,42 +5922,36 @@ mod tests {
         );
         info.factory_pin = Some("482913".to_owned());
 
-        for key in [
-            crate::connect::BrowserKey::F11,
-            crate::connect::BrowserKey::CtrlF11,
-        ] {
-            info.browser_key = Some(key);
-            let mut dropped = Vec::new();
+        info.browser_key = true;
+        let mut dropped = Vec::new();
 
-            for locale in [Locale::English, Locale::BrazilianPortuguese] {
-                let panel = info.panel(locale);
-                let (detail, hint) = (
-                    panel.detail.expect("a count and a PIN"),
-                    panel.hint.expect("a build with the key says so"),
-                );
-                for (width, height) in SCREENS {
-                    let layout = layout_for(&theme, width, height);
-                    for size in [PanelSize::Full, PanelSize::Overlay] {
-                        let it = Card::of(&theme, layout, size);
-                        let per_line =
-                            fit_chars(it.text_w(true), f32::from(theme.small_px(height as u32)));
-                        let used = wrap_capped(&detail, per_line, DETAIL_MAX_LINES).len();
-                        let room = DETAIL_MAX_LINES.saturating_sub(used).min(HINT_MAX_LINES);
-                        if wrap(&hint, per_line).len() > room && !dropped.contains(&(width, height))
-                        {
-                            dropped.push((width, height));
-                        }
+        for locale in [Locale::English, Locale::BrazilianPortuguese] {
+            let panel = info.panel(locale);
+            let (detail, hint) = (
+                panel.detail.expect("a count and a PIN"),
+                panel.hint.expect("a build with the key says so"),
+            );
+            for (width, height) in SCREENS {
+                let layout = layout_for(&theme, width, height);
+                for size in [PanelSize::Full, PanelSize::Overlay] {
+                    let it = Card::of(&theme, layout, size);
+                    let per_line =
+                        fit_chars(it.text_w(true), f32::from(theme.small_px(height as u32)));
+                    let used = wrap_capped(&detail, per_line, DETAIL_MAX_LINES).len();
+                    let room = DETAIL_MAX_LINES.saturating_sub(used).min(HINT_MAX_LINES);
+                    if wrap(&hint, per_line).len() > room && !dropped.contains(&(width, height)) {
+                        dropped.push((width, height));
                     }
                 }
             }
-
-            assert_eq!(
-                dropped,
-                vec![(1080.0, 2400.0)],
-                "exactly one screen in SCREENS has no room left for the {key:?} hint, and it is \
-                 the portrait phone"
-            );
         }
+
+        assert_eq!(
+            dropped,
+            vec![(1080.0, 2400.0)],
+            "exactly one screen in SCREENS has no room left for the key hint, and it is the \
+                 portrait phone"
+        );
     }
 
     /// The hint takes a row the panel already had, because there is no room for one it did not.
