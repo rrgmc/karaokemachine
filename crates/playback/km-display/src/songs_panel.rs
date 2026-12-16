@@ -784,19 +784,47 @@ impl SongsPanel {
                 continue;
             }
             let row = FRect::new(self.viewport.x, ry, cols.row_w, self.row_h);
+            let radius = s.pt(6.0).round();
+            // The D-pad's row is lit and ringed whole. The ring `sm-ui` draws goes round the
+            // Queue button, and the ring's color is the accent the button is filled with, so on
+            // its own it marks nothing anybody can see.
+            let focused_row = self.state.focus == Some(SongsFocus::Row(i));
             if row_pressable {
-                let lit = hover.is_some_and(|(x, y)| inside(row, x, y));
+                let lit = focused_row || hover.is_some_and(|(x, y)| inside(row, x, y));
                 content.push(
                     row,
                     Kind::Fill {
                         color: if lit { ui.line } else { ui.raised },
-                        radius: s.pt(6.0).round(),
+                        radius,
                     },
                     Some(SongsHit::Queue(i)),
                 );
                 pressable_idx += 1;
             } else {
-                content.fill(row, ui.raised, s.pt(6.0).round());
+                content.fill(row, if focused_row { ui.line } else { ui.raised }, radius);
+            }
+            if focused_row {
+                // `Outline` strokes one point; stacked inward to the width of a focus ring.
+                let width = s.pt(if s.is_tv() { 3.0 } else { 2.0 }).round().max(1.0);
+                let step = s.pt(1.0).max(1.0);
+                let mut inset = 0.0;
+                while inset < width {
+                    let r = FRect::new(
+                        row.x + inset,
+                        row.y + inset,
+                        (row.w - 2.0 * inset).max(0.0),
+                        (row.h - 2.0 * inset).max(0.0),
+                    );
+                    content.push(
+                        r,
+                        Kind::Outline {
+                            color: ui.focus,
+                            radius: (radius - inset).max(0.0),
+                        },
+                        None,
+                    );
+                    inset += step;
+                }
             }
 
             let code_rect = FRect::new(cols.code_x, row.y, cols.code_w, row.h);
@@ -1214,6 +1242,28 @@ impl SongsPanel {
         next
     }
 
+    /// Moves a page through the results, for a Page Up or Page Down key.
+    ///
+    /// A page is the rows that fit, less one kept for context. A focused row moves by that many and
+    /// stays in view, so the D-pad carries on from where the page landed; with no row focused, the
+    /// list scrolls. Returns the new focus, or `None` where the focus is unchanged.
+    pub fn page(&self, direction: Direction, scroll: &mut ScrollState) -> Option<SongsFocus> {
+        let pitch = self.row_h + self.row_gap;
+        let per_page = page_rows(self.viewport.h, pitch);
+        let rows_len = self.state.rows.len();
+        scroll.set_bounds(self.viewport.h, self.content_h);
+        if self.state.open_popup.is_none()
+            && rows_len > 0
+            && let Some(SongsFocus::Row(row)) = self.clamp_focus(self.state.focus)
+        {
+            let next = page_step(row, per_page, rows_len, direction);
+            scroll.ensure_visible(next as f32 * pitch, self.row_h, self.scale.gap());
+            return Some(SongsFocus::Row(next));
+        }
+        scroll.scroll_by(page_sign(direction) * per_page as f32 * pitch);
+        None
+    }
+
     /// Resolves the currently focused control into its [`SongsHit`], for D-pad OK activation.
     #[must_use]
     pub fn focused_hit(&self) -> Option<SongsHit> {
@@ -1261,6 +1311,34 @@ struct RowColumns {
     btn_w: f32,
 }
 
+/// How many rows a page key moves: the rows that fit in `viewport_h`, less one kept for context,
+/// and never none.
+pub(crate) fn page_rows(viewport_h: f32, pitch: f32) -> usize {
+    if pitch <= 0.0 {
+        return 1;
+    }
+    ((viewport_h / pitch).floor() as usize)
+        .saturating_sub(1)
+        .max(1)
+}
+
+/// `row` moved a page of `per_page` in `direction`, held inside `0..len`. `len` is never zero.
+pub(crate) fn page_step(row: usize, per_page: usize, len: usize, direction: Direction) -> usize {
+    match direction {
+        Direction::Down => (row + per_page).min(len - 1),
+        _ => row.saturating_sub(per_page).min(len - 1),
+    }
+}
+
+/// `1.0` for a page down and `-1.0` for a page up.
+pub(crate) fn page_sign(direction: Direction) -> f32 {
+    if matches!(direction, Direction::Down) {
+        1.0
+    } else {
+        -1.0
+    }
+}
+
 fn format_duration(duration_ms: u32) -> String {
     let total_secs = duration_ms / 1000;
     let mins = total_secs / 60;
@@ -1272,6 +1350,22 @@ fn format_duration(duration_ms: u32) -> String {
 mod tests {
     use super::*;
     use sm_locale::Locale;
+
+    #[test]
+    fn a_page_is_the_rows_that_fit_less_one_and_never_none() {
+        assert_eq!(page_rows(400.0, 40.0), 9);
+        assert_eq!(page_rows(399.0, 40.0), 8);
+        assert_eq!(page_rows(30.0, 40.0), 1);
+        assert_eq!(page_rows(400.0, 0.0), 1);
+    }
+
+    #[test]
+    fn a_page_step_stops_at_either_end() {
+        assert_eq!(page_step(0, 9, 30, Direction::Down), 9);
+        assert_eq!(page_step(25, 9, 30, Direction::Down), 29);
+        assert_eq!(page_step(12, 9, 30, Direction::Up), 3);
+        assert_eq!(page_step(4, 9, 30, Direction::Up), 0);
+    }
 
     fn sample_rows() -> Vec<SongRow> {
         vec![
@@ -1431,6 +1525,34 @@ mod tests {
             idle.bounds().h,
             playing.bounds().h
         );
+    }
+
+    /// The highlight is drawn on the control it names at every scale, not only the television's: a
+    /// remote's D-pad works in a desktop's window too.
+    #[test]
+    fn the_highlight_lands_on_its_control_at_every_scale() {
+        let theme = Theme::default();
+        let ui = theme.ui();
+        let catalog = words::messages(Locale::English);
+        for (w, h, mode) in [(1280.0, 720.0, Mode::Mouse), (1920.0, 1080.0, Mode::Tv)] {
+            let mut state = base_state(false);
+            state.focus = Some(SongsFocus::Header(0));
+            let panel = SongsPanel::for_screen(w, h, state.clone(), None, mode);
+            let header = panel.header_layer(catalog, ui);
+            assert_eq!(
+                header.focused().and_then(|w| w.hit),
+                Some(SongsHit::SearchField),
+                "{mode:?}"
+            );
+            state.focus = Some(SongsFocus::Row(1));
+            let panel = SongsPanel::for_screen(w, h, state, None, mode);
+            let results = panel.results_view(catalog, ui);
+            assert_eq!(
+                results.content.focused().and_then(|w| w.hit),
+                Some(SongsHit::Queue(1)),
+                "{mode:?}"
+            );
+        }
     }
 
     #[test]

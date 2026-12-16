@@ -188,6 +188,14 @@ pub enum DisplayAction {
     /// rather than the party. What each level means is decided by the caller, which is the only place
     /// that knows what is on screen.
     Back,
+    /// Close every panel and overlay, and stay in the machine.
+    ///
+    /// A remote's Home key, and a keyboard's browser Home. Not a deeper [`Self::Back`]: Back walks
+    /// out of the machine from the top, and a Home key that quit would end the evening from the
+    /// button people press to get *back* to it. It leaves the song, the queue and a typed number
+    /// alone, because none of those covers the screen. Android keeps Home for itself, so this is
+    /// for a desktop and the Linux appliance.
+    Home,
     /// Keep the window in front of every other application, or let it fall back into the stack.
     ///
     /// `T`, beside `F`. Both are window-mode keys, and the letters are for whoever is standing at
@@ -483,6 +491,11 @@ pub fn action_for(key: Keycode, ctrl: bool) -> Option<DisplayAction> {
         // surface consumes the key and forwards it as `AC_BACK` unconditionally, so this needs no
         // hint and no change to SDL's Java.
         K::AcBack => DisplayAction::Back,
+        K::AcHome => DisplayAction::Home,
+        // A launch key, which means "open the music player" and which a karaoke machine has no
+        // other use for. It gives a remote the queue's glance, which `Q` gives up where a remote's
+        // keyboard searches. Android probably launches its own music app instead.
+        K::MediaSelect => DisplayAction::ToggleQueue,
 
         // A remote's media keys, and a keyboard's. Previous restarts rather than going back a song,
         // as in every player: the machine keeps no history of what was sung. On a Samsung
@@ -628,6 +641,18 @@ mod tests {
                 "{key:?}"
             );
         }
+    }
+
+    #[test]
+    fn a_remotes_home_closes_panels_and_its_media_key_shows_the_queue() {
+        assert_eq!(
+            action_for(Keycode::AcHome, false),
+            Some(DisplayAction::Home)
+        );
+        assert_eq!(
+            action_for(Keycode::MediaSelect, false),
+            Some(DisplayAction::ToggleQueue)
+        );
     }
 
     #[test]

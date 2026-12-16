@@ -134,6 +134,14 @@ impl QueueController {
             self.close();
             return QueueKeyOutcome::Consumed;
         }
+        if let Some(direction) = crate::songs_panel::page_direction(key) {
+            if let Some(p) = panel
+                && let Some(next) = p.page(direction, &mut self.scroll)
+            {
+                self.focus = Some(next);
+            }
+            return QueueKeyOutcome::Consumed;
+        }
         let dir = match key {
             Keycode::Up => Some(UiDirection::Up),
             Keycode::Down => Some(UiDirection::Down),

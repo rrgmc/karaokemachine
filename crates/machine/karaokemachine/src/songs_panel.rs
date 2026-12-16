@@ -98,6 +98,19 @@ pub fn search_letter(key: Keycode, keymod: Mod) -> Option<char> {
     })
 }
 
+/// Which way a Page Up or Page Down key moves a panel's list, or `None` for any other key.
+///
+/// Inside the Songs and Queue panels only. Outside them there is no list, so the keys stay unbound
+/// rather than borrowing a meaning that would differ from the panel's.
+#[must_use]
+pub fn page_direction(key: Keycode) -> Option<UiDirection> {
+    match key {
+        Keycode::PageUp => Some(UiDirection::Up),
+        Keycode::PageDown => Some(UiDirection::Down),
+        _ => None,
+    }
+}
+
 /// What a key press on [`SongsController`] asks the display loop to do next.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SongsKeyOutcome {
@@ -428,6 +441,22 @@ impl SongsController {
                 self.input.deactivate();
             } else {
                 self.close();
+            }
+            return SongsKeyOutcome::Consumed;
+        }
+        // The key that opened the panel closes it: a remote's search key, or a keyboard's Find. Not
+        // `/` or `Ctrl+F`, which take the cursor back to the field below.
+        if matches!(key, Keycode::AcSearch | Keycode::Find) {
+            self.close();
+            return SongsKeyOutcome::Consumed;
+        }
+        // Before the field, so a page key scrolls the results while somebody is still typing.
+        if let Some(direction) = page_direction(key) {
+            if let Some(p) = panel
+                && let Some(next) = p.page(direction, &mut self.scroll)
+            {
+                self.input.deactivate();
+                self.focus = Some(next);
             }
             return SongsKeyOutcome::Consumed;
         }
@@ -919,6 +948,14 @@ mod tests {
             search_letter(Keycode::N, Mod::CAPSMOD | Mod::RSHIFTMOD),
             Some('n')
         );
+    }
+
+    #[test]
+    fn only_the_page_keys_page() {
+        assert_eq!(page_direction(Keycode::PageUp), Some(UiDirection::Up));
+        assert_eq!(page_direction(Keycode::PageDown), Some(UiDirection::Down));
+        assert_eq!(page_direction(Keycode::Down), None);
+        assert_eq!(page_direction(Keycode::Home), None);
     }
 
     #[test]

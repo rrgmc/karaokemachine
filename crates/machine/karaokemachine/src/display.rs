@@ -2597,6 +2597,16 @@ fn run_with(
                         continue;
                     }
                 }
+                // A key SDL has no name for: a remote's vendor button, say. Named in the log for the
+                // reason an unbound key is below, since it is otherwise a button that does nothing.
+                SdlEvent::KeyDown {
+                    keycode: None,
+                    scancode,
+                    repeat: false,
+                    ..
+                } => {
+                    tracing::debug!(?scancode, "a key with no name");
+                }
                 SdlEvent::KeyDown {
                     keycode: Some(key),
                     keymod,
@@ -2693,6 +2703,9 @@ fn run_with(
                         tracing::debug!(?key, "no binding for this key");
                         continue;
                     };
+                    // And a bound key too, so a remote's button can be followed to what it did:
+                    // a panel that closed is otherwise indistinguishable from one that was shut.
+                    tracing::debug!(?key, ?action, repeat, "key");
                     // Auto-repeat is for a key somebody means to hold. None of these is: a held `F`
                     // toggles fullscreen at the repeat rate and lands on whichever parity it stopped
                     // on -- often the one it started from, which looks exactly like the key not
@@ -3012,6 +3025,20 @@ fn run_with(
                             }
                             DisplayAction::Back
                         }
+                        // Everything Back would close, in one press, and never the step past it
+                        // that leaves the machine.
+                        DisplayAction::Home => {
+                            songs.close();
+                            queue_panel.close();
+                            settings_open = false;
+                            show_queue = false;
+                            show_connect = false;
+                            bar_seek_active = false;
+                            bar_focus = None;
+                            bar_until = None;
+                            pacing.redraw();
+                            continue;
+                        }
                         DisplayAction::ToggleQueue => {
                             if queue_panel.is_open() {
                                 queue_panel.close();
@@ -3174,7 +3201,11 @@ fn run_with(
                     let (rx, ry) = room.to_room(x, y);
                     pointer = Some((rx, ry));
                     pointer_seen = true;
-                    bar_mode = Some(km_display::UiMode::Mouse);
+                    bar_mode = Some(pointer_mode(
+                        bar_mode,
+                        machine.remote_keyboard(),
+                        songs.is_open() || queue_panel.is_open(),
+                    ));
                     bar_until = Some(Instant::now() + BAR_LINGER);
                     if let Some(panel) = last_songs_panel.as_ref() {
                         let b = panel.bounds();
@@ -3240,7 +3271,11 @@ fn run_with(
                     let (x, y) = room.to_room(x, y);
                     pointer = Some((x, y));
                     pointer_seen = true;
-                    bar_mode = Some(km_display::UiMode::Mouse);
+                    bar_mode = Some(pointer_mode(
+                        bar_mode,
+                        machine.remote_keyboard(),
+                        songs.is_open() || queue_panel.is_open(),
+                    ));
                     // Right-click anywhere in a desktop window toggles the Songs panel directly.
                     if mouse_btn == sdl3::mouse::MouseButton::Right && machine.display_panels() {
                         settings_open = false;
@@ -4805,16 +4840,34 @@ fn run_with(
 /// The scale a Songs panel opened from a key is drawn at.
 ///
 /// A desktop keyboard is somebody at the desk, so the mouse's scale, as it always was. A remote's
-/// keyboard keeps whatever the screen is already in and starts a television at the television's
-/// scale, so a search key on a sofa does not draw the panel for a desk.
+/// keyboard is somebody across the room, so the television's scale, where the D-pad's highlight
+/// and the letter rail are drawn, on a desktop too. Only touch keeps its own scale: a finger on
+/// the screen is nearer than either.
 fn keyboard_songs_mode(
     current: Option<km_display::UiMode>,
     remote_keyboard: bool,
 ) -> km_display::UiMode {
-    if remote_keyboard {
-        current.unwrap_or(km_display::UiMode::Tv)
-    } else {
-        km_display::UiMode::Mouse
+    match (remote_keyboard, current) {
+        (false, _) => km_display::UiMode::Mouse,
+        (true, Some(km_display::UiMode::Touch)) => km_display::UiMode::Touch,
+        (true, _) => km_display::UiMode::Tv,
+    }
+}
+
+/// The scale a pointer moving or clicking puts the screen in.
+///
+/// The mouse's, as it always was, but for one case: with a remote's keyboard, a Songs or Queue
+/// panel already at the television's scale keeps it. A remote that is also an air mouse moves the
+/// pointer whenever it is held, so the panel would otherwise flip between the two layouts under the
+/// D-pad. The pointer still clicks; it only stops choosing the layout.
+fn pointer_mode(
+    current: Option<km_display::UiMode>,
+    remote_keyboard: bool,
+    panel_open: bool,
+) -> km_display::UiMode {
+    match current {
+        Some(km_display::UiMode::Tv) if remote_keyboard && panel_open => km_display::UiMode::Tv,
+        _ => km_display::UiMode::Mouse,
     }
 }
 
@@ -5363,6 +5416,9 @@ fn handle(
         DisplayAction::ToggleDemo => {
             // Likewise: it answers on the flash band, because a mode has nothing on screen of its
             // own to speak with. See the arm in the event loop.
+        }
+        DisplayAction::Home => {
+            // Likewise: the panels it closes are the event loop's own.
         }
         DisplayAction::Quit => return true,
     }
@@ -6257,10 +6313,11 @@ mod tests {
         let _ = std::fs::remove_dir_all(&scratch);
     }
 
-    /// A desktop's `/` keeps the mouse's scale it always had, and a remote's keyboard never takes
-    /// a television out of the scale it is in.
+    /// A desktop's `/` keeps the mouse's scale it always had, and a remote's keyboard draws for the
+    /// sofa everywhere but on a touch screen. The desktop case is the one measured: a remote's D-pad
+    /// at the mouse's scale moved a highlight nobody could see.
     #[test]
-    fn a_remotes_keyboard_opens_songs_at_the_screens_own_scale() {
+    fn a_remotes_keyboard_opens_songs_at_the_televisions_scale() {
         use km_display::UiMode;
         assert_eq!(keyboard_songs_mode(None, false), UiMode::Mouse);
         assert_eq!(keyboard_songs_mode(Some(UiMode::Tv), false), UiMode::Mouse);
@@ -6270,10 +6327,19 @@ mod tests {
             keyboard_songs_mode(Some(UiMode::Touch), true),
             UiMode::Touch
         );
-        assert_eq!(
-            keyboard_songs_mode(Some(UiMode::Mouse), true),
-            UiMode::Mouse
-        );
+        assert_eq!(keyboard_songs_mode(Some(UiMode::Mouse), true), UiMode::Tv);
+    }
+
+    /// An air mouse held still enough to press buttons still drifts, and each drift was a layout
+    /// flip. Only an open panel at the television's scale, with a remote's keyboard, is kept.
+    #[test]
+    fn a_pointer_leaves_a_remotes_open_panel_at_the_televisions_scale() {
+        use km_display::UiMode;
+        assert_eq!(pointer_mode(Some(UiMode::Tv), true, true), UiMode::Tv);
+        assert_eq!(pointer_mode(Some(UiMode::Tv), true, false), UiMode::Mouse);
+        assert_eq!(pointer_mode(Some(UiMode::Tv), false, true), UiMode::Mouse);
+        assert_eq!(pointer_mode(Some(UiMode::Touch), true, true), UiMode::Mouse);
+        assert_eq!(pointer_mode(None, true, true), UiMode::Mouse);
     }
 
     /// The idle pad is a platform decision and the transport strip is not.
