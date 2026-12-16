@@ -3164,7 +3164,9 @@ One stray press would end the evening, and `Ctrl+Q` already says quit. On a tele
 remote's Back, which [`Leaving the app`](#leaving-the-app) describes and which is unchanged.
 
 **`Home` opens the song search**, the job a remote's Home has: choosing a song is the machine's
-home. Nothing on the screen has a start of line for the key to move to.
+home. Only the search field has a start of line, so there Home keeps its usual job and takes the
+cursor to it; anywhere else in the open panel, a second press closes the panel as a remote's Home
+does.
 
 **`F1`…`F9` stay the transport strip**, for [`The transport strip names its
 keys`](#the-transport-strip-names-its-keys).

@@ -444,8 +444,9 @@ impl SongsController {
             }
             return SongsKeyOutcome::Consumed;
         }
-        // A remote's Home opened the panel and closes it.
-        if key == Keycode::AcHome {
+        // A remote's Home opened the panel and closes it, and so does a keyboard's, except while the
+        // field is typing: there it takes the caret to the start, as Home does in any text box.
+        if key == Keycode::AcHome || (key == Keycode::Home && !self.input.is_active()) {
             self.close();
             return SongsKeyOutcome::Consumed;
         }
