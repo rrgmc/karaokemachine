@@ -39,6 +39,9 @@ pull requests never edit the same lines here. A release gathers them into a sect
 
 ### Fixed
 
+- **Turning off "Start the song library when I sign in" works on Windows.** It used to fail with
+  access denied and leave the library starting at every sign-in; turning it on again also failed to
+  clear Task Manager's "disabled" mark.
 - **A lyric line waiting to be sung no longer blinks on a 4K television.** The machine kept too
   little room for a 4K screen's text. Each time a new string was drawn, the line waiting its turn
   was dropped and rebuilt, and it vanished for a fraction of a second about once a second until it

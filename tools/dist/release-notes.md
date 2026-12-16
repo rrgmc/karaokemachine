@@ -29,6 +29,7 @@ the portable copies and the remote on its own.
   tabs, one row per setting, and switches that save on one press.
 - **Where the songs come from is chosen on the Songs tab**, and on a song library that tab offers
   only what the library allows.
+- **Turning off "Start the song library when I sign in" works on Windows.**
 - **The wallpaper stops cycling behind a video or MP3+G song**, and on a Linux box shared with other
   services the machine comes first for the CPU.
 
