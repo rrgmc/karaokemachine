@@ -1484,7 +1484,7 @@ default, for the same reason it defaults to `false` in the body.
 never the mode. See
 [`The remote can ask for a demo song without turning demo mode on`](interface.md#the-remote-can-ask-for-a-demo-song-without-turning-demo-mode-on).
 
-**The machine's own keyboard reaches it, and that is not a hole in this.** `D` at the machine turns
+**The machine's own keyboard reaches it, and that is not a hole in this.** `Ctrl+D` at the machine turns
 the mode on and off without a password. See
 [`Demo mode has a key on the machine's own keyboard`](interface.md#demo-mode-has-a-key-on-the-machines-own-keyboard).
 

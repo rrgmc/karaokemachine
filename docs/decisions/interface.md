@@ -55,8 +55,8 @@ reaches an install with no settings file.
 
 ## The window can be told to stay in front
 
-**`T` holds the window above every other application, and `display.always_on_top` is where it is
-remembered.** It asks what `F11` asks about the same window: how much of the screen the machine
+**`Ctrl+T` holds the window above every other application, and `display.always_on_top` is where it
+is remembered.** It asks what `F11` asks about the same window: how much of the screen the machine
 takes, and whether it keeps it.
 
 **It is for the machine that shares a screen.** One driving a television owns the panel and will
@@ -64,10 +64,10 @@ never reach for this. One on a desk beside a browser and a chat window is behind
 click, and the words go with it. That is the whole of what a karaoke machine is for. Fullscreen is
 not the same answer and cannot be: the point here is that the other windows stay usable.
 
-**A letter and not a modified key.** The modified keys are mostly the debugging shelf:
-`Alt+1`…`Alt+9` for banks, `Ctrl+F12` for the strip. The product controls among them, `Ctrl+F10`,
-`Ctrl+I` and `Ctrl+0`, are there because the bare key each pairs with carries it. This is a control
-an owner is meant to find, and the letters are for whoever is standing at the machine.
+**`Ctrl` with a letter, not a modified function key.** The modified function keys are the debugging
+shelf: `Alt+1`…`Alt+9` for banks, `Ctrl+F12` for the strip. This is a control an owner is meant to
+find. It was a bare `T` until
+[every bare letter became a search](#a-letter-always-searches-and-every-command-takes-ctrl).
 
 **The window is asked rather than tracked**, exactly as fullscreen is, because a compositor may
 decline. Wayland is the case that does: a client there does not get to place itself in the stack. A
@@ -85,20 +85,20 @@ An appliance has no window to raise, so the case that argument protects cannot a
 **No setup program pre-writes it.** An installed machine is the television, which is the one case
 that does not want it.
 
-## `C` shows or hides the mouse pointer, in the mode the window is in
+## `Ctrl+P` shows or hides the mouse pointer, in the mode the window is in
 
-**A window shows the pointer and fullscreen hides it, and `C` flips the mode the window is in.**
-`display.cursor_windowed` starts on and `display.cursor_fullscreen` starts off. A window on a desk
-wants a pointer, and a machine under a television does not. One switch for both would be wrong for
-one of them, and `C` in fullscreen would then change nothing anybody could see.
+**A window shows the pointer and fullscreen hides it, and `Ctrl+P` flips the mode the window is
+in.** `display.cursor_windowed` starts on and `display.cursor_fullscreen` starts off. A window on a
+desk wants a pointer, and a machine under a television does not. One switch for both would be wrong
+for one of them, and the key in fullscreen would then change nothing anybody could see.
 
 **The Menu brings a hidden pointer back while it is up.** A button nobody can point at is no button.
 A machine whose mouse gets knocked turns the Menu off on the owner's page, and then the pointer stays
 hidden.
 
-**A letter beside `F11` and `T`**, for their reason: it is the third question about the same window.
-Both switches are written back when the display closes, on the rules `T` follows. Android and iOS
-draw no pointer, so they neither read the key nor write the settings.
+**`P` for pointer, because `Ctrl+C` copies.** It was a bare `C`. Both switches are written back
+when the display closes, on the rules `Ctrl+T` follows. Android and iOS draw no pointer, so they
+neither read the key nor write the settings.
 
 ## The window opens where it was left
 
@@ -371,11 +371,11 @@ transient, so it costs an idle screen nothing. `display.keypad` remains the mast
 
 ## The transport strip names its keys
 
-**`F1`…`F9`, fixed per command and printed on the buttons — on a desktop only.** `Space`, `N`, `R`,
-`Q`, `M` and the rest are bound too, and nothing says so. The strip is transient by design, so the
+**`F1`…`F9`, fixed per command and printed on the buttons — on a desktop only.** `Space`, `Ctrl+N`,
+`Ctrl+R`, `Ctrl+L`, `Ctrl+M` and the rest are bound too, and nothing says so. The strip is transient by design, so the
 only place those bindings could be learned is the source. The result is a machine whose keyboard
 works and looks as though it does not. A second binding per command fixes the discoverability rather
-than the capability, which is why the letters stay.
+than the capability, which is why the second keys stay.
 
 **Fixed to the command and not to the position on screen.** `MELODY` is absent for a song that
 declares no melody channel. So numbering what happens to be drawn would make `F9` mean one thing
@@ -870,7 +870,7 @@ make the connection, the fix is wording, not a new element.
 ## How many are waiting stands in the corner
 
 **A filled disc with the count in it, top right, on both screens — and drawn at zero too.** The
-number is otherwise only behind the `Q` key or the transport strip's `QUEUE` button. `next: …` names
+number is otherwise only behind the `Ctrl+L` key or the transport strip's `QUEUE` button. `next: …` names
 one song at the top of a playing screen and says nothing about the four behind it. And the idle
 screen says nothing at all. Somebody who has just dialled a number cannot see the queue took it
 without opening the overlay. And a party cannot see it is six deep.
@@ -956,7 +956,7 @@ where they are.
 ## Ctrl+I opens the remote in a browser
 
 **`Ctrl+I` hands the machine's own address to whatever this computer uses for web pages — desktop only,
-and silent unless it fails.** It finishes a question the connect panel raises and cannot answer. `I`
+and silent unless it fails.** It finishes a question the connect panel raises and cannot answer. `Ctrl+J`
 puts the URL and a QR code on the television, which is exactly right for somebody holding a phone.
 It is no answer at all for somebody sitting at the machine. They would have to read a URL off a
 screen and type it into a browser running on the same box.
@@ -991,10 +991,10 @@ characters filling a line there, and it is the screen that already cuts the loop
 
 **The standing card does not carry it**, for the reason it carries no sentence at all. It is a code,
 its address and padding, with no row to share and nowhere to put another. Somebody at the machine
-during a demo song presses `I`.
+during a demo song presses `Ctrl+J`.
 
-**`Ctrl+I`, beside `I`.** `I` shows where the remote is, and `Ctrl+I` opens it here: the pairing
-`F10` and `Ctrl+F10` already use. It is one key on every platform, so the panel names one spelling
+**`Ctrl+I`, and the panel on `Ctrl+J`.** The panel was a bare `I` beside it until every bare letter
+became a search, and two keys keep the panel from naming the key that put it on screen. It is one key on every platform, so the panel names one spelling
 everywhere. It was `F11`, with `Ctrl+F11` on macOS, until fullscreen took `F11` back; see
 [`The keyboard follows the desktop's conventions`](#the-keyboard-follows-the-desktops-conventions).
 
@@ -1208,14 +1208,17 @@ things, against one.
 
 ## Leaving the app
 
-**BACK goes up one level, and out from the top.** A number being typed is cleared; a loaded song is
-stopped; from an empty idle screen the machine closes. Three presses leave from anywhere, every press
-does something visible, and there is **no confirmation**. Android's TV quality guidelines require
-that back exit without one and forbid gating it behind a prompt.
+**BACK closes and cancels, one thing a press, and never ends a song.** In order: Settings, the Songs
+panel (its search field first), the Queue panel, the connect panel, the transport bar, the strip,
+the queue overlay, a number being typed. A loaded song is not a level. It used to be, and Back is the
+button pressed most on a remote, so a stray press stopped whoever was singing.
 
-Going up a level rather than quitting outright is what those guidelines describe for back. It means
-a stray press on a remote costs one song instead of the evening. It matters on a phone as much as on
-a television.
+**From an empty idle screen, BACK leaves the machine only where nothing else can:** Android, iOS and
+the televisions, which have no window chrome and no `Ctrl+Q`. There is **no confirmation**, because
+Android's TV quality guidelines require that back exit without one. A song playing is therefore not
+somewhere back leaves from; Home leaves it on all of those. On a desktop and the Linux appliance,
+BACK from an empty screen does nothing. On the appliance, leaving was the service restarting under a
+television, the console flash `Ctrl+Q` already avoids.
 
 ## Leaving the screen stops the music
 
@@ -1937,7 +1940,7 @@ doubt the rest of the screen.
 ## The connect panel's box is the size of what is in it
 
 **The height is the rows added up; only the width is a fraction of the screen.** The idle panel and
-the `I` overlay were `0.26h` and `0.18h` of the screen. Their rows were `0.55`, `0.70` and `0.85` of
+the connect overlay were `0.26h` and `0.18h` of the screen. Their rows were `0.55`, `0.70` and `0.85` of
 *the box*, and the air around them came from the box's **width**. These were three rules that were
 never compared.
 
@@ -2515,7 +2518,7 @@ the machine ignoring whoever pressed it.
 
 **This is the press somebody already makes, not a new way in.** `Play something` is the labeled
 control, and on a machine whose owner never turned the mode on it is the only one. But whoever is
-standing at a machine that has been filling the gaps between songs all evening reaches for `N`. A
+standing at a machine that has been filling the gaps between songs all evening reaches for `Ctrl+N`. A
 machine that answers *nothing is playing* one poll before it plays something has answered a question
 nobody put to it.
 
@@ -2561,7 +2564,7 @@ arrives before the swap does.
 
 ## Demo mode has a key on the machine's own keyboard
 
-**`D` turns demo mode on and off, and turning it on starts a song straight away.** The two rows
+**`Ctrl+D` turns demo mode on and off, and turning it on starts a song straight away.** The two rows
 above give the mode a clock, an owner's switch behind a password, and a one-shot button
 on the remote. Between them they leave out the person actually standing at the machine. That person
 would otherwise have to pick up a phone and sign in to `/admin/`, on the one surface where nobody is
@@ -2571,22 +2574,21 @@ holding a phone.
 [`Turning demo mode on is an owner's act`](api-and-network.md#turning-demo-mode-on-is-an-owners-act-knowing-it-is-on-is-not)
 rather than an exception to it.** That decision gates the *route*. Somebody who found the
 machine on the network could otherwise make a box in a house they are not in play music indefinitely.
-Whoever presses `D` is in the room the sound comes out of and can press it again.
+Whoever presses `Ctrl+D` is in the room the sound comes out of and can press it again.
 
 It is the position `--play`, `F10` and dropping a package on the window all already take. That
 position is about what a person at the keyboard is allowed to do. Of those, opening a folder is the
 one that reaches *outside* the machine, where this does not.
 
-**`D`, a bare letter, because the function row is full and has nothing to pair with.** `F1`…`F9` are
+**`Ctrl+D`, a letter, because the function row is full and has nothing to pair with.** `F1`…`F9` are
 the transport strip, `F10` is the packages folder, `F11` fullscreen and `F12` the frame meter.
 The only modified key on that row that is not a debugging control is
 `Ctrl+F10`. Its whole argument is the pairing: `F10` shows you where songs go, and `Ctrl+F10` picks
 up what you put there.
 
 Nothing on that row pairs with demo mode, so a `Ctrl+F<n>` would be an
-arbitrary number beside an unrelated key. The letters are for whoever is standing at the machine,
-which is exactly who this is for. The same reasoning put `T` on a letter, rather than on a
-modifier.
+arbitrary number beside an unrelated key. The same reasoning put `Ctrl+T` on a letter. It was a
+bare `D` until every bare letter became a search.
 
 **Turning it on asks for a song rather than moving the deadline.** The clock counts *idleness*, so a
 press in a room that has just been singing would do nothing at all for a minute. The switch
@@ -2602,7 +2604,7 @@ when nobody is in front of it. A key pressed at the machine is the evening's swi
 quietly rewrote `settings.json` would be the only binding on this keyboard that did.
 
 **Switching it off leaves the song playing**, for the reason the route gives: it is a mode, not a
-transport command. `N` is one key away for somebody who meant stop, and it is the same key that takes
+transport command. `Ctrl+N` is one key away for somebody who meant stop, and it is the same key that takes
 a demo's turn in every other circumstance.
 
 **It answers on the flash band, and it is the only toggle here that needs to.** The rule on this
@@ -2628,14 +2630,14 @@ starts, and it is the only time the address is on screen without being asked for
 **This is the missing half of demo mode rather than a decoration on it.** The feature exists because a
 room should be able to hear what the box holds *without first working out how to drive it*. The one
 thing that would let them drive it is otherwise on the idle screen they are not looking at. It is also
-behind `I`, a key nobody in the room knows about. A demo song is precisely the moment when everybody
+behind `Ctrl+J`, a key nobody in the room knows about. A demo song is precisely the moment when everybody
 present has been given a reason to want the remote and no way to get it.
 
-**Four things take it away, and each is already the rule for something else on this screen.** The `I`
+**Four things take it away, and each is already the rule for something else on this screen.** The connect
 overlay wins, because it is bigger, carries the detail lines, and somebody asked for it. The transport
 strip wins, for the reason the demo line already yields to it. A number being dialled wins,
 because the dial box is half the width and centered, so its right edge reaches exactly this panel's
-left edge. The `I` overlay overlaps it too and gets away with it by being gone in eight seconds. And a
+left edge. The connect overlay overlaps it too and gets away with it by being gone in eight seconds. And a
 queued song takes it away by ending the demo.
 
 **A fifth is the sharpest: the demo line outranks the panel.** `The demo line, and why
@@ -2656,7 +2658,7 @@ never shortened, and the panel never changes width between one machine and the n
 
 Sized on both axes from the code, it comes out 130 pixels wide at 720p and prints `http://19…`, which
 is worse than printing nothing. Somebody whose camera will not focus is exactly who a caption is for.
-What the shape buys is a code **larger** than the `I` overlay's, in a card a fifth the area. The
+What the shape buys is a code **larger** than the connect overlay's, in a card a fifth the area. The
 headline and the three detail lines are gone.
 
 **It says nothing about the key that opens the remote here**, and that is the same shape as the
@@ -2664,13 +2666,13 @@ paragraph below, not a second decision. The other two sizes carry that line out 
 have. This one has a code, an address and padding, so there is no row to take it from and nowhere to
 put another. The ultrawide gives the card nine pixels of clearance under the lyrics against a row
 costing forty-four. The code may not shrink below the overlay's without giving up the claim the card
-exists for. Somebody sitting at the machine during a demo song presses `I`, which is the size that
+exists for. Somebody sitting at the machine during a demo song presses `Ctrl+J`, which is the size that
 does say it.
 
 **And with no address it draws nothing at all**, where the other two sizes say what is wrong in words.
 Loopback-only, no network and a failed bind each have an honest one-line explanation, and a line is the
 thing this size has no room for. A card reading *No network* for the length of every demo song, every
-demo song, is noise. The idle screen and the `I` overlay both still say it, and they are where somebody
+demo song, is noise. The idle screen and the connect overlay both still say it, and they are where somebody
 diagnosing it is looking.
 
 ## The display draws at the screen's rate, not as fast as it can
@@ -2992,9 +2994,8 @@ what it was told. The owner's page carries the same act behind the admin passwor
 **Restart** that ends the application and lets the supervisor start it again. And `Ctrl+Q` is the
 keyboard's spelling of whichever of the two the host can do.
 
-**`Ctrl+Q` and not `Q`.** Plain `Q` shows the queue, is documented in the README, and is the kind of
-binding somebody learns without being told. So taking it would mean the letter people press to
-glance at what is next ends the evening instead. The modifier is what this project already uses.
+**`Ctrl+Q`, which is why the queue's glance is `Ctrl+L`.** One key must never both glance at what
+is next and end the evening. The modifier is what this project already uses.
 `km-tray` puts `⌘/Ctrl+Q` on the Quit item of the two programs that have a menu, and the machine now
 agrees with them. This is a fourth door onto one exit in exactly the sense
 [`The windowed tools have a menu bar on macOS`](#the-windowed-tools-have-a-menu-bar-on-macos)
@@ -3138,7 +3139,7 @@ opened the remote while `F` was fullscreen, and `F` was fullscreen while `Ctrl+F
 | Job | Key | Was |
 |---|---|---|
 | Fullscreen | `F11`, or `Alt+Enter` | `F` |
-| Open the remote in a browser | `Ctrl+I`, beside `I` | `F11`, `Ctrl+F11` on macOS |
+| Open the remote in a browser | `Ctrl+I` | `F11`, `Ctrl+F11` on macOS |
 | Put the song back in its own key | `Ctrl+0` | `K` |
 | Change the SoundFont bank | `Alt+1`…`Alt+9` | `Ctrl+1`…`Ctrl+9` |
 | `Esc` in a window | nothing | quit |
@@ -3149,9 +3150,9 @@ Its window server takes `F11` for *Show Desktop* before an application is offere
 `Alt+Enter` is the other common fullscreen key, and one second spelling serves every platform, where
 the old `Ctrl+F11` was a macOS exception the connect panel had to know about.
 
-**`Ctrl+0` resets the key the way a browser resets its zoom**, beside `+` and `-`. It is the one
-key-reset a remote's keyboard can still reach: a remote's keyboard turns `K` into search. That
-leaves `Ctrl` with a digit one job, so the bank switcher moved to `Alt`.
+**`Ctrl+0` resets the key the way a browser resets its zoom**, beside `+` and `-`. A bare `K` is a
+search now, like every letter. That leaves `Ctrl` with a digit one job, so the bank switcher moved
+to `Alt`.
 
 **`Alt` with a digit is read from where the key sits, not from what it types.** macOS's Option types
 another character (`Option+1` is `¡`), and SDL reports that character as the keycode.
@@ -3161,7 +3162,7 @@ most European layouts, as both at once. Read as Control, `AltGr+Q` would have qu
 
 **`Esc` never quits.** It closes what is open and leaves fullscreen, and in a window it stops there.
 One stray press would end the evening, and `Ctrl+Q` already says quit. On a television `Esc` is the
-remote's Back, which [`Leaving the app`](#leaving-the-app) describes and which is unchanged.
+remote's Back, which [`Leaving the app`](#leaving-the-app) describes.
 
 **`Home` opens the song search**, the job a remote's Home has: choosing a song is the machine's
 home. Only the search field has a start of line, so there Home keeps its usual job and takes the
@@ -3171,13 +3172,53 @@ does.
 **`F1`…`F9` stay the transport strip**, for [`The transport strip names its
 keys`](#the-transport-strip-names-its-keys).
 
-## Desktop search uses `/` and `Ctrl+F`, not bare letters
+## A letter always searches, and every command takes `Ctrl`
 
-**On a desktop, `/` or `Ctrl+F` on the idle or playing screen opens the Songs panel with the search
-field focused.** Bare letters (`T`, `C`, `I`, `Q`, `N`, `R`, `M`) stay intact as single-letter
-hotkeys on the idle and playing screens. Turning bare typing into search would steal every shortcut
-somebody already uses from a keyboard. **Bare `F` does nothing**, so the letter means one thing:
-with `Ctrl`, find.
+**A bare letter opens the Songs panel with that letter typed, on every platform, and presses no
+command.** An open panel whose field has lost the typing takes it back. Every command a letter used
+to press is on `Ctrl` with a letter:
+
+| Job | Key | Was |
+|---|---|---|
+| Skip to the next song | `Ctrl+N` | `N` |
+| Start the song again | `Ctrl+R` | `R` |
+| The guide melody | `Ctrl+M` | `M` |
+| The next wallpaper | `Ctrl+W` | `W` |
+| The queue's glance | `Ctrl+L` | `Q` |
+| The connect panel | `Ctrl+J` | `I` |
+| The window in front | `Ctrl+T` | `T` |
+| The mouse pointer | `Ctrl+P` | `C` |
+| Demo mode | `Ctrl+D` | `D` |
+
+**The same letter where `Ctrl` leaves it free.** `Ctrl+Q` quits, `Ctrl+I` opens the remote and
+`Ctrl+C` copies, so the queue, the connect panel and the pointer took the nearest letter that says
+what they are: `L` for the list, `J` for joining from a phone, `P` for the pointer.
+
+**Why every platform.** A keyboard that reaches a machine is as often a remote's, an air mouse with
+letters on its back, as a desk's, and the machine cannot tell which. The Debian appliance shares one
+binary with a Linux desktop, and a desktop may be the player with a remote's receiver plugged in. A
+switch for it (`display.remote_keyboard`, *Keyboard is a remote's*) was tried and retired: it was
+off on the appliance by default, so its remote's letters toggled demo mode. And a single letter that
+ends a song, as `N` did, is a trap on any keyboard somebody holds in a lap. Digits stay the song
+number, and `+`, `-`, `,`, `.` and `Space` are not letters and keep their jobs.
+
+**A kept evening's question is the exception: while it waits, a bare `N` answers it**, because the
+question names that key and a remote may have no `Ctrl`.
+
+**A key opens the panel in the D-pad's layout, letter rail and highlight, on a desktop too**,
+unless a touch has already set the screen's scale. That layout draws its rows at the mouse's sizes,
+so a desk loses nothing. A pointer then leaves an open panel there: an air mouse drifts whenever it
+is held, and each drift used to flip the open panel between the two layouts under the D-pad. The
+pointer still clicks.
+
+**`/`, `Ctrl+F` and `Home` open the panel with the field empty.** **Bare `F` is a search**, like
+every letter.
+
+**Closing the panel forgets the search.** The next person to open the list is usually somebody else,
+looking for something else, and a remote has no quick way to empty a field it finds full. The
+filters stay: a language or a package is a choice about the evening. **`Delete` empties the field in
+one press**, as it clears a number on the pad, at the cost of the field's forward delete. **Back and
+`Esc` empty a field with words in it**, then leave the field, then close the panel, one at a time.
 
 **On a touch screen, the on-screen keyboard rises only after tapping the search field.** Opening
 the Songs panel alone does not raise it, because an on-screen keyboard covers half of a landscape
@@ -3195,36 +3236,6 @@ open, each further press hops between the field and the results, landing on the 
 the list as it is scrolled: the two places a search is used from, a press apart on a remote that
 has no Tab. `/` and `Ctrl+F` only ever take the cursor back to the field.
 
-## A remote's keyboard searches
-
-**With `display.remote_keyboard` on, a bare letter opens the Songs panel with that letter typed,
-and presses no shortcut.** An open panel whose field has lost the typing takes it back. Digits
-stay the song number, and Control, Alt and the platform key still reach their shortcuts, so
-`Ctrl+Q` still quits and `Ctrl+0` still puts the song back in its own key. `+`, `-`, `,` and `.`
-are not letters and keep their jobs. A kept evening's question is the exception: while it waits, `N` answers it,
-because that is the key it names. The panel opens in the D-pad's layout, letter rail and
-highlight, on a desktop too, unless a touch has already set the screen's scale. A pointer then
-leaves it there: an air mouse drifts whenever it is held, and each drift used to flip the open
-panel between the two layouts under the D-pad. The pointer still clicks.
-
-**On by default on Android, Tizen and webOS, and off elsewhere.** A keyboard that reaches a
-television is an air-mouse remote with letters on its back, or a keyboard on the sofa. The person
-holding it wants a song, and nothing on those platforms names the letter shortcuts, because the
-strip's hints are desktop only. There, `N` skipping the song being sung is a trap. On a desktop the
-shortcuts stay, as the decision above says.
-
-**A switch on the owner's page, not only a `cfg!`, because the platform cannot always know.** The
-Debian appliance shares one binary with a Linux desktop and cannot tell the two apart, and an air
-mouse moves the pointer that would otherwise reveal a desktop. A desktop computer used as the
-karaoke player, with a remote's USB receiver plugged in, is the same case from the other side. So
-*Keyboard is a remote's* sits in the Screen card of *This machine*, beside the panels switch, and
-is stored as `display.remote_keyboard`. The screen reads it at each key press, so the switch needs
-no restart. It is one switch, and it does not make a profile for any make of remote: the behavior
-follows from what the keyboard is for, not from which keyboard it is.
-
-**`Q`'s glance at the queue is the cost on a television.** The Queue panel is reached from the
-Songs panel's Queue chip, the transport strip, and a remote's Menu key instead.
-
 ## A remote's buttons are bound by their standard key codes
 
 **Each button is bound by the key it sends, never by the remote it is on.** A remote's receiver is
@@ -3237,10 +3248,25 @@ meaning too:
 | Key code | What the machine does |
 |---|---|
 | `AC_SEARCH`, a keyboard's Find | Open the Songs panel; once open, hop between the field and the results |
-| `AC_HOME` | Open the Songs panel, and close it again. A karaoke machine's home is its song list. Never a deeper Back, which walks out of the machine from the top |
-| The Menu key (`Application` from a Windows or Linux keyboard, `Menu` from Android's) | Show the queue: the Queue panel from inside the Songs panel, and the `Q` overlay elsewhere. ≡ is the picture on the queue's own button |
+| `AC_HOME` | Open the Songs panel, and close it again. A karaoke machine's home is its song list |
+| The Menu key (`Application` from a Windows or Linux keyboard, `Menu` from Android's) | Show the queue: the Queue panel from inside the Songs panel, and the queue overlay elsewhere. ≡ is the picture on the queue's own button |
 | `MEDIA_SELECT` | During a song, bring the transport bar up with Play/Pause highlighted, and put it away on a second press. Nothing without a song, when the bar has no position to show |
 | Page Up, Page Down | A page through the Songs and Queue lists, carrying the D-pad's row. Unbound outside them |
+| Volume up, Volume down | The music volume, 5% a press, said on the flash band |
+| Mute | The music off, and back on at the volume it had |
+| `MEDIA_NEXT` | Nothing |
+
+**Next is unbound, because a stray press ended the song being sung.** It is a button among the ones
+held in a hand all evening. Skipping takes `F4`, `Ctrl+N` or the bar's Next, each of which somebody
+has to mean. Previous still restarts: a stray press costs the singer a few seconds, not the song.
+
+**The volume keys move the music volume, not the room's.** The volume a phone's remote shows is the
+one they step, in its whole percentages, so the two never disagree by a rounding. The amplifier has
+no control the machine can reach, and the sound card's level is
+[installation configuration](audio.md#the-machine-sets-the-level-its-output-runs-at), set once when
+the room is balanced. Mute remembers the level only in the running screen: a volume key while muted
+starts from silence, and a restart while muted comes back silent. On Windows the operating system
+moves its own volume on the same press, which is the launch keys' bargain below.
 
 **Android keeps Home, and probably the launch keys, for itself.** Those rows are for a desktop and
 the Linux appliance; the search key, the Menu key and the page keys reach the machine on Android
@@ -3255,8 +3281,9 @@ keyboard hook inside the machine, which is not worth it for a desktop that is no
 **Some buttons cannot be bound, and that is measured rather than assumed.** A Mail key has no SDL
 keycode. A microphone button sends audio, not a key. Some remotes' zoom keys reach Windows as
 nothing at all; what they send on Android is still unmeasured. Every key the screen acts on is
-logged at debug level, and so is a key SDL cannot name, by scancode, so the next remote is read
-off a log rather than guessed.
+logged at debug level. **A key it does not act on is logged at info**, by keycode and scancode, and
+so is a key SDL cannot name, so the next remote is read off one press each in a journal nobody
+turned debugging on for.
 
 ## On touch, a point is never smaller than the display's own
 
@@ -3276,9 +3303,9 @@ its density, comes out where it was.
 panels stop above the lyrics, so on a phone they show a row or two at finger size rather than
 several too small to hit.
 
-## The `Q` queue overlay stays beside the Queue panel
+## The queue overlay stays beside the Queue panel
 
-**`Q` remains the lightweight mid-song glance at who is up next, while the Queue panel is for
+**`Ctrl+L` remains the lightweight mid-song glance at who is up next, while the Queue panel is for
 editing the queue and answering requests.** Replacing the quick read-only overlay with a full
 interactive card would make a casual glance heavier than it needs to be.
 
