@@ -305,10 +305,16 @@ impl SongsController {
     }
 
     /// Closes the Songs panel and releases any active text input or scroll drag.
+    ///
+    /// **The search goes with it.** The next person to open the list is usually somebody else,
+    /// looking for something else, and a remote has no quick way to empty a field it finds full.
+    /// The filters stay: a language or a package is a choice about the evening, not one song.
+    /// [`Self::open`] searches again, so the rows follow the empty field.
     pub fn close(&mut self) {
         self.open = false;
         self.open_popup = None;
         self.focus = None;
+        self.input.clear();
         self.input.deactivate();
         self.scroll.end_thumb_drag();
         self.scroll.end_touch();
@@ -428,6 +434,9 @@ impl SongsController {
             return SongsKeyOutcome::Ignored;
         }
         self.last_activity = Instant::now();
+        // Back and Escape take one thing away at a time: an open filter list, then the words being
+        // typed, then the field, then the panel. Emptying the words is its own press so a remote
+        // can start a search over without walking the caret back one letter at a time.
         if matches!(key, Keycode::Escape | Keycode::AcBack) {
             if let Some(kind) = self.open_popup.take() {
                 if self.focus.is_some()
@@ -437,11 +446,20 @@ impl SongsController {
                         .header_index_of(SongsHit::Filter(kind))
                         .map(SongsFocus::Header);
                 }
+            } else if self.input.is_active() && !self.input.text().is_empty() {
+                self.clear_search(api, rt);
             } else if self.input.is_active() {
                 self.input.deactivate();
             } else {
                 self.close();
             }
+            return SongsKeyOutcome::Consumed;
+        }
+        // Delete empties the search in one press, wherever the caret is and whether or not the
+        // field has the typing: the number pad's Delete clears the number the same way. The field's
+        // own forward delete is the price, and a search is a few words, not a document.
+        if key == Keycode::Delete && !keymod.intersects(Mod::LSHIFTMOD | Mod::RSHIFTMOD) {
+            self.clear_search(api, rt);
             return SongsKeyOutcome::Consumed;
         }
         // A remote's Home opened the panel and closes it, and so does a keyboard's, except while the
