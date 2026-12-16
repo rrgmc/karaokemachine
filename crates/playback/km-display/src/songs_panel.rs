@@ -256,12 +256,23 @@ impl SongsPanel {
         let margin_x = (width * theme.margin).round();
         let margin_y = (height * theme.margin).round();
 
+        // The television's scale is the D-pad's layout, a letter rail instead of the A–Z chip, and
+        // nothing bigger: its rows are the compact ones. At the television's own sizes a playing
+        // song left room for two and a half rows on any screen, since the scale follows the
+        // height; this is five, and a list that shows two songs is not a list.
+        let letter_rail = scale.is_tv();
+        let scale = if letter_rail {
+            Scale::new(scale.px, Mode::Mouse)
+        } else {
+            scale
+        };
+
         let target = scale.target();
         let gap = scale.gap();
         let pad_x = scale.pt(14.0).round();
         let pad_y = scale.pt(10.0).round();
 
-        let max_w = scale.pt(if scale.is_tv() { 1360.0 } else { 1120.0 });
+        let max_w = scale.pt(1120.0);
         let avail_w = (width - 2.0 * margin_x).max(0.0);
         let card_w = avail_w.min(max_w);
         let card_x = ((width - card_w) / 2.0).round();
@@ -286,14 +297,14 @@ impl SongsPanel {
         let close_btn = FRect::new(rx, header_y, target, target);
         rx -= gap;
 
-        let queue_w = scale.pt(if scale.is_tv() { 132.0 } else { 96.0 });
+        let queue_w = scale.pt(96.0);
         rx -= queue_w;
         let queue_btn = FRect::new(rx, header_y, queue_w, target);
         rx -= gap;
 
-        let initial_chip = if scale.is_tv() {
-            // On TV, the vertical letter rail replaces the A–Z header dropdown, leaving more room
-            // for the search field and larger 10-foot filter chips.
+        let initial_chip = if letter_rail {
+            // With the D-pad, the vertical letter rail replaces the A–Z header dropdown, leaving more
+            // room for the search field.
             None
         } else {
             let initial_w = scale.pt(64.0);
@@ -303,12 +314,12 @@ impl SongsPanel {
             Some(rect)
         };
 
-        let lang_w = scale.pt(if scale.is_tv() { 148.0 } else { 110.0 });
+        let lang_w = scale.pt(110.0);
         rx -= lang_w;
         let language_chip = FRect::new(rx, header_y, lang_w, target);
         rx -= gap;
 
-        let field_w = scale.pt(if scale.is_tv() { 164.0 } else { 118.0 });
+        let field_w = scale.pt(118.0);
         rx -= field_w;
         let field_chip = FRect::new(rx, header_y, field_w, target);
         rx -= gap;
@@ -320,19 +331,13 @@ impl SongsPanel {
         // Table column header + scrollable results viewport below the header row (plus a vertical
         // letter rail on TV).
         let col_header_y = header_y + target + (gap * 0.75).round();
-        let col_header_h = scale
-            .pt(if scale.is_tv() || scale.is_touch() {
-                26.0
-            } else {
-                20.0
-            })
-            .round();
+        let col_header_h = scale.pt(if scale.is_touch() { 26.0 } else { 20.0 }).round();
         let list_y = col_header_y + col_header_h + scale.pt(4.0).round();
         let list_h = (card.y + card.h - pad_y - list_y).max(0.0);
         let row_gap = scale.pt(4.0).round();
-        let rail_btn_h = scale.pt(44.0).round();
-        let (rail_viewport, rail_content_h, viewport, col_header) = if scale.is_tv() {
-            let rail_w = scale.pt(92.0).round();
+        let rail_btn_h = target;
+        let (rail_viewport, rail_content_h, viewport, col_header) = if letter_rail {
+            let rail_w = scale.pt(64.0).round();
             let rail_rect = FRect::new(
                 card.x + pad_x,
                 col_header_y,
@@ -624,10 +629,10 @@ impl SongsPanel {
         let gap = s.gap();
         let pad_x = s.pt(8.0).round();
         let (_, grow) = self.row_text();
-        let code_w = s.pt(if s.is_tv() { 104.0 } else { 74.0 * grow });
-        let len_w = s.pt(if s.is_tv() { 82.0 } else { 56.0 * grow });
-        let check_w = s.pt(if s.is_tv() { 28.0 } else { 22.0 });
-        let btn_w = s.pt(if s.is_tv() { 104.0 } else { 72.0 });
+        let code_w = s.pt(74.0 * grow);
+        let len_w = s.pt(56.0 * grow);
+        let check_w = s.pt(22.0);
+        let btn_w = s.pt(72.0);
 
         let mut rx = self.viewport.x + row_w - pad_x;
         rx -= btn_w;
@@ -805,7 +810,7 @@ impl SongsPanel {
             }
             if focused_row {
                 // `Outline` strokes one point; stacked inward to the width of a focus ring.
-                let width = s.pt(if s.is_tv() { 3.0 } else { 2.0 }).round().max(1.0);
+                let width = s.pt(2.0).round().max(1.0);
                 let step = s.pt(1.0).max(1.0);
                 let mut inset = 0.0;
                 while inset < width {
@@ -880,7 +885,7 @@ impl SongsPanel {
                 let fill = sm_ui::color::mix(ui.accent, ui.ink, left.clamp(0.0, 1.0));
                 // Inside a D-pad focus ring, so the flash does not hide where focus is.
                 let ring = if self.state.focus == Some(SongsFocus::Row(i)) {
-                    s.pt(if s.is_tv() { 3.0 } else { 2.0 })
+                    s.pt(2.0)
                 } else {
                     0.0
                 };
@@ -1242,6 +1247,22 @@ impl SongsPanel {
         next
     }
 
+    /// The result row at the top of the list as it is scrolled, or `None` with no results.
+    ///
+    /// Where the D-pad lands when it jumps into the list rather than walking down to it, so the
+    /// list does not scroll away from what somebody was looking at.
+    #[must_use]
+    pub fn top_row(&self) -> Option<usize> {
+        let last = self.state.rows.len().checked_sub(1)?;
+        let step = self.row_h + self.row_gap;
+        let row = if step > 0.0 {
+            (self.state.scroll / step).ceil().max(0.0) as usize
+        } else {
+            0
+        };
+        Some(row.min(last))
+    }
+
     /// Moves a page through the results, for a Page Up or Page Down key.
     ///
     /// A page is the rows that fit, less one kept for context. A focused row moves by that many and
@@ -1357,6 +1378,39 @@ mod tests {
         assert_eq!(page_rows(399.0, 40.0), 8);
         assert_eq!(page_rows(30.0, 40.0), 1);
         assert_eq!(page_rows(400.0, 0.0), 1);
+    }
+
+    /// A list that shows two songs is not a list. While a song plays the panel stops above the
+    /// lyrics, which leaves the least room it ever has; the D-pad's layout once fitted two and a
+    /// half rows there on every screen.
+    #[test]
+    fn a_playing_song_leaves_room_for_five_results() {
+        for (w, h) in [
+            (1280.0, 720.0),
+            (1920.0, 1080.0),
+            (2560.0, 1080.0),
+            (3840.0, 2160.0),
+        ] {
+            for mode in [Mode::Mouse, Mode::Tv] {
+                let panel = SongsPanel::for_screen(w, h, base_state(true), None, mode);
+                let rows = panel.viewport().h / (panel.row_h + panel.row_gap);
+                assert!(rows >= 5.0, "{w}x{h} {mode:?}: {rows:.1} rows");
+            }
+        }
+    }
+
+    #[test]
+    fn the_top_row_is_the_first_one_wholly_in_view() {
+        let mut state = base_state(false);
+        let panel = SongsPanel::for_screen(1280.0, 720.0, state.clone(), None, Mode::Mouse);
+        assert_eq!(panel.top_row(), Some(0));
+        let pitch = panel.row_h + panel.row_gap;
+        state.scroll = pitch * 1.5;
+        let panel = SongsPanel::for_screen(1280.0, 720.0, state.clone(), None, Mode::Mouse);
+        assert_eq!(panel.top_row(), Some(2.min(state.rows.len() - 1)));
+        state.rows.clear();
+        let panel = SongsPanel::for_screen(1280.0, 720.0, state, None, Mode::Mouse);
+        assert_eq!(panel.top_row(), None);
     }
 
     #[test]

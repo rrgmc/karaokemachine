@@ -444,10 +444,25 @@ impl SongsController {
             }
             return SongsKeyOutcome::Consumed;
         }
-        // The key that opened the panel closes it: a remote's search key, or a keyboard's Find. Not
-        // `/` or `Ctrl+F`, which take the cursor back to the field below.
-        if matches!(key, Keycode::AcSearch | Keycode::Find) {
+        // A remote's Home opened the panel and closes it.
+        if key == Keycode::AcHome {
             self.close();
+            return SongsKeyOutcome::Consumed;
+        }
+        // A remote's search key, and a keyboard's Find, hop between the two places a search is
+        // used from: the field, and the results at the row on top of the list. Not `/` or `Ctrl+F`,
+        // which only ever take the cursor back to the field.
+        if matches!(key, Keycode::AcSearch | Keycode::Find) {
+            let in_list = !self.input.is_active()
+                && matches!(self.focus, Some(SongsFocus::Row(_) | SongsFocus::Rail(_)));
+            self.open_popup = None;
+            if in_list {
+                self.focus = None;
+                self.input.activate();
+            } else if let Some(row) = panel.and_then(SongsPanel::top_row) {
+                self.input.deactivate();
+                self.focus = Some(SongsFocus::Row(row));
+            }
             return SongsKeyOutcome::Consumed;
         }
         // A remote's queue key goes to the queue from here as the header's Queue button does.

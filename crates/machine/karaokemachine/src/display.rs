@@ -3025,20 +3025,6 @@ fn run_with(
                             }
                             DisplayAction::Back
                         }
-                        // Everything Back would close, in one press, and never the step past it
-                        // that leaves the machine.
-                        DisplayAction::Home => {
-                            songs.close();
-                            queue_panel.close();
-                            settings_open = false;
-                            show_queue = false;
-                            show_connect = false;
-                            bar_seek_active = false;
-                            bar_focus = None;
-                            bar_until = None;
-                            pacing.redraw();
-                            continue;
-                        }
                         // The D-pad's first press during a song, as its own key, and a second
                         // press puts the bar away rather than waiting out the linger.
                         DisplayAction::ShowBar => {
@@ -5443,8 +5429,8 @@ fn handle(
             // Likewise: it answers on the flash band, because a mode has nothing on screen of its
             // own to speak with. See the arm in the event loop.
         }
-        DisplayAction::Home | DisplayAction::ShowBar => {
-            // Likewise: the panels and the bar are the event loop's own.
+        DisplayAction::ShowBar => {
+            // Likewise: the bar is the event loop's own.
         }
         DisplayAction::Quit => return true,
     }

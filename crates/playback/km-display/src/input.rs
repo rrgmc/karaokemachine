@@ -188,14 +188,6 @@ pub enum DisplayAction {
     /// rather than the party. What each level means is decided by the caller, which is the only place
     /// that knows what is on screen.
     Back,
-    /// Close every panel and overlay, and stay in the machine.
-    ///
-    /// A remote's Home key, and a keyboard's browser Home. Not a deeper [`Self::Back`]: Back walks
-    /// out of the machine from the top, and a Home key that quit would end the evening from the
-    /// button people press to get *back* to it. It leaves the song, the queue and a typed number
-    /// alone, because none of those covers the screen. Android keeps Home for itself, so this is
-    /// for a desktop and the Linux appliance.
-    Home,
     /// Bring the transport bar up during a song with Play/Pause highlighted, or put it away again.
     ///
     /// A launch key that means "open the media player", which some remotes carry on a button of
@@ -497,7 +489,10 @@ pub fn action_for(key: Keycode, ctrl: bool) -> Option<DisplayAction> {
         // surface consumes the key and forwards it as `AC_BACK` unconditionally, so this needs no
         // hint and no change to SDL's Java.
         K::AcBack => DisplayAction::Back,
-        K::AcHome => DisplayAction::Home,
+        // A remote's Home: a karaoke machine's home is its song list. Never a deeper Back, which
+        // walks out of the machine from the top. Android keeps Home for itself, so this is for a
+        // desktop and the Linux appliance.
+        K::AcHome => DisplayAction::OpenSongs,
         // The keyboard's Menu key: `Application` from a Windows or Linux keyboard, `Menu` from
         // Android's. A remote's ≡ sends it, and ≡ is the picture on the queue's own button. It gives a
         // remote the queue's glance, which `Q` gives up where a remote's keyboard searches.
@@ -653,10 +648,10 @@ mod tests {
     }
 
     #[test]
-    fn a_remotes_home_closes_panels_its_menu_key_shows_the_queue_and_its_media_key_the_bar() {
+    fn a_remotes_home_searches_its_menu_key_shows_the_queue_and_its_media_key_the_bar() {
         assert_eq!(
             action_for(Keycode::AcHome, false),
-            Some(DisplayAction::Home)
+            Some(DisplayAction::OpenSongs)
         );
         assert_eq!(
             action_for(Keycode::MediaSelect, false),
