@@ -98,6 +98,19 @@ pub fn search_letter(key: Keycode, keymod: Mod) -> Option<char> {
     })
 }
 
+/// Which way a Page Up or Page Down key moves a panel's list, or `None` for any other key.
+///
+/// Inside the Songs and Queue panels only. Outside them there is no list, so the keys stay unbound
+/// rather than borrowing a meaning that would differ from the panel's.
+#[must_use]
+pub fn page_direction(key: Keycode) -> Option<UiDirection> {
+    match key {
+        Keycode::PageUp => Some(UiDirection::Up),
+        Keycode::PageDown => Some(UiDirection::Down),
+        _ => None,
+    }
+}
+
 /// What a key press on [`SongsController`] asks the display loop to do next.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SongsKeyOutcome {
@@ -428,6 +441,44 @@ impl SongsController {
                 self.input.deactivate();
             } else {
                 self.close();
+            }
+            return SongsKeyOutcome::Consumed;
+        }
+        // A remote's Home opened the panel and closes it, and so does a keyboard's, except while the
+        // field is typing: there it takes the caret to the start, as Home does in any text box.
+        if key == Keycode::AcHome || (key == Keycode::Home && !self.input.is_active()) {
+            self.close();
+            return SongsKeyOutcome::Consumed;
+        }
+        // A remote's search key, and a keyboard's Find, hop between the two places a search is
+        // used from: the field, and the results at the row on top of the list. Not `/` or `Ctrl+F`,
+        // which only ever take the cursor back to the field.
+        if matches!(key, Keycode::AcSearch | Keycode::Find) {
+            let in_list = !self.input.is_active()
+                && matches!(self.focus, Some(SongsFocus::Row(_) | SongsFocus::Rail(_)));
+            self.open_popup = None;
+            if in_list {
+                self.focus = None;
+                self.input.activate();
+            } else if let Some(row) = panel.and_then(SongsPanel::top_row) {
+                self.input.deactivate();
+                self.focus = Some(SongsFocus::Row(row));
+            }
+            return SongsKeyOutcome::Consumed;
+        }
+        // A remote's queue key goes to the queue from here as the header's Queue button does.
+        // Before the field, which would otherwise take it as a key it does not use.
+        if matches!(key, Keycode::Application | Keycode::Menu) {
+            self.close();
+            return SongsKeyOutcome::OpenQueue { dpad: true };
+        }
+        // Before the field, so a page key scrolls the results while somebody is still typing.
+        if let Some(direction) = page_direction(key) {
+            if let Some(p) = panel
+                && let Some(next) = p.page(direction, &mut self.scroll)
+            {
+                self.input.deactivate();
+                self.focus = Some(next);
             }
             return SongsKeyOutcome::Consumed;
         }
@@ -919,6 +970,14 @@ mod tests {
             search_letter(Keycode::N, Mod::CAPSMOD | Mod::RSHIFTMOD),
             Some('n')
         );
+    }
+
+    #[test]
+    fn only_the_page_keys_page() {
+        assert_eq!(page_direction(Keycode::PageUp), Some(UiDirection::Up));
+        assert_eq!(page_direction(Keycode::PageDown), Some(UiDirection::Down));
+        assert_eq!(page_direction(Keycode::Down), None);
+        assert_eq!(page_direction(Keycode::Home), None);
     }
 
     #[test]

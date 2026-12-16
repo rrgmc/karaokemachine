@@ -65,7 +65,26 @@ A remote's media keys, or a keyboard's, work during a song too:
 ## Searching for a song
 
 `/`, `Ctrl+F` or `Home` opens the song search with the cursor in it. So does a remote's search key,
-or a keyboard's Find key.
+or a keyboard's Find key. Once the search is open, the search key jumps between the box you type in and
+the list of songs, where the arrows, Page Up and Page Down move through it and OK queues the one
+that is lit.
+
+## A remote's other buttons
+
+A remote that plugs into the computer or the box through a small USB receiver works like a
+keyboard, and its buttons do what their keys mean:
+
+| Button | What it does |
+|---|---|
+| Home | Open the song search, and close it again |
+| ≡, the menu button | Show the queue |
+| A media or film button | During a song, bring up the bar of song controls with Pause lit; again to put it away |
+| Page Up, Page Down | Move a page through the songs or the queue |
+| Back | Go back one step |
+
+Which buttons a remote has, and which picture each one carries, depends on the remote. On an
+Android box, Home always goes to Android's own home screen. On Windows, the search, Home and media
+buttons also open Windows' search, the browser or the music player, which the machine cannot stop.
 
 **A remote with letter keys searches as you type.** Some remotes have a small keyboard on the back.
 With *Keyboard is a remote's* on, a letter opens the song search with that letter typed, and the

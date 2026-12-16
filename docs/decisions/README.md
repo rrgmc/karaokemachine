@@ -488,6 +488,7 @@ it are the same entry. How the thing is built is [`ARCHITECTURE.md`](../ARCHITEC
 - [The keyboard follows the desktop's conventions](interface.md#the-keyboard-follows-the-desktops-conventions)
 - [Desktop search uses `/` and `Ctrl+F`, not bare letters](interface.md#desktop-search-uses--and-ctrlf-not-bare-letters)
 - [A remote's keyboard searches](interface.md#a-remotes-keyboard-searches)
+- [A remote's buttons are bound by their standard key codes](interface.md#a-remotes-buttons-are-bound-by-their-standard-key-codes)
 - [On touch, a point is never smaller than the display's own](interface.md#on-touch-a-point-is-never-smaller-than-the-displays-own)
 - [The `Q` queue overlay stays beside the Queue panel](interface.md#the-q-queue-overlay-stays-beside-the-queue-panel)
 - [On Linux, pointer movement reveals the desktop interface](interface.md#on-linux-pointer-movement-reveals-the-desktop-interface)

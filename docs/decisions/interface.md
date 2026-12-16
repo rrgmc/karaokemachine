@@ -3068,6 +3068,13 @@ uncovered underneath (both timed lyrics starting at `lyric_row_top` and video or
 lower half). While idle (nothing playing), panels expand to use the full safe height of the screen
 so browsing and managing the queue have plenty of room.
 
+**The D-pad's Songs panel is the compact one with a letter rail, never a larger one.** It keeps the
+rail and the highlight, and draws its rows, words and controls at the mouse's sizes. The
+television's own sizes left room for two and a half results above the lyrics on every screen,
+because the scale follows the height, so a 4K set showed no more than a 720p window. Five is the
+floor, and a test holds every screen size to it. A focused row is lit and ringed whole, because the
+focus ring is the accent and so is the Queue button it would otherwise ring.
+
 **Opaque scrimmed panels, not ringed text over photographs.** Ambient lyrics and corner furniture
 carry dark rings so they stay legible without blocking the wallpaper. A panel with filters and
 dozens of rows cannot read that way over an arbitrary photograph, so panels draw flat text on a
@@ -3157,7 +3164,9 @@ One stray press would end the evening, and `Ctrl+Q` already says quit. On a tele
 remote's Back, which [`Leaving the app`](#leaving-the-app) describes and which is unchanged.
 
 **`Home` opens the song search**, the job a remote's Home has: choosing a song is the machine's
-home. Nothing on the screen has a start of line for the key to move to.
+home. Only the search field has a start of line, so there Home keeps its usual job and takes the
+cursor to it; anywhere else in the open panel, a second press closes the panel as a remote's Home
+does.
 
 **`F1`…`F9` stay the transport strip**, for [`The transport strip names its
 keys`](#the-transport-strip-names-its-keys).
@@ -3181,7 +3190,10 @@ clipboard's first line with words on it, so a copied list does not run together 
 
 **A remote's search key and a keyboard's Find open the same panel.** Android's `KEYCODE_SEARCH`
 reaches SDL as `AC_SEARCH`, and many remotes send it from a search or microphone button. These
-are standard key codes, like the media keys, so binding them names no remote.
+are standard key codes, like the media keys, so binding them names no remote. Once the panel is
+open, each further press hops between the field and the results, landing on the row at the top of
+the list as it is scrolled: the two places a search is used from, a press apart on a remote that
+has no Tab. `/` and `Ctrl+F` only ever take the cursor back to the field.
 
 ## A remote's keyboard searches
 
@@ -3190,8 +3202,10 @@ and presses no shortcut.** An open panel whose field has lost the typing takes i
 stay the song number, and Control, Alt and the platform key still reach their shortcuts, so
 `Ctrl+Q` still quits and `Ctrl+0` still puts the song back in its own key. `+`, `-`, `,` and `.`
 are not letters and keep their jobs. A kept evening's question is the exception: while it waits, `N` answers it,
-because that is the key it names. The panel opens at the television's scale unless a pointer or touch has
-already set the screen's scale.
+because that is the key it names. The panel opens in the D-pad's layout, letter rail and
+highlight, on a desktop too, unless a touch has already set the screen's scale. A pointer then
+leaves it there: an air mouse drifts whenever it is held, and each drift used to flip the open
+panel between the two layouts under the D-pad. The pointer still clicks.
 
 **On by default on Android, Tizen and webOS, and off elsewhere.** A keyboard that reaches a
 television is an air-mouse remote with letters on its back, or a keyboard on the sofa. The person
@@ -3209,7 +3223,40 @@ no restart. It is one switch, and it does not make a profile for any make of rem
 follows from what the keyboard is for, not from which keyboard it is.
 
 **`Q`'s glance at the queue is the cost on a television.** The Queue panel is reached from the
-Songs panel's Queue chip and the transport strip instead.
+Songs panel's Queue chip, the transport strip, and a remote's Menu key instead.
+
+## A remote's buttons are bound by their standard key codes
+
+**Each button is bound by the key it sends, never by the remote it is on.** A remote's receiver is
+a USB keyboard and mouse, and its buttons send standard HID usages that every remote, multimedia
+keyboard and TV box shares. So the table in `km-display`'s `input.rs` gains keys, and nothing
+anywhere names a make of remote. A button whose code means something already gets that meaning.
+The jobs were chosen on a remote measured key by key, and each one reads right from the key's own
+meaning too:
+
+| Key code | What the machine does |
+|---|---|
+| `AC_SEARCH`, a keyboard's Find | Open the Songs panel; once open, hop between the field and the results |
+| `AC_HOME` | Open the Songs panel, and close it again. A karaoke machine's home is its song list. Never a deeper Back, which walks out of the machine from the top |
+| The Menu key (`Application` from a Windows or Linux keyboard, `Menu` from Android's) | Show the queue: the Queue panel from inside the Songs panel, and the `Q` overlay elsewhere. ≡ is the picture on the queue's own button |
+| `MEDIA_SELECT` | During a song, bring the transport bar up with Play/Pause highlighted, and put it away on a second press. Nothing without a song, when the bar has no position to show |
+| Page Up, Page Down | A page through the Songs and Queue lists, carrying the D-pad's row. Unbound outside them |
+
+**Android keeps Home, and probably the launch keys, for itself.** Those rows are for a desktop and
+the Linux appliance; the search key, the Menu key and the page keys reach the machine on Android
+too.
+
+**On Windows the launch keys also do the operating system's job.** Browser Search, Browser Home and
+Media Select open Windows' search, the browser and the music player while the machine acts on
+them. The machine never passes them to Windows' default handler: Windows acts on the remote's
+consumer-control half before any program sees the key. Stopping it would take a system-wide
+keyboard hook inside the machine, which is not worth it for a desktop that is not the target.
+
+**Some buttons cannot be bound, and that is measured rather than assumed.** A Mail key has no SDL
+keycode. A microphone button sends audio, not a key. Some remotes' zoom keys reach Windows as
+nothing at all; what they send on Android is still unmeasured. Every key the screen acts on is
+logged at debug level, and so is a key SDL cannot name, by scancode, so the next remote is read
+off a log rather than guessed.
 
 ## On touch, a point is never smaller than the display's own
 

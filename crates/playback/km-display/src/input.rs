@@ -183,6 +183,12 @@ pub enum DisplayAction {
     /// rather than the party. What each level means is decided by the caller, which is the only place
     /// that knows what is on screen.
     Back,
+    /// Bring the transport bar up during a song with Play/Pause highlighted, or put it away again.
+    ///
+    /// A launch key that means "open the media player", which some remotes carry on a button of
+    /// its own: the song's own controls are the media player a karaoke machine has. Nothing while no
+    /// song plays, when the bar has no position to show and the D-pad moves on the number pad.
+    ShowBar,
     /// Keep the window in front of every other application, or let it fall back into the stack.
     ///
     /// `T`, a letter, because the letters are for whoever is standing at the machine — which is
@@ -523,6 +529,17 @@ pub fn action_for(key: Keycode, held: Held) -> Option<DisplayAction> {
         // surface consumes the key and forwards it as `AC_BACK` unconditionally, so this needs no
         // hint and no change to SDL's Java.
         K::AcBack => DisplayAction::Back,
+        // A remote's Home: a karaoke machine's home is its song list. Never a deeper Back, which
+        // walks out of the machine from the top. Android keeps Home for itself, so this is for a
+        // desktop and the Linux appliance.
+        K::AcHome => DisplayAction::OpenSongs,
+        // The keyboard's Menu key: `Application` from a Windows or Linux keyboard, `Menu` from
+        // Android's. A remote's ≡ sends it, and ≡ is the picture on the queue's own button. It gives a
+        // remote the queue's glance, which `Q` gives up where a remote's keyboard searches.
+        K::Application | K::Menu => DisplayAction::ToggleQueue,
+        // A launch key, which means "open the media player" and which a karaoke machine has no
+        // other use for. Android probably launches its own music app instead.
+        K::MediaSelect => DisplayAction::ShowBar,
 
         // A remote's media keys, and a keyboard's. Previous restarts rather than going back a song,
         // as in every player: the machine keeps no history of what was sung. On a Samsung
@@ -673,6 +690,24 @@ mod tests {
                 action_for(key, Held::NONE),
                 Some(DisplayAction::OpenSongs),
                 "{key:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_remotes_home_searches_its_menu_key_shows_the_queue_and_its_media_key_the_bar() {
+        assert_eq!(
+            action_for(Keycode::AcHome, Held::NONE),
+            Some(DisplayAction::OpenSongs)
+        );
+        assert_eq!(
+            action_for(Keycode::MediaSelect, Held::NONE),
+            Some(DisplayAction::ShowBar)
+        );
+        for menu in [Keycode::Application, Keycode::Menu] {
+            assert_eq!(
+                action_for(menu, Held::NONE),
+                Some(DisplayAction::ToggleQueue)
             );
         }
     }

@@ -130,8 +130,20 @@ impl QueueController {
         if !self.open {
             return QueueKeyOutcome::Ignored;
         }
-        if matches!(key, Keycode::Escape | Keycode::AcBack) {
+        // A remote's queue key closes what it opened, as Back does.
+        if matches!(
+            key,
+            Keycode::Escape | Keycode::AcBack | Keycode::Application | Keycode::Menu
+        ) {
             self.close();
+            return QueueKeyOutcome::Consumed;
+        }
+        if let Some(direction) = crate::songs_panel::page_direction(key) {
+            if let Some(p) = panel
+                && let Some(next) = p.page(direction, &mut self.scroll)
+            {
+                self.focus = Some(next);
+            }
             return QueueKeyOutcome::Consumed;
         }
         let dir = match key {

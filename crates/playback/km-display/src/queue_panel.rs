@@ -1145,6 +1145,44 @@ impl QueuePanel {
         next
     }
 
+    /// Moves a page through the list, for a Page Up or Page Down key, as
+    /// [`crate::SongsPanel::page`] does. A focused row stays in its own section, queue or requests,
+    /// and keeps its button where the new row has one. Returns the new focus, or `None` where the
+    /// focus is unchanged.
+    pub fn page(&self, direction: Direction, scroll: &mut ScrollState) -> Option<QueueFocus> {
+        use crate::songs_panel::{page_rows, page_sign, page_step};
+        let gap = self.scale.gap();
+        let pitch = self
+            .row_y_span(QueueFocus::QueueRow { row: 0, col: 0 })
+            .or_else(|| self.row_y_span(QueueFocus::RequestRow { row: 0, col: 0 }))
+            .map_or(self.scale.target(), |(_, h)| h + gap);
+        let per_page = page_rows(self.viewport.h, pitch);
+        scroll.set_bounds(self.viewport.h, self.content_h);
+        let next = match self.clamp_focus(self.state.focus) {
+            Some(QueueFocus::QueueRow { row, col }) if !self.state.queue.is_empty() => {
+                let row = page_step(row, per_page, self.state.queue.len(), direction);
+                QueueFocus::QueueRow {
+                    row,
+                    col: col.min(self.queue_row_cols(row).saturating_sub(1)),
+                }
+            }
+            Some(QueueFocus::RequestRow { row, col }) if self.visible_requests_len() > 0 => {
+                QueueFocus::RequestRow {
+                    row: page_step(row, per_page, self.visible_requests_len(), direction),
+                    col,
+                }
+            }
+            _ => {
+                scroll.scroll_by(page_sign(direction) * per_page as f32 * pitch);
+                return None;
+            }
+        };
+        if let Some((top, h)) = self.row_y_span(next) {
+            scroll.ensure_visible(top, h, gap);
+        }
+        Some(next)
+    }
+
     /// Resolves the currently focused control into its [`QueueHit`], for D-pad OK activation.
     #[must_use]
     pub fn focused_hit(&self) -> Option<QueueHit> {
