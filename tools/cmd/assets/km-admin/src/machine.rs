@@ -41,11 +41,10 @@ use km_api::dto::{
     DisplayPanelsRequest, EndOnSilenceDto, EndOnSilenceRequest, KeepEveningDto, KeepEveningRequest,
     LinkedFolderDto, LinkedFolderRequest, LinkedPackagesDto, LinkedPackagesRequest, LoginRequest,
     LoginResponse, MachineLocaleRequest, MachineNameRequest, PackagesDto, PerformanceDto,
-    PerformanceRequest, RemoteKeyboardDto, RemoteKeyboardRequest, RoomAccessRequest,
-    SetAnnouncementRequest, SetDemoDelayRequest, SetDemoRequest, SettingsDto, SettingsPatchDto,
-    SingerRulesDto, SkipUpdateRequest, SoundFontDto, SoundFontRequest, SoundFontsDto, UninstallDto,
-    UpdateCheckRequest, UpdatesDto, UploadReportDto, WallpapersDto, WindowMenuDto,
-    WindowMenuRequest,
+    PerformanceRequest, RoomAccessRequest, SetAnnouncementRequest, SetDemoDelayRequest,
+    SetDemoRequest, SettingsDto, SettingsPatchDto, SingerRulesDto, SkipUpdateRequest, SoundFontDto,
+    SoundFontRequest, SoundFontsDto, UninstallDto, UpdateCheckRequest, UpdatesDto, UploadReportDto,
+    WallpapersDto, WindowMenuDto, WindowMenuRequest,
 };
 
 /// The machine's own default port, so "a bare host means 8177" is not written down twice.
@@ -127,10 +126,6 @@ pub enum Call<'a> {
     DisplayPanels,
     /// `PUT` — say whether the machine's screen shows interactive panels.
     SetDisplayPanels,
-    /// `GET` — whether a keyboard here belongs to a remote.
-    RemoteKeyboard,
-    /// `PUT` — say whether a keyboard here belongs to a remote.
-    SetRemoteKeyboard,
     /// `GET` — whether the evening outlives the machine's process.
     KeepEvening,
     /// `PUT` — say whether the evening outlives the machine's process.
@@ -304,8 +299,6 @@ impl<'a> Call<'a> {
         Call::SetWindowMenu,
         Call::DisplayPanels,
         Call::SetDisplayPanels,
-        Call::RemoteKeyboard,
-        Call::SetRemoteKeyboard,
         Call::KeepEvening,
         Call::SetKeepEvening,
         Call::Updates,
@@ -401,7 +394,6 @@ impl<'a> Call<'a> {
             | Self::AdjustRecordings
             | Self::WindowMenu
             | Self::DisplayPanels
-            | Self::RemoteKeyboard
             | Self::KeepEvening
             | Self::Updates
             | Self::LinkedPackages
@@ -430,7 +422,6 @@ impl<'a> Call<'a> {
             | Self::SetAdjustRecordings
             | Self::SetWindowMenu
             | Self::SetDisplayPanels
-            | Self::SetRemoteKeyboard
             | Self::SetKeepEvening
             | Self::SetUpdateCheck
             | Self::SkipUpdate
@@ -524,8 +515,6 @@ impl<'a> Call<'a> {
             Self::SetWindowMenu => "/admin/display/window-menu",
             Self::DisplayPanels => "/display/panels",
             Self::SetDisplayPanels => "/admin/display/panels",
-            Self::RemoteKeyboard => "/display/remote-keyboard",
-            Self::SetRemoteKeyboard => "/admin/display/remote-keyboard",
             Self::KeepEvening => "/evening/keep",
             Self::SetKeepEvening => "/admin/evening/keep",
             // The read is public and the three acts are the owner's, as everywhere else here.
@@ -1106,17 +1095,6 @@ impl Client {
     /// Says whether the machine's screen shows interactive panels. The machine writes it down.
     pub async fn set_display_panels(&self, enabled: bool) -> Result<DisplayPanelsDto, Refused> {
         self.json_with(Call::SetDisplayPanels, &DisplayPanelsRequest { enabled })
-            .await
-    }
-
-    /// Whether a keyboard here belongs to a remote, and whether the machine has a screen.
-    pub async fn remote_keyboard(&self) -> Result<RemoteKeyboardDto, Refused> {
-        self.get_json(Call::RemoteKeyboard).await
-    }
-
-    /// Says whether a keyboard here belongs to a remote. The machine writes it down.
-    pub async fn set_remote_keyboard(&self, enabled: bool) -> Result<RemoteKeyboardDto, Refused> {
-        self.json_with(Call::SetRemoteKeyboard, &RemoteKeyboardRequest { enabled })
             .await
     }
 

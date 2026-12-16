@@ -2,7 +2,9 @@
 //!
 //! Kept as a pure mapping so the bindings are testable and stated in one place rather than buried in
 //! an event loop. The machine is meant to be driven by a numeric remote, so digits and enter carry
-//! the weight; the letter keys are for whoever is standing at the machine itself.
+//! the weight. **No bare letter is bound here**: a letter is the start of a song search on every
+//! platform, which the event loop decides before this table is asked, and every command a letter
+//! used to press is on `Ctrl` with a letter instead.
 
 use sdl3::keyboard::Keycode;
 
@@ -12,6 +14,13 @@ use sdl3::keyboard::Keycode;
 /// are still a correction rather than a guess. A karaoke song is three minutes, so this is a
 /// twentieth of it.
 pub const SEEK_STEP_SECS: i32 = 10;
+
+/// How far one press of a volume key moves the music volume, in percent of full.
+///
+/// The phone's remote shows the volume as a percentage, so a step is a round number there: twenty
+/// presses cover the range, and a held key crosses it in about a second at a keyboard's repeat
+/// rate.
+pub const VOLUME_STEP_PERCENT: u8 = 5;
 
 /// Something the user asked for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -55,11 +64,23 @@ pub enum DisplayAction {
     /// Reset the key to the written one.
     ///
     /// `Ctrl+0`, the way a browser resets its zoom: `+` and `-` move the key and `Ctrl+0` puts it
-    /// back. Not a bare letter, which a remote's keyboard turns into search, and not a bare `0`,
+    /// back. Not a bare letter, which starts a search, and not a bare `0`,
     /// which is a song number.
     TransposeReset,
     /// Turn the guide melody on or off.
     ToggleMelody,
+    /// Raise the music volume by [`VOLUME_STEP_PERCENT`]. A remote's or a keyboard's volume key.
+    ///
+    /// **The machine's own music volume, the one a phone's remote shows, and not the room's.** The
+    /// amplifier the room hears through has no control the machine can reach, and the sound card's
+    /// level is installation configuration set once when the room is balanced. On Windows the
+    /// operating system moves its own volume on the same press as well, as it does with the launch
+    /// keys.
+    VolumeUp,
+    /// Lower the music volume by [`VOLUME_STEP_PERCENT`].
+    VolumeDown,
+    /// Turn the music off, or back on at the volume it had. A remote's mute key.
+    ToggleMute,
     /// Move to the next wallpaper now.
     NextWallpaper,
     /// Show or hide the connect panel.
@@ -71,13 +92,10 @@ pub enum DisplayAction {
     OpenSongs,
     /// Turn demo mode on or off, and ask for a song when it goes on.
     ///
-    /// **`D`, a bare letter, because the function row has nothing left and nothing to pair with.**
-    /// The two modified keys here that are not debugging controls are carried by what they pair
-    /// with — `F10` shows you where songs go and `Ctrl+F10` picks up what you put there; `Ctrl+F11`
-    /// is the same key as `F11` on a platform that swallows the bare one. Demo mode pairs with none
-    /// of `F10`, `F11` or `F12`, so a `Ctrl+F<n>` would be an arbitrary number sitting beside an
-    /// unrelated key. The header above says the letters are for whoever is standing at the machine
-    /// itself, which is exactly who this is for.
+    /// **`Ctrl+D`, a letter, because the function row has nothing left and nothing to pair with.**
+    /// Demo mode pairs with none of `F10`, `F11` or `F12`, so a `Ctrl+F<n>` would be an arbitrary
+    /// number sitting beside an unrelated key. It was a bare `D` until every bare letter became
+    /// the start of a song search.
     ///
     /// **Turning it on asks for a song immediately**, which is the caller's job and the reason this
     /// is one action rather than two. The machine's own clock counts *idleness*, so a
@@ -124,14 +142,14 @@ pub enum DisplayAction {
     /// [`Self::OpenPackagesFolder`]: this crate knows nothing about where the remote is, so the
     /// caller decides both the address and whether there is a browser to send it to.
     ///
-    /// It answers the question the connect panel raises and cannot finish. `I` puts the address and
-    /// a QR code on the television, which is the right answer for somebody holding a phone and no
-    /// answer at all for somebody sitting at the machine — who would have to read a URL off a
-    /// screen and type it into a browser on the same box. One key does it.
+    /// It answers the question the connect panel raises and cannot finish. `Ctrl+J` puts the
+    /// address and a QR code on the television, which is the right answer for somebody holding a
+    /// phone and no answer at all for somebody sitting at the machine — who would have to read a
+    /// URL off a screen and type it into a browser on the same box. One key does it.
     ///
-    /// **`Ctrl+I`, beside `I`**: `I` shows where the remote is, `Ctrl+I` opens it here. The same
-    /// pairing as `F10` and `Ctrl+F10`, and the same key on every platform, so the panel names one
-    /// spelling everywhere. It was `F11` until fullscreen took that key back.
+    /// **`Ctrl+I`**, the same key on every platform, so the panel names one spelling everywhere. It
+    /// was `F11` until fullscreen took that key back, and the panel was a bare `I` beside it until
+    /// every bare letter became the start of a song search.
     OpenRemote,
     /// Show or hide what the frame meter has been measuring.
     ///
@@ -166,22 +184,23 @@ pub enum DisplayAction {
     /// seconds per package, and a rescan is that once per package in the folders; the caller hands
     /// it to the same worker a drop goes to.
     RescanPackages,
-    /// Go up one level, and out of the machine from the top.
+    /// Close or cancel what is on screen, and never end a song.
     ///
     /// A television remote's BACK button, and a phone's back gesture. Unbound, it leaves the Android
-    /// app with **no way out at all** — no window chrome, no Escape, no on-screen key.
+    /// app with **no way out at all** — no window chrome, no Escape, no on-screen key — so where
+    /// the window is the whole screen it also leaves the app from an empty idle screen.
     ///
     /// **Which key that is depends on the hardware, not on SDL's table.** SDL maps Android's
     /// `AKEYCODE_BACK` to `AC_BACK`, and a phone's gesture arrives that way — but a real Google TV
     /// remote sends `Escape` instead. Both are mapped here, and `km-app` turns Escape into this action
     /// on an appliance build where there is no fullscreen for Escape to leave.
     ///
-    /// Deliberately not a plain quit. Android's TV quality guidelines require that back exits without
-    /// a confirmation prompt, which removes the obvious guard against a stray press ending the
-    /// evening mid-song. Going up a level instead is what the guidelines actually describe — back
-    /// "gives users a way to return to the previous view" — so it is compliant *and* costs one song
-    /// rather than the party. What each level means is decided by the caller, which is the only place
-    /// that knows what is on screen.
+    /// Deliberately not a plain quit, and no longer a stop either. Android's TV quality guidelines
+    /// require that back exits without a confirmation prompt, which removes the obvious guard
+    /// against a stray press. Back is the button pressed most on a remote, and it used to stop the
+    /// song on the way out, so a stray press ended somebody's song. Now a song is never a level:
+    /// what each press closes is decided by the caller, which is the only place that knows what is
+    /// on screen.
     Back,
     /// Bring the transport bar up during a song with Play/Pause highlighted, or put it away again.
     ///
@@ -191,10 +210,9 @@ pub enum DisplayAction {
     ShowBar,
     /// Keep the window in front of every other application, or let it fall back into the stack.
     ///
-    /// `T`, a letter, because the letters are for whoever is standing at the machine — which is
-    /// exactly who this is for. A modified function key was the alternative
-    /// and is the wrong shelf: the `Ctrl+F<n>` row is where the debugging controls live, and this
-    /// is a product control an owner is meant to reach for.
+    /// `Ctrl+T`, a letter. A modified function key was the alternative and is the wrong shelf: the
+    /// `Ctrl+F<n>` row is where the debugging controls live, and this is a product control an owner
+    /// is meant to reach for.
     ///
     /// It exists for the machine that shares a screen with something else. A karaoke machine on a
     /// television owns the whole panel and never needs this; one on a desk beside a browser and a
@@ -205,7 +223,8 @@ pub enum DisplayAction {
     /// this crate never learns whether it took. Where there are no windows there is nothing to
     /// raise, and the caller is the only place that knows.
     ToggleAlwaysOnTop,
-    /// Show or hide the mouse pointer, in the mode the window is in. `C`.
+    /// Show or hide the mouse pointer, in the mode the window is in. `Ctrl+P`, for pointer:
+    /// `Ctrl+C` copies.
     ///
     /// A window shows the pointer and fullscreen hides it until this is pressed there. A window
     /// property like [`Self::ToggleAlwaysOnTop`], so the caller applies it.
@@ -447,22 +466,34 @@ pub fn action_for(key: Keycode, held: Held) -> Option<DisplayAction> {
             // Beside the key that opens the folder: F10 shows you where songs go, Ctrl+F10 picks up
             // what you put there.
             K::F10 => Some(DisplayAction::RescanPackages),
-            // Beside `I`, which shows where the remote is: `Ctrl+I` opens it here.
+            // Opens the remote here, in a browser. The connect panel names this key.
             K::I => Some(DisplayAction::OpenRemote),
             // Beside the frame meter, and a diagnostic like it: F12 draws what the meter measures,
             // Ctrl+F12 stops the strip vanishing from under whoever is working on it.
             K::F12 => Some(DisplayAction::ToggleStripPin),
-            // **`Ctrl+Q` and not `Q`**, which is taken: plain `Q` shows the queue, is in the README,
-            // and is the kind of binding people learn without being told. Taking it would mean the
-            // letter somebody presses to glance at what is next ends the evening instead.
-            //
             // Control-Q is the conventional quit on this platform and is already this project's own
-            // spelling for it — `km-tray` puts `⌘/Ctrl+Q` on its Quit item, so the machine now agrees
-            // with the two tools that have a menu.
+            // spelling for it — `km-tray` puts `⌘/Ctrl+Q` on its Quit item, so the machine agrees
+            // with the two tools that have a menu. It is why the queue's glance is `Ctrl+L`.
             K::Q => Some(DisplayAction::Quit),
-            // Desktop search: `Ctrl+F` opens the Songs panel with the search field focused. Bare
-            // `F` is unbound, so the letter does one job.
+            // Desktop search: `Ctrl+F` opens the Songs panel with the search field focused.
             K::F => Some(DisplayAction::OpenSongs),
+            // **Every command a letter used to press, on `Ctrl` with the same letter.** A bare
+            // letter is the start of a song search on every platform, so a command spelled with
+            // one is a command nobody can reach. The letter is kept where `Ctrl` leaves it free:
+            // `Q` is quit, `I` opens the remote and `C` copies, so the queue, the connect panel and
+            // the pointer take the nearest free letter that says what they are.
+            K::N => Some(DisplayAction::Skip),
+            K::R => Some(DisplayAction::Restart),
+            K::M => Some(DisplayAction::ToggleMelody),
+            K::W => Some(DisplayAction::NextWallpaper),
+            // `L` for the list of who is up next.
+            K::L => Some(DisplayAction::ToggleQueue),
+            // `J` for joining from a phone: the panel is the address and the QR code.
+            K::J => Some(DisplayAction::ToggleConnect),
+            K::T => Some(DisplayAction::ToggleAlwaysOnTop),
+            // `P` for the pointer.
+            K::P => Some(DisplayAction::ToggleCursor),
+            K::D => Some(DisplayAction::ToggleDemo),
             // Every other key with Control held is unbound rather than falling through to its
             // unmodified meaning. `Ctrl+Space` pausing the song would be a binding nobody wrote.
             _ => None,
@@ -484,10 +515,9 @@ pub fn action_for(key: Keycode, held: Held) -> Option<DisplayAction> {
         K::Backspace => DisplayAction::Backspace,
         K::Delete => DisplayAction::Clear,
 
-        // Transport.
+        // Transport. No letter: a bare letter is the start of a song search, and the letters'
+        // old commands are on `Ctrl` above.
         K::Space => DisplayAction::TogglePause,
-        K::N => DisplayAction::Skip,
-        K::R => DisplayAction::Restart,
         // Position within the song. `,` and `.` are what every video player uses for frame-stepping
         // and sit under two fingers; the arrows are already the D-pad and cannot be borrowed.
         K::Comma | K::Less => DisplayAction::SeekBy(-SEEK_STEP_SECS),
@@ -497,7 +527,6 @@ pub fn action_for(key: Keycode, held: Held) -> Option<DisplayAction> {
         // included because plus needs shift on most layouts and singers reaching for it will miss.
         K::Plus | K::Equals | K::KpPlus => DisplayAction::TransposeUp,
         K::Minus | K::KpMinus => DisplayAction::TransposeDown,
-        K::M => DisplayAction::ToggleMelody,
 
         // The D-pad on a television remote, and the arrow keys on a keyboard: the same events.
         K::Up => DisplayAction::Focus(Direction::Up),
@@ -505,16 +534,7 @@ pub fn action_for(key: Keycode, held: Held) -> Option<DisplayAction> {
         K::Left => DisplayAction::Focus(Direction::Left),
         K::Right => DisplayAction::Focus(Direction::Right),
 
-        // Display.
-        K::W => DisplayAction::NextWallpaper,
-        K::I => DisplayAction::ToggleConnect,
-        K::Q => DisplayAction::ToggleQueue,
-        // Two questions about the window, beside `F11`'s third: whether it stays in front of what
-        // else is on the screen, and whether the pointer shows over it.
-        K::T => DisplayAction::ToggleAlwaysOnTop,
-        K::C => DisplayAction::ToggleCursor,
-        K::D => DisplayAction::ToggleDemo,
-        // Desktop search: `/` opens the Songs panel without stealing single-letter hotkeys.
+        // Desktop search: `/` opens the Songs panel with the field empty.
         K::Slash => DisplayAction::OpenSongs,
         // A remote's search key, and a keyboard's Find. Android's `KEYCODE_SEARCH` reaches SDL as
         // `AC_SEARCH`, and that is what many remotes' search or microphone buttons send. Standard
@@ -544,12 +564,19 @@ pub fn action_for(key: Keycode, held: Held) -> Option<DisplayAction> {
         // A remote's media keys, and a keyboard's. Previous restarts rather than going back a song,
         // as in every player: the machine keeps no history of what was sung. On a Samsung
         // television these reach the machine only because it grabs them (`tizen/window.rs`).
+        //
+        // **Next is unbound.** On a remote it is a button among the ones held in a hand all
+        // evening, and one stray press ends the song somebody is singing. Skipping is `Ctrl+N`,
+        // `F4`, and the Next on the transport bar, each of which somebody has to mean.
         K::MediaPlayPause => DisplayAction::TogglePause,
         K::MediaPlay => DisplayAction::Play,
         K::MediaPause => DisplayAction::Pause,
         K::MediaStop => DisplayAction::Stop,
-        K::MediaNextTrack => DisplayAction::Skip,
         K::MediaPreviousTrack => DisplayAction::Restart,
+        // The music volume, never the room's: see `VolumeUp`.
+        K::VolumeUp => DisplayAction::VolumeUp,
+        K::VolumeDown => DisplayAction::VolumeDown,
+        K::Mute => DisplayAction::ToggleMute,
         K::MediaRewind => DisplayAction::SeekBy(-SEEK_STEP_SECS),
         K::MediaFastForward => DisplayAction::SeekBy(SEEK_STEP_SECS),
 
@@ -665,8 +692,10 @@ mod tests {
             (Keycode::MediaPlay, DisplayAction::Play),
             (Keycode::MediaPause, DisplayAction::Pause),
             (Keycode::MediaStop, DisplayAction::Stop),
-            (Keycode::MediaNextTrack, DisplayAction::Skip),
             (Keycode::MediaPreviousTrack, DisplayAction::Restart),
+            (Keycode::VolumeUp, DisplayAction::VolumeUp),
+            (Keycode::VolumeDown, DisplayAction::VolumeDown),
+            (Keycode::Mute, DisplayAction::ToggleMute),
             (Keycode::MediaRewind, DisplayAction::SeekBy(-SEEK_STEP_SECS)),
             (
                 Keycode::MediaFastForward,
@@ -676,6 +705,8 @@ mod tests {
         for (key, action) in cases {
             assert_eq!(action_for(key, Held::NONE), Some(action), "{key:?}");
         }
+        // A stray press on a button held all evening must not end somebody's song.
+        assert_eq!(action_for(Keycode::MediaNextTrack, Held::NONE), None);
     }
 
     #[test]
@@ -713,39 +744,43 @@ mod tests {
     }
 
     #[test]
-    fn transport_and_display_keys_are_bound() {
+    fn the_letters_commands_are_on_ctrl() {
         assert_eq!(
             action_for(Keycode::Space, Held::NONE),
             Some(DisplayAction::TogglePause)
         );
-        assert_eq!(
-            action_for(Keycode::N, Held::NONE),
-            Some(DisplayAction::Skip)
-        );
-        assert_eq!(
-            action_for(Keycode::M, Held::NONE),
-            Some(DisplayAction::ToggleMelody)
-        );
-        assert_eq!(
-            action_for(Keycode::W, Held::NONE),
-            Some(DisplayAction::NextWallpaper)
-        );
-        assert_eq!(
-            action_for(Keycode::I, Held::NONE),
-            Some(DisplayAction::ToggleConnect)
-        );
-        assert_eq!(
-            action_for(Keycode::Q, Held::NONE),
-            Some(DisplayAction::ToggleQueue)
-        );
-        assert_eq!(
-            action_for(Keycode::D, Held::NONE),
-            Some(DisplayAction::ToggleDemo)
-        );
+        let cases = [
+            (Keycode::N, DisplayAction::Skip),
+            (Keycode::R, DisplayAction::Restart),
+            (Keycode::M, DisplayAction::ToggleMelody),
+            (Keycode::W, DisplayAction::NextWallpaper),
+            (Keycode::J, DisplayAction::ToggleConnect),
+            (Keycode::L, DisplayAction::ToggleQueue),
+            (Keycode::T, DisplayAction::ToggleAlwaysOnTop),
+            (Keycode::P, DisplayAction::ToggleCursor),
+            (Keycode::D, DisplayAction::ToggleDemo),
+            (Keycode::I, DisplayAction::OpenRemote),
+            (Keycode::F, DisplayAction::OpenSongs),
+            (Keycode::Q, DisplayAction::Quit),
+        ];
+        for (key, action) in cases {
+            assert_eq!(action_for(key, Held::CTRL), Some(action), "Ctrl+{key:?}");
+        }
         assert_eq!(
             action_for(Keycode::Escape, Held::NONE),
             Some(DisplayAction::Escape)
         );
+    }
+
+    /// No bare letter presses anything: a letter is the start of a song search, which the event
+    /// loop decides before this table is asked. A letter bound here would be a command reached
+    /// only where search is off, and a trap everywhere it is not.
+    #[test]
+    fn no_bare_letter_is_bound() {
+        for letter in 'a'..='z' {
+            let key = Keycode::from_name(&letter.to_string()).expect("a letter keycode");
+            assert_eq!(action_for(key, Held::NONE), None, "{letter}");
+        }
     }
 
     #[test]
@@ -884,25 +919,18 @@ mod tests {
 
     #[test]
     fn ctrl_does_not_borrow_the_meaning_of_an_unmodified_key() {
-        // Holding Control must not pause the song, skip it or leave fullscreen. Every key without a
-        // Control binding of its own is unbound while it is held, rather than falling through.
+        // Holding Control must not pause the song or step the strip. Every key without a Control
+        // binding of its own is unbound while it is held, rather than falling through.
         assert_eq!(action_for(Keycode::Space, Held::CTRL), None);
-        assert_eq!(action_for(Keycode::N, Held::CTRL), None);
-        assert_eq!(
-            action_for(Keycode::F, Held::CTRL),
-            Some(DisplayAction::OpenSongs)
-        );
+        assert_eq!(action_for(Keycode::F1, Held::CTRL), None);
+        assert_eq!(action_for(Keycode::F4, Held::CTRL), None);
+        assert_eq!(action_for(Keycode::Return, Held::CTRL), None);
+        // `Ctrl+C` copies in the search field, so the pointer is `Ctrl+P` and this is nothing.
+        assert_eq!(action_for(Keycode::C, Held::CTRL), None);
         assert_eq!(
             action_for(Keycode::Slash, Held::NONE),
             Some(DisplayAction::OpenSongs)
         );
-        assert_eq!(action_for(Keycode::F1, Held::CTRL), None);
-        // Demo mode is the newest of them and the one with the most to undo: `Ctrl+D` must not
-        // start the machine singing by itself.
-        assert_eq!(action_for(Keycode::D, Held::CTRL), None);
-        // And the window must not go in front of everything because somebody reached for a
-        // Control-key shortcut their browser has and this application has not.
-        assert_eq!(action_for(Keycode::T, Held::CTRL), None);
     }
 
     #[test]
@@ -955,20 +983,17 @@ mod tests {
         );
     }
 
-    /// `Ctrl+I` opens the remote here, beside `I`, which shows where it is.
-    ///
-    /// The same pairing test as `Ctrl+F10`'s: both halves on one key, so the modifier cannot
-    /// quietly take the bare key's meaning.
+    /// `Ctrl+I` opens the remote here, which is the key the connect panel names, and `Ctrl+J` shows
+    /// the panel. Two keys, so the panel never names the key that put it on screen.
     #[test]
-    fn ctrl_i_opens_the_remote_beside_the_key_that_shows_its_address() {
+    fn ctrl_i_opens_the_remote_and_ctrl_j_shows_its_address() {
         assert_eq!(
             action_for(Keycode::I, Held::CTRL),
             Some(DisplayAction::OpenRemote)
         );
         assert_eq!(
-            action_for(Keycode::I, Held::NONE),
-            Some(DisplayAction::ToggleConnect),
-            "the modifier must not take the bare key's meaning with it"
+            action_for(Keycode::J, Held::CTRL),
+            Some(DisplayAction::ToggleConnect)
         );
     }
 
@@ -992,8 +1017,9 @@ mod tests {
 
     /// The window keys stay distinct.
     ///
-    /// `F11`, `T` and `C` answer different questions about the same window, and a table that ever
-    /// answered two with one action would be a machine where asking for one gave you the other.
+    /// `F11`, `Ctrl+T` and `Ctrl+P` answer different questions about the same window, and a table
+    /// that ever answered two with one action would be a machine where asking for one gave you the
+    /// other.
     #[test]
     fn the_window_keys_mean_different_things() {
         assert_eq!(
@@ -1001,28 +1027,25 @@ mod tests {
             Some(DisplayAction::ToggleFullscreen)
         );
         assert_eq!(
-            action_for(Keycode::T, Held::NONE),
+            action_for(Keycode::T, Held::CTRL),
             Some(DisplayAction::ToggleAlwaysOnTop)
         );
         assert_eq!(
-            action_for(Keycode::C, Held::NONE),
+            action_for(Keycode::P, Held::CTRL),
             Some(DisplayAction::ToggleCursor)
         );
-        assert!(transport_command_for(Keycode::T).is_none());
-        assert!(transport_command_for(Keycode::C).is_none());
     }
 
-    /// The whole reason quit is spelled with a modifier: `Q` was already the queue, is in the
-    /// README, and is a binding people learn without being told. If these two ever answer the same
-    /// action, somebody glancing at what is next has ended the evening instead.
+    /// Quit and the queue's glance never share a key: somebody glancing at what is next must not
+    /// end the evening instead.
     #[test]
-    fn quit_takes_the_modifier_and_leaves_the_queue_alone() {
+    fn quit_and_the_queue_are_two_keys() {
         assert_eq!(
             action_for(Keycode::Q, Held::CTRL),
             Some(DisplayAction::Quit)
         );
         assert_eq!(
-            action_for(Keycode::Q, Held::NONE),
+            action_for(Keycode::L, Held::CTRL),
             Some(DisplayAction::ToggleQueue)
         );
     }
@@ -1031,21 +1054,9 @@ mod tests {
     fn no_letter_key_is_bound_to_two_different_actions() {
         // Guards against a binding being added twice with different meanings, where the first match
         // silently wins and the second looks broken.
-        let keys = [
-            Keycode::N,
-            Keycode::R,
-            Keycode::K,
-            Keycode::M,
-            Keycode::W,
-            Keycode::I,
-            Keycode::Q,
-            Keycode::F,
-            Keycode::P,
-            Keycode::D,
-        ];
-        let mut actions: Vec<DisplayAction> = keys
-            .into_iter()
-            .filter_map(|key| action_for(key, Held::NONE))
+        let mut actions: Vec<DisplayAction> = ('a'..='z')
+            .filter_map(|letter| Keycode::from_name(&letter.to_string()))
+            .filter_map(|key| action_for(key, Held::CTRL))
             .collect();
         let before = actions.len();
         actions.sort_by_key(|action| format!("{action:?}"));
@@ -1106,15 +1117,15 @@ mod tests {
         );
         assert_eq!(
             action_for(Keycode::F4, Held::NONE),
-            action_for(Keycode::N, Held::NONE)
+            action_for(Keycode::N, Held::CTRL)
         );
         assert_eq!(
             action_for(Keycode::F5, Held::NONE),
-            action_for(Keycode::R, Held::NONE)
+            action_for(Keycode::R, Held::CTRL)
         );
         assert_eq!(
             action_for(Keycode::F6, Held::NONE),
-            action_for(Keycode::Q, Held::NONE)
+            action_for(Keycode::L, Held::CTRL)
         );
         assert_eq!(
             action_for(Keycode::F8, Held::NONE),
@@ -1122,7 +1133,7 @@ mod tests {
         );
         assert_eq!(
             action_for(Keycode::F9, Held::NONE),
-            action_for(Keycode::M, Held::NONE)
+            action_for(Keycode::M, Held::CTRL)
         );
     }
 

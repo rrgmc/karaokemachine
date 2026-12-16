@@ -866,8 +866,6 @@ pub struct MachinePage {
     pub window_menu: Option<bool>,
     /// Whether the screen shows interactive panels, or `None` to draw no card.
     pub display_panels: Option<bool>,
-    /// Whether a keyboard here belongs to a remote, or `None` to draw no card.
-    pub remote_keyboard: Option<bool>,
     /// Whether the evening outlives the machine's process, or `None` to draw no card.
     pub keep_evening: Option<bool>,
     /// Whether a newer release is out, or `None` to draw no card.

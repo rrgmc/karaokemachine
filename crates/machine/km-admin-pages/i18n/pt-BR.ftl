@@ -205,10 +205,6 @@ display-panels-heading = Painéis na tela
 display-panels-hint = Busca, fila e reprodução na tela da própria máquina. Desligue onde os convidados alcançam a tela.
 display-panels-on = A tela mostra os painéis interativos.
 display-panels-off = Os painéis interativos na tela estão desligados.
-remote-keyboard-heading = Teclado de controle remoto
-remote-keyboard-hint = Digitar uma letra busca uma música em vez de acionar um atalho. Para um controle com letras, ou um teclado no sofá.
-remote-keyboard-on = Digitar uma letra agora busca uma música.
-remote-keyboard-off = As letras voltaram a ser atalhos.
 
 updates-heading = Versões novas
 updates-hint = Lê um arquivo pequeno da página de versões. Não instala nada.
