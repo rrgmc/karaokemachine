@@ -255,6 +255,7 @@ pub const SURFACE: &[(&str, &str)] = &[
     ("GET", "/playback/adjust-recordings"),
     ("GET", "/display/window-menu"),
     ("GET", "/display/panels"),
+    ("GET", "/display/remote-keyboard"),
     ("GET", "/evening/keep"),
     ("GET", "/updates"),
     ("GET", "/linked-packages"),
@@ -296,6 +297,7 @@ pub const SURFACE: &[(&str, &str)] = &[
     ("PUT", "/admin/playback/adjust-recordings"),
     ("PUT", "/admin/display/window-menu"),
     ("PUT", "/admin/display/panels"),
+    ("PUT", "/admin/display/remote-keyboard"),
     ("PUT", "/admin/evening/keep"),
     ("POST", "/admin/updates/check"),
     ("PUT", "/admin/updates/automatic"),
@@ -771,6 +773,11 @@ fn api_router(config: &crate::ApiConfig, capabilities: Capabilities) -> Router<A
         .route("/display/window-menu", get(handlers::get_window_menu))
         // Whether the screen shows interactive panels. The same split.
         .route("/display/panels", get(handlers::get_display_panels))
+        // Whether a keyboard here belongs to a remote. The same split.
+        .route(
+            "/display/remote-keyboard",
+            get(handlers::get_remote_keyboard),
+        )
         // Whether the evening outlives the machine's process. The same split.
         .route("/evening/keep", get(handlers::get_keep_evening))
         .route("/linked-packages", get(handlers::get_linked_packages))
@@ -847,6 +854,10 @@ fn api_router(config: &crate::ApiConfig, capabilities: Capabilities) -> Router<A
         )
         .route("/display/window-menu", put(handlers::put_window_menu))
         .route("/display/panels", put(handlers::put_display_panels))
+        .route(
+            "/display/remote-keyboard",
+            put(handlers::put_remote_keyboard),
+        )
         // **Check now reaches the internet on the owner's behalf**, so it is the owner's, like
         // fetching a bank. The switch and the skip are installation configuration.
         .route("/updates/check", post(handlers::post_updates_check))

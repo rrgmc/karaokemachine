@@ -520,6 +520,11 @@ impl Switches for ThisMachine {
                 .controller()
                 .has_display_panels()
                 .then(|| self.0.controller().display_panels()),
+            remote_keyboard: self
+                .0
+                .controller()
+                .has_display_panels()
+                .then(|| self.0.controller().remote_keyboard()),
             keep_evening: Some(self.0.controller().keep_evening()),
             linked_packages: Some(self.0.controller().linked_packages()),
             updates: Some(self.0.controller().updates()).filter(|updates| updates.supported),
@@ -609,6 +614,10 @@ impl Switches for ThisMachine {
 
     async fn set_display_panels(&self, on: bool) -> Result<bool, AdminError> {
         self.0.controller().set_display_panels(on).map_err(refused)
+    }
+
+    async fn set_remote_keyboard(&self, on: bool) -> Result<bool, AdminError> {
+        self.0.controller().set_remote_keyboard(on).map_err(refused)
     }
 
     async fn set_keep_evening(&self, on: bool) -> Result<bool, AdminError> {

@@ -2182,6 +2182,28 @@ pub trait Controller: Send + Sync + 'static {
         ))
     }
 
+    /// Whether a keyboard here belongs to a remote: a bare letter starts a song search instead of
+    /// pressing a one-letter shortcut.
+    ///
+    /// Defaulted off, which is a desktop keyboard's answer. A machine whose platform has no keyboard
+    /// of its own starts with it on.
+    fn remote_keyboard(&self) -> bool {
+        false
+    }
+
+    /// Say whether a keyboard here belongs to a remote.
+    ///
+    /// Installation configuration, written down at once. The screen reads it at the next key
+    /// press. The answer is what the machine stored. Has a default that refuses, for a headless
+    /// host, which is the same set [`Self::has_display_panels`] answers for: a host with a screen
+    /// to search on has a keyboard that can reach it.
+    fn set_remote_keyboard(&self, enabled: bool) -> Result<bool, ControlError> {
+        let _ = enabled;
+        Err(ControlError::Unavailable(
+            "this host has no display to configure".into(),
+        ))
+    }
+
     /// What the settings file says about the two developer switches.
     ///
     /// **The stored side of both, in one call.** A running machine's own values are on

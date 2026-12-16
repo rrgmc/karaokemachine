@@ -2666,6 +2666,23 @@ fn run_with(
                             crate::queue_panel::QueueKeyOutcome::Ignored => {}
                         }
                     }
+                    // A remote's keyboard: a letter is the start of a song search, never a
+                    // shortcut. After both panels, so an open field takes its own typing; before
+                    // the table, so `N` cannot skip the song somebody is singing. Not while a kept
+                    // evening waits: its question names `N`, and asks for nothing else.
+                    if machine.remote_keyboard()
+                        && machine.display_panels()
+                        && machine.kept_evening_waiting().is_none()
+                        && let Some(letter) = crate::songs_panel::search_letter(key, keymod)
+                    {
+                        settings_open = false;
+                        show_queue = false;
+                        queue_panel.close();
+                        bar_mode = Some(keyboard_songs_mode(bar_mode, true));
+                        songs.type_letter(letter, &api, &runtime);
+                        pacing.redraw();
+                        continue;
+                    }
                     // Either Control key. SDL has no combined constant, and the two are the same
                     // key as far as any binding here is concerned.
                     let ctrl = keymod.intersects(Mod::LCTRLMOD | Mod::RCTRLMOD);
@@ -3086,7 +3103,8 @@ fn run_with(
                                 settings_open = false;
                                 show_queue = false;
                                 queue_panel.close();
-                                bar_mode = Some(km_display::UiMode::Mouse);
+                                bar_mode =
+                                    Some(keyboard_songs_mode(bar_mode, machine.remote_keyboard()));
                                 songs.open(&api, &runtime, true);
                             }
                             continue;
@@ -4784,6 +4802,22 @@ fn run_with(
     Ok(())
 }
 
+/// The scale a Songs panel opened from a key is drawn at.
+///
+/// A desktop keyboard is somebody at the desk, so the mouse's scale, as it always was. A remote's
+/// keyboard keeps whatever the screen is already in and starts a television at the television's
+/// scale, so a search key on a sofa does not draw the panel for a desk.
+fn keyboard_songs_mode(
+    current: Option<km_display::UiMode>,
+    remote_keyboard: bool,
+) -> km_display::UiMode {
+    if remote_keyboard {
+        current.unwrap_or(km_display::UiMode::Tv)
+    } else {
+        km_display::UiMode::Mouse
+    }
+}
+
 /// Whether any keypad is drawn this frame — which decides *which* one, since the screen does.
 ///
 /// A named function rather than an expression in the frame loop so that a test can assert the real
@@ -6221,6 +6255,25 @@ mod tests {
         assert_eq!(folder_to_show(&paths).expect("still fine"), folder);
 
         let _ = std::fs::remove_dir_all(&scratch);
+    }
+
+    /// A desktop's `/` keeps the mouse's scale it always had, and a remote's keyboard never takes
+    /// a television out of the scale it is in.
+    #[test]
+    fn a_remotes_keyboard_opens_songs_at_the_screens_own_scale() {
+        use km_display::UiMode;
+        assert_eq!(keyboard_songs_mode(None, false), UiMode::Mouse);
+        assert_eq!(keyboard_songs_mode(Some(UiMode::Tv), false), UiMode::Mouse);
+        assert_eq!(keyboard_songs_mode(None, true), UiMode::Tv);
+        assert_eq!(keyboard_songs_mode(Some(UiMode::Tv), true), UiMode::Tv);
+        assert_eq!(
+            keyboard_songs_mode(Some(UiMode::Touch), true),
+            UiMode::Touch
+        );
+        assert_eq!(
+            keyboard_songs_mode(Some(UiMode::Mouse), true),
+            UiMode::Mouse
+        );
     }
 
     /// The idle pad is a platform decision and the transport strip is not.

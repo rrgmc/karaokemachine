@@ -62,6 +62,17 @@ A remote's media keys, or a keyboard's, work during a song too:
 | Previous | Start the song again |
 | Rewind, Fast-forward | Go back or forward ten seconds |
 
+## Searching for a song
+
+`/` or `Ctrl+F` opens the song search with the cursor in it. So does a remote's search key, or a
+keyboard's Find key.
+
+**A remote with letter keys searches as you type.** Some remotes have a small keyboard on the back.
+With *Keyboard is a remote's* on, a letter opens the song search with that letter typed, and the
+one-letter keys on this page stop working. `Ctrl` with a letter still works. The switch is in the
+Screen card on the *This machine* page. It is on to begin with on an Android, Samsung or LG
+television. Turn it on for a computer you use as the player with such a remote plugged in.
+
 ## The screen and the window
 
 | Key | What it does |

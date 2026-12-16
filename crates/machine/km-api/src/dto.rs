@@ -2586,6 +2586,23 @@ pub struct DisplayPanelsRequest {
     pub enabled: bool,
 }
 
+/// `GET /display/remote-keyboard` and the reply to `PUT /admin/display/remote-keyboard`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RemoteKeyboardDto {
+    /// Whether a bare letter on a keyboard starts a song search rather than a shortcut.
+    pub enabled: bool,
+    /// Whether this machine draws a screen at all.
+    pub available: bool,
+}
+
+/// `PUT /admin/display/remote-keyboard`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RemoteKeyboardRequest {
+    /// What to set it to.
+    pub enabled: bool,
+}
+
 /// `GET /evening/keep` and the reply to `PUT /admin/evening/keep`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct KeepEveningDto {

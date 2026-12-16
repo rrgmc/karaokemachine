@@ -3160,6 +3160,37 @@ C, X or V (Command on macOS, Ctrl elsewhere), and the older Ctrl+Insert, Shift+D
 Shift+Insert. The field has no selection, so copy and cut take all of it; a paste takes the
 clipboard's first line with words on it, so a copied list does not run together into one search.
 
+**A remote's search key and a keyboard's Find open the same panel.** Android's `KEYCODE_SEARCH`
+reaches SDL as `AC_SEARCH`, and many remotes send it from a search or microphone button. These
+are standard key codes, like the media keys, so binding them names no remote.
+
+## A remote's keyboard searches
+
+**With `display.remote_keyboard` on, a bare letter opens the Songs panel with that letter typed,
+and presses no shortcut.** An open panel whose field has lost the typing takes it back. Digits
+stay the song number, and Control, Alt and the platform key still reach their shortcuts, so
+`Ctrl+Q` still quits. A kept evening's question is the exception: while it waits, `N` answers it,
+because that is the key it names. The panel opens at the television's scale unless a pointer or touch has
+already set the screen's scale.
+
+**On by default on Android, Tizen and webOS, and off elsewhere.** A keyboard that reaches a
+television is an air-mouse remote with letters on its back, or a keyboard on the sofa. The person
+holding it wants a song, and nothing on those platforms names the letter shortcuts, because the
+strip's hints are desktop only. There, `N` skipping the song being sung is a trap. On a desktop the
+shortcuts stay, as the decision above says.
+
+**A switch on the owner's page, not only a `cfg!`, because the platform cannot always know.** The
+Debian appliance shares one binary with a Linux desktop and cannot tell the two apart, and an air
+mouse moves the pointer that would otherwise reveal a desktop. A desktop computer used as the
+karaoke player, with a remote's USB receiver plugged in, is the same case from the other side. So
+*Keyboard is a remote's* sits in the Screen card of *This machine*, beside the panels switch, and
+is stored as `display.remote_keyboard`. The screen reads it at each key press, so the switch needs
+no restart. It is one switch, and it does not make a profile for any make of remote: the behavior
+follows from what the keyboard is for, not from which keyboard it is.
+
+**`Q`'s glance at the queue is the cost on a television.** The Queue panel is reached from the
+Songs panel's Queue chip and the transport strip instead.
+
 ## On touch, a point is never smaller than the display's own
 
 **The transport bar and the panels lay out in points of a 720th of the screen's height, and on

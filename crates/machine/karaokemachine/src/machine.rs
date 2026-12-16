@@ -5339,6 +5339,19 @@ impl Controller for Machine {
         Ok(enabled)
     }
 
+    fn remote_keyboard(&self) -> bool {
+        self.lock_settings().display.remote_keyboard
+    }
+
+    /// Stores the switch and writes it down. The screen reads it at the next key press, so no
+    /// command goes to the display.
+    fn set_remote_keyboard(&self, enabled: bool) -> Result<bool, ControlError> {
+        self.lock_settings().display.remote_keyboard = enabled;
+        self.save_settings();
+        tracing::info!(enabled, "a keyboard was said to belong to a remote");
+        Ok(enabled)
+    }
+
     fn developer_switches(&self) -> km_api::machine::DeveloperSwitches {
         // Read off the settings rather than off the running `ApiConfig`, which is the whole point of
         // this call: both switches take effect at the next start, so what a page can usefully draw
@@ -7654,6 +7667,19 @@ mod tests {
         assert!(!Controller::set_display_panels(machine.as_ref(), false).expect("switch"));
         assert!(!Controller::display_panels(machine.as_ref()));
         assert!(!machine.lock_settings().display.panels);
+    }
+
+    #[test]
+    fn switching_the_remote_keyboard_is_stored() {
+        let (_scratch, machine, _log, _codes) =
+            a_machine_with_eight_songs("remote-keyboard-switch");
+        let flipped = !Controller::remote_keyboard(machine.as_ref());
+        assert_eq!(
+            Controller::set_remote_keyboard(machine.as_ref(), flipped).expect("switch"),
+            flipped
+        );
+        assert_eq!(Controller::remote_keyboard(machine.as_ref()), flipped);
+        assert_eq!(machine.lock_settings().display.remote_keyboard, flipped);
     }
 
     fn a_key_and_a_tempo(transpose: i8, tempo_milli: u32) -> SettingsPatch {
