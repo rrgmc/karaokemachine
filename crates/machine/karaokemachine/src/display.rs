@@ -3039,6 +3039,32 @@ fn run_with(
                             pacing.redraw();
                             continue;
                         }
+                        // The D-pad's first press during a song, as its own key, and a second
+                        // press puts the bar away rather than waiting out the linger.
+                        DisplayAction::ShowBar => {
+                            if last_playing && machine.display_panels() {
+                                let up = bar_focus.is_some()
+                                    && bar_until.is_some_and(|until| Instant::now() < until);
+                                bar_seek_active = false;
+                                if up {
+                                    bar_focus = None;
+                                    bar_until = None;
+                                } else {
+                                    bar_mode = Some(keyboard_songs_mode(
+                                        bar_mode,
+                                        machine.remote_keyboard(),
+                                    ));
+                                    bar_until = Some(Instant::now() + STRIP_LINGER);
+                                    bar_focus = Some(
+                                        last_bar
+                                            .as_ref()
+                                            .map_or(1, |bar| bar.play_pause_focus_index()),
+                                    );
+                                }
+                                pacing.redraw();
+                            }
+                            continue;
+                        }
                         DisplayAction::ToggleQueue => {
                             if queue_panel.is_open() {
                                 queue_panel.close();
@@ -5417,8 +5443,8 @@ fn handle(
             // Likewise: it answers on the flash band, because a mode has nothing on screen of its
             // own to speak with. See the arm in the event loop.
         }
-        DisplayAction::Home => {
-            // Likewise: the panels it closes are the event loop's own.
+        DisplayAction::Home | DisplayAction::ShowBar => {
+            // Likewise: the panels and the bar are the event loop's own.
         }
         DisplayAction::Quit => return true,
     }

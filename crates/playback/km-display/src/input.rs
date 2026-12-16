@@ -196,6 +196,12 @@ pub enum DisplayAction {
     /// alone, because none of those covers the screen. Android keeps Home for itself, so this is
     /// for a desktop and the Linux appliance.
     Home,
+    /// Bring the transport bar up during a song with Play/Pause highlighted, or put it away again.
+    ///
+    /// A keyboard's Menu key, which a remote's ≡ button sends: the song's own controls are the menu
+    /// a song has. Nothing while no song plays, when the bar has no position to show and the D-pad
+    /// moves on the number pad.
+    ShowBar,
     /// Keep the window in front of every other application, or let it fall back into the stack.
     ///
     /// `T`, beside `F`. Both are window-mode keys, and the letters are for whoever is standing at
@@ -496,6 +502,9 @@ pub fn action_for(key: Keycode, ctrl: bool) -> Option<DisplayAction> {
         // other use for. It gives a remote the queue's glance, which `Q` gives up where a remote's
         // keyboard searches. Android probably launches its own music app instead.
         K::MediaSelect => DisplayAction::ToggleQueue,
+        // The keyboard's Menu key: `Application` from a Windows or Linux keyboard, `Menu` from
+        // Android's. A remote's ≡ sends it, and it opens context menus elsewhere.
+        K::Application | K::Menu => DisplayAction::ShowBar,
 
         // A remote's media keys, and a keyboard's. Previous restarts rather than going back a song,
         // as in every player: the machine keeps no history of what was sung. On a Samsung
@@ -653,6 +662,9 @@ mod tests {
             action_for(Keycode::MediaSelect, false),
             Some(DisplayAction::ToggleQueue)
         );
+        for menu in [Keycode::Application, Keycode::Menu] {
+            assert_eq!(action_for(menu, false), Some(DisplayAction::ShowBar));
+        }
     }
 
     #[test]

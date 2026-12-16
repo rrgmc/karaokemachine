@@ -450,6 +450,12 @@ impl SongsController {
             self.close();
             return SongsKeyOutcome::Consumed;
         }
+        // A remote's queue key goes to the queue from here as the header's Queue button does.
+        // Before the field, which would otherwise take it as a key it does not use.
+        if key == Keycode::MediaSelect {
+            self.close();
+            return SongsKeyOutcome::OpenQueue { dpad: true };
+        }
         // Before the field, so a page key scrolls the results while somebody is still typing.
         if let Some(direction) = page_direction(key) {
             if let Some(p) = panel
