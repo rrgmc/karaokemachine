@@ -2297,8 +2297,8 @@ only, and a Windows menu bar would sit above the picture of a fullscreen machine
 the keypad's treatment looks the same on both and on the television.
 
 **_Choose songs_ opens the machine's own Songs panel.** Leaving the window for a browser is no
-longer necessary to browse or queue songs on the computer running the machine. `F11` (and
-`Ctrl+F11` on macOS) still opens the web remote in the browser when somebody wants it.
+longer necessary to browse or queue songs on the computer running the machine. `Ctrl+I`
+still opens the web remote in the browser when somebody wants it.
 
 **_Install packages_ opens the system file browser through SDL.** The browser offers `.kmpkg` only,
 and the song plays on while it is open. Each chosen file joins the queue the iOS shell fills, and the
@@ -2320,7 +2320,7 @@ It is there with the remote turned off, because the setup page is served either 
 
 **`display.window_menu` turns the button off, and it starts on.** The switch is on the owner's page,
 on the General pane, and takes effect at the next mouse movement. A machine sharing a desk with other
-work may not want a button appearing over the song. `F11` and a dropped file still work with it off.
+work may not want a button appearing over the song. `Ctrl+I` and a dropped file still work with it off.
 With it off, a pointer hidden with
 [`C`](interface.md#c-shows-or-hides-the-mouse-pointer-in-the-mode-the-window-is-in) stays hidden.
 

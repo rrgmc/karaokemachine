@@ -52,7 +52,7 @@ awkward routes sit together at the bottom rather than wherever they were added. 
 - microphone gain, reverb, echo and mute, labeled as settings-only because hardware mixes the
   microphones;
 - the SoundFont banks: which one is sounding **and** which one the setting names, since a
-  `Ctrl+1`…`Ctrl+9` A/B makes those differ. Choosing one, fetching one with its progress, and
+  `Alt+1`…`Alt+9` A/B makes those differ. Choosing one, fetching one with its progress, and
   deleting one on every row but the bundled bank's. This is the page that asks for `?all=true`, so
   it lists the whole sixty-odd-bank survey and not only the nine the machine offers a singer;
 - admin login and logout, beside the API base and the token they go with. A refused token clears

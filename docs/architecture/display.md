@@ -1225,30 +1225,26 @@ it belongs to is `NumberEntry`, and this crate's tests may not sleep. Without it
 ever cleared a message. So a refusal about a song outlived the song, the queue and the return to the
 idle screen.
 
-## The three keys past the strip: F10, F11 and F12
+## The folder, the remote and the meter: F10, Ctrl+I and F12
 
 All three are bound in the display's table. The **machine's event loop intercepts them** rather than
 the shared handler, because each needs something the handler is not given:
 
 - the paths and the loop-local flash for `F10`;
-- the API state for `F11`;
+- the API state for `Ctrl+I`;
 - the loop's own meter for `F12`.
 
 That is the same reason the loop intercepts Escape, the fullscreen toggle and the always-on-top
 toggle. The handler still gets an explicit arm for all three, so adding an action stays a compile
 error. That is exactly how `ToggleAlwaysOnTop` and `ToggleStripPin` announced themselves.
 
-The modified row is all three, each paired with its bare key. `F10` shows the folder and `Ctrl+F10`
-reads it again. `F12` draws the meter, and `Ctrl+F12` stops the strip vanishing from under whoever is
-reading it. `Ctrl+F11` is the odd one: it is not a second action but a second spelling of the same
-one. It is bound because macOS's window server takes bare `F11` for *Show Desktop* before an
-application is offered the press. It is the one arm in the `ctrl` branch that repeats a bare
-binding, and the test asserting the pair holds it to that.
+Each modified key is paired with its bare one. `F10` shows the folder and `Ctrl+F10` reads it again.
+`I` shows the remote's address and `Ctrl+I` opens it here. `F12` draws the meter, and `Ctrl+F12`
+stops the strip vanishing from under whoever is reading it. `F11` past the strip is fullscreen, and
+`Alt+Enter` is its second spelling, because macOS's window server takes bare `F11` for
+*Show Desktop* before an application is offered the press.
 
-`F10` was `F12` until the other two arrived; the decision records why the argument that put it there
-is the argument that moved it.
-
-Things about `F10` and `F11` that are not obvious, most of which apply to both:
+Things about `F10` and `Ctrl+I` that are not obvious, most of which apply to both:
 
 - **Neither is a transport-strip entry**, and both bindings sit *above* the fall-through that reads
   that table. The strip is drawn over a playing song. A `SONGS` button among `PAUSE` and `KEY +` would
@@ -1260,7 +1256,7 @@ Things about `F10` and `F11` that are not obvious, most of which apply to both:
   saying exactly that.
 - **All three are in the auto-repeat filter.** The original members are there because a held key
   undoes itself. **`F10` is there because a held key opens a file-manager window per repeat, and this
-  process can close none of them.** `F11` is there for the same reason with browser tabs. `F12` is
+  process can close none of them.** `Ctrl+I` is there for the same reason with browser tabs. `F12` is
   there because a held toggle lands on whichever parity it stopped on. That is often the one it
   started from, which looks exactly like the key not working.
 - **The opener runs on a thread of its own.** Both `xdg-open` consulting a desktop and `cmd /c start`
@@ -1271,19 +1267,19 @@ Things about `F10` and `F11` that are not obvious, most of which apply to both:
 - **Only failures go down it.** A folder or a browser window that opened is standing in front of the
   machine. A band across the lyrics saying so would be the weaker of the two statements. The loop logs
   both outcomes, on the standing rule that a press producing nothing must not also be silent.
-- **`F11` refuses in two different ways, before starting any thread.** `api.serve_remote` false means
+- **`Ctrl+I` refuses in two different ways, before starting any thread.** `api.serve_remote` false means
   `/` is the API's landing page. So the key names the setting rather than opening an index of
   endpoints. A server that never bound carries the connect panel's own words for the port conflict.
   `remote_url` is split from `show_remote`, so tests assert both refusals without launching a browser.
   That is the same split `folder_to_show` has, and for the reason `km_osopen::command_for` has it.
-- **`F11`'s URL is loopback, and that is not the address on the television.** The panel answers
-  *where is the machine* for a phone. `F11` answers *how does this box reach its own server*. The two
+- **`Ctrl+I`'s URL is loopback, and that is not the address on the television.** The panel answers
+  *where is the machine* for a phone. `Ctrl+I` answers *how does this box reach its own server*. The two
   differ in both directions. `connect::own_url` is three cases:
   - An unspecified bind reaches itself at `127.0.0.1`.
   - A specific address is opened where it is, because nothing is listening on loopback.
   - A machine with no network at all still opens. `ConnectInfo::primary_url` would refuse that, since
     its `urls` are empty exactly then.
-- **The icon in the bar is the panel's question, not `F11`'s**, so `connect::reachable_url` sits
+- **The icon in the bar is the panel's question, not `Ctrl+I`'s**, so `connect::reachable_url` sits
   beside `own_url` rather than replacing it. It is `primary_url` with `own_url` beneath it. Somebody
   about to type an address into a phone reads a streaming machine's menu. The fallback is there so a
   machine with no network names something rather than nothing. Which surface asks which question is
@@ -1298,16 +1294,11 @@ without `xdg-open` comes back with the reason on screen. The other asks whether 
 before anybody presses anything. A constant that cannot tell a bare TTY from a Linux desktop should
 not promise the appliance a browser.
 
-**It is the one in the family that is not a `bool`**, because it answers three ways: `F11` on
-Windows, `Ctrl+F11` on macOS, nothing elsewhere. The macOS window server takes the bare key for
-*Show Desktop*, so the offer there has to name the spelling that arrives. Both are bound in
-`input.rs` on every platform; this decides only which one is drawn.
-
 **The display crate is told rather than asked**, which is `factory_pin`'s arrangement exactly.
-`ConnectInfo::browser_key` is an `Option<BrowserKey>` that `connect::to_display` fills in on the way
-past. So the crate that draws for five operating systems holds no opinion about any of them.
-`ConnectPanel::hint` is what comes out the other side, worded from the catalog beside the panel that
-draws it. It is two message ids for one sentence, differing in the key they name.
+`ConnectInfo::browser_key` is a `bool` that `connect::to_display` fills in on the way past. So the
+crate that draws for five operating systems holds no opinion about any of them. `ConnectPanel::hint`
+is what comes out the other side, worded from the catalog beside the panel that draws it. `Ctrl+I`
+arrives on every platform, so it is one message id naming one key.
 
 **What it cost the geometry is nothing, and that was not free.** `HINT_MAX_LINES` comes out of
 `DETAIL_MAX_LINES` rather than beside it. All three panel sizes are anchored under the lyric band, and

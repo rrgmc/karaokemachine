@@ -295,7 +295,7 @@ an ordinary state for a Linux box with no desktop environment, since `xdg-open` 
 `xdg-utils`. The tools then say which program was missing rather than printing an errno or nothing
 at all.
 
-**[repo]** The machine's own `F11` takes that route too. It carries the one place where a desktop
+**[repo]** The machine's own `Ctrl+I` takes that route too. It carries the one place where a desktop
 session is charged for the appliance. `BROWSER_KEY_HINT` at `display.rs:340` is `None` for Linux, so
 the connect panel never offers the key there. The constant's own reasoning says why. It cannot tell
 a bare TTY from a desktop, and a promise half of Linux would break is worse than no promise. The
@@ -398,7 +398,7 @@ question can even be asked about.
 | The Wayland `app_id` | One `sdl3::hint::set` call beside the orientation hint, per §7, plus a Wayland session to see it work |
 | The tarball offers no native Wayland | One list in `runtime-deps.sh`, gated on the verifier above being able to fail on it |
 | Fractional scaling is unmeasured | Measurement first, then a decision about whether `SCREENS` grows a scale axis |
-| The connect panel never offers `F11` on Linux | A runtime predicate in place of one `const`, per §8, and one decision about what the panel may promise |
+| The connect panel never offers `Ctrl+I` on Linux | A runtime predicate in place of one `const`, per §8, and one decision about what the panel may promise |
 | Native windows for the three tools | Not a cost but a reversal: it trades *one executable, copy it anywhere* for a window, on the platform where a browser is universal |
 
 ## 11. Out of scope, whatever the answer
