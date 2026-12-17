@@ -1167,7 +1167,11 @@ pub async fn set_library_name(
     if let Err(error) = state.machine.set_name(&name).await {
         return refusal(&state, "library", &error, state.locale(&headers));
     }
-    back_to("library", "good", &format!("The library is now called {name}."))
+    back_to(
+        "library",
+        "good",
+        &format!("The library is now called {name}."),
+    )
 }
 
 /// `POST /admin/library/password` — change the password. Never reset it.
@@ -1500,7 +1504,11 @@ pub async fn confirm_shut_down(
     let locale = state.locale(&headers);
     let words = crate::words::messages(locale);
     if !state.machine.identity().await.is_ok_and(|it| it.shutdown) {
-        return back_to("machine", "bad", "This machine cannot be shut down from here.");
+        return back_to(
+            "machine",
+            "bad",
+            "This machine cannot be shut down from here.",
+        );
     }
     views::page(
         &views::ConfirmPage {
@@ -2877,11 +2885,7 @@ pub async fn set_performance(
             "Frame statistics are now shown on the machine's screen.",
         )
     } else {
-        back_to_pane(
-            Pane::Developer,
-            "good",
-            "Frame statistics are hidden.",
-        )
+        back_to_pane(Pane::Developer, "good", "Frame statistics are hidden.")
     }
 }
 
@@ -3345,8 +3349,14 @@ mod tests {
             db_max_centi: 0,
             step_centi: 50,
         };
-        assert_eq!(level_control(&level, false, EN).said, "Output level: -6.5 dB.");
-        assert_eq!(level_control(&level, false, PT).said, "Nível de saída: -6,5 dB.");
+        assert_eq!(
+            level_control(&level, false, EN).said,
+            "Output level: -6.5 dB."
+        );
+        assert_eq!(
+            level_control(&level, false, PT).said,
+            "Nível de saída: -6,5 dB."
+        );
 
         let size = 3 * 1024 * 1024 / 2;
         assert_eq!(mib(size, EN), "1.5 MiB");

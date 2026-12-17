@@ -416,7 +416,10 @@ async fn without_the_machine_the_page_says_so_and_no_start_is_offered() {
     });
 
     let page = get(&app, "/").await;
-    assert!(page.contains("was not found in the same folder as this program"), "{page}");
+    assert!(
+        page.contains("was not found in the same folder as this program"),
+        "{page}"
+    );
     assert!(
         page.contains(r#"hx-swap="outerHTML" data-no-machine>"#),
         "{page}"

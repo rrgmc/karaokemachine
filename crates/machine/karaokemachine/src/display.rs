@@ -630,9 +630,7 @@ fn kept_evening_line(songs: usize, singers: usize, asked: bool) -> String {
         1 => "1 singer".to_owned(),
         singers => format!("{singers} singers"),
     };
-    format!(
-        "previous evening found: {songs}, {singers} · SPACE to continue · N to start a new one"
-    )
+    format!("previous evening found: {songs}, {singers} · SPACE to continue · N to start a new one")
 }
 
 /// `SDL_TOUCH_MOUSEID`: the `which` on a mouse event SDL invented from a touch.

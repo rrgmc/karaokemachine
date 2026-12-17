@@ -7641,10 +7641,12 @@ fn duplicate_detail(report: &km_api::dto::InstallReportDto, locale: sm_locale::L
                     .into(),
             )],
         ),
-        report
-            .duplicate_content
-            .iter()
-            .map(|dupe| format!("{}: already installed as {}", dupe.number, dupe.existing_number)),
+        report.duplicate_content.iter().map(|dupe| {
+            format!(
+                "{}: already installed as {}",
+                dupe.number, dupe.existing_number
+            )
+        }),
         locale,
     )
 }

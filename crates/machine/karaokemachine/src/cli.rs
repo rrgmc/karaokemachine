@@ -926,9 +926,9 @@ pub fn main(shell: Shell) -> anyhow::Result<()> {
                     Err(_) => "   (does not exist; linked packages will not work)",
                 }
             )),
-            None if linked.enabled => say(
-                "linked     no folder set   (set linked_packages.dir to use linked packages)",
-            ),
+            None if linked.enabled => {
+                say("linked     no folder set   (set linked_packages.dir to use linked packages)")
+            }
             None => {}
         }
         // The wallpapers, which this command did not name at all until the owner got a folder of
@@ -1442,12 +1442,8 @@ fn set_soundfont(
     // copy-then-install reasoning the drop route makes for a package, applied to a bank: taking a
     // file means putting it where the machine looks.
     let installed = install_bank(paths, &bank)?;
-    let id = crate::soundfont::bank_id(&installed).with_context(|| {
-        format!(
-            "{} has no name it can be selected by",
-            installed.display()
-        )
-    })?;
+    let id = crate::soundfont::bank_id(&installed)
+        .with_context(|| format!("{} has no name it can be selected by", installed.display()))?;
 
     settings.audio.soundfont = Some(id.clone());
     settings.audio.music_volume = applied;
@@ -1509,8 +1505,12 @@ fn install_bank(paths: &Paths, bank: &Path) -> anyhow::Result<PathBuf> {
     }
 
     let dir = paths.soundfonts_write_dir();
-    std::fs::create_dir_all(&dir)
-        .with_context(|| format!("the SoundFont folder {} could not be created", dir.display()))?;
+    std::fs::create_dir_all(&dir).with_context(|| {
+        format!(
+            "the SoundFont folder {} could not be created",
+            dir.display()
+        )
+    })?;
     let name = bank
         .file_name()
         .context("that bank has no file name")?

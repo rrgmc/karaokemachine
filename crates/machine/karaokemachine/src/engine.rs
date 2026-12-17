@@ -89,7 +89,9 @@ impl Sound {
             }
             Self::SoundFont { path, .. } => format!("SoundFont: {}", path.display()),
             Self::TestTone { reason } => {
-                format!("no SoundFont ({reason}); using a test tone, so instruments will sound wrong")
+                format!(
+                    "no SoundFont ({reason}); using a test tone, so instruments will sound wrong"
+                )
             }
             Self::Silent { reason } => format!("no audio output ({reason}); playback unavailable"),
         }

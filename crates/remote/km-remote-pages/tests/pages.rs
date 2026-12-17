@@ -6533,7 +6533,10 @@ async fn a_closed_night_tells_the_phone_and_the_host_still_adds() {
     assert!(phone.post("/song/1001/queue").await.contains(">queued<"));
 
     let (_, _, lists) = harness.post("/host/accepting/off").await;
-    assert!(lists.contains("Requests are closed. Phones cannot ask"), "{lists}");
+    assert!(
+        lists.contains("Requests are closed. Phones cannot ask"),
+        "{lists}"
+    );
     assert!(lists.contains(r#"hx-post="/host/accepting/on""#), "{lists}");
 
     let refused = phone.post("/song/1002/queue").await;
@@ -6631,10 +6634,7 @@ async fn a_kept_evening_offers_the_host_two_choices_while_the_machine_waits() {
     *stub.waiting_for_host.lock().expect("lock") = true;
     let harness = Harness::with(stub, Capabilities::online());
     let lists = harness.get("/host/lists").await;
-    assert!(
-        lists.contains("from an earlier evening"),
-        "{lists}"
-    );
+    assert!(lists.contains("from an earlier evening"), "{lists}");
     assert!(lists.contains(r#"hx-post="/host/continue""#), "{lists}");
     assert!(lists.contains(r#"hx-post="/host/reset""#), "{lists}");
     let card = lists.find("host-kept").expect("the card");

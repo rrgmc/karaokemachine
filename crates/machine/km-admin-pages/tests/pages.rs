@@ -718,7 +718,10 @@ async fn a_newer_release_is_a_card_on_the_machine_page() {
             "{surface}"
         );
         let (_, body) = get(&app, "/admin/machine").await;
-        assert!(!body.contains("Version 1.1.0 is available."), "{surface}: {body}");
+        assert!(
+            !body.contains("Version 1.1.0 is available."),
+            "{surface}: {body}"
+        );
     }
 }
 
@@ -2057,10 +2060,7 @@ async fn the_console_card_blames_the_switch_that_is_off_and_otherwise_the_restar
         // The console alone: the other switch is what is missing, and it is a switch.
         post_form(&app, "/admin/machine/dev-remote", "enabled=yes").await;
         let (_, body) = get(&app, "/admin/machine").await;
-        assert!(
-            console(&body).contains("Turn on both"),
-            "{surface}: {body}"
-        );
+        assert!(console(&body).contains("Turn on both"), "{surface}: {body}");
 
         // Both switches now on, and the run they were pressed in still has neither. What is left is
         // a restart, so that is what the row says.
@@ -4340,7 +4340,10 @@ async fn a_chosen_library_waits_for_the_next_start_and_the_way_back_is_offered()
         text.contains(STUB_LIBRARY),
         "the next start's library is named: {text}"
     );
-    assert!(text.contains("takes effect after the next restart"), "the wait is said: {text}");
+    assert!(
+        text.contains("takes effect after the next restart"),
+        "the wait is said: {text}"
+    );
     assert!(
         text.contains(r#"action="/admin/machine/library/local?at=songs-from""#),
         "{text}"
