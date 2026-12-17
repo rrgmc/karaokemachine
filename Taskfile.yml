@@ -85,10 +85,13 @@ vars:
   # documents for the WorktreeCreate hook, and it takes the same fix: name Git Bash explicitly.
   #
   # Derived from git's own location rather than hardcoded, so a non-default install still works:
-  # `git --exec-path` gives `<root>/mingw64/libexec/git-core`, and the root is what is wanted.
-  # Override with `task dist SH=/path/to/bash` if that ever fails to find one.
+  # `git --exec-path` gives `<root>/<runtime>/libexec/git-core`, and the root is what is wanted.
+  # **The runtime folder is not fixed**: Git for Windows has shipped `mingw64` and `ucrt64`, and an
+  # ARM build ships `clangarm64`, so the root is two folders up from `libexec/git-core` rather than
+  # whatever precedes a name. Override with `task dist SH=/path/to/bash` if that ever fails to find
+  # one.
   SH:
-    sh: '{{if eq OS "windows"}}p=$(git --exec-path); echo "${p%/mingw*}/bin/bash.exe"{{else}}echo bash{{end}}'
+    sh: '{{if eq OS "windows"}}p=$(git --exec-path); r=${p%/libexec/git-core}; echo "${r%/*}/bin/bash.exe"{{else}}echo bash{{end}}'
 
   # Set on the command line: `task dist NO_VIDEO=1 ZIP=1 VERBOSE=1`, `task run CONSOLE=1 WAIT=1`,
   # `task check:linux QUICK=1`, `task build:android RELEASE=1`. They are declared here so that
