@@ -22,14 +22,12 @@ the portable copies and the remote on its own.
 
 ## What changed
 
-- **A remote's search key opens the song search**, and typing a letter on a remote's keyboard
-  searches instead of pressing a shortcut, so a stray key cannot skip the song being sung.
-- **More of a USB remote's buttons work**: Home, the menu button, a media button, and Page Up and
-  Page Down through the songs or the queue.
-- **The song search on a television shows five songs during a song, not two**, and the picked song
-  is lit along its whole row.
-- **The keyboard uses the keys a desktop already uses**: `F11` or `Alt+Enter` fills the screen,
-  `Ctrl+Q` stops the machine, and `Esc` no longer does.
+- **Typing a letter always starts a song search**, on every machine, and the letter shortcuts moved
+  to `Ctrl`: `Ctrl+N` skips, `Ctrl+M` turns the melody on and off, `Ctrl+L` shows the queue.
+- **Back and a remote's Next button never end the song being sung.** Back closes things one at a
+  time; skip with `F4`, `Ctrl+N` or the bar's Next.
+- **A remote's volume buttons turn the music up and down**, and Mute turns it off and back on.
+- **`Delete` empties the song search in one press**, and closing the search forgets what was typed.
 
 ## Every file
 
