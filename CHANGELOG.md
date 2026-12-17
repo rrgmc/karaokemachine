@@ -15,6 +15,33 @@ What the next release gives is one file per change in [`changelog.d/`](changelog
 pull requests never edit the same lines here. A release gathers them into a section below; see
 [`RELEASE.md`](RELEASE.md). `bash tools/dist/changelog.sh preview` prints that section now.
 
+## [1.36.0] - 2026-12-17
+
+### Added
+
+- **A remote's volume buttons turn the music up and down**, 5% a press, and Mute turns it off and
+  back on at the same volume. The screen says where the volume went.
+- **`Delete` empties the song search in one press**, and Back empties it before it closes anything.
+- **A remote's Config button turns the guide melody on and off**, on Linux. Some remotes carry it
+  beside the number pad's 3, where it did nothing before.
+
+### Changed
+
+- **A letter always starts a song search, on every machine, and the letter commands moved to
+  `Ctrl`.** Skip is `Ctrl+N`, start again `Ctrl+R`, the melody `Ctrl+M`, the next wallpaper
+  `Ctrl+W`, the queue `Ctrl+L`, the address and QR code `Ctrl+J`, keep in front `Ctrl+T`, the mouse
+  pointer `Ctrl+P` and demo mode `Ctrl+D`. The function keys are unchanged.
+- **Back closes and cancels, and never stops the song.** It closes the panels, the bar and a typed
+  number one at a time. It leaves the machine only on a television or a phone, from an empty screen.
+- **A remote's Next button does nothing**, so a stray press cannot end the song being sung. Skip
+  with `F4`, `Ctrl+N` or the bar's Next.
+- **Closing the song search forgets what was typed**, so the next person starts from the whole list.
+
+### Removed
+
+- **The *Keyboard is a remote's* switch on the owner's page**, because a letter now searches on every
+  machine.
+
 ## [1.35.0] - 2026-12-16
 
 ### Added
