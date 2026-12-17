@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>KaraokeMachine — uma máquina de karaokê que funciona como um aparelho doméstico</title>
-<meta name="description" content="Escolha uma música pelo número, ela toca, e a letra acende no tempo certo. Tela cheia na televisão; todo celular da rede é um controle. Músicas em MIDI, vídeo, MP3+G, UltraStar e LRC. Windows, macOS, Linux, Android, Meta Quest, iOS, Samsung Tizen e LG webOS.">
+<title>KaraokeMachine — um programa de karaokê que funciona como um aparelho de karaokê doméstico</title>
+<meta name="description" content="Escolha uma música pelo número e cante enquanto a letra é destacada no tempo certo. Funciona em tela cheia na TV, e qualquer celular da rede pode ser usado como controle. Aceita músicas em MIDI, vídeo, MP3+G, UltraStar e LRC. Para Windows, macOS, Linux, Android, Meta Quest, iOS, Samsung Tizen e LG webOS.">
 <link rel="icon" type="image/png" href="../favicon.png">
 <link rel="apple-touch-icon" href="../icon-512.png">
 <link rel="stylesheet" href="../style.css">
@@ -18,7 +18,7 @@
 
 <meta property="og:type" content="website">
 <meta property="og:title" content="KaraokeMachine">
-<meta property="og:description" content="Uma máquina de karaokê que funciona como um aparelho doméstico: escolha uma música pelo número, ela toca, e a letra acende no tempo certo.">
+<meta property="og:description" content="Um programa de karaokê que funciona como um aparelho de karaokê doméstico: escolha uma música pelo número, e a letra é destacada no tempo certo enquanto ela toca.">
 <meta property="og:locale" content="pt_BR">
 <meta property="og:locale:alternate" content="en_US">
 <!-- Absoluta, e a única URL absoluta para os nossos próprios arquivos aqui. Quem monta o cartão de
@@ -31,7 +31,7 @@
 </head>
 <body>
 
-<a class="skip" href="#what-it-does">Pular para o que ela faz</a>
+<a class="skip" href="#what-it-does">Pular para os recursos</a>
 
 <header class="hero">
   <div class="wrap">
@@ -42,31 +42,33 @@
     <!-- `alt=""`: o nome está logo ao lado, e uma descrição diria a mesma coisa duas vezes. -->
     <h1><img class="mark" src="../icon-512.png" width="512" height="512" alt="">Karaoke<span>Machine</span></h1>
     <p class="lede">
-      Uma máquina de karaokê que funciona como um aparelho doméstico: <strong>escolha uma música pelo
-      número, ela toca, e a letra acende no tempo certo.</strong> Ela roda em tela cheia numa
-      televisão, e qualquer celular da mesma rede vira um controle por uma API HTTP. Procure no
-      catálogo e peça uma música, e com um código mude o tom ou pule.
+      Um programa de karaokê que funciona como um aparelho de karaokê doméstico: <strong>escolha uma
+      música pelo número, e a letra é destacada no tempo certo enquanto ela toca.</strong> Ele roda em
+      tela cheia na TV, e qualquer celular da mesma rede pode ser usado como controle, por meio de uma
+      API HTTP. Os convidados podem procurar no catálogo e pedir músicas. Com o código de
+      administrador, também podem mudar o tom ou pular uma música.
     </p>
     <p class="actions">
       <a class="btn btn-primary" href="https://github.com/rrgmc/karaokemachine/releases/latest">Baixar</a>
       <a class="btn" href="../docs/">Ler o manual</a>
-      <a class="btn" href="https://github.com/rrgmc/karaokemachine">Ver o código</a>
-      <a class="btn" href="https://github.com/rrgmc/karaokemachine/blob/master/BUILDING.md">Compilar</a>
+      <a class="btn" href="https://github.com/rrgmc/karaokemachine">Ver o código-fonte</a>
+      <a class="btn" href="https://github.com/rrgmc/karaokemachine/blob/master/BUILDING.md">Compilar a partir do código</a>
     </p>
     <p class="honesty">
-      Software livre, <code>MIT OR Apache-2.0</code>. O pacote do macOS é assinado e reconhecido pela
-      Apple. Todos os outros downloads não são assinados, e o manual diz o que cada sistema vai
-      perguntar.
+      Software livre, <code>MIT OR Apache-2.0</code>. O pacote do macOS é assinado e notarizado pela
+      Apple. Os outros downloads não são assinados, e o manual explica o que cada sistema pergunta na
+      instalação.
     </p>
   </div>
 
   <figure class="shot shot-hero">
     <a class="play" href="https://www.youtube.com/watch?v=9qorurq5i_U">
       <img src="../images/screen-playing.png" width="1920" height="1080" fetchpriority="high"
-           alt="A tela tocando numa televisão: o número, o título e o artista da música no alto, com
-                selos de tom e melodia e um disco no canto contando quantas músicas esperam; a linha
-                que está sendo cantada em letras grandes, com a sílaba atual preenchida pela metade em
-                âmbar; a linha seguinte logo abaixo em cinza; e uma barra de progresso no rodapé">
+           alt="A tela de reprodução numa TV: o número, o título e o artista da música no alto, com
+                selos de tom e melodia e um disco no canto mostrando quantas músicas há na fila. A
+                linha que está sendo cantada aparece em letras grandes, com a sílaba atual preenchida
+                pela metade em âmbar, a linha seguinte aparece embaixo em cinza, e uma barra de
+                progresso fica no rodapé">
       <span class="play-badge">Assista ao vídeo <small>0:51 · YouTube</small></span>
     </a>
   </figure>
@@ -81,158 +83,171 @@
     <figure class="shot">
       <img loading="lazy" src="../images/screen-idle-connect.png" width="1920" height="1080"
            alt="A tela de espera: um número de música sendo digitado em azul, um disco no canto
-                contando quantas músicas esperam, e um painel com o endereço da máquina na rede ao
+                mostrando quantas músicas há na fila, e um painel com o endereço da máquina na rede ao
                 lado de um QR code">
-      <figcaption><b>Em espera.</b> Digite um número, ou aponte o celular para o código.</figcaption>
+      <figcaption><b>Tela de espera.</b> Digite o número de uma música, ou leia o QR code com o
+        celular.</figcaption>
     </figure>
     <figure class="shot">
       <img loading="lazy" src="../images/screen-queue.png" width="1920" height="1080"
-           alt="A fila aberta por cima da tela que está tocando, escurecida, listando quatro músicas
-                à espera por posição e título, com o nome de quem pediu cada uma em azul à direita">
-      <figcaption><b>A fila.</b> O que está esperando, e quem pediu.</figcaption>
+           alt="A fila exibida sobre a tela de reprodução escurecida: quatro músicas em ordem, pelo
+                título, com o nome de quem pediu cada uma em azul à direita">
+      <figcaption><b>Fila.</b> As próximas músicas, e quem pediu cada uma.</figcaption>
     </figure>
   </div>
 
   <figure class="shot shot-singing">
     <img loading="lazy" src="../images/screen-singing.webp" width="1920" height="1080"
-         alt="Duas linhas do hino Angels From the Realms of Glory cantadas na tela que está tocando:
-              cada sílaba se enche de âmbar enquanto é cantada, a próxima linha espera embaixo em
-              cinza, e quando a primeira linha termina a seguinte toma o lugar dela">
-    <figcaption><b>Cantando.</b> Cada sílaba se enche no tempo da música, e a próxima linha já está
-      esperando.</figcaption>
+         alt="Duas linhas do hino Angels From the Realms of Glory na tela de reprodução: cada sílaba
+              é preenchida em âmbar enquanto é cantada, a próxima linha aparece embaixo em cinza, e
+              quando a primeira linha termina, a linha seguinte toma o lugar dela">
+    <figcaption><b>Cantando.</b> Cada sílaba é preenchida no tempo da música, e a próxima linha já
+      aparece embaixo.</figcaption>
   </figure>
 
-  <h3 class="gallery-title">Todo celular é um controle</h3>
+  <h3 class="gallery-title">Use qualquer celular como controle</h3>
   <div class="gallery gallery-4">
     <figure class="shot shot-phone">
       <img loading="lazy" src="../images/remote-browse.png"
-           alt="O controle do cantor num celular: botões de modo para músicas, artistas e livro
-                impresso, uma caixa de busca, um filtro de língua, e uma lista de músicas com
-                artista, duração e número, cada uma com um botão para procurar no YouTube e um botão
-                para pôr na fila">
-      <figcaption><b>Procure e peça uma música</b> de qualquer celular. Sem instalar nada.</figcaption>
+           alt="O controle do cantor num celular: botões para navegar por música, por artista ou pelo
+                livro impresso, uma caixa de busca, um filtro de idioma e uma lista de músicas com
+                artista, duração e número. Cada música tem um botão para procurá-la no YouTube e um
+                botão para adicioná-la à fila">
+      <figcaption><b>Procure e peça músicas</b> de qualquer celular. Sem instalar nenhum
+        aplicativo.</figcaption>
     </figure>
     <figure class="shot shot-phone">
       <img loading="lazy" src="../images/remote-now.png"
-           alt="A página do que está tocando, no controle: a música, para quem ela foi posta na fila,
-                uma barra de progresso, botões de mais e menos para tom e ritmo, um controle
-                deslizante de volume da música e um botão para ligar e desligar a melodia guia">
-      <figcaption><b>A música enquanto toca</b> — tom, ritmo, melodia guia, volume.</figcaption>
+           alt="A aba Tocando do controle: a música, o cantor para quem ela foi posta na fila, uma
+                barra de progresso, botões para mudar o tom e o andamento, um controle deslizante de
+                volume da música e um botão para ligar e desligar a melodia guia">
+      <figcaption><b>Tocando agora.</b> Mude o tom, o andamento, a melodia guia e o volume da
+        música.</figcaption>
     </figure>
     <figure class="shot shot-phone">
       <img loading="lazy" src="../images/remote-queue.png"
-           alt="A página da fila, no controle: a música tocando no alto; embaixo, seis músicas da fila por posição, título, artista e quem pediu cada uma, na cor desse cantor, com quanto falta para cada uma começar">
-      <figcaption><b>Quem é o próximo</b>, e mais ou menos quando. Cada cantor tem a sua cor.</figcaption>
+           alt="A aba Fila do controle: a música atual no alto e, embaixo, seis músicas na fila com
+                posição, título, artista e o cantor que pediu cada uma, na cor desse cantor, com uma
+                estimativa de quando cada música começa">
+      <figcaption><b>Veja quem canta em seguida</b>, e mais ou menos quando. Cada cantor tem a sua
+        própria cor.</figcaption>
     </figure>
     <figure class="shot shot-phone">
       <img loading="lazy" src="../images/remote-offline.png"
-           alt="O controle offline mostrando sua lista de músicas, com um modo de favoritas, um
-                seletor de A a Z, e uma estrela ao lado de cada música para guardá-la como favorita">
-      <figcaption><b>O controle offline</b> tem favoritas e um seletor de A a Z, e funciona com a
-        máquina desligada.</figcaption>
+           alt="O controle offline mostrando sua lista de músicas, com uma visualização de favoritas,
+                uma lista de A a Z e uma estrela ao lado de cada música para adicioná-la às
+                favoritas">
+      <figcaption><b>O controle offline</b> também tem favoritas e uma lista de A a Z, e funciona
+        mesmo com a máquina desligada.</figcaption>
     </figure>
   </div>
 
-  <h3 class="gallery-title">Num headset, ela fica na sua parede</h3>
+  <h3 class="gallery-title">Num óculos de realidade virtual, a tela aparece na sua parede</h3>
   <figure class="shot shot-headset">
     <img loading="lazy" src="../images/headset-room.webp" width="1920" height="908"
-         alt="A máquina dentro de um Meta Quest: a tela da música pendurada numa parede lisa, com a
-              sala ainda visível em volta, e ao lado um segundo painel mostrando a fila de seis
-              músicas esperando, com quem pediu cada uma">
-    <figcaption><b>Meta Quest.</b> A tela fica pendurada na sala, e a fila fica ao lado
-      dela.</figcaption>
+         alt="A máquina num Meta Quest: a tela de reprodução exibida numa parede lisa, com a sala
+              visível em volta, e ao lado um segundo painel mostrando a fila de seis músicas e quem
+              pediu cada uma">
+    <figcaption><b>Meta Quest.</b> A tela aparece numa parede da sua sala, com a fila ao
+      lado.</figcaption>
   </figure>
 
   <figure class="shot shot-wide">
     <img loading="lazy" src="../images/package-builder-songs.png"
-         alt="O km-package-builder num navegador: um painel largo de filtros cuja lista reduzida pode
-              ser salva com um nome, sobre uma tabela de músicas com colunas de artista, título,
-              língua, duração, adequação, sua própria nota, melodia e número de duplicatas, e botões
-              por linha para tocar uma música, guardá-la numa lista de favoritas, corrigir título e
-              artista, e procurar no YouTube">
-    <figcaption><b>km-package-builder</b>, para deixar uma pasta de arquivos em ordem antes de virar
-      pacote.</figcaption>
+         alt="O km-package-builder num navegador: um painel grande de filtros cujos resultados podem
+              ser salvos com um nome, acima de uma tabela de músicas com colunas de artista, título,
+              idioma, duração, adequação, sua própria nota, melodia e número de duplicatas. Cada
+              linha tem botões para tocar a música, adicioná-la a uma lista de favoritas, corrigir o
+              título e o artista, e procurá-la no YouTube">
+    <figcaption>O <b>km-package-builder</b> ajuda você a organizar e corrigir uma pasta de arquivos
+      de música antes de montar pacotes com ela.</figcaption>
   </figure>
 </section>
 
 <section class="wrap" id="what-it-does">
-  <h2>O que ela faz</h2>
+  <h2>Recursos</h2>
 
   <div class="cards">
     <article class="card card-amber">
       <h3>Músicas</h3>
       <ul>
-        <li><b>Arquivos MIDI e KAR com letra de karaokê embutida</b>, nas três convenções de karaokê.
-          A máquina detecta uma codificação antiga, como Shift-JIS.</li>
-        <li><b>Músicas em vídeo</b> — MP4 com H.264/AAC.</li>
-        <li><b>Músicas em MP3+G</b> — um MP3 com um <code>.cdg</code> de mesmo nome. A própria máquina
-          desenha os gráficos CD+G, em Rust.</li>
-        <li><b>Músicas em UltraStar</b> — o <code>.txt</code> em que um jogo de cantar marca o tempo
-          das palavras, ao lado do MP3 que ele nomeia. A letra acende sílaba por sílaba.</li>
-        <li><b>Músicas em LRC</b> — um <code>.lrc</code> com a letra marcada no tempo, ao lado do MP3
-          de mesmo nome. Um arquivo que marca cada palavra acende palavra por palavra. Um arquivo que
-          marca só as linhas acende a linha inteira de uma vez, e mostra quando voltar a cantar
-          depois de uma pausa.</li>
-        <li><b>Uma nota de adequação de 0 a 10</b> para cada arquivo, com o detalhamento. Ela também
-          aponta o canal de melodia quando o encontra com segurança, e diz o motivo quando não.</li>
+        <li><b>Arquivos MIDI e KAR com letra de karaokê embutida</b>, nos três formatos de letra mais
+          comuns. Codificações de texto antigas, como Shift-JIS, são detectadas
+          automaticamente.</li>
+        <li><b>Músicas em vídeo</b> no formato MP4 (H.264/AAC).</li>
+        <li><b>Músicas em MP3+G</b>: um MP3 com um arquivo <code>.cdg</code> de mesmo nome. A máquina
+          desenha os gráficos CD+G com um renderizador próprio, escrito em Rust.</li>
+        <li><b>Músicas em UltraStar</b>: o arquivo <code>.txt</code> usado pelos jogos de karaokê
+          UltraStar, junto com o MP3 indicado nele. A letra é destacada sílaba por sílaba.</li>
+        <li><b>Músicas em LRC</b>: um arquivo <code>.lrc</code> com a letra sincronizada, junto com um
+          MP3 de mesmo nome. Se o arquivo marca o tempo de cada palavra, a letra é destacada palavra
+          por palavra. Se marca só as linhas, cada linha é destacada de uma vez, e uma contagem
+          regressiva mostra quando voltar a cantar depois de uma pausa.</li>
+        <li><b>Uma nota de adequação de 0 a 10</b> para cada arquivo, com o detalhamento do cálculo.
+          Ela também identifica o canal da melodia quando consegue, e explica o motivo quando não
+          consegue.</li>
       </ul>
     </article>
 
     <article class="card card-amber">
-      <h3>Tocando</h3>
+      <h3>Reprodução</h3>
       <ul>
-        <li>Em tela cheia numa televisão, desenhada pelo SDL3, ou numa janela no computador.
-          <code>F</code> alterna entre as duas, e a máquina guarda a escolha. No Linux ela desenha direto no DRM/KMS a
-          partir de um terminal puro, sem nenhum ambiente gráfico instalado.</li>
-        <li><b>Ou numa televisão em outro cômodo.</b> Com <code>--stream</code>, a máquina não abre
-          janela e serve imagem e som como uma transmissão HLS. Um navegador abre
-          <code>/watch/</code>, e o VLC, o Kodi ou o player da televisão abrem
-          <code>/stream/live.m3u8</code>.</li>
-        <li><b>A letra acende no tempo certo</b>, sílaba por sílaba, pelo relógio do próprio
-          sequenciador.</li>
-        <li><b>Tom e ritmo</b> por música, e uma <b>melodia guia</b> que pode ser silenciada. Um
-          vídeo, uma música MP3+G e uma música com áudio gravado também mudam de tom e de
-          ritmo.</li>
-        <li><b>Um ajuste de sincronia da letra em milissegundos</b>, regulável com a música tocando,
-          para o atraso de imagem da televisão. Ele move só o destaque da letra, nunca o áudio,
-          porque os microfones estão nesse áudio.</li>
-        <li><b>Papéis de parede fotográficos</b> atrás da letra, com transição suave, cada um medido
-          para dar contraste na faixa da tela em que a letra fica.</li>
+        <li>Em tela cheia na TV, ou numa janela no computador, usando o SDL3. Aperte <code>F</code>
+          para alternar entre os dois, e a escolha fica salva. No Linux, ela também pode rodar a
+          partir de um terminal de texto, sem ambiente gráfico instalado, desenhando direto pelo
+          DRM/KMS.</li>
+        <li><b>Ou transmita para uma TV em outro cômodo.</b> Com <code>--stream</code>, a máquina não
+          abre janela e envia imagem e som numa única transmissão HLS. Abra <code>/watch/</code> num
+          navegador, ou abra <code>/stream/live.m3u8</code> no VLC, no Kodi ou no player da própria
+          TV.</li>
+        <li><b>A letra é destacada no tempo certo</b>, sílaba por sílaba, sincronizada com a
+          reprodução da música.</li>
+        <li><b>Mude o tom e o andamento</b> de cada música, e ligue ou desligue a <b>melodia
+          guia</b>. A mudança de tom e de andamento também funciona em vídeos, músicas MP3+G e outras
+          músicas com áudio gravado.</li>
+        <li><b>Um ajuste de sincronia da letra em milissegundos</b>, que pode ser feito durante a
+          música para compensar o atraso de imagem da TV. Ele move só o destaque da letra, nunca o
+          áudio, porque os microfones são mixados nesse áudio.</li>
+        <li><b>Papéis de parede com fotos</b> atrás da letra, com transição suave de uma para a
+          outra. Cada foto é verificada quanto ao contraste na área da tela onde a letra
+          aparece.</li>
       </ul>
     </article>
 
     <article class="card card-green">
-      <h3>Controles, e a API</h3>
+      <h3>Controles e API</h3>
       <ul>
-        <li><b>A máquina serve um controle no próprio endereço dela.</b> Qualquer celular da rede abre
-          esse controle sem instalar nada, pelo QR code na tela de espera.</li>
-        <li><b>Um controle offline avulso</b>, que guarda a própria cópia do catálogo de uma máquina.
-          Procurar, navegar e marcar favoritas funciona com a máquina desligada.</li>
-        <li><b>Uma API HTTP com eventos por WebSocket.</b> Ela cobre busca, fila, controles de
-          reprodução, configurações, pacotes, papéis de parede, modo demonstração, microfones e saída
-          de áudio.</li>
-        <li>O <b>mDNS</b> encontra a máquina na rede.</li>
-        <li><b>Uma senha de administrador, que a máquina mostra na tela de espera</b> como um PIN de
-          seis dígitos. Tudo sob <code>/api/v1/admin/</code> pede a senha, e nada do que um cantor faz
-          pede.</li>
+        <li><b>A própria máquina oferece um controle pela web.</b> Qualquer celular da rede pode
+          abri-lo lendo o QR code da tela de espera. Sem instalar nenhum aplicativo.</li>
+        <li><b>Um aplicativo de controle offline separado</b> guarda a própria cópia do catálogo de
+          uma máquina, para você navegar, procurar e organizar favoritas com a máquina
+          desligada.</li>
+        <li><b>Uma API HTTP com eventos por WebSocket</b> para busca, fila, controles de reprodução,
+          configurações, pacotes, papéis de parede, modo demonstração, microfones e saída de
+          áudio.</li>
+        <li>O <b>mDNS</b> permite que os aparelhos encontrem a máquina na rede automaticamente.</li>
+        <li><b>Uma senha de administrador, exibida na tela de espera</b> como um PIN de seis dígitos.
+          Ela é exigida para tudo em <code>/api/v1/admin/</code>, e nunca para o que um cantor
+          faz.</li>
       </ul>
     </article>
 
     <article class="card card-blue">
-      <h3>Pondo uma coleção em ordem</h3>
+      <h3>Ferramentas para organizar suas músicas</h3>
       <ul>
-        <li><b><code>km-package-builder</code></b>, um servidor web local sobre uma pasta de
-          arquivos. Navegue, procure <em>dentro da própria letra</em>, dê nota, corrija os nomes,
-          agrupe duplicatas e escolha músicas para os pacotes.</li>
-        <li><b><code>km-pack</code></b> monta e confere pacotes, e <b><code>km-lyrics</code></b>
-          mostra a linha do tempo de um arquivo já interpretada. <b><code>km-wallpaper-pack</code></b>
-          monta um conjunto de papéis de parede com imagens em que a letra fica legível.</li>
-        <li>O <b><code>km-song-sync</code></b> coloca a letra em um arquivo MIDI que não tem
-          nenhuma. Cole a letra, escolha o arquivo e marque cada palavra quando ela é cantada. Ele
-          salva um novo <code>.kar</code> e nunca altera a música.</li>
-        <li><b>Um livro de músicas impresso</b> com quatro colunas: artista, número, título e o começo
-          da letra. Ele segue o livro de fichário de uma máquina comercial, e a máquina serve um para
-          o próprio catálogo.</li>
+        <li><b><code>km-package-builder</code></b>, um aplicativo web local para trabalhar com uma
+          pasta de arquivos de música. Navegue, procure <em>dentro da letra</em>, dê notas, corrija
+          títulos e artistas, agrupe duplicatas e escolha músicas para os pacotes.</li>
+        <li>O <b><code>km-pack</code></b> monta e verifica pacotes, e o <b><code>km-lyrics</code></b>
+          mostra o tempo da letra lido de um único arquivo. O <b><code>km-wallpaper-pack</code></b>
+          monta um conjunto de papéis de parede com imagens em que a letra fica fácil de ler.</li>
+        <li>O <b><code>km-song-sync</code></b> adiciona a letra a um arquivo MIDI que não tem
+          nenhuma. Cole a letra, escolha o arquivo e toque em cada palavra quando ela for cantada. Ele
+          salva um novo arquivo <code>.kar</code> ao lado da música. O arquivo original não é
+          alterado.</li>
+        <li><b>Um livro de músicas para imprimir</b> com quatro colunas: artista, número, título e o
+          começo da letra. O layout segue o fichário que acompanha uma máquina de karaokê comercial,
+          e a máquina pode gerar um para o próprio catálogo.</li>
       </ul>
     </article>
   </div>
@@ -240,99 +255,106 @@
 
 <section class="band band-admin" id="pictures-and-instruments">
   <div class="wrap">
-    <h2>Imagens e instrumentos, achados para ela</h2>
+    <h2>Encontre papéis de parede e sons de instrumentos</h2>
     <p>
-      O <b><code>km-admin</code></b> acha fotografias em que a letra continua legível. Ele mede cada
-      uma na faixa da tela que a letra ocupa. Ele também oferece bancos General MIDI de uma tabela de
-      sessenta e três, e manda os dois para a máquina. <b>Ele manda também um arquivo que você já
-      tem</b>: um pacote, um banco, uma fotografia sua.
+      O <b><code>km-admin</code></b> encontra fotos em que a letra fica fácil de ler, verificando
+      cada uma na área da tela onde a letra aparece. Ele também oferece uma lista de sessenta e três
+      bancos de sons General MIDI, e envia fotos e bancos de sons para a máquina. <b>Ele também
+      envia arquivos que você já tem</b>: um pacote, um banco de sons ou uma foto sua.
     </p>
     <p>
-      <b>A máquina não consegue fazer isso sozinha.</b> Uma caixa embaixo da televisão não tem
-      terminal e pode não ter internet, e ela não deve guardar as suas contas.
+      <b>O km-admin roda em outro computador, porque a máquina não consegue fazer isso sozinha.</b>
+      Um aparelho ligado à TV não tem linha de comando, pode não ter internet e não deve guardar os
+      dados das suas contas.
     </p>
     <p class="dim">
-      As imagens vêm do Openverse por padrão, e você pode repassar os conjuntos dele. O Pixabay e o
-      Pexels pedem uma chave de API sua, e os termos deles proíbem isso. O campo da chave mostra
-      esses termos.
+      Por padrão, as imagens vêm do Openverse, e você pode compartilhar os conjuntos montados com
+      elas. O Pixabay e o Pexels pedem uma chave de API sua, e os termos deles não permitem
+      compartilhar. Os termos aparecem ao lado do campo da chave.
     </p>
   </div>
 </section>
 
 <section class="band" id="numbers">
   <div class="wrap">
-    <h2>Números que não podem colidir</h2>
+    <h2>Números de música que nunca entram em conflito</h2>
     <p>
       O número de uma música é <b class="mono">banco&nbsp;×&nbsp;1000&nbsp;+&nbsp;vaga</b>. A vaga é
-      o número que o pacote deu à música, de 1 a 999. O banco é o bloco de mil em que ela fica.
-      Dois pacotes que numeram uma música como 500 não colidem: uma é 3500 e a outra é 611500.
+      o número da música dentro do pacote, de 1 a 999. O banco é o bloco de mil números usado pelo
+      pacote. Se dois pacotes têm uma música com o número 500, não há conflito: uma vira 3500 e a
+      outra, 611500.
     </p>
     <p>
-      <b>O banco de um pacote vem do identificador dele</b>, então os números dele são os mesmos em
-      qualquer máquina. Por isso uma lista de músicas impressa acompanha o arquivo.
+      <b>O banco de um pacote é calculado a partir do identificador dele</b>, então os números das
+      músicas são os mesmos em qualquer máquina. Uma lista de músicas impressa continua certa em
+      qualquer máquina que tenha o pacote.
     </p>
     <p>
-      Um pacote tem no máximo 999 músicas, e a máquina guarda mil pacotes. O limite existe para
-      incentivar um volume <em>escolhido</em>, em vez de uma pasta inteira.
+      Um pacote tem no máximo 999 músicas, e uma máquina comporta mil pacotes. O limite existe para
+      incentivar pacotes <em>selecionados</em>, em vez de pastas inteiras de arquivos.
     </p>
   </div>
 </section>
 
 <section class="band" id="a-public-night">
   <div class="wrap">
-    <h2>Uma noite aberta ao público, com um anfitrião</h2>
+    <h2>Noites de karaokê abertas ao público, com um anfitrião</h2>
     <p>
-      <b>A mesma máquina toca uma noite num bar ou num salão.</b> Os convidados pedem músicas do
-      próprio celular, sem instalar nada. O dono pode escolher que os cantores se revezem, e então a
-      máquina mantém uma música de cada cantor na fila.
+      <b>A mesma máquina pode animar uma noite de karaokê num bar ou num salão de festas.</b> Os
+      convidados pedem músicas pelo próprio celular, sem instalar nenhum aplicativo. O dono pode
+      ativar a opção “Os cantores se revezam”, e assim a fila tem uma música de cada cantor por
+      vez.
     </p>
     <p>
-      <b>Um anfitrião corrige a partir de um tablet.</b> Ele põe uma música para quem está sem
-      celular, adianta uma música, recusa outra e encerra os pedidos perto do fim. A noite também
-      corre sem ninguém na mesa.
+      <b>Um anfitrião pode gerenciar a noite por um tablet.</b> Ele pode adicionar uma música para um
+      convidado sem celular, adiantar uma música, recusar um pedido e parar de aceitar pedidos perto
+      do fim da noite. A noite também funciona sem nenhum anfitrião.
     </p>
     <figure class="shot shot-host">
       <img loading="lazy" src="../images/remote-host.png" width="1024" height="720"
-           alt="A aba do anfitrião num tablet: a música que toca, com botões de tocar, recomeçar,
-                pular e parar, e depois a aba Fila com seis músicas por posição, título, artista e
-                cantor, cada uma com a sua espera e botões para subir, descer ou tirar da fila, e ao
-                lado a lista das músicas que esperam a vez">
-      <figcaption><b>A aba do anfitrião</b>: a música que toca, a fila e as músicas que esperam a
+           alt="A aba Anfitrião num tablet: a música atual com botões de tocar, recomeçar, pular e
+                parar, e depois a aba Fila com seis músicas listadas por posição, título, artista e
+                cantor, cada uma com o tempo de espera e botões para subir, descer ou remover. Ao lado
+                fica a lista das músicas esperando a vez">
+      <figcaption>A <b>aba Anfitrião</b> mostra a música atual, a fila e as músicas esperando a
         vez.</figcaption>
     </figure>
     <p class="dim">
-      O dono configura uma vez só, e nada disso pede um segundo programa nem uma conta.
-      O capítulo <a href="../docs/venue.html">Running a public night</a> do manual, em inglês, traz
-      as configurações.
+      O dono configura tudo uma vez só. Não é preciso nenhum outro programa nem conta. As
+      configurações estão no capítulo <a href="../docs/venue.html">Running a public night</a> do
+      manual, em inglês.
     </p>
   </div>
 </section>
 
 <section class="wrap" id="deliberately-not">
-  <h2>Deliberadamente, não</h2>
+  <h2>O que ela não faz</h2>
   <ul class="prose">
-    <li><b>Cantor não recebe nota.</b></li>
-    <li><b>Nada de arquivos de áudio soltos</b>, porque um MP3 sozinho não tem letra. Nada de imagens de disco CD+G também, só o par de arquivos.</li>
-    <li><b>Nada de papel de parede em vídeo</b>: uma música em vídeo não é um fundo em vídeo.</li>
-    <li><b>Nada de tratamento de microfone no programa</b>, porque o hardware mistura os
+    <li><b>Ela não dá nota aos cantores.</b></li>
+    <li><b>Nada de músicas só com áudio</b>, porque um MP3 sozinho não tem letra. Imagens de disco
+      CD+G também não são aceitas. Use pares de arquivos MP3+G.</li>
+    <li><b>Nada de papéis de parede em vídeo.</b> Músicas em vídeo são aceitas, mas os papéis de
+      parede são sempre imagens.</li>
+    <li><b>Nada de processamento de microfone no programa.</b> O seu equipamento de som mixa os
       microfones.</li>
-    <li><b>Nada de escritas com formação de glifos, e nada da direita para a esquerda.</b>
-      Tailandês, árabe e as escritas índicas precisam de um formatador de texto, e esta compilação
-      não inclui um. Japonês e chinês funcionam, com uma fonte do sistema.</li>
+    <li><b>Nada de escritas complexas, e nada de texto da direita para a esquerda.</b> Tailandês,
+      árabe e as escritas indianas precisam de um mecanismo de composição de texto, que esta versão
+      não inclui. Japonês e chinês funcionam, com uma fonte do sistema.</li>
   </ul>
   <p class="prose dim">
-    Cada uma é uma decisão com um motivo. Para propor uma mudança, comece
-    pelas <a href="https://github.com/rrgmc/karaokemachine/tree/master/docs/decisions">decisões</a>.
+    Cada um desses pontos é uma decisão tomada de propósito, e os motivos estão registrados. Para
+    propor uma mudança, comece lendo
+    as <a href="https://github.com/rrgmc/karaokemachine/tree/master/docs/decisions">decisões</a>.
   </p>
 </section>
 
 <section class="wrap" id="getting-it">
-  <h2>Como obter</h2>
+  <h2>Download</h2>
   <p class="prose">
-    <b>Todo pacote está na
+    <b>Todos os downloads estão na
     <a href="https://github.com/rrgmc/karaokemachine/releases/latest">página de versões</a></b>, um
-    arquivo por sistema. As dezesseis canções de Natal são um download separado ao lado. Para
-    compilar a partir do código, veja
+    arquivo por sistema. As dezesseis canções de Natal são um download separado na mesma página. Para
+    compilar a partir do código-fonte, veja
     <a href="https://github.com/rrgmc/karaokemachine/blob/master/BUILDING.md"><code>BUILDING.md</code></a>.
   </p>
 
@@ -344,59 +366,60 @@
     <tbody>
       <tr>
         <th scope="row">Windows</th>
-        <td>Um instalador com os sete programas atrás de caixas de seleção. Ele instala <b>só para o
-          seu usuário</b> e não pede permissão de administrador. Ele também oferece se colocar no seu
-          <code>PATH</code> e abrir arquivos de coleção <code>.kmbuild</code>. Ou uma <b>cópia
-          portátil</b>: descompacte e execute. Ela guarda as configurações e as músicas na própria
-          pasta, separadas de uma cópia instalada.</td>
+        <td>Um instalador com os sete programas, cada um com a sua caixa de seleção. Ele instala
+          <b>só para o seu usuário</b>, sem pedir permissão de administrador (UAC). Ele pode adicionar
+          os programas ao seu <code>PATH</code> e abrir arquivos de coleção <code>.kmbuild</code>.
+          Também há uma <b>versão portátil</b>: descompacte e execute. Ela guarda as configurações e
+          as músicas na própria pasta, separadas de qualquer cópia instalada.</td>
       </tr>
       <tr>
         <th scope="row">macOS</th>
-        <td>Um instalador da Apple com os mesmos sete programas. Os
-          aplicativos vão para <code>/Applications</code> e as ferramentas de linha de comando para
-          <code>/usr/local</code>, já no seu <code>PATH</code>. Ele pede a sua senha de administrador
-          uma vez.</td>
+        <td>Um pacote de instalação do macOS com os mesmos sete programas. Os aplicativos são
+          instalados em <code>/Applications</code> e as ferramentas de linha de comando em
+          <code>/usr/local</code>, que já está no seu <code>PATH</code>. Ele pede a sua senha de
+          administrador uma vez.</td>
       </tr>
       <tr>
         <th scope="row">Debian, Ubuntu</th>
-        <td>Um <code>.deb</code> que declara as dependências de ffmpeg e de fontes, então o apt as
-          fornece. Ele instala uma entrada no menu, um ícone e o comando <code>karaokemachine</code>,
-          além do serviço de aparelho, desligado. Cada download para Linux tem um segundo
-          arquivo para arm64, que é o que um Raspberry Pi instala. Eles não foram testados em uma
-          placa.</td>
+        <td>Um pacote <code>.deb</code> que declara o ffmpeg e as fontes como dependências, então o
+          apt instala tudo para você. Ele adiciona uma entrada no menu, um ícone e o comando
+          <code>karaokemachine</code>, além de um serviço para usar o computador como aparelho
+          dedicado, desligado por padrão. Cada download para Linux também tem uma versão arm64, que
+          é a usada por um Raspberry Pi. As versões arm64 não foram testadas em hardware real.</td>
       </tr>
       <tr>
         <th scope="row">Qualquer Linux</th>
-        <td>Um <code>.tar.gz</code>. Descompacte em qualquer lugar e execute, sem root e sem
-          gerenciador de pacotes. Ele carrega o próprio ffmpeg. Um segundo é uma <b>cópia
+        <td>Um arquivo <code>.tar.gz</code>. Descompacte em qualquer lugar e execute, sem acesso de
+          root e sem gerenciador de pacotes. Ele inclui o próprio ffmpeg. Também há uma <b>versão
           portátil</b> com todos os programas, que guarda as configurações e as músicas na própria
           pasta.</td>
       </tr>
       <tr>
         <th scope="row">Android, Google TV</th>
-        <td>Um APK com as duas arquiteturas, então ele instala num celular e numa televisão.</td>
+        <td>Um APK com as duas arquiteturas suportadas, então ele instala em celulares e em
+          TVs.</td>
       </tr>
       <tr>
         <th scope="row">Meta Quest</th>
-        <td>Um APK próprio, que põe a máquina numa tela no ambiente. Ele instala ao lado
-          do APK de Android, e não por cima.</td>
+        <td>Um APK separado, que mostra a máquina numa tela virtual na sua sala. Ele é instalado ao
+          lado do APK de Android, sem substituí-lo.</td>
       </tr>
       <tr>
         <th scope="row">iPhone, iPad</th>
         <td>Um <code>.ipa</code> para a máquina e outro para o controle, os dois <b>sem
-          assinatura</b>. Você assina os dois com o seu próprio Apple ID. É a máquina inteira, e as
-          músicas chegam pelo aplicativo Arquivos.</td>
+          assinatura</b>. Você mesmo assina os dois com o seu Apple ID. O aplicativo de iOS é a
+          máquina completa, e as músicas são adicionadas pelo aplicativo Arquivos.</td>
       </tr>
       <tr>
         <th scope="row">Televisão Samsung</th>
-        <td>Um <code>.tpk</code>, a máquina como aplicativo na própria televisão. O Apps2Samsung
-          assina para a sua televisão e instala. Já rodou numa televisão de 2025 com Tizen 10.</td>
+        <td>Um <code>.tpk</code> que roda a máquina como aplicativo na própria TV. O Apps2Samsung
+          assina o aplicativo para a sua TV e o instala. Testado numa TV de 2025 com Tizen 10.</td>
       </tr>
       <tr>
         <th scope="row">Televisão LG</th>
         <td>Um <code>.ipk</code> <b>não oficial</b>, instalado no Modo Desenvolvedor com as
-          ferramentas da LG. A televisão remove o aplicativo quando o Modo Desenvolvedor expira. Já
-          rodou numa televisão de 2020 com webOS 5.</td>
+          ferramentas de desenvolvedor da LG. A TV remove o aplicativo quando o Modo Desenvolvedor
+          expira. Testado numa TV de 2020 com webOS 5.</td>
       </tr>
     </tbody>
   </table>
@@ -406,19 +429,19 @@
 
 <section class="band" id="carols">
   <div class="wrap">
-    <h2>Dezesseis canções de Natal, de graça</h2>
+    <h2>Dezesseis canções de Natal grátis</h2>
     <p>
-      <b>Um pacote é de graça</b>: Noite Feliz, Joy to the World e mais catorze canções de Natal.
-      Todas estão em domínio público, com quatro ou cinco estrofes cada.
+      <b>Um pacote de músicas pode ser baixado de graça</b>: Noite Feliz, Joy to the World e mais
+      catorze canções de Natal. Todas estão em domínio público, com quatro ou cinco estrofes cada.
     </p>
     <p>
-      É um <b>download separado e não vem instalado com a máquina</b>. Uma instalação nova começa
-      vazia, porque as músicas são suas.
+      É um <b>download separado e não vem em nenhum instalador</b>. Uma instalação nova não tem
+      músicas, porque você adiciona as suas.
     </p>
     <p class="dim">
-      É o único pacote desse tipo. Um MIDI de karaokê reúne quatro ou cinco obras: a melodia, o
-      arranjo, a letra, a tradução se houver e as notas digitadas. Canções de Natal estão entre as
-      poucas em que todas são livres.
+      Este é o único pacote de músicas gratuito. Um MIDI de karaokê reúne quatro ou cinco obras
+      diferentes: a melodia, o arranjo, a letra, a tradução, se houver, e as notas transcritas.
+      Canções de Natal estão entre as poucas em que todas são de uso livre.
     </p>
   </div>
 </section>
@@ -431,18 +454,18 @@
       <div>
         <h3>KaraokeMachine</h3>
         <p class="dim">Escrito em Rust. <code>MIT OR Apache-2.0</code>, à sua escolha.</p>
-        <p class="dim">A licença cobre só o aplicativo. Uma versão traz as bibliotecas do ffmpeg sob a
-          LGPL, e o banco de instrumentos tem licença própria. Cada um traz o próprio texto de
-          licença.</p>
+        <p class="dim">Essa licença cobre só o aplicativo. As versões incluem as bibliotecas do
+          ffmpeg, licenciadas sob a LGPL, e um banco de sons de instrumentos com licença própria. Cada
+          um vem com o próprio texto de licença.</p>
       </div>
       <nav aria-label="Documentação">
         <h3>Leia mais</h3>
         <ul>
-          <li><a href="https://github.com/rrgmc/karaokemachine">O repositório</a></li>
-          <li><a href="../docs/">O manual</a> — para quem já tem a máquina, em inglês</li>
-          <li><a href="https://github.com/rrgmc/karaokemachine/blob/master/BUILDING.md">Compilar</a> — pré-requisitos, a compilação, as versões</li>
-          <li><a href="https://github.com/rrgmc/karaokemachine/blob/master/docs/ARCHITECTURE.md">Arquitetura</a> — como ela é feita</li>
-          <li><a href="https://github.com/rrgmc/karaokemachine/tree/master/docs/decisions">Decisões</a> — por que ela é assim</li>
+          <li><a href="https://github.com/rrgmc/karaokemachine">Código-fonte no GitHub</a></li>
+          <li><a href="../docs/">O manual</a>: como configurar e usar a máquina, em inglês</li>
+          <li><a href="https://github.com/rrgmc/karaokemachine/blob/master/BUILDING.md">Compilação</a>: pré-requisitos, compilação e versões</li>
+          <li><a href="https://github.com/rrgmc/karaokemachine/blob/master/docs/ARCHITECTURE.md">Arquitetura</a>: como ela funciona</li>
+          <li><a href="https://github.com/rrgmc/karaokemachine/tree/master/docs/decisions">Decisões</a>: os motivos por trás do projeto</li>
         </ul>
       </nav>
     </div>
