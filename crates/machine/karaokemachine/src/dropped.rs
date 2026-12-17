@@ -480,7 +480,7 @@ mod tests {
         let paths = Paths::rooted_at(scratch.join("data"));
         let off = crate::settings::LinkedPackagesSettings::default();
         let refused = adopt(&paths, &[], &off, &source).expect_err("off by default");
-        assert!(refused.contains("turned off"), "{refused}");
+        assert!(refused.contains("not allowed"), "{refused}");
         assert!(
             fs::read_dir(paths.packages_write_dir()).map_or(0, Iterator::count) == 0,
             "nothing was copied into the packages folder"

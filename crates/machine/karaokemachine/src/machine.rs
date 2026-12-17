@@ -8818,7 +8818,7 @@ mod tests {
             .install(&package_path)
             .expect_err("off by default");
         assert!(
-            matches!(&refused, CatalogError::Rejected(why) if why.contains("turned off")),
+            matches!(&refused, CatalogError::Rejected(why) if why.contains("not allowed")),
             "{refused}"
         );
 
@@ -8834,7 +8834,7 @@ mod tests {
             .catalog()
             .install(&package_path)
             .expect_err("no such folder");
-        assert!(refused.to_string().contains("is not there"), "{refused}");
+        assert!(refused.to_string().contains("does not exist"), "{refused}");
 
         assert!(
             machine.lock_library().packages().expect("list").is_empty(),
@@ -8881,7 +8881,7 @@ mod tests {
         assert_eq!(problems.len(), 1, "{problems:?}");
         assert_eq!(
             problems[0].reason,
-            "it is a linked package, and linked packages are turned off on this machine",
+            "it is a linked package, and linked packages are not allowed on this machine",
             "the reason does not repeat the file's path"
         );
         assert_eq!(
@@ -8931,7 +8931,7 @@ mod tests {
             .load_from_catalog(codes[0], Asked::ByTheQueue)
             .err()
             .expect("the package is cached, and the gate is asked anyway");
-        assert!(refused.to_string().contains("turned off"), "{refused}");
+        assert!(refused.to_string().contains("not allowed"), "{refused}");
 
         machine.rescan_now();
         assert!(

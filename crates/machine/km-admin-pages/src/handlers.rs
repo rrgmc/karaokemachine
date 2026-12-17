@@ -3345,8 +3345,8 @@ mod tests {
             db_max_centi: 0,
             step_centi: 50,
         };
-        assert_eq!(level_control(&level, false, EN).said, "Sending at -6.5 dB.");
-        assert_eq!(level_control(&level, false, PT).said, "Enviando a -6,5 dB.");
+        assert_eq!(level_control(&level, false, EN).said, "Output level: -6.5 dB.");
+        assert_eq!(level_control(&level, false, PT).said, "Nível de saída: -6,5 dB.");
 
         let size = 3 * 1024 * 1024 / 2;
         assert_eq!(mib(size, EN), "1.5 MiB");

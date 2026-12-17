@@ -922,7 +922,7 @@ pub fn main(shell: Shell) -> anyhow::Result<()> {
                 match linked.folder() {
                     Ok(_) => "",
                     Err(crate::settings::LinkedRefusal::Off) =>
-                        "   (linked packages are turned off)",
+                        "   (linked packages are not allowed)",
                     Err(_) => "   (does not exist; linked packages will not work)",
                 }
             )),

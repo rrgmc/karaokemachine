@@ -678,7 +678,7 @@ async fn a_newer_release_is_a_card_on_the_machine_page() {
         let (status, body) = get(&app, "/admin/machine").await;
         assert_eq!(status, StatusCode::OK, "{surface}");
         for expected in [
-            "Version 1.1.0 is out.",
+            "Version 1.1.0 is available.",
             r#"href="https://example.invalid/setup.exe""#,
             "Download karaokemachine-setup-1.1.0-windows-x64.exe",
             r#"href="https://example.invalid/tag/v1.1.0""#,
@@ -718,7 +718,7 @@ async fn a_newer_release_is_a_card_on_the_machine_page() {
             "{surface}"
         );
         let (_, body) = get(&app, "/admin/machine").await;
-        assert!(!body.contains("Version 1.1.0 is out."), "{surface}: {body}");
+        assert!(!body.contains("Version 1.1.0 is available."), "{surface}: {body}");
     }
 }
 
@@ -2818,7 +2818,7 @@ async fn choosing_an_output_confirms_with_the_name_of_the_one_chosen() {
     // fault in the page rather than as a confirmation.
     let system = post_form_to(&app, "/admin/sound/output", "id=system").await;
     assert!(
-        system.contains("follows+the+system+default"),
+        system.contains("the+system+default+output"),
         "the sentinel did not get its own sentence: {system}"
     );
     assert!(
@@ -3664,7 +3664,7 @@ async fn the_sound_tab_says_what_level_the_output_is_running_at() {
         let (status, body) = get(&app, "/admin/sound").await;
         assert_eq!(status, StatusCode::OK, "{surface}");
         assert!(
-            body.contains("Sending at -20.0 dB."),
+            body.contains("Output level: -20.0 dB."),
             "{surface} should print the level it is running at: {body}"
         );
     }

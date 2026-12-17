@@ -637,7 +637,7 @@ impl std::fmt::Display for LinkedRefusal {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::Off => f.write_str(
-                "it is a linked package, and linked packages are turned off on this machine",
+                "it is a linked package, and linked packages are not allowed on this machine",
             ),
             Self::NoFolder => f.write_str(
                 "it is a linked package, and this machine has no folder set for linked packages",

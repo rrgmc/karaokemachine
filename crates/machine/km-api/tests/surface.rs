@@ -3496,7 +3496,7 @@ async fn a_blank_name_is_refused_and_the_machine_keeps_the_one_it_had() {
         .await;
     assert_eq!(status, StatusCode::BAD_REQUEST);
     assert!(
-        body["message"].as_str().expect("text").contains("blank"),
+        body["message"].as_str().expect("text").contains("cannot be empty"),
         "{body}"
     );
     // And nothing moved.
