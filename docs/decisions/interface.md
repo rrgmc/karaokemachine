@@ -2353,7 +2353,7 @@ figure from it, so the television and a phone never disagree about the same entr
 ## The screen counts the requests that wait
 
 **The queue overlay says how many requests wait behind the queue.** Its header reads
-*3 songs waiting · 5 more asked for*. Under turns the queue holds one song for each singer, so its
+*3 songs waiting · 5 more requested*. Under turns the queue holds one song for each singer, so its
 length says how many singers are in the line. The second count tells the room how much singing stands
 behind them.
 

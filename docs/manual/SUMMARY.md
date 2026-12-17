@@ -7,20 +7,20 @@
 - [What it looks like](pictures.md)
 - [What it does](what-it-does.md)
 - [Installing](installing.md)
-  - [On Debian, it is also an appliance](appliance.md)
-  - [On an iPhone or an iPad, you sign it yourself](ios.md)
-  - [On a Samsung television, Apps2Samsung signs it](samsung-tv.md)
-  - [On an LG television, unofficially, through Developer Mode](lg-tv.md)
+  - [Running it as an appliance on Debian](appliance.md)
+  - [Installing on an iPhone or iPad](ios.md)
+  - [Installing on a Samsung TV](samsung-tv.md)
+  - [Installing on an LG TV (unofficial)](lg-tv.md)
   - [Removing it](removing.md)
 
 # Using it
 
 - [The keyboard](keyboard.md)
-- [Getting songs in](songs.md)
-- [A song library for every machine in the house](song-library.md)
+- [Adding songs](songs.md)
+- [Sharing songs between machines](song-library.md)
 - [The remotes](remotes.md)
 - [Running a public night](venue.md)
-- [Watching it in another room](streaming.md)
+- [Watching in another room](streaming.md)
 - [Setting it up from a browser](setup.md)
 - [The song book](song-book.md)
 
@@ -29,8 +29,8 @@
 - [The command line](command-line.md)
 - [Song files and their formats](formats.md)
 - [The HTTP API and the network](api.md)
-- [Getting a corpus into shape](packaging.md)
-- [Putting words on a MIDI file](lyric-sync.md)
+- [Building song packages](packaging.md)
+- [Adding lyrics to a MIDI file](lyric-sync.md)
 
 # About
 

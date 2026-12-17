@@ -259,7 +259,7 @@ showing as a stutter.
 
 **A video whose library stops answering ends there.** The reader keeps trying while the lead
 lasts. When it runs out, the song stops as if it had reached its last frame, the screen says "The
-song library stopped answering", and the evening goes on to the next song. A video further down the
+song library is not responding", and the evening goes on to the next song. A video further down the
 queue that the library cannot serve when its turn comes is skipped with the same notice, so it never
 plays only its opening.
 

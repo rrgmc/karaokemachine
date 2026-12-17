@@ -1152,7 +1152,7 @@ fewest viewers want. The page's whole shape says
 [`Setup is a fourth tab, and it is the narrow one`](remotes.md#setup-is-a-fourth-tab-and-it-is-the-narrow-one).
 
 **The sub-line says the password is wanted.** A link that can only ever end in a prompt should say so
-before the tap rather than after it. The words are the machine's own: *Set this machine up* against
+before the tap rather than after it. The words are the machine's own: *Set up this machine* against
 `admin-title`'s *Setting up the karaoke machine*. That follows the tie-break
 [`Two admin surfaces, one vocabulary`](distribution.md#two-admin-surfaces-one-vocabulary) gives.
 
@@ -1184,8 +1184,8 @@ exactly that, for a file that is perfectly well formed and simply too big.
 
 **`status()` and `body_text()` are the accessors that tell the cases apart**, and one function uses
 them. A length trip gets a **413** carrying the code `too_large`. It also carries this machine's own
-sentence: *"that is larger than this machine accepts — the limit is 64 MB"*. Axum's own words are *"Request
-payload is too large"*, and they name no number. Everything else keeps its 400 and gains multer's
+sentence: *"the file is too large; the limit is 64 MB"*. Axum's own words are *"Request payload is
+too large"*, and they name no number. Everything else keeps its 400 and gains multer's
 real message in place of the fixed one.
 
 **The limit is quoted from one function**, `uploads::limit_in_words`. `km-admin` prints "Up to 64 MB."

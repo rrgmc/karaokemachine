@@ -1566,9 +1566,9 @@ deepest folder its songs share as
 
 **In `km-package-simple` the paths start at the folder somebody chose, or at a folder above it.** A
 machine has one folder for linked packages. A package built from one collection then shares it
-with packages built from the folder above. The form's **Paths start at** box names that folder, and
-the folders between the two go at the front of every path. A folder that does not hold the chosen
-one is refused, and so is a folder name a linked path cannot carry.
+with packages built from the folder above. The form's **Linked paths start at** box names that
+folder, and the folders between the two go at the front of every path. A folder that does not hold
+the chosen one is refused, and so is a folder name a linked path cannot carry.
 
 **The form shows the first song's path before the build**, below the folder for linked packages,
 and names the folder to give the machine. It redraws as the box changes.
@@ -2872,8 +2872,8 @@ whatever was remembered before.
 is something to type. A password already saved is a way in, and offering it again asks for what the
 program is holding. The press that spends what is saved leaves no tick, so absence would read as
 *forget* and delete a credential as a side effect. The route out that
-does not run through signing in is *Forget it*, beside the sentence saying there is something to
-forget. That is the state somebody trying to stop is already looking at.
+does not run through signing in is *Forget password*, beside the sentence saying there is
+something to forget. That is the state somebody trying to stop is already looking at.
 
 **The token is checked before a byte is sent.** A 401 arriving mid-stream reads as a dropped
 connection to the sending half. The refusal a curator most needs would then be the one least likely

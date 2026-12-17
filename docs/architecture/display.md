@@ -662,8 +662,8 @@ Three details each fix something a rendered frame showed:
   arithmetic suggests. The scrim also makes the thing read as a layer rather than as text tangled up
   with the song.
 - **`and N more` when the queue does not fit**, so the header count is never a lie by omission.
-- **The count is omitted when the queue is empty**, because "0 songs waiting" beside "Nothing queued"
-  says the same thing twice.
+- **The count is omitted when the queue is empty**, because "0 songs waiting" beside
+  "Queue is empty" says the same thing twice.
 
 **Reachable from a television, which a letter binding was not.** A TV remote has a D-pad, an OK button and
 a back button, and no letter keys. So `Keypad::playing` gained a `QUEUE` key. A six-key strip is wide

@@ -384,11 +384,11 @@ place. A tool draws the same card over the route: the registration is the librar
 the route is the admin's. Pressing it is tested against a stub in `km-admin-pages`, because a test
 must not change what starts when the person running it signs in.
 
-**The tab's *Who may read* card is `Library::set_read_password`**, posted to
-`/admin/library/read-password`: the typed password sets it, and *Open reading again* sends `clear`,
-which clears it. Whether one is set is the summary's `read_password`, so the card says *open* or
-*needs a password* from the read it already made, and the clear button is drawn only while there is
-one. The library answers through `Library::change_read_password`, the function
+**The tab's *Read access* card is `Library::set_read_password`**, posted to
+`/admin/library/read-password`: the typed password sets it, and *Remove the read password* sends
+`clear`, which clears it. Whether one is set is the summary's `read_password`, so the card says
+*open* or *needs a password* from the read it already made, and the clear button is drawn only
+while there is one. The library answers through `Library::change_read_password`, the function
 `PUT /library/v1/admin/read-password` answers from; a tool calls that route, at
 `LIBRARY_READ_PASSWORD_PATH`, and reads `km_api::library::ReadPasswordDto`. Both are admin, by
 `A library's password is optional for reading and never for changing it`.

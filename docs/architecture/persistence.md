@@ -293,7 +293,7 @@ MIDI file or a timeline through the cache. A song not cached while the library d
 **As its turn comes, the song is readied again**, so a video further down the queue that the library
 cannot serve is skipped rather than playing only its opening. A song skipped there, or ended by a
 reader whose lead ran out, sets one flag. The display drains it with `Machine::take_library_notice`
-into "The song library stopped answering". A song opened for demo mode sets nothing: demo mode
+into "The song library is not responding". A song opened for demo mode sets nothing: demo mode
 tries another song.
 
 **A library video plays through a `LeadReader`.** It wraps the package's media window, and before
@@ -312,7 +312,7 @@ lookup and, when it changed, forgets every open package and builds a new client 
 `cache/`. Every cached block survives, and a password the owner's page gives while the machine runs
 counts from the next song. A video playing through the old client keeps it until the song ends; the
 overlap can only fetch a block twice or count one twice against the bound. A 401 on a song read is
-refused in prose, saying the read password is missing or no longer taken, and the package
+refused in prose, saying the read password is missing or no longer accepted, and the package
 forgotten.
 
 ## One machine per data directory
