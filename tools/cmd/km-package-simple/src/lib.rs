@@ -281,7 +281,7 @@ fn print_banner(url: &str, log_file: Option<&km_logfile::LogFile>) {
 fn open_browser(url: &str) {
     if let Err(error) = sm_osopen::open_url(url) {
         say(format!(
-            "  (could not open a browser: {error} — open {url} yourself)"
+            "  (could not open a browser: {error}; open {url} manually)"
         ));
     }
 }

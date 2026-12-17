@@ -169,7 +169,7 @@ impl Profile {
         if extension != self.container {
             found.push(Mismatch {
                 severity: Severity::Preference,
-                detail: format!("a .{extension} container, wanted .{}", self.container),
+                detail: format!("a .{extension} container, expected .{}", self.container),
             });
         }
 
@@ -244,7 +244,7 @@ pub fn encoders() -> Result<Encoders> {
         .stdin(Stdio::null())
         .output()
         .with_context(|| {
-            format!("could not run `{FFMPEG}` — video packaging needs ffmpeg on the PATH")
+            format!("could not run `{FFMPEG}`; video packaging needs ffmpeg on the PATH")
         })?;
     let listing = String::from_utf8_lossy(&output.stdout);
 
@@ -260,7 +260,7 @@ pub fn encoders() -> Result<Encoders> {
     match h264 {
         Some(h264) => Ok(Encoders { h264 }),
         None => bail!(
-            "this ffmpeg has none of {} — it cannot encode H.264, so videos outside the profile \
+            "this ffmpeg has none of {}, so it cannot encode H.264 and videos outside the profile \
              cannot be re-encoded",
             H264_ENCODERS.join(" or ")
         ),

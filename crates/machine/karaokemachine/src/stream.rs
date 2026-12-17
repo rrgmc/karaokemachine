@@ -579,7 +579,7 @@ impl Walls {
                     self.next_change = Instant::now() + self.interval;
                 }
                 Err(error) => {
-                    tracing::warn!(%error, "a wallpaper would not load");
+                    tracing::warn!(%error, "a wallpaper could not be loaded");
                     self.next_change = Instant::now() + self.interval;
                 }
             }

@@ -508,7 +508,7 @@ fn print_banner(ready: &Ready, lan: bool, log_file: Option<&km_logfile::LogFile>
             found.url,
             found.how.label()
         )),
-        None => say("  machine    none found — browsing still works"),
+        None => say("  machine    none found (you can still browse songs)"),
     }
     match &ready.songs {
         Ok(0) => say("  songs      none copied yet"),
@@ -521,7 +521,7 @@ fn print_banner(ready: &Ready, lan: bool, log_file: Option<&km_logfile::LogFile>
         // holds somebody's personal collection. Saying so is the least that is owed to anybody who
         // passes the flag without thinking about it.
         say(format!(
-            "  WARNING    serving on every interface (port {}) — your favorites are",
+            "  WARNING    serving on every interface (port {}); your favorites are",
             ready.address.port()
         ));
         say("             readable by anything on this network");
@@ -539,7 +539,7 @@ fn print_banner(ready: &Ready, lan: bool, log_file: Option<&km_logfile::LogFile>
 fn open_browser(url: &str) {
     if let Err(error) = sm_osopen::open_url(url) {
         say(format!(
-            "  (could not open a browser: {error} — open {url} yourself)"
+            "  (could not open a browser: {error}; open {url} manually)"
         ));
     }
 }

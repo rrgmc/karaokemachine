@@ -468,7 +468,7 @@ pub fn delete_soundfont(state: &ApiState, id: &str) -> ApiResult<crate::dto::Sou
 pub fn set_room_access(state: &ApiState, room: crate::Access) -> ApiResult<()> {
     if !room.is_room_level() {
         return Err(ApiError::BadRequest(format!(
-            "a room is never given the {room} level"
+            "the room cannot have the {room} level"
         )));
     }
     state.controller().set_room_access(room)?;
@@ -489,7 +489,7 @@ pub fn set_access_code(
 ) -> ApiResult<()> {
     if !level.has_code() {
         return Err(ApiError::BadRequest(format!(
-            "the {level} level has no code"
+            "the {level} level does not have a code"
         )));
     }
     let hash = match code.map(str::trim) {
@@ -498,7 +498,7 @@ pub fn set_access_code(
             let min = crate::MIN_PASSWORD_CHARS;
             if code.chars().count() < min {
                 return Err(ApiError::BadRequest(format!(
-                    "a code wants at least {min} characters"
+                    "the code must be at least {min} characters"
                 )));
             }
             match state.auth().level_of(code)? {

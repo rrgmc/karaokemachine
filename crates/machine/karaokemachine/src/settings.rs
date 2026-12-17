@@ -643,12 +643,12 @@ impl std::fmt::Display for LinkedRefusal {
                 "it is a linked package, and this machine has no folder set for linked packages",
             ),
             Self::FolderMissing => f.write_str(
-                "it is a linked package, and the folder set for linked packages is not there",
+                "it is a linked package, and the folder for linked packages does not exist",
             ),
             Self::PackageFolderMissing(folder) => write!(
                 f,
-                "it is a linked package that reads from the folder '{folder}', and the folder for \
-                 linked packages has none"
+                "it is a linked package that reads from the folder '{folder}', which is not in the \
+                 folder for linked packages"
             ),
         }
     }

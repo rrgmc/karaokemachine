@@ -1239,12 +1239,12 @@ pub async fn set_package_bank(
 ) -> ApiResult<Json<BankDto>> {
     if body.bank == 0 {
         return Err(ApiError::BadRequest(
-            "bank 0 is the machine's own and cannot hold a package; banks run from 1".to_owned(),
+            "bank 0 is reserved for the machine; banks start at 1".to_owned(),
         ));
     }
     if body.bank > km_songcode::MAX_BANK {
         return Err(ApiError::BadRequest(format!(
-            "bank {} is above the highest bank, {}",
+            "bank {} is higher than the maximum, {}",
             body.bank,
             km_songcode::MAX_BANK
         )));
@@ -1356,7 +1356,7 @@ pub async fn logout(State(_state): State<ApiState>) -> Json<ErrorDto> {
     // Always 200. Reaching this route already required a valid token.
     Json(ErrorDto::new(
         "ok",
-        "logged out on this device; use /admin/sessions/reset to end every session".to_owned(),
+        "signed out on this device; use /admin/sessions/reset to sign out every session".to_owned(),
     ))
 }
 
@@ -1377,7 +1377,7 @@ pub async fn reset_sessions(State(state): State<ApiState>) -> ApiResult<Json<Err
     tracing::info!(epoch = next, "every admin session was ended");
     Ok(Json(ErrorDto::new(
         "ok",
-        "every admin session has been ended; log in again".to_owned(),
+        "all admin sessions have been signed out; sign in again".to_owned(),
     )))
 }
 
@@ -1464,7 +1464,7 @@ fn act_on_power(state: &ApiState, action: PowerAction) -> ApiResult<Response> {
     // `power_of` describes, answered with the same 404 the unmounted router gives.
     if matches!(action, PowerAction::Off) && !power.can_shut_down() {
         return Err(ApiError::UnknownEndpoint(
-            "this machine may not be powered off".to_owned(),
+            "this machine cannot be shut down".to_owned(),
         ));
     }
     let (said, log) = match action {
@@ -1970,7 +1970,7 @@ fn melody_channel_in_range(channel: u8) -> ApiResult<()> {
         Ok(())
     } else {
         Err(ApiError::BadRequest(format!(
-            "melody channel {channel} is not one of the {} a MIDI file has",
+            "melody channel {channel} is out of range; a MIDI file has {} channels",
             km_fixes::CHANNELS
         )))
     }
@@ -1984,7 +1984,7 @@ fn parse_melody_field(text: &str) -> ApiResult<Option<u8>> {
     }
     let channel = text.parse::<u8>().map_err(|_| {
         ApiError::BadRequest(format!(
-            "the {MELODY_FIELD} is neither `none` nor a channel number: {text}"
+            "the {MELODY_FIELD} must be `none` or a channel number: {text}"
         ))
     })?;
     melody_channel_in_range(channel)?;
@@ -2134,7 +2134,7 @@ pub async fn play_upload(
                 let kind = km_catalog::SongKind::from_wire(text.trim());
                 if !kind.carries_timeline() {
                     return Err(ApiError::BadRequest(format!(
-                        "the {LYRICS_KIND_FIELD} is neither `ultrastar` nor `lrc`: {text}"
+                        "the {LYRICS_KIND_FIELD} must be `ultrastar` or `lrc`: {text}"
                     )));
                 }
                 lyrics_kind = Some(kind);
@@ -2147,7 +2147,7 @@ pub async fn play_upload(
                 })?;
                 lyrics_hidden = Some(text.trim().parse::<bool>().map_err(|_| {
                     ApiError::BadRequest(format!(
-                        "the {LYRICS_HIDDEN_FIELD} is neither `true` nor `false`: {text}"
+                        "the {LYRICS_HIDDEN_FIELD} must be `true` or `false`: {text}"
                     ))
                 })?);
             }
@@ -2156,12 +2156,12 @@ pub async fn play_upload(
 
         let Some(stem) = stem.as_deref() else {
             return Err(ApiError::BadRequest(format!(
-                "the {STEM_FIELD} field has to arrive before the files it names"
+                "the {STEM_FIELD} field must come before the files it names"
             )));
         };
         if names.len() == MAX_AUDITION_FILES {
             return Err(ApiError::BadRequest(format!(
-                "an audition takes at most {MAX_AUDITION_FILES} files"
+                "an audition accepts at most {MAX_AUDITION_FILES} files"
             )));
         }
         let name = format!(
@@ -2185,7 +2185,7 @@ pub async fn play_upload(
     // it beside the first for itself — which is the whole reason an upload is staged in a folder.
     let Some(primary) = names.first() else {
         return Err(ApiError::BadRequest(
-            "the upload carried no song file".to_owned(),
+            "the upload contains no song file".to_owned(),
         ));
     };
 
@@ -2243,7 +2243,7 @@ pub async fn put_machine_name(
     Body(body): Body<MachineNameRequest>,
 ) -> ApiResult<Json<MachineNameRequest>> {
     let name = crate::discover::tidy_name(&body.name)
-        .ok_or_else(|| ApiError::BadRequest("a machine's name cannot be blank".to_owned()))?;
+        .ok_or_else(|| ApiError::BadRequest("the machine name cannot be empty".to_owned()))?;
     state.controller().set_machine_name(&name)?;
     state.set_machine_name(name);
     Ok(Json(MachineNameRequest {
@@ -2284,7 +2284,7 @@ pub async fn put_machine_locale(
 ) -> ApiResult<Json<MachineLocaleRequest>> {
     let chosen = sm_locale::Locale::best_match(&body.locale).ok_or_else(|| {
         ApiError::BadRequest(format!(
-            "this machine has no {:?} to draw in",
+            "this machine does not support the language {:?}",
             body.locale.as_str()
         ))
     })?;
@@ -2452,7 +2452,7 @@ pub(crate) fn multipart_failure(
 /// The one sentence about size, naming the limit in words somebody can read.
 pub(crate) fn too_large(limit: usize) -> ApiError {
     ApiError::PayloadTooLarge(format!(
-        "that is larger than this machine accepts — the limit is {}",
+        "the file is too large; the limit is {}",
         bytes_in_words(limit as u64)
     ))
 }
@@ -2626,7 +2626,7 @@ fn allowed_extension(file_name: &str, allowed: &[&'static str]) -> Result<&'stat
         .copied()
         .find(|known| *known == extension)
         .ok_or_else(|| {
-            ApiError::BadRequest(format!("{file_name} is not something this route takes"))
+            ApiError::BadRequest(format!("{file_name} is not a file type this route accepts"))
         })
 }
 
@@ -2700,7 +2700,7 @@ pub async fn set_admin_password(
         Some(password) => {
             if password.chars().count() < MIN_PASSWORD_CHARS {
                 return Err(ApiError::BadRequest(format!(
-                    "a password wants at least {MIN_PASSWORD_CHARS} characters"
+                    "the password must be at least {MIN_PASSWORD_CHARS} characters"
                 )));
             }
             let hash = crate::AdminAuth::hash_password(password).map_err(|error| {
@@ -2804,7 +2804,7 @@ where
 fn log_tap_of(state: &ApiState) -> ApiResult<&km_logtap::LogTap> {
     state
         .log_tap()
-        .ok_or_else(|| ApiError::UnknownEndpoint("this machine keeps no log in memory".to_owned()))
+        .ok_or_else(|| ApiError::UnknownEndpoint("this machine has no log in memory".to_owned()))
 }
 
 /// `GET /api/v1/admin/logs`

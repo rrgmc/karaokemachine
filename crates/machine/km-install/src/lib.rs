@@ -453,7 +453,7 @@ impl Installer {
 
         let bank = choose_bank(wanted, &taken).ok_or_else(|| {
             format!(
-                "this machine already holds {} packages, which is every bank it can assign",
+                "this machine already has {} packages, the maximum number of banks",
                 km_songcode::MAX_BANK
             )
         })?;

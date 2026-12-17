@@ -874,7 +874,7 @@ impl StagingFault {
     fn sentence(&self) -> String {
         match self {
             Self::TooLarge(limit) => format!(
-                "that is larger than this machine accepts — the limit is {}",
+                "the file is too large; the limit is {}",
                 km_api::handlers::bytes_in_words(*limit as u64)
             ),
             Self::Multipart(said) | Self::Local(said) => said.clone(),
@@ -981,7 +981,7 @@ pub async fn stage_and_send(
         let wire_name = field.file_name().unwrap_or_default().to_owned();
         let Some(extension) = allowed_extension(&wire_name, extensions) else {
             return Err(Refused::Local(format!(
-                "the machine takes {} here, and that is {}",
+                "only {} files can be uploaded here; this is {}",
                 spelled_out(extensions),
                 described(&wire_name)
             )));
@@ -1046,7 +1046,7 @@ fn described(file_name: &str) -> String {
         .and_then(|extension| extension.to_str())
     {
         Some(extension) => format!("a .{}", extension.to_ascii_lowercase()),
-        None => "a file with no extension at all".to_owned(),
+        None => "a file with no extension".to_owned(),
     }
 }
 

@@ -755,8 +755,8 @@ impl WallpaperSource {
     /// A few words for `--show-paths`, in that command's voice.
     pub fn describe(self) -> &'static str {
         match self {
-            Self::Setting => "named by wallpaper.dir, which beats every rule",
-            Self::Owner => "your own — the folder below is what is shown",
+            Self::Setting => "set by wallpaper.dir, which overrides all other folders",
+            Self::Owner => "your own; the pictures in the folder below are shown",
             Self::Overlay => "the checkout's local overlay",
             Self::Bundled => "the set that shipped with this build",
         }

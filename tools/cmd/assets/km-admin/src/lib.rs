@@ -431,8 +431,8 @@ fn print_banner(url: &str, cli: &Cli, log_file: Option<&std::path::Path>) {
     km_console::say(format!("km-admin is at {url}"));
     if cli.lan {
         km_console::say(
-            "Serving on every interface. There is no password on this program, it holds whatever \
-             API keys you give it, and it writes files as you.",
+            "Serving on every interface. This program has no password, it stores any API keys \
+             you give it, and it writes files as your user account.",
         );
     }
     // The one line this tool says about a destination it is no longer printing to. Said here rather

@@ -228,7 +228,7 @@ pub fn run(shell: Shell) -> anyhow::Result<()> {
     let dirs = match &cli.data_dir {
         Some(dir) => Dirs::at(dir),
         None => Dirs::discover().ok_or_else(|| {
-            anyhow::anyhow!("this platform names no home directory: give --data-dir")
+            anyhow::anyhow!("could not find a home directory on this platform: give --data-dir")
         })?,
     };
     init_logging(&cli, &dirs);

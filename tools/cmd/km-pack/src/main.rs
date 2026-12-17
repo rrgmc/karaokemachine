@@ -789,9 +789,9 @@ fn describe(args: &SpecArgs) -> Result<()> {
     // answer arrives after a scan of a corpus and a build, and it is the same mistake either way.
     let id = match args.id.clone() {
         Some(given) if !km_kmpkg::PackageMeta::is_generated_id(&given) => bail!(
-            "--id {given:?} is not an id a build generates, and a package carrying one cannot be \
-             opened. Leave it out and one is generated; give one only to rebuild a package that \
-             already exists under it."
+            "--id {given:?} is not a generated id, and a package with it cannot be opened. Leave \
+             it out to generate one; give an id only to rebuild an existing package that already \
+             uses it."
         ),
         Some(given) => given,
         None => km_kmpkg::PackageMeta::new_id(),
@@ -1253,10 +1253,10 @@ fn unlanguaged_message(outcome: &km_pack::BuildOutcome) -> String {
     format!(
         "{} song(s) have no language, and a package cannot ship without one:\n{listed}{more}\n\n\
          Edit the description: give each song a `language`, or set `default_language` in its \
-         `package` block to file the rest under one code -- `und` is the standard's own \
-         \"undetermined\" and is the honest answer. Describing the folder again with \
-         `km-pack spec --default-language und` writes that key for you, and km-package-builder can \
-         set them song by song.",
+         `package` block to use one code for the rest. Use `und` (the standard code for \
+         \"undetermined\") when the language is unknown. Running \
+         `km-pack spec --default-language und` on the folder again writes that key for you, and \
+         km-package-builder can set languages song by song.",
         outcome.unlanguaged.len()
     )
 }
@@ -1324,7 +1324,7 @@ fn inspect(args: &InspectArgs) -> Result<()> {
             .collect();
         if levels.is_empty() {
             println!(
-                "  loudness   0 of {media} measured -- these will play unlevelled; \
+                "  loudness   0 of {media} measured; these will play without volume leveling. \
                  `km-pack reanalyze` measures them without rebuilding"
             );
         } else {
@@ -1486,15 +1486,15 @@ fn check(args: &CheckArgs) -> Result<()> {
             if !deflated.is_empty() {
                 let raw: u64 = deflated.iter().map(|entry| entry.size).sum();
                 println!(
-                    "         {} of those deflated ({} read whole, not seeked into)",
+                    "         {} of those compressed ({}, read in full rather than by seeking)",
                     deflated.len(),
                     human(raw)
                 );
             }
             for name in &compressed {
                 println!(
-                    "    ! {name} is compressed; an entry the decoder seeks into must be stored \
-                     uncompressed so it can be played by seeking into it"
+                    "    ! {name} is compressed; media the decoder seeks in must be stored \
+                     uncompressed"
                 );
             }
         }
@@ -1538,7 +1538,7 @@ fn check(args: &CheckArgs) -> Result<()> {
             Some(dir) => {
                 let changed = km_kmpkg::damaged_linked_files(&args.package, dir)?;
                 if changed.is_empty() {
-                    println!("  every linked file is the file the package was built from");
+                    println!("  every linked file matches the file the package was built from");
                 } else {
                     println!(
                         "  {} of {linked} linked file(s) are missing or have changed",
@@ -1551,8 +1551,8 @@ fn check(args: &CheckArgs) -> Result<()> {
                         println!("    ... and {} more", changed.len() - 5);
                     }
                     println!(
-                        "    a changed file still plays; build the package again to describe it \
-                         as it is"
+                        "    a changed file still plays; rebuild the package to update its \
+                         description"
                     );
                 }
             }
@@ -1652,12 +1652,12 @@ fn check(args: &CheckArgs) -> Result<()> {
         }
         let with = manifest.songs.len() - wordless_midi - by_kind;
         println!("\n  lyric preview:");
-        println!("    {with:>6}  carry the first line(s) of the song");
+        println!("    {with:>6}  have a preview of the first line(s)");
         if wordless_midi > 0 {
             println!("    {wordless_midi:>6}  MIDI or UltraStar song(s) with no words to show");
         }
         if by_kind > 0 {
-            println!("    {by_kind:>6}  video or MP3+G song(s), whose words are pixels");
+            println!("    {by_kind:>6}  video or MP3+G song(s), whose lyrics are in the picture");
         }
     }
 
@@ -1798,7 +1798,7 @@ fn reanalyze(args: &ReanalyzeArgs) -> Result<()> {
     let package = match (&args.linked_dir, package.is_linked()) {
         (Some(dir), _) => package.with_linked_dir(dir),
         (None, true) => bail!(
-            "{} is a linked package, so its songs are not inside it: give --linked-dir <folder>",
+            "{} is a linked package; its songs are stored outside it: give --linked-dir <folder>",
             args.package.display()
         ),
         (None, false) => package,

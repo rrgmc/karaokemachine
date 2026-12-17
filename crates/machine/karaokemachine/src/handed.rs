@@ -179,8 +179,8 @@ pub(crate) fn take(paths: &Paths, settings: &Settings, path: &Path) -> anyhow::R
     // Before the copy: a machine on a library puts nothing in the packages folder.
     if let crate::settings::Mode::Library { id, .. } = settings.library.mode(paths) {
         anyhow::bail!(
-            "{} was not taken in: this machine takes its songs from the library {id}, so a \
-             package is installed on the library",
+            "{} was not installed: this machine gets its songs from the library {id}, so \
+             install the package on the library instead",
             path.display()
         );
     }
@@ -190,7 +190,7 @@ pub(crate) fn take(paths: &Paths, settings: &Settings, path: &Path) -> anyhow::R
         &settings.linked_packages,
         &path,
     )
-    .map_err(|reason| anyhow::anyhow!("{} could not be taken in: {reason}", path.display()))?;
+    .map_err(|reason| anyhow::anyhow!("{} could not be installed: {reason}", path.display()))?;
 
     match machine_here(settings) {
         Running::Machine(base) => {
@@ -201,15 +201,15 @@ pub(crate) fn take(paths: &Paths, settings: &Settings, path: &Path) -> anyhow::R
                 // a delay rather than a loss, and is the better half of the two paths to fall back
                 // to.
                 anyhow::anyhow!(
-                    "{reason}. It is in the packages folder, so the next start will take it"
+                    "{reason}. It is in the packages folder and will be installed at the next start"
                 )
             })?;
             km_console::say(format!("  {said}"));
-            km_console::say("  The machine already running has it; nothing new was started.");
+            km_console::say("  Sent to the machine already running; nothing new was started.");
             Ok(Next::Done)
         }
         Running::Nothing => {
-            tracing::info!(package = %id, "took a package in; starting the machine");
+            tracing::info!(package = %id, "received a package; starting the machine");
             Ok(Next::StartNormally)
         }
     }

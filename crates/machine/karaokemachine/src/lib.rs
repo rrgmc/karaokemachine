@@ -346,7 +346,7 @@ pub fn run(paths: Paths, config: Settings, options: Options) -> anyhow::Result<(
     // settings.json. `config` is saved twice below — once if this run chose an audio device, and
     // once at shutdown — and either would otherwise make a one-off override permanent.
     if let Some(bind) = options.api_bind {
-        tracing::info!(%bind, from_settings = %api_config.bind, "binding where the command line says");
+        tracing::info!(%bind, from_settings = %api_config.bind, "using the address from the command line");
         api_config.bind = bind;
     }
     // `--dev-remote`, applied the same way and for the same reason. Or-ed rather than assigned: the
@@ -412,7 +412,7 @@ pub fn run(paths: Paths, config: Settings, options: Options) -> anyhow::Result<(
         };
         tracing::warn!(
             dirs = %named,
-            "the catalog is empty — build a package with `km-pack build`, then {dragging}drop \
+            "the catalog is empty: build a package with `km-pack build`, then {dragging}drop \
              the .kmpkg into the packages folder and restart. It can also be installed without a \
              restart from the Songs tab at /admin/, or with POST /api/v1/admin/packages"
         );
@@ -711,7 +711,7 @@ pub fn run(paths: Paths, config: Settings, options: Options) -> anyhow::Result<(
                         // must not write a journal entry every fifteen seconds for a week.
                         tracing::warn!(
                             %reason,
-                            "no display yet — the machine is running and will take the screen when \
+                            "no display yet; the machine is running and will use the screen when \
                              one appears"
                         );
                         said_it_once = true;
@@ -984,8 +984,8 @@ fn stream_run(
     _live: km_api::watch::Live,
 ) -> anyhow::Result<()> {
     Err(anyhow::anyhow!(
-        "this build has no encoder, so it cannot stream. A build with the `video` feature can — \
-         it is the same ffmpeg either way"
+        "this build has no encoder, so it cannot stream. Use a build with the `video` feature \
+         (it uses the same ffmpeg)"
     ))
 }
 
@@ -1074,7 +1074,7 @@ fn report_address(listening: &km_api::Listening) {
                 tracing::info!(url = %alternate, "also reachable at");
             }
         }
-        None => tracing::warn!("no reachable address — a remote cannot connect"),
+        None => tracing::warn!("no reachable address; a remote cannot connect"),
     }
     if !listening.connect.reachable {
         tracing::warn!(problem = ?listening.connect.problem, "remote control is unavailable");

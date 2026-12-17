@@ -106,7 +106,7 @@ pub fn place(
     // leaves nothing behind — not even an empty folder somebody would later wonder about.
     let destination = free_name(dir, stem, id)?;
     fs::create_dir_all(dir)
-        .map_err(|error| format!("the packages folder is not there: {error}"))?;
+        .map_err(|error| format!("the packages folder could not be created: {error}"))?;
 
     // Copied under a name the scanner ignores and then renamed, so that a copy interrupted halfway
     // — a full disk, an unplugged drive, the machine being closed — cannot leave something that
@@ -221,7 +221,7 @@ fn free_name(dir: &Path, stem: &str, id: &str) -> Result<PathBuf, String> {
         }
     }
     Err(format!(
-        "the packages folder already holds {MAX_NAME_ATTEMPTS} files called \"{stem}\" that are not \
+        "the packages folder already has {MAX_NAME_ATTEMPTS} files named \"{stem}\" that are not \
          this package"
     ))
 }

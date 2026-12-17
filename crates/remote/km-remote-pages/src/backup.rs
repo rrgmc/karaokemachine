@@ -334,12 +334,12 @@ pub fn is_from_the_future(document: &Document) -> bool {
 
 /// The sentence every backup opens with.
 fn note() -> String {
-    "Favorites from the KaraokeMachine remote. Each song carries the pack it came from and a hash \
-     of its contents, so this restores onto another phone or another machine even if that one \
-     numbers its song list differently; the number a singer dials is used only when those are \
-     missing. The title is here so the file can be read, and is ignored when it is restored. \
-     Restoring only ever adds: folders that are missing are created, songs already filed stay as \
-     they are, and nothing is ever removed."
+    "Favorites from the KaraokeMachine remote. Each song records its package and a hash of its \
+     contents, so this file can be restored on another phone or machine even if that one numbers \
+     its songs differently. The song number is used only when those are missing. Titles are \
+     included so the file is readable, and are ignored when restoring. Restoring only adds: \
+     missing folders are created, existing favorites are left unchanged, and nothing is \
+     removed."
         .to_owned()
 }
 
@@ -432,7 +432,7 @@ mod tests {
     #[test]
     fn the_file_opens_with_a_sentence_saying_what_it_is() {
         let json = document().to_json().expect("json");
-        assert!(json.contains("Restoring only ever adds"), "{json}");
+        assert!(json.contains("Restoring only adds"), "{json}");
         assert!(json.contains(KIND), "{json}");
     }
 
