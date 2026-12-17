@@ -15,6 +15,18 @@ Changes for the next release are kept as one file per change in [`changelog.d/`]
 that two pull requests never edit the same lines here. A release collects them into a section below;
 see [`RELEASE.md`](RELEASE.md). `bash tools/dist/changelog.sh preview` prints that section now.
 
+## [1.36.2] - 2026-12-17
+
+### Changed
+
+- **Everything the machine and its tools say is in plain language now.** Every screen, in English
+  and Portuguese, `--help`, terminal messages, the installers, the manual and the website were
+  rewritten in the words other software uses. For example, *Take linked packages* is now
+  **Allow linked packages**, and *End a song where the rest is silent* is now
+  **Skip the silence at the end of a song**.
+- **The remote and the setup pages use the same names for access levels**: *View only*,
+  *Request songs*, and so on.
+
 ## [1.36.1] - 2026-12-17
 
 ### Changed
