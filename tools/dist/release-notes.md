@@ -17,8 +17,8 @@ for search, queueing and control.
 | [`karaokemachine-@VERSION@-tizen.tpk`](https://github.com/rrgmc/karaokemachine/releases/download/v@VERSION@/karaokemachine-@VERSION@-tizen.tpk) | Samsung televisions |
 | [`karaokemachine-@VERSION@-webos.ipk`](https://github.com/rrgmc/karaokemachine/releases/download/v@VERSION@/karaokemachine-@VERSION@-webos.ipk) | LG televisions, unofficially |
 
-Each of these is the whole machine for its platform. **Every file** below describes them, and has
-the portable copies and the remote on its own.
+Each of these installs the full machine on its platform. **Every file**, below, describes each
+download, including the portable copies and the standalone remote.
 
 ## What changed
 
@@ -26,8 +26,8 @@ the portable copies and the remote on its own.
   "Start the song library when I sign in" on the computer that holds the songs.
 - **Typing a letter always starts a song search**, on every machine, and the letter shortcuts moved
   to `Ctrl`: `Ctrl+N` skips, `Ctrl+M` turns the melody on and off, `Ctrl+L` shows the queue.
-- **Back and a remote's Next button never end the song being sung.** Back closes things one at a
-  time; skip with `F4`, `Ctrl+N` or the bar's Next.
+- **Back and a remote's Next button no longer end the current song.** Back closes open panels one
+  at a time. To skip a song, press `F4`, `Ctrl+N` or Next on the bar.
 - **A remote's volume buttons turn the music up and down**, and Mute turns it off and back on.
 - **`Delete` empties the song search in one press**, and closing the search forgets what was typed.
 
@@ -35,33 +35,33 @@ the portable copies and the remote on its own.
 
 | File | For |
 |---|---|
-| `karaokemachine-setup-@VERSION@-windows-x86_64.exe` | Windows 10 or 11, 64-bit. One installer for every program, with a checkbox per part. It installs for your account only and does not ask for an administrator password. |
-| `karaokemachine-setup-@VERSION@-macos-aarch64.pkg` | macOS on Apple Silicon. Every program, the song library included, behind checkboxes. Applications go to `/Applications` and the command-line tools to `/usr/local/bin`. It asks for your administrator password once and downloads nothing. |
-| `km-remote-setup-@VERSION@-windows-x86_64.exe` | Windows 10 or 11, 64-bit — **the remote on its own**, for a computer that is not the karaoke machine. About 5 MB. The installer above already contains it; this one is for a computer that wants nothing else. |
-| `karaokemachine-portable-@VERSION@-windows-x86_64.zip` | Windows 10 or 11, 64-bit — **a portable copy**. Unzip it anywhere and run it. Every program is in it, and each keeps its settings and songs in the `data` folder inside. It reads and writes nothing in your user profile, so it runs beside an installed copy without touching it. |
-| `km-remote-setup-@VERSION@-macos-aarch64.pkg` | macOS on Apple Silicon — **the remote on its own**. KM Remote goes to `/Applications` and nothing is put on your `PATH`. |
+| `karaokemachine-setup-@VERSION@-windows-x86_64.exe` | Windows 10 or 11, 64-bit. One installer for every program, with a checkbox for each one. It installs for your account only and does not ask for an administrator password. |
+| `karaokemachine-setup-@VERSION@-macos-aarch64.pkg` | macOS on Apple Silicon. Every program, including the song library, each with its own checkbox. Applications are installed in `/Applications` and the command-line tools in `/usr/local/bin`. It asks for your administrator password once and downloads nothing. |
+| `km-remote-setup-@VERSION@-windows-x86_64.exe` | Windows 10 or 11, 64-bit. **The remote only**, for a computer that is not the karaoke machine. About 5 MB. The full installer above already includes it; use this one on a computer that needs only the remote. |
+| `karaokemachine-portable-@VERSION@-windows-x86_64.zip` | Windows 10 or 11, 64-bit. **A portable copy**: unzip it anywhere and run it. It includes every program, and each one keeps its settings and songs in the `data` folder inside. It does not read or write anything in your user profile, so it can run alongside an installed copy without affecting it. |
+| `km-remote-setup-@VERSION@-macos-aarch64.pkg` | macOS on Apple Silicon. **The remote only**. KM Remote is installed in `/Applications`, and nothing is added to your `PATH`. |
 | `karaokemachine_@VERSION@-1_amd64.deb` | Debian 13 or later, amd64. Install it with `sudo apt install ./karaokemachine_@VERSION@-1_amd64.deb`. |
 | `karaokemachine_@VERSION@-1_arm64.deb` | Raspberry Pi OS based on Debian 13, or Debian 13 or later on arm64. Install it with `sudo apt install ./karaokemachine_@VERSION@-1_arm64.deb`. |
-| `karaokemachine-tools_@VERSION@-1_amd64.deb` | The package builder, the offline remote and the picture-and-bank tool, for the same Debian. Download it beside the one above and install both at once: `sudo apt install ./karaokemachine_@VERSION@-1_amd64.deb ./karaokemachine-tools_@VERSION@-1_amd64.deb`. A box under a television needs only the machine. |
+| `karaokemachine-tools_@VERSION@-1_amd64.deb` | The package builder, the offline remote and KaraokeMachine Admin (pictures and instrument banks), for the same Debian versions. Download it together with the file above and install both at once: `sudo apt install ./karaokemachine_@VERSION@-1_amd64.deb ./karaokemachine-tools_@VERSION@-1_amd64.deb`. A computer used only to play songs on a television needs just the machine. |
 | `karaokemachine-tools_@VERSION@-1_arm64.deb` | The same tools for arm64. Install both at once: `sudo apt install ./karaokemachine_@VERSION@-1_arm64.deb ./karaokemachine-tools_@VERSION@-1_arm64.deb`. |
-| `karaokemachine-library_@VERSION@-1_amd64.deb` | The song library, for a Debian box that holds the household's songs for every machine. It needs nothing else: `sudo apt install ./karaokemachine-library_@VERSION@-1_amd64.deb`, then `sudo systemctl enable --now km-library` to start it now and at every boot. |
-| `karaokemachine-library_@VERSION@-1_arm64.deb` | The same library for arm64, a Raspberry Pi included. |
-| `karaokemachine-@VERSION@-x86_64-unknown-linux-gnu.tar.gz` | Any other 64-bit Linux. Unpack it anywhere and run it. It includes the libraries it needs, and the song library beside the machine. |
-| `karaokemachine-@VERSION@-aarch64-unknown-linux-gnu.tar.gz` | Any other 64-bit Linux on ARM. Unpack it anywhere and run it. It includes the libraries it needs, and the song library beside the machine. |
-| `karaokemachine-portable-@VERSION@-linux-x86_64.tar.gz` | Any 64-bit Linux — **a portable copy**. Unpack it anywhere and run it. It holds the machine and every tool, and each keeps its settings and songs in the `data` folder inside. It reads and writes nothing in your home directory. |
-| `karaokemachine-portable-@VERSION@-linux-aarch64.tar.gz` | Any 64-bit Linux on ARM — **a portable copy**, with the same contents as the one above. |
+| `karaokemachine-library_@VERSION@-1_amd64.deb` | The song library, for a Debian computer that stores the songs for every machine in the house. It needs no other package: install it with `sudo apt install ./karaokemachine-library_@VERSION@-1_amd64.deb`, then run `sudo systemctl enable --now km-library` to start it now and at every boot. |
+| `karaokemachine-library_@VERSION@-1_arm64.deb` | The same library for arm64, including the Raspberry Pi. |
+| `karaokemachine-@VERSION@-x86_64-unknown-linux-gnu.tar.gz` | Any other 64-bit Linux. Unpack it anywhere and run it. It includes the libraries it needs, and the song library as well as the machine. |
+| `karaokemachine-@VERSION@-aarch64-unknown-linux-gnu.tar.gz` | Any other 64-bit Linux on ARM. Unpack it anywhere and run it. It includes the libraries it needs, and the song library as well as the machine. |
+| `karaokemachine-portable-@VERSION@-linux-x86_64.tar.gz` | Any 64-bit Linux. **A portable copy**: unpack it anywhere and run it. It includes the machine and every tool, and each one keeps its settings and songs in the `data` folder inside. It does not read or write anything in your home directory. |
+| `karaokemachine-portable-@VERSION@-linux-aarch64.tar.gz` | Any 64-bit Linux on ARM. **A portable copy**, with the same contents as the one above. |
 | `karaokemachine-@VERSION@-android.apk` | The machine on Android and Google TV. One file covers 32-bit and 64-bit ARM. |
-| `km-remote-@VERSION@-android.apk` | The remote, for a phone. It works when the machine is not reachable. One file covers both ARM architectures. |
-| `karaokemachine-@VERSION@-quest.apk` | The machine on a Meta Quest, on a screen that hangs in the room with the room still behind it. It installs beside the Android APK rather than over it. |
+| `km-remote-@VERSION@-android.apk` | The remote, for a phone. It also works when the machine cannot be reached. One file covers both ARM architectures. |
+| `karaokemachine-@VERSION@-quest.apk` | The machine on a Meta Quest, on a screen placed in your room, with the room still visible around it. It installs alongside the Android APK instead of replacing it. |
 | `karaokemachine-@VERSION@-ios-unsigned.ipa` | The machine on an iPhone or iPad. Sign it before installing it; see **Before you install** below. |
 | `km-remote-@VERSION@-ios-unsigned.ipa` | The remote on an iPhone or iPad. Sign it the same way. |
-| `karaokemachine-@VERSION@-tizen.tpk` | The machine as an app on a Samsung television. It has run on a 2025 television on Tizen 10. [Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung) signs it for your television and installs it; see **Before you install** below. |
-| `karaokemachine-@VERSION@-webos.ipk` | The machine as an app on an LG television, **unofficially**. It has run on a 2020 television on webOS 5. It installs only in Developer Mode, which removes it when the session lapses; see **Before you install** below. |
+| `karaokemachine-@VERSION@-tizen.tpk` | The machine as an app on a Samsung television. Tested on a 2025 television with Tizen 10. [Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung) signs it for your television and installs it; see **Before you install** below. |
+| `karaokemachine-@VERSION@-webos.ipk` | The machine as an app on an LG television, **unofficially**. Tested on a 2020 television with webOS 5. It can only be installed in Developer Mode, and the television removes it when the Developer Mode session expires; see **Before you install** below. |
 
-`@CAROLS@` is a song package and a separate download. It holds sixteen public-domain Christmas
-carols from the Open Hymnal Project. Put it in the folder that `karaokemachine --show-paths` calls
-`packages` and press `Ctrl+F10`, or send it to the machine from the curation tool. A new install has
-an empty catalog.
+`@CAROLS@` is a song package, downloaded separately. It contains sixteen public-domain Christmas
+carols from the Open Hymnal Project. To install it, put it in the folder that
+`karaokemachine --show-paths` lists as `packages` and press `Ctrl+F10`, or send it to the machine
+from the package builder. A new installation has no songs.
 
 ## Before you install
 
@@ -69,9 +69,9 @@ an empty catalog.
 - **Windows** shows *"Windows protected your PC"*. Click **More info**, then **Run anyway**.
 <!-- /platform -->
 <!-- platform: linux-arm64 -->
-- **The arm64 files have not run on a Raspberry Pi.** The release build installs and unpacks them
-  in Debian 13 arm64 containers and checks that the programs start. Picture, sound and speed on a
-  board are untested.
+- **The arm64 files have not been tested on a Raspberry Pi.** The release build installs and unpacks
+  them in Debian 13 arm64 containers and checks that the programs start. Picture, sound and
+  performance on a real Raspberry Pi are untested.
 <!-- /platform -->
 <!-- platform: ios -->
 - **Both `.ipa` files are unsigned, and you sign them yourself** with your own Apple ID. It takes
@@ -79,20 +79,20 @@ an empty catalog.
   [On an iPhone or an iPad](https://rrgmc.github.io/karaokemachine/docs/ios.html).
 <!-- /platform -->
 <!-- platform: tizen -->
-- **The `.tpk` is signed for no particular television**, and [Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung) signs it for yours as it
-  installs it, with a free Samsung account and the television in Developer mode. The manual has the
-  steps in
+- **The `.tpk` is not signed for any particular television.** [Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung) signs it for yours while
+  installing it, using a free Samsung account, with the television in Developer mode. The manual has
+  the steps in
   [On a Samsung television](https://rrgmc.github.io/karaokemachine/docs/samsung-tv.html).
 <!-- /platform -->
 <!-- platform: webos -->
 - **The `.ipk` is for people comfortable with LG's Developer Mode.** It installs from a computer
   with [webOS Dev Manager](https://github.com/webosbrew/dev-manager-desktop) or LG's developer tools, and **the television removes it, with its songs, when Developer Mode
-  lapses**, about six weeks after the last extension. The manual has the steps and the limits in
+  expires**, about six weeks after the last extension. The manual has the steps and the limits in
   [On an LG television](https://rrgmc.github.io/karaokemachine/docs/lg-tv.html).
 <!-- /platform -->
 
 The manual's
 [Installing](https://rrgmc.github.io/karaokemachine/docs/installing.html#what-each-system-asks)
-chapter says what every system asks when you install.
+chapter lists what each system asks during installation.
 
 Everything here is built from the sources in this repository, at tag `v@VERSION@`.

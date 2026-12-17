@@ -5,23 +5,25 @@ color, with the M in amber">
   KaraokeMachine
 </h1>
 
-A karaoke machine that behaves like a commercial home unit: pick a song by number, it plays, and the
-words highlight in time. It runs full-screen on a television, and any phone on the network is a
-remote. A phone searches the catalog and asks for a song, and with a code it changes the key or skips.
+A karaoke player that works like a commercial home karaoke machine: you pick a song by number, it
+plays, and the lyrics are highlighted in time with the music. It runs full-screen on a television,
+and any phone on the same network can be used as a remote. From a phone you can search the song list
+and request a song, and with a code you can also change the key or skip a song.
 
-A song is one of five things:
+It plays five kinds of song:
 
 - a **MIDI file with embedded karaoke lyrics**;
 - a **video file**;
-- an **MP3+G pair**: an MP3 with a `.cdg` of the same stem beside it;
-- an **UltraStar song**: the `.txt` a singing game times its words in, and the MP3 it names;
-- an **LRC song**: an `.lrc` of timed lyrics, and the MP3 of the same name.
+- an **MP3+G pair**: an MP3 file with a `.cdg` file of the same name beside it;
+- an **UltraStar song**: the `.txt` file that UltraStar singing games use for timed lyrics, and the
+  MP3 file it names;
+- an **LRC song**: an `.lrc` file of timed lyrics, and the MP3 file with the same name.
 
-An MP3 on its own is not a song, because it has no words in it.
+An MP3 file on its own cannot be played, because it has no lyrics.
 
-It runs on Windows, macOS and Linux, on Android and a Meta Quest, on an iPhone and an iPad, and on a
-Samsung television on Tizen 10 or, unofficially, an LG one on webOS 5. The pictures and the download
-are on the site,
+It runs on Windows, macOS and Linux, on Android and Meta Quest, on iPhone and iPad, and on Samsung
+televisions with Tizen 10. It also runs, unofficially, on LG televisions with webOS 5. Screenshots
+and downloads are on the website,
 **[rrgmc.github.io/karaokemachine](https://rrgmc.github.io/karaokemachine/)**.
 
 ## What it looks like
@@ -41,8 +43,8 @@ playing screen, listing four waiting songs by place and title with the singer wh
 blue at the right"></td>
 </tr>
 <tr>
-<td><sub><b>Idle.</b> Type a number, or point a phone at the code.</sub></td>
-<td><sub><b>The queue.</b> What is waiting, and who asked for it.</sub></td>
+<td><sub><b>Idle.</b> Type a song number, or scan the QR code with a phone.</sub></td>
+<td><sub><b>The queue.</b> The songs waiting to play, and who requested each one.</sub></td>
 </tr>
 </table>
 
@@ -50,8 +52,8 @@ blue at the right"></td>
 Glory sung on the playing screen: each syllable fills in amber as it is sung, the next line waits
 below in gray, and when the first line ends the one after the next takes its row">
 
-<sub><b>Singing.</b> Each syllable fills in time with the music, and the next line is already
-waiting.</sub>
+<sub><b>Singing.</b> Each syllable is highlighted in time with the music, and the next line is shown
+in advance.</sub>
 
 <table>
 <tr>
@@ -68,11 +70,11 @@ list, with a favorites mode, an A to Z picker, and a star beside each song for f
 favorite"></td>
 </tr>
 <tr>
-<td><sub><b>Search and ask for a song</b> from any phone. No app to install.</sub></td>
-<td><sub><b>The song as it plays</b> — key, tempo, guide melody, music volume.</sub></td>
-<td><sub><b>Who is up next</b>, and about when. Each singer has a colour of their own.</sub></td>
-<td><sub><b>The offline remote</b> adds favorites and an A–Z picker, and works with the machine
-switched off.</sub></td>
+<td><sub><b>Search for a song and request it</b> from any phone, with no app to install.</sub></td>
+<td><sub><b>Now playing.</b> Change the key, tempo, guide melody and music volume.</sub></td>
+<td><sub><b>Who sings next</b>, and roughly when. Each singer has their own colour.</sub></td>
+<td><sub><b>The offline remote</b> adds favorites and an A–Z picker, and works while the machine
+is switched off.</sub></td>
 </tr>
 </table>
 
@@ -80,7 +82,7 @@ switched off.</sub></td>
 hanging on a bare wall with the room still visible around it, and beside it a second panel showing
 the queue of six waiting songs with the singer who asked for each">
 
-<sub><b>In a headset</b>, the screen hangs on your wall and the queue hangs beside it.</sub>
+<sub><b>In a Meta Quest headset</b>, the screen appears on your wall with the queue beside it.</sub>
 
 ## Features
 
@@ -88,79 +90,84 @@ the queue of six waiting songs with the singer who asked for each">
 
 - **Five kinds of song**: MIDI and KAR, video, MP3+G, UltraStar and LRC. See
   [Song files and their formats](https://rrgmc.github.io/karaokemachine/docs/formats.html).
-- **Songs arrive in packages** (`.kmpkg`). Double-click one or drag it onto the window, and it goes
-  in without a restart. See
-  [Getting songs in](https://rrgmc.github.io/karaokemachine/docs/songs.html).
-- **Song numbers that cannot clash.** Each package has its own block of a thousand, the same on
-  every machine, so a printed list travels with the file.
-- **A language per song, and a 0–10 suitability rating** for every file, with a breakdown.
+- **Songs are installed as packages** (`.kmpkg`). Double-click a package or drag it onto the window
+  to install it, with no restart needed. See
+  [Adding songs](https://rrgmc.github.io/karaokemachine/docs/songs.html).
+- **Song numbers never conflict.** Each package has its own range of a thousand numbers, the same on
+  every machine, so a printed song list stays correct wherever the package is installed.
+- **Each song has a language, and each file has a 0–10 suitability rating**, with a breakdown.
 - **A printable song book** of every installed song, as a PDF. See
   [The song book](https://rrgmc.github.io/karaokemachine/docs/song-book.html).
 
 **Playing**
 
-- **Words highlight in time**, syllable by syllable, on the sequencer's own clock.
-- **Transpose and tempo** per song, and a **guide melody** that can be muted.
-- **A lyric timing offset**, adjustable mid-song, for the picture lag of a television.
-- **A queue** with singer names, shown over whatever is playing.
-- **An announcement before each queued song**, naming the title and the singer on the whole screen.
-- **Wallpapers** that cycle with a crossfade, and a **demo mode** that plays songs by itself.
-- **Every function on the keyboard**, and on a television remote. See
+- **Lyrics are highlighted in time**, syllable by syllable, using the sequencer's own clock.
+- **Change the key and tempo** of each song, and turn the **guide melody** on or off.
+- **A lyric timing offset** that you can adjust during a song, to make up for a television's picture
+  delay.
+- **A queue** with singer names, which can be shown on top of the song that is playing.
+- **A full-screen announcement before each queued song**, showing the title and the singer.
+- **Wallpapers** that change with a crossfade, and a **demo mode** that plays songs automatically.
+- **Every function works from the keyboard** and from a television remote. See
   [The keyboard](https://rrgmc.github.io/karaokemachine/docs/keyboard.html).
-- **A stream for a television in another room**, which a browser or a playlist player opens. See
-  [Watching it in another room](https://rrgmc.github.io/karaokemachine/docs/streaming.html).
-- **A Debian box becomes an appliance**: it starts with the power and draws with no desktop
-  installed. See
-  [On Debian, it is also an appliance](https://rrgmc.github.io/karaokemachine/docs/appliance.html).
-- **Every Linux download for a Raspberry Pi as well**, on Raspberry Pi OS based on Debian 13. They
-  are built for arm64 and are not tested on a board.
+- **A video stream for a television in another room**, which a web browser or a playlist player can
+  open. See
+  [Watching in another room](https://rrgmc.github.io/karaokemachine/docs/streaming.html).
+- **A Debian computer can run as a dedicated karaoke appliance**: the machine starts when the
+  computer is switched on and draws directly to the screen, with no desktop installed. See
+  [Running it as an appliance on Debian](https://rrgmc.github.io/karaokemachine/docs/appliance.html).
+- **Every Linux download is also available for the Raspberry Pi**, on Raspberry Pi OS based on
+  Debian 13. They are built for arm64 but have not been tested on a Raspberry Pi.
 
 **Remotes and setup**
 
-- **Any phone on the network is a remote**, with no app to install. An offline remote works with the
-  machine switched off. See
+- **Any phone on the network can be a remote**, with no app to install. The offline remote also
+  works while the machine is switched off. See
   [The remotes](https://rrgmc.github.io/karaokemachine/docs/remotes.html).
-- **Songs play in the order asked, or singers take turns.** A guest asks for songs from a phone. A
-  venue chooses turns, and the machine then keeps one song for each singer in the queue.
-- **A host runs a public night** at a bar or a hall, from a tablet, with no second program. See
+- **Songs play in the order they were requested, or singers take turns.** Guests request songs from
+  their phones. When singers take turns, which suits a venue, the queue holds one song for each
+  singer at a time.
+- **A host can run a public karaoke night** at a bar or a hall from a tablet, with no other software
+  needed. See
   [Running a public night](https://rrgmc.github.io/karaokemachine/docs/venue.html).
-- **Four levels for the room**: watch, ask, add a song with no singer, and skip. One admin password covers
-  everything that reconfigures the machine.
-- **Setup from a browser**: songs, pictures, sound banks, and whatever is wrong. See
+- **Four access levels for guests**: watch only, request songs, add songs without a singer, and
+  skip. One admin password protects every setting that changes the machine.
+- **Set it up from a web browser**: songs, pictures, sound banks, and a list of problems to fix. See
   [Setting it up from a browser](https://rrgmc.github.io/karaokemachine/docs/setup.html).
-- **An HTTP API with a WebSocket event stream**, and mDNS discovery. See
+- **An HTTP API with a WebSocket event stream**, and discovery on the local network over mDNS. See
   [The HTTP API and the network](https://rrgmc.github.io/karaokemachine/docs/api.html).
 
 **Tools**
 
-- **Package tools** that curate a folder of files, build packages and check them. See
-  [Getting a corpus into shape](https://rrgmc.github.io/karaokemachine/docs/packaging.html).
-- **A lyric sync editor** that puts words on a MIDI file as you tap them. See
-  [Putting words on a MIDI file](https://rrgmc.github.io/karaokemachine/docs/lyric-sync.html).
-- **KaraokeMachine Admin** finds photographs the lyrics stay readable over, and offers General MIDI
-  banks.
+- **Packaging tools** that sort through a folder of song files, build packages from them and check
+  the result. See
+  [Building song packages](https://rrgmc.github.io/karaokemachine/docs/packaging.html).
+- **A lyric sync editor** that adds lyrics to a MIDI file as you tap along. See
+  [Adding lyrics to a MIDI file](https://rrgmc.github.io/karaokemachine/docs/lyric-sync.html).
+- **KaraokeMachine Admin** finds background photos that keep the lyrics readable, and downloads
+  General MIDI instrument banks.
 
-[What it does](https://rrgmc.github.io/karaokemachine/docs/what-it-does.html) has the whole list,
-and what the machine leaves out by decision.
+[What it does](https://rrgmc.github.io/karaokemachine/docs/what-it-does.html) has the full feature
+list, and the features that are deliberately left out.
 
 ## Installing
 
 **The downloads are on the [release page](https://github.com/rrgmc/karaokemachine/releases/latest)**, one
 file per platform. The manual's [Installing](https://rrgmc.github.io/karaokemachine/docs/installing.html)
-chapter says what each file is. To build from source, see [`BUILDING.md`](BUILDING.md).
+chapter explains each file. To build from source, see [`BUILDING.md`](BUILDING.md).
 
 **Windows shows *"Windows protected your PC"* when you open a setup program**, because the Windows
 downloads are not signed. Click **More info**, then **Run anyway**.
 
-## Starting
+## Getting started
 
-1. Install the machine and start it.
-2. Double-click a `.kmpkg` package, or drag it onto the machine's window. The release page has one
-   of sixteen Christmas carols.
+1. Install KaraokeMachine and start it.
+2. Double-click a `.kmpkg` package, or drag it onto the machine's window. The release page has a
+   package of sixteen Christmas carols you can start with.
 3. Type a song number and press `Enter`.
 
-The idle screen shows the machine's address and a QR code. Point a phone at the code to search the
-catalog and queue a song.
+The idle screen shows the machine's address and a QR code. Scan the code with a phone to search the
+songs and add one to the queue.
 
 ## The manual
 
@@ -171,7 +178,7 @@ catalog and queue a song.
 | Part | What it covers |
 |---|---|
 | [Getting started](https://rrgmc.github.io/karaokemachine/docs/pictures.html) | What it looks like and what it does. Installing on each platform, the Debian appliance, signing for an iPhone, and removing it. |
-| [Using it](https://rrgmc.github.io/karaokemachine/docs/keyboard.html) | The keyboard, getting songs in, the remotes, running a public night, watching it in another room, setting it up from a browser, and the song book. |
+| [Using it](https://rrgmc.github.io/karaokemachine/docs/keyboard.html) | The keyboard, adding songs, the remotes, running a public night, watching it in another room, setting it up from a browser, and the song book. |
 | [For a technical reader](https://rrgmc.github.io/karaokemachine/docs/command-line.html) | The command line, the song file formats, the HTTP API, the tools that make a package, and the lyric sync editor. |
 
 ## Documentation
@@ -179,19 +186,19 @@ catalog and queue a song.
 | File | What it is |
 |---|---|
 | [`docs/manual/`](docs/manual/) | **Installing and using it.** The manual, a chapter per file. |
-| [`CHANGELOG.md`](CHANGELOG.md) | **What changed.** What a release gave you. |
+| [`CHANGELOG.md`](CHANGELOG.md) | **What changed.** What each release added, changed and fixed. |
 | [`BUILDING.md`](BUILDING.md) | **Building it.** Prerequisites, the cargo aliases and the Taskfile, video, the release scripts and CI. |
 | [`RELEASE.md`](RELEASE.md) | **Cutting a release.** The order the steps go in. |
-| [`DEPLOYING.md`](DEPLOYING.md) | **Getting it onto a device.** Android and iOS, and a Linux box over SSH. |
+| [`DEPLOYING.md`](DEPLOYING.md) | **Getting it onto a device.** Android and iOS, and a Linux computer over SSH. |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | **Working on it.** What to run before a pull request, the conventions, and the invariants. |
 | [`SECURITY.md`](SECURITY.md) | **Reporting a vulnerability.** Privately, through GitHub, and what counts as one. |
 | [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) | **How people treat each other here.** The Contributor Covenant. |
-| [`docs/decisions/`](docs/decisions/) | **Why it is the way it is.** Every product decision, in topic files, [indexed](docs/decisions/README.md). |
+| [`docs/decisions/`](docs/decisions/) | **Design decisions.** Every product decision and the reason for it, in topic files, with an [index](docs/decisions/README.md). |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | **How it is built.** The overview and the crate map; [`docs/architecture/`](docs/architecture/) has a note per subsystem. |
-| [`docs/research/`](docs/research/) | Investigations. Findings, not commitments. |
-| [`docs/learning-rust.md`](docs/learning-rust.md) | What a C++ reader needs in order to read this codebase. |
-| [`docs/HISTORY.md`](docs/HISTORY.md) | **Where it came from.** Five attempts at this machine over eighteen years, and where each one stopped. |
-| [`CLAUDE.md`](CLAUDE.md) | Repository guide, and the rules those documents are kept under. |
+| [`docs/research/`](docs/research/) | Research notes. They record findings, not decisions. |
+| [`docs/learning-rust.md`](docs/learning-rust.md) | An introduction to the Rust used in this codebase, for C++ programmers. |
+| [`docs/HISTORY.md`](docs/HISTORY.md) | **Project history.** Five attempts at building this over eighteen years, and how far each one got. |
+| [`CLAUDE.md`](CLAUDE.md) | The repository guide, and the rules for keeping these documents up to date. |
 
 ## Related projects
 
@@ -207,7 +214,7 @@ catalog and queue a song.
 
 ### Sites with downloadable karaoke files
 
-You may use the command-line app "km-site-pack" to make a package out of these sites.
+The `km-site-pack` command-line tool can make a package from the song files on these sites.
 
 * [Geoff Carters MIDI Page](https://midkar.com/Geoff_Carters_MIDI_Page/GeoffCartersMIDIs_A_to_Z.html)
 * [karaokemusic weebly](https://karaokemusic.weebly.com/)
@@ -216,31 +223,33 @@ You may use the command-line app "km-site-pack" to make a package out of these s
 
 ## License
 
-`MIT OR Apache-2.0`, at your option, as every crate in the workspace declares. The texts are
-[`LICENSE-MIT`](LICENSE-MIT) and [`LICENSE-APACHE`](LICENSE-APACHE).
+Licensed under either the MIT license or the Apache License 2.0 (`MIT OR Apache-2.0`), at your
+option, as every crate in the workspace declares. The license texts are [`LICENSE-MIT`](LICENSE-MIT) and [`LICENSE-APACHE`](LICENSE-APACHE).
 
-Unless you say otherwise, a contribution you deliberately submit falls under the same dual license,
-with no additional terms.
+Unless you explicitly state otherwise, any contribution you intentionally submit is dual licensed as
+above, without any additional terms or conditions.
 
-**The license covers the application only.** A release carries the ffmpeg libraries under the LGPL,
-with their terms in the folder that holds them. The instrument bank has its own license.
+**This license covers the application only.** Releases include the ffmpeg libraries, which are
+licensed under the LGPL; their license terms are in the same folder as the libraries. The
+instrument bank has its own license.
 
 **The seven default wallpapers are CC0 photographs**, in `assets/wallpapers/default-wallpapers.zip`.
-`CREDITS.md` beside the zip names each photographer and source page, and says how each image was
-edited.
+`CREDITS.md`, next to the zip, names the photographer and source page of each image, and says how
+each image was edited.
 
-**No release includes a pack you build with
-[`tools/cmd/assets/km-wallpaper-pack`](tools/cmd/assets/km-wallpaper-pack).** Only an Openverse pack
-may travel on. A Pixabay or Pexels pack stays on the machine that built it, and `manifest.json`
-records each image's license. See [`Where a wallpaper pack's photographs may come
+**Wallpaper packs you build with
+[`tools/cmd/assets/km-wallpaper-pack`](tools/cmd/assets/km-wallpaper-pack) are never included in a
+release.** Only a pack built from Openverse may be shared. A pack built from Pixabay or Pexels must
+stay on the computer that built it. Each pack's `manifest.json` records the license of every image.
+See [`Where a wallpaper pack's photographs may come
 from`](docs/decisions/repository.md#where-a-wallpaper-packs-photographs-may-come-from).
 
 ## Privacy
 
-**No program sends telemetry, crash reports or usage data, and none checks for updates.** A crash
-report stays in a file on the computer. A program contacts a host on the internet only when you ask
-for a download or a picture search. The manual's
-[Privacy](https://rrgmc.github.io/karaokemachine/docs/privacy.html) chapter names each case.
+**No program sends telemetry, crash reports or usage data, and none checks for updates.** Crash
+reports are saved to a file on your computer and are not sent anywhere. A program connects to the
+internet only when you ask it to download something or search for pictures. The manual's
+[Privacy](https://rrgmc.github.io/karaokemachine/docs/privacy.html) chapter lists each case.
 
 ## Author
 

@@ -25,8 +25,14 @@ see [`RELEASE.md`](../RELEASE.md).
   skips. This works with a keyboard's media keys too.
 ```
 
-The register is the changelog's own: one sentence per change, consequence first, naming what
-somebody with the machine gets. A crate, a route or a build flag is the shape to catch.
+Write the entry in plain, everyday English, as in a well-run project's release notes. The bold
+first sentence says what changed for the person using the machine, and the rest says what they can
+now do or what to do about it. Use the standard words other software uses and the labels the app
+shows on screen: *Allow linked packages*, not *Take linked packages*. Leave out coined phrases,
+design reasoning, em-dash asides and *X is not Y* contrasts. An entry that names a crate, an API
+route or a build flag is usually written for the wrong reader, so describe what the user notices
+instead. The rule is
+[What a user reads is written in plain application language](../docs/decisions/foundations.md#what-a-user-reads-is-written-in-plain-application-language).
 
 ## What reads it
 
