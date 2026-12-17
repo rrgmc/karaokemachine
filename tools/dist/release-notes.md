@@ -22,6 +22,8 @@ the portable copies and the remote on its own.
 
 ## What changed
 
+- **The Windows setup no longer starts the song library at every sign-in unless you ask.** Tick
+  "Start the song library when I sign in" on the computer that holds the songs.
 - **Typing a letter always starts a song search**, on every machine, and the letter shortcuts moved
   to `Ctrl`: `Ctrl+N` skips, `Ctrl+M` turns the melody on and off, `Ctrl+L` shows the queue.
 - **Back and a remote's Next button never end the song being sung.** Back closes things one at a

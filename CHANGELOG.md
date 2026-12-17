@@ -15,6 +15,14 @@ What the next release gives is one file per change in [`changelog.d/`](changelog
 pull requests never edit the same lines here. A release gathers them into a section below; see
 [`RELEASE.md`](RELEASE.md). `bash tools/dist/changelog.sh preview` prints that section now.
 
+## [1.36.1] - 2026-12-17
+
+### Changed
+
+- **The Windows setup no longer starts the song library at every sign-in unless you ask.** "Start
+  the song library when I sign in" is now unticked; tick it on the computer that holds the songs, or
+  turn it on later from the library's window.
+
 ## [1.36.0] - 2026-12-17
 
 ### Added
