@@ -162,12 +162,13 @@ Name: "desktopicon"; Description: "Create a desktop shortcut for KaraokeMachine"
 ; exactly who this is for. The size is in the description and the terms are on the Ready page, so it
 ; is declined by somebody who has been told what it costs rather than skipped in ignorance.
 Name: "soundfont"; Description: "Download the recommended instrument bank ({#BankSize}) when {#AppName} first starts"; GroupDescription: "Set up:"; Components: machine
-; **Ticked by default, because a library that has to be started by hand is off on the evening it is
-; needed.** The setup asks the program, as it asks the machine and the builder for their associations:
-; `km-library --autostart on` writes the `Run` value, and the library's own window shows and changes
-; the same registration. See `The library can start when its owner signs in` in
+; **Unticked by default, like `desktopicon`: a program that starts at every sign-in is the owner's
+; choice to make, not the setup's.** The library is installed by the full setup on computers that
+; will never hold songs. The setup asks the program, as it asks the machine and the builder for their
+; associations: `km-library --autostart on` writes the `Run` value, and the library's own window shows
+; and changes the same registration. See `The library can start when its owner signs in` in
 ; docs/decisions/library.md.
-Name: "libraryautostart"; Description: "Start the song library when I sign in"; GroupDescription: "Set up:"; Components: library
+Name: "libraryautostart"; Description: "Start the song library when I sign in"; GroupDescription: "Set up:"; Components: library; Flags: unchecked
 
 [Files]
 ; -- the programs. One per component; no console twins, see the header. ---------------------------

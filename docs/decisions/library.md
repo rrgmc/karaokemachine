@@ -73,9 +73,14 @@ what "starts at sign-in" writes and one way to take it back. Uninstalling remove
 
 | Platform | What it writes | Where it is offered |
 |---|---|---|
-| Windows | a value under the current user's `Run` key | a task in the setup, ticked by default, and the window |
+| Windows | a value under the current user's `Run` key | a task in the setup, unticked by default, and the window |
 | macOS | a login item through `SMAppService` | the window, and once at the first start |
 | Linux | a systemd unit the `.deb` installs, disabled | `systemctl enable`, named in the manual |
+
+**The Windows setup leaves the sign-in task unticked.** *Everything* installs the library on every
+computer that takes the full setup, most of which will never hold the household's songs, and a
+program that starts at every sign-in is its owner's choice, not the setup's. Ticking the box, or the
+window's checkbox later, is that choice.
 
 **The Windows setup's finish page does not offer to start the library.** It is an advanced program,
 and that page is read by somebody who wants the machine. The sign-in task starts it at the next
