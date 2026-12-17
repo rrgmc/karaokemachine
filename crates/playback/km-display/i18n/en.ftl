@@ -186,7 +186,7 @@ song-lyrics = lyrics
 song-flavor-soft-karaoke = soft-karaoke
 song-flavor-lyric-events = lyric events
 song-flavor-named-text-track = text track
-song-flavor-none = no words
+song-flavor-none = no lyrics
 
 song-damage = damage
 # A track the parser stopped reading, a track the header promised and never delivered, and a note

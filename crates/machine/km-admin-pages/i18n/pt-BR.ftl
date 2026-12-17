@@ -181,9 +181,9 @@ end-on-silence-off = A máquina toca cada música até o fim do arquivo, com o s
 ## Tom e ritmo das músicas gravadas
 
 adjust-recordings-hint = Vale para vídeos, MP3+G e outras músicas gravadas. Desligue se a reprodução travar.
-adjust-recordings-enabled = Permitir mudar o tom e o andamento de músicas gravadas
-adjust-recordings-on = As mudanças de tom e andamento valem para as músicas gravadas, a partir da próxima música.
-adjust-recordings-off = As músicas gravadas tocam no tom e no andamento originais, a partir da próxima música.
+adjust-recordings-enabled = Permitir mudar o tom e o ritmo de músicas gravadas
+adjust-recordings-on = As mudanças de tom e ritmo valem para as músicas gravadas, a partir da próxima música.
+adjust-recordings-off = As músicas gravadas tocam no tom e no ritmo originais, a partir da próxima música.
 
 ## O anúncio
 
