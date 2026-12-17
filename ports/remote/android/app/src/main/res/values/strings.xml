@@ -37,15 +37,15 @@
          Portuguese gets both in Portuguese, and a viewer who later picks English on the Queue tab
          has changed the page, which is the thing they were looking at. -->
     <string name="starting_title">Starting the remote…</string>
-    <string name="starting_body">This device keeps its own copy of the song list, so it works whether or not the karaoke machine is switched on.</string>
+    <string name="starting_body">The song list is saved on this device, so you can browse it even when the karaoke machine is off.</string>
     <string name="no_machine_title">No karaoke machine found</string>
-    <string name="no_machine_body">No machine answered on this network, and this device has no song list yet. Enter the machine\'s address to connect directly, or continue and search again later.</string>
+    <string name="no_machine_body">No machine was found on this network, and there is no saved song list on this device yet. Enter the machine\'s address to connect to it, or continue and search again later.</string>
     <string name="failed_title">The remote did not start</string>
     <string name="failed_slow">the remote is taking longer than expected to start</string>
     <string name="retry">Save and try again</string>
     <string name="carry_on">Continue anyway</string>
     <string name="address_hint">Machine address, e.g. 192.168.1.5</string>
-    <string name="address_note">Leave empty to search the network again. An address you enter is saved and used until you clear it.</string>
+    <string name="address_note">Leave this empty to search the network again. The address you enter is saved until you clear it.</string>
 
     <!-- What the shell says about a file and a camera, which the page cannot say for itself.
 
@@ -57,5 +57,5 @@
     <string name="saved">Backup saved.</string>
     <string name="save_failed">The backup could not be saved.</string>
     <string name="no_picker">This device has no file picker.</string>
-    <string name="camera_in_settings">The camera is off for this app. Turn it on in Settings, or paste the code instead.</string>
+    <string name="camera_in_settings">Camera access is turned off for this app. Turn it on in Settings, or paste the code instead.</string>
 </resources>
