@@ -1628,7 +1628,7 @@ pub trait Controller: Send + Sync + 'static {
     fn set_keep_evening(&self, enabled: bool) -> Result<bool, ControlError> {
         let _ = enabled;
         Err(ControlError::Unavailable(
-            "this host keeps no evening".into(),
+            "this host cannot save the evening".into(),
         ))
     }
 
@@ -1655,7 +1655,7 @@ pub trait Controller: Send + Sync + 'static {
     fn set_linked_packages(&self, enabled: bool) -> Result<LinkedPackages, ControlError> {
         let _ = enabled;
         Err(ControlError::Unavailable(
-            "this host takes no packages".into(),
+            "this host does not accept packages".into(),
         ))
     }
 
@@ -1682,7 +1682,7 @@ pub trait Controller: Send + Sync + 'static {
     ) -> Result<LinkedPackages, ControlError> {
         let _ = dir;
         Err(ControlError::Unavailable(
-            "this host takes no packages".into(),
+            "this host does not accept packages".into(),
         ))
     }
 

@@ -200,7 +200,7 @@ impl km_install::Host for LibraryHost {
         match self.lock_settings().linked_packages_dir.clone() {
             Some(dir) if dir.is_dir() => Ok(dir),
             Some(dir) => Err(format!(
-                "the folder for linked packages, {}, is not there",
+                "the folder for linked packages, {}, does not exist",
                 dir.display()
             )),
             None => Err("this library has no folder for linked packages".to_owned()),
@@ -498,7 +498,7 @@ impl km_api::Controller for LibraryHost {
             // **No banks on a library.** A machine needs its bank before its first note, on an
             // evening the library is switched off too. See `SoundFonts stay on each machine`.
             Upload::SoundFont => Err(ControlError::Rejected(
-                "a song library holds no SoundFonts: send it to each machine".to_owned(),
+                "a song library does not store SoundFonts: send it to each machine".to_owned(),
             )),
         }
     }

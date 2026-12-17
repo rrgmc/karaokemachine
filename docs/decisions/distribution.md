@@ -2554,7 +2554,7 @@ rest on.
 
 **A saved password the machine refuses stays saved.** A refusal can be the machine's limit on
 attempts as well as a changed password. One answer is not grounds to delete a credential. The
-refusal lands on the password page, which carries *Forget it*.
+refusal lands on the password page, which carries *Forget password*.
 
 **The address box sits behind *Use another address*.** A machine that is switched on lists itself,
 so an address is typed only for a machine the browse cannot see. A box drawn on every launch reads
@@ -2601,12 +2601,12 @@ the whole of what this door asks for.
 **The password page names the machine.** *Which machine* and *which password* are one errand. A page
 holding only a box leaves the first of them open.
 
-**The tick rides with a typed password, and *Forget it* is the way out.** The checkbox is a statement
-about what this computer should be remembering, and it is spent on the password in hand. It is drawn
-on the password page and nowhere else. So *Connect*, which types none, leaves the store alone. An
-entry that forgot what it had just used would be the door deleting a credential as a side effect of
-opening. The button that means that sits beside the sentence saying there is something to forget,
-which is where somebody looking for it is already reading.
+**The tick rides with a typed password, and *Forget password* is the way out.** The checkbox is a
+statement about what this computer should be remembering, and it is spent on the password in hand.
+It is drawn on the password page and nowhere else. So *Connect*, which types none, leaves the store
+alone. An entry that forgot what it had just used would be the door deleting a credential as a side
+effect of opening. The button that means that sits beside the sentence saying there is something to
+forget, which is where somebody looking for it is already reading.
 
 **What it costs is entering a machine that is switched off**, and that is a real loss rather than a
 tidy-up. A password can only be checked by the machine that set it, so requiring one requires the

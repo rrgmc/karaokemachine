@@ -52,7 +52,7 @@ pub(crate) enum ClaimError {
     /// Another machine is using it.
     #[error(
         "KaraokeMachine is already running on {}. \
-         Stop it, or start this one with a --data-dir of its own",
+         Stop it, or start this one with a different --data-dir",
         dir.display()
     )]
     Taken {

@@ -16,16 +16,16 @@
 error-unavailable = The machine cannot do that right now.
 error-queue-full = The queue is full.
 error-name-taken = Another singer has that name. Type another on the Setup tab.
-error-name-required = This machine needs your name. Type it on the Setup tab.
-error-unnamed-taken = This phone already has a singer with no name. Type a name on the Setup tab.
-error-device-full = This phone has as many singers as the machine allows.
-error-singers-full = The machine has as many singers as it holds.
-error-singer-requests-full = You have as many songs waiting as the machine allows.
-error-requests-full = The machine is holding as many songs as it can.
-error-request-finished = That song has already left the queue.
-error-requests-closed = The night is closed. No more songs are being taken.
+error-name-required = A name is required. Enter yours on the Setup tab.
+error-unnamed-taken = This phone already has a singer with no name. Enter a name on the Setup tab.
+error-device-full = This phone has reached the maximum number of singers.
+error-singers-full = The maximum number of singers has been reached.
+error-singer-requests-full = You have reached the maximum number of waiting songs.
+error-requests-full = Too many songs are waiting. Try again later.
+error-request-finished = That song is no longer in the queue.
+error-requests-closed = Song requests are closed.
 error-request-not-waiting = That song is no longer waiting.
-error-unauthorized = This needs a code. Type one on the Setup tab.
+error-unauthorized = A code is required. Enter it on the Setup tab.
 browse-back = Back to songs
 error-not-found = Not found.
 error-not-acknowledged = Sent, but the machine did not confirm it.
@@ -39,17 +39,17 @@ error-failed = That did not work. Try again.
 # names the machine, where the sentence for a guide melody names the song.
 error-no-key = { $kind ->
     [midi] This song has no key to change.
-    [video] This machine does not change the key of a video song.
-    [cdg] This machine does not change the key of an MP3+G song.
-    [ultrastar] This machine does not change the key of an UltraStar song.
-    [lrc] This machine does not change the key of an LRC song.
+    [video] Key change is not available for video songs.
+    [cdg] Key change is not available for MP3+G songs.
+    [ultrastar] Key change is not available for UltraStar songs.
+    [lrc] Key change is not available for LRC songs.
    *[other] This song has no key to change.
  }
 error-no-tempo = { $kind ->
-    [video] This machine does not change the tempo of a video song.
-    [cdg] This machine does not change the tempo of an MP3+G song.
-    [ultrastar] This machine does not change the tempo of an UltraStar song.
-    [lrc] This machine does not change the tempo of an LRC song.
+    [video] Tempo change is not available for video songs.
+    [cdg] Tempo change is not available for MP3+G songs.
+    [ultrastar] Tempo change is not available for UltraStar songs.
+    [lrc] Tempo change is not available for LRC songs.
    *[other] This song has no tempo to change.
  }
 error-no-melody = { $kind ->
@@ -67,7 +67,7 @@ error-nothing-queued = Nothing is queued. Find a song and add it first.
 error-no-sound = This machine is not making sound. Ask the administrator.
 error-library-offline = The song library is not reachable.
 
-error-no-favorites = This remote does not keep favorites.
+error-no-favorites = Favorites are not available on this remote.
 error-no-demo = This machine cannot start a demo song.
 error-player-offline = The karaoke player is not connected.
 
@@ -96,7 +96,7 @@ filter-tag-add = Add tag
 filter-tag-remove = Remove tag
 filter-tags-clear = Clear all
 load-more = Load more
-book-link = The song book, as a PDF
+book-link = Song book (PDF)
 youtube-link = Find on YouTube
 
 ## A song's actions
@@ -105,16 +105,16 @@ youtube-link = Find on YouTube
 # reveals, so it names the *act* rather than the button.
 
 song-queue = Add to queue
-song-plain = Add with no singer
+song-plain = Add without a singer
 song-play-now = Play now
-song-for-singer = Add for a singer on the host's tab
+song-for-singer = Add for a singer on the Host tab
 song-play-next = Play next
 song-favorite = Add to favorites
 song-favorited = In a favorites folder
-song-unfavorite = Remove from this favorite folder
-song-more-folders = Add to multiple favorites…
+song-unfavorite = Remove from this folder
+song-more-folders = Add to more folders…
 row-actions = Show the controls for each song
-row-actions-extra = Show the extra row controls
+row-actions-extra = Show more controls
 
 ## The queue
 
@@ -128,20 +128,20 @@ queue-wait-minutes = ~{ $minutes } min
 queue-wait-soon = < 1 min
 singing-as = Singing as
 singer-change = Change
-singer-name = Name your songs are queued under
+singer-name = Your name in the queue
 singer-placeholder = your name
 access-level = This phone can:
-access-view = Watch only
-access-request = Ask for songs
-access-queue = Ask for songs, and change key and tempo
-access-control = All of that, skip and play now
-access-host = All of that, and the host's tab
+access-view = View only
+access-request = Request songs
+access-queue = Request songs and change key and tempo
+access-control = All of the above, plus skip and play now
+access-host = All of the above, plus the Host tab
 access-admin = Everything
-access-code = A code from the owner
+access-code = Access code
 access-code-placeholder = code
 access-code-use = Use
 access-code-open = Enter a code
-access-code-wrong = That code is not right.
+access-code-wrong = That code is incorrect.
 
 ## Now playing
 
@@ -162,7 +162,7 @@ control-volume = Music volume
 control-melody = Guide melody
 nobody-singing = Demo song
 play-something = Start
-demo-hint = Demo — queue a song and it starts straight away
+demo-hint = Demo song. Add a song to the queue and it starts right away.
 pinned = pinned
 reset = reset
 
@@ -179,7 +179,7 @@ folder-close = Close
 tab-machine = Machine
 tab-book = Book
 machine-none = No machine selected
-machine-address = The machine's address
+machine-address = Machine address
 machine-address-example = 192.168.1.5
 machine-save = Save
 machine-use = Select
@@ -188,7 +188,7 @@ machine-change = Change…
 machine-rescan = Rescan
 machine-also-on-network = Also on the network:
 machine-open-browser = Open in browser
-machine-open-browser-title = open this machine's internal remote in web browser
+machine-open-browser-title = Open this machine's built-in remote in a web browser
 connected = Connected to the karaoke machine
 not-connected = Not connected
 reconnecting = Reconnecting…
@@ -264,7 +264,7 @@ song-position = How far into the song
 # the way a refusal is: `km-remote-core` sends `remembered`, this file says what that means in the
 # reader's language. See `words::how_key`.
 
-machine-how-asked-for = asked for
+machine-how-asked-for = entered
 machine-how-remembered = remembered
 machine-how-moved = same machine, new address
 machine-how-adopted = found on the network
@@ -273,7 +273,7 @@ machine-how-chosen = chosen
 machine-connected = Connected
 machine-rescan-button = Rescan
 machine-refresh = Refresh song list
-machine-pin-hint = A machine you enter here is remembered even while it is switched off. Rescan to search the network again.
+machine-pin-hint = An address entered here is saved, even while the machine is turned off. Tap Rescan to search the network again.
 banner-unreachable = The karaoke machine is not reachable.
 # Reads as `— retrying 192.168.1.5`, with the address after it.
 banner-retrying = retrying
@@ -283,8 +283,8 @@ banner-retrying = retrying
 # language — see `handlers::everywhere`.
 machine-songs-copied =
     { $count ->
-        [one] { $count } song in this copy
-       *[other] { $count } songs in this copy
+        [one] { $count } song saved on this device
+       *[other] { $count } songs saved on this device
     }
 
 ## Counting songs
@@ -349,12 +349,12 @@ machine-more-answered =
 
 singer-set = You are singing as { $name }.
 singer-cleared = Your songs will be queued with no name.
-singer-keeps-name = A singer keeps a name. Type another one to change it.
+singer-keeps-name = A singer's name cannot be removed. Enter a new one to change it.
 singer-choose = Who is singing
 singer-add = Add another singer on this phone
 singer-add-placeholder = their name
 singer-add-use = Add
-singer-add-needs-name = Another singer needs a name.
+singer-add-needs-name = Enter a name for the new singer.
 # A singer who gave no name. The number tells two of them apart.
 singer-guest = Guest { $number }
 singer-unnamed = Guest
@@ -379,46 +379,46 @@ host-needs-singer = Type the singer's name first.
 host-added-queued = Queued { $title } for { $name }.
 host-added-waiting = { $title } is waiting for { $name }'s turn.
 host-accepting-on = Phones can ask for songs.
-host-accepting-off = Closed. Phones cannot ask for songs.
-host-accepting-stop = Stop taking requests
-host-accepting-start = Take requests again
+host-accepting-off = Requests are closed. Phones cannot ask for songs.
+host-accepting-stop = Stop accepting requests
+host-accepting-start = Accept requests again
 host-waiting = Waiting for a turn
 host-waiting-none = Nothing is waiting.
-host-accept = Put it at the end of the queue
-host-accept-next = Put it next
+host-accept = Add to the end of the queue
+host-accept-next = Play next
 host-decline = Decline
 host-singers = Singers
 host-singers-none = Nobody has asked for a song.
 host-no-phone = no phone
 host-singer-counts = { $sung } sung, { $queued } in the queue, { $waiting } waiting
-host-reissue = Hand to a phone
+host-reissue = Move to another phone
 host-merge = Merge into
 host-remove = Remove
-host-kept = The machine kept an earlier evening, and it waits. The queue and the singers here are from that evening.
+host-kept = The queue and singers below are from an earlier evening, saved when the machine restarted. Nothing plays until you choose.
 host-kept-continue = Continue this evening
 host-reset = Start a new evening
-host-reset-hint = This empties the queue, the requests and the singers. The song that is playing plays on.
-host-reset-confirm = Empty everything
+host-reset-hint = This clears the queue, the requests and the singers. The current song keeps playing.
+host-reset-confirm = Clear everything
 
 ## The songs this phone asked for
 
 mine-heading = Your songs
 mine-queue-heading = The whole queue
-mine-withdraw = Take this song back
+mine-withdraw = Cancel this song
 request-waiting = Waiting for your turn
 request-queued = In the queue, place { $place }
 request-accepted = In the queue
 request-played = Started
 request-playing = Playing now
-request-declined = Taken out of the queue
-request-withdrawn = Taken back
+request-declined = Removed from the queue
+request-withdrawn = Canceled
 package-flag-uncurated = uncurated
 package-flag-linked = linked
 packages-shown = Packages in my song list
-packages-shown-hint = An unticked package stays out of searches, artists and filters on this phone. A song number and your favorites still find its songs.
-packages-hidden-saved = Your song list leaves out the unticked packages.
-packages-all-shown = Your song list shows every package.
-empty-hidden-packages = Packages you hid under Setup, Packages are not searched.
+packages-shown-hint = Unchecked packages are hidden from search, artists and filters on this phone. You can still find their songs by number or in your favorites.
+packages-hidden-saved = Unchecked packages are hidden from your song list.
+packages-all-shown = All packages are shown in your song list.
+empty-hidden-packages = Packages hidden in Setup > Packages are not searched.
 folder-needs-name = Enter a name.
 folder-made = Created { $folder }.
 folder-renamed = Renamed to { $folder }.
@@ -475,8 +475,8 @@ backup-setup-sub = Save your favorites to a file, or restore from one
 # `km-admin-pages` reads "Setting up the karaoke machine", and `Two admin surfaces, one vocabulary`
 # gives the machine's spelling the tie-break -- and the sub-line says the password is wanted, because
 # a link that only ever ends in a prompt should say so before the tap rather than after it.
-owner-page-link = Set this machine up
-owner-page-sub = Songs, pictures, sound and its name. Needs the machine's password
+owner-page-link = Set up this machine
+owner-page-sub = Songs, pictures, sound and name. Requires the machine's password
 
 # Which device this is. Settled first, because a page that never says it is the failure.
 share-send = Send
@@ -485,9 +485,8 @@ share-receive = Receive
 share-title = Share { $folder }
 share-receive-sub = Read a code and add its songs to { $folder }
 share-one-way =
-    Songs are only ever added — nothing is removed on either device, and reading the same code
-    twice changes nothing. This carries { $folder } in one direction, so do it both ways to have
-    both devices match.
+    Songs are only added, never removed, and scanning the same code twice does nothing. This copies
+    { $folder } in one direction only. To make both devices match, do it both ways.
 
 # Showing a code.
 share-code-hint = On the other device, open the same folder, choose Receive, and point it at this code.
@@ -505,14 +504,14 @@ share-camera-got-it = Code read…
 share-camera-refused = The camera was not allowed. Turn it on for this app in the system settings, or use “Can't scan it?” below.
 share-camera-none = No camera was found. Use “Can't scan it?” below.
 share-camera-failed = The camera could not be started. Use “Can't scan it?” below.
-share-point-at = Point this at the code shown on the other device. Its songs go into { $folder }.
-share-paste-hint = Paste the code shown under the other device's code.
+share-point-at = Point the camera at the code on the other device. Its songs will be added to { $folder }.
+share-paste-hint = Paste the text shown under the code on the other device.
 share-continue = Continue
 
 # What was read, before anything is written. The code itself is never on screen here.
 share-confirm-add = Add to { $folder }
 share-confirm-mismatch = This code came from { $from }, and you are adding it to { $into }.
-share-scan-another = Scan something else
+share-scan-another = Scan another code
 
 # What a merge or a restore did, in the terms the person watching cares about.
 favorites-added =
@@ -543,13 +542,13 @@ favorites-not-here =
 # package here cannot be conjured.
 favorites-missing-package =
     { $count ->
-        [one] One song comes from a song pack this device does not have: { $codes }.
-       *[other] { $count } songs come from song packs this device does not have: { $codes }.
+        [one] One song comes from a package this device does not have: { $codes }.
+       *[other] { $count } songs come from packages this device does not have: { $codes }.
     }
 favorites-missing-recording =
     { $count ->
-        [one] One song is not in any song pack here: { $codes }.
-       *[other] { $count } songs are not in any song pack here: { $codes }.
+        [one] One song is not in any package on this device: { $codes }.
+       *[other] { $count } songs are not in any package on this device: { $codes }.
     }
 count-folders =
     { $count ->
@@ -558,8 +557,8 @@ count-folders =
     }
 share-open-folder = Open { $folder }
 share-return-leg =
-    This device now has them. To have both match, show this folder's code from here and receive it
-    on the other one.
+    The songs were added to this device. To make both devices match, show this folder's code here
+    and receive it on the other device.
 share-show-code = Show this folder's code
 
 # Carrying the whole collection to a file.
@@ -570,14 +569,12 @@ backup-nothing = There are no favorites here yet, so there is nothing to save.
 backup-restore = Restore from a file
 backup-restore-sub = Add the contents of a saved backup to your favorites
 backup-add-only =
-    Restoring only ever adds. Folders that are missing are created, songs that are already here stay
-    as they are, and nothing is removed. So restoring the same file twice changes nothing the
-    second time.
+    Restoring only adds. Missing folders are created, songs already here are kept, and nothing is
+    removed. Restoring the same file again has no effect.
 backup-restore-title = Restore favorites
 backup-choose-hint =
-    Choose a file saved by Save a backup — on this device, or in Files, Dropbox or Drive. Everything
-    in it is added to what is already here; nothing is removed, and folders that are missing are
-    created.
+    Choose a file made with Save a backup, from this device or from Files, Dropbox or Drive. Its
+    contents are added to your favorites. Nothing is removed, and missing folders are created.
 backup-paste = Paste it instead
 backup-paste-hint = Open the backup file, copy everything in it, and paste it here.
 backup-restore-button = Restore
@@ -592,9 +589,9 @@ backup-unreadable =
         [one] One line in the file was not a song number, so it was skipped.
        *[other] { $count } lines in the file were not song numbers, so they were skipped.
     }
-backup-format-newer = A newer version wrote that file. Some of it could not be read.
+backup-format-newer = That file was made by a newer version. Some of it could not be read.
 backup-unchanged =
-    Nothing was removed, and the file is unchanged — restoring it again would add nothing.
+    Nothing was removed, and the file was not changed. Restoring it again would add nothing.
 backup-open-favorites = Open favorites
 
 # What a move or a refresh did. The first is prefixed to one of the other three by `handlers`, and
@@ -602,22 +599,22 @@ backup-open-favorites = Open favorites
 machine-now-using = Now using { $url }.
 machine-copy-current =
     { $count ->
-        [one] Already up to date — { $count } song.
-       *[other] Already up to date — { $count } songs.
+        [one] Already up to date ({ $count } song).
+       *[other] Already up to date ({ $count } songs).
     }
 machine-copy-imported =
     { $count ->
         [one] Copied { $count } song from the machine.
        *[other] Copied { $count } songs from the machine.
     }
-machine-copy-not-answering = It is not answering yet. It will be used as soon as it responds.
+machine-copy-not-answering = The machine is not responding yet. It will be used as soon as it responds.
 
 # A newer release, on the installed remote's Setup tab. Nothing installs: the links open the
 # release page, where the remote's own setup program sits beside the machine's.
 updates-heading = Newer versions
 updates-found = Version { $version } is out.
 updates-download = Download { $name }
-updates-release-page = What is new, and the downloads
+updates-release-page = Release notes and downloads
 updates-skip = Skip this version
 updates-checking = Checking now…
 updates-failed = The release page could not be reached. Check the network and try again.
@@ -625,4 +622,4 @@ updates-current = This is the newest version, { $version }.
 updates-checked-on = Last checked on { $date }.
 updates-check-now = Check now
 updates-automatic = Check once a day
-updates-declined = This run does not check on its own. Check now still works.
+updates-declined = Automatic checks are turned off in this session, even if the box above is checked. You can still use Check now.

@@ -26,15 +26,15 @@ pane-singers-none = This machine has no singer settings.
 ## Signing in
 
 sign-in = Sign in
-password-field = The password
+password-field = Password
 password-placeholder = at least 4 characters
 
 ## Logging a tool in to the machine
 
 login-yes = This program is logged in.
 login-no = This program is not logged in, so nothing here can be changed yet.
-login-needed = This machine asks for its password before anything can change. Type it here.
-login-forgotten = This computer has forgotten that password.
+login-needed = Enter this machine's password to make changes.
+login-forgotten = The saved password was removed from this computer.
 
 ## The machine
 
@@ -46,7 +46,7 @@ machine-open-hint = { $addresses ->
    *[other] Open one of these on a phone to search and queue songs.
  }
 password-change = Change
-password-change-warning = Changing it signs out every browser, this one too.
+password-change-warning = Changing it signs out all browsers, including this one.
 
 ## Songs
 
@@ -57,16 +57,16 @@ column-songs = Songs
 column-numbers = Numbers
 column-bank = Bank
 column-move = Move
-package-bank = Package { $package } bank
+package-bank = Sound bank for { $package }
 package-remove = Remove { $package }
 
 ## Sound
 
 bank-add = Add a sound bank
-bank-add-hint = A SoundFont decides what the instruments sound like. An .sf2 file, up to 1 GB.
-banks-here = Banks on this machine
+bank-add-hint = A SoundFont sets how the instruments sound. An .sf2 file, up to 1 GB.
+banks-here = Sound banks on this machine
 bank-use = Use this one
-bank-bundled = came with the machine
+bank-bundled = built in
 bank-playing = playing
 bank-remove = Remove { $bank }
 column-file = File
@@ -76,48 +76,48 @@ package-flag-linked = linked
 package-reads-from = Plays from { $folder }
 package-reads-from-all = Plays from anywhere in the linked folder
 column-version = Version
-output-heading = Where the sound comes out
-output-hint = The machine remembers this.
-output-system = Follow the system
-output-choose = Choose the output
+output-heading = Audio output
+output-hint = This setting is saved.
+output-system = System default
+output-choose = Choose an output
 output-save = Use this output
 output-playing = Playing through { $device }.
-output-is-system = what the system points at now
-output-absent = not plugged in
-output-changed = The sound comes out of { $device } now.
-output-changed-system = The sound follows the system default now.
-output-fell-back = The output that was chosen is not there, so “{ $device }” is playing instead.
-output-show-all = Show every way of naming these
+output-is-system = current system default
+output-absent = not connected
+output-changed = Sound now plays through { $device }.
+output-changed-system = Sound now plays through the system default output.
+output-fell-back = The chosen output was not found, so sound is playing through “{ $device }” instead.
+output-show-all = Show all names for each output
 output-show-fewer = Show one row per output
-output-busy = The output cannot be changed while a song is playing or waiting. Stop the music first.
-output-none = This machine did not report any outputs.
-level-heading = How loud the machine sends it
-level-hint = Set this once, then use the amplifier’s own volume. Sending at full is usually right.
-level-now = Sending at { $db } dB.
+output-busy = You cannot change the output while a song is playing or queued. Stop the music first.
+output-none = This machine reported no audio outputs.
+level-heading = Output level
+level-hint = Set this once, then use the amplifier’s volume control. Full level is usually best.
+level-now = Output level: { $db } dB.
 level-decibels = { $db } dB
 level-save = Use this level
 level-change = Change the level
-level-hide = Leave the level alone
-level-changed = The machine sends at { $db } dB now.
-level-deeper = The control goes quieter than the slider does.
-level-none = This output has no level the machine can set. Whatever it is plugged into holds the volume.
+level-hide = Keep the current level
+level-changed = Output level set to { $db } dB.
+level-deeper = The current level is below the slider's range.
+level-none = This output has no adjustable level. Use the volume control on the device it is connected to.
 level-unreadable = That level could not be read.
 level-confirm-from = Now
 level-confirm-to = After
-confirm-level-heading = Turn the machine up?
-confirm-level = This is the level going into the amplifier, and everything will be louder by the same amount. Turn the amplifier down first if the room is already set up.
-confirm-level-button = Turn it up
-lyric-offset-heading = When the words light up
-lyric-offset-hint = Move the words earlier when they light up after the music on this television. The machine remembers this.
-lyric-offset-none = The words light up with the music.
-lyric-offset-early = The words light up { $ms } ms before the music.
-lyric-offset-late = The words light up { $ms } ms after the music.
+confirm-level-heading = Raise the output level?
+confirm-level = This is the level sent to the amplifier, so everything will get louder by the same amount. If the amplifier volume is already set, turn it down first.
+confirm-level-button = Raise level
+lyric-offset-heading = Lyric timing
+lyric-offset-hint = If the lyrics are highlighted after the music on this TV, move them earlier. This setting is saved.
+lyric-offset-none = Lyrics are highlighted in time with the music.
+lyric-offset-early = Lyrics are highlighted { $ms } ms before the music.
+lyric-offset-late = Lyrics are highlighted { $ms } ms after the music.
 lyric-offset-save = Use this timing
 lyric-offset-unreadable = That timing could not be read.
 
 ## Pictures
 
-picture-add = Add a pack
+picture-add = Add a picture pack
 picture-next = Next
 picture-changes-every = Changes every
 picture-interval = { $seconds ->
@@ -131,7 +131,7 @@ picture-remove = Remove { $picture }
 ## Actions
 
 action-add = Add
-upload-sending = Sending. Leave this page open until it finishes.
+upload-sending = Uploading. Keep this page open until it finishes.
 action-remove = Remove
 action-rename = Rename
 action-cancel = Cancel
@@ -156,15 +156,15 @@ locale-machine = Screen language
 machine-elsewhere = Different machine
 
 # The two doors out to a host's own searching. Only a host that serves those pages draws them.
-pictures-find-heading = Find some
-pictures-find-hint = Search for photographs, check that words will read over them, and build a set to send.
+pictures-find-heading = Search online
+pictures-find-hint = Search for photos, check that lyrics are readable over them, and build a pack to send to the machine.
 pictures-find-link = Find pictures
-banks-fetch-heading = Get one
-banks-fetch-hint = Download a sound bank and send it, for a machine with no internet of its own.
-banks-fetch-link = Get a sound bank
+banks-fetch-heading = Download online
+banks-fetch-hint = Download a sound bank and send it to a machine that has no internet connection.
+banks-fetch-link = Download a sound bank
 locale-save = Save
 locale-changed = The screen is now in this language.
-no-such-locale = This build does not have that language.
+no-such-locale = That language is not available in this version.
 
 ## Demo mode
 #
@@ -184,26 +184,26 @@ demo-on-run = Demo mode enabled until restart.
 demo-on-stored = Demo mode enabled, including after a restart.
 demo-off-run = Demo mode disabled until restart.
 demo-off-stored = Demo mode disabled, including after a restart.
-demo-delay-label = Start after this many seconds of quiet
+demo-delay-label = Start after this many idle seconds
 demo-delay-save = Save
-demo-delay-saved = The machine will wait { $seconds } seconds. Saved for good, as a delay always is.
-demo-delay-bad = That is not a number of seconds.
+demo-delay-saved = Demo mode will start after { $seconds } idle seconds. This setting is kept after a restart.
+demo-delay-bad = Enter a number of seconds.
 
 ## The end of a song
 
 # On the Playback pane, beside demo mode, because both cards say what the machine does when nobody
 # is singing.
-end-on-silence-hint = Some files go on in silence after the music stops.
-end-on-silence-enabled = End a song where the rest is silent
-end-on-silence-on = The machine ends a song when the rest of it is silent.
-end-on-silence-off = The machine plays every song to the end of its file.
+end-on-silence-hint = Some files run on in silence after the music ends.
+end-on-silence-enabled = Skip the silence at the end of a song
+end-on-silence-on = The machine moves to the next song as soon as the music ends.
+end-on-silence-off = The machine plays every song to the end of its file, silence included.
 
 # A recorded song is a video, an MP3+G song, or an UltraStar or LRC song. The hint names the cost,
 # because the cost is the reason somebody turns this off.
-adjust-recordings-hint = Videos, MP3+G and recorded audio. Turn off if they stutter.
-adjust-recordings-enabled = Key and tempo for recorded songs
-adjust-recordings-on = Recorded songs change key and tempo, from the next song.
-adjust-recordings-off = Recorded songs play at their own key and tempo, from the next song.
+adjust-recordings-hint = Applies to videos, MP3+G and other recorded songs. Turn off if playback stutters.
+adjust-recordings-enabled = Allow key and tempo changes for recorded songs
+adjust-recordings-on = Key and tempo changes apply to recorded songs, starting with the next song.
+adjust-recordings-off = Recorded songs play in their original key and tempo, starting with the next song.
 
 ## The announcement
 #
@@ -215,28 +215,28 @@ announcement-enabled = Announce each song
 announcement-length-label = Seconds on screen
 announcement-save = Save
 announcement-on = Each queued song is announced for { $seconds } seconds.
-announcement-off = Queued songs start with no announcement.
-announcement-length-bad = That is not a number of seconds.
+announcement-off = Queued songs start without an announcement.
+announcement-length-bad = Enter a number of seconds.
 
 ## Power
 #
 # Only a Windows or macOS machine draws this card. The Menu's two items are named in the hint,
 # because they are what somebody gives up by turning it off.
-window-menu-heading = Menu on the screen
+window-menu-heading = On-screen menu
 window-menu-hint = A Menu button appears when the mouse moves over the window.
-window-menu-on = The window shows the Menu when the mouse moves.
-window-menu-off = The window shows no Menu.
+window-menu-on = The Menu button appears when the mouse moves over the window.
+window-menu-off = The Menu button is hidden.
 
-display-panels-heading = Panels on the screen
-display-panels-hint = Search, queue and playback on the machine's own screen. Turn off where guests can reach it.
-display-panels-on = The screen shows interactive panels.
-display-panels-off = Interactive panels on the screen are off.
+display-panels-heading = On-screen panels
+display-panels-hint = Shows search, queue and playback controls on the machine's own screen. Turn off if guests can reach it.
+display-panels-on = Interactive panels are shown on the screen.
+display-panels-off = Interactive panels are turned off.
 
-updates-heading = Newer versions
-updates-hint = Reads one small file from the release page. Installs nothing.
-updates-found = Version { $version } is out.
+updates-heading = Updates
+updates-hint = Checks a small file on the release page. Nothing is installed.
+updates-found = Version { $version } is available.
 updates-download = Download { $name }
-updates-release-page = What is new, and every download
+updates-release-page = Release notes and all downloads
 updates-skip = Skip this version
 updates-checking = Checking now. Reload in a moment.
 updates-failed = The release page could not be reached. Check the network and try again.
@@ -244,11 +244,11 @@ updates-current = This is the newest version.
 updates-checked-on = Last checked on { $date }.
 updates-check-now = Check now
 updates-automatic = Check once a day
-updates-declined = This run does not check on its own. Check now still works.
+updates-declined = Automatic checks are turned off for this session. You can still use Check now.
 updates-check-started = Checking for a newer version. Reload in a moment.
-updates-automatic-on = The machine checks once a day for a newer version.
-updates-automatic-off = The machine checks only when you press Check now.
-updates-skipped = Version { $version } will not be offered again. A newer one will.
+updates-automatic-on = Updates are checked once a day.
+updates-automatic-off = Updates are checked only when you press Check now.
+updates-skipped = Version { $version } will not be offered again. Later versions will still be offered.
 
 # The card is absent altogether on a machine whose host has no power control, so none of these are
 # ever shown beside a button that cannot work.
@@ -259,18 +259,18 @@ updates-skipped = Version { $version } will not be offered again. A newer one wi
 
 power-heading = Power
 power-restart = Restart the application
-power-restart-hint = Applies the settings that wait for a restart.
-power-shutdown = Shut the machine down
+power-restart-hint = Applies settings that need a restart.
+power-shutdown = Shut down the machine
 power-shutdown-hint = Do this before unplugging it.
 
 confirm-shutdown-heading = Shut this machine down?
-confirm-shutdown = The machine goes off. Somebody has to press its power button to bring it back.
-confirm-shutdown-button = Shut it down
+confirm-shutdown = The machine will turn off. Someone will need to press its power button to turn it back on.
+confirm-shutdown-button = Shut down
 
 farewell-restart-heading = Restarting
-farewell-restart = The machine is starting again. This page comes back on its own in a few seconds.
+farewell-restart = The machine is restarting. This page will reload by itself in a few seconds.
 farewell-shutdown-heading = Shutting down
-farewell-shutdown = The machine is going off. Press its power button when you want it again.
+farewell-shutdown = The machine is turning off. Press its power button to turn it back on.
 
 ## Confirming a removal
 #
@@ -281,20 +281,20 @@ farewell-shutdown = The machine is going off. Press its power button when you wa
 confirm-remove-heading = Remove “{ $name }”?
 confirm-remove-button = Remove it
 confirm-remove-package = Its { $songs ->
-    [one] one song goes
-   *[other] { $songs } songs go
- } from this machine, and the package file itself is deleted.
+    [one] one song is
+   *[other] { $songs } songs are
+ } removed from this machine, and the package file is deleted.
 confirm-remove-bank = The bank file is deleted from this machine.
-confirm-remove-bank-playing = This is the bank the machine is playing.
+confirm-remove-bank-playing = This sound bank is in use. The built-in sound bank will be used instead.
 confirm-remove-picture = The picture file is deleted from this machine.
 
 ## What a page says when it cannot find what a URL named
 
-no-such-package = There is no package by that name.
-no-such-bank = There is no bank by that name.
-no-such-picture = There is no picture by that name.
-confirm-remove-picture-last = This is the last custom picture. The machine will use the default ones.
-pictures-in-it = Pictures in it
+no-such-package = Package not found.
+no-such-bank = Sound bank not found.
+no-such-picture = Picture not found.
+confirm-remove-picture-last = This is the last custom picture. The default pictures will be shown instead.
+pictures-in-it = Pictures in this pack
 
 ## Prose the pages carry
 #
@@ -304,9 +304,9 @@ pictures-in-it = Pictures in it
 password-new = New password
 machine-name-hint = Phones and tools show this name.
 pictures-bundled-hint = Default pictures. Adding your own replaces them.
-picture-kinds-hint = A zip of pictures. JPEG, PNG and WebP inside it.
+picture-kinds-hint = A .zip file of JPEG, PNG or WebP pictures.
 picture-showing-nothing = nothing yet
-songs-add-hint = A package is one file carrying its own songs, numbers, titles and artists. Build one with the Package Builder, then send it here.
+songs-add-hint = A package is a single file that contains songs with their numbers, titles and artists. Create one with the Package Builder, then upload it here.
 songs-count = { $songs ->
     [one] { $songs } song
    *[other] { $songs } songs
@@ -323,20 +323,20 @@ page-title = { $machine } — setup
 # says everything is fine reads as a machine that is fine.
 
 tab-problems = Problems
-problems-refused-heading = Packages failing
+problems-refused-heading = Packages that failed to load
 problems-refused-hint = These package files are on this machine, but their songs could not be loaded.
-problems-refused-empty = Every package was loaded.
-problems-other-heading = Everything else
+problems-refused-empty = All packages loaded.
+problems-other-heading = Other problems
 problems-other-empty = The sound and the pictures are working.
-column-what-is-wrong = What is wrong
+column-what-is-wrong = Problem
 problems-delete = Delete the file
 problems-delete-label = Delete { $file }
-problems-go-there = More about this on its own tab
+problems-go-there = Open its tab for details
 problems-choose-bank = Choose a sound bank
 confirm-delete-heading = Delete “{ $file }”?
 confirm-delete-button = Delete the file
-problems-nothing-refusing = This fault no longer occurs. It has been fixed, or the file is gone.
-problems-file-gone = The file is gone.
+problems-nothing-refusing = This problem is resolved. It was fixed, or the file was removed.
+problems-file-gone = The file no longer exists.
 
 ## Where the wallpapers on screen come from
 
@@ -345,54 +345,54 @@ pictures-from-overlay = Local pictures.
 pictures-from-bundled = Default pictures.
 column-folder = Folder
 confirm-delete-problem = The file is deleted from this machine.
-confirm-delete-problem-rebuild = If you can build this package again, rebuilding and sending it fixes the problem rather than only removing the file.
+confirm-delete-problem-rebuild = If you can, rebuild this package and send it again. That fixes the problem instead of only removing the file.
 pictures-from-setting = Pictures are coming from the folder set by wallpaper.dir in settings.json, which takes priority. Pictures added here will not be shown until that setting is removed.
-factory-password-banner = This machine is still on the default password.
+factory-password-banner = This machine is still using its default password.
 factory-password-change = Change it
-factory-password-explained = The machine made this PIN at its first start and shows it on its screen until you change it.
-password-reset = Reset to a new PIN
+factory-password-explained = This PIN was created when the machine first started. It is shown on the machine's screen until you change it.
+password-reset = Generate a new PIN
 sessions-heading = Signed-in devices
-sessions-explained = Signs out every phone and browser, this one too. The password stays.
+sessions-explained = Signs out all phones and browsers, including this one. The password does not change.
 sessions-reset = Sign out everywhere
-access-heading = Who may do what
-access-explained = What a phone with no code can do. The password opens everything.
+access-heading = Permissions
+access-explained = What a phone without a code can do. The admin password allows everything.
 access-room = Without a code
-access-view = Watch only
-access-request = Ask for songs
-access-queue = Ask, add out of turn, change key and tempo
-access-control = All of that, skip and play now
+access-view = View only
+access-request = Request songs
+access-queue = Request songs, add songs out of turn, change key and tempo
+access-control = All of the above, plus skip and play now
 singers-heading = Singers
 singers-queue-order = Queue order
-singers-order-arrival = In the order asked
+singers-order-arrival = In the order requested
 singers-order-turns = Singers take turns
-singers-name-required = Every singer gives a name
-singers-max-per-device = Singers on one phone
+singers-name-required = Require a singer name
+singers-max-per-device = Singers per phone
 singers-max-waiting = Songs waiting per singer
 singers-save = Save
-singers-saved = The machine now asks that of every singer.
+singers-saved = Singer settings saved.
 keep-evening-heading = After a restart
-keep-evening-hint = So a power cut does not end the night. Nothing plays until somebody presses play.
+keep-evening-hint = Keeps the evening going after a power cut. Nothing plays until someone presses Play.
 keep-evening-enabled = Keep the queue and the singers
-keep-evening-on = The machine keeps the evening when it restarts.
-keep-evening-off = The machine starts each time with an empty queue.
+keep-evening-on = The queue and singers are kept after a restart.
+keep-evening-off = The queue starts empty after each restart.
 linked-packages-heading = Linked packages
-linked-packages-hint = A linked package holds no songs. It plays song files from one folder on this machine. Turn this on only for packages you built, or from somebody you trust.
+linked-packages-hint = A linked package does not contain song files. It plays them from a folder on this machine instead. Only allow linked packages you built yourself or got from someone you trust.
 linked-packages-folder = Folder for linked packages
-linked-packages-folder-hint = The full path of the folder on the machine, for example /tunes/karaoke or D:\tunes\karaoke. Leave it blank to set no folder.
+linked-packages-folder-hint = The full path to the folder on this machine, for example /tunes/karaoke or D:\tunes\karaoke. Leave it blank for no folder.
 linked-packages-folder-save = Save the folder
-linked-packages-folder-saved = The machine plays linked packages from that folder.
-linked-packages-folder-saved-missing = Saved. That folder is not there, so the machine takes no linked package until it is.
-linked-packages-folder-cleared = No folder is set. The machine takes no linked package.
-linked-packages-folder-unset = No folder is set, so the machine takes no linked package yet.
-linked-packages-folder-missing = The folder that is set is not there, so the machine takes no linked package yet.
-linked-packages-enabled = Take linked packages
-linked-packages-on = The machine takes linked packages.
-linked-packages-on-no-folder = Saved. The machine takes no linked package until a folder is set.
-linked-packages-on-folder-missing = Saved. The machine takes no linked package until the folder that is set is there.
-linked-packages-off = The machine takes no linked packages. The songs of any it had are removed when nothing is playing.
+linked-packages-folder-saved = Linked packages will play from this folder.
+linked-packages-folder-saved-missing = Saved, but this folder does not exist. Linked packages will not work until it does.
+linked-packages-folder-cleared = The folder was cleared. Linked packages will not work without one.
+linked-packages-folder-unset = No folder is set, so linked packages will not work yet.
+linked-packages-folder-missing = The folder does not exist, so linked packages will not work yet.
+linked-packages-enabled = Allow linked packages
+linked-packages-on = Linked packages are allowed.
+linked-packages-on-no-folder = Saved. Linked packages will not work until you set a folder.
+linked-packages-on-folder-missing = Saved. Linked packages will not work until the folder exists.
+linked-packages-off = Linked packages are not allowed. Songs from linked packages already added are removed when nothing is playing.
 singers-number-bad = Type a whole number, or leave the first box empty.
-access-queue-code = Code to add out of turn
-access-control-code = Code to also skip and play now
+access-queue-code = Code for adding songs out of turn
+access-control-code = Code for skip and play now, as well as adding out of turn
 access-host-code = Code for the host's tab
 access-code-set = set
 access-code-unset = not set
@@ -402,8 +402,8 @@ debug-heading = Debugging
 debug-explained = Plays files straight from the machine's disk. Takes effect at the next restart.
 switch-after-restart = Takes effect at the next restart.
 console-heading = Development console
-console-explained = A page at /dev/ that needs no password while it is on. Needs debugging too. Takes effect at the next restart.
-console-needs-debugging = The console is on, but debugging is off. It needs both.
+console-explained = A page at /dev/ that does not require a password while it is on. Debugging must also be on. Takes effect at the next restart.
+console-needs-debugging = The console is on, but debugging is off. Turn on both to use the console.
 performance-heading = Frame statistics
 performance-explained = Draws the frame statistics over the picture, like the F12 key.
 songs-uncounted = could not be counted
@@ -433,62 +433,62 @@ library-packages = Packages
 library-wallpaper-packs = Wallpaper packs
 library-unreadable = Could not read the library's details.
 library-no-address = Not on the network yet.
-library-address-hint = Machines find it by themselves. Type one of these where an address is asked for.
+library-address-hint = Machines find this library automatically. If asked for an address, enter one of these.
 library-pin = Admin PIN
-library-pin-hint = The password until you set your own. Also printed in the library's log at every start.
-library-password-warning = Signs out every browser and tool, this one too. Machines keep reading.
+library-pin-hint = Use this as the password until you set your own. It is also written to the library's log each time it starts.
+library-password-warning = Signs out all browsers and tools, including this one. Machines can still read from the library.
 library-name-hint = Machines show this name when they offer the library.
 autostart-heading = Start when I sign in
-autostart-hint = Starts to its icon in the bar, with no window, so machines find it when they need it.
+autostart-hint = Starts as an icon in the system tray or menu bar, with no window, so machines can find it.
 autostart-enabled = Start the library when I sign in
 autostart-on = The library starts when you sign in.
 autostart-off = The library no longer starts when you sign in.
 autostart-needs-approval = Allow KaraokeMachine Library in System Settings, General, Login Items.
-read-password-heading = Who may read
-read-password-is-open = Reading is open to the whole network
-read-password-is-set = Reading needs a password
-read-password-hint = Installing and removing always need the password above. A machine asks for this one when it is pointed here.
+read-password-heading = Read access
+read-password-is-open = Anyone on the network can read
+read-password-is-set = Reading requires a password
+read-password-hint = Installing and removing always require the admin password above. A machine asks for this password when it connects to this library.
 read-password-save = Set the read password
-read-password-clear = Open reading again
-read-password-set = Reading now needs the password.
-read-password-cleared = Reading is open again.
-read-password-too-short = A password wants at least { $min } characters.
+read-password-clear = Remove the read password
+read-password-set = Reading now requires the password.
+read-password-cleared = Anyone on the network can read again.
+read-password-too-short = The password must be at least { $min } characters.
 source-heading = Where the songs come from
 source-now = Now
-source-next = From the next start
+source-next = After the next restart
 source-library = The song library
 source-local = This machine's own songs
 source-address = Address
-source-pending = The change takes effect when the machine starts again. Until then it keeps the songs and the queue it has. Each source keeps its own queue for when it comes back.
+source-pending = The change takes effect after the next restart. Until then, the current songs and queue stay as they are. Each source keeps its own queue, which comes back when you switch back to it.
 source-choose = Choose a song library
 source-use-local = Use this machine's own songs
-source-page-hint = A song library holds the household's packages on one computer, and every machine that uses it shows the same songs under the same numbers. This machine's own packages, catalog and banks stay as they are, and going back to them brings back exactly what it had.
+source-page-hint = A song library keeps your packages on one computer, and every machine that uses it shows the same songs with the same numbers. This machine's own packages, catalog and sound banks are not changed, so switching back restores exactly what it had.
 source-password-heading = This library needs its read password
-source-password-hint = The machine signs in once and keeps only what the library gives back. The password itself is kept nowhere.
+source-password-hint = The machine signs in once and keeps only the access the library grants. The password itself is not saved.
 source-password = Read password
 source-sign-in = Sign in and use this library
 source-found = Found on the network
 source-found-none = No song library answered on the network. Type its address below.
-source-found-off = This machine does not look on the network. Type the library's address below.
+source-found-off = Network discovery is off on this machine. Type the library's address below.
 source-in-use = in use
 source-use = Use this library
 source-address-heading = By address
-source-address-hint = The library's window shows its addresses. An address without a port takes the library's own.
+source-address-hint = The library's window shows its addresses. If you leave out the port, the library's default port is used.
 source-back = Back to Songs
 source-blank-address = Type the library's address.
-source-chosen = From its next start, this machine takes its songs from { $name }.
+source-chosen = After the next restart, this machine will use songs from { $name }.
 source-unreachable = Nothing answered at { $address }.
-source-not-a-library = Something answered at { $address }, and it is not a song library.
-source-not-the-one = A different library answers at { $address } now. Look again, or type its address.
-source-needs-password = { $name } needs its read password.
-source-wrong-password = { $name } did not take that password.
+source-not-a-library = The device at { $address } is not a song library.
+source-not-the-one = A different library is now at { $address }. Search again, or type the library's address.
+source-needs-password = { $name } requires a read password.
+source-wrong-password = { $name } did not accept that password.
 source-failed = The library could not be used: { $why }
-source-local-chosen = From its next start, this machine takes its songs from its own folders again.
-factory-password-banner-library = This library is still on the PIN it generated.
+source-local-chosen = After the next restart, this machine will use its own songs again.
+factory-password-banner-library = This library is still using its generated PIN.
 action-close = Close
 group-screen = Screen
 group-songs = While a song plays
-singers-max-per-device-hint = Empty for no limit.
-singers-max-waiting-hint = When singers take turns.
+singers-max-per-device-hint = Leave empty for no limit.
+singers-max-waiting-hint = Applies when singers take turns.
 action-from-library = From the song library
 songs-from-library-hint = These come from a song library. Add, move and remove them there.

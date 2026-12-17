@@ -1,6 +1,6 @@
 [package]
 name = "km-site-pack"
-description = "Fetch the song files a site links, and build a package from them"
+description = "Download the song files a site links to, and build a package from them"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

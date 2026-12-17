@@ -309,7 +309,7 @@ fn build(
             // Linux reaches this on every run by decision, and that is the one case where the line
             // is noise; it is a platform with no bar to look at, so nobody is reading it wondering
             // where the icon went.
-            tracing::warn!(%error, "no icon in the bar; the machine is streaming all the same");
+            tracing::warn!(%error, "could not show a tray icon; streaming continues");
             None
         }
     }

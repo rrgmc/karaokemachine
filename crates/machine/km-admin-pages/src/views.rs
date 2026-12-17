@@ -30,7 +30,7 @@ pub fn page<T: Template>(template: &T, locale: Locale) -> Response {
             // into markup. There is nothing here for a browser to lay out anyway.
             (
                 StatusCode::INTERNAL_SERVER_ERROR,
-                format!("This page would not render: {error}"),
+                format!("This page could not be displayed: {error}"),
             )
                 .into_response()
         }

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>KaraokeMachine — a karaoke machine that behaves like a commercial home unit</title>
-<meta name="description" content="Pick a song by number, it plays, the words highlight in time. Full-screen on a television; every phone on the network is a remote. MIDI, video, MP3+G, UltraStar and LRC songs. Windows, macOS, Linux, Android, Meta Quest, iOS, Samsung Tizen and LG webOS.">
+<title>KaraokeMachine — karaoke software that works like a home karaoke machine</title>
+<meta name="description" content="Choose a song by number and sing along as the lyrics highlight in time. Plays full screen on a TV, and any phone on the network can be a remote. Supports MIDI, video, MP3+G, UltraStar and LRC songs. For Windows, macOS, Linux, Android, Meta Quest, iOS, Samsung Tizen and LG webOS.">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="icon-512.png">
 <link rel="stylesheet" href="style.css">
@@ -18,7 +18,7 @@
 
 <meta property="og:type" content="website">
 <meta property="og:title" content="KaraokeMachine">
-<meta property="og:description" content="A karaoke machine that behaves like a commercial home unit: pick a song by number, it plays, the words highlight in time.">
+<meta property="og:description" content="Karaoke software that works like a home karaoke machine: choose a song by number, and the lyrics highlight in time as it plays.">
 <meta property="og:locale" content="en_US">
 <meta property="og:locale:alternate" content="pt_BR">
 <!-- Absolute, and the only absolute URL to our own files here. A card scraper fetches this with no
@@ -31,7 +31,7 @@
 </head>
 <body>
 
-<a class="skip" href="#what-it-does">Skip to what it does</a>
+<a class="skip" href="#what-it-does">Skip to features</a>
 
 <header class="hero">
   <div class="wrap">
@@ -43,20 +43,21 @@
     <!-- `alt=""`: the name is right beside it, and a description would say it twice. -->
     <h1><img class="mark" src="icon-512.png" width="512" height="512" alt="">Karaoke<span>Machine</span></h1>
     <p class="lede">
-      A karaoke machine that behaves like a commercial home unit: <strong>pick a song by number, it
-      plays, the words highlight in time.</strong> It runs full-screen on a television, and any phone
-      on the network is a remote over an HTTP API. Search the catalog and ask for a song, and with a
-      code change the key or skip.
+      Karaoke software that works like a home karaoke machine: <strong>choose a song by number, and
+      the lyrics highlight in time as it plays.</strong> It runs full screen on a TV, and any phone on
+      the same network can be used as a remote, through an HTTP API. Guests can search the catalog
+      and request songs. With the admin code, they can also change the key or skip a song.
     </p>
     <p class="actions">
       <a class="btn btn-primary" href="https://github.com/rrgmc/karaokemachine/releases/latest">Download</a>
       <a class="btn" href="docs/">Read the manual</a>
-      <a class="btn" href="https://github.com/rrgmc/karaokemachine">See the source</a>
-      <a class="btn" href="https://github.com/rrgmc/karaokemachine/blob/master/BUILDING.md">Build it</a>
+      <a class="btn" href="https://github.com/rrgmc/karaokemachine">View the source code</a>
+      <a class="btn" href="https://github.com/rrgmc/karaokemachine/blob/master/BUILDING.md">Build from source</a>
     </p>
     <p class="honesty">
-      Free software, <code>MIT OR Apache-2.0</code>. The macOS package is signed and notarized; every
-      other download is unsigned, and the manual says what each platform will ask you.
+      Free software, <code>MIT OR Apache-2.0</code>. The macOS package is signed and notarized. The
+      other downloads are unsigned, and the manual explains what each system asks when you install
+      them.
     </p>
   </div>
 
@@ -65,10 +66,11 @@
   <figure class="shot shot-hero">
     <a class="play" href="https://www.youtube.com/watch?v=9qorurq5i_U">
       <img src="images/screen-playing.png" width="1920" height="1080" fetchpriority="high"
-           alt="The playing screen on a television: the song's number, title and artist across the top
-                with key and melody badges and a disc in the corner counting the songs waiting, the
-                line being sung in large letters with the current syllable half-filled in amber, the
-                line that follows it below in gray, and a progress bar along the bottom">
+           alt="The playing screen on a TV: the song's number, title and artist across the top, with
+                key and melody badges and a disc in the corner showing how many songs are in the
+                queue. The line being sung is in large letters with the current syllable half filled
+                in amber, the next line is below it in gray, and a progress bar runs along the
+                bottom">
       <span class="play-badge">Watch the video <small>0:51 · YouTube</small></span>
     </a>
   </figure>
@@ -82,154 +84,163 @@
   <div class="gallery gallery-2">
     <figure class="shot">
       <img loading="lazy" src="images/screen-idle-connect.png" width="1920" height="1080"
-           alt="The idle screen: a partly typed song number in blue, a disc in the corner counting
-                the songs waiting, and a panel giving the machine's address on the network beside a
-                QR code">
-      <figcaption><b>Idle.</b> Type a number, or point a phone at the code.</figcaption>
+           alt="The idle screen: a partly typed song number in blue, a disc in the corner showing how
+                many songs are in the queue, and a panel with the machine's network address next to
+                a QR code">
+      <figcaption><b>Idle screen.</b> Type a song number, or scan the QR code with a phone.</figcaption>
     </figure>
     <figure class="shot">
       <img loading="lazy" src="images/screen-queue.png" width="1920" height="1080"
-           alt="The queue overlay drawn over a dimmed playing screen, listing four waiting songs by
-                place and title with the singer who asked for each in blue at the right">
-      <figcaption><b>The queue.</b> What is waiting, and who asked for it.</figcaption>
+           alt="The queue shown over the dimmed playing screen: four songs in order by title, with
+                the singer who requested each one in blue on the right">
+      <figcaption><b>Queue.</b> The songs coming up, and who requested each one.</figcaption>
     </figure>
   </div>
 
   <figure class="shot shot-singing">
     <img loading="lazy" src="images/screen-singing.webp" width="1920" height="1080"
-         alt="Two lines of the carol Angels From the Realms of Glory sung on the playing screen: each
-              syllable fills in amber as it is sung, the next line waits below in gray, and when the
-              first line ends the one after the next takes its row">
-    <figcaption><b>Singing.</b> Each syllable fills in time with the music, and the next line is
-      already waiting.</figcaption>
+         alt="Two lines of the carol Angels From the Realms of Glory on the playing screen: each
+              syllable fills in amber as it is sung, the next line is shown below in gray, and when
+              the first line ends, the line after that replaces it">
+    <figcaption><b>Singing.</b> Each syllable fills with color in time with the music, and the next
+      line is already shown below.</figcaption>
   </figure>
 
-  <h3 class="gallery-title">Every phone is a remote</h3>
+  <h3 class="gallery-title">Use any phone as a remote</h3>
   <div class="gallery gallery-4">
     <figure class="shot shot-phone">
       <img loading="lazy" src="images/remote-browse.png"
-           alt="The singer's remote on a phone: mode buttons for songs, artists and a printed book, a
-                search box, a language filter, and a list of songs with artist, duration and number,
-                each with a button to look it up on YouTube and a button to add it to the queue">
-      <figcaption><b>Search and ask for a song</b> from any phone. No app to install.</figcaption>
+           alt="The singer's remote on a phone: buttons to browse by song, by artist or by printed
+                book, a search box, a language filter, and a list of songs with artist, duration and
+                number. Each song has a button to look it up on YouTube and a button to add it to the
+                queue">
+      <figcaption><b>Search and request songs</b> from any phone. No app to install.</figcaption>
     </figure>
     <figure class="shot shot-phone">
       <img loading="lazy" src="images/remote-now.png"
-           alt="The remote's now-playing page: the song, the singer it was queued for, a progress
-                bar, and steppers for key and tempo, a music volume slider and a guide-melody
-                toggle">
-      <figcaption><b>The song as it plays</b> — key, tempo, guide melody, music volume.</figcaption>
+           alt="The remote's Now tab: the song, the singer it was queued for, a progress bar, buttons
+                to change the key and tempo, a music volume slider and a guide melody switch">
+      <figcaption><b>Now playing.</b> Change the key, tempo, guide melody and music
+        volume.</figcaption>
     </figure>
     <figure class="shot shot-phone">
       <img loading="lazy" src="images/remote-queue.png"
-           alt="The remote's queue page: the song playing across the top, then six queued songs by position, title, artist and the singer who asked for each, in that singer's colour, with about how long until each starts">
-      <figcaption><b>Who is up next</b>, and about when. Each singer has a colour of their own.</figcaption>
+           alt="The remote's Queue tab: the current song at the top, then six queued songs with
+                position, title, artist and the singer who requested each one, shown in that
+                singer's color, with an estimate of when each song starts">
+      <figcaption><b>See who sings next</b>, and about when. Each singer has their own
+        color.</figcaption>
     </figure>
     <figure class="shot shot-phone">
       <img loading="lazy" src="images/remote-offline.png"
-           alt="The offline remote showing its song list, with a favorites mode, an A to Z picker,
-                and a star beside each song for filing it as a favorite">
-      <figcaption><b>The offline remote</b> adds favorites and an A–Z picker, and works with the
-        machine switched off.</figcaption>
+           alt="The offline remote showing its song list, with a favorites view, an A to Z list, and
+                a star next to each song for adding it to favorites">
+      <figcaption><b>The offline remote</b> also has favorites and an A–Z list, and works even when
+        the machine is turned off.</figcaption>
     </figure>
   </div>
 
-  <h3 class="gallery-title">In a headset, it hangs on your wall</h3>
+  <h3 class="gallery-title">In a VR headset, the screen appears on your wall</h3>
   <figure class="shot shot-headset">
     <img loading="lazy" src="images/headset-room.webp" width="1920" height="908"
-         alt="The machine inside a Meta Quest: the playing screen hanging on a bare wall with the
-              room still visible around it, and beside it a second panel showing the queue of six
-              waiting songs with the singer who asked for each">
-    <figcaption><b>Meta Quest.</b> The screen hangs in the room, and the queue hangs beside
-      it.</figcaption>
+         alt="The machine in a Meta Quest: the playing screen shown on a bare wall with the room
+              visible around it, and next to it a second panel showing the queue of six songs and the
+              singer who requested each one">
+    <figcaption><b>Meta Quest.</b> The screen appears on a wall in your room, with the queue next
+      to it.</figcaption>
   </figure>
 
   <figure class="shot shot-wide">
     <img loading="lazy" src="images/package-builder-songs.png"
-         alt="km-package-builder in a browser: a wide filter panel whose narrowed list can be saved
-              under a name, over a table of songs with columns for artist, title, language, length,
-              suitability, your own rating, melody and duplicate count, and per-row buttons to play a
-              song, file it in a favorite, edit its title and artist, and look it up on YouTube">
-    <figcaption><b>km-package-builder</b>, for getting a folder of files into shape before it is
-      packaged.</figcaption>
+         alt="km-package-builder in a browser: a large filter panel whose results can be saved under
+              a name, above a table of songs with columns for artist, title, language, length,
+              suitability, your own rating, melody and number of duplicates. Each row has buttons to
+              play the song, add it to a favorites list, edit its title and artist, and look it up on
+              YouTube">
+    <figcaption><b>km-package-builder</b> helps you sort and clean up a folder of song files before
+      you build packages from it.</figcaption>
   </figure>
 </section>
 
 <section class="wrap" id="what-it-does">
-  <h2>What it does</h2>
+  <h2>Features</h2>
 
   <div class="cards">
     <article class="card card-amber">
       <h3>Songs</h3>
       <ul>
-        <li><b>MIDI and KAR files with embedded karaoke lyrics</b>, in all three karaoke conventions.
-          The machine detects a legacy encoding such as Shift-JIS.</li>
-        <li><b>Video songs</b> — H.264/AAC MP4.</li>
-        <li><b>MP3+G songs</b> — an MP3 with a <code>.cdg</code> of the same stem. The machine draws
-          the CD+G graphics itself, in Rust.</li>
-        <li><b>UltraStar songs</b> — the <code>.txt</code> a singing game times its words in, beside
-          the MP3 it names. The words light up syllable by syllable.</li>
-        <li><b>LRC songs</b> — an <code>.lrc</code> of timed lyrics, beside the MP3 of the same name.
-          A file that times each word lights word by word. A file that times only its lines lights a
-          whole line at a time, and counts you back in after a break.</li>
-        <li><b>A 0–10 suitability rating</b> for every file, with a breakdown. It also names the
-          melody channel where it finds one with confidence, and gives a reason where it cannot.</li>
+        <li><b>MIDI and KAR files with embedded karaoke lyrics</b>, in all three common lyric formats.
+          Older text encodings such as Shift-JIS are detected automatically.</li>
+        <li><b>Video songs</b> in MP4 format (H.264/AAC).</li>
+        <li><b>MP3+G songs</b>: an MP3 with a <code>.cdg</code> file of the same name. The machine
+          draws the CD+G graphics with its own renderer, written in Rust.</li>
+        <li><b>UltraStar songs</b>: the <code>.txt</code> file used by UltraStar singing games, with
+          the MP3 it refers to. The lyrics highlight syllable by syllable.</li>
+        <li><b>LRC songs</b>: an <code>.lrc</code> file of timed lyrics, with an MP3 of the same name.
+          If the file times each word, the lyrics highlight word by word. If it times only whole
+          lines, each line highlights at once, and a countdown shows when to start singing again
+          after a break.</li>
+        <li><b>A 0–10 suitability rating</b> for every file, with a breakdown of how it was
+          calculated. It also identifies the melody channel when it can, and explains why when it
+          cannot.</li>
       </ul>
     </article>
 
     <article class="card card-amber">
-      <h3>Playing</h3>
+      <h3>Playback</h3>
       <ul>
-        <li>Full-screen on a television, drawn by SDL3, or in a window on a desktop.
-          <code>F</code> switches between them, and the machine remembers the choice. On Linux it draws straight to DRM/KMS
-          from a bare TTY, with no desktop installed.</li>
-        <li><b>Or on a television in another room.</b> With <code>--stream</code> the machine opens no
-          window, and serves picture and sound as one HLS stream. A browser opens it at
-          <code>/watch/</code>, and VLC, Kodi or a television's own player opens
-          <code>/stream/live.m3u8</code>.</li>
-        <li><b>Words highlight in time</b>, syllable by syllable, on the sequencer's own clock.</li>
-        <li><b>Transpose and tempo</b> per song, and a <b>guide melody</b> that can be muted. A
-          video, an MP3+G song and a song with recorded audio change key and tempo too.</li>
-        <li><b>A lyric timing offset in milliseconds</b>, adjustable mid-song, for the picture lag of a
-          television. It moves the highlight only and never the audio, because the microphones are in
-          that audio.</li>
-        <li><b>Photographed wallpapers</b> behind the words, crossfading, each one checked for
-          contrast in the band the lyrics sit in.</li>
+        <li>Full screen on a TV, or in a window on a computer, using SDL3. Press <code>F</code> to
+          switch between them, and the setting is remembered. On Linux it can also run from a text
+          console with no desktop installed, drawing directly through DRM/KMS.</li>
+        <li><b>Or stream it to a TV in another room.</b> With <code>--stream</code>, the machine opens
+          no window and sends picture and sound as a single HLS stream. Open
+          <code>/watch/</code> in a browser, or open <code>/stream/live.m3u8</code> in VLC, Kodi or a
+          TV's built-in player.</li>
+        <li><b>Lyrics highlight in time</b>, syllable by syllable, in sync with the music
+          playback.</li>
+        <li><b>Change the key and tempo</b> of each song, and turn the <b>guide melody</b> on or off.
+          Key and tempo changes also work for videos, MP3+G songs and other songs with recorded
+          audio.</li>
+        <li><b>A lyric timing offset in milliseconds</b>, which you can adjust during a song to make
+          up for a TV's picture delay. It moves only the lyric highlight and never the audio, because
+          the microphones are mixed into that audio.</li>
+        <li><b>Photo wallpapers</b> behind the lyrics that fade from one to the next. Each one is
+          checked for contrast in the area of the screen where the lyrics appear.</li>
       </ul>
     </article>
 
     <article class="card card-green">
-      <h3>Remotes, and the API</h3>
+      <h3>Remotes and API</h3>
       <ul>
-        <li><b>The machine serves a remote at its own address.</b> Any phone on the network opens it
-          with no app to install, from a QR code on the idle screen.</li>
-        <li><b>A standalone offline remote</b> keeps its own copy of a machine's catalog. Browsing,
-          searching and favorites work with the machine switched off.</li>
-        <li><b>An HTTP API with a WebSocket event stream</b> covering search, queue, transport,
-          settings, packages, wallpapers, demo mode, microphones and audio output.</li>
-        <li><b>mDNS</b> finds the machine on the network.</li>
-        <li><b>One admin password, which the machine shows on its idle screen</b> as a six-digit
-          PIN. Everything under <code>/api/v1/admin/</code> needs it, and nothing a singer does needs
-          it.</li>
+        <li><b>The machine hosts its own web remote.</b> Any phone on the network can open it by
+          scanning the QR code on the idle screen. No app to install.</li>
+        <li><b>A separate offline remote app</b> keeps its own copy of a machine's catalog, so you can
+          browse, search and manage favorites while the machine is turned off.</li>
+        <li><b>An HTTP API with a WebSocket event stream</b> for search, the queue, playback
+          controls, settings, packages, wallpapers, demo mode, microphones and audio output.</li>
+        <li><b>mDNS</b> lets devices find the machine on the network automatically.</li>
+        <li><b>One admin password, shown on the idle screen</b> as a six-digit PIN. It is required
+          for everything under <code>/api/v1/admin/</code>, and never for anything a singer
+          does.</li>
       </ul>
     </article>
 
     <article class="card card-blue">
-      <h3>Getting a corpus into shape</h3>
+      <h3>Tools for organizing your songs</h3>
       <ul>
-        <li><b><code>km-package-builder</code></b>, a local web server over a folder of source files.
-          Browse, search <em>the lyrics themselves</em>, rate, fix names, group duplicates, and pick
-          songs into packages.</li>
-        <li><b><code>km-pack</code></b> builds and validates packages, and
-          <b><code>km-lyrics</code></b> dumps one file's parsed timeline.
-          <b><code>km-wallpaper-pack</code></b> builds a wallpaper set from pictures the lyrics stay
-          readable over.</li>
-        <li><b><code>km-song-sync</code></b> puts words on a MIDI file that has none. Paste the
-          words, choose the file, and tap each word as it is sung. It saves a new <code>.kar</code>
-          and never changes the song.</li>
-        <li><b>A printed song book</b> with four columns: artist, number, title and first line. It
-          follows the ring-binder book of a commercial machine, and the machine serves one for its own
-          catalog.</li>
+        <li><b><code>km-package-builder</code></b>, a local web app for working with a folder of song
+          files. Browse, search <em>inside the lyrics</em>, rate songs, fix titles and artists, group
+          duplicates, and choose songs for packages.</li>
+        <li><b><code>km-pack</code></b> builds and checks packages, and
+          <b><code>km-lyrics</code></b> shows the lyric timing read from a single file.
+          <b><code>km-wallpaper-pack</code></b> builds a wallpaper set from pictures that keep the
+          lyrics easy to read.</li>
+        <li><b><code>km-song-sync</code></b> adds lyrics to a MIDI file that has none. Paste the
+          lyrics, choose the file, and tap each word as it is sung. It saves a new <code>.kar</code>
+          file next to the song. The original song file is not changed.</li>
+        <li><b>A printable song book</b> with four columns: artist, number, title and first line. It
+          is laid out like the binder that comes with a commercial karaoke machine, and the machine
+          can create one for its own catalog.</li>
       </ul>
     </article>
   </div>
@@ -237,97 +248,104 @@
 
 <section class="band band-admin" id="pictures-and-instruments">
   <div class="wrap">
-    <h2>Pictures and instruments, found for it</h2>
+    <h2>Find wallpapers and instrument sounds</h2>
     <p>
-      <b><code>km-admin</code></b> finds photographs the lyrics stay readable over. It measures each
-      one in the band of the screen the words occupy. It also offers General MIDI banks from a table of
-      sixty-three, and it sends either to the machine. <b>It sends a file you already have too</b>: a
-      package, a bank, a photograph of your own.
+      <b><code>km-admin</code></b> finds photos that keep the lyrics easy to read, by checking each
+      one in the area of the screen where the lyrics appear. It also offers a list of sixty-three
+      General MIDI sound banks, and sends photos and sound banks to the machine. <b>It can also send
+      files you already have</b>: a package, a sound bank or one of your own photos.
     </p>
     <p>
-      <b>The machine cannot do this itself.</b> A box under a television has no shell and may have no
-      internet, and it should not hold your accounts.
+      <b>km-admin runs on a separate computer, because the machine cannot do this itself.</b> A box
+      connected to a TV has no command line, may have no internet connection, and should not store
+      your account details.
     </p>
     <p class="dim">
-      Pictures come from Openverse by default, and you may pass its packs on. Pixabay and Pexels need
-      your own API key, and their terms forbid that. The key field shows those terms.
+      By default, pictures come from Openverse, and you can share the packs you make from them.
+      Pixabay and Pexels need your own API key, and their terms do not allow sharing. The terms are
+      shown next to the key field.
     </p>
   </div>
 </section>
 
 <section class="band" id="numbers">
   <div class="wrap">
-    <h2>Numbers that cannot clash</h2>
+    <h2>Song numbers that never conflict</h2>
     <p>
       A song's number is <b class="mono">bank&nbsp;×&nbsp;1000&nbsp;+&nbsp;slot</b>. The slot is the
-      number the package gave the song, 1 to 999. The bank is the block of a thousand the package
-      sits in. Two packages that both number a song 500 do not clash: one is 3500, the other 611500.
+      song's number inside its package, from 1 to 999. The bank is the block of a thousand numbers
+      that the package uses. If two packages both have a song numbered 500, they do not conflict: one
+      becomes 3500 and the other 611500.
     </p>
     <p>
-      <b>A package's bank comes from its id</b>, so its numbers are the same on every machine.
-      A printed song list therefore travels with the file.
+      <b>A package's bank is based on its ID</b>, so its song numbers are the same on every machine.
+      A printed song list stays correct on any machine that has the package.
     </p>
     <p>
-      A package holds at most 999 songs, and the machine holds a thousand packages. The limit is there
-      to encourage a <em>curated</em> volume rather than a whole folder.
+      A package holds up to 999 songs, and a machine can hold a thousand packages. The limit is meant
+      to encourage <em>curated</em> packages instead of whole folders of files.
     </p>
   </div>
 </section>
 
 <section class="band" id="a-public-night">
   <div class="wrap">
-    <h2>A public night, with a host</h2>
+    <h2>Public karaoke nights with a host</h2>
     <p>
-      <b>The same machine runs a night at a bar or a hall.</b> Guests ask for songs from their own
-      phones, with no app to install. The owner can choose turns, and then the machine keeps
-      one song for each singer in the queue.
+      <b>The same machine can run a karaoke night at a bar or event hall.</b> Guests request songs
+      from their own phones, with no app to install. The owner can turn on “Singers take
+      turns”, so the queue holds one song per singer at a time.
     </p>
     <p>
-      <b>A host corrects from a tablet.</b> The host adds a song for a guest with no phone, puts a
-      song in early, refuses one, and stops taking songs near the end. The night also runs with
-      nobody at the desk.
+      <b>A host can manage the night from a tablet.</b> The host can add a song for a guest without
+      a phone, move a song up, decline a request, and stop accepting requests near the end of the
+      night. The night can also run with no host at all.
     </p>
     <figure class="shot shot-host">
       <img loading="lazy" src="images/remote-host.png" width="1024" height="720"
-           alt="The host's tab on a tablet: the playing song with play, restart, skip and stop
-                buttons, then the Queue tab with six songs by place, title, artist and singer, each
-                with its wait and buttons to move it up, move it down or take it out, and beside them
-                the list of songs waiting for a turn">
-      <figcaption><b>The host's tab</b>: the song that plays, the queue, and the songs waiting for
-        a turn.</figcaption>
+           alt="The Host tab on a tablet: the current song with play, restart, skip and stop buttons,
+                then the Queue tab with six songs listed by position, title, artist and singer, each
+                with its wait time and buttons to move it up, move it down or remove it. Next to them
+                is the list of songs waiting for a turn">
+      <figcaption><b>The Host tab</b> shows the current song, the queue, and the songs waiting for a
+        turn.</figcaption>
     </figure>
     <p class="dim">
-      The owner sets it up once, and no part of it needs a second program or an account.
-      <a href="docs/venue.html">Running a public night</a> has the settings.
+      The owner sets it up once. No extra program or account is needed. The settings are described
+      in <a href="docs/venue.html">Running a public night</a>.
     </p>
   </div>
 </section>
 
 <section class="wrap" id="deliberately-not">
-  <h2>Deliberately not</h2>
+  <h2>What it does not do</h2>
   <ul class="prose">
-    <li><b>No scoring of singers.</b></li>
-    <li><b>No bare audio files</b>, because an MP3 on its own has no words in it. No CD+G disc
-      images either, only the file pair.</li>
-    <li><b>No video wallpapers</b>: a video song is not a video background.</li>
-    <li><b>No microphone processing in the app</b>, because hardware mixes the microphones.</li>
-    <li><b>No shaped scripts, and no right-to-left.</b> Thai, Arabic and Indic need a text shaper,
-      and this build does not include one. Japanese and Chinese work, with a font from the
-      system.</li>
+    <li><b>It does not score singers.</b></li>
+    <li><b>No audio-only songs</b>, because an MP3 on its own has no lyrics. CD+G disc images are not
+      supported either. Use MP3+G file pairs instead.</li>
+    <li><b>No video wallpapers.</b> Video songs are supported, but wallpapers are still
+      images.</li>
+    <li><b>No microphone processing in the app.</b> Your audio hardware mixes the
+      microphones.</li>
+    <li><b>No complex scripts and no right-to-left text.</b> Thai, Arabic and Indic scripts need a
+      text shaping engine, which this build does not include. Japanese and Chinese work, using a
+      system font.</li>
   </ul>
   <p class="prose dim">
-    Each of these is a decision with a reason. To propose a change, start with
+    Each of these is a deliberate decision, and the reasons are written down. To propose a change,
+    start by reading
     <a href="https://github.com/rrgmc/karaokemachine/tree/master/docs/decisions">the
     decisions</a>.
   </p>
 </section>
 
 <section class="wrap" id="getting-it">
-  <h2>Getting it</h2>
+  <h2>Download</h2>
   <p class="prose">
-    <b>Every package is on the
+    <b>All downloads are on the
     <a href="https://github.com/rrgmc/karaokemachine/releases/latest">release page</a></b>, one file
-    per platform. The sixteen carols are a separate download beside them. To build from source, see
+    per platform. The sixteen carols are a separate download on the same page. To build from source,
+    see
     <a href="https://github.com/rrgmc/karaokemachine/blob/master/BUILDING.md"><code>BUILDING.md</code></a>.
   </p>
 
@@ -339,56 +357,57 @@
     <tbody>
       <tr>
         <th scope="row">Windows</th>
-        <td>A setup program holding all seven products behind component checkboxes. It installs
-          <b>per-user</b> with no UAC prompt. It offers to add itself to your <code>PATH</code> and to
-          open <code>.kmbuild</code> corpus files. Or a <b>portable copy</b>: unzip it and run it.
-          It keeps its settings and songs in its own folder, apart from an installed copy.</td>
+        <td>A setup program with all seven programs, each with its own checkbox. It installs
+          <b>for the current user only</b>, with no administrator (UAC) prompt. It can add the
+          programs to your <code>PATH</code> and open <code>.kmbuild</code> collection files. There
+          is also a <b>portable version</b>: unzip it and run it. It keeps its settings and songs in
+          its own folder, separate from any installed copy.</td>
       </tr>
       <tr>
         <th scope="row">macOS</th>
-        <td>An Apple installer package with the same seven products.
-          Applications go to <code>/Applications</code> and command-line tools to
-          <code>/usr/local</code>, already on your <code>PATH</code>. It asks for your administrator
-          password once.</td>
+        <td>A macOS installer package with the same seven programs. Apps are installed in
+          <code>/Applications</code> and command-line tools in <code>/usr/local</code>, which is
+          already on your <code>PATH</code>. It asks for your administrator password once.</td>
       </tr>
       <tr>
         <th scope="row">Debian, Ubuntu</th>
-        <td>A <code>.deb</code> that names its ffmpeg and font dependencies, so apt supplies them. It
-          installs a menu entry, an icon and the <code>karaokemachine</code> command, plus the
-          appliance service, switched off. Each Linux download has a second file for
-          arm64, which is what a Raspberry Pi installs. Those are not tested on a board.</td>
+        <td>A <code>.deb</code> package that lists ffmpeg and fonts as dependencies, so apt installs
+          them for you. It adds a menu entry, an icon and the <code>karaokemachine</code> command,
+          plus a service for running it as a dedicated appliance, turned off by default. Each Linux
+          download also comes in an arm64 version, which is what a Raspberry Pi uses. The arm64
+          versions have not been tested on real hardware.</td>
       </tr>
       <tr>
         <th scope="row">Any Linux</th>
-        <td>A <code>.tar.gz</code>. Unpack it anywhere and run it, with no root and no package
-          manager. It carries its own ffmpeg. A second one is a <b>portable copy</b> with every
-          program, which keeps its settings and songs in its own folder.</td>
+        <td>A <code>.tar.gz</code> archive. Unpack it anywhere and run it, without root access or a
+          package manager. It includes its own ffmpeg. There is also a <b>portable version</b> with
+          every program, which keeps its settings and songs in its own folder.</td>
       </tr>
       <tr>
         <th scope="row">Android, Google TV</th>
-        <td>An APK carrying both ABIs, so it installs on a phone and on a television.</td>
+        <td>An APK that includes both supported ABIs, so it installs on phones and on TVs.</td>
       </tr>
       <tr>
         <th scope="row">Meta Quest</th>
-        <td>An APK of its own, which puts the machine on a screen in the room. It
-          installs beside the Android APK rather than over it.</td>
+        <td>A separate APK that shows the machine on a virtual screen in your room. It installs
+          alongside the Android APK without replacing it.</td>
       </tr>
       <tr>
         <th scope="row">iPhone, iPad</th>
-        <td>An <code>.ipa</code> for the machine and one for the remote, both <b>unsigned</b>. You sign
-          them yourself with your own Apple ID. It is the whole machine, and songs arrive through the
-          Files app.</td>
+        <td>An <code>.ipa</code> for the machine and one for the remote, both <b>unsigned</b>. You
+          sign them yourself with your own Apple ID. The iOS app is the full machine, and you add
+          songs through the Files app.</td>
       </tr>
       <tr>
         <th scope="row">Samsung television</th>
-        <td>A <code>.tpk</code>, the machine as an app on the television itself. Apps2Samsung signs
-          it for your television and installs it. It has run on a 2025 television on Tizen 10.</td>
+        <td>A <code>.tpk</code> that runs the machine as an app on the TV itself. Apps2Samsung signs
+          it for your TV and installs it. Tested on a 2025 TV running Tizen 10.</td>
       </tr>
       <tr>
         <th scope="row">LG television</th>
         <td>An <b>unofficial</b> <code>.ipk</code>, installed in Developer Mode with LG's developer
-          tools. The television removes it when Developer Mode lapses. It has run on a 2020
-          television on webOS 5.</td>
+          tools. The TV removes it when Developer Mode expires. Tested on a 2020 TV running
+          webOS 5.</td>
       </tr>
     </tbody>
   </table>
@@ -398,19 +417,19 @@
 
 <section class="band" id="carols">
   <div class="wrap">
-    <h2>Sixteen carols, free</h2>
+    <h2>Sixteen free Christmas carols</h2>
     <p>
-      <b>One package is free to download</b>: Silent Night, Joy to the World and fourteen more carols.
-      Every one is public domain, with four or five verses each.
+      <b>One song package is free to download</b>: Silent Night, Joy to the World and fourteen more
+      carols. All of them are in the public domain, with four or five verses each.
     </p>
     <p>
-      It is a <b>separate download, and no install carries it</b>. A new install starts empty, because
-      you supply your own songs.
+      It is a <b>separate download and is not included in any installer</b>. A new installation has
+      no songs, because you add your own.
     </p>
     <p class="dim">
-      It is the only pack of its kind. A karaoke MIDI holds four or five works: the tune, the
-      arrangement, the words, any translation and the entered notes. Carols are among the few songs
-      where all of them are free.
+      This is the only free song package. A karaoke MIDI file combines four or five separate works:
+      the melody, the arrangement, the lyrics, any translation, and the transcribed notes. Carols are
+      among the few songs where all of them are free to use.
     </p>
   </div>
 </section>
@@ -423,18 +442,18 @@
       <div>
         <h3>KaraokeMachine</h3>
         <p class="dim">Written in Rust. <code>MIT OR Apache-2.0</code>, at your option.</p>
-        <p class="dim">The license covers the application only. A release carries the ffmpeg
-          libraries under the LGPL, and the instrument bank has its own license. Each has its own
-          license text.</p>
+        <p class="dim">This license covers the application only. Releases include the ffmpeg
+          libraries, which are licensed under the LGPL, and an instrument sound bank with its own
+          license. Each comes with its own license text.</p>
       </div>
       <nav aria-label="Documentation">
         <h3>Read more</h3>
         <ul>
-          <li><a href="https://github.com/rrgmc/karaokemachine">The repository</a></li>
-          <li><a href="docs/">The manual</a> — for somebody who has the machine</li>
-          <li><a href="https://github.com/rrgmc/karaokemachine/blob/master/BUILDING.md">Building it</a> — prerequisites, the build, releases</li>
-          <li><a href="https://github.com/rrgmc/karaokemachine/blob/master/docs/ARCHITECTURE.md">Architecture</a> — how it is built</li>
-          <li><a href="https://github.com/rrgmc/karaokemachine/tree/master/docs/decisions">Decisions</a> — why it is the way it is</li>
+          <li><a href="https://github.com/rrgmc/karaokemachine">Source code on GitHub</a></li>
+          <li><a href="docs/">The manual</a>: how to set up and use the machine</li>
+          <li><a href="https://github.com/rrgmc/karaokemachine/blob/master/BUILDING.md">Building</a>: prerequisites, building and releases</li>
+          <li><a href="https://github.com/rrgmc/karaokemachine/blob/master/docs/ARCHITECTURE.md">Architecture</a>: how it works</li>
+          <li><a href="https://github.com/rrgmc/karaokemachine/tree/master/docs/decisions">Decisions</a>: the reasons behind the design</li>
         </ul>
       </nav>
     </div>

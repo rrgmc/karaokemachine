@@ -167,7 +167,7 @@ async fn nothing_is_kept_whichever_way_it_goes() {
             401_u16,
             serde_json::json!({"error": "unauthorized", "message": "incorrect password"}),
             // The catalog's, not the machine's `incorrect password`.
-            "Type it here.",
+            "password to make changes.",
             true,
         ),
         (

@@ -830,7 +830,7 @@ impl State {
         .await
         .unwrap_or_else(|error| {
             Err(DbError::Rejected(format!(
-                "the worker thread died: {error}"
+                "the background task stopped unexpectedly: {error}"
             )))
         })
     }
@@ -862,7 +862,7 @@ impl State {
         .await
         .unwrap_or_else(|error| {
             Err(DbError::Rejected(format!(
-                "the worker thread died: {error}"
+                "the background task stopped unexpectedly: {error}"
             )))
         })
     }
@@ -2095,7 +2095,7 @@ mod tests {
             "Play is drawn for a library: {page}"
         );
         assert!(
-            page.contains("A song library has no screen to play on."),
+            page.contains("A song library has no screen, so it cannot play songs."),
             "{page}"
         );
         assert!(
@@ -2105,7 +2105,7 @@ mod tests {
 
         let (_, refused) = post(&state, "/songs/anything/play", "").await;
         assert!(
-            refused.contains("A song library has no screen to play on."),
+            refused.contains("A song library has no screen, so it cannot play songs."),
             "{refused}"
         );
 
@@ -2113,7 +2113,10 @@ mod tests {
         state.note_kind(library, &said(km_api::discover::APP));
         let (_, page) = get(&state, "/songs").await;
         assert!(!page.contains(".play-control { display: none; }"), "{page}");
-        assert!(!page.contains("no screen to play on"), "{page}");
+        assert!(
+            !page.contains("no screen, so it cannot play songs"),
+            "{page}"
+        );
     }
 
     /// The library browse alone is enough to know, which is what the Discover list labels its rows
@@ -2356,7 +2359,7 @@ mod tests {
         )
         .await;
         assert_eq!(status, axum::http::StatusCode::OK);
-        assert!(made.contains("Made Vol 1"), "{made}");
+        assert!(made.contains("Created Vol 1"), "{made}");
 
         let packages = state
             .workspace()
@@ -2663,7 +2666,7 @@ mod tests {
 
         let (status, done) = post(&state, &confirm_url(&offered), &body).await;
         assert_eq!(status, axum::http::StatusCode::OK);
-        assert!(done.contains("Filed 2"), "{done}");
+        assert!(done.contains("Added 2"), "{done}");
         {
             let db = state.workspace().expect("a folder is open").db.clone();
             let db = db.lock();
@@ -2676,7 +2679,7 @@ mod tests {
         let (_, offered) = post(&state, "/songs/favorite-bulk", &out).await;
         assert!(offered.contains("out of"), "{offered}");
         let (_, done) = post(&state, &confirm_url(&offered), &out).await;
-        assert!(done.contains("Took out 2"), "{done}");
+        assert!(done.contains("Removed 2"), "{done}");
 
         let db = state.workspace().expect("a folder is open").db.clone();
         let db = db.lock();
@@ -2713,7 +2716,7 @@ mod tests {
         )
         .await;
         assert_eq!(status, axum::http::StatusCode::OK);
-        assert!(done.contains("Filed 2"), "{done}");
+        assert!(done.contains("Added 2"), "{done}");
 
         let db = state.workspace().expect("a folder is open").db.clone();
         let db = db.lock();
@@ -2998,14 +3001,14 @@ mod tests {
 
         // Nothing ticked is a refusal rather than a silent write over the corpus.
         let (_, refused) = post(&state, "/songs/language-bulk", "set_language=pt").await;
-        assert!(refused.contains("Nothing is ticked."), "{refused}");
+        assert!(refused.contains("No songs are selected."), "{refused}");
 
         // Two ticked, and the confirmation counts them rather than the filter.
         let two = &ids[..2];
         let body = format!("set_language=pt&{}", ticked(two));
         let (_, offered) = post(&state, "/songs/language-bulk", &body).await;
         assert!(offered.contains("<strong>2 songs</strong>"), "{offered}");
-        assert!(offered.contains("2 ticked"), "{offered}");
+        assert!(offered.contains("2 selected"), "{offered}");
         assert!(!offered.contains("the whole corpus"), "{offered}");
 
         let (_, done) = post(&state, &confirm_url(&offered), &body).await;
@@ -3016,7 +3019,7 @@ mod tests {
         let spared = format!("set_language=it&only_unset=1&{}", ticked(two));
         let (_, refused) = post(&state, "/songs/language-bulk", &spared).await;
         assert!(
-            refused.contains("Nothing ticked has an empty language."),
+            refused.contains("None of the selected songs is missing a language."),
             "{refused}"
         );
     }
@@ -3292,7 +3295,7 @@ mod tests {
         let (_corpus, state) = two_folders("quality-hint-empty");
         let (status, body) = post(&state, "/songs/quality-hint", &bar("")).await;
         assert_eq!(status, axum::http::StatusCode::OK);
-        assert!(body.contains("Nothing is ticked"), "{body}");
+        assert!(body.contains("No songs are selected"), "{body}");
         assert!(state.quality_hint().is_empty());
     }
 
@@ -4518,7 +4521,7 @@ mod tests {
         // The count is of songs somebody has touched, not of the corpus -- three songs were scanned
         // and nothing has been typed on any of them.
         assert!(
-            html.contains("0 songs carry something you typed"),
+            html.contains("0 songs have changes you made"),
             "the panel is counting the corpus rather than the corrections: {html}"
         );
     }
@@ -4535,7 +4538,7 @@ mod tests {
         let (status, html) = get(&state, "/settings").await;
         assert_eq!(status, axum::http::StatusCode::OK);
         assert!(
-            html.contains("Thrown away"),
+            html.contains("<dt>Deleted</dt>"),
             "the folder panel does not name the discard pile: {html}"
         );
 
@@ -4549,7 +4552,7 @@ mod tests {
 
         let (_, html) = get(&state, "/settings").await;
         let pile = html
-            .split("Thrown away")
+            .split("<dt>Deleted")
             .nth(1)
             .expect("the row is on the page");
         assert!(
@@ -4637,7 +4640,7 @@ mod tests {
         assert!(!state.signed_in(), "the token is bought later, not here");
         assert!(
             // Not the whole sentence: an apostrophe reaches the page as an entity.
-            html.contains("This computer has this machine"),
+            html.contains("The password for this machine is saved"),
             "the panel does not say what this computer holds: {html}"
         );
         // The way out, beside the sentence rather than only in the signed-in half.
@@ -5134,7 +5137,7 @@ mod tests {
 
         let (status, said) = post(&state, "/songs/saved-filters", "saved_name=%20%20").await;
         assert_eq!(status, axum::http::StatusCode::OK);
-        assert!(said.contains("Name it first"), "{said}");
+        assert!(said.contains("Enter a name first"), "{said}");
         assert!(
             state
                 .workspace()
@@ -5241,7 +5244,7 @@ mod tests {
 
         let (status, said) = post(&state, &format!("/songs/saved-filters/{id}/delete"), "").await;
         assert_eq!(status, axum::http::StatusCode::OK);
-        assert!(said.contains("Forgotten"), "{said}");
+        assert!(said.contains("Removed."), "{said}");
         assert!(
             said.contains(r#"id="saved-filters""#) && said.contains("hx-swap-oob"),
             "the strip rides along: {said}"
@@ -5457,7 +5460,7 @@ mod tests {
         )
         .await;
         assert_eq!(status, axum::http::StatusCode::OK);
-        assert!(said.contains("to-check is a working list"), "{said}");
+        assert!(said.contains("to-check is now a working list"), "{said}");
 
         let (_, aside) = get(&state, &format!("/songs/{song}/row")).await;
         assert!(aside.contains("&#9733;"), "still in a list: {aside}");
@@ -5468,7 +5471,7 @@ mod tests {
 
         // An empty body is what an unticked box sends, and it is the whole of the undo.
         let (_, back) = post(&state, &format!("/favorites/{favorite}/temporary"), "").await;
-        assert!(back.contains("is a filing again"), "{back}");
+        assert!(back.contains("is a regular favorite again"), "{back}");
         let (_, refiled) = get(&state, &format!("/songs/{song}/row")).await;
         assert!(refiled.contains(r#"class="star filed""#), "{refiled}");
     }
@@ -5930,7 +5933,7 @@ mod tests {
 
         assert_eq!(status, axum::http::StatusCode::OK);
         assert!(
-            html.contains("Fixed the capitals of 1 song."),
+            html.contains("Fixed the capitalization of 1 song."),
             "the write happened: {html}"
         );
         assert!(
@@ -5970,7 +5973,10 @@ mod tests {
         )
         .await;
         assert_eq!(status, axum::http::StatusCode::OK);
-        assert!(html.contains("Fixed the capitals of 1 song."), "{html}");
+        assert!(
+            html.contains("Fixed the capitalization of 1 song."),
+            "{html}"
+        );
         assert!(
             html.contains("id=\"hits\""),
             "the matches came back: {html}"
@@ -6013,7 +6019,7 @@ mod tests {
 
         assert_eq!(status, axum::http::StatusCode::OK);
         assert!(
-            html.contains("1 already had capitals of their own"),
+            html.contains("1 already had mixed capitalization"),
             "{html}"
         );
     }
@@ -6023,7 +6029,7 @@ mod tests {
     async fn fixing_the_capitals_with_nothing_ticked_says_so() {
         let (_corpus, state) = a_shouting_corpus("capitals-nothing-ticked", 1);
         let (_, html) = post(&state, "/songs/fix-name-case", "").await;
-        assert!(html.contains("Nothing was ticked."), "{html}");
+        assert!(html.contains("No songs were selected."), "{html}");
     }
 
     /// A corpus that shouts, plus one song somebody has already cased.
@@ -6216,7 +6222,7 @@ mod tests {
 
         assert_eq!(status, axum::http::StatusCode::OK);
         assert!(
-            html.contains("Took the artist out of the title of 1 song."),
+            html.contains("Moved the artist out of the title of 1 song."),
             "the write happened: {html}"
         );
         assert!(
@@ -6243,7 +6249,7 @@ mod tests {
 
         assert_eq!(status, axum::http::StatusCode::OK);
         assert!(
-            html.contains("Took the artist out of the title of 1 song; 2 named an artist already"),
+            html.contains("Moved the artist out of the title of 1 song. 2 already had an artist"),
             "{html}"
         );
     }
@@ -6253,7 +6259,7 @@ mod tests {
     async fn splitting_the_artist_with_nothing_ticked_says_so() {
         let (_corpus, state) = a_corpus_with_seams("split-nothing-ticked", 1);
         let (_, html) = post(&state, "/songs/split-artist-from-title", "").await;
-        assert!(html.contains("Nothing was ticked."), "{html}");
+        assert!(html.contains("No songs were selected."), "{html}");
     }
 
     /// A corpus filing the artist inside the title, plus a row that names one and a title with no

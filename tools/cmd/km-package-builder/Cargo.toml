@@ -1,6 +1,6 @@
 [package]
 name = "km-package-builder"
-description = "Browse a folder of karaoke files and hand-curate them into .kmpkg packages"
+description = "Browse a folder of karaoke files, review them, and create .kmpkg packages"
 # **This was already broken and nobody had run into it**, which is worth a sentence. Without a default,
 # `cargo run -p km-package-builder --features desktop` refuses with "could not determine which binary
 # to run" -- and CLAUDE.md writes that exact command twice. It went unnoticed because the twin only

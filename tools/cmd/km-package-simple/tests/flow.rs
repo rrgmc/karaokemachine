@@ -200,7 +200,7 @@ async fn a_ticked_box_builds_a_linked_package_over_the_folder_that_was_read() {
     );
 
     let page = get(&app, "/").await;
-    assert!(page.contains("Each one is linked"), "{page}");
+    assert!(page.contains("Each one is a linked package"), "{page}");
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -458,7 +458,7 @@ async fn a_canceled_build_writes_no_package_and_says_so() {
     );
     assert!(!out.join("party-1.0.0.kmpkg").exists(), "nothing written");
     let page = get(&app, "/").await;
-    assert!(page.contains("The build stopped"), "{page}");
+    assert!(page.contains("The build was canceled"), "{page}");
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -479,7 +479,7 @@ async fn a_folder_that_is_not_there_is_said_and_nothing_starts() {
     assert_eq!(status, StatusCode::NO_CONTENT);
     assert!(matches!(app.lock().phase, Phase::Empty));
     let page = get(&app, "/").await;
-    assert!(page.contains("There is no folder at that path"), "{page}");
+    assert!(page.contains("That folder does not exist"), "{page}");
 }
 
 #[tokio::test(flavor = "multi_thread")]

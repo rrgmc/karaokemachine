@@ -1030,7 +1030,7 @@ impl Machine {
         let library = Library::open(&catalog_file)
             .with_context(|| format!("could not open {}", catalog_file.display()))?;
         if let Mode::Library { id, .. } = &mode {
-            tracing::info!(library = %id, "songs come from a library; this machine's own folders are left as they are");
+            tracing::info!(library = %id, "songs come from a library; this machine's own folders are not changed");
         }
         let library_songs = match &mode {
             Mode::Local => None,
@@ -1915,7 +1915,7 @@ impl Machine {
         if self.performance_overlay.swap(on, Ordering::AcqRel) == on {
             return;
         }
-        tracing::info!(on, "the frame statistics panel was switched");
+        tracing::info!(on, "the frame statistics panel was turned on or off");
     }
 
     /// Writes down whether the window was fullscreen when it closed.
@@ -2185,7 +2185,7 @@ impl Machine {
             (newly_lost, state.awaiting_stream)
         };
         if newly_lost {
-            tracing::warn!("the output device went away under a song; asking for a new stream");
+            tracing::warn!("the output device disconnected during a song; opening a new stream");
             self.engine.send(Command::Wake);
         }
         let Some(play) = awaiting else {
@@ -2234,7 +2234,7 @@ impl Machine {
                         return;
                     }
                     Err(error) => {
-                        tracing::error!(%number, %error, "the song would not open again; ending it");
+                        tracing::error!(%number, %error, "could not reopen the song; ending it");
                         self.end_unrestorable_song();
                         return;
                     }
@@ -2517,7 +2517,7 @@ impl Machine {
                 None
             }
             Err(error) => {
-                tracing::warn!(%number, %error, "the demo picked a song that would not load");
+                tracing::warn!(%number, %error, "the demo picked a song that could not load");
                 None
             }
         };
@@ -2727,7 +2727,7 @@ impl Machine {
                     state.playing_entry = entry.clone();
                     if std::mem::take(&mut state.held_for_host) {
                         // Said once, so the log shows when the wait ended.
-                        tracing::info!("somebody pressed play; the kept evening goes on");
+                        tracing::info!("play was pressed; the saved evening continues");
                     }
                 }
                 entry
@@ -3895,7 +3895,7 @@ impl Machine {
             }
             Err(error) if !store.failing => {
                 store.failing = true;
-                tracing::error!(%error, "could not write evening.json; the evening is not kept");
+                tracing::error!(%error, "could not write evening.json; the evening is not saved");
             }
             Err(_) => {}
         }
@@ -3976,7 +3976,7 @@ impl Machine {
     fn forget_the_kept_evening(&self, store: &mut EveningStore) {
         for path in self.evening_files() {
             if let Err(error) = crate::evening_store::remove(&path) {
-                tracing::error!(%error, file = %path.display(), "could not remove a kept evening");
+                tracing::error!(%error, file = %path.display(), "could not remove a saved evening");
             }
         }
         store.written = None;
@@ -4542,7 +4542,7 @@ impl Controller for Machine {
         } else {
             self.forget_the_kept_evening(&mut store);
         }
-        tracing::info!(enabled, "keeping the evening across a restart was switched");
+        tracing::info!(enabled, "keeping the evening across a restart was changed");
         Ok(enabled)
     }
 
@@ -5181,7 +5181,7 @@ impl Controller for Machine {
         // come back as `queue` after a power cut.
         self.lock_settings().api.room_access = room;
         self.save_settings();
-        tracing::info!(%room, "the room access level was written down");
+        tracing::info!(%room, "the room access level was saved");
         Ok(())
     }
 
@@ -5200,13 +5200,13 @@ impl Controller for Machine {
                 km_api::Access::Host => settings.api.host_code_hash = hash,
                 km_api::Access::View | km_api::Access::Request | km_api::Access::Admin => {
                     return Err(ControlError::Unavailable(
-                        format!("the {level} level has no code").into(),
+                        format!("the {level} level does not have a code").into(),
                     ));
                 }
             }
         }
         self.save_settings();
-        tracing::info!(%level, "an access code was written down");
+        tracing::info!(%level, "an access code was saved");
         Ok(())
     }
 
@@ -5261,7 +5261,7 @@ impl Controller for Machine {
         self.lock_settings().playback.end_on_silence = enabled;
         self.save_settings();
         self.engine.send(Command::SetEndOnSilence(enabled));
-        tracing::info!(enabled, "ending a song on a silent tail was switched");
+        tracing::info!(enabled, "skipping silence at the end of a song was changed");
         Ok(enabled)
     }
 
@@ -5276,7 +5276,7 @@ impl Controller for Machine {
     fn set_adjust_recordings(&self, enabled: bool) -> Result<bool, ControlError> {
         self.lock_settings().playback.adjust_recordings = enabled;
         self.save_settings();
-        tracing::info!(enabled, "key and tempo for a recorded song was switched");
+        tracing::info!(enabled, "key and tempo for a recorded song was changed");
         Ok(enabled)
     }
 
@@ -5296,7 +5296,7 @@ impl Controller for Machine {
         self.lock_settings().updates.check = enabled;
         self.save_settings();
         self.updates.set_automatic(enabled);
-        tracing::info!(enabled, "the daily check for a newer release was switched");
+        tracing::info!(enabled, "the daily check for a newer release was changed");
         Ok(Controller::updates(self))
     }
 
@@ -5320,7 +5320,7 @@ impl Controller for Machine {
     fn set_window_menu(&self, enabled: bool) -> Result<bool, ControlError> {
         self.lock_settings().display.window_menu = enabled;
         self.save_settings();
-        tracing::info!(enabled, "the window's Menu button was switched");
+        tracing::info!(enabled, "the window's Menu button was changed");
         Ok(enabled)
     }
 
@@ -5335,7 +5335,7 @@ impl Controller for Machine {
     fn set_display_panels(&self, enabled: bool) -> Result<bool, ControlError> {
         self.lock_settings().display.panels = enabled;
         self.save_settings();
-        tracing::info!(enabled, "interactive display panels were switched");
+        tracing::info!(enabled, "interactive display panels were changed");
         Ok(enabled)
     }
 
@@ -5372,7 +5372,7 @@ impl Controller for Machine {
         // invalidate, because a catalog is immutable and one exists per locale already.
         self.lock_settings().machine.locale = locale.tag().to_owned();
         self.save_settings();
-        tracing::info!(%locale, "the machine changed what language it speaks");
+        tracing::info!(%locale, "the machine language was changed");
         Ok(())
     }
 
@@ -8818,7 +8818,7 @@ mod tests {
             .install(&package_path)
             .expect_err("off by default");
         assert!(
-            matches!(&refused, CatalogError::Rejected(why) if why.contains("turned off")),
+            matches!(&refused, CatalogError::Rejected(why) if why.contains("not allowed")),
             "{refused}"
         );
 
@@ -8834,7 +8834,7 @@ mod tests {
             .catalog()
             .install(&package_path)
             .expect_err("no such folder");
-        assert!(refused.to_string().contains("is not there"), "{refused}");
+        assert!(refused.to_string().contains("does not exist"), "{refused}");
 
         assert!(
             machine.lock_library().packages().expect("list").is_empty(),
@@ -8881,7 +8881,7 @@ mod tests {
         assert_eq!(problems.len(), 1, "{problems:?}");
         assert_eq!(
             problems[0].reason,
-            "it is a linked package, and linked packages are turned off on this machine",
+            "it is a linked package, and linked packages are not allowed on this machine",
             "the reason does not repeat the file's path"
         );
         assert_eq!(
@@ -8931,7 +8931,7 @@ mod tests {
             .load_from_catalog(codes[0], Asked::ByTheQueue)
             .err()
             .expect("the package is cached, and the gate is asked anyway");
-        assert!(refused.to_string().contains("turned off"), "{refused}");
+        assert!(refused.to_string().contains("not allowed"), "{refused}");
 
         machine.rescan_now();
         assert!(

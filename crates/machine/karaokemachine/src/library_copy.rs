@@ -135,8 +135,8 @@ impl std::fmt::Display for Problem {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::Unreachable(why) | Self::Failed(why) => formatter.write_str(why),
-            Self::Locked => formatter.write_str("the library needs its read password"),
-            Self::Moved => formatter.write_str("the library's catalog changed while it was read"),
+            Self::Locked => formatter.write_str("the library requires a read password"),
+            Self::Moved => formatter.write_str("the library's catalog changed while being read"),
         }
     }
 }
@@ -180,7 +180,7 @@ impl Follower {
         let mut round = Round::default();
         let Some(discovery) = self.reach(machine) else {
             self.say(format!(
-                "the song library {} is not answering; this machine keeps its copy and tries again",
+                "the song library {} is not responding; using the local copy and trying again",
                 self.id
             ));
             return round;
@@ -207,8 +207,8 @@ impl Follower {
         }
         if round.locked {
             problems.push(format!(
-                "the song library {} needs its read password; give it to this machine on its \
-                 owner's page, under This machine, Where the songs come from",
+                "the song library {} requires a read password; enter it on this machine's admin \
+                 page, under This machine, Where the songs come from",
                 self.id
             ));
         }
@@ -248,7 +248,7 @@ impl Follower {
                 }
                 Some(discovery) => {
                     self.say(format!(
-                        "{base} answers as the library {}, not this machine's; not adopting it",
+                        "{base} is the library {}, not the one this machine uses; ignoring it",
                         discovery.id
                     ));
                 }

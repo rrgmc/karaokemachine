@@ -310,7 +310,7 @@ pub enum AdminError {
     /// The page answers with its login form. **Not the same as the guard refusing** — that happens
     /// before a handler runs; this is the machine changing its mind mid-session, which a remote host
     /// finds out about only by being told no.
-    #[error("the machine wants its password")]
+    #[error("the machine requires a password")]
     Unauthorized,
     /// The thing named is not there — a package, a bank, a picture.
     #[error("not found")]

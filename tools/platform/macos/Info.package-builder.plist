@@ -74,7 +74,7 @@
     <array>
         <dict>
             <key>CFBundleTypeName</key>
-            <string>Karaoke corpus</string>
+            <string>KM Package Builder file</string>
             <key>LSItemContentTypes</key>
             <array>
                 <string>com.karaokemachine.kmbuild</string>
@@ -96,7 +96,7 @@
             <key>UTTypeIdentifier</key>
             <string>com.karaokemachine.kmbuild</string>
             <key>UTTypeDescription</key>
-            <string>Karaoke corpus</string>
+            <string>KM Package Builder file</string>
             <!-- `public.data` rather than `public.database`: the latter is not a system type, and a
                  conformance to something undefined is silently ignored. What matters to the system is
                  that this is an opaque file. -->
@@ -137,13 +137,13 @@
       Declaring a permission it never uses would make macOS prompt for one.
     -->
     <key>NSDesktopFolderUsageDescription</key>
-    <string>KM Package Builder reads the karaoke files in the folder you choose, so that you can browse and curate them into packages.</string>
+    <string>KM Package Builder reads the karaoke files in the folder you choose, so that you can browse them and create packages.</string>
     <key>NSDocumentsFolderUsageDescription</key>
-    <string>KM Package Builder reads the karaoke files in the folder you choose, so that you can browse and curate them into packages.</string>
+    <string>KM Package Builder reads the karaoke files in the folder you choose, so that you can browse them and create packages.</string>
     <key>NSDownloadsFolderUsageDescription</key>
-    <string>KM Package Builder reads the karaoke files in the folder you choose, so that you can browse and curate them into packages.</string>
+    <string>KM Package Builder reads the karaoke files in the folder you choose, so that you can browse them and create packages.</string>
     <key>NSRemovableVolumeUsageDescription</key>
-    <string>KM Package Builder reads the karaoke files in the folder you choose, which is often a collection kept on an external drive.</string>
+    <string>KM Package Builder reads the karaoke files in the folder you choose, including folders on external drives.</string>
 
     <!--
       **Added when the offline remote got a bundle of its own**, because writing that one's manifest is
@@ -156,6 +156,6 @@
       rating and building a package are all local work.
     -->
     <key>NSLocalNetworkUsageDescription</key>
-    <string>KM Package Builder looks for your karaoke machine on this network, so that it can test-play a song and install the packages you build.</string>
+    <string>KM Package Builder looks for your karaoke machine on this network, so that it can play a test song and install the packages you build.</string>
 </dict>
 </plist>

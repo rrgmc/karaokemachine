@@ -52,23 +52,23 @@ header-favorites = { $count ->
    *[other] { $count } favoritas
   }
 
-header-machine-title = { $address } — mude em Ajustes
+header-machine-title = { $address } (altere em Ajustes)
 header-machine-none = nenhuma máquina definida
-header-machine-none-title = Tocar e Instalar não têm para onde ir enquanto isto não for definido
-header-library-no-play = Uma biblioteca de músicas não tem tela para tocar.
-play-library-refused = Uma biblioteca de músicas não tem tela para tocar. Escolha uma máquina em Ajustes para tocar uma música.
+header-machine-none-title = Escolha uma máquina em Ajustes para usar Tocar e Instalar
+header-library-no-play = Uma biblioteca de músicas não tem tela, então não pode tocar músicas.
+play-library-refused = Uma biblioteca de músicas não tem tela, então não pode tocar músicas. Escolha uma máquina em Ajustes para tocar uma música.
 header-version-title = a versão deste programa
 
 header-open-browser = Abrir no navegador
-header-open-browser-title = abrir esta página no seu navegador de sempre
+header-open-browser-title = abrir esta página no seu navegador padrão
 header-quit = Sair
-header-quit-title = parar o programa
+header-quit-title = fechar este programa
 
 ## Palavras que um controle diz em mais de uma página --------------------------
 
 action-save = Salvar
 action-cancel = Cancelar
-action-ok = Ok
+action-ok = OK
 
 ## Agir sobre um filtro inteiro ------------------------------------------------
 #
@@ -85,16 +85,16 @@ confirm-files = { $count ->
     [one] { $count } arquivo
    *[other] { $count } arquivos
   }
-confirm-whole-corpus = o acervo inteiro, porque nenhum filtro está posto
-confirm-whole-corpus-unnarrowed = o acervo inteiro, porque nenhum filtro está limitando a lista
+confirm-whole-corpus = o acervo inteiro, porque nenhum filtro está aplicado
+confirm-whole-corpus-unnarrowed = o acervo inteiro, porque nenhum filtro está aplicado
 confirm-matching = que correspondem a
 confirm-with = com
 confirm-without = sem
-confirm-into = para dentro de
-confirm-out-of = para fora de
+confirm-into = para
+confirm-out-of = fora de
 confirm-read-again = ler de novo
-confirm-deleting = jogadas fora
-confirm-undeleting = trazidas de volta
+confirm-deleting = excluídas
+confirm-undeleting = restauradas
 confirm-delete-packaged = { $count ->
     [0] { $count } delas estão em um pacote
     [one] { $count } delas está em um pacote
@@ -103,26 +103,26 @@ confirm-delete-packaged = { $count ->
 
 confirm-set = Sim, definir { $count }
 confirm-tag = Sim, etiquetar { $count }
-confirm-untag = Sim, tirar a etiqueta de { $count }
-confirm-file = Sim, guardar { $count }
-confirm-unfile = Sim, tirar { $count }
+confirm-untag = Sim, remover a etiqueta de { $count }
+confirm-file = Sim, adicionar { $count }
+confirm-unfile = Sim, remover { $count }
 confirm-reread = Sim, reler { $count }
-confirm-delete = Sim, jogar fora { $count }
-confirm-undelete = Sim, trazer de volta { $count }
-package-add-room-left = que tem lugar para { $room }, então as { $room } primeiras desta ordem entram
+confirm-delete = Sim, excluir { $count }
+confirm-undelete = Sim, restaurar { $count }
+package-add-room-left = que tem espaço para { $room }, então só as { $room } primeiras desta ordem são adicionadas
 
 ## Filtros que alguém nomeou ----------------------------------------------------
 
 saved-band = salvos
-saved-none = Nada salvo ainda — limite a lista e depois dê um nome a ela.
+saved-none = Nenhum filtro salvo ainda. Filtre a lista e dê um nome ao filtro para salvá-lo.
 saved-name-placeholder = dê um nome a este filtro
-saved-keep-page = manter a página
+saved-keep-page = incluir o número da página
 saved-whole-corpus = o acervo inteiro
-saved-update-title = fazer { $name } passar a significar o filtro que está na tela agora
-saved-rename-title = renomear este
-saved-forget-title = esquecer este
-saved-update-confirm = Substituir o filtro salvo “{ $name }” pelo filtro que está na tela agora? O que ele guarda agora, inclusive a página, não pode ser recuperado.
-saved-forget-confirm = Esquecer o filtro salvo “{ $name }”? Nenhuma música é alterada.
+saved-update-title = substituir { $name } pelo filtro atual
+saved-rename-title = renomear este filtro
+saved-forget-title = excluir este filtro
+saved-update-confirm = Substituir o filtro salvo “{ $name }” pelo filtro atual? As configurações atuais dele, inclusive a página, serão perdidas.
+saved-forget-confirm = Excluir o filtro salvo “{ $name }”? Nenhuma música é alterada.
 saved-already-saved = já está salvo, como
 saved-replace-it = Sim, substituir
 
@@ -139,7 +139,7 @@ songs-range-scanning = página { $page } de cerca de { $pages } (cerca de { $tot
    *[other] { $total } músicas
   })
 pager-scanning = lendo
-pager-scanning-title = uma leitura ainda está gravando linhas.
+pager-scanning-title = Uma leitura ainda está adicionando músicas, então o total pode mudar.
 pager-first-title = a primeira página
 pager-last-title = a última página
 
@@ -163,13 +163,13 @@ open-part-of-a-name = parte de um nome
 ## As etiquetas da barra de filtros --------------------------------------------
 
 chips-showing = mostrando
-chips-remove-title = parar de filtrar por isto
+chips-remove-title = remover este filtro
 chips-clear-all = limpar tudo
 
 ## As etiquetas de uma música ---------------------------------------------------
 
 song-tags-none = Nenhuma.
-song-tag-remove-title = tirar esta etiqueta
+song-tag-remove-title = remover esta etiqueta
 
 ## Os eventos de texto de uma música --------------------------------------------
 #
@@ -198,15 +198,15 @@ install-button = Instalar na máquina atual
 install-build-first = Monte o pacote primeiro.
 install-sends = Envia o pacote montado para a máquina de karaokê.
 renumber-button = Renumerar tudo a partir de { $start }
-renumber-note = Mantém a ordem atual. Qualquer número que você tenha posto à mão é substituído.
+renumber-note = Mantém a ordem atual. Qualquer número que você tenha definido à mão é substituído.
 package-advanced = Avançado
 
 ## Procurar uma máquina na rede -------------------------------------------------
 
-discovered-none-lead = Nenhuma máquina foi encontrada nesta rede. Uma máquina só aparece enquanto
-discovered-none-tail = estiver ligado.
+discovered-none-lead = Nenhuma máquina foi encontrada nesta rede. Uma máquina só pode ser encontrada quando o ajuste
+discovered-none-tail = dela está ligado.
 discovered-select = Usar
-discovered-already-set = já é a atual
+discovered-already-set = já selecionada
 discovered-library = biblioteca de músicas
 
 ## Ajustes: a língua deste programa -------------------------------------------
@@ -219,9 +219,9 @@ settings-locale-save = Salvar
 ## O que o navegador diz por conta própria ------------------------------------
 
 js-answered = { $what } respondeu { $status }
-js-unreachable = Não foi possível falar com o package builder. Ele parou?
-js-timed-out = { $what } demorou demais e foi abandonado.
-js-swap-failed = Não foi possível desenhar a resposta de { $what }.
+js-unreachable = Não foi possível conectar ao Package Builder. Ele pode ter sido fechado.
+js-timed-out = { $what } demorou demais para responder.
+js-swap-failed = Não foi possível mostrar a resposta de { $what }.
 js-the-tool = o programa
 
 ## Arquivos que não foram lidos --------------------------------------------------
@@ -230,59 +230,59 @@ failures-heading = Arquivos que não foram lidos
 failures-count = Quantos
 failures-reason = Motivo
 failures-example = Exemplo
-failures-remove = Tirar da lista
-failures-restore = Trazer de volta
+failures-remove = Remover
+failures-restore = Restaurar
 failures-remove-title = { $count ->
-    [0] Aceita os { $count } arquivos que falham assim agora. Um arquivo que passe a falhar assim depois volta para a lista.
-    [one] Aceita o { $count } arquivo que falha assim agora. Um arquivo que passe a falhar assim depois volta para a lista.
-   *[other] Aceita os { $count } arquivos que falham assim agora. Um arquivo que passe a falhar assim depois volta para a lista.
+    [0] Oculta os { $count } arquivos que falham agora por este motivo. Arquivos que passarem a falhar por este motivo depois voltam para a lista.
+    [one] Oculta o { $count } arquivo que falha agora por este motivo. Um arquivo que passar a falhar por este motivo depois volta para a lista.
+   *[other] Oculta os { $count } arquivos que falham agora por este motivo. Arquivos que passarem a falhar por este motivo depois voltam para a lista.
   }
 failures-reasons-removed = { $count ->
-    [0] { $count } motivos fora da lista
-    [one] { $count } motivo fora da lista
-   *[other] { $count } motivos fora da lista
+    [0] { $count } motivos removidos
+    [one] { $count } motivo removido
+   *[other] { $count } motivos removidos
   }
-failures-still-here = Estes arquivos continuam aqui e continuam sem ser lidos. Tirar um motivo só o retira da lista acima.
+failures-still-here = Estes arquivos continuam na pasta e continuam sem poder ser lidos. Remover um motivo só o oculta da lista acima.
 
 failure-parsed = lido
 failure-unreadable = não foi possível ler
 failure-not-midi = não é um arquivo MIDI legível
 failure-not-video = não é um arquivo de vídeo legível
-failure-video-unsupported = é um vídeo, e esta compilação não tem o recurso `video` para lê-lo
-failure-missing-graphics = é um MP3 sem .cdg ao lado, então não tem letra
-failure-orphan-graphics = é um .cdg sem áudio ao lado
+failure-video-unsupported = é um vídeo, e esta versão foi compilada sem suporte a vídeo
+failure-missing-graphics = é um MP3 sem arquivo .cdg ao lado, então não tem letra
+failure-orphan-graphics = é um arquivo .cdg sem arquivo de áudio ao lado
 failure-not-audio = não é um arquivo de áudio legível
-failure-bad-graphics = é um .cdg que não desenha letra nenhuma
-failure-bad-ultrastar = é um arquivo UltraStar que esta máquina não toca
-failure-ultrastar-audio = é um arquivo UltraStar cujo MP3 não está ao lado
-failure-bad-lrc = é um arquivo LRC sem palavras com tempo
-failure-lrc-audio = é um arquivo LRC sem um MP3 próprio ao lado
-failure-bad-zip = é um zip que não pode ser lido como uma música só
-failure-panicked = o leitor quebrou
+failure-bad-graphics = é um arquivo .cdg que não mostra letra nenhuma
+failure-bad-ultrastar = é um arquivo UltraStar que não pode ser tocado
+failure-ultrastar-audio = é um arquivo UltraStar cujo MP3 não está na mesma pasta
+failure-bad-lrc = é um arquivo LRC sem letra sincronizada
+failure-lrc-audio = é um arquivo LRC sem um MP3 correspondente na mesma pasta
+failure-bad-zip = é um arquivo zip que não pode ser lido como uma única música
+failure-panicked = o leitor de arquivos travou neste arquivo
 
 ## A lista de etapas de um trabalho demorado ----------------------------------------
 
 steps = Etapas
 step-not-needed = não foi preciso desta vez
-step-not-reached = não chegou aqui
+step-not-reached = não executada
 
 ## Ler o acervo --------------------------------------------------------------------
 
-scan-reads-lead = Lê e interpreta todo arquivo compatível dentro de
-scan-unchanged-skipped = Arquivos são pulados quando nada neles mudou e esta versão do programa os analisaria da mesma forma.
-scan-reanalyze = Reler tudo
-scan-reanalyze-note = lê todos de novo e termina reagrupando os arquivos que parecem uma mesma gravação.
+scan-reads-lead = Lê e analisa todo arquivo compatível em
+scan-unchanged-skipped = Arquivos que não mudaram são pulados, a menos que esta versão do programa os analise de outro jeito.
+scan-reanalyze = Reanalisar tudo
+scan-reanalyze-note = lê todos os arquivos de novo e depois procura gravações repetidas de novo.
 scan-changed = Ler o que mudou
 scan-last-run = última vez
-scan-never-run = nunca feito nesta pasta
+scan-never-run = esta pasta nunca foi lida
 scan-stale-analysis = { $count ->
-    [0] { $count } músicas foram analisadas por uma versão anterior deste programa. Ler a pasta atualiza elas; não há mais nada a fazer.
-    [one] { $count } música foi analisada por uma versão anterior deste programa. Ler a pasta atualiza ela; não há mais nada a fazer.
-   *[other] { $count } músicas foram analisadas por uma versão anterior deste programa. Ler a pasta atualiza elas; não há mais nada a fazer.
+    [0] { $count } músicas foram analisadas por uma versão anterior deste programa. Leia a pasta para atualizá-las. Não é preciso fazer mais nada.
+    [one] { $count } música foi analisada por uma versão anterior deste programa. Leia a pasta para atualizá-la. Não é preciso fazer mais nada.
+   *[other] { $count } músicas foram analisadas por uma versão anterior deste programa. Leia a pasta para atualizá-las. Não é preciso fazer mais nada.
   }
 scan-browse-what-was-found = Ver o que foi encontrado
-scan-stopped-early = Parou antes de terminar. Tudo o que foi lido até aqui está salvo, mas a pasta foi lida só em parte e não conta como lida. Mande ler de novo para continuar: os arquivos que não mudaram são pulados, então a leitura retoma de onde parou.
-scan-stopped-in-tail = Parou depois de ler e salvar todos os arquivos, então a pasta conta como lida. A lista de pastas é refeita na próxima vez que a página Pastas abrir, o que pode levar alguns minutos numa pasta grande.
+scan-stopped-early = A leitura parou antes de terminar. Tudo o que foi lido até aqui está salvo, mas a pasta não está marcada como lida. Leia de novo para continuar. Os arquivos que não mudaram são pulados, então a leitura continua de onde parou.
+scan-stopped-in-tail = A leitura parou depois de ler e salvar todos os arquivos, então a pasta está marcada como lida. A lista de pastas é refeita na próxima vez que você abrir a página Pastas, o que pode levar alguns minutos numa pasta grande.
 
 scan-tally = { $done } de { $total } lidos · { $percent }% no banco de dados ({ $written } gravados nesta vez) · { $parsed } analisados · { $skipped } sem mudança
 scan-failed = { $count ->
@@ -295,7 +295,7 @@ scan-waiting = { $count ->
     [one] { $count } esperando para ser gravado
    *[other] { $count } esperando para serem gravados
   }
-scan-waiting-title = lidos e analisados, ainda não gravados. Os leitores correm à frente da única linha de gravação, então a navegação vai continuar achando músicas novas até isto chegar a zero.
+scan-waiting-title = Lidos e analisados, mas ainda não salvos no banco de dados. Músicas novas continuam aparecendo na lista até isto chegar a zero.
 
 scan-found = { $count ->
     [0] { $count } arquivos encontrados até agora
@@ -306,24 +306,24 @@ scan-rate = { $rate } arquivos por segundo
 scan-remaining = faltam uns { $time }
 scan-step-if-changed = só se algo mudou
 scan-stop = Parar
-scan-stop-title = Para depois de gravar os arquivos já lidos. Tudo o que foi lido fica salvo, e a próxima leitura continua de onde parou.
-scan-stopping = Parando: gravando os arquivos já lidos.
+scan-stop-title = Para depois de salvar os arquivos já lidos. Tudo o que foi lido fica salvo, e a próxima leitura continua de onde parou.
+scan-stopping = Parando: salvando os arquivos já lidos.
 
 scan-meter-reading = lendo
-scan-phase-preparing = carregando o que a última leitura encontrou
+scan-phase-preparing = carregando os resultados da última leitura
 scan-phase-looking = procurando arquivos
 scan-phase-reading = lendo e analisando
 scan-phase-indexing = indexando as pastas
-scan-phase-forgetting = esquecendo arquivos que sumiram
-scan-phase-duplicates = procurando repetições
-scan-phase-measuring = medindo o acervo para o planejador de consultas
+scan-phase-forgetting = removendo arquivos que não existem mais
+scan-phase-duplicates = procurando repetidas
+scan-phase-measuring = otimizando o banco de dados
 scan-phase-stopped = parado
 scan-phase-finished = terminado
 
 ## As colunas da lista ---------------------------------------------------------------
 
 songs-no-matches = Nada corresponde.
-songs-select-all-title = marcar todas desta página; com shift, clique em duas caixas para marcar as linhas entre elas
+songs-select-all-title = selecionar todas desta página. Com shift, clique em duas caixas para selecionar as linhas entre elas
 column-artist = Artista
 column-title = Título
 column-first-words = Início da letra
@@ -333,18 +333,18 @@ column-suitability = Adequação
 column-score = Nota
 column-score-title = A sua nota
 column-melody = Melodia
-column-melody-title = Marcado quando um canal de melodia foi detectado; passe o mouse para ver o canal
+column-melody-title = Marcado quando um canal de melodia foi encontrado. Passe o mouse para ver qual canal
 column-copies = Cópias
 column-copies-title = Cópias idênticas byte a byte no disco
 column-versions = Versões
-column-versions-title = Arquivos que parecem a mesma gravação, salvos de outro jeito
+column-versions-title = Outros arquivos que parecem ser a mesma gravação
 
 ## Andar pelas pastas deste computador ------------------------------------------------
 
 open-indexed = indexada
 open-open = Abrir
 open-nothing-found = nada encontrado
-open-no-folder-called-that = nenhuma pasta aqui se chama assim
+open-no-folder-called-that = nenhuma pasta com esse nome aqui
 folders-range = página { $page } de { $pages } ({ $total ->
     [0] { $total } pastas
     [one] { $total } pasta
@@ -358,39 +358,39 @@ favorites-create = Criar
 favorites-none-yet = Nenhuma ainda.
 favorites-name = Nome
 favorites-songs = Músicas
-favorites-second-copies = Cópias repetidas
-favorites-second-copies-title = Entradas que são uma segunda versão de uma música que já está nesta lista
+favorites-second-copies = Cópias extras
+favorites-second-copies-title = Entradas que são outra versão de uma música que já está nesta lista
 favorites-working-list = Lista de trabalho
-favorites-working-list-title = Uma lista que é rascunho para uma passagem depois, e não um arquivamento
-favorites-set-aside-title = as músicas desta lista foram separadas, não arquivadas
+favorites-working-list-title = Uma lista temporária de músicas para organizar depois, e não uma favorita comum
+favorites-set-aside-title = as músicas desta lista estão separadas para organizar depois
 favorites-rename = Renomear
-favorites-tidy = Limpar
+favorites-tidy = Remover cópias extras
 favorites-delete = Excluir
 favorites-tidy-confirm = { $count ->
-    [0] Tirar { $count } entradas de { $name }? Cada uma é um segundo arquivo de uma música que a lista guarda; a melhor cópia de cada uma continua.
-    [one] Tirar { $count } entrada de { $name }? Ela é um segundo arquivo de uma música que a lista guarda; a melhor cópia de cada uma continua.
-   *[other] Tirar { $count } entradas de { $name }? Cada uma é um segundo arquivo de uma música que a lista guarda; a melhor cópia de cada uma continua.
+    [0] Remover { $count } entradas de { $name }? Cada uma é outra cópia de uma música que já está nesta lista. A melhor cópia de cada música continua.
+    [one] Remover { $count } entrada de { $name }? Ela é outra cópia de uma música que já está nesta lista. A melhor cópia de cada música continua.
+   *[other] Remover { $count } entradas de { $name }? Cada uma é outra cópia de uma música que já está nesta lista. A melhor cópia de cada música continua.
   }
-favorites-delete-confirm = Excluir { $name }? As músicas em si não são alteradas.
+favorites-delete-confirm = Excluir { $name }? As músicas dela não são excluídas.
 favorites-delete-confirm-sourcing = { $count ->
-    [0] Estes pacotes têm o que esta lista tem, e a próxima sincronização deles tiraria toda música que ela pôs lá: { $packages }.
-    [one] { $packages } tem o que esta lista tem, e a próxima sincronização dele tiraria toda música que esta lista pôs lá.
-   *[other] Estes pacotes têm o que esta lista tem, e a próxima sincronização deles tiraria toda música que ela pôs lá: { $packages }.
+    [0] Estes pacotes recebem as músicas desta lista, e a próxima sincronização deles removeria todas as músicas que ela adicionou: { $packages }.
+    [one] { $packages } recebe as músicas desta lista. A próxima sincronização dele removeria todas as músicas que esta lista adicionou.
+   *[other] Estes pacotes recebem as músicas desta lista, e a próxima sincronização deles removeria todas as músicas que ela adicionou: { $packages }.
   }
 
 ## Procurar pela letra ---------------------------------------------------------------
 
 lyrics-contain = a letra tem
 lyrics-part-of-a-lyric = um trecho da letra
-lyrics-how-it-matches = Os acentos são ignorados. A última palavra vale como começo de palavra. Aspas pedem as palavras nessa ordem.
+lyrics-how-it-matches = Os acentos são ignorados. A última palavra pode estar incompleta. Ponha palavras entre aspas para encontrá-las nessa ordem.
 
 ## As duas abas de curadoria ---------------------------------------------------------
 
 curate-package = Pacote
 curate-add = Adicionar
 curate-no-packages = Nenhum pacote ainda.
-curate-put-ticked-in = guardar as marcadas em
-curate-file = Guardar
+curate-put-ticked-in = adicionar as selecionadas a
+curate-file = Adicionar
 curate-no-favorites = Nenhuma lista ainda.
 
 ## Montar um pacote ---------------------------------------------------------------
@@ -402,41 +402,41 @@ build-phase-packaging = { $count ->
     [one] empacotando { $count } música
    *[other] empacotando { $count } músicas
   }
-build-phase-song = música { $index } de { $total } — { $name }
-build-phase-encoding = recodificando a música { $number } — esta demora
-build-phase-writing = gravando { $name } — não há mais músicas para ler
+build-phase-song = música { $index } de { $total }: { $name }
+build-phase-encoding = recodificando a música { $number } (isso pode demorar)
+build-phase-writing = gravando { $name } (todas as músicas lidas)
 build-phase-done = pronto
 build-phase-stopped = parado
 
 build-done = { $done } de { $total } ({ $percent }%)
 build-volume-now = Volume { $number }
-build-written = { $count } dentro
-build-skipped = { $count } de fora
-build-encoding = recodificando esta, { $percent }% — a contagem de músicas não anda enquanto isso
+build-written = { $count } adicionadas
+build-skipped = { $count } puladas
+build-encoding = recodificando esta música, { $percent }%. A contagem de músicas não muda até isso terminar.
 
 ## Procurar pela letra, continuação --------------------------------------------------
 
-lyrics-type-a-line = Digite um trecho e as músicas que o cantam aparecem aqui.
-lyrics-none-indexed-lead = Nenhuma letra foi indexada ainda. Mande ler com “reler todo arquivo” marcado na página
+lyrics-type-a-line = Digite um trecho da letra para encontrar as músicas que o contêm.
+lyrics-none-indexed-lead = Nenhuma letra foi indexada ainda. Use “Reanalisar tudo” na página
 lyrics-none-indexed-tail = .
 lyrics-not-found = Nada encontrado.
 
 ## Músicas com nome parecido ---------------------------------------------------------
 
 similar-heading = Músicas com nome parecido
-similar-how-it-matches = Maiúsculas, acentos, pontuação e palavras como “the” ou “karaoke” são ignorados. Uma palavra com erro de digitação ainda é encontrada. Os nomes mais parecidos vêm primeiro, e os últimos podem ser outras músicas.
-similar-type-a-name = Digite um título ou um artista e as músicas com nome parecido aparecem aqui.
+similar-how-it-matches = Maiúsculas, acentos, pontuação e palavras como “the” ou “karaoke” são ignorados. Palavras com erro de digitação também são encontradas. Os nomes mais parecidos vêm primeiro, e os últimos podem ser de outras músicas.
+similar-type-a-name = Digite um título ou um artista para encontrar músicas com nome parecido.
 similar-not-found = Nenhuma música tem nome parecido.
 similar-likeness-title = o quanto os dois nomes se parecem
 similar-searched-from-title = a música de onde esta busca partiu
 
 ## Músicas que cantam as mesmas palavras ------------------------------------------------
 
-words-heading = Músicas que cantam as mesmas palavras
-words-how-it-matches = Créditos, endereços e rótulos de seção ficam de fora, e maiúsculas, acentos e pontuação são ignorados. Um arquivo sem uma estrofe, ou com um verso ouvido de outro jeito, ainda é encontrado. Uma regravação com letra refeita e um pot-pourri não são.
-words-too-few = Esta música tem palavras cantadas de menos para encontrar outra por elas.
-words-not-found = Nenhuma outra música canta estas palavras.
-words-likeness-title = o quanto das duas letras é palavra por palavra igual
+words-heading = Músicas com a mesma letra
+words-how-it-matches = Créditos, endereços da web e rótulos de seção são pulados, e maiúsculas, acentos e pontuação são ignorados. Um arquivo sem uma estrofe, ou com um verso transcrito de outro jeito, ainda é encontrado. Regravações com a letra modificada e pot-pourris não são.
+words-too-few = Esta música tem letra de menos para comparar com outras músicas.
+words-not-found = Nenhuma outra música tem esta letra.
+words-likeness-title = o quanto das duas letras é igual palavra por palavra
 column-likeness = Semelhança
 column-language-title = A língua em que é cantada, como código ISO 639-1
 column-suitability-title = Adequação automática, de 0 a 10
@@ -449,7 +449,7 @@ folders-none-lead = Nenhuma pasta para mostrar. Ou esta pasta não tem músicas 
 folders-none-link = lido
 folders-none-tail = .
 folders-folder = Pasta
-folders-songs-title = Músicas distintas em qualquer lugar abaixo dela, não arquivos
+folders-songs-title = Número de músicas diferentes nesta pasta e nas subpastas (não de arquivos)
 folders-suitability-title = Adequação automática média dessas músicas, de 0 a 10
 folders-up = subir
 folders-files-here = arquivos aqui
@@ -461,38 +461,38 @@ folders-only-this = Só esta pasta
 row-artist-title = todas as músicas de { $artist }
 row-melody-title = canal { $channel }
 row-versions-title = { $count ->
-    [0] esta linha vale por { $count } arquivos que parecem uma mesma gravação
-    [one] esta linha vale por { $count } arquivo que parece uma mesma gravação
-   *[other] esta linha vale por { $count } arquivos que parecem uma mesma gravação
+    [0] esta linha representa { $count } arquivos que parecem ser a mesma gravação
+    [one] esta linha representa { $count } arquivo que parece ser a mesma gravação
+   *[other] esta linha representa { $count } arquivos que parecem ser a mesma gravação
   }
 row-hidden-version-count-title = { $count ->
-    [0] um de { $count } arquivos que parecem uma mesma gravação
-    [one] um de { $count } arquivo que parece uma mesma gravação
-   *[other] um de { $count } arquivos que parecem uma mesma gravação
+    [0] um de { $count } arquivos que parecem ser a mesma gravação
+    [one] um de { $count } arquivo que parece ser a mesma gravação
+   *[other] um de { $count } arquivos que parecem ser a mesma gravação
   }
 row-hidden-version = oculta
-row-hidden-version-title = a lista de músicas mostra outra versão desta gravação no lugar desta; abrir essa
-row-favorites-close = fechar a escolha
+row-hidden-version-title = a lista de músicas mostra outra versão desta gravação no lugar desta. Clique para abrir aquela
+row-favorites-close = fechar a lista
 row-favorites-filed = { $count ->
-    [0] está em { $count } listas — escolha outra, ou tire de uma
-    [one] está em { $count } lista — escolha outra, ou tire de uma
-   *[other] está em { $count } listas — escolha outra, ou tire de uma
+    [0] está em { $count } listas. Escolha outra, ou remova de uma
+    [one] está em { $count } lista. Escolha outra, ou remova de uma
+   *[other] está em { $count } listas. Escolha outra, ou remova de uma
   }
 row-favorites-working = { $count ->
-    [0] está em { $count } listas de trabalho e em nenhuma arquivada — escolha uma lista, ou tire de uma
-    [one] está em { $count } lista de trabalho e em nenhuma arquivada — escolha uma lista, ou tire de uma
-   *[other] está em { $count } listas de trabalho e em nenhuma arquivada — escolha uma lista, ou tire de uma
+    [0] está em { $count } listas de trabalho e em nenhuma favorita comum. Escolha uma lista, ou remova de uma
+    [one] está em { $count } lista de trabalho e em nenhuma favorita comum. Escolha uma lista, ou remova de uma
+   *[other] está em { $count } listas de trabalho e em nenhuma favorita comum. Escolha uma lista, ou remova de uma
   }
-row-favorites-none = guardar numa lista
-row-take-out-of = tirar de { $name }
-row-put-in = pôr em { $name }
+row-favorites-none = adicionar a uma lista
+row-take-out-of = remover de { $name }
+row-put-in = adicionar a { $name }
 
 row-from-file-name = nome do arquivo
 row-no-title-title = nenhum título foi encontrado dentro do arquivo
 row-edited = ed
 row-edited-title = editado
-row-deleted = jogada fora
-row-deleted-title = alguém jogou esta música fora; ela não está em nenhuma lista, busca ou pacote
+row-deleted = excluída
+row-deleted-title = esta música foi excluída. Ela não aparece em nenhuma lista, busca ou pacote
 row-file-name-title = nome do arquivo
 row-language-unknown = sem língua
 row-language-more = mais
@@ -501,11 +501,11 @@ row-score-title = a sua nota
 row-edit-title = editar o título e o artista aqui
 row-youtube-title = procurar no YouTube
 row-similar-title = procurar músicas com nome parecido
-row-words-title = procurar músicas que cantam as mesmas palavras
+row-words-title = procurar músicas com a mesma letra
 row-which-favorite = em qual lista?
 row-working-lists = listas de trabalho
-row-no-favorites = Nenhuma ainda — dê um nome e ela é criada e preenchida de uma vez.
-row-create-and-file = Criar e guardar
+row-no-favorites = Nenhuma lista ainda. Digite um nome para criar uma e adicionar esta música a ela.
+row-create-and-file = Criar e adicionar
 
 ## Abrir uma pasta, enquanto demora ---------------------------------------------------
 
@@ -517,12 +517,12 @@ opening-indexing = { $missing ->
     [one] criando { $missing } índice que falta e reunindo estatísticas
    *[other] criando { $missing } índices que faltam e reunindo estatísticas
   }
-opening-working-out-language = descobrindo a língua de cada música
-opening-tidying-text = arrumando o texto lido dos arquivos
-opening-folding = preparando { $done } de { $total } títulos para a ordem da lista
+opening-working-out-language = detectando a língua de cada música
+opening-tidying-text = limpando o texto lido dos arquivos
+opening-folding = preparando { $done } de { $total } títulos para a ordenação
 opening-reading-words = lendo a letra de { $done } de { $total } músicas
 opening-gathering-statistics = reunindo estatísticas do acervo inteiro
-opening-folding-journal = juntando o diário de volta ao banco de dados
+opening-folding-journal = salvando as alterações pendentes no banco de dados
 opening-finishing = terminando
 
 # Os mesmos onze, como os nomes na lista de etapas ao lado da frase acima. Sem as contagens, que
@@ -531,12 +531,12 @@ opening-step-closing-previous = fechando a pasta que estava aberta
 opening-step-database = abrindo o banco de dados
 opening-step-up-to-date = atualizando o banco de dados
 opening-step-indexing = criando os índices
-opening-step-folding = preparando os títulos para a ordem da lista
-opening-step-working-out-language = descobrindo a língua de cada música
+opening-step-folding = preparando os títulos para a ordenação
+opening-step-working-out-language = detectando a língua de cada música
 opening-step-reading-words = lendo a letra de cada música
-opening-step-tidying-text = arrumando o texto lido dos arquivos
+opening-step-tidying-text = limpando o texto lido dos arquivos
 opening-step-gathering-statistics = reunindo estatísticas do acervo inteiro
-opening-step-folding-journal = juntando o diário de volta ao banco de dados
+opening-step-folding-journal = salvando as alterações pendentes no banco de dados
 opening-step-finishing = terminando
 opening-step-count = { $done } de { $total } · { $percent }%
 
@@ -548,12 +548,12 @@ open-opening-a-folder = abrindo uma pasta
 open-choose-a-folder = escolha uma pasta de arquivos de karaokê
 open-opening = Abrindo
 open-opened = Aberta
-open-progress = Abrindo { $root } — { $phase } · { $seconds }s.
-open-migrating-hint = Um acervo grande é migrado na primeira vez que uma nova versão o abre, e isso pode levar minutos. Se você parar, ele retoma depois.
+open-progress = Abrindo { $root }: { $phase } · { $seconds }s.
+open-migrating-hint = Na primeira vez que uma nova versão abre um acervo grande, ela atualiza o banco de dados, o que pode levar alguns minutos. Se você parar, isso continua na próxima vez.
 open-recent = Recentes
-open-database-gone = o banco de dados de curadoria sumiu
+open-database-gone = o banco de dados não existe mais
 open-not-found = não encontrada
-open-forget-title = tirar desta lista
+open-forget-title = remover desta lista
 open-browse = Procurar
 open-browse-this-computer = Procurar neste computador
 open-or-type-a-path = Ou digite um caminho
@@ -572,39 +572,39 @@ open-recent-counts = { $songs ->
 ## Entrar numa máquina ---------------------------------------------------------------
 
 access-signed-in = Conectado a esta máquina.
-access-forget-it = Esquecer
+access-forget-it = Esquecer a senha
 access-debugging-off = Desligar a depuração
 access-debugging-on = Ligar a depuração
-access-what-signing-in-buys = Enviar e instalar um pacote exigem acesso de administrador, que esta conexão dá. A depuração é um ajuste separado, na própria máquina. O botão Tocar precisa dela para ouvir uma música numa máquina que não seja este computador. A mudança vale quando aquela máquina reiniciar, então o botão acima mostra com qual ajuste ela está rodando agora.
-access-password-saved = Este computador tem a senha desta máquina.
+access-what-signing-in-buys = Entrar dá a você acesso de administrador, necessário para enviar e instalar pacotes. A depuração é um ajuste separado, na própria máquina. O botão Tocar precisa dela para testar uma música numa máquina que não seja este computador. A mudança vale quando aquela máquina reiniciar, então o botão acima mostra o ajuste que ela está usando agora.
+access-password-saved = A senha desta máquina está salva neste computador.
 access-retype = Digitar outra senha
 access-password = Senha
 access-password-placeholder = senha de administrador
-access-remember-it = guardar neste computador
-access-sign-in = Conectar
+access-remember-it = lembrar a senha neste computador
+access-sign-in = Entrar
 access-which-password-lead = A senha de administrador da máquina, a mesma que a página
-access-which-password-tail = dela pede. Se nenhuma senha foi definida, use o código de seis dígitos que aparece na tela da máquina. A senha é trocada por um token guardado na memória até este programa fechar.
-access-tick-to-save = Marque a caixa para guardar a senha na pasta de configuração deste computador, sob o identificador desta máquina. Ela nunca é gravada na pasta do acervo.
-access-owner-only = O arquivo só pode ser lido por você.
+access-which-password-tail = dela pede. Se nenhuma senha foi definida, use o PIN de seis dígitos que aparece na tela da máquina. A senha é trocada por um token de acesso, que fica na memória até você fechar este programa.
+access-tick-to-save = Marque a caixa para salvar a senha na pasta de configurações deste computador, sob o ID desta máquina. Ela nunca é salva na pasta das músicas.
+access-owner-only = Só você pode ler o arquivo.
 access-no-protection = O arquivo não tem proteção além da sua pasta de perfil.
-access-nothing-to-save-for = Nenhuma máquina respondeu neste endereço ainda, então não há senha para guardar. Aperte “Salvar e verificar” primeiro.
+access-nothing-to-save-for = Nenhuma máquina respondeu neste endereço ainda, então não há senha para salvar. Clique em “Salvar e verificar” primeiro.
 
 ## Arquivos que parecem uma mesma gravação ----------------------------------------------
 
-duplicates-heading = Arquivos que parecem uma mesma gravação
-duplicates-none-lead = Nada agrupado ainda. A comparação põe a forma de cada música contra a de todas as outras, e precisa que uma leitura já as tenha lido. Num acervo de algumas centenas de milhares de arquivos leva alguns segundos.
-duplicates-none-tail = termina com ela, então apertar aqui é para o tempo entre uma leitura e outra.
+duplicates-heading = Arquivos que parecem ser a mesma gravação
+duplicates-none-lead = Nenhuma repetida encontrada ainda. Isto compara a estrutura de cada música com a de todas as outras, então a pasta precisa ser lida antes. Para algumas centenas de milhares de arquivos leva alguns segundos.
+duplicates-none-tail = faz isto automaticamente no final, então você só precisa usar este botão entre uma leitura e outra.
 duplicates-found = { $groups ->
-    [0] { $groups } grupos de arquivos parecem uma mesma gravação. A lista mostra a melhor cópia de cada um, escondendo { $hidden } músicas que seriam organizadas duas vezes.
-    [one] { $groups } grupo de arquivos parece uma mesma gravação. A lista mostra a melhor cópia de cada um, escondendo { $hidden } músicas que seriam organizadas duas vezes.
-   *[other] { $groups } grupos de arquivos parecem uma mesma gravação. A lista mostra a melhor cópia de cada um, escondendo { $hidden } músicas que seriam organizadas duas vezes.
+    [0] { $groups } grupos de arquivos parecem ser a mesma gravação. A lista mostra só a melhor cópia de cada grupo e oculta as outras { $hidden } músicas, para você não organizá-las duas vezes.
+    [one] { $groups } grupo de arquivos parece ser a mesma gravação. A lista mostra só a melhor cópia de cada grupo e oculta as outras { $hidden } músicas, para você não organizá-las duas vezes.
+   *[other] { $groups } grupos de arquivos parecem ser a mesma gravação. A lista mostra só a melhor cópia de cada grupo e oculta as outras { $hidden } músicas, para você não organizá-las duas vezes.
   }
-duplicates-nothing-to-judge = Nada foi juntado e nada precisa ser julgado. Ouvir é o que diz qual arquivo de um grupo é a mesma gravação. Por isso o grupo aparece na página da própria música, com um botão de tocar ao lado de cada versão. “Todas as versões”, na barra de filtros, desliga o agrupamento.
+duplicates-nothing-to-judge = Nada foi juntado, e você não precisa revisar nada. Só ouvindo dá para saber se os arquivos de um grupo são mesmo a mesma gravação, então a página de cada música lista o grupo dela, com um botão de tocar ao lado de cada versão. Para desligar o agrupamento, use “todas as versões” na barra de filtros da lista.
 duplicates-look-again = Procurar de novo
-duplicates-look-again-note = Lê o acervo inteiro, e a resposta substitui a anterior — um par que não corresponde mais é descartado. Um par descartado como diferente continua descartado.
+duplicates-look-again-note = Lê o acervo inteiro e substitui os resultados anteriores. Um par que não corresponde mais é removido. Um par que você marcou como diferente continua assim.
 duplicates-identical-heading = Cópias idênticas byte a byte
-duplicates-identical-note = Nada a decidir aqui, e nada a rodar. A identidade de uma música é o hash dos bytes dela, então arquivos idênticos já são uma música com vários caminhos. A coluna Cópias diz quantos.
-duplicates-more-than-one-copy = Músicas com mais de uma cópia, as de mais primeiro
+duplicates-identical-note = Não há nada a fazer aqui. As músicas são identificadas por um hash do conteúdo, então arquivos idênticos já são uma música com vários caminhos. A coluna Cópias mostra quantos.
+duplicates-more-than-one-copy = Músicas com mais de uma cópia, as com mais cópias primeiro
 
 ## Pacotes --------------------------------------------------------------------------
 
@@ -620,37 +620,37 @@ packages-version = Versão
 packages-version-title = Três números separados por pontos, como 1.0.0
 packages-publisher = Quem publica
 packages-first-number = Primeiro número
-packages-numbering = O identificador do pacote é gerado e nunca muda, então montar de novo com mais músicas produz o mesmo pacote. O número de uma música dentro de um pacote vai de 1 a { $highest }. A máquina acrescenta os milhares que dizem de qual pacote ela é, então nada digitado aqui pode bater com um pacote já instalado.
+packages-numbering = O ID do pacote é gerado e nunca muda, então montar de novo com mais músicas atualiza o mesmo pacote. Os números das músicas de um pacote vão de 1 a { $highest }. A máquina acrescenta os milhares que identificam o pacote, então os números que você digita aqui não podem coincidir com os de outro pacote instalado.
 packages-create = Criar
 packages-open = Abrir pacote
 packages-path-to = Caminho de um
-packages-import-note = As músicas são ligadas a este acervo pelo hash do conteúdo, e as correções salvas no pacote também entram. Entradas cujos arquivos não estão dentro da pasta do acervo são listadas, e não puladas em silêncio.
+packages-import-note = As músicas são associadas a este acervo pelo hash do conteúdo, e as correções salvas no pacote também são importadas. Músicas cujos arquivos não estão na pasta do acervo são listadas, e não puladas sem aviso.
 packages-import = Importar
 packages-from = A partir de
 packages-last-built = Montado em
 packages-never = nunca
-packages-delete-confirm = Excluir o pacote { $name }? As músicas e qualquer .kmpkg já gravado não são alterados.
+packages-delete-confirm = Excluir o pacote { $name }? As músicas e os arquivos .kmpkg já montados não são excluídos.
 
 ## Um pacote ------------------------------------------------------------------------
 
-package-id-title = O identificador gerado deste pacote. Ele nunca muda.
-package-id = identificador
+package-id-title = O ID gerado deste pacote. Ele nunca muda.
+package-id = ID
 package-volume-format = nome do volume
-package-volume-format-title = Como o número de um volume é escrito depois do nome do pacote no arquivo e no manifesto. É escrito quando o pacote tem dois volumes, ou desde o primeiro quando a caixa abaixo está marcada.
-package-volume-format-note = {"{"}n{"}"} é o número: vol{"{"}n{"}"} dá vol1, vol2.
+package-volume-format-title = Como o número do volume é acrescentado depois do nome do pacote, no nome do arquivo e no manifesto. Ele é acrescentado quando o pacote tem dois volumes, ou desde o primeiro volume quando a caixa abaixo está marcada.
+package-volume-format-note = {"{"}n{"}"} é o número: vol{"{"}n{"}"} gera vol1, vol2.
 package-number-one-volume = numerar o volume mesmo quando há só um
-package-number-one-volume-title = Para um pacote que vai passar de 999 músicas. O primeiro arquivo se chama vol1 desde a primeira geração, então o nome não muda quando começa um segundo volume.
-package-find-songs = Procurar músicas para acrescentar
+package-number-one-volume-title = Para um pacote que vai passar de 999 músicas. O primeiro arquivo se chama vol1 desde a primeira montagem, então o nome dele não muda quando um segundo volume é criado.
+package-find-songs = Procurar músicas para adicionar
 package-folder = pasta
 package-file = arquivo do pacote
 package-build = Montar o arquivo do pacote
 package-build-all = Montar todos os volumes
 package-build-all-note = Cada volume é gravado na pasta com o próprio nome padrão.
-package-write-listing = gravar também uma lista das músicas ao lado
+package-write-listing = salvar também uma lista das músicas ao lado
 package-build-linked = montar um pacote vinculado, que não contém arquivos de música
-package-build-linked-hint = Um pacote vinculado indica cada arquivo de música pelo caminho dele nesta pasta. Ele só toca em uma máquina configurada para aceitar pacotes vinculados, a partir de uma pasta com estes mesmos arquivos. Uma música dentro de um zip fica de fora, e nenhum vídeo é recodificado.
+package-build-linked-hint = Um pacote vinculado indica cada arquivo de música pelo caminho dele nesta pasta. Ele só toca em uma máquina que permite pacotes vinculados e tem uma pasta com estes mesmos arquivos. Músicas dentro de um arquivo zip são puladas, e os vídeos não são recodificados.
 packages-linked = vinculado
-package-build-linked-root = Um pacote vinculado toca as músicas da pasta { $folder }, que a máquina precisa ter dentro da pasta de pacotes vinculados.
+package-build-linked-root = Um pacote vinculado toca as músicas da pasta { $folder }. A máquina precisa ter essa pasta dentro da pasta de pacotes vinculados dela.
 package-build-linked-root-all = As músicas não estão numa pasta em comum, então um pacote vinculado as toca de qualquer lugar da pasta de pacotes vinculados da máquina.
 package-spec-file = arquivo da especificação
 package-write-spec = Gravar especificação
@@ -660,23 +660,23 @@ package-version = versão
 package-volume = volume
 package-publisher = quem publica
 package-first-number = primeiro número
-package-default-language-title = preenche qualquer música deste pacote que não tenha língua própria. Muda o pacote, nunca as músicas.
-package-unclassified-are = músicas sem língua são
-package-refuse-to-build = recusar a montagem
+package-default-language-title = Usada para qualquer música deste pacote que não tenha língua definida. Só muda o pacote, não as músicas.
+package-unclassified-are = Língua padrão
+package-refuse-to-build = nenhuma (interromper a montagem)
 package-in-this-corpus = neste acervo
 package-every-language = todas as línguas
 package-empty = Vazio.
-package-member-count = { $count } de { $highest } músicas. Um pacote que vem de favoritos abre outro volume quando as listas passam disso.
+package-member-count = { $count } de { $highest } músicas. Um pacote que recebe as músicas das favoritas abre um novo volume quando as listas passam disso.
 package-volume-tab = { $count ->
     [0] Volume { $number } · { $count } músicas
     [one] Volume { $number } · { $count } música
    *[other] Volume { $number } · { $count } músicas
   }
 package-number = Nº
-package-source-missing = origem sumiu
-package-numbering-note = Mudar um número salva quando o campo perde o foco. Um número já usado por outra música deste pacote é recusado; os números não são trocados de lugar automaticamente. Quando uma sincronização tira uma música, o número dela fica reservado para ela: nenhuma outra música recebe esse número até você preenchê-lo ou liberá-lo.
+package-source-missing = arquivo de origem não encontrado
+package-numbering-note = Um número é salvo quando você sai do campo. Um número já usado por outra música deste pacote não é aceito, e os números não são trocados automaticamente. Quando uma sincronização remove uma música, o número dela fica reservado para ela. Nenhuma outra música recebe esse número até você preenchê-lo ou liberá-lo.
 package-held-for = Reservado para
-package-held-title = Uma sincronização tirou esta música, e um livro de músicas impresso ainda a lista neste número. Ponha aqui outra versão dela, ou libere o número.
+package-held-title = Uma sincronização removeu esta música, mas um livro de músicas impresso ainda a mostra neste número. Coloque aqui outra versão dela, ou libere o número.
 package-held-gone = não está mais no acervo
 package-held-move = Mover o nº { $number } para cá
 package-held-move-volume = Mover o nº { $number } do volume { $volume } para cá
@@ -688,51 +688,51 @@ package-held-release = Liberar
 
 ## Um pacote que vem das favoritas ---------------------------------------------
 
-package-sourced-from = Vem das favoritas
-package-no-sources-yet = Nenhuma lista ainda, então este é um pacote comum.
-package-no-favorites-lead = Nenhuma favorita ainda. Crie uma na página de
-package-every-list-is-a-source = Todas as listas que este pacote pode ler já são fonte dele.
-package-also-source-from = Vir também de
+package-sourced-from = Recebe músicas de
+package-no-sources-yet = Nenhuma lista ainda, então você mesmo adiciona as músicas a este pacote.
+package-no-favorites-lead = Nenhuma favorita ainda. Crie uma na página
+package-every-list-is-a-source = Este pacote já recebe músicas de todas as listas disponíveis.
+package-also-source-from = Receber músicas também de
 package-add-source = Adicionar
-package-sources-note = Um pacote que vem de uma lista tem o que a lista tem, e não aparece onde se põem músicas num pacote uma a uma. Uma lista de trabalho não é oferecida a nenhum pacote: músicas que alguém separou para decidir depois não são um volume para montar.
+package-sources-note = Um pacote que recebe as músicas de uma lista contém o que essa lista contém. Ele não aparece quando você adiciona músicas a um pacote uma a uma. Listas de trabalho não podem ser usadas, porque guardam músicas separadas para organizar depois.
 sync-button = { $count ->
     [0] Sincronizar com { $count } listas…
     [one] Sincronizar com { $count } lista…
    *[other] Sincronizar com { $count } listas…
   }
-sync-note = Põe o que as listas têm e tira o que elas não têm mais. Toda música que fica mantém o número dela, e o número de uma música que sai fica reservado.
-sync-no-sources-note = Adicione uma lista acima para este pacote ter o que a lista tem.
+sync-note = Adiciona as músicas das listas e remove as que não estão mais nelas. As músicas que ficam mantêm os números, e o número de uma música removida fica reservado.
+sync-no-sources-note = Adicione uma lista acima para preencher este pacote com ela.
 sync-from = com
 sync-adding = { $count ->
-    [0] { $count } entram
-    [one] { $count } entra
-   *[other] { $count } entram
+    [0] { $count } serão adicionadas
+    [one] { $count } será adicionada
+   *[other] { $count } serão adicionadas
   }
 sync-removing = { $count ->
-    [0] { $count } saem, com os números reservados
-    [one] { $count } sai, com o número reservado
-   *[other] { $count } saem, com os números reservados
+    [0] { $count } serão removidas, com os números reservados
+    [one] { $count } será removida, com o número reservado
+   *[other] { $count } serão removidas, com os números reservados
   }
 sync-returning = { $count ->
-    [0] { $count } voltam aos números reservados
-    [one] { $count } volta ao número reservado
-   *[other] { $count } voltam aos números reservados
+    [0] { $count } vão recuperar os números reservados
+    [one] { $count } vai recuperar o número reservado
+   *[other] { $count } vão recuperar os números reservados
   }
 sync-keeping = { $count ->
-    [0] { $count } ficam onde estão
-    [one] { $count } fica onde está
-   *[other] { $count } ficam onde estão
+    [0] { $count } vão continuar como estão
+    [one] { $count } vai continuar como está
+   *[other] { $count } vão continuar como estão
   }
 sync-starts-volumes = { $count ->
     [0] todos os volumes estão cheios, então isto abre { $count } novos
     [one] todos os volumes estão cheios, então isto abre um novo
    *[other] todos os volumes estão cheios, então isto abre { $count } novos
   }
-from-filter-keep-sourced = e ele continua vindo de
+from-filter-keep-sourced = e continuar preenchendo o pacote com
 
-package-raise-first-build = subir a versão em toda montagem depois desta
-package-raise-to = subir a versão para { $version } nesta montagem
-package-raise-not-three-numbers = subir a versão — “{ $version }” não são três números, então não dá
+package-raise-first-build = aumentar a versão em toda montagem depois desta
+package-raise-to = aumentar a versão para { $version } nesta montagem
+package-raise-not-three-numbers = aumentar a versão (não é possível, porque “{ $version }” não são três números)
 
 ## Ajustes ----------------------------------------------------------------------------
 
@@ -740,12 +740,12 @@ settings-machine = Máquina
 settings-base-url = endereço
 settings-save-and-check = Salvar e verificar
 settings-discover = Procurar
-settings-discover-note = Lista as máquinas encontradas nesta rede. Nada muda até você apertar “Usar”.
-settings-machine-used-for = Usada para ouvir uma música de teste e para instalar um pacote pronto.
-settings-here-lead = Esta máquina está neste computador, então a escuta de teste passa o caminho do arquivo e não copia nada. Ela só toca arquivos dentro das pastas listadas no ajuste
-settings-here-tail = dela. Essa lista começa vazia, então a primeira escuta de teste numa instalação nova é recusada.
-settings-elsewhere-lead = Esta máquina está em outro ponto da rede, então a escuta de teste envia a música, o que pode demorar no caso de um vídeo. Ela só aceita envios quando o ajuste
-settings-elsewhere-tail = dela está ligado. Esse ajuste começa desligado, então a primeira escuta de teste numa máquina nova é recusada.
+settings-discover-note = Lista as máquinas encontradas nesta rede. Nada muda até você clicar em “Usar”.
+settings-machine-used-for = Usada para testar uma música e para instalar um pacote pronto.
+settings-here-lead = Esta máquina roda neste computador, então o teste envia a ela o caminho do arquivo, sem copiar o arquivo. Ela só toca arquivos dentro das pastas listadas no ajuste
+settings-here-tail = dela. Essa lista vem vazia numa instalação nova, então o teste falha até você adicionar uma pasta a ela.
+settings-elsewhere-lead = Esta máquina está em outro computador da rede, então o teste envia a música, o que pode demorar no caso de um vídeo. Ela só aceita envios quando o ajuste
+settings-elsewhere-tail = dela está ligado. Esse ajuste vem desligado numa máquina nova, então o teste falha até você ligá-lo.
 settings-which-setting-lead = A mensagem de erro diz qual ajuste mudar. Rode
 settings-on-that-machine = naquela máquina
 settings-which-setting-tail = para achar o arquivo de ajustes.
@@ -754,9 +754,9 @@ settings-backup = Cópia de segurança
 settings-backup-to = gravar a cópia em
 settings-write-backup = Gravar a cópia
 settings-hand-set = { $count ->
-    [0] { $count } músicas têm algo que você digitou.
-    [one] { $count } música tem algo que você digitou.
-   *[other] { $count } músicas têm algo que você digitou.
+    [0] { $count } músicas têm alterações feitas por você.
+    [one] { $count } música tem alterações feitas por você.
+   *[other] { $count } músicas têm alterações feitas por você.
   }
 settings-restore-from = restaurar de
 settings-overwrite = substituir
@@ -771,37 +771,37 @@ settings-kept-in-tail = , que você também pode editar à mão.
 settings-this-folder = Esta pasta
 settings-root = Raiz
 settings-files = Arquivos
-settings-deleted = Jogadas fora
+settings-deleted = Excluídas
 settings-did-not-parse = { $count ->
-    [0] { $count } dos quais não foram lidos
-    [one] { $count } dos quais não foi lido
-   *[other] { $count } dos quais não foram lidos
+    [0] { $count } deles não puderam ser lidos
+    [one] { $count } deles não pôde ser lido
+   *[other] { $count } deles não puderam ser lidos
   }
 
 ## A barra de filtros da lista ----------------------------------------------------------
 
 songs-find-placeholder = título ou artista
-songs-find-title = parte de um título ou de um artista; aspas pedem as palavras nessa ordem
+songs-find-title = parte de um título ou de um artista. Ponha palavras entre aspas para encontrá-las nessa ordem
 songs-only-this-artist = só este artista
-songs-artist-title = todas as músicas exatamente deste intérprete
+songs-artist-title = só as músicas exatamente deste artista
 songs-sort = ordenar por
 songs-sort-title = título
 songs-sort-artist = artista
 songs-sort-suitability = adequação
 songs-sort-length = duração
-songs-sort-updated = mexidas há pouco
-songs-sort-added = adicionadas há pouco
+songs-sort-updated = alteradas recentemente
+songs-sort-added = adicionadas recentemente
 songs-your-score = a sua nota
 songs-your-score-title = a nota que você deu, na coluna Nota
 songs-copies = cópias
 songs-copies-title = quantos arquivos idênticos byte a byte esta música tem no disco
 songs-language = língua
-songs-language-not = deixar de fora
-songs-language-not-title = esconder todas as músicas nesta língua, além das já deixadas de fora
+songs-language-not = excluir
+songs-language-not-title = ocultar todas as músicas nesta língua, além das já excluídas do filtro
 songs-show-filenames = mostrar os nomes dos arquivos
 songs-show-filenames-title = mostrar o nome do arquivo de cada música ao lado do título
 songs-show-first-words = mostrar o início da letra
-songs-show-first-words-title = mostrar a primeira linha da letra de cada música, como o livro de músicas imprime
+songs-show-first-words-title = mostrar a primeira linha da letra de cada música, como aparece no livro de músicas impresso
 songs-show-warnings = mostrar os avisos dos arquivos
 songs-show-warnings-title = mostrar o que a análise encontrou de errado em cada música
 songs-band-quality = Qualidade
@@ -815,28 +815,28 @@ songs-melody-not-found = não encontrado
 songs-band-song = música
 songs-media-type = tipo de mídia
 songs-media-type-title = MIDI, vídeo, MP3+G, ou todos
-songs-any-if-set = qualquer uma, se houver
+songs-any-if-set = qualquer língua conhecida
 songs-tags = etiquetas
-songs-add-tag-title = ampliar para as músicas com esta etiqueta além das já escolhidas
-songs-add-one = acrescentar uma
+songs-add-tag-title = incluir também as músicas com esta etiqueta
+songs-add-one = adicionar uma
 songs-suggested = sugerida
 songs-lyrics = letra
 songs-per-syllable = por sílaba
 songs-per-line = por linha
 songs-lyrics-none = nenhuma
 songs-encoding = codificação
-songs-encoding-title = "adivinhada" é o palpite CP1252, cerca de um terço de um acervo de verdade, e é o texto que vale a pena olhar
+songs-encoding-title = “adivinhada” quer dizer que foi usado o CP1252 como alternativa. Isso é cerca de um terço de um acervo típico, e são as músicas cujo texto vale a pena conferir
 songs-encoding-guessed = adivinhada
 songs-encoding-detected = detectada
 songs-encoding-pinned = fixada
 songs-band-state = situação
 songs-favorite = lista
-songs-filed = guardada
-songs-filed-title = se a música está em alguma lista, em uma que seja arquivo, em nenhuma, em nenhuma definitiva, ou tanto faz
+songs-filed = nas favoritas
+songs-filed-title = se a música está em alguma lista, em uma favorita comum (não uma lista de trabalho), ou em nenhuma
 songs-in-any-favorite = em alguma lista
-songs-in-filed-favorite = em lista definitiva, não de trabalho
+songs-in-filed-favorite = em uma favorita comum, não de trabalho
 songs-in-no-favorite = em nenhuma lista
-songs-in-no-filed-favorite = em nenhuma lista definitiva, fora as de trabalho
+songs-in-no-filed-favorite = em nenhuma favorita comum
 songs-more-than-one = mais de 1
 songs-more-than-ten = mais de 10
 songs-added = adicionada
@@ -849,7 +849,7 @@ songs-every-version = todas as versões
 songs-every-version-title = mostrar todo arquivo de uma gravação, e não só a melhor cópia de cada
 songs-not-packaged = fora de pacotes
 songs-only-deleted = só as excluídas
-songs-only-deleted-title = mostrar o que foi jogado fora em vez do acervo
+songs-only-deleted-title = mostrar só as músicas excluídas
 
 kind-midi = MIDI
 kind-video = vídeo
@@ -864,89 +864,89 @@ songs-tab-tags = Etiquetas
 songs-tab-titles = Títulos
 songs-tab-analysis = Análise
 songs-tab-delete = Excluir
-songs-scope-ticked = as músicas marcadas
+songs-scope-ticked = as músicas selecionadas
 songs-scope-matching = todas as músicas da lista
 songs-to = para
 songs-set-language-of = definir a língua de
 songs-only-if-not-set = só se ainda não tiver
-songs-tag-add = pôr
-songs-tag-remove = tirar
-songs-delete = jogar fora
-songs-undelete = trazer de volta
-songs-delete-note = uma música jogada fora não aparece em lista nenhuma além de "só as excluídas", e seus arquivos não são lidos de novo
+songs-tag-add = adicionar
+songs-tag-remove = remover
+songs-delete = excluir
+songs-undelete = restaurar
+songs-delete-note = uma música excluída só aparece com o filtro "só as excluídas", e os arquivos dela não são lidos de novo
 songs-the-tag = a etiqueta
-songs-tag-title = só letras ASCII, números e -; os acentos caem, então "Forró" vira "forro"
+songs-tag-title = Só letras ASCII, números e - são permitidos. Os acentos são removidos, então "Forró" vira "forro"
 songs-apply = Aplicar
-songs-make-package-called = fazer um pacote com todas as músicas da lista, chamado
-songs-make = Fazer
-songs-add = pôr
-songs-no-packages-lead = Nenhum pacote ainda - faça um na página
-songs-no-favorites-lead = Nenhuma lista ainda - faça uma na página
+songs-make-package-called = criar um pacote com todas as músicas da lista, chamado
+songs-make = Criar
+songs-add = adicionar
+songs-no-packages-lead = Nenhum pacote ainda. Crie um na página
+songs-no-favorites-lead = Nenhuma lista ainda. Crie uma na página
 songs-page-tail = .
-songs-put-into = pôr em
-songs-take-out-of = tirar de
+songs-put-into = adicionar a
+songs-take-out-of = remover de
 songs-title-from-filename = Título a partir do nome do arquivo
-songs-title-from-filename-note = Troca o título das músicas marcadas pelo nome do arquivo delas, e limpa o artista que o arquivo declarava.
-songs-fix-capitals = Arrumar as maiúsculas
-songs-fix-capitals-note = Põe maiúscula em cada palavra do título e do artista das músicas marcadas, deixando pequenas as palavras curtas como "the" e "de". É uma primeira passada: um nome digitado por você que já mistura maiúsculas fica como está.
+songs-title-from-filename-note = Troca o título das músicas selecionadas pelo nome do arquivo delas, e limpa o artista definido no arquivo.
+songs-fix-capitals = Corrigir maiúsculas
+songs-fix-capitals-note = Põe maiúscula em cada palavra do título e do artista das músicas selecionadas, menos nas palavras curtas como "the" e "de". Nomes digitados por você que já misturam maiúsculas e minúsculas não são alterados.
 songs-split-artist = Artista a partir do título
-songs-split-artist-note = Divide o título das músicas marcadas no primeiro "-" e põe no artista o que vem antes dele. Só uma música que está sem artista.
+songs-split-artist-note = Divide o título das músicas selecionadas no primeiro "-" e passa a parte antes dele para o artista. Só as músicas sem artista são alteradas.
 songs-recalculate-of = recalcular a adequação de
 songs-recalculate = Recalcular
-songs-recalculate-note = Lê cada arquivo de novo. O que você digitou fica como está.
+songs-recalculate-note = Lê cada arquivo de novo. As alterações feitas por você são mantidas.
 songs-hint = Sugerir qual tocar primeiro
 songs-hint-clear = Limpar
-songs-hint-note = Numera as músicas MIDI marcadas 1, 2, 3... A lista não se mexe e nada é salvo.
+songs-hint-note = Numera as músicas MIDI selecionadas 1, 2, 3..., as melhores primeiro. A ordem da lista não muda e nada é salvo.
 
 ## A página de uma música ------------------------------------------------------------
 
 song-back = voltar para a lista
-song-no-title-title = o arquivo não traz título - mostrando o nome dele
+song-no-title-title = o arquivo não tem título, então o nome do arquivo é mostrado
 song-test-play = Ouvir
 song-open-in-os = Abrir no sistema
 song-similar = Nomes parecidos
-song-words = Mesmas palavras
+song-words = Mesma letra
 song-download = Baixar
 song-youtube = YouTube
 song-favorites-title = as listas em que esta música está
 
 song-merged-lead = Esta música está marcada como a mesma gravação de
 song-another-song = outra música
-song-merged-tail = , então fica escondida da lista.
+song-merged-tail = , então ela fica oculta na lista de músicas.
 song-unmerge = Desfazer
-song-duplicate-lead = Outro arquivo parece a mesma gravação e é melhor, então a lista mostra
+song-duplicate-lead = Outro arquivo parece ser a mesma gravação e tem qualidade melhor, então a lista mostra
 song-that-one = aquele
-song-duplicate-tail = no lugar deste. Ninguém decidiu isso; foi deduzido dos dois arquivos.
+song-duplicate-tail = no lugar deste. Isso foi detectado automaticamente comparando os dois arquivos.
 song-show-anyway = Mostrar mesmo assim
-song-show-anyway-title = voltar a listar este arquivo sozinho, até a próxima comparação
+song-show-anyway-title = mostrar este arquivo na lista de novo, até a próxima busca por repetidas
 
 song-tab-details = Detalhes
 song-tab-files = Arquivos
-song-tab-filing = Organização
+song-tab-filing = Organizar
 song-tab-lyrics = Letra
 song-tab-advanced = Avançado
 
 song-lyrics-heading = Letra na tela
 song-lyrics-automatic = Automático
-song-lyrics-automatic-hidden = não mostrar, porque não há nada a acompanhar
-song-lyrics-automatic-shown = mostrar
+song-lyrics-automatic-hidden = oculta, porque o arquivo não tem letra para acompanhar
+song-lyrics-automatic-shown = mostrada
 song-lyrics-show = Sempre mostrar
 song-lyrics-hide = Nunca mostrar
 song-lyrics-note =
-    A máquina toca a música de qualquer jeito. Desligue a letra de um arquivo cuja letra está fora
-    do tempo, traz os dados de quem fez o arranjo, ou é de outra música. A televisão então diz
-    "sem letra" no canto. Monte o pacote de novo para uma mudança aqui chegar a uma máquina.
+    A música toca de qualquer jeito. Desligue a letra de um arquivo cuja letra está fora de
+    sincronia, traz anotações de quem fez o arranjo em vez da letra, ou é de outra música. A tela
+    então mostra "sem letra" no canto. Monte o pacote de novo para aplicar esta mudança numa máquina.
 
 package-tab-songs = Músicas
 package-tab-sources = Fontes
 package-tab-build = Montagem
 
-song-file-says-nothing = (o arquivo não diz)
-song-language-declared = Em branco, então esta música conta como { $name } - o cabeçalho do arquivo diz { $code }.
-song-language-declared-default = Em branco, então esta música conta como { $name }. O cabeçalho do arquivo diz { $code }, que é o que a maioria dos arquivos de karaokê diz, seja qual for a língua.
-song-language-from-encoding = Em branco, então esta música conta como { $name } - deduzido da codificação em que a letra está escrita.
-song-language-guessed = Em branco, então esta música conta como { $name } - lido da própria letra, { $percent }% de certeza.
-song-language-unknown-code = O cabeçalho do arquivo diz { $code }, que não é um código de língua que esta versão conheça.
+song-file-says-nothing = (não definido no arquivo)
+song-language-declared = Não definida, então esta música é tratada como { $name }. O cabeçalho do arquivo diz { $code }.
+song-language-declared-default = Não definida, então esta música é tratada como { $name }. O cabeçalho do arquivo diz { $code }, que a maioria dos arquivos de karaokê usa, seja qual for a língua.
+song-language-from-encoding = Não definida, então esta música é tratada como { $name }, com base na codificação da letra.
+song-language-guessed = Não definida, então esta música é tratada como { $name }, detectada pela letra com { $percent }% de confiança.
+song-language-unknown-code = O cabeçalho do arquivo diz { $code }, que não é um código de língua que esta versão reconheça.
 
 song-transpose = Transpor
 song-semitones = semitons, por padrão
@@ -965,20 +965,20 @@ song-melody-no-candidates = não encontrado - nenhum instrumento toca nota algum
 song-melody-nothing-monophonic = não encontrado - nenhum canal toca uma nota por vez
 song-melody-outside-vocal-range = não encontrado - todo canal que toca uma nota por vez está fora da extensão da voz
 song-melody-silent-under-the-words = não encontrado - nenhum canal toca enquanto a letra é cantada
-song-melody-no-supporting-evidence = não encontrado - nada liga um canal que toca uma nota por vez à letra
+song-melody-no-supporting-evidence = não encontrado - nenhum canal que toca uma nota por vez acompanha a letra
 song-melody-ambiguous = não encontrado - dois ou mais canais servem igualmente bem
 song-format = Formato
 column-length-full = Duração
 song-content-label = Conteúdo
 song-content = { $notes } notas em { $channels } canais - { $lines } linhas, { $syllables } sílabas
 song-encoding = Codificação
-song-encoding-guess = É um palpite. Leia a letra na aba Letra e fixe a codificação certa se o texto estiver errado.
+song-encoding-guess = Isto é um palpite. Confira a letra na aba Letra e fixe a codificação certa se o texto estiver errado.
 song-picture = Imagem
 song-codecs = Codecs
 song-audio = áudio
 song-graphics-file = Arquivo de gráficos
 song-graphics = Gráficos
-song-cdg-length = a letra corre por { $words }
+song-cdg-length = a letra dura { $words }
 song-cdg-audio = { $channels ->
     [0] { $channels } canais
     [one] { $channels } canal
@@ -999,7 +999,7 @@ song-files-heading = { $count ->
     [one] Arquivos no disco
    *[other] Arquivos no disco - { $count } cópias idênticas
   }
-song-no-files = Nenhum arquivo desta música está mais dentro da pasta do acervo. Ela fica porque um pacote ainda a nomeia; leia de novo depois de restaurar a pasta, ou tire-a do pacote.
+song-no-files = Nenhum arquivo desta música está mais na pasta do acervo. Ela foi mantida porque um pacote ainda a inclui. Restaure a pasta e leia de novo, ou remova a música do pacote.
 song-bytes = bytes
 song-folder-title = todas as músicas desta pasta, subpastas incluídas
 song-songs-in-folder = músicas nesta pasta
@@ -1009,17 +1009,17 @@ song-versions-heading = { $count ->
    *[other] Outras versões - { $count }
   }
 song-no-other-versions = Nenhum outro arquivo aqui parece esta gravação.
-song-other-versions-note = Bytes diferentes, a mesma forma e o mesmo nome. A lista mostra um destes e esconde os outros, para nada ser organizado duas vezes. Qual deles é de fato a mesma gravação se descobre ouvindo, e é para isso que servem os botões de tocar.
+song-other-versions-note = Estes arquivos têm conteúdo diferente, mas a mesma estrutura e o mesmo nome. A lista mostra um deles e oculta os outros, para você não organizar a mesma música duas vezes. Use os botões de tocar para conferir se são mesmo a mesma gravação.
 song-test-play-version-title = ouvir, para saber se é a mesma gravação
 song-not-the-same = Não é a mesma
-song-not-the-same-title = parar de agrupar estas duas, para sempre
+song-not-the-same-title = nunca mais agrupar estas duas
 
-song-tag-title = o que você digitar vira um identificador simples, e só letras ASCII, números e - sobrevivem
-song-no-favorites-defined = Nenhuma lista criada.
+song-tag-title = o que você digitar é convertido para minúsculas, e só letras ASCII, números e - são mantidos
+song-no-favorites-defined = Nenhuma lista ainda.
 song-save-favorites = Salvar as listas
 song-no-packages = Em nenhum pacote.
 song-as-number = com o número
-song-add-to-package = Pôr num pacote
+song-add-to-package = Adicionar a um pacote
 song-replace-number = Pôr no lugar do número
 song-replace-in = em
 song-replace = Trocar
@@ -1037,9 +1037,9 @@ song-instrument-in-file = Instrumento no arquivo
 song-notes-column = Notas
 song-track = Trilha
 song-ignore-bank = Ignorar a seleção de banco
-song-silence = Silenciar
+song-silence = Mudo
 song-recentre-bend = Corrigir bend preso
-song-recentre-bend-title = Esta parte entorta uma nota e não a desentorta por completo, então as notas seguintes tocam desafinadas. Marque para desfazer o bend antes dessas notas.
+song-recentre-bend-title = Esta parte aplica um bend numa nota e não o desfaz por completo, então as notas seguintes tocam desafinadas. Marque para zerar o bend antes dessas notas.
 song-play-as = Tocar como
 song-drums = bateria
 song-no-melody = sem melodia
@@ -1049,35 +1049,35 @@ song-save-corrections = Salvar as correções
 
 ## O que uma ação responde --------------------------------------------------------------
 
-said-added-to-favorite = Guardada nessa lista.
-said-build-it-first = Monte o pacote primeiro — não há arquivo para instalar.
+said-added-to-favorite = Adicionada a essa lista.
+said-build-it-first = Monte o pacote primeiro. Ainda não há arquivo para instalar.
 said-choose-a-favorite = Escolha uma lista primeiro.
 said-corrections-saved = Correções salvas.
-said-favorite-created = { $name } criada. Marque músicas nela pela página Músicas.
+said-favorite-created = { $name } criada. Adicione músicas a ela pela página Músicas.
 said-favorite-renamed = Renomeada para { $name }.
-said-favorite-deleted = Excluída. As músicas que ela tinha ficam como estão.
-said-favorite-gone = Essa lista sumiu. Recarregue a página.
-said-filter-already-gone = Esse já não existe.
+said-favorite-deleted = Excluída. As músicas dela não foram alteradas.
+said-favorite-gone = Essa lista não existe mais. Recarregue a página.
+said-filter-already-gone = Esse filtro já foi excluído.
 said-filter-renamed = Renomeado para { $name }.
 said-filter-saved = Salvo como { $name }.
-said-filter-saved-not-drawn = { $name } foi salvo. A faixa não pôde ser redesenhada: { $error }
+said-filter-saved-not-drawn = { $name } foi salvo, mas a lista de filtros salvos não pôde ser atualizada: { $error }
 said-filter-updated = { $name } foi atualizado.
-said-forgotten = Esquecido.
+said-forgotten = Removido.
 said-in-no-favorites = Em nenhuma lista.
-said-name-first = Dê um nome primeiro.
-said-name-the-backup = Diga de qual arquivo de cópia restaurar.
+said-name-first = Digite um nome primeiro.
+said-name-the-backup = Informe o arquivo de cópia de segurança a restaurar.
 said-name-the-package = Dê um nome ao pacote primeiro.
-said-no-folder-given = Nenhuma pasta foi indicada.
+said-no-folder-given = Nenhuma pasta foi informada.
 said-no-folder-open = Nenhuma pasta está aberta.
 said-no-numbers-to-clear = Não há números para limpar.
 said-not-a-number = Isso não é um número.
 said-now-number = Agora é o número { $number }.
 said-choose-a-package = Escolha um pacote primeiro.
-confirm-replace = O número { $number } em { $package } é { $old }. Pôr { $new } no lugar?
+confirm-replace = O número { $number } em { $package } é { $old }. Colocar { $new } no lugar?
 confirm-replace-favorites = { $count ->
-    [0] Este pacote segue as listas { $favorites }, então { $new } também entra no lugar nelas.
-    [one] Este pacote segue a lista { $favorites }, então { $new } também entra no lugar nela.
-   *[other] Este pacote segue as listas { $favorites }, então { $new } também entra no lugar nelas.
+    [0] Este pacote recebe as músicas das listas { $favorites }, então { $new } também entra no lugar nelas.
+    [one] Este pacote recebe as músicas da lista { $favorites }, então { $new } também entra no lugar nela.
+   *[other] Este pacote recebe as músicas das listas { $favorites }, então { $new } também entra no lugar nelas.
   }
 said-replaced = { $new } agora é o número { $number } em { $package }, no lugar de { $old }.
 said-replaced-in-favorites = Também entrou no lugar em { $favorites }.
@@ -1086,35 +1086,35 @@ said-replace-held = O número { $number } em { $package } está reservado para {
 said-held-filled = O número { $number } está preenchido.
 said-held-released = O número { $number } está liberado. A próxima sincronização pode dá-lo a outra música.
 said-replace-same-song = Esta música já tem o número { $number } ali.
-said-replace-already-in = Esta música já está nesse pacote, com o número { $number } em { $package }. Tire-a de lá primeiro, ou troque outra música por ela.
-said-replace-merged = Esta música foi juntada a outra. Troque pela outra.
-said-replace-deleted = Esta música foi jogada fora. Traga ela de volta primeiro, ou escolha outra.
+said-replace-already-in = Esta música já está nesse pacote, com o número { $number } em { $package }. Remova-a de lá primeiro, ou troque outra música por ela.
+said-replace-merged = Esta música foi juntada a outra. Use a outra música.
+said-replace-deleted = Esta música foi excluída. Restaure-a primeiro, ou escolha outra.
 said-nothing-change = Nada a mudar.
-said-nothing-is-ticked = Nada está marcado.
+said-nothing-is-ticked = Nenhuma música está selecionada.
 said-nothing-matches-filter = Nada corresponde a esse filtro.
-said-nothing-to-drop = Nada a tirar: cada música dela é uma gravação diferente.
-said-nothing-was-ticked = Nada foi marcado.
+said-nothing-to-drop = Nada a remover: cada música dela é uma gravação diferente.
+said-nothing-was-ticked = Nenhuma música foi selecionada.
 said-opened-in-browser = Aberto no seu navegador.
-said-package-created = { $name } criado. Abra para escolher o que entra e para montar.
-said-package-deleted = Excluído. Qualquer .kmpkg já gravado fica como está.
+said-package-created = { $name } criado. Abra-o para escolher as músicas e montá-lo.
+said-package-deleted = Excluído. Os arquivos .kmpkg já montados não foram excluídos.
 said-rated = Nota { $value }/10.
 said-rating-cleared = Nota apagada.
 said-lyrics-hidden = A letra não será mostrada enquanto esta música tocar.
 said-lyrics-shown = A letra será mostrada enquanto esta música tocar.
-said-lyrics-automatic = A letra segue o que a análise encontrar.
-said-removed-from-favorite = Tirada dessa lista.
-said-removed = Tirado deste pacote. A música em si fica como está.
+said-lyrics-automatic = A letra é mostrada ou ocultada automaticamente.
+said-removed-from-favorite = Removida dessa lista.
+said-removed = Removida deste pacote. A música em si não foi alterada.
 said-renumbered = { $count ->
     [0] { $count } músicas renumeradas a partir do primeiro número deste pacote, mantendo a ordem.
     [one] { $count } música renumerada a partir do primeiro número deste pacote, mantendo a ordem.
    *[other] { $count } músicas renumeradas a partir do primeiro número deste pacote, mantendo a ordem.
   }
 said-saved = Salvo.
-said-volume-format-refused = O nome do volume precisa ter {"{"}n{"}"}, onde vai o número, ou todos os volumes seriam gravados num arquivo só. “{ $format }” não foi salvo.
+said-volume-format-refused = O nome do volume precisa conter {"{"}n{"}"} para o número, ou todos os volumes seriam gravados no mesmo arquivo. “{ $format }” não foi salvo.
 said-saved-no-tags = Salvo. Nenhuma etiqueta é sugerida agora.
-said-suggestion-pass-unfinished = a comparação não terminou
+said-suggestion-pass-unfinished = a busca por repetidas não terminou
 said-type-a-tag = Digite uma etiqueta primeiro.
-said-unmerged = Desfeito. Ela volta a aparecer na lista.
+said-unmerged = Desfeito. Ela volta a aparecer na lista de músicas.
 
 ## ...e o que uma ação responde quando conta alguma coisa ------------------------------
 
@@ -1124,34 +1124,34 @@ said-language-set = { $count ->
    *[other] A língua de { $count } músicas foi definida.
   }
 said-tag-set = { $count ->
-    [0] A etiqueta foi posta em { $count } músicas.
-    [one] A etiqueta foi posta em { $count } música.
-   *[other] A etiqueta foi posta em { $count } músicas.
+    [0] A etiqueta foi adicionada a { $count } músicas.
+    [one] A etiqueta foi adicionada a { $count } música.
+   *[other] A etiqueta foi adicionada a { $count } músicas.
   }
 said-tag-removed = { $count ->
-    [0] A etiqueta foi tirada de { $count } músicas.
-    [one] A etiqueta foi tirada de { $count } música.
-   *[other] A etiqueta foi tirada de { $count } músicas.
+    [0] A etiqueta foi removida de { $count } músicas.
+    [one] A etiqueta foi removida de { $count } música.
+   *[other] A etiqueta foi removida de { $count } músicas.
   }
 said-deleted = { $count ->
-    [0] { $count } músicas jogadas fora.
-    [one] { $count } música jogada fora.
-   *[other] { $count } músicas jogadas fora.
+    [0] { $count } músicas excluídas.
+    [one] { $count } música excluída.
+   *[other] { $count } músicas excluídas.
   }
 said-undeleted = { $count ->
-    [0] { $count } músicas trazidas de volta.
-    [one] { $count } música trazida de volta.
-   *[other] { $count } músicas trazidas de volta.
+    [0] { $count } músicas restauradas.
+    [one] { $count } música restaurada.
+   *[other] { $count } músicas restauradas.
   }
 said-filed = { $count ->
-    [0] { $count } músicas guardadas.
-    [one] { $count } música guardada.
-   *[other] { $count } músicas guardadas.
+    [0] { $count } músicas adicionadas.
+    [one] { $count } música adicionada.
+   *[other] { $count } músicas adicionadas.
   }
 said-took-out = { $count ->
-    [0] { $count } músicas tiradas.
-    [one] { $count } música tirada.
-   *[other] { $count } músicas tiradas.
+    [0] { $count } músicas removidas.
+    [one] { $count } música removida.
+   *[other] { $count } músicas removidas.
   }
 said-re-reading = { $count ->
     [0] Relendo { $count } arquivos. Acompanhe na página Leitura.
@@ -1163,48 +1163,48 @@ said-cleared-numbers = { $count ->
     [one] { $count } número limpo.
    *[other] { $count } números limpos.
   }
-said-not-a-tag = { $typed } não é uma etiqueta — uma etiqueta é feita de letras ASCII, números e hífen. Os acentos caem, então um o acentuado vira um o simples; o resto não passa.
-said-encoding-pinned = { $encoding } fixada. Todo pacote montado com esta música vai lê-la assim.
-said-now-a-working-list = { $name } agora é uma lista de trabalho. As músicas dela não contam mais como arquivadas.
-said-now-a-filing = { $name } voltou a ser um arquivamento.
+said-not-a-tag = { $typed } não é uma etiqueta válida. Uma etiqueta só pode ter letras ASCII, números e hífens. Os acentos são removidos, então um o acentuado vira um o simples, mas outros caracteres não são permitidos.
+said-encoding-pinned = { $encoding } fixada. Todo pacote montado com esta música vai usar esta codificação.
+said-now-a-working-list = { $name } agora é uma lista de trabalho. As músicas dela não contam mais como estando numa favorita comum.
+said-now-a-filing = { $name } voltou a ser uma favorita comum.
 said-dropped-second-copies = { $count ->
-    [0] { $count } entradas tiradas. A melhor cópia que a lista guardava de cada música ficou.
-    [one] { $count } entrada tirada. A melhor cópia que a lista guardava de cada música ficou.
-   *[other] { $count } entradas tiradas. A melhor cópia que a lista guardava de cada música ficou.
+    [0] { $count } entradas removidas. A melhor cópia de cada música continua na lista.
+    [one] { $count } entrada removida. A melhor cópia de cada música continua na lista.
+   *[other] { $count } entradas removidas. A melhor cópia de cada música continua na lista.
   }
-said-grouping-done = { $groups } grupos parecem uma mesma gravação, escondendo { $hidden } músicas. { $pairs } pares.
-said-version-refused = Uma versão são três números separados por pontos — 1.0.0, por exemplo. “{ $version }” não é, e não foi salva.
-said-start-number-refused = Um pacote numera as músicas de 1 a { $highest }. A máquina acrescenta o bloco, então um primeiro número acima disso seria discado como de outro pacote. { $number } não foi salvo.
-said-package-full = { $name } não tem mais números. Um pacote guarda { $highest } músicas e este está cheio.
-said-name-has-no-file-name = { $name } não deixa nada que sirva de nome de arquivo. Tente um nome com letras ou números.
+said-grouping-done = { $groups } grupos de gravações repetidas encontrados, ocultando { $hidden } músicas ({ $pairs } pares).
+said-version-refused = Uma versão precisa ter três números separados por pontos, como 1.0.0. “{ $version }” não foi salva.
+said-start-number-refused = Os números das músicas de um pacote vão de 1 a { $highest }. A máquina acrescenta os milhares do pacote, então um primeiro número maior pertenceria a outro pacote. { $number } não foi salvo.
+said-package-full = { $name } está cheio. Um pacote comporta { $highest } músicas.
+said-name-has-no-file-name = { $name } não pode ser usado como nome de arquivo. Use um nome com letras ou números.
 said-spec-written = { $count ->
-    [0] { $file } gravado, descrevendo { $count } músicas. Edite em qualquer editor de texto e monte com o km-pack, ou continue montando por esta página, que lê a mesma descrição sem o arquivo.
-    [one] { $file } gravado, descrevendo { $count } música. Edite em qualquer editor de texto e monte com o km-pack, ou continue montando por esta página, que lê a mesma descrição sem o arquivo.
-   *[other] { $file } gravado, descrevendo { $count } músicas. Edite em qualquer editor de texto e monte com o km-pack, ou continue montando por esta página, que lê a mesma descrição sem o arquivo.
+    [0] { $file } salvo, com { $count } músicas. Você pode editá-lo em qualquer editor de texto e montá-lo com o km-pack, ou continuar montando por esta página, que não precisa do arquivo.
+    [one] { $file } salvo, com { $count } música. Você pode editá-lo em qualquer editor de texto e montá-lo com o km-pack, ou continuar montando por esta página, que não precisa do arquivo.
+   *[other] { $file } salvo, com { $count } músicas. Você pode editá-lo em qualquer editor de texto e montá-lo com o km-pack, ou continuar montando por esta página, que não precisa do arquivo.
   }
-said-build-gone = { $file } não está mais lá. Monte de novo.
-said-import-uncurated = O arquivo está marcado como sem curadoria, e cada compilação deste pacote mantém a marca.
+said-build-gone = { $file } não existe mais. Monte de novo.
+said-import-uncurated = O arquivo está marcado como sem curadoria, e cada montagem deste pacote mantém essa marca.
 said-imported-all = { $count ->
-    [0] { $package } importado com { $count } músicas, todas ligadas a arquivos desta pasta.
-    [one] { $package } importado com { $count } música, ligada a um arquivo desta pasta.
-   *[other] { $package } importado com { $count } músicas, todas ligadas a arquivos desta pasta.
+    [0] { $package } importado com { $count } músicas, todas associadas a arquivos desta pasta.
+    [one] { $package } importado com { $count } música, associada a um arquivo desta pasta.
+   *[other] { $package } importado com { $count } músicas, todas associadas a arquivos desta pasta.
   }
 said-imported = { $count ->
     [0] { $package } importado com { $count } músicas.
     [one] { $package } importado com { $count } música.
    *[other] { $package } importado com { $count } músicas.
   }
-said-machine-reached = Salvo. Falei com “{ $name }” em { $url }.
-said-machine-saved-no-answer = { $url } salvo, mas nenhuma máquina respondeu lá ainda: { $why }
-said-backup-written = { $file } gravado: { $songs ->
+said-machine-reached = Salvo. Conectado a “{ $name }” em { $url }.
+said-machine-saved-no-answer = { $url } salvo, mas nenhuma máquina respondeu nesse endereço: { $why }
+said-backup-written = { $file } salvo: { $songs ->
     [0] { $songs } músicas
     [one] { $songs } música
    *[other] { $songs } músicas
-  } com algo que você digitou, e { $favorites ->
+  } com alterações feitas por você, e { $favorites ->
     [0] { $favorites } listas
     [one] { $favorites } lista
    *[other] { $favorites } listas
-  }. Guarde fora desta pasta — é a metade deste acervo que uma nova leitura não refaz.
+  }. Guarde o arquivo fora desta pasta. Ele contém o seu trabalho, que uma nova leitura não consegue recriar.
 said-restored = { $songs ->
     [0] { $songs } músicas restauradas
     [one] { $songs } música restaurada
@@ -1218,7 +1218,7 @@ said-restored = { $songs ->
     [one] { $merges } junção registrada
    *[other] { $merges } junções registradas
   }.
-said-restored-later-format = Este arquivo foi gravado por uma versão mais nova (formato { $format }); tudo o que esta entende foi lido mesmo assim.
+said-restored-later-format = Este arquivo foi gravado por uma versão mais nova (formato { $format }). Tudo o que esta versão entende foi restaurado.
 
 ## O que uma etiqueta diz sobre um filtro -------------------------------------------------
 
@@ -1260,8 +1260,8 @@ chip-more-than-one-copy = mais de uma cópia
 ## ...e o resto do que uma ação responde --------------------------------------------------
 
 said-no-address-yet = O programa ainda não sabe o próprio endereço.
-said-nothing-ticked-on-disk = Nada está marcado, ou nenhuma música marcada ainda tem arquivo no disco.
-said-nothing-matching-on-disk = Nada corresponde a esse filtro, ou nada nele ainda tem arquivo no disco.
+said-nothing-ticked-on-disk = Nenhuma música está selecionada, ou nenhuma das selecionadas ainda tem arquivo no disco.
+said-nothing-matching-on-disk = Nada corresponde a esse filtro, ou nenhuma das músicas encontradas ainda tem arquivo no disco.
 said-titles-taken = { $count ->
     [0] O título de { $count } músicas veio do nome dos arquivos, e o artista foi limpo.
     [one] O título de { $count } música veio do nome do arquivo, e o artista foi limpo.
@@ -1273,102 +1273,102 @@ said-titles-taken-short = { $count ->
    *[other] O título de { $count } músicas veio do nome dos arquivos, e o artista foi limpo; { $short } não tinham nome de arquivo para usar.
   }
 said-capitals-fixed = { $count ->
-    [0] As maiúsculas de { $count } músicas foram arrumadas.
-    [one] As maiúsculas de { $count } música foram arrumadas.
-   *[other] As maiúsculas de { $count } músicas foram arrumadas.
+    [0] As maiúsculas de { $count } músicas foram corrigidas.
+    [one] As maiúsculas de { $count } música foram corrigidas.
+   *[other] As maiúsculas de { $count } músicas foram corrigidas.
   }
 said-capitals-fixed-short = { $count ->
-    [0] As maiúsculas de { $count } músicas foram arrumadas; { $short } já tinham maiúsculas próprias.
-    [one] As maiúsculas de { $count } música foram arrumadas; { $short } já tinha maiúsculas próprias.
-   *[other] As maiúsculas de { $count } músicas foram arrumadas; { $short } já tinham maiúsculas próprias.
+    [0] As maiúsculas de { $count } músicas foram corrigidas. { $short } já misturavam maiúsculas e minúsculas.
+    [one] As maiúsculas de { $count } música foram corrigidas. { $short } já misturava maiúsculas e minúsculas.
+   *[other] As maiúsculas de { $count } músicas foram corrigidas. { $short } já misturavam maiúsculas e minúsculas.
   }
 said-artist-split = { $count ->
-    [0] O artista saiu do título de { $count } músicas.
-    [one] O artista saiu do título de { $count } música.
-   *[other] O artista saiu do título de { $count } músicas.
+    [0] O artista foi tirado do título de { $count } músicas.
+    [one] O artista foi tirado do título de { $count } música.
+   *[other] O artista foi tirado do título de { $count } músicas.
   }
 said-artist-split-short = { $count ->
-    [0] O artista saiu do título de { $count } músicas; { $short } já tinham artista ou não tinham "-" no título.
-    [one] O artista saiu do título de { $count } música; { $short } já tinha artista ou não tinha "-" no título.
-   *[other] O artista saiu do título de { $count } músicas; { $short } já tinham artista ou não tinham "-" no título.
+    [0] O artista foi tirado do título de { $count } músicas. { $short } já tinham artista ou não tinham "-" no título.
+    [one] O artista foi tirado do título de { $count } música. { $short } já tinha artista ou não tinha "-" no título.
+   *[other] O artista foi tirado do título de { $count } músicas. { $short } já tinham artista ou não tinham "-" no título.
   }
-said-nothing-ticked-is-midi = Nada do que está marcado é um arquivo MIDI, e um vídeo ou um MP3+G é 10 pelo que é, e não por medição.
+said-nothing-ticked-is-midi = Nenhuma das músicas selecionadas é um arquivo MIDI. Músicas de vídeo e MP3+G sempre têm adequação 10, então não há o que comparar.
 said-numbered = { $count ->
     [0] { $count } músicas numeradas, as melhores primeiro.
     [one] { $count } música numerada, a melhor primeiro.
    *[other] { $count } músicas numeradas, as melhores primeiro.
   }
 said-numbered-skipped = { $count ->
-    [0] { $count } músicas numeradas, as melhores primeiro. { $skipped } não são arquivos MIDI e não têm o que comparar.
-    [one] { $count } música numerada, a melhor primeiro. { $skipped } não são arquivos MIDI e não têm o que comparar.
-   *[other] { $count } músicas numeradas, as melhores primeiro. { $skipped } não são arquivos MIDI e não têm o que comparar.
+    [0] { $count } músicas numeradas, as melhores primeiro. { $skipped } não são arquivos MIDI, então foram puladas.
+    [one] { $count } música numerada, a melhor primeiro. { $skipped } não são arquivos MIDI, então foram puladas.
+   *[other] { $count } músicas numeradas, as melhores primeiro. { $skipped } não são arquivos MIDI, então foram puladas.
   }
-said-handed-to-opener = { $file } foi entregue ao sistema para abrir. Isso acontece na máquina que está rodando o package builder, então se o seu navegador está em outro lugar, use Baixar.
+said-handed-to-opener = { $file } foi aberto com o aplicativo padrão no computador que está rodando o Package Builder. Se o seu navegador está em outro computador, use Baixar.
 said-could-not-open = não foi possível abrir: { $why }
-said-worker-died = a linha de trabalho morreu: { $why }
-said-shown-again = Volta a aparecer na lista. A próxima comparação a esconde de novo; descarte o par em vez disso.
-said-pair-dismissed = Anotado. As duas não serão mais agrupadas, e cada uma aparece por si.
+said-worker-died = a tarefa em segundo plano parou inesperadamente: { $why }
+said-shown-again = Aparece na lista de novo, até a próxima busca por repetidas ocultá-la. Para manter as duas, marque o par como diferente.
+said-pair-dismissed = Pronto. Estas duas não serão mais agrupadas, e as duas aparecem na lista de músicas.
 
 ## O que uma montagem, uma importação ou uma restauração relata -------------------------
 
-said-package-needs-a-name = Um pacote precisa de um nome — é por ele que você vai reconhecê-lo, e o identificador é gerado.
-said-default-language-set = Salvo. As músicas sem língua própria entram como { $code } — só no pacote; nada é gravado de volta nas músicas.
-said-default-language-cleared = Salvo. Uma música sem língua agora impede a montagem e aparece listada para você classificar.
+said-package-needs-a-name = Um pacote precisa de um nome. O nome é o que você vê, e o ID é gerado.
+said-default-language-set = Salvo. As músicas sem língua entram como { $code }. Isso só afeta o pacote, não as músicas.
+said-default-language-cleared = Salvo. Uma música sem língua agora interrompe a montagem e aparece listada para você definir a língua dela.
 said-package-made = { $count ->
-    [0] { $package } feito com { $count } músicas. Está na página Pacotes, onde é montado.
-    [one] { $package } feito com { $count } música. Está na página Pacotes, onde é montado.
-   *[other] { $package } feito com { $count } músicas. Está na página Pacotes, onde é montado.
+    [0] { $package } criado com { $count } músicas. Monte-o pela página Pacotes.
+    [one] { $package } criado com { $count } música. Monte-o pela página Pacotes.
+   *[other] { $package } criado com { $count } músicas. Monte-o pela página Pacotes.
   }
-said-package-made-sourced = Ele continua vindo daquela lista, então não aparece onde se põem músicas num pacote uma a uma. Sincronizar, na página dele, é o que mantém os dois juntos.
-said-package-took-the-first = O filtro pegou mais músicas do que um pacote comporta, então as { $count } primeiras desta ordem entraram.
+said-package-made-sourced = Ele continua recebendo as músicas daquela lista, então não aparece quando você adiciona músicas a um pacote uma a uma. Use Sincronizar, na página dele, para mantê-lo em dia com a lista.
+said-package-took-the-first = O filtro encontrou mais músicas do que um pacote comporta, então só as { $count } primeiras desta ordem foram adicionadas.
 said-package-no-room = { $count ->
-    [0] { $count } delas ficaram sem número.
-    [one] { $count } delas ficou sem número.
-   *[other] { $count } delas ficaram sem número.
+    [0] { $count } delas não couberam, porque o pacote não tem números livres.
+    [one] { $count } delas não coube, porque o pacote não tem números livres.
+   *[other] { $count } delas não couberam, porque o pacote não tem números livres.
   }
 said-name-a-list = Escolha uma lista primeiro.
-said-source-added = Agora vem de { $name }. Aperte Sincronizar para o pacote ter o que as listas dele têm.
-said-source-removed = Não vem mais de { $name }. As músicas que ela pôs continuam lá até a próxima sincronização.
-said-source-is-a-working-list = { $name } é uma lista de trabalho, e nenhum pacote recebe uma: músicas que alguém separou para decidir depois não são um volume para montar. Tire a marca de lista de trabalho dela na página Favoritas, ou escolha outra.
-said-sources-cleared = Este pacote não vem de nenhuma lista agora, então voltou a ser um pacote comum e dá para pôr música nele uma a uma. As músicas que ele tem ficam onde estão.
-said-no-sources-to-sync = Este pacote não vem de nenhuma lista, e sincronizar assim o esvaziaria. Adicione uma lista primeiro.
+said-source-added = Agora recebe músicas de { $name }. Clique em Sincronizar para atualizar o pacote com as listas dele.
+said-source-removed = Não recebe mais músicas de { $name }. As músicas que ela adicionou ficam até a próxima sincronização.
+said-source-is-a-working-list = { $name } é uma lista de trabalho, e um pacote não pode receber músicas de uma lista de trabalho. Desligue a opção de lista de trabalho dela na página Favoritas, ou escolha outra lista.
+said-sources-cleared = Este pacote não recebe mais músicas de nenhuma lista, então você pode voltar a adicionar músicas a ele uma a uma. As músicas que já estão nele continuam.
+said-no-sources-to-sync = Este pacote não recebe músicas de nenhuma lista, então sincronizar o esvaziaria. Adicione uma lista primeiro.
 said-nothing-to-sync = { $count ->
-    [0] Já tem o que as listas dele têm — { $count } músicas, nada a pôr e nada a tirar.
-    [one] Já tem o que as listas dele têm — { $count } música, nada a pôr e nada a tirar.
-   *[other] Já tem o que as listas dele têm — { $count } músicas, nada a pôr e nada a tirar.
+    [0] Já está em dia com as listas dele: { $count } músicas, nada a adicionar ou remover.
+    [one] Já está em dia com as listas dele: { $count } música, nada a adicionar ou remover.
+   *[other] Já está em dia com as listas dele: { $count } músicas, nada a adicionar ou remover.
   }
-said-synced = Sincronizado: { $added } entraram, { $removed } saíram com os números reservados, { $kept } ficaram com os números delas.
+said-synced = Sincronizado: { $added } adicionadas, { $removed } removidas com os números reservados, { $kept } mantiveram os números.
 said-sync-returned = { $count ->
-    [0] { $count } delas voltaram aos números reservados para elas.
-    [one] { $count } delas voltou ao número reservado para ela.
-   *[other] { $count } delas voltaram aos números reservados para elas.
+    [0] { $count } delas recuperaram os números reservados.
+    [one] { $count } delas recuperou o número reservado.
+   *[other] { $count } delas recuperaram os números reservados.
   }
 said-sync-new-volumes = { $count ->
-    [0] As listas passaram do tamanho do pacote, então ele tem { $count } volumes novos.
-    [one] As listas passaram do tamanho do pacote, então ele tem um volume novo.
-   *[other] As listas passaram do tamanho do pacote, então ele tem { $count } volumes novos.
+    [0] As listas não cabem mais no pacote, então ele tem { $count } volumes novos.
+    [one] As listas não cabem mais no pacote, então ele tem um volume novo.
+   *[other] As listas não cabem mais no pacote, então ele tem { $count } volumes novos.
   }
 said-sync-clashed = { $count ->
-    [0] { $count } delas são outro arquivo de uma música que o pacote já tinha — ficaram, porque duas gravações de uma música podem ser duas músicas. Limpar, na página Favoritas, é o que tira as cópias repetidas.
-    [one] { $count } delas é outro arquivo de uma música que o pacote já tinha — ficou, porque duas gravações de uma música podem ser duas músicas. Limpar, na página Favoritas, é o que tira as cópias repetidas.
-   *[other] { $count } delas são outro arquivo de uma música que o pacote já tinha — ficaram, porque duas gravações de uma música podem ser duas músicas. Limpar, na página Favoritas, é o que tira as cópias repetidas.
+    [0] { $count } delas são outras cópias de músicas que já estão neste pacote. Elas foram mantidas, porque duas gravações de uma música podem ser músicas diferentes. Use Remover cópias extras na página Favoritas para remover as cópias extras.
+    [one] { $count } delas é outra cópia de uma música que já está neste pacote. Ela foi mantida, porque duas gravações de uma música podem ser músicas diferentes. Use Remover cópias extras na página Favoritas para remover as cópias extras.
+   *[other] { $count } delas são outras cópias de músicas que já estão neste pacote. Elas foram mantidas, porque duas gravações de uma música podem ser músicas diferentes. Use Remover cópias extras na página Favoritas para remover as cópias extras.
   }
 said-package-is-sourced = { $count ->
-    [0] Esse pacote tem o que { $favorites } têm, então uma música posta aqui sairia de novo na próxima sincronização. Ponha a música numa daquelas listas.
-    [one] Esse pacote tem o que { $favorites } tem, então uma música posta aqui sairia de novo na próxima sincronização. Ponha a música naquela lista.
-   *[other] Esse pacote tem o que { $favorites } têm, então uma música posta aqui sairia de novo na próxima sincronização. Ponha a música numa daquelas listas.
+    [0] Esse pacote recebe as músicas de { $favorites }, então uma música adicionada aqui seria removida na próxima sincronização. Adicione a música a uma dessas listas.
+    [one] Esse pacote recebe as músicas de { $favorites }, então uma música adicionada aqui seria removida na próxima sincronização. Adicione a música a essa lista.
+   *[other] Esse pacote recebe as músicas de { $favorites }, então uma música adicionada aqui seria removida na próxima sincronização. Adicione a música a uma dessas listas.
   }
 
-said-build-stopped = Parou antes de gravar qualquer coisa. O pacote que seria substituído ficou como estava.
+said-build-stopped = Parou antes de gravar qualquer coisa. O pacote existente não foi alterado.
 said-build-volume = Volume { $number }:
 said-build-nothing-readable = Nada foi gravado: nenhuma música deste pacote pôde ser lida.
-said-build-manifest-problems = Não foi gravado — o manifesto tem problemas:
+said-build-manifest-problems = Não foi gravado. O manifesto tem problemas:
 said-build-unlanguaged = { $count ->
-    [0] Não foi gravado — { $count } músicas estão sem língua, e um pacote não sai sem isso:
-    [one] Não foi gravado — { $count } música está sem língua, e um pacote não sai sem isso:
-   *[other] Não foi gravado — { $count } músicas estão sem língua, e um pacote não sai sem isso:
+    [0] Não foi gravado. { $count } músicas estão sem língua, e toda música de um pacote precisa de uma:
+    [one] Não foi gravado. { $count } música está sem língua, e toda música de um pacote precisa de uma:
+   *[other] Não foi gravado. { $count } músicas estão sem língua, e toda música de um pacote precisa de uma:
   }
-said-build-unlanguaged-ways-out = Ou defina “músicas sem língua são” acima, o que as preenche só neste pacote e não grava nada de volta nas músicas. Ou classifique-as de vez na página Músicas. Filtre pelas que estão sem língua, acrescente a pasta em que estão, e use “definir a língua de todas as músicas da lista”.
+said-build-unlanguaged-ways-out = Escolha uma “Língua padrão” acima, que vale só para este pacote e não altera as músicas. Ou defina a língua delas na página Músicas: filtre pelas músicas sem língua na pasta delas e defina a língua de todas as músicas da lista.
 said-build-written = { $count ->
     [0] { $file } gravado, versão { $version }, com { $count } músicas
     [one] { $file } gravado, versão { $version }, com { $count } música
@@ -1401,20 +1401,20 @@ said-build-lrc = { $count ->
    *[other] { $count } músicas LRC
   }
 said-build-left-out = { $count ->
-    [0] { $count } músicas de fora:
-    [one] { $count } música de fora:
-   *[other] { $count } músicas de fora:
+    [0] { $count } músicas puladas:
+    [one] { $count } música pulada:
+   *[other] { $count } músicas puladas:
   }
 said-and-more = ... e mais { $count }
 said-import-unmatched = { $count ->
-    [0] { $count } não puderam ser ligadas a nada dentro desta pasta:
-    [one] { $count } não pôde ser ligada a nada dentro desta pasta:
-   *[other] { $count } não puderam ser ligadas a nada dentro desta pasta:
+    [0] { $count } não puderam ser associadas a nenhum arquivo desta pasta:
+    [one] { $count } não pôde ser associada a nenhum arquivo desta pasta:
+   *[other] { $count } não puderam ser associadas a nenhum arquivo desta pasta:
   }
 said-import-unreadable-language = { $count ->
-    [0] { $count } músicas indicam uma língua que esta versão não lê, então não foram importadas:
-    [one] { $count } música indica uma língua que esta versão não lê, então não foi importada:
-   *[other] { $count } músicas indicam uma língua que esta versão não lê, então não foram importadas:
+    [0] { $count } músicas têm uma língua que esta versão não reconhece, então não foram importadas:
+    [one] { $count } música tem uma língua que esta versão não reconhece, então não foi importada:
+   *[other] { $count } músicas têm uma língua que esta versão não reconhece, então não foram importadas:
   }
 said-install-already-in-catalog = { $count ->
     [0] { $count } músicas já estão no catálogo:
@@ -1422,9 +1422,9 @@ said-install-already-in-catalog = { $count ->
    *[other] { $count } músicas já estão no catálogo:
   }
 said-restore-unmatched = { $count ->
-    [0] { $count } músicas do arquivo não estão nesta pasta — leia a pasta primeiro e restaure de novo:
-    [one] { $count } música do arquivo não está nesta pasta — leia a pasta primeiro e restaure de novo:
-   *[other] { $count } músicas do arquivo não estão nesta pasta — leia a pasta primeiro e restaure de novo:
+    [0] { $count } músicas do arquivo não estão nesta pasta. Leia a pasta e restaure de novo:
+    [one] { $count } música do arquivo não está nesta pasta. Leia a pasta e restaure de novo:
+   *[other] { $count } músicas do arquivo não estão nesta pasta. Leia a pasta e restaure de novo:
   }
 said-restore-rejected = { $count ->
     [0] { $count } valores que esta versão não aceita:
@@ -1432,28 +1432,28 @@ said-restore-rejected = { $count ->
    *[other] { $count } valores que esta versão não aceita:
   }
 said-type-the-password = Digite a senha da máquina primeiro.
-said-signed-in-with-saved = Conectado com a senha que este computador tinha guardada.
+said-signed-in-with-saved = Conectado com a senha salva neste computador.
 said-signed-in-remembered = Conectado. Este computador vai lembrar a senha desta máquina.
-said-signed-in-not-written = Conectado. A senha não fica guardada.
-said-signed-out = Desconectado, e nada fica guardado para esta máquina.
+said-signed-in-not-written = Conectado. A senha não foi salva.
+said-signed-out = Desconectado. Nenhuma senha fica salva para esta máquina.
 
 said-package-name-taken = Já existe um pacote chamado { $name }. Dê outro nome a este.
-said-debugging-on = A depuração estará ligada quando esta máquina reiniciar. Até lá as duas rotas de toque não existem, então uma escuta de teste continua recusada.
-said-debugging-off = A depuração estará desligada quando esta máquina reiniciar.
+said-debugging-on = A depuração estará ligada depois que esta máquina reiniciar. Até lá, o teste de músicas não funciona.
+said-debugging-off = A depuração estará desligada depois que esta máquina reiniciar.
 
 ## Quando algo dá errado ---------------------------------------------------------------
 
-db-error-sqlite = O banco de dados respondeu com um erro: { $why }
+db-error-sqlite = O banco de dados retornou um erro: { $why }
 db-error-not-found = Não existe { $what } aqui.
 db-error-no-folder = Nenhuma pasta está aberta.
-db-error-busy = O acervo está sendo gravado. Tente novamente em um instante.
+db-error-busy = O banco de dados está ocupado salvando alterações. Tente novamente em um instante.
 
 # A página em que uma navegação recusada se transforma. A frase acima é o que ela mostra; estas são
 # as palavras ao redor, e os dois controles são a saída que uma frase sozinha não tinha.
-error-page-title = Não foi possível desenhar esta página
+error-page-title = Não foi possível carregar esta página
 error-try-again = Tentar de novo
 error-back-to-songs = Ir para as músicas
-error-will-retry = Esta página pergunta de novo sozinha a cada poucos segundos.
+error-will-retry = Esta página tenta de novo automaticamente a cada poucos segundos.
 app-error-unreachable = A máquina de karaokê não responde em { $url } ({ $why }).
 app-error-unexpected = A máquina de karaokê respondeu { $status }: { $body }
 said-folder-not-listed = Não foi possível listar a pasta: { $why }
@@ -1464,10 +1464,10 @@ row-path-copies = { $path }
 
 window-could-not-start = { $program } não conseguiu iniciar
 
-said-machine-reached-at = Falei com “{ $name }” em { $url }.
+said-machine-reached-at = Conectado a “{ $name }” em { $url }.
 said-machine-holds = { $count ->
     [0] Ela tem { $count } músicas instaladas.
     [one] Ela tem { $count } música instalada.
    *[other] Ela tem { $count } músicas instaladas.
   }
-said-machine-stale = Nenhuma máquina responde neste endereço há seis horas ou mais. Se este acervo mudou de computador, aperte Procurar e escolha uma máquina desta rede.
+said-machine-stale = Nenhuma máquina responde neste endereço há seis horas ou mais. Se este acervo mudou de computador, clique em Procurar e escolha uma máquina desta rede.

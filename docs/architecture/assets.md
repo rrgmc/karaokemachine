@@ -691,10 +691,10 @@ receives. It is exactly one, at exactly the moment what is on this computer has 
 `hx-get` on `hx-trigger="load"` that replaces `#local`, which wraps both `_banks.html` and
 `_packs.html`.
 
-Without it a finished download leaves its own row still offering *Get*: the poll swaps `#job` and
-nothing else. That was survivable while every button redirected. It is not survivable when the point
-of finishing a download is a Send button appearing. Songs passes `None` and redraws nothing, having
-nothing of its own to list.
+Without it a finished download leaves its own row still offering *Download*: the poll swaps `#job`
+and nothing else. That was survivable while every button redirected. It is not survivable when the
+point of finishing a download is a Send button appearing. Songs passes `None` and redraws nothing,
+having nothing of its own to list.
 
 **A form either has no `hx-post` or has a handler that answers `HX-Redirect`, and the login box is
 the second kind.** Every control that changes a machine redirects to `/machine` afterwards. A browser

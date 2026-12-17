@@ -5287,11 +5287,11 @@ mod tests {
         assert_eq!(queue_count(english, 3, 0), "3 songs waiting");
         assert_eq!(
             queue_count(english, 3, 5),
-            "3 songs waiting  ·  5 more asked for"
+            "3 songs waiting  ·  5 more requested"
         );
         assert_eq!(
             queue_count(english, 1, 1),
-            "1 song waiting  ·  1 more asked for"
+            "1 song waiting  ·  1 more requested"
         );
         let portuguese = crate::words::messages(sm_locale::Locale::BrazilianPortuguese);
         assert_eq!(

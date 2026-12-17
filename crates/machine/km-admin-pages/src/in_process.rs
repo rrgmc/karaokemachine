@@ -176,7 +176,7 @@ impl Machine for ThisMachine {
     async fn shut_down(&self) -> Result<(), AdminError> {
         let Some(power) = self.0.power().filter(|power| power.can_shut_down()) else {
             return Err(AdminError::Refused(
-                "This machine cannot switch itself off.".to_owned(),
+                "This machine cannot be shut down from here.".to_owned(),
             ));
         };
         // The operating system's own sentence, which is the diagnosis -- and nothing happened, so

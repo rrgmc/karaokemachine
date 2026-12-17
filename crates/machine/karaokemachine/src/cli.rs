@@ -48,7 +48,7 @@ struct Cli {
     // exists for. `src/handed.rs` has where it goes — copied into the packages folder either way,
     // then handed to the machine already running on this box, or left for this process's own
     // startup scan.
-    /// A package to install. A double-clicked `.kmpkg` arrives this way.
+    /// A `.kmpkg` package to install. Opening a package from a file manager passes it here.
     package: Option<PathBuf>,
 
     // Analyzes the file on the spot to find its melody channel, because packaging has not done it.
@@ -56,7 +56,7 @@ struct Cli {
     #[arg(long, value_name = "FILE")]
     play: Option<PathBuf>,
 
-    /// Run without a window: the API, the engine and the catalog only.
+    /// Run without a window, with only the API, playback and the catalog.
     #[arg(long)]
     headless: bool,
 
@@ -66,7 +66,7 @@ struct Cli {
     //
     // The stream is at `/watch/` and `/stream/live.m3u8` on the same port everything else is on,
     // so a machine reached one way is reached every way.
-    /// Draw the screen for an encoder instead of a television, and serve it as one HLS stream.
+    /// Serve the screen as an HLS video stream instead of showing it on a display.
     #[arg(long, conflicts_with = "headless")]
     stream: bool,
 
@@ -75,29 +75,30 @@ struct Cli {
     // appliance's settings, `--fullscreen` for a checkout build driving a real television. Declaring
     // the run temporary is also what stops such a run turning an appliance's television into a
     // window from then on.
-    /// Run full screen, whatever `display.fullscreen` says.
+    /// Run full screen, overriding `display.fullscreen`.
     ///
     /// Applies to this run only. Nothing is written to settings.json, including the window size and
-    /// position, which are normally saved when the machine closes. `F11` still toggles.
+    /// position, which are normally saved when the machine closes. `F11` still switches between
+    /// full screen and a window.
     #[arg(long, conflicts_with = "windowed")]
     fullscreen: bool,
 
-    /// Run in a window, whatever `display.fullscreen` says.
+    /// Run in a window, overriding `display.fullscreen`.
     ///
     /// Applies to this run only. See `--fullscreen`.
     #[arg(long)]
     windowed: bool,
 
-    /// Keep settings and the catalog here instead of in the platform's directories.
+    /// Folder for settings, the catalog and packages, instead of the default location.
     #[arg(long, value_name = "DIR")]
     data_dir: Option<PathBuf>,
 
     // Moving one process off `api.bind` is what a second machine on one box needs and the one thing
     // the settings file cannot express.
-    /// Bind the API to this address for this run: a port alone, or `ADDRESS:PORT`.
+    /// Address to serve the API on for this run: a port, or `ADDRESS:PORT`.
     ///
     /// Applies to this run only; nothing is written to settings.json. A port alone keeps the
-    /// interface `api.bind` names and changes only the port.
+    /// network interface from `api.bind` and changes only the port.
     ///
     /// Use `--data-dir` as well, or two machines on two ports will share one catalog and one
     /// packages folder.
@@ -114,10 +115,10 @@ struct Cli {
     // karaoke machine no phone in the room can reach is not one, where the tools bind loopback
     // because they are workstation programs. So this says "the usual thing" explicitly once
     // `--port` has been given, and `--port` alone is the quiet one.
-    /// Serve the API on every network interface for this run, not only loopback.
+    /// Serve the API on every network interface for this run. Requires `--port`.
     ///
-    /// On Windows this raises the firewall's "allow this app" prompt once per program, port and
-    /// network profile. Use `--port` without this for a temporary run.
+    /// Without this, `--port` keeps the network interface from `api.bind`. On Windows this raises
+    /// the firewall's "allow this app" prompt once per program, port and network profile.
     #[arg(long, requires = "port")]
     lan: bool,
 
@@ -125,11 +126,9 @@ struct Cli {
     // curator reaches for when `km-package-builder` is refused an upload.
     /// Serve the development console at `/dev/` for this run, with debugging mode on.
     ///
-    /// Applies to this run only; nothing is written to settings.json. Set
-    /// `api.serve_dev_remote: true` and `debug.enabled: true` to serve it from every start — the
-    /// console needs both, because its own copy of the API asks for no password. It is off by
-    /// default because a karaoke machine should not publish a developer console on the network
-    /// unasked.
+    /// Applies to this run only; nothing is written to settings.json. To serve it at every start,
+    /// set both `api.serve_dev_remote: true` and `debug.enabled: true`. The console's API asks for
+    /// no password, so it is off by default.
     #[arg(long)]
     dev_remote: bool,
 
@@ -157,7 +156,7 @@ struct Cli {
     // Reset, not clear: there is no state with no password to clear one to.
     /// Generate a new admin PIN, and exit.
     ///
-    /// For an owner who has forgotten the password. The new PIN is printed here and shown on the
+    /// Use this if you have forgotten the password. The new PIN is printed here and shown on the
     /// machine's screen.
     #[arg(long, conflicts_with = "set_password")]
     reset_password: bool,
@@ -190,12 +189,12 @@ struct Cli {
     // in a log nobody reads. `tools/dev/soundfont.sh` — `task soundfont BANK=<name>` — calls this.
     /// Use this `.sf2` sound bank instead of the bundled one, and exit.
     ///
-    /// The file is opened and checked before anything is saved, so a bank that will not load is
-    /// reported rather than stored.
+    /// The file is checked before anything is saved. A bank that fails to load is reported and not
+    /// saved.
     #[arg(long, value_name = "FILE")]
     set_soundfont: Option<PathBuf>,
 
-    /// Go back to the bundled sound bank, and exit. Restores the previous `music_volume`.
+    /// Switch back to the bundled sound bank, and exit. Also restores the previous `music_volume`.
     #[arg(long, conflicts_with = "set_soundfont")]
     clear_soundfont: bool,
 
@@ -203,16 +202,17 @@ struct Cli {
     // bank does not travel inside a carrier or hold up an install.
     /// Download this sound bank at the next start and use it, then exit.
     ///
-    /// Give `recommended`, or a bank id from `task soundfont:list`. Nothing is downloaded now. The
-    /// next three starts try, so a machine with no network on first boot still gets it. A bank
-    /// already chosen, or already in the folder, is used instead. Undo with `--clear-soundfont`.
+    /// BANK is `recommended` or a bank id from `task soundfont:list`. Nothing is downloaded now.
+    /// The next three starts each try the download, so a machine with no network on its first
+    /// start still gets the bank. If a bank is already chosen or already in the folder, that bank
+    /// is used instead. Undo with `--clear-soundfont`.
     #[arg(long, value_name = "BANK", conflicts_with = "set_soundfont")]
     first_run_soundfont: Option<String>,
 
     // A bank and a level are one decision rather than two: several banks worth trying exceed full
     // scale at 1.0 — MuseScore_General wants 0.7 and FluidR3_GM 0.6 — so setting the path and
     // leaving the level would hand somebody a bank that clips.
-    /// Backing-track level for that bank, 0.0 to 1.0.
+    /// Music volume for the bank given with `--set-soundfont`, from 0.0 to 1.0.
     ///
     /// Use with `--set-soundfont`. Some banks distort at 1.0. The previous level is remembered and
     /// `--clear-soundfont` restores it.
@@ -223,28 +223,28 @@ struct Cli {
     // rest against. Checking every bank matters more for a list than for one path: nine written
     // unchecked would be up to nine keys that each fail in front of a room.
     // `tools/dev/soundfont-debug.sh` — `task soundfont:debug` — finds the banks already here.
-    /// Fill the `Alt+2`…`Alt+9` sound bank slots, and exit.
+    /// Set the sound banks for the `Alt+2` to `Alt+9` keys, and exit.
     ///
     /// Each entry is `<path>`, `<path>=<name>` or `<path>=<name>=<volume>`, where the name is the
-    /// on-screen label. Slots are filled in the order given, starting at 2; slot 1 is always the
+    /// on-screen label. Slots are filled in the order given, starting at 2. Slot 1 is always the
     /// machine's own bank and cannot be changed.
     ///
-    /// Every file is opened and checked before anything is saved. Setting any slot turns the
-    /// switcher on. Switching banks with these keys lasts for that run only.
+    /// Every file is checked before anything is saved. Setting any slot turns on bank switching.
+    /// A bank chosen with these keys lasts for that run only.
     #[arg(long, value_name = "FILE", num_args = 1.., conflicts_with = "set_soundfont")]
     set_debug_soundfonts: Option<Vec<String>>,
 
-    /// Empty the sound bank slots, and exit. This turns the switcher and its label off.
+    /// Clear the sound bank slots, and exit. This turns off bank switching and its label.
     #[arg(long, conflicts_with = "set_debug_soundfonts")]
     clear_debug_soundfonts: bool,
 
     // `tools/dev/soundfont-debug.sh --choose` opens its list with the current slots ticked; the
     // alternative was reading `settings.json` from a shell, which would want a JSON parser this box
     // deliberately does not have.
-    /// Print the `Alt+2`…`Alt+9` sound bank slots, and exit.
+    /// Print the sound banks set for the `Alt+2` to `Alt+9` keys, and exit.
     ///
-    /// One line per slot, in the same `<path>=<name>=<volume>` form `--set-debug-soundfonts` reads,
-    /// so the output can be passed straight back. Prints nothing when the switcher is off.
+    /// One line per slot, in the `<path>=<name>=<volume>` form `--set-debug-soundfonts` reads, so
+    /// the output can be passed back to it. Prints nothing when no slots are set.
     #[arg(
         long,
         conflicts_with = "set_debug_soundfonts",
@@ -259,17 +259,17 @@ struct Cli {
     // route writes to it.
     /// Install these `.kmpkg` files at every start, and exit.
     ///
-    /// Added on top of the packages folders, which are still scanned. A file that is already in a
-    /// scanned folder is ignored rather than installed twice. Every file is opened and checked
-    /// before anything is saved, and paths are stored absolute.
+    /// These are installed in addition to the packages folders, which are still scanned. A file
+    /// already in a scanned folder is not installed twice. Every file is checked before anything is
+    /// saved, and paths are stored as absolute paths.
     ///
-    /// For anything other than a one-off, use `settings.package_dirs`: a package removed from a
-    /// folder simply stops being installed, where an entry here is reported as missing at every
-    /// start until it is cleared.
+    /// For regular use, prefer `settings.package_dirs`. A package removed from a folder simply
+    /// stops being installed, but a missing file listed here is reported at every start until the
+    /// list is cleared.
     #[arg(long, value_name = "FILE", num_args = 1..)]
     set_debug_packages: Option<Vec<String>>,
 
-    /// Empty the extra-packages list, and exit. The folders are unaffected.
+    /// Clear the list of extra packages, and exit. The packages folders are not changed.
     #[arg(long, conflicts_with = "set_debug_packages")]
     clear_debug_packages: bool,
 
@@ -290,14 +290,14 @@ struct Cli {
 
     // The paper half of a karaoke machine, and the one way to find a song that needs neither the
     // screen nor a phone: what a commercial machine ships in a ring binder.
-    /// Write a printable song book of everything installed as a PDF, and exit.
+    /// Write a printable PDF song book of all installed songs, and exit.
     ///
-    /// Five columns — artist, number, title, the first line of the words, and the package prefix —
-    /// sorted by artist within a section per language.
+    /// Five columns (artist, number, title, first line of the lyrics, and package prefix), sorted
+    /// by artist within a section for each language.
     ///
-    /// Uses the catalog as it stands. Packages are indexed when the machine starts, so a `.kmpkg`
-    /// added since the last start is not included. `GET /api/v1/songs/book.pdf` produces the same
-    /// document and can narrow it by language or package.
+    /// Uses the current catalog. Packages are indexed when the machine starts, so a `.kmpkg` added
+    /// since the last start is not included. `GET /api/v1/songs/book.pdf` produces the same
+    /// document and can filter it by language or package.
     #[arg(long, value_name = "FILE")]
     song_book: Option<PathBuf>,
 
@@ -333,7 +333,7 @@ struct Cli {
     // line a second forever, which is why it is asked for rather than assumed.
     /// Print frame statistics once a second: fps, mean and worst draw time, mean and worst interval.
     ///
-    /// `KM_FRAME_STATS=1` does the same where there is no command line.
+    /// Set `KM_FRAME_STATS=1` to do the same without a command line.
     #[arg(long)]
     frame_stats: bool,
 
@@ -342,22 +342,21 @@ struct Cli {
     // start and I do not know why" had no answer short of finding a terminal.
     /// Also write this run's log to a file in the data directory's `logs` folder.
     ///
-    /// The file holds the same output as the console, uncolored and timestamped. One file per run,
-    /// the ten newest kept. `--show-paths` says where they are.
+    /// The file holds the same output as the console, without color and with timestamps. One file
+    /// per run; the ten newest are kept. `--show-paths` shows the folder.
     ///
-    /// `KM_LOG_FILE=1` does the same where there is no command line, such as a systemd unit or
-    /// Android.
+    /// Set `KM_LOG_FILE=1` to do the same without a command line, for example in a systemd unit or
+    /// on Android.
     #[arg(long)]
     log_file: bool,
 
-    /// How many runs' logs to keep: a number, or `all` to keep every one of them.
+    /// Number of log files to keep, or `all` to keep every one.
     ///
-    /// Naming a count turns the log file on by itself, so a machine being worked on needs this and
-    /// nothing else. The names carry the date and time the run started, so `all` leaves that
-    /// machine's whole history in the folder in the order it happened. Crash reports are counted
-    /// separately and kept to the same number.
+    /// Setting this also turns on `--log-file`. File names include the date and time each run
+    /// started, so they sort in order. Crash reports are counted separately and kept to the same
+    /// number.
     ///
-    /// `KM_LOG_KEEP` does the same where there is no command line.
+    /// Set `KM_LOG_KEEP` to do the same without a command line.
     #[arg(long, value_name = "COUNT", value_parser = km_logfile::parse_keep)]
     log_keep: Option<usize>,
 
@@ -367,13 +366,13 @@ struct Cli {
     /// Send this run's log to the ECAppLog viewer instead of the console.
     ///
     /// Give an address to reach a viewer on another computer:
-    /// `--ecapplog=192.168.1.x:13991`. The viewer does not have to be running yet — lines wait for
-    /// it and arrive when it opens.
+    /// `--ecapplog=192.168.1.x:13991`. The viewer does not have to be running yet; log lines are
+    /// queued and sent when it opens.
     ///
-    /// `KM_ECAPPLOG=1` does the same for every program at once, and `logging.ecapplog` in
-    /// `settings.json` does it for every run of this machine.
+    /// Set `KM_ECAPPLOG=1` to do the same for every program, or `logging.ecapplog` in
+    /// `settings.json` to do it for every run of this machine.
     ///
-    /// `--log-file` and the machine's own log route are unaffected.
+    /// `--log-file` and the log at `/admin/logs` are not affected.
     #[arg(
         long,
         value_name = "ADDR",
@@ -386,8 +385,8 @@ struct Cli {
 
     /// Print more detail. Repeat for more: `-v` for this app, `-vv` for everything.
     ///
-    /// `RUST_LOG` overrides this entirely when it is set, and `logging.level` in settings.json says
-    /// the same thing for a machine nobody types a command line at.
+    /// `RUST_LOG` overrides this when it is set. To set the level without a command line, use
+    /// `logging.level` in settings.json.
     #[arg(short, long, action = clap::ArgAction::Count)]
     verbose: u8,
 }
@@ -396,7 +395,7 @@ struct Cli {
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 #[derive(Debug, Clone, clap::Args)]
 struct SyncArgs {
-    /// Open the lyric sync editor on a MIDI file, in place of the machine.
+    /// Open the lyric sync editor on a MIDI file instead of starting the machine.
     ///
     /// The song plays and you press Space as each word is sung. The words come from
     /// `--sync-words`. The result is a new `.kar` file, and the MIDI file is not changed.
@@ -408,17 +407,17 @@ struct SyncArgs {
 
     // Asked for and never detected: a file that has words is as often one to tap again from the
     // start as one to go on with, and only the person knows which.
-    /// Keep the timing the `--sync` file already has, and go on tapping from the next word.
+    /// Keep the existing timing in the `--sync` file and continue tapping from the next word.
     ///
-    /// For a file saved before every word was tapped. The words in the file must be the first
-    /// words of `--sync-words`.
+    /// Use this for a file saved before all words were tapped. The words in the file must be the
+    /// first words of `--sync-words`.
     #[arg(long = "sync-continue", requires = "words")]
     resume: bool,
 
     // `-` is for a program that starts the editor with words it holds and has no file for.
     /// The words for `--sync`, as a text file, or `-` to read them from standard input.
     ///
-    /// One line of text is one line on screen, and an empty line starts a new page. A hyphen
+    /// Each line of text is one line on screen, and an empty line starts a new page. A hyphen
     /// splits a word into syllables: `ka-ra-o-ke` is tapped four times. Type `\-` for a hyphen
     /// that is part of the word.
     #[arg(
@@ -429,7 +428,7 @@ struct SyncArgs {
     )]
     words: Option<PathBuf>,
 
-    /// Where `--sync` writes the `.kar` file. Defaults to the song's folder and name.
+    /// Output `.kar` file for `--sync`. Defaults to the song's folder and name.
     #[arg(long = "sync-out", value_name = "FILE", requires = "song")]
     out: Option<PathBuf>,
 
@@ -452,12 +451,12 @@ struct SyncArgs {
 
     /// The MIDI channel, 1 to 16, that plays the vocal line. `M` changes it in the editor.
     ///
-    /// Left out, the editor finds the channel from your taps.
+    /// If omitted, the editor detects the channel from your taps.
     #[arg(long = "sync-melody-channel", value_name = "CHANNEL", requires = "song",
           value_parser = clap::value_parser!(u8).range(1..=16))]
     melody_channel: Option<u8>,
 
-    /// Milliseconds `--sync` moves each tap by. Defaults to the lyric timing offset in settings.
+    /// Milliseconds to shift each `--sync` tap. Defaults to the lyric timing offset in settings.
     #[arg(
         long = "sync-tap-offset-ms",
         value_name = "MS",
@@ -824,7 +823,7 @@ pub fn main(shell: Shell) -> anyhow::Result<()> {
         // changes nothing outside its own folder.
         if km_dirs::is_portable() {
             anyhow::bail!(
-                "this is a portable copy, and it changes nothing outside its own folder, \
+                "this is a portable copy, which changes nothing outside its own folder, \
                  so it does not register file types"
             );
         }
@@ -838,7 +837,7 @@ pub fn main(shell: Shell) -> anyhow::Result<()> {
         // Said first, because it explains every path below it. `--data-dir` names its own folder,
         // so a run given one is not described as portable.
         if cli.data_dir.is_none() && km_dirs::is_portable() {
-            say("portable   yes — everything is kept in the data folder beside the programs");
+            say("portable   yes (all data is kept in the data folder next to the programs)");
         }
         say(format!("settings   {}", paths.settings_file().display()));
         say(format!("catalog  {}", paths.library_file().display()));
@@ -852,7 +851,7 @@ pub fn main(shell: Shell) -> anyhow::Result<()> {
             if packages.is_dir() {
                 ""
             } else {
-                "   (not made yet — start the machine once)"
+                "   (does not exist yet; start the machine once to create it)"
             }
         ));
         // The second, public folder — Android only, and printed only where there is one. It matters
@@ -861,12 +860,12 @@ pub fn main(shell: Shell) -> anyhow::Result<()> {
         // `/storage/emulated/0/Android/data/<package>/files/packages` unaided.
         if let Some(extra) = paths.packages_dirs().get(1) {
             say(format!(
-                "packages   {}{}   (shared — put songs here)",
+                "packages   {}{}   (shared; put songs here)",
                 extra.display(),
                 if extra.is_dir() {
                     ""
                 } else {
-                    "   (not made yet — start the machine once)"
+                    "   (does not exist yet; start the machine once to create it)"
                 }
             ));
         }
@@ -882,12 +881,12 @@ pub fn main(shell: Shell) -> anyhow::Result<()> {
         // owed the sentence.
         for dir in settings_package_dirs(&paths) {
             say(format!(
-                "packages   {}   (from settings.package_dirs — uninstall deletes from here){}",
+                "packages   {}   (from settings.package_dirs; uninstalling deletes files here){}",
                 dir.display(),
                 if dir.is_dir() {
                     ""
                 } else {
-                    "   (missing — nothing will be scanned here)"
+                    "   (does not exist; nothing will be scanned)"
                 }
             ));
         }
@@ -905,7 +904,7 @@ pub fn main(shell: Shell) -> anyhow::Result<()> {
                 if file.is_file() {
                     ""
                 } else {
-                    "   (missing — this will be reported at every start)"
+                    "   (not found; reported at every start)"
                 }
             ));
         }
@@ -917,19 +916,19 @@ pub fn main(shell: Shell) -> anyhow::Result<()> {
             .unwrap_or_default();
         match &linked.dir {
             Some(dir) => say(format!(
-                "linked     {}   (from settings.linked_packages.dir — nothing is deleted from \
+                "linked     {}   (from settings.linked_packages.dir; nothing is deleted from \
                  here){}",
                 dir.display(),
                 match linked.folder() {
                     Ok(_) => "",
                     Err(crate::settings::LinkedRefusal::Off) =>
-                        "   (linked packages are turned off)",
-                    Err(_) => "   (missing — a linked package is refused)",
+                        "   (linked packages are not allowed)",
+                    Err(_) => "   (does not exist; linked packages will not work)",
                 }
             )),
-            None if linked.enabled => say(
-                "linked     no folder set   (set linked_packages.dir — a linked package is refused)",
-            ),
+            None if linked.enabled => {
+                say("linked     no folder set   (set linked_packages.dir to use linked packages)")
+            }
             None => {}
         }
         // The wallpapers, which this command did not name at all until the owner got a folder of
@@ -975,10 +974,10 @@ pub fn main(shell: Shell) -> anyhow::Result<()> {
                 "           {}   ({})",
                 own.display(),
                 if own.is_dir() {
-                    "drop your own in here — they replace the set above"
+                    "put your own pictures here to replace the set above"
                 } else {
-                    "not made yet; start the machine once, then drop your own in here to \
-                     replace the set above"
+                    "does not exist yet; start the machine once, then put your own pictures here \
+                     to replace the set above"
                 }
             ));
         }
@@ -992,7 +991,7 @@ pub fn main(shell: Shell) -> anyhow::Result<()> {
                 if file.is_file() {
                     ""
                 } else {
-                    "   (missing — it will simply not appear)"
+                    "   (not found; it will not be shown)"
                 }
             ));
         }
@@ -1006,7 +1005,7 @@ pub fn main(shell: Shell) -> anyhow::Result<()> {
             if assets.is_dir() {
                 ""
             } else {
-                "   (does not exist — run tools/setup/fetch-assets.sh)"
+                "   (does not exist; run tools/setup/fetch-assets.sh)"
             }
         ));
         // Only ever present in a checkout, and the only visible sign that the machine is playing a
@@ -1015,7 +1014,7 @@ pub fn main(shell: Shell) -> anyhow::Result<()> {
         // somebody can act on rather than a directory they have to go looking for.
         if let Some(overlay) = &paths.overlay_asset_dir {
             say(format!(
-                "overlay    {}   (local and gitignored — files here are used instead of the bundled ones)",
+                "overlay    {}   (local, ignored by git; files here replace the bundled ones)",
                 overlay.display()
             ));
         }
@@ -1037,7 +1036,7 @@ pub fn main(shell: Shell) -> anyhow::Result<()> {
                         // machine is playing the bundled one and the picker agrees, but the setting
                         // still says otherwise and only this can point at the gap.
                         (Some(id), Some(_), _) => {
-                            format!("bundled — audio.soundfont says \"{id}\", which is not there")
+                            format!("bundled; audio.soundfont is \"{id}\", which was not found")
                         }
                         (Some(id), None, Some(note)) => format!(
                             "audio.soundfont {id}; music_volume {}, was {}",
@@ -1050,7 +1049,7 @@ pub fn main(shell: Shell) -> anyhow::Result<()> {
             }
             // The failing case is the one this line is most worth printing for: a machine with no
             // bank plays a sine test tone, and nothing else here says so.
-            Err(error) => say(format!("soundfont  none — {error}")),
+            Err(error) => say(format!("soundfont  none: {error}")),
         }
         // And where to put another one, which is the wallpapers block's second line made again for
         // the same reason: the line above says what is playing, this one says where to put something
@@ -1066,9 +1065,9 @@ pub fn main(shell: Shell) -> anyhow::Result<()> {
                 "           {}   ({})",
                 banks.display(),
                 if banks.is_dir() {
-                    "drop your own banks in here — they can be chosen from the remote"
+                    "put your own banks here to choose them from the remote"
                 } else {
-                    "not made yet; start the machine once, then drop your own banks in here"
+                    "does not exist yet; start the machine once, then put your own banks here"
                 }
             ));
         }
@@ -1084,10 +1083,10 @@ pub fn main(shell: Shell) -> anyhow::Result<()> {
                 crate::firstrun::file(&paths).display(),
                 match request.resolve() {
                     Some(row) => format!(
-                        "the next start will download {} — {}, {} attempt(s) so far",
+                        "the next start will download {} ({}); {} attempt(s) so far",
                         row.name, row.size, request.attempts
                     ),
-                    None => format!("'{}' is not a bank this build knows", request.bank),
+                    None => format!("'{}' is not a known bank", request.bank),
                 }
             ));
         }
@@ -1110,7 +1109,7 @@ pub fn main(shell: Shell) -> anyhow::Result<()> {
                 // Three ways in, and the settings key is named last because it is the one that
                 // outlives the run — somebody reading this line wants the cheapest answer first.
                 None =>
-                    "off — ask with --log-file, KM_LOG_FILE=1, or logging.file in settings.json"
+                    "off; turn on with --log-file, KM_LOG_FILE=1, or logging.file in settings.json"
                         .to_owned(),
             }
         ));
@@ -1120,7 +1119,7 @@ pub fn main(shell: Shell) -> anyhow::Result<()> {
         // no location is an answer to a question nobody asked.
         if let Some(address) = km_ecapplog::address() {
             say(format!(
-                "viewer     ECAppLog at {address}   (this run's log, in place of the console)"
+                "viewer     ECAppLog at {address}   (this run's log, instead of the console)"
             ));
         }
         return Ok(());
@@ -1160,7 +1159,7 @@ pub fn main(shell: Shell) -> anyhow::Result<()> {
                         marks.push("usb");
                     }
                     if device.system_default {
-                        marks.push("the system default today");
+                        marks.push("system default");
                     }
                     if saved == Some(device.id.as_str()) {
                         marks.push("saved");
@@ -1192,10 +1191,10 @@ pub fn main(shell: Shell) -> anyhow::Result<()> {
                 }
                 if devices.iter().any(|device| !device.preferred) {
                     say(
-                        "\nOther names for those same outputs. ALSA spells one output several ways \
-                         and gives every\nspelling the card's own description, so the list above is \
-                         one row per output and each of\nthese is another way of saying one of \
-                         them. Any of them can be saved; the ones above are\nthe ones worth saving.",
+                        "\nOther names for the same outputs. ALSA can name one output in several \
+                         ways, each with\nthe card's description, so each line below is another \
+                         name for an output listed above.\nAny of them can be saved, but the names \
+                         above are recommended.",
                     );
                     for device in devices.iter().filter(|device| !device.preferred) {
                         line(device);
@@ -1207,9 +1206,9 @@ pub fn main(shell: Shell) -> anyhow::Result<()> {
                     // its pick: the preference is re-applied every start, so the line stays true
                     // tomorrow.
                     say(
-                        "\nNothing chosen yet, so the machine follows the system — on Linux, \
-                         preferring a USB\ninterface if there is one. It picks again every start \
-                         until you choose here.",
+                        "\nNo device is selected, so the machine uses the system default (on \
+                         Linux, a USB\ninterface if there is one). It chooses again at every start \
+                         until you select one.",
                     );
                 }
             }
@@ -1228,9 +1227,9 @@ pub fn main(shell: Shell) -> anyhow::Result<()> {
         settings.api.admin_factory_pin = None;
         settings.save(&paths)?;
         say(
-            "Admin password changed. Everything under /api/v1/admin/ now wants it, and\n\
+            "Admin password changed. Everything under /api/v1/admin/ now requires it, and\n\
              every signed-in phone and browser has been signed out.\n\
-             The password itself is not stored — only an argon2 hash of it.",
+             Only an argon2 hash of the password is stored, not the password itself.",
         );
         return Ok(());
     }
@@ -1243,8 +1242,8 @@ pub fn main(shell: Shell) -> anyhow::Result<()> {
         settings.api.admin_factory_pin = Some(pin.clone());
         settings.save(&paths)?;
         say(format!(
-            "The admin password is now {pin}, and the machine shows it on its own screen\n\
-             until you change it. Every signed-in phone and browser has been signed out."
+            "The admin password is now {pin}. It is shown on the machine's screen until you\n\
+             change it. Every signed-in phone and browser has been signed out."
         ));
         return Ok(());
     }
@@ -1252,20 +1251,20 @@ pub fn main(shell: Shell) -> anyhow::Result<()> {
         settings.api.session_epoch = settings.api.session_epoch.saturating_add(1);
         settings.save(&paths)?;
         say(
-            "Every admin session has ended. The password is unchanged — sign in again\n\
-             wherever you need to.",
+            "All admin sessions have been signed out. The password has not changed; sign in\n\
+             again where needed.",
         );
         return Ok(());
     }
 
     if let Some(name) = &cli.set_name {
         let name = km_api::discover::tidy_name(name)
-            .ok_or_else(|| anyhow::anyhow!("a machine's name cannot be blank"))?;
+            .ok_or_else(|| anyhow::anyhow!("the machine name cannot be empty"))?;
         settings.machine.name = name.clone();
         settings.save(&paths)?;
         say(format!(
-            "This machine is now called \"{name}\".
-             That is what a phone shows in its list of machines, and what the network advert says."
+            "This machine is now called \"{name}\".\n\
+             Phones show this name in their list of machines, and it is advertised on the network."
         ));
         return Ok(());
     }
@@ -1418,10 +1417,10 @@ fn set_soundfont(
         // them, and a bank that will not open is a fact about this synthesizer rather than about the
         // file being broken.
         Err(error) => anyhow::bail!(
-            "{} will not play: {error}\n\
-             The bank was not changed. This machine's synthesizer is stricter than most — see\n\
-             crates/machine/km-banks/data/soundfont-banks.conf, which records for every\n\
-             surveyed bank whether it opens.",
+            "{} cannot be played: {error}\n\
+             The bank was not changed. This machine's synthesizer is stricter than most; see\n\
+             crates/machine/km-banks/data/soundfont-banks.conf for which of the tested\n\
+             banks open.",
             bank.display()
         ),
     };
@@ -1443,19 +1442,15 @@ fn set_soundfont(
     // copy-then-install reasoning the drop route makes for a package, applied to a bank: taking a
     // file means putting it where the machine looks.
     let installed = install_bank(paths, &bank)?;
-    let id = crate::soundfont::bank_id(&installed).with_context(|| {
-        format!(
-            "{} has no name a bank can be chosen by",
-            installed.display()
-        )
-    })?;
+    let id = crate::soundfont::bank_id(&installed)
+        .with_context(|| format!("{} has no name it can be selected by", installed.display()))?;
 
     settings.audio.soundfont = Some(id.clone());
     settings.audio.music_volume = applied;
     settings.save(paths)?;
     crate::soundfont::write(paths, &note)?;
 
-    say(format!("SoundFont set. {id} — {}", installed.display()));
+    say(format!("SoundFont set: {id} ({})", installed.display()));
     // Said here and not only in the journal, because this is the moment somebody is choosing a bank
     // and the only moment they are in a position to choose a different one. It is not a refusal: the
     // bank plays, and dropping the bad record instead of the file is the whole reason a bank with
@@ -1464,23 +1459,23 @@ fn set_soundfont(
     if !defects.is_empty() {
         say(format!(
             "{defects}.\n\
-             The bank plays and is now set. Records the synthesizer cannot make sense of are\n\
-             dropped rather than costing the whole file, so an instrument may be missing."
+             The bank works and is now set, but the synthesizer skipped records it could not\n\
+             read, so an instrument may be missing."
         ));
     }
     if applied != was {
         say(match volume {
             Some(volume) => format!(
-                "music_volume {volume} — this bank exceeds full scale at 1.0. Was {was}, and\n\
-                 --clear-soundfont puts back {}.",
+                "music_volume set to {volume}, because this bank clips at 1.0. It was {was};\n\
+                 --clear-soundfont restores {}.",
                 note.previous_music_volume
             ),
             // Reached by switching away from a bank that wanted a reduction to one that does not.
-            None => format!("music_volume back to {applied} — this bank needs no reduction."),
+            None => format!("music_volume restored to {applied}; this bank needs no reduction."),
         });
     }
     say(
-        "This is settings.json, so it reaches every build on this machine — a cargo run, a\nstaged folder and an installed one alike. Undo it with --clear-soundfont.",
+        "This is saved in settings.json, so it applies to every build on this machine: a cargo\nrun, a staged folder and an installed copy. Undo it with --clear-soundfont.",
     );
     Ok(())
 }
@@ -1510,8 +1505,12 @@ fn install_bank(paths: &Paths, bank: &Path) -> anyhow::Result<PathBuf> {
     }
 
     let dir = paths.soundfonts_write_dir();
-    std::fs::create_dir_all(&dir)
-        .with_context(|| format!("the SoundFont folder {} could not be made", dir.display()))?;
+    std::fs::create_dir_all(&dir).with_context(|| {
+        format!(
+            "the SoundFont folder {} could not be created",
+            dir.display()
+        )
+    })?;
     let name = bank
         .file_name()
         .context("that bank has no file name")?
@@ -1547,7 +1546,7 @@ fn install_bank(paths: &Paths, bank: &Path) -> anyhow::Result<PathBuf> {
         std::fs::rename(&partial, &destination).map_err(|error| {
             let _ = std::fs::remove_file(&partial);
             anyhow::anyhow!(
-                "{} could not be put in place: {error}",
+                "{} could not be moved into place: {error}",
                 destination.display()
             )
         })?;
@@ -1567,15 +1566,15 @@ fn clear_soundfont(paths: &Paths, settings: &mut Settings) -> anyhow::Result<()>
     crate::soundfont::remove(paths)?;
 
     match had {
-        Some(id) => say(format!("SoundFont cleared. Was {id}")),
+        Some(id) => say(format!("SoundFont cleared. It was {id}.")),
         None => say("No sound bank was set; the bundled bank was already in use."),
     }
     match (restored, note) {
-        (Some(volume), _) => say(format!("music_volume back to {volume}")),
+        (Some(volume), _) => say(format!("music_volume restored to {volume}")),
         // Said out loud rather than silently left: somebody who tuned the level while an
         // override was in force should be told their number survived, not left wondering.
         (None, Some(_)) => say(format!(
-            "music_volume left at {} — it has been changed by hand since, so it is yours\nrather than this command's to put back.",
+            "music_volume left at {}, because it was changed by hand after the bank was set.",
             settings.audio.music_volume
         )),
         (None, None) => {}
@@ -1596,8 +1595,8 @@ fn first_run_soundfont(paths: &Paths, bank: &str) -> anyhow::Result<()> {
     let request = crate::firstrun::Request::new(bank);
     let Some(row) = request.resolve() else {
         anyhow::bail!(
-            "there is no SoundFont called '{bank}'. Name one from `task soundfont:list`, or\n\
-             `{}` for whichever the table recommends.",
+            "there is no SoundFont called '{bank}'. Choose one from `task soundfont:list`, or\n\
+             `{}` for the recommended one.",
             crate::firstrun::RECOMMENDED
         );
     };
@@ -1610,7 +1609,7 @@ fn first_run_soundfont(paths: &Paths, bank: &str) -> anyhow::Result<()> {
             row.id,
             match row.page {
                 Some(page) => format!("Get it from {page}, then: --set-soundfont <the file>"),
-                None => "Fetch it by hand, then: --set-soundfont <the file>".to_owned(),
+                None => "Download it manually, then: --set-soundfont <the file>".to_owned(),
             }
         );
     }
@@ -1625,7 +1624,7 @@ fn first_run_soundfont(paths: &Paths, bank: &str) -> anyhow::Result<()> {
     // to make an exception. See `Where a bank may be fetched from` in docs/decisions/repository.md.
     say(format!("License: {}", row.license));
     say(format!(
-        "Three starts try before it gives up. Undo it by deleting\n{}",
+        "The download is tried at up to three starts. To cancel it, delete\n{}",
         crate::firstrun::file(paths).display()
     ));
     Ok(())
@@ -1688,8 +1687,8 @@ fn set_debug_soundfonts(
     const MAX_SLOTS: usize = 8;
     if specs.len() > MAX_SLOTS {
         anyhow::bail!(
-            "{} banks were given and there are only {MAX_SLOTS} slots to put them in: Alt+1 is \
-             always the bundled bank, so Alt+2 to Alt+9 are what is left.",
+            "{} banks were given, but there are only {MAX_SLOTS} slots. Alt+1 is always the \
+             bundled bank, so only Alt+2 to Alt+9 are available.",
             specs.len()
         );
     }
@@ -1707,10 +1706,10 @@ fn set_debug_soundfonts(
             Ok(defects) if defects.is_empty() => {}
             Ok(defects) => notes.push(format!("  {} — {defects}", bank.name)),
             Err(error) => anyhow::bail!(
-                "{} will not play: {error}\n\
-                 No slot was changed. This machine's synthesizer is stricter than most — see\n\
-                 crates/machine/km-banks/data/soundfont-banks.conf, which records for every\n\
-                 surveyed bank whether it opens.",
+                "{} cannot be played: {error}\n\
+                 No slot was changed. This machine's synthesizer is stricter than most; see\n\
+                 crates/machine/km-banks/data/soundfont-banks.conf for which of the tested\n\
+                 banks open.",
                 bank.path.display()
             ),
         }
@@ -1731,16 +1730,16 @@ fn set_debug_soundfonts(
         count + 1
     ));
     say(
-        "Alt+1 is the bundled bank and is always there. The name of whichever bank is\nplaying is drawn on screen for as long as any slot is filled.",
+        "Alt+1 is always the bundled bank. While any slot is set, the name of the bank\nthat is playing is shown on screen.",
     );
     // The property that makes this safe to leave configured, said where somebody is deciding
     // whether to leave it configured.
     say(
-        "Switching never writes audio.soundfont, so emptying the slots puts the machine back\non its own bank whatever you pressed. What it does remember is which slot you were\non, so a restart resumes the comparison. --clear-debug-soundfonts empties both.",
+        "Switching never changes audio.soundfont, so clearing the slots returns the machine to\nits own bank. The selected slot is saved, so after a restart the same bank is\nselected. --clear-debug-soundfonts clears both.",
     );
     if !notes.is_empty() {
         say(format!(
-            "These play, with records the synthesizer could not make sense of dropped:\n{}",
+            "These banks work, but the synthesizer skipped records it could not read:\n{}",
             notes.join("\n")
         ));
     }
@@ -1788,7 +1787,7 @@ fn clear_debug_soundfonts(paths: &Paths, settings: &mut Settings) -> anyhow::Res
     match had {
         0 => say("No sound bank slots were set; the switcher was already off."),
         count => say(format!(
-            "SoundFont slots cleared — {count} removed. The switcher and its on-screen label\nare off. Nothing else changed: switching never wrote audio.soundfont."
+            "SoundFont slots cleared ({count} removed). The switcher and its on-screen label\nare off. Nothing else changed; switching never changed audio.soundfont."
         )),
     }
     Ok(())
@@ -1845,9 +1844,9 @@ fn set_debug_packages(
         report.push_str(&line);
     }
     report.push_str(
-        "\n\nThe packages folders are still scanned as well — this is added to what they hold, \
-         never\ninstead of it. Nothing here is the machine's to delete: uninstalling one of these \
-         over the\nAPI is refused, and --clear-debug-packages is what takes it out.",
+        "\n\nThe packages folders are still scanned; these are added to what they hold, not\n\
+         used instead of it. The machine never deletes these files: uninstalling one through \
+         the\nAPI is refused. Use --clear-debug-packages to remove them from the list.",
     );
     say(report);
     Ok(())
@@ -1859,7 +1858,7 @@ fn clear_debug_packages(paths: &Paths, settings: &mut Settings) -> anyhow::Resul
     match had {
         0 => say("No extra packages were named; nothing changed."),
         count => say(format!(
-            "Extra packages cleared — {count} removed. **No file was deleted**: this list only ever\nnamed them, and the packages folders are unaffected. Anything that was also sitting in\na scanned folder is still installed."
+            "Extra packages cleared ({count} removed). No file was deleted: the list only named\nthem, and the packages folders are unchanged. A package that is also in a scanned\nfolder is still installed."
         )),
     }
     Ok(())
@@ -1892,7 +1891,7 @@ fn resolve_api_bind(value: &str, from_settings: SocketAddr) -> anyhow::Result<So
     }
     value.parse::<SocketAddr>().map_err(|_| {
         anyhow::anyhow!(
-            "could not read '{value}' as somewhere to bind: give a port on its own, like `8277`, \
+            "could not read '{value}' as an address to bind: give a port on its own, like `8277`, \
              or a full address, like `0.0.0.0:8277`"
         )
     })
@@ -1921,7 +1920,7 @@ fn song_book_report(report: &SongBookReport) -> Vec<String> {
     let mut lines = vec![
         format!("song book  {}", report.path.display()),
         format!(
-            "{} song{} over {} page{}",
+            "{} song{} on {} page{}",
             report.songs,
             if report.songs == 1 { "" } else { "s" },
             report.pages,
@@ -1930,8 +1929,8 @@ fn song_book_report(report: &SongBookReport) -> Vec<String> {
     ];
     if report.wordless > 0 {
         lines.push(format!(
-            "{} {} no first line recorded — a video, an MP3+G pair, or a package built before \
-             previews existed",
+            "{} {} no first line recorded (a video, an MP3+G pair, or a package built before \
+             previews existed)",
             report.wordless,
             if report.wordless == 1 {
                 "song has"
@@ -1953,8 +1952,8 @@ fn song_book_report(report: &SongBookReport) -> Vec<String> {
         );
     }
     lines.push(
-        "read from the catalog as it stands — start the machine once if a package has just been \
-         added"
+        "read from the current catalog; if a package was just added, start the machine once \
+         first"
             .to_owned(),
     );
     lines
@@ -1972,7 +1971,7 @@ fn write_song_book(paths: &Paths, out: &std::path::Path, name: Option<&str>) -> 
     let catalog = paths.library_file();
     if !catalog.is_file() {
         say(format!("no catalog yet at {}", catalog.display()));
-        say("start the machine once — it builds the catalog from the packages folder on startup");
+        say("start the machine once; it builds the catalog from the packages folder on startup");
         return Ok(());
     }
     let library = km_catalog::Library::open(&catalog).map_err(|error| {
@@ -2559,7 +2558,7 @@ mod tests {
         let lines = report(12, 3, 0, &[]);
         assert_eq!(lines.len(), 3, "{lines:#?}");
         assert!(lines[0].contains("book.pdf"));
-        assert_eq!(lines[1], "12 songs over 3 pages");
+        assert_eq!(lines[1], "12 songs on 3 pages");
         // The one line that is always there, because the failure it heads off looks exactly like a
         // package that did not install.
         assert!(lines[2].contains("start the machine once"), "{lines:#?}");
@@ -2568,7 +2567,7 @@ mod tests {
     #[test]
     fn one_of_a_thing_is_never_pluralised() {
         let lines = report(1, 1, 1, &['東']);
-        assert_eq!(lines[1], "1 song over 1 page");
+        assert_eq!(lines[1], "1 song on 1 page");
         assert!(
             lines[2].starts_with("1 song has no first line"),
             "{lines:#?}"

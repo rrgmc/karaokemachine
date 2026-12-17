@@ -1,6 +1,6 @@
 [package]
 name = "km-remote"
-description = "Offline karaoke remote: keeps a local copy of the catalog and controls the machine when it is reachable"
+description = "Offline karaoke remote: keeps a local copy of the song catalog and controls the machine when it is available"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

@@ -1,7 +1,7 @@
 {# The bank table, and what is to be done about each row.
 
    **Its own file so that a finished job can redraw it.** The progress fragment replaces `#job` and
-   nothing else, so a download that has just landed would leave its row still offering *Get* until
+   nothing else, so a download that has just landed would leave its row still offering *Download* until
    somebody reloaded the page — which is exactly the button that stopped being the whole story when
    fetching and sending became two steps. `_job.html` asks for this fragment once, on the last poll
    it makes, and swaps it in as `#local`.

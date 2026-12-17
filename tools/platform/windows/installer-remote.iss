@@ -170,7 +170,7 @@ Type: filesandordirs; Name: "{app}\*.WebView2"
   window. The two sentences that differ are defines; the apostrophe in each is doubled because the
   text lands inside a Pascal string literal. }
 #define WebView2Need "The Remote needs Microsoft''s WebView2 runtime, which is not on this computer."
-#define WebView2Fallback "The Remote will open its page in your normal web browser instead of in a window of its own."
+#define WebView2Fallback "The Remote will open in your web browser instead of in its own window."
 #include "webview2.iss"
 
 { No component to ask about: the one program this installs is the one that wants the runtime. }
@@ -202,9 +202,9 @@ begin
     { No continuation line may begin with a `#`: ISPP reads one as a preprocessor directive, and the
       compile then fails on a line nobody wrote. }
     MsgBox('{#AppName} has been removed.' + #13#10#13#10 +
-           'Your copy of the song list and your favorites have been left alone.' + #13#10 +
-           'They are under:' + #13#10#13#10 +
+           'Your copy of the song list and your favorites were not removed.' + #13#10 +
+           'They are in:' + #13#10#13#10 +
            ExpandConstant('{userappdata}\km-remote') + #13#10#13#10 +
-           'Delete that folder by hand if you want them gone.',
+           'Delete that folder yourself if you no longer need them.',
            mbInformation, MB_OK);
 end;

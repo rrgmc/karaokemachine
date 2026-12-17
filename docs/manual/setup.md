@@ -1,90 +1,97 @@
 # Setting it up from a browser
 
 The owner of the machine sets it up on one page, from any browser on the network. Open the machine's
-address and add `/admin`. The remote also links to the page, at the foot of its Setup tab. On a
-machine with a Menu, press **Menu** at the top of the screen, then **Set up the machine**. On Windows
-and macOS that opens the page in the browser. A phone or tablet shows it over the lyrics.
+address and add `/admin`. The remote also links to this page, with **Set up this machine** at the
+bottom of its **Setup** tab. On a machine that shows a Menu, press **Menu** at the top of the
+screen, then **Set up the machine**. On Windows and macOS this opens the page in the browser. A
+phone or tablet shows it over the lyrics.
 
-The singer's remote is a different page. It offers only search, queue, and the controls a song
-allows, and nothing on it can delete songs.
+The singer's remote is a different page. It offers only search, the queue, and the controls the
+current permissions allow, and nothing on it can delete songs.
 
 ## Sign in with the password on the screen
 
-**The machine shows the password on its own screen.** It generates a six-digit PIN at first start and
-shows it beside its address. Anyone in the room can read it, and nobody outside can.
+**The machine shows its password on its own screen.** It creates a six-digit PIN the first time it
+starts, and shows it next to its address. Anyone in the room can read it, and nobody outside the
+room can.
 
-Change it on **This machine**, under **Access**. Every tab links there until you do.
+Change it on **This machine**, in the **Access** pane. Until you do, every tab shows a link to it.
 
 ## The five tabs
 
 | Tab | What you do there |
 |---|---|
-| **This machine** | Five panes: **General**, **Access**, **Singers and queue**, **Playback** and **Developer**. General leads with its name and where to reach it. |
-| **Songs** | Choose where the songs come from: this machine's own packages or a [song library](song-library.md). See the packages, how many songs each holds, and the thousand its numbers sit in. Add or remove a package. Choose whether the machine takes linked packages, and the folder they play from. On a library, the tab lists the library's packages only; they are changed on the library. |
-| **Pictures** | See the pictures in the rotation and the one that shows, and add more. Your own pictures replace the ones that came with the machine. |
-| **Sound** | Choose the sound bank that plays and the audio output, and add a `.sf2`. |
-| **Problems** | See packages the machine could not load, and anything else that is wrong, each with the control that fixes it. The tab shows a count. |
+| **This machine** | Five panes: **General**, **Access**, **Singers and queue**, **Playback** and **Developer**. General starts with the machine's name and its address. |
+| **Songs** | Choose where the songs come from: this machine's own packages or a [song library](song-library.md). See the packages, how many songs each one has, and the block of numbers it uses. Add or remove a package. Choose whether to allow linked packages, and the folder they play from. When the machine uses a library, the tab lists only the library's packages, and they are changed on the library. |
+| **Pictures** | See the pictures in the slideshow and the one on screen, and add more. Your own pictures replace the default pictures. |
+| **Sound** | Choose the sound bank and the audio output, and add a `.sf2` file. |
+| **Problems** | See packages the machine could not load, and any other problems, each with the control that fixes it. The tab shows how many problems there are. |
 
-**The tabs are down the left, or across the top on a phone.** Each setting is one row, with its
-control on the right. **A switch saves when you press it**; a section with several answers has one
-Save at its foot. After a save the page stays where you were, and a line at the bottom says what
-changed.
+**The tabs are on the left, or across the top on a phone.** Each setting is on its own row, with
+its control on the right. **A switch is saved as soon as you press it.** A section with several
+settings has one **Save** button at the bottom. After you save, the page stays where you were, and a
+line at the bottom says what changed.
 
-**This machine holds its settings in five panes, each named for its topic.**
+**This machine has five panes of settings.**
 
 | Pane | What you set there |
 |---|---|
-| **General** | The machine's name and addresses, the language of its screen, whether a Windows or macOS window shows its Menu, and restart or power off |
-| **Access** | The password, who may do what, and signing every phone and browser out |
-| **Singers and queue** | The queue order, what the machine asks of a singer, and the night after a restart |
-| **Playback** | The announcement before each song, demo mode, whether a song ends when the rest is silent, and whether a recorded song changes key and tempo |
-| **Developer** | Debugging, the console and the performance overlay |
+| **General** | The machine's name and addresses, the language of its screen, whether a Windows or macOS window shows its Menu, and restart or shut down |
+| **Access** | The password, what each phone can do, and signing out all phones and browsers |
+| **Singers and queue** | The queue order, what the machine requires from singers, and what happens to the queue after a restart |
+| **Playback** | The announcement before each song, demo mode, whether to skip the silence at the end of a song, and whether recorded songs can change key and tempo |
+| **Developer** | Debugging, the development console and the frame statistics |
 
-**The Songs tab says whether the machine takes linked packages.** The **Linked packages** section has
-one switch, which starts off, and the folder their songs play from. [Getting songs in](songs.md#linked-packages)
-says what a linked package is.
+**The Songs tab shows whether linked packages are allowed.** The **Linked packages** section has one
+switch, **Allow linked packages**, which is off by default, and the folder their songs play from.
+[Adding songs](songs.md#linked-packages) explains what a linked package is.
 
 ## Decide what a guest's phone can do
 
-**The Access pane says who may do what.** A phone with no code gets the room level, and you
-choose that level:
+**The Access pane controls what each phone can do.** Its **Permissions** section sets what a phone
+can do without a code, in **Without a code**:
 
-| Room level | A phone with no code can |
+| Without a code | A phone with no code can |
 |---|---|
-| Watch only | Browse the songs and see the queue and what is playing. |
-| Ask for songs | Also ask for a song. The song takes its place by the queue order in the **Singers** section. |
-| Ask, add out of turn, change key and tempo | Also add a song with no singer, which takes no turn. Also change the key, tempo, volume and guide melody. |
-| All of that, skip and play now | Also skip, play a song now, use the other transport buttons, and move or remove anybody's song. This is the default. |
+| View only | Browse the songs and see the queue and what is playing. |
+| Request songs | Also request a song. The song is placed according to the **Queue order** in the **Singers** section. |
+| Request songs, add songs out of turn, change key and tempo | Also add a song without a singer, which does not use a turn. Also change the key, tempo, volume and guide melody. |
+| All of the above, plus skip and play now | Also skip, play a song immediately, use the other playback buttons, and move or remove anyone's song. This is the default. |
 
-**At the default level every guest's phone is a full remote.** That suits a home, where everybody
-in the room is trusted. Only the admin password changes the machine's settings. At a party of
-strangers, choose *Ask for songs*: then a guest cannot skip, or change the key or the tempo of
-another singer's song. [Running it at a venue](venue.md) gives the rest.
+**At the default level, every guest's phone is a full remote.** This suits a home, where everyone in
+the room is trusted. Only the admin password can change the machine's settings. At a party where
+guests do not know each other, choose **Request songs**. A guest then cannot skip, or change the key
+or the tempo of another singer's song. [Running a public night](venue.md) covers the rest.
 
-**Three codes raise one phone at a time above the room level.** All three are in the **Who may do
-what** section of the Access pane. The first adds a song with no singer and changes key and tempo. The
-second also skips and plays now. The third also opens the host's tab, which no phone shows without
-it.
+**Three codes give a single phone more permissions than the level above.** All three are in the
+**Permissions** section of the Access pane:
 
-**Give each code to whoever should have it.** They type it on the remote's Setup tab, which then
-says what that phone can do.
+- **Code for adding songs out of turn** lets a phone add a song without a singer and change the key
+  and tempo.
+- **Code for skip and play now, as well as adding out of turn** also lets it skip and play songs
+  immediately.
+- **Code for the host's tab** also shows the Host tab. No phone shows the Host tab without it.
 
-Clearing or changing a code takes that level back from every phone that used it.
+**Give each code only to the person who needs it.** They enter it on the remote's **Setup** tab,
+which then shows what that phone can do.
 
-**The Singers and queue pane says what the machine asks of a singer.** Its **Singers** section has four answers:
+Clearing or changing a code removes that permission from every phone that used it.
+
+**The Singers and queue pane sets what the machine requires from singers.** Its **Singers** section
+has four settings:
 
 | Setting | What it does |
 |---|---|
-| Queue order | **In the order asked**, the default, puts every song at the end of the queue as it is asked for. **Singers take turns** keeps one song for each singer in the queue, and a singer's next song waits until the one before starts. Choose turns where strangers share the machine. |
-| Every singer gives a name | A phone must type a name before its first song. Turn it on where a host calls each singer by name. |
-| Singers on one phone | The most singers one phone may add. Leave it empty for no limit, which suits a home that passes one phone around. |
-| Songs waiting per singer | When singers take turns, the most songs a singer may have waiting behind the one in the queue. It starts at 10. |
+| Queue order | **In the order requested**, the default, adds every song to the end of the queue when it is requested. **Singers take turns** keeps one song per singer in the queue, and a singer's next song waits until their current one starts. Choose turns when guests who do not know each other share the machine. |
+| Require a singer name | A phone must enter a name before its first song. Turn this on when a host calls each singer by name. |
+| Singers per phone | The maximum number of singers one phone can add. Leave it empty for no limit, which suits a home where one phone is passed around. |
+| Songs waiting per singer | When singers take turns, the maximum number of songs a singer can have waiting behind the one in the queue. The default is 10. |
 
-**A change of queue order applies at once.** A change to **In the order asked** puts every waiting
-song into the queue, in the order the songs were asked for.
+**A change to the queue order takes effect immediately.** If you change it to **In the order
+requested**, every waiting song is added to the queue, in the order the songs were requested.
 
-**The same pane says whether the machine keeps the night through a restart.** The
-**After a restart** section has one switch, **Keep the queue and the singers**, and it starts off.
-With it on, the machine starts with the queue, the singers and the waiting songs it had. It then plays nothing
-until somebody presses play. [Running a public night](venue.md#after-a-power-cut-or-a-restart) says
-what the host does next.
+**The same pane sets whether the machine keeps the evening after a restart.** The **After a
+restart** section has one switch, **Keep the queue and the singers**, which is off by default. When
+it is on, the machine starts with the queue, the singers and the waiting songs it had. Nothing plays
+until someone presses Play. [Running a public night](venue.md#after-a-power-cut-or-a-restart)
+explains what the host does next.

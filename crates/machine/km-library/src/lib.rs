@@ -256,7 +256,7 @@ pub fn resolve_bind(value: &str, default: SocketAddr) -> anyhow::Result<SocketAd
     }
     value.parse::<SocketAddr>().map_err(|_| {
         anyhow::anyhow!(
-            "could not read '{value}' as somewhere to bind: give a port on its own, like `8183`, \
+            "could not read '{value}' as an address to bind: give a port on its own, like `8183`, \
              or a full address, like `0.0.0.0:8183`"
         )
     })
@@ -301,7 +301,7 @@ async fn read_gate(State(library): State<Library>, request: Request, next: Next)
         StatusCode::UNAUTHORIZED,
         [(header::WWW_AUTHENTICATE, "Bearer")],
         ApiError::Unauthorized(
-            "this library needs its read password: POST /library/v1/login".to_owned(),
+            "this library requires a read password: POST /library/v1/login".to_owned(),
         ),
     )
         .into_response()
@@ -454,7 +454,7 @@ impl Library {
             Some(password) => {
                 if password.chars().count() < km_api::MIN_PASSWORD_CHARS {
                     return Err(ApiError::BadRequest(format!(
-                        "a password wants at least {} characters",
+                        "the password must be at least {} characters",
                         km_api::MIN_PASSWORD_CHARS
                     )));
                 }

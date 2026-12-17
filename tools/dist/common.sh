@@ -568,16 +568,15 @@ dist_ffmpeg_license_note() { # <ffmpeg dir>
   cat <<NOTE
 
 The avcodec, avformat, avutil and swresample DLLs are FFmpeg, licensed under the GNU Lesser
-General Public License. The terms this build is distributed under are in ffmpeg-LICENSE.txt, and
-that file is what governs -- FFmpeg is "LGPL v2.1 or later", so the version stated there is the
-one that applies here. They are redistributed unmodified, and this program links them dynamically,
-so you may replace them with your own build of the same libraries. This is the LGPL configuration
-of FFmpeg, not the GPL one, and it contains no GPL components.
+General Public License. The license for this build is in ffmpeg-LICENSE.txt. FFmpeg is "LGPL v2.1
+or later", so the version stated in that file applies. The DLLs are unmodified, and this program
+loads them dynamically, so you can replace them with your own build of the same libraries. This
+is the LGPL version of FFmpeg, and it contains no GPL components.
 
-The build staged here is $(basename "$1").
-That name carries the upstream version and commit, which is what identifies the corresponding
-source: FFmpeg's own repository is at https://git.ffmpeg.org/ffmpeg.git, and prebuilt LGPL
-copies of it come from https://github.com/BtbN/FFmpeg-Builds/releases
+The included build is $(basename "$1").
+The name includes the FFmpeg version and commit, which identify the matching source code. FFmpeg's
+repository is at https://git.ffmpeg.org/ffmpeg.git, and prebuilt LGPL builds are available at
+https://github.com/BtbN/FFmpeg-Builds/releases
 NOTE
 }
 
@@ -615,9 +614,9 @@ dist_installed_readme_remote() { # <platform: windows|macos>
 KM Remote
 =========
 
-The karaoke remote, with your own copy of the song list. Point it at a karaoke machine once and it
-copies the whole catalog onto this computer, so browsing, searching and your favorites work whether
-or not the machine is switched on.
+The karaoke remote, with your own copy of the song list. Connect it to a karaoke machine once and it
+copies the whole catalog to this computer, so browsing, searching and your favorites work even when
+the machine is turned off.
 
 HEAD
   case "$1" in
@@ -626,36 +625,35 @@ HEAD
 What was installed
 ------------------
 
-    km-remote.exe          the remote, which opens a window of its own
-    README-km-remote.txt   what it does, how to point it at a machine, every option it takes
-    LICENSE-MIT.txt        the terms, both of them; the program is MIT OR Apache-2.0, at your option
+    km-remote.exe          the remote, which opens in its own window
+    README-km-remote.txt   what it does, how to connect it to a machine, and all its options
+    LICENSE-MIT.txt        the license texts; the program is MIT OR Apache-2.0, at your option
     LICENSE-APACHE.txt
 
-The Start Menu has a "KM Remote" entry, and that is how to start it. Nothing was added to your
-PATH and no file type was claimed: this installs one program and configures nothing.
+Start it from the "KM Remote" entry in the Start menu. Nothing was added to your PATH and no file
+types were registered: this installs one program and changes no settings.
 
-The karaoke machine itself is a separate download, along with the tool that turns a folder of songs
-into a package and the one that finds pictures and instrument banks. That download carries this
-program too, so a computer that plays the songs needs this one only if it never had the other.
+The karaoke machine is a separate download, together with the tool that creates song packages from
+a folder and the one that finds pictures and instrument banks. That download includes this program
+too, so you only need this one on a computer that does not have the full download.
 
-Where the song list and your favorites are kept
------------------------------------------------
+Where the song list and your favorites are stored
+-------------------------------------------------
 
     %APPDATA%\km-remote
 
-catalog.sqlite is the copy of a machine's song list, and favorites.sqlite is your folders and the
-songs in them. They are separate on purpose: refreshing the list may throw the first away and
-rebuild it, and a collection built up over a year must not be able to go with it. Removing or
-reinstalling this program touches neither.
+catalog.sqlite is the copy of a machine's song list, and favorites.sqlite holds your folders and the
+songs in them. They are kept separate so that your favorites are never lost when the song list is
+refreshed. Uninstalling or reinstalling this program does not change either file.
 
-Getting rid of it
------------------
+Uninstalling
+------------
 
-Open "Add or remove programs" from the Start menu, find KM Remote and choose Uninstall -- or use
-the "Uninstall KM Remote" entry in the Start menu. Both run the same uninstaller.
+Open "Add or remove programs" from the Start menu, find KM Remote and choose Uninstall, or use the
+"Uninstall KM Remote" entry in the Start menu. Both run the same uninstaller.
 
-Deleting this folder by hand does not. It leaves the KM Remote group in your Start menu pointing at
-files that are no longer there. Either way the song list and your favorites are left alone.
+Do not just delete this folder: that leaves the KM Remote group in your Start menu pointing to files
+that no longer exist. Either way, the song list and your favorites are not removed.
 BODY
       ;;
     macos)
@@ -664,26 +662,25 @@ What was installed
 ------------------
 
     KM Remote          the remote, in /Applications
-    this folder        /usr/local/km-remote -- the terms, this document and the uninstaller
+    this folder        /usr/local/km-remote: the licenses, this document and the uninstaller
 
-Nothing was placed in /usr/local/bin: this package carries the application alone, and there is no
-km-remote command to type. Nothing it placed is quarantined either, so the application opens on a
-double-click.
+Nothing was added to /usr/local/bin: this package contains only the application, with no km-remote
+command. The application is not quarantined, so it opens with a double-click.
 
-The karaoke machine itself is a separate download, along with the tool that turns a folder of songs
-into a package and the one that finds pictures and instrument banks. That download carries this
-program too, so a Mac that plays the songs needs this one only if it never had the other.
+The karaoke machine is a separate download, together with the tool that creates song packages from
+a folder and the one that finds pictures and instrument banks. That download includes this program
+too, so you only need this one on a Mac that does not have the full download.
 
-Getting rid of it
------------------
+Uninstalling
+------------
 
-Double-click "Uninstall KM Remote.command" in this folder. It shows what it is about to remove,
-asks, and only then asks for your password -- in that order. From a terminal,
-sudo /usr/local/km-remote/uninstall.sh is the same thing, and --dry-run shows the list on its own
-and needs no password.
+Double-click "Uninstall KM Remote.command" in this folder. It shows what it will remove and asks you
+to confirm before it asks for your password. From a terminal, run
+sudo /usr/local/km-remote/uninstall.sh to do the same. With --dry-run it only shows the list, and
+needs no password.
 
-Dragging KM Remote to the Trash is not the same thing: it leaves this folder and the installer's
-receipts behind.
+Dragging KM Remote to the Trash does not remove everything: it leaves this folder and the
+installer's receipts behind.
 
 BODY
       # The one folder this product keeps, from the file the conclusion pane and the uninstaller also
@@ -719,16 +716,16 @@ dist_bank_by_hand() { # <where the .sf2 goes, as the document names it>
     return 1
   fi
   cat <<TEXT
-If the download fails, the machine says so on the screen and plays the bank it
-came with. You can then get the bank yourself:
+If the download fails, the machine shows a message on the screen and plays the
+bank it came with. You can then download the bank yourself:
 
   1. Open this address in a browser:
      $url
 TEXT
   if [ -n "$archive" ]; then
     cat <<TEXT
-  2. It downloads $archive. Open that archive and take
-     $member out of it.
+  2. It downloads $archive. Open that archive and extract
+     $member from it.
 TEXT
   else
     cat <<TEXT
@@ -760,117 +757,115 @@ HEAD
   case "$1" in
     windows)
       cat <<'BODY'
-This folder holds the programs you chose when you installed them. What is actually in it depends on
-what you ticked; there are eight things the setup program can install, and running it again is how
-you add one you left out:
+This folder holds the programs you chose during setup. Its contents depend on what you selected.
+Setup can install eight components; run it again to add one you left out:
 
-    KaraokeMachine      plays the songs
-    KM Package Builder  turns a folder of songs into a package
-    KM Simple Package   makes a package straight from a folder, in one step
-    KM Song Sync        puts words on a MIDI file, with the sync editor
-    KM Remote           search and queue from this computer
-    KM Admin            finds pictures and instrument banks for the machine
-    KM Library          holds the household's songs for every machine
+    KaraokeMachine      the karaoke player
+    KM Package Builder  create song packages from a folder of songs
+    KM Simple Package   create a package from a folder in one step
+    KM Song Sync        add lyrics to a MIDI file with the sync editor
+    KM Remote           search for songs and add them to the queue from this computer
+    KM Admin            find pictures and instrument banks for the machine
+    KM Library          store songs for all the machines in your home
     Command-line tools  km-pack, km-lyrics, km-site-pack, km-wallpaper-pack
 
-Each one has a README of its own beside this file, named for it -- README-karaokemachine.txt,
-README-km-pack.txt and so on. Those are the documents to read: they say what each program is for,
-how to run it, and what the libraries beside it are licensed under. They are all installed
-whatever you ticked, so they are also how you find out what the other components do.
+Each program has its own README next to this file, such as README-karaokemachine.txt and
+README-km-pack.txt. They explain what each program does, how to run it, and the licenses of the
+libraries included with it. All of them are installed whatever you selected, so you can also read
+about the components you did not install.
 
-Those documents describe the portable folder each program is also handed out as, so where one talks
-about copying a folder to a USB stick, or about a -console.exe sitting beside it, it is talking
-about that and not about this. The setup program installs the windowed form of each program only.
+Those READMEs were written for the portable versions of the programs. Where one mentions copying a
+folder to a USB stick, or a -console.exe file, it refers to the portable version. Setup installs
+only the windowed version of each program.
 
 Where your songs go
 -------------------
 
-The Start Menu has a "Karaoke songs folder" entry, which opens the folder to put them in. Drop a
-.kmpkg package in there and start the machine again.
+The "Karaoke songs folder" entry in the Start menu opens the folder for your songs. Copy a .kmpkg
+package into it and restart the machine.
 
-Your songs, settings and catalog are kept there and not in this folder, so removing or
-reinstalling the programs does not touch them.
+Your songs, settings and catalog are stored there, not in this folder, so uninstalling or
+reinstalling the programs does not affect them.
 
-The one rule about this folder
-------------------------------
+Keep this folder together
+-------------------------
 
-Keep it together. If you installed the machine, assets/ holds the instrument bank and the
-wallpapers and has to stay beside karaokemachine.exe, which looks for it there; the avcodec,
-avformat, avutil and swresample DLLs are what read video and have to stay beside the programs that
-read them.
+Do not move or delete files in this folder. If you installed the machine, the assets folder holds
+the instrument bank and the wallpapers and must stay next to karaokemachine.exe. The avcodec,
+avformat, avutil and swresample DLLs are needed to play video and must stay next to the programs
+that use them.
 
-Getting rid of it
------------------
+Uninstalling
+------------
 
-Open "Add or remove programs" from the Start menu, find KaraokeMachine and choose Uninstall -- or
-use the "Uninstall KaraokeMachine" entry in the Start menu. Both run the same uninstaller, and the
-uninstaller is the only thing that undoes everything setup did.
+Open "Add or remove programs" from the Start menu, find KaraokeMachine and choose Uninstall, or use
+the "Uninstall KaraokeMachine" entry in the Start menu. Both run the same uninstaller, which is the
+only way to undo everything setup did.
 
-Deleting this folder by hand does not. It leaves the KaraokeMachine group in your Start menu, this
-folder's entry on your PATH, and -- if you let setup make them -- the desktop shortcut and the
-association that opens .kmbuild files with the Package Builder, all pointing at files that are no
-longer there. Either way your songs, settings and catalog are left alone, and the uninstaller
-names the folders they are in on its way out.
+Do not just delete this folder. That leaves the KaraokeMachine group in your Start menu, this
+folder's entry in your PATH, and, if setup created them, the desktop shortcut and the .kmbuild file
+association, all pointing to files that no longer exist. Either way, your songs, settings and
+catalog are not removed, and the uninstaller shows the folders where they are stored.
 BODY
       ;;
     macos)
       cat <<'BODY'
 This folder, /usr/local/karaokemachine, holds the command-line tools and the uninstaller. The
-applications went to /Applications -- KaraokeMachine, KM Package Builder, KM Simple Package, KM Song Sync,
-KM Remote, KM Admin and KM Library -- and the commands here are on your PATH through /usr/local/bin, so they can
-be typed from anywhere.
+applications (KaraokeMachine, KM Package Builder, KM Simple Package, KM Song Sync, KM Remote,
+KM Admin and KM Library) are in /Applications. The commands here are added to your PATH through
+/usr/local/bin, so you can run them from anywhere.
 
-What is actually here depends on what you ticked. There are eight things the installer can place,
-and running it again is how you add one you left out:
+What is installed depends on what you selected. The installer can install eight components; run
+it again to add one you left out:
 
-    KaraokeMachine      plays the songs                         /Applications
-    KM Package Builder  turns a folder of songs into a package  /Applications
-    KM Simple Package   makes a package from a folder, quickly  /Applications
-    KM Song Sync        puts words on a MIDI file               /Applications
-    KM Remote           search and queue from this Mac          /Applications
-    KM Admin            finds pictures and instrument banks     /Applications
-    KM Library          holds the household's songs             /Applications
-    Command-line tools  ten names you can type                  here
+    KaraokeMachine      the karaoke player                      /Applications
+    KM Package Builder  create song packages from a folder      /Applications
+    KM Simple Package   create a package in one step            /Applications
+    KM Song Sync        add lyrics to a MIDI file               /Applications
+    KM Remote           search and queue songs from this Mac    /Applications
+    KM Admin            find pictures and instrument banks      /Applications
+    KM Library          store songs for all your machines       /Applications
+    Command-line tools  ten commands                            here
 
-The ten are km-pack, km-lyrics, km-site-pack, km-wallpaper-pack, km-package-builder, km-package-simple,
-km-song-sync, km-remote, km-admin and km-library -- so the last six are each an application *and* a command, and the command comes with
-the tools tick rather than with the application's own. The machine has a command too,
-karaokemachine, and that one comes with the application.
+The ten commands are km-pack, km-lyrics, km-site-pack, km-wallpaper-pack, km-package-builder,
+km-package-simple, km-song-sync, km-remote, km-admin and km-library. The last six are both an
+application and a command; the commands are installed with the command-line tools, not with the
+applications. The machine also has a command, karaokemachine, which is installed with its
+application.
 
-Each of the commands has a README of its own beside this file, named for it -- README-km-pack.txt,
-README-km-remote.txt and so on. Those are the documents to read: they say what each program is for,
-how to run it, and what the libraries beside it are licensed under. They are all installed whatever
-you ticked, so they are also how you find out what the other components do.
+Each command has its own README next to this file, such as README-km-pack.txt and
+README-km-remote.txt. They explain what each program does, how to run it, and the licenses of the
+libraries included with it. All of them are installed whatever you selected, so you can also read
+about the components you did not install.
 
-Those documents describe the folder each command is also handed out as, so where one tells you to
-clear a quarantine flag off a bundle, or to keep a folder together on a USB stick, it is talking
-about that and not about this. Nothing this installer placed is quarantined: the applications in
-/Applications open on a double-click.
+Those READMEs were written for the portable versions of the programs. Where one mentions removing
+a quarantine flag or keeping a folder together on a USB stick, it refers to the portable version.
+Nothing installed here is quarantined: the applications in /Applications open with a double-click.
 
-The one rule about this folder
-------------------------------
+Keep this folder together
+-------------------------
 
-Keep it together. lib/ holds the libraries that read video, and every command here looks for them
-beside itself -- which is why the entries in /usr/local/bin point back here instead of being
-copies. The applications carry their own copies inside them and need nothing from this folder, and
-for the same reason nothing should be taken out of an .app either.
+Do not move or delete files in this folder. lib/ holds the libraries needed to play video, and every
+command here looks for them in this folder, so the entries in /usr/local/bin point here instead of
+being copies. The applications include their own copies and do not need this folder. Do not remove
+files from inside an .app either.
 
-Getting rid of it
------------------
+Uninstalling
+------------
 
-Double-click "Uninstall KaraokeMachine.command" in this folder. It shows what it is about to
-remove, asks, and only then asks for your password -- in that order. From a terminal,
-sudo /usr/local/karaokemachine/uninstall.sh is the same thing, and --dry-run shows the list on its
-own and needs no password.
+Double-click "Uninstall KaraokeMachine.command" in this folder. It shows what it will remove and
+asks you to confirm before it asks for your password. From a terminal, run
+sudo /usr/local/karaokemachine/uninstall.sh to do the same. With --dry-run it only shows the list,
+and needs no password.
 
-Dragging the applications to the Trash is not the same thing: it leaves this folder, the entries in
-/usr/local/bin and the installer's receipts behind.
+Dragging the applications to the Trash does not remove everything: it leaves this folder, the
+entries in /usr/local/bin and the installer's receipts behind.
 
 Where your songs go
 -------------------
 
-The machine starts with nothing in it. Build a package with the Package Builder or with km-pack,
-then drop the .kmpkg into the packages folder named below.
+The machine starts with no songs. Build a package with KM Package Builder or km-pack, then copy the
+.kmpkg file into the packages folder shown below.
 
 BODY
       # `cat` and not a @DATA_LOCATIONS@ substitution: the uninstaller takes the marker route because
@@ -900,18 +895,18 @@ BODY
 The instrument bank
 -------------------
 
-If you left "download the recommended instrument bank" ticked when you installed this,
-KaraokeMachine fetches it the first time you start it, and plays it instead of the smaller bank that
-came in the box. It says so on the screen while it runs and needs no help from you. If it cannot --
-no network yet, most likely -- it tries again on the next two starts and then stops asking, and the
-machine plays the bundled bank in the meantime, which works perfectly well.
+If you left "Download the recommended instrument bank" selected during setup, KaraokeMachine
+downloads it the first time it starts and uses it instead of the smaller included bank. A message
+on the screen shows the progress, and you do not need to do anything. If the download fails (most
+often because there is no network connection yet), it tries again on the next two starts and then
+stops. Until then the machine uses the included bank, which works fine.
 
 TAIL
-  dist_bank_by_hand 'the folder named "soundfonts" beside your packages folder.
-     Make that folder if it is not there' || return 1
+  dist_bank_by_hand 'the folder named "soundfonts" next to your packages folder.
+     Create that folder if it does not exist' || return 1
   cat <<'TAIL'
 
-Nothing else is ever downloaded on your behalf: no songs, no updates.
+Nothing else is ever downloaded automatically: no songs and no updates.
 TAIL
 }
 

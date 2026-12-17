@@ -85,13 +85,15 @@ impl Sound {
             // The defect clause is appended rather than replacing the line, because the bank *is*
             // playing and which file it is remains the first thing anybody wants to read.
             Self::SoundFont { path, defects } if !defects.is_empty() => {
-                format!("SoundFont: {} — {defects}", path.display())
+                format!("SoundFont: {} ({defects})", path.display())
             }
             Self::SoundFont { path, .. } => format!("SoundFont: {}", path.display()),
             Self::TestTone { reason } => {
-                format!("no SoundFont ({reason}) — using a test tone, instruments will sound wrong")
+                format!(
+                    "no SoundFont ({reason}); using a test tone, so instruments will sound wrong"
+                )
             }
-            Self::Silent { reason } => format!("no audio output ({reason}) — playback unavailable"),
+            Self::Silent { reason } => format!("no audio output ({reason}); playback unavailable"),
         }
     }
 }
@@ -788,7 +790,7 @@ impl StreamRenderer {
                     channels,
                 )),
                 Err(error) => {
-                    tracing::error!(%error, "the bank would not build; playing a test tone");
+                    tracing::error!(%error, "could not load the bank; playing a test tone");
                     Self::TestTone(km_audio::Renderer::new(
                         TestToneSource::new(sample_rate),
                         Arc::clone(shared),
@@ -841,7 +843,7 @@ impl StreamRenderer {
                 match SoundFontSource::from_bank(bank, rate) {
                     Ok(source) => renderer.replace_source(source),
                     Err(error) => {
-                        tracing::error!(%error, "the new bank would not build; keeping the old one")
+                        tracing::error!(%error, "could not load the new bank; keeping the old one")
                     }
                 }
             }
@@ -1254,7 +1256,7 @@ fn run(
             // count by asking for a new stream, and a request that arrived while this one was still
             // held would find a stream and open nothing.
             if shared.transport() == km_queue::Transport::Playing {
-                tracing::warn!("the audio device went away mid-song; reporting playback stopped");
+                tracing::warn!("the audio device disconnected during a song; playback stopped");
             }
             held.close("the device is gone");
             shared.publish_lost();

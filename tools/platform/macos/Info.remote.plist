@@ -82,7 +82,7 @@
       and it hides its own Scan button when there is no camera to use.
     -->
     <key>NSCameraUsageDescription</key>
-    <string>KaraokeMachine Remote reads a favorites folder's code shown on another phone's screen, to copy those songs onto this one.</string>
+    <string>KaraokeMachine Remote uses the camera to scan a favorites folder's QR code on another phone, to copy those songs to this one.</string>
 
     <!--
       **No NS*FolderUsageDescription keys here, and that is a difference from the builder rather than

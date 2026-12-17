@@ -410,7 +410,7 @@ fn translate(error: rusqlite::Error) -> RemoteError {
         return RemoteError::Refused(codes::FOLDER_NAME_TAKEN);
     }
     tracing::error!(%error, "the favorites database refused a statement");
-    RemoteError::Failed("The favorites could not be read. The log says why.".to_owned())
+    RemoteError::Failed("The favorites could not be read. See the log for details.".to_owned())
 }
 
 #[async_trait::async_trait]

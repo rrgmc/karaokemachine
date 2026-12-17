@@ -162,7 +162,7 @@ pub(crate) fn choose_now(
     }
 
     machine.choose_library_source(LibrarySource::Library(id.clone()), Some(address_of(&base)));
-    tracing::info!(library = %id, address = %address_of(&base), "the next start takes its songs from the song library");
+    tracing::info!(library = %id, address = %address_of(&base), "after a restart, songs will come from the song library");
     Ok(Chosen { id, name })
 }
 
@@ -279,7 +279,7 @@ impl SongSource for SourceCard {
     async fn use_own_songs(&self) -> Result<(), AdminError> {
         self.machine
             .choose_library_source(LibrarySource::Local, None);
-        tracing::info!("the next start takes its songs from this machine's own folders");
+        tracing::info!("after a restart, songs will come from this machine's own folders");
         Ok(())
     }
 }

@@ -522,7 +522,7 @@ async fn the_dev_remote_is_absent_unless_something_asks_for_it() {
         "the dev remote was served by a default configuration"
     );
     assert!(
-        response.contains("No singer-facing remote"),
+        response.contains("No remote app is installed"),
         "got: {response}"
     );
 }

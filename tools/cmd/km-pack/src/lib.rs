@@ -808,7 +808,7 @@ pub(crate) fn add_cdg_parts(
         .with_context(|| format!("probing {audio}"))?;
 
     if info.graphics.tiles_written == 0 {
-        anyhow::bail!("{graphics} never draws a tile, so the song has no words in it");
+        anyhow::bail!("{graphics} draws nothing, so the song has no lyrics");
     }
 
     let mut findings = Vec::new();

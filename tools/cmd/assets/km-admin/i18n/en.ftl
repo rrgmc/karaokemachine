@@ -23,33 +23,33 @@
 # markup is; what keeps the two saying the same thing is the rule, not the file.
 
 door-heading = Which machine?
-door-password = The machine's password
-door-explained = Everything this program sends goes here. It has to be on, so it can check the password.
+door-password = Machine password
+door-explained = This program sends everything to the machine you choose here. The machine must be turned on so it can check the password.
 door-chosen-unnamed = The machine you last chose
 door-last-used = last used
 door-another = Use another address
 door-typed = Use this address
-door-address = The machine's address
+door-address = Machine address
 door-address-example = 192.168.1.50
-door-library-address = A song library has a port of its own: 192.168.1.50:8183.
+door-library-address = For a song library, include its port: 192.168.1.50:8183.
 door-looking = Looking for machines on this network…
-door-none-found = No machines or song libraries answered. Look again once the machine is on, or use another address.
-door-look-again = Look again
-door-this-one = this one
+door-none-found = No machines or song libraries were found. Turn the machine on and search again, or enter an address.
+door-look-again = Search again
+door-this-one = selected
 door-badge-saved = password saved
 door-badge-library = song library
 door-badge-logged-in = logged in
 door-use = Connect
 door-other-password = Enter a different password
-door-password-heading = The password for this machine
+door-password-heading = Enter this machine's password
 door-log-in = Log in
 door-back = Choose another machine
-door-saved-for = This computer has the password for { $machine }.
-door-saved-here = This computer has this machine's password.
+door-saved-for = The password for { $machine } is saved on this computer.
+door-saved-here = This machine's password is saved on this computer.
 door-remember = Remember this password on this computer
-door-remember-open = On this computer your user profile protects the file, and nothing more does.
-door-forget = Forget it
-door-where = The password is a six-digit code on the machine's own screen until somebody changes it.
+door-remember-open = The password is saved in a file that is protected only by your user account on this computer.
+door-forget = Forget password
+door-where = Unless someone has changed it, the password is the six-digit code shown on the machine's screen.
 
 # The picker by which somebody sets what language **this program** is in, in the corner of the
 # door. The heading is its label for a screen reader, and the note is its tooltip.
@@ -61,29 +61,29 @@ door-where = The password is a six-digit code on the machine's own screen until 
 #
 # The note says what the choice reaches and what it does not: these pages, on this computer, and no
 # machine anywhere.
-door-locale-heading = What language this program is in
+door-locale-heading = Program language
 door-locale-save = Save
-door-locale-note = The language of these pages. The machine's own screen is set under Screen language.
+door-locale-note = The language of these pages. To change the language on the machine's screen, use Screen language.
 door-locale-changed = These pages are now in this language.
-door-needs-an-address = Type an address, or pick a machine.
+door-needs-an-address = Enter an address or choose a machine.
 door-no-machine = That address could not be used.
-door-password-refused = The machine did not accept that password.
-door-saved-refused = The machine did not accept the password saved on this computer. Type the one it has now.
-door-needs-a-password = This machine's password is needed before this program can be used with it.
-door-unreachable = That machine did not answer. Check that it is switched on and that the address is right.
-send-needs-password = This machine asks for its password before anything can be sent to it. Type it here, then send again.
-send-needs-machine = Pick a machine before sending anything to one.
-bank-unknown = There is no such bank in the list.
+door-password-refused = The password is incorrect.
+door-saved-refused = The password saved on this computer was not accepted. Enter the machine's current password.
+door-needs-a-password = Enter this machine's password to use it with this program.
+door-unreachable = That machine did not answer. Check that it is turned on and that the address is correct.
+send-needs-password = This machine requires its password before you can send anything to it. Enter it here, then send again.
+send-needs-machine = Choose a machine before sending.
+bank-unknown = That bank is not in the list.
 bank-not-here = That bank is not in this program's folder.
 bank-remove-failed = { $bank } could not be removed: { $why }
-pack-unknown = There is no such pack in this program's folder.
+pack-unknown = That pack is not in this program's folder.
 pack-remove-failed = { $pack } could not be removed: { $why }
-keys-not-remembered = The key was not written down: { $why }
-keys-not-forgotten = The keys were not deleted: { $why }
+keys-not-remembered = The key could not be saved: { $why }
+keys-not-forgotten = The keys could not be deleted: { $why }
 job-busy-search = A search is already running.
-job-busy-fetch = Something is already being fetched.
-search-needs-terms = There is nothing to search for yet.
-search-needs-key = { $provider } needs a key of your own before it will answer.
+job-busy-fetch = A download is already in progress.
+search-needs-terms = Enter at least one search term.
+search-needs-key = { $provider } requires your own API key.
 
 ## What a job is doing -------------------------------------------------------
 #
@@ -105,97 +105,97 @@ job-stop = Stop
 
 sound-heading = Sound
 sound-lead = A sound bank is the set of instruments MIDI songs play with. Download one and send it to the machine.
-sound-note = Notes come from listening to each bank; licenses are what each file states. Downloads come from each publisher.
+sound-note = The notes on each bank come from listening to it, and each license is the one stated in the bank's files. Downloads come directly from each publisher.
 
 banks-no-answer = The machine did not answer, so this list cannot show which banks it already has. You can still download banks; they are saved on this computer.
 
 column-bank = Bank
 column-size = Size
-column-what-its-like = What it is like
+column-what-its-like = How it sounds
 column-license = License
 
 bank-recommended = Recommended
 bank-shortlist = shortlist
 bank-here = on this computer
 bank-on-the-machine = on the machine
-bank-by-hand-from-site = by hand, from its own site
-bank-by-hand-only = by hand only
-bank-too-large = too large to send — the machine can fetch this one itself
+bank-by-hand-from-site = download it from its website
+bank-by-hand-only = manual download only
+bank-too-large = too large to send, but the machine can download it itself
 
-action-get = Get
+action-get = Download
 action-send = Send
 action-send-again = Send again
 action-remove = Remove
 
 # Composed in Rust: the name is the machine's own, so it arrives as a field. See `words::COMPOSED`.
-bank-remove-confirm = Remove { $bank } from this program's folder? The machine keeps whatever it already has.
+bank-remove-confirm = Remove { $bank } from this program's folder? Any copy already on the machine is not removed.
 
 ## Packs on this computer ----------------------------------------------------
 
 packs-heading = Packs on this computer
-packs-empty = No packs yet. A finished search saves its pack here, and it stays until you remove it.
-packs-note = A pack is a zip you can send to any number of machines. Removing it here leaves the machines' copies.
+packs-empty = No packs yet. Each completed search saves a pack here, and it stays until you remove it.
+packs-note = A pack is a zip file you can send to any number of machines. Removing it here does not remove it from machines you already sent it to.
 
 column-pack = Pack
 column-pictures = Pictures
-column-built = Built
+column-built = Created
 
-pack-remove-confirm = Remove { $pack } from this program's folder? A machine you have already sent it to keeps its copy.
+pack-remove-confirm = Remove { $pack } from this program's folder? Machines you already sent it to keep their copy.
 
 ## Finding pictures ----------------------------------------------------------
 
 pictures-heading = Pictures
-pictures-lead = Find backgrounds the lyrics stay readable over, and send them to the machine.
+pictures-lead = Find background pictures that keep the lyrics easy to read, and send them to the machine.
 
-providers-heading = Where to look
+providers-heading = Picture source
 provider-no-account = no account needed
-provider-key-set = key set
-provider-needs-key = needs your key
-provider-get-key = Get one at
+provider-key-set = API key set
+provider-needs-key = needs your API key
+provider-get-key = Get an API key at
 
-key-field = A key for the provider you chose
-key-placeholder = leave blank to keep the one already set
-key-remember = Remember it on this machine
-key-remember-unix = Written to this program's own folder, readable only by you.
+key-field = API key for the selected source
+key-placeholder = leave blank to keep the current key
+key-remember = Remember the key on this computer
+key-remember-unix = Saved in this program's folder, where only you can read it.
 # Two whole sentences rather than a sentence with a hole in it. The second is the emphasised one,
 # and it is the `<strong>` in the markup — a message split around its own emphasis would force
 # English word order onto every other language.
-key-remember-windows-lead = Written to this program's own folder.
-key-remember-windows-warning = Windows has no per-file owner-only setting this program can set, so your profile folder protects it and nothing more does.
+key-remember-windows-lead = Saved in this program's folder.
+key-remember-windows-warning = Windows does not let this program limit the file to your account alone, so it is protected only by the permissions on your user profile folder.
 
-pack-name-field = Call the pack
-pack-name-hint = Also the name the machine shows. Lowercase letters, digits and dashes.
-pack-name-needed = Give this pack a name before searching. It goes into the file's name, which is how you will tell two packs apart.
+pack-name-field = Pack name
+pack-name-hint = The machine shows this name too. Use lowercase letters, digits and dashes.
+pack-name-needed = Enter a pack name before searching. It becomes part of the file name, so you can tell packs apart.
 
-terms-field = What to search for, one per line
+terms-field = Search terms, one per line
 pages-field = Pages per term
 count-field = Pictures in the pack
-contrast-field = Contrast to reach
-contrast-hint = 7.0 is WCAG AAA, which is what the machine's own pack was built to.
-ask-width-field = Ask for at least (px wide)
-ask-width-hint = What the provider is asked for, by its own description of the photograph.
-keep-width-field = Keep at least (px wide)
+contrast-field = Minimum contrast
+contrast-hint = 7.0 is the WCAG AAA level, which the machine's built-in pack uses.
+ask-width-field = Minimum width to request (px)
+ask-width-hint = Sent to the picture source, which filters by the width it lists for each photo. The downloaded file can be smaller.
+keep-width-field = Minimum width to keep (px)
 # `too_small_on_disk` stays inside the sentence and unstyled: it is the exact word the Rejected list
 # above shows, so naming it is the point, and pulling it out into its own `<code>` would have split
 # the sentence around it.
-keep-width-hint = What the downloaded file must really have. Lower it if everything is rejected as too_small_on_disk.
+keep-width-hint = The actual width the downloaded file must have. Lower it if every picture is rejected as too_small_on_disk.
 
 action-save = Save
-action-forget-keys = Forget every remembered key
+action-forget-keys = Forget all saved keys
 
 search-heading = Search
-search-note = Only searching downloads. Change the settings and run again without searching again.
+search-note = Only the search step downloads pictures. After you change the settings, you can run again without downloading them again.
 search-kept = The finished pack is saved on this computer. Send it to a machine from the list below.
 action-search = Search, measure and build
 
-review-heading = What came of it
+review-heading = Results
 # Composed in Rust: two counts, and a plural is arithmetic.
 review-verdict = { $chosen } of { $looked_at } { $looked_at ->
         [one] picture
        *[other] pictures
-    } came through the gate.
-review-may-pass-on = this pack may be passed on
-review-for-this-machine = for the machine that built it
+    } passed the checks.
+review-may-pass-on = this pack can be shared
+review-for-this-machine = for your own use only, do not share
 review-rejected = Rejected:
 
 # Composed in Rust: the credit is the provider's, and arrives as a field.

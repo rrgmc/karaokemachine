@@ -2071,8 +2071,8 @@ no true generic for how an address was arrived at, and the line reads perfectly 
 inside a toast: as a `format!` call, each comes out in English on a Portuguese page. It looks
 deliberate rather than broken. So all three are composed through the catalog with arguments, which is
 the rule the markup already follows. The one place that has to change shape for it is the machine
-card. `394 songs in this copy` is a plural over a count, so that card is *built* per language rather
-than only rendered per language.
+card. `394 songs saved on this device` is a plural over a count, so that card is *built* per
+language rather than only rendered per language.
 
 **And the crate beside this one does not get to write words either.** `km-remote-core` decides that a
 machine has stopped answering, that a folder name is taken, that a rescan copied 1,204 songs.
@@ -2152,7 +2152,7 @@ floor. English sits over the same line without crossing it.
 **`flex-wrap` is the floor under the fix rather than a media query.** That is the argument
 `The A–Z filter is a combobox` already made for the filter row. The breakpoint at `27rem` exists for
 one element. A rule that depends on guessing a width is a rule that is wrong on the next phone.
-`.control-row` on the Now tab takes the same wrap for the same reason. *voltar ao normal* against
+`.control-row` on the Now tab takes the same wrap for the same reason. *redefinir* against
 `reset`, and *Desligada* beside *não achado nesta música*, is a full row in English and over one at
 320px in Portuguese.
 

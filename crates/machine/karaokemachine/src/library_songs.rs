@@ -128,9 +128,9 @@ impl std::fmt::Display for Unservable {
 }
 
 /// Why a library that answered 401 refused a song.
-pub(crate) const NEEDS_READ_PASSWORD: &str = "it needs its read password, and this machine's is \
-     missing or no longer taken; give it on this machine's owner's page, under This machine, Where \
-     the songs come from";
+pub(crate) const NEEDS_READ_PASSWORD: &str = "it requires a read password, and this machine's is \
+     missing or no longer accepted; enter it on the admin page, under This machine, Where the \
+     songs come from";
 
 /// Sorts a range read's failure.
 fn from_range(error: &RangeError) -> Unservable {

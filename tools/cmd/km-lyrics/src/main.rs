@@ -32,11 +32,11 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
-    /// Show what one file parsed to.
+    /// Show the parsed contents of one file.
     Dump(DumpArgs),
     /// Parse every MIDI file under a directory and summarize the results.
     Scan(ScanArgs),
-    /// Report what a package's two-line lyric preview would say, across a whole corpus.
+    /// Report the two-line lyric preview a package would show, for every file under a directory.
     Preview(PreviewArgs),
 }
 
@@ -44,7 +44,7 @@ enum Command {
 struct DumpArgs {
     /// The `.mid` or `.kar` file to inspect.
     file: PathBuf,
-    /// Emit JSON instead of readable text.
+    /// Print JSON instead of readable text.
     #[arg(long)]
     json: bool,
     /// Force a lyric encoding, as a package manifest would (for example `windows-1252`).
@@ -65,39 +65,39 @@ struct ScanArgs {
     /// Stop after this many files.
     #[arg(long)]
     limit: Option<usize>,
-    /// Comma-separated extensions to consider.
+    /// Comma-separated file extensions to include.
     #[arg(long, default_value = "mid,midi,kar")]
     ext: String,
-    /// Worker threads.
+    /// Number of worker threads.
     #[arg(long, default_value_t = 8)]
     jobs: usize,
-    /// Write the path of every failing file here.
+    /// Write the path of every file that fails to parse to this file.
     #[arg(long)]
     failures: Option<PathBuf>,
-    /// Show this many example paths per failure reason.
+    /// Number of example paths to show for each failure reason.
     #[arg(long, default_value_t = 3)]
     examples: usize,
-    /// Leave every line where the file put it, rather than re-breaking a run the file left unmarked.
+    /// Keep line breaks exactly as the file has them, without splitting long unbroken lines.
     ///
-    /// This is how the bound on such a run is measured, and it reports a corpus the bound has not
-    /// been applied to. Without it the report says what the machine will draw.
+    /// Use this to measure unbroken lines before the length limit is applied. Without it, the
+    /// report shows the lines the machine will draw.
     #[arg(long)]
     as_written: bool,
-    /// Write one line for every song here, saying which melody channel was found or why none was.
+    /// Write one line per song to this file, with the melody channel found or why none was found.
     ///
-    /// The lines are sorted by path, so two runs over one folder compare line by line. That
-    /// comparison is how a change to melody detection is measured: which songs gained a channel,
-    /// and which moved from one channel to another.
+    /// The lines are sorted by path, so two runs over one folder can be compared line by line. Use
+    /// this to measure a change to melody detection: which songs gained a channel, and which moved
+    /// to a different channel.
     #[arg(long)]
     melodies: Option<PathBuf>,
 }
 
-/// The corpus run behind the lyric-preview heuristic.
-///
-/// The same shape as [`ScanArgs`] on purpose: the banner rules in `km_song::looks_like_a_banner` are
-/// a claim about what real files contain, and the only way to know whether they are right is to run
-/// them over hundreds of thousands of real files and read what comes out. This is the counterpart of
-/// `km-cdg`'s `scan` example, which set the MP3+G packaging checks the same way.
+// The corpus run behind the lyric-preview heuristic.
+//
+// The same shape as `ScanArgs` on purpose: the banner rules in `km_song::looks_like_a_banner` are
+// a claim about what real files contain, and the only way to know whether they are right is to run
+// them over hundreds of thousands of real files and read what comes out. This is the counterpart of
+// `km-cdg`'s `scan` example, which set the MP3+G packaging checks the same way.
 #[derive(Args)]
 struct PreviewArgs {
     /// Directory to walk recursively.
@@ -105,16 +105,16 @@ struct PreviewArgs {
     /// Stop after this many files.
     #[arg(long)]
     limit: Option<usize>,
-    /// Comma-separated extensions to consider.
+    /// Comma-separated file extensions to include.
     #[arg(long, default_value = "mid,midi,kar")]
     ext: String,
-    /// Worker threads.
+    /// Number of worker threads.
     #[arg(long, default_value_t = 8)]
     jobs: usize,
-    /// Show this many sampled previews, with the lines that were skipped above each.
+    /// Number of sample previews to show, each with the lines that were skipped above it.
     #[arg(long, default_value_t = 20)]
     examples: usize,
-    /// Print a tally of every line that was skipped.
+    /// Print a count of every line that was skipped.
     #[arg(long)]
     skipped: bool,
 }

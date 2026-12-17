@@ -81,8 +81,8 @@ begin
     except
       MsgBox('The WebView2 runtime could not be downloaded:' + #13#10#13#10 +
              GetExceptionMessage + #13#10#13#10 +
-             'Setup will carry on. {#WebView2Fallback}' + #13#10#13#10 +
-             'To fix it later, install the runtime from:' + #13#10 + '{#WebView2Url}',
+             'Setup will continue. {#WebView2Fallback}' + #13#10#13#10 +
+             'To install it later, download it from:' + #13#10 + '{#WebView2Url}',
              mbInformation, MB_OK);
     end;
   finally

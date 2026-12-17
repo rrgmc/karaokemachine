@@ -105,13 +105,13 @@ pub enum CdgError {
         source: std::io::Error,
     },
     /// The graphics file holds no whole packet at all.
-    #[error("{path}: not a CD+G stream — it holds no whole 24-byte packet")]
+    #[error("{path}: not a CD+G stream (it contains no complete 24-byte packet)")]
     NoPackets {
         /// The graphics file.
         path: String,
     },
     /// The audio file could not be opened as audio at all.
-    #[error("{path}: not a readable audio file — {message}")]
+    #[error("{path}: not a readable audio file: {message}")]
     Undecodable {
         /// The audio file.
         path: String,

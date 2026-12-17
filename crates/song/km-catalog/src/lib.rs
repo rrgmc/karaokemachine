@@ -53,7 +53,7 @@ pub enum LibraryError {
         owner: String,
     },
     /// The bank asked for is not one.
-    #[error("bank {bank} is above the highest bank, {}", km_songcode::MAX_BANK)]
+    #[error("bank {bank} is higher than the maximum, {}", km_songcode::MAX_BANK)]
     BadBank {
         /// The bank asked for.
         bank: u16,
@@ -64,7 +64,7 @@ pub enum LibraryError {
     /// bank because there is only one: a number above the last bank is a caller with arithmetic
     /// wrong, where this is a caller asking for the one block that is spoken for. One sentence
     /// cannot say both without saying neither.
-    #[error("bank 0 is the machine's own and cannot hold a package")]
+    #[error("bank 0 is reserved for the machine")]
     BankReserved,
     /// The package's path could not be resolved to something storable.
     #[error("could not resolve the path of {0}")]

@@ -450,7 +450,7 @@ fn open_outside(url: &str) {
 fn open_browser(url: &str) {
     if let Err(error) = sm_osopen::open_url(url) {
         km_console::say(format!("  (could not open a browser: {error})"));
-        km_console::say(format!("  the remote is running — open {url} yourself"));
+        km_console::say(format!("  the remote is running; open {url} manually"));
     }
 }
 

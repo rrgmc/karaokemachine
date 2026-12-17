@@ -715,7 +715,7 @@ pub struct JobFragment {
     /// Where the section's "on this computer" list is, for a job that has just ended.
     ///
     /// **The list is stale the moment a job finishes, and only this fragment knows when that is.**
-    /// A download ends and the row it belongs to still says *Get*, because the poll swaps `#job` and
+    /// A download ends and the row it belongs to still says *Download*, because the poll swaps `#job` and
     /// nothing else — which was survivable while every button redirected and is not now that the
     /// point of finishing a download is the Send button appearing. So the finished fragment carries
     /// one `hx-get` that fires on load and replaces `#local`.

@@ -146,7 +146,7 @@ impl Settings {
     pub fn load(path: &Path) -> anyhow::Result<Self> {
         match std::fs::read(path) {
             Ok(bytes) => serde_json::from_slice(&bytes)
-                .map_err(|error| anyhow::anyhow!("{} will not read: {error}", path.display())),
+                .map_err(|error| anyhow::anyhow!("{} could not be read: {error}", path.display())),
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(Self::default()),
             Err(error) => Err(anyhow::anyhow!("{}: {error}", path.display())),
         }

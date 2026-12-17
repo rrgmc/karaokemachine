@@ -327,25 +327,23 @@ video_runtime_note() { # <file> <tool name>
   if [ "$PLATFORM" = "windows" ]; then
     cat >> "$1" <<NOTE
 
-The four avcodec/avformat/avutil/swresample DLLs beside $2.exe are what read them. They must
-stay in this folder; without them the tool will not start at all, with an error naming one of the
-files rather than anything about video.
+The four avcodec/avformat/avutil/swresample DLLs next to $2.exe are needed to read them. Keep
+them in this folder. Without them the tool does not start, and the error names one of the files
+without mentioning video.
 NOTE
   elif [ "$PLATFORM" = "macos" ]; then
     cat >> "$1" <<NOTE
 
-The libraries that read them are in the lib/ folder beside $2, and this folder needs no ffmpeg
-installed on the machine you copy it to. Keep lib/ where it is: $2 finds it relative to itself,
-and without it the tool will not start at all, with an error naming one of the libraries rather
-than anything about video.
+The libraries needed to read them are in the lib/ folder next to $2, so the computer you copy
+this folder to does not need ffmpeg installed. Keep lib/ where it is. Without it $2 does not
+start, and the error names one of the libraries without mentioning video.
 NOTE
   else
     cat >> "$1" <<NOTE
 
-Reading them needs ffmpeg's shared libraries, and they come from the machine rather than from this
-folder -- there is nothing here to copy them out of. Install ffmpeg (Homebrew on macOS, the
-distribution's own packages on Linux); without them $2 will not start at all, with an error
-naming one of the libraries rather than anything about video.
+Reading them needs ffmpeg's shared libraries, which are not included in this folder. Install
+ffmpeg (with Homebrew on macOS, or your distribution's packages on Linux). Without it $2 does not
+start, and the error names one of the libraries without mentioning video.
 NOTE
   fi
 }
@@ -355,42 +353,42 @@ readme_km_pack() { # <file> <video: 1 or 0>
 km-pack
 =======
 
-Build, inspect and validate .kmpkg song packages for karaokemachine. A package is one file holding
-the songs, their numbers and everything the machine knows about them; it is what you install on a
-machine rather than a folder of loose MIDI files.
+Build, inspect and validate .kmpkg song packages for karaokemachine. A package is one file that
+holds the songs, their numbers and all the information the machine needs about them. You install
+a package on a machine instead of copying a folder of MIDI files.
 
 Running it
 ----------
 
-Two steps, and the middle one is a file you can read.
+Creating a package takes two steps. The first writes a description file that you can edit.
 
     km-pack spec <folder> --out vol1.kmspec.yaml
     km-pack build vol1.kmspec.yaml
 
-<folder> is scanned recursively for .mid, .kar, video and MP3+G files. Every song is parsed,
-analyzed and given a number, and what was decided is written into vol1.kmspec.yaml -- a plain YAML
-list of the songs with their titles, artists, languages and numbers. Open it, correct anything that
-is wrong, and build it. The result is one .kmpkg you can install over the control API.
+km-pack searches <folder> and its subfolders for .mid, .kar, video and MP3+G files. Each song is
+read, analyzed and given a number, and the results are saved in vol1.kmspec.yaml, a plain YAML
+list of the songs with their titles, artists, languages and numbers. Open it, fix anything that is
+wrong, and build it. The result is one .kmpkg file that you can install with the control API.
 
-Correcting a title in that file is all it takes: the build compares what you wrote against what the
-file itself says, and records the difference as a correction, so a later rebuild keeps it.
+To fix a title, just change it in that file. The build compares your text with the song file and
+saves the difference as a correction, so later rebuilds keep it.
 
-`build` takes a description and nothing else. Keep the description beside the songs and it is the
-record of what is in the package.
+`build` only takes a description file. Keep the description with the songs as a record of what is
+in the package.
 
     km-pack check vol1.kmpkg
 
-validates a package and reports anything wrong with it -- songs that will not parse, songs with no
-lyrics, songs scoring badly. Worth running before handing a package to anyone.
+checks a package and reports any problems, such as songs that cannot be read, songs with no lyrics
+or songs with a low suitability rating. Run it before you give a package to anyone.
 
 Commands
 --------
 
-    spec <folder> --out FILE      describe a folder, for editing and then building
-    build <description>           build the package a description names
+    spec <folder> --out FILE      write a description of a folder, to edit and then build
+    build <description>           build the package described in a description file
     inspect <package>             list what a package contains
-    check <package>               validate it and report what is wrong
-    reanalyze <package>           re-run analysis, writing a new package
+    check <package>               check a package and report any problems
+    reanalyze <package>           analyze the songs again and write a new package
     export <package>              write the song metadata to a CSV for editing
     apply <package> --index CSV   apply an edited CSV back to a package
     edit <package> --number N     correct one song's title, artist, encoding or transposition
@@ -399,39 +397,40 @@ Commands
 Options on `build`
 ------------------
 
-    --out FILE              write here, rather than where the description says
-    --dry-run               report what would be built without writing anything
+    --out FILE              save the package here instead of where the description says
+    --dry-run               show what would be built without writing anything
 
 Options on `spec`
 -----------------
 
-    --out FILE              where the description goes; default <folder>/<id>.kmspec.yaml
-    --id ID                 package identifier; reinstalling the same id replaces it, so keep it
-                            stable across rebuilds. Defaults to the folder's own name
+    --out FILE              where to save the description; default <folder>/<id>.kmspec.yaml
+    --id ID                 package ID. Installing a package with the same ID replaces the old
+                            one, so keep it the same when you rebuild. The default is the
+                            folder's name
     --name NAME             display name
-    --package-version V     defaults to 1.0.0
-    --publisher NAME        who made it
+    --package-version V     the package version; default 1.0.0
+    --publisher NAME        who made the package
     --start-number N        first song number to assign, default 1
-    --package-out FILE      what the description should name as the package; default <id>.kmpkg
-    --default-language CODE file any song whose language could not be worked out under this code.
-                            A package cannot ship a song with no language; `und` is the standard's
-                            own "undetermined" and is the honest answer for a mixed folder
-    --index CSV             a CSV with a `file` column plus any of number, title, artist, encoding,
-                            to override what is read from the files. Mostly superseded by the
-                            description itself, which says all of this and can be edited in place
-    --from OLD.kmpkg        seed hand-edited titles, artists and numbers from an existing package,
-                            matched by content hash
-    --min-suitability N     leave out songs scoring below N out of 10
-    --require-lyrics        leave out files with no lyrics at all, which cannot be sung from
-    --encoding NAME         force the lyric encoding rather than detecting it
+    --package-out FILE      the package file name to put in the description; default <id>.kmpkg
+    --default-language CODE the language to use for songs whose language cannot be detected.
+                            Every song in a package needs a language. Use `und` (undetermined)
+                            for a folder with songs in several languages
+    --index CSV             a CSV with a `file` column plus any of number, title, artist and
+                            encoding, to override what is read from the files. You can usually
+                            edit the description file instead
+    --from OLD.kmpkg        copy edited titles, artists and numbers from an existing package,
+                            matching songs by content
+    --min-suitability N     leave out songs with a suitability rating below N out of 10
+    --require-lyrics        leave out files that have no lyrics
+    --encoding NAME         use this lyric encoding instead of detecting it
     --limit N               stop after N songs
-    --dry-run               walk the folder and report, without writing the description
+    --dry-run               scan the folder and report, without writing the description
 
-`--dry-run` is on every command that writes a file: `spec`, `build`, `apply`, `edit` and
-`reanalyze`. On `reanalyze` it is also the one run that needs no `--out`.
+Every command that writes a file accepts `--dry-run`: `spec`, `build`, `apply`, `edit` and
+`reanalyze`. With `--dry-run`, `reanalyze` does not need `--out`.
 
-The 0-10 suitability rates the MIDI *file* -- whether it has lyrics, whether they are timed, and
-whether there is a melody to follow. It says nothing about anybody's singing.
+The 0-10 suitability rating describes the MIDI file: whether it has lyrics, whether they are
+timed, and whether there is a melody to follow. It does not rate anyone's singing.
 README
   if [ "$2" -eq 1 ]; then
     cat >> "$1" <<'README'
@@ -439,27 +438,26 @@ README
 Video songs
 -----------
 
-This build packages video songs (.mp4) as well as MIDI ones. A video song is a file with the words
-burned into the picture, so nothing is highlighted over it -- the machine plays the file and shows
-it.
+This build packages video songs (.mp4) as well as MIDI songs. In a video song the lyrics are part
+of the picture, so the machine plays the video as it is and highlights nothing.
 
-Each video is checked against one profile -- H.264 in 8-bit 4:2:0, at most 1080p30, AAC, MP4 -- and
-copied byte-for-byte when it already matches, which a download normally does. Only a file outside
-the profile is re-encoded, and that needs a plain `ffmpeg` on your PATH: what this tool links
-decodes but does not encode.
+Each video is checked against one format (H.264 in 8-bit 4:2:0, up to 1080p30, AAC, MP4). A video
+that already matches, as most downloads do, is copied unchanged. Any other video is re-encoded,
+which needs the `ffmpeg` command on your PATH, because this tool can decode video but not encode
+it.
 
     km-pack build vol1.kmspec.yaml
 
-writes vol1.kmpkg, holding every video the description named as a stored entry inside it. One file
-to copy, and one to hand somebody.
+writes vol1.kmpkg with every video from the description stored inside it, so there is only one
+file to copy or share.
 
-Re-encoding is on unless the description turns it off, which `spec` writes for you:
+Re-encoding is on unless the description turns it off. To turn it off, run `spec` like this:
 
     km-pack spec <folder> --out vol1.kmspec.yaml --no-transcode
 
-stores irregular files as they are rather than re-encoding them. A file the machine could not play
-at all is still refused rather than packaged. To change your mind, set `transcode:` in the
-description's `package` block rather than describing the folder again.
+Videos in other formats are then stored as they are. A file the machine cannot play at all is
+still left out. To change this later, set `transcode:` in the description's `package` section
+instead of running `spec` again.
 README
     video_runtime_note "$1" km-pack
   else
@@ -468,8 +466,8 @@ README
 No video songs
 --------------
 
-This is the --no-video build. It packages MIDI only; `build` reports any video files it finds as
-skipped rather than passing over them in silence. The ordinary build of this tool packages them.
+This is the --no-video build. It packages MIDI songs only, and `build` lists any video files it
+finds as skipped. The standard build of this tool packages them.
 README
   fi
   cat >> "$1" <<'README'
@@ -477,7 +475,7 @@ README
 Licenses
 --------
 
-km-pack is MIT OR Apache-2.0, at your option; both texts are beside this file.
+km-pack is MIT OR Apache-2.0, at your option; both texts are next to this file.
 README
 }
 
@@ -486,55 +484,55 @@ readme_km_lyrics() { # <file> <video: 1 or 0>
 km-lyrics
 =========
 
-Show what karaokemachine makes of a karaoke MIDI file: the lyric timeline it parsed, the encoding it
-guessed, the melody it found and the score it gave the file. A debugging tool -- reach for it when a
-song's words come out wrong, arrive at the wrong moment, or do not arrive at all.
+Show how karaokemachine reads a karaoke MIDI file: the lyric timeline, the detected text encoding,
+the melody and the file's suitability rating. Use it to troubleshoot a song whose lyrics show the
+wrong characters, appear at the wrong time, or do not appear at all.
 
 Running it
 ----------
 
     km-lyrics dump song.kar
 
-prints the parsed lyric timeline and the file's analysis in readable form.
+shows the lyric timeline and the file's analysis in readable form.
 
     km-lyrics scan <folder>
 
-walks a folder recursively and summarizes what parsed, what did not, and why. Useful for sizing up a
-collection before packaging it.
+reads every file in a folder and its subfolders and summarizes which files could be read, which
+could not, and why. Use it to check a collection before you package it.
 
 Commands and options
 --------------------
 
-    dump <file>             show what one file parsed to
-      --json                emit JSON instead of readable text
-      --encoding NAME       force a lyric encoding, as a package manifest would (for example
-                            windows-1252). This is how you confirm a fix before writing it into a
+    dump <file>             show the details of one file
+      --json                output JSON instead of readable text
+      --encoding NAME       read the lyrics with this encoding, as a package can specify (for
+                            example windows-1252). Use it to test a fix before you save it in a
                             package.
-      --events              include the channel event list, which is usually very long
-      --raw                 list every text meta event as it appears in the file, uninterpreted --
-                            the last resort when the parsed view looks nothing like the file
+      --events              include the list of channel events, which is usually very long
+      --raw                 list every text event exactly as it appears in the file. Use it when
+                            the normal view does not match the file
 
-    scan <folder>           parse everything under a folder and summarize
+    scan <folder>           read every file in a folder and show a summary
       --limit N             stop after N files
-      --ext mid,midi,kar    which extensions to consider
+      --ext mid,midi,kar    the file extensions to include
       --jobs N              worker threads, default 8
-      --failures FILE       write the path of every failing file here
-      --examples N          show N example paths per failure reason, default 3
+      --failures FILE       save the path of every file that could not be read to FILE
+      --examples N          show N example paths for each kind of failure, default 3
 
-    --version
+    --version               show the version number
 
-Words in the wrong character set
---------------------------------
+Lyrics in the wrong character set
+---------------------------------
 
-A karaoke MIDI file says nothing about how its text is encoded, so the encoding is a guess. When the
-guess is wrong the words come out as mojibake. `dump --encoding <name>` re-reads the file as if the
-package had specified that encoding, which is how you find the right one; `km-pack edit --encoding`
-is how you then record it.
+A karaoke MIDI file does not say how its text is encoded, so the encoding has to be detected. When
+the detection is wrong, the lyrics show the wrong characters. `dump --encoding <name>` reads the
+file again with the encoding you name, so you can find the right one. Then use
+`km-pack edit --encoding` to save it in the package.
 
 Licenses
 --------
 
-km-lyrics is MIT OR Apache-2.0, at your option; both texts are beside this file.
+km-lyrics is MIT OR Apache-2.0, at your option; both texts are next to this file.
 README
 }
 
@@ -543,79 +541,82 @@ readme_km_site_pack() { # <file> <video: 1 or 0>
 km-site-pack
 ============
 
-Fetch the song files a site links, and build a package from them. It reads the pages of one site,
-downloads every .kar, .mid and .midi file they link, opens any .zip archive among them, and builds
-a .kmpkg from the songs that have words.
+Download the song files a site links to, and build a package from them. It reads the pages of one
+site, downloads every .kar, .mid and .midi file they link to, extracts any .zip archives among
+them, and builds a .kmpkg from the songs that have lyrics.
 
 Running it
 ----------
 
     km-site-pack <address> <folder>
 
-reads the site at that address, fills the folder, and writes the package beside the folder. Give
-the address of one folder of a site and only the pages inside that folder are read.
+reads the site at that address, downloads the files into the folder, and saves the package next
+to the folder. If the address is a folder on the site, only the pages inside that folder are read.
 
     km-site-pack <address> <folder> --dry-run
 
-lists what a run would download and writes nothing.
+lists what would be downloaded, without saving anything.
 
     km-site-pack --from-folder <folder>
 
-makes no request. It opens the archives in a folder you filled yourself and builds the package.
+does not connect to any site. It extracts the archives in a folder you filled yourself and builds
+the package.
 
-What it does and does not do
-----------------------------
+How it works
+------------
 
-It runs only when you run it, and reads only the site you name. It honours the site's robots.txt,
-including the wait the site asks for between requests, and no option turns that off. It tells the
-site its own name. A site that answers only a browser is reported as one, and the run stops there;
-save the files with a browser and use --from-folder.
+It runs only when you start it, and reads only the site you name. It follows the site's
+robots.txt, including any delay the site asks for between requests, and this cannot be turned
+off. It identifies itself to the site by name. If a site only works in a web browser, it says so
+and stops. In that case, save the files with a browser and use --from-folder.
 
-A file already in the folder is not downloaded again, so a run that was stopped carries on.
+Files that are already in the folder are not downloaded again, so you can resume a run that was
+stopped.
 
-A file with no words stays in the folder and goes into no package. Some sites serve a karaoke file
-under the .mid extension, so the words decide what a song is and the extension does not.
+Files without lyrics stay in the folder but are not added to the package. Some sites use the .mid
+extension for karaoke files, so it checks each file for lyrics instead of relying on the
+extension.
 
-Nothing it writes records where a file came from. Every package it builds is marked uncurated,
-because nobody has reviewed its titles.
+It does not record where a file came from. Packages made with it are marked as uncurated, because
+nobody has reviewed their titles.
 
-Whether you may download and keep what a site offers is for you to judge. This program does not
-judge it and cannot.
+You are responsible for deciding whether you are allowed to download and keep the files a site
+offers. This program cannot check that for you.
 
 Options
 -------
 
-    --depth N               how many links deep a page may be from the address, default 2
-    --max-pages N           the most pages one run reads, default 2000
-    --ext kar,mid,midi      the song-file extensions to take
-    --delay-ms MS           milliseconds to leave between two requests, default 500. Raise it to
-                            go easier on a small site.
+    --depth N               how many links away from the address to follow, default 2
+    --max-pages N           the maximum number of pages to read in one run, default 2000
+    --ext kar,mid,midi      song file extensions to download
+    --delay-ms MS           milliseconds to wait between requests, default 500. Increase it to
+                            reduce the load on a small site.
 
-    --name NAME             the package's name, default the folder's name
+    --name NAME             the package name, default the folder's name
     --publisher NAME        who publishes the package
-    --package-version V     the package's version, default 1.0.0
-    --default-language CODE the language of a song whose file gives none, default und
-    --min-suitability N     leave out a song rated below N, from 0 to 10
-    --keep-wordless         put a file with no words into the package as well
-    --out-dir DIR           where the package is written, default the folder's parent
+    --package-version V     the package version, default 1.0.0
+    --default-language CODE the language for songs whose file does not specify one, default und
+    --min-suitability N     leave out songs with a suitability rating below N, from 0 to 10
+    --keep-wordless         also add files without lyrics to the package
+    --out-dir DIR           where to save the package, default the folder's parent
 
-    --no-package            download and unpack, and build no package
-    --dry-run               list what would be downloaded, and write nothing
-    --version
+    --no-package            download and extract the files, but do not build a package
+    --dry-run               list what would be downloaded, without saving anything
+    --version               show the version number
 
 More than 999 songs
 -------------------
 
-A package holds 999 songs. A folder with more is written as volumes: <name>-vol1, <name>-vol2 and
-so on.
+A package holds up to 999 songs. A folder with more is split into volumes: <name>-vol1,
+<name>-vol2 and so on.
 
-Beside each package it writes <name>.kmspec.yaml, the description the package was built from. Edit
-its titles and artists and run `km-pack build <name>.kmspec.yaml` to build the package again.
+Next to each package it saves <name>.kmspec.yaml, the description the package was built from. To
+rebuild the package, edit the titles and artists in it and run `km-pack build <name>.kmspec.yaml`.
 
 Licenses
 --------
 
-km-site-pack is MIT OR Apache-2.0, at your option; both texts are beside this file.
+km-site-pack is MIT OR Apache-2.0, at your option; both texts are next to this file.
 README
 }
 
@@ -624,20 +625,21 @@ readme_km_package_simple() { # <file> <video: 1 or 0> <console twin: 1 or 0> <ma
 km-package-simple
 =================
 
-Make a karaoke package straight from a folder, without the curation tool.
+Create a karaoke package directly from a folder, without KM Package Builder.
 
-Choose a folder of karaoke files. Every MIDI file, video, MP3+G pair and UltraStar song in it becomes
-a song. Look down the list, rename a song or leave it out, give the package a name and a version, and
-build. A folder of more than 999 songs becomes several packages, one per 999.
+Choose a folder of karaoke files. Every MIDI file, video, MP3+G pair and UltraStar song in it is
+added as a song. Check the list, rename or remove songs, give the package a name and a version, and
+build it. A folder with more than 999 songs is split into several packages of up to 999 songs each.
 
-Every package it writes is marked uncurated, because nobody reviewed its songs. The machine's lists
-of packages -- the admin page, the remote and the API -- show the mark. The television does not.
+Packages made here are marked as uncurated because nobody has reviewed their songs. The mark
+appears in the machine's package lists (the admin page, the remote and the API), but not on the
+television.
 README
   if [ "${3:-0}" -eq 1 ]; then
     cat >> "$1" <<'README'
 
 If there is a km-package-simple-console.exe beside km-package-simple.exe, that is the same program
-with somewhere to print, for when you need to see why something did not start.
+with a console window, for when you need to see why something did not start.
 README
   fi
   if [ "${4:-0}" -eq 1 ]; then
@@ -648,24 +650,24 @@ The application beside this folder
 
     KM Simple Package.app
 
-That bundle is this same program with a Dock icon and a window of its own. Double-click it; there is
-nothing to run first and nothing to register.
+That bundle is the same program as a Mac app, with a Dock icon and its own window. Double-click
+it to start it. Nothing needs to be installed or set up first.
 README
     if ! dist_signing; then
       cat >> "$1" <<'README'
 
-It is signed only ad-hoc, so on any Mac other than the one that built it macOS will refuse to open
-it until you clear the quarantine flag:
+It is not signed with a developer certificate, so on any other Mac, macOS will not open it until
+you remove the quarantine flag:
 
     xattr -dr com.apple.quarantine "KM Simple Package.app"
 
-The first launch is also slow while macOS assesses it, and immediate afterwards.
+The first launch is slow while macOS checks the app. Later launches are fast.
 README
     fi
     cat >> "$1" <<'README'
 
-The km-package-simple executable in this folder is the same program for a terminal, and every
-command below is typed against it.
+The km-package-simple executable in this folder is the same program for use in a terminal.
+The commands below use it.
 README
   fi
   cat >> "$1" <<'README'
@@ -676,23 +678,24 @@ Running it
     km-package-simple
     km-package-simple <folder>
 
-A build with a window opens one. Otherwise, open the address it prints -- http://127.0.0.1:8181/,
-or another port when that one is taken -- in a browser. With a folder named, it reads that folder
-at once.
+The program opens in its own window. If your build has no window, open the address it prints
+(http://127.0.0.1:8181/, or another port if that one is in use) in a browser. If you name a
+folder, it opens that folder right away.
 
-    --browser       show the page in your own browser rather than in a window
+    --browser       show the page in your web browser instead of in a window
     --open          open the page in a browser once it is running
-    --port N        the port to ask for first
+    --port N        the port to try first
     --log-file      also write this run's log to a file
-    -v, -vv         say more
+    -v, -vv         show more detail in the log
 
-Packages land in the folder the form names, each with a .txt listing of its songs beside it. Put a
-package on a machine the way you put any package there.
+Packages are saved in the folder chosen on the page, each with a .txt file listing its songs.
+Install a package on a machine the same way as any other package.
 README
   if [ "${2:-0}" -eq 0 ]; then
     cat >> "$1" <<'README'
 
-This build has no video support, so a video song is left out of the package and listed as such.
+This build has no video support, so video songs are left out of the package and listed as
+skipped.
 README
   fi
   cat >> "$1" <<'README'
@@ -700,7 +703,7 @@ README
 Licenses
 --------
 
-km-package-simple is MIT OR Apache-2.0, at your option; both texts are beside this file.
+km-package-simple is MIT OR Apache-2.0, at your option; both texts are next to this file.
 README
 }
 
@@ -709,32 +712,33 @@ readme_km_song_sync() { # <file> <video: 1 or 0> <console twin: 1 or 0> <macOS b
 km-song-sync
 ============
 
-Put words on a MIDI file. Browse to the file, press Select, paste the words of the song, and press
-Start.
+Add lyrics to a MIDI file. Browse to the file, press Select, paste the lyrics of the song, and
+press Start.
 
-Start opens the karaoke machine's sync editor on that song. The song plays, and you press Space as
-each word is sung. The editor saves a new .kar file beside the song and never changes the song.
+Start opens the karaoke machine's sync editor with that song. The song plays, and you press Space
+as each word is sung. The editor saves a new .kar file next to the song. The original song file is
+not changed.
 
-The page lists folders and MIDI files: .mid, .midi and .kar. Leave the words box unticked to use the
-text file beside a song, which has the song's name and .txt. A song that has words already opens
-with them, for correction.
+The page lists folders and MIDI files (.mid, .midi and .kar). Leave the lyrics box unchecked to use
+the text file next to the song that has the same name and a .txt extension. A song that already
+has lyrics opens with them, so you can correct them.
 
-This program needs the karaoke machine
---------------------------------------
+This program needs KaraokeMachine
+---------------------------------
 
-The sync editor is part of the karaoke machine, and this folder does not hold the machine. An
-installed copy and a portable copy have the two side by side, and need nothing more. For this
-folder on its own, name the machine:
+The sync editor is part of KaraokeMachine, which is not in this folder. Installed and portable
+copies include both programs and need nothing more. To use this folder on its own, tell it where
+KaraokeMachine is:
 
     km-song-sync --machine-exe <the karaokemachine program>
 
-Without the machine the page still opens, and it says that nothing can be started.
+Without KaraokeMachine the page still opens, but it says that the editor cannot be started.
 README
   if [ "${3:-0}" -eq 1 ]; then
     cat >> "$1" <<'README'
 
 If there is a km-song-sync-console.exe beside km-song-sync.exe, that is the same program with
-somewhere to print, for when you need to see why something did not start.
+a console window, for when you need to see why something did not start.
 README
   fi
   if [ "${4:-0}" -eq 1 ]; then
@@ -745,24 +749,24 @@ The application beside this folder
 
     KM Song Sync.app
 
-That bundle is this same program with a Dock icon and a window of its own. Double-click it. It
-looks for Karaoke Machine.app in the folder it is in, and then in /Applications.
+That bundle is the same program as a Mac app, with a Dock icon and its own window. Double-click
+it to start it. It looks for Karaoke Machine.app in the folder it is in, and then in /Applications.
 README
     if ! dist_signing; then
       cat >> "$1" <<'README'
 
-It is signed only ad-hoc, so on any Mac other than the one that built it macOS will refuse to open
-it until you clear the quarantine flag:
+It is not signed with a developer certificate, so on any other Mac, macOS will not open it until
+you remove the quarantine flag:
 
     xattr -dr com.apple.quarantine "KM Song Sync.app"
 
-The first launch is also slow while macOS assesses it, and immediate afterwards.
+The first launch is slow while macOS checks the app. Later launches are fast.
 README
     fi
     cat >> "$1" <<'README'
 
-The km-song-sync executable in this folder is the same program for a terminal, and every command
-below is typed against it.
+The km-song-sync executable in this folder is the same program for use in a terminal.
+The commands below use it.
 README
   fi
   cat >> "$1" <<'README'
@@ -773,24 +777,24 @@ Running it
     km-song-sync
     km-song-sync <folder>
 
-A build with a window opens one. Otherwise, open the address it prints -- http://127.0.0.1:8182/,
-or another port when that one is taken -- in a browser. The page opens on the folder you name, or
-on the folder it was on last.
+The program opens in its own window. If your build has no window, open the address it prints
+(http://127.0.0.1:8182/, or another port if that one is in use) in a browser. The page opens
+the folder you name, or the last folder you used.
 
-    --machine-exe FILE       the karaoke machine's program, when it is not beside this one
+    --machine-exe FILE       the karaokemachine program, if it is not in the same folder
     --machine-data-dir DIR   the data folder the editor reads the machine's settings from
-    --browser                show the page in your own browser rather than in a window
+    --browser                show the page in your web browser instead of in a window
     --open                   open the page in a browser once it is running
-    --port N                 the port to ask for first
+    --port N                 the port to try first
     --log-file               also write this run's log to a file
-    -v, -vv                  say more
+    -v, -vv                  show more detail in the log
 
-A synced copy that is already there is replaced only when you tick the box that says so.
+If a synced copy already exists, it is replaced only if you check the box to replace it.
 
 Licenses
 --------
 
-km-song-sync is MIT OR Apache-2.0, at your option; both texts are beside this file.
+km-song-sync is MIT OR Apache-2.0, at your option; both texts are next to this file.
 README
 }
 
@@ -801,23 +805,21 @@ km-remote
 
 The karaoke remote, with your own copy of the song list.
 
-Point it at a karaoke machine once and it copies the whole catalog onto this device. After that,
-browsing, searching and your favorites all work **whether or not the machine is
-switched on** -- which is the point of it. When the machine is on, the same pages queue songs, show
-what is playing and drive the controls.
+Connect it to a karaoke machine once and it copies the whole catalog to this device. After that,
+browsing, searching and your favorites work **even when the machine is turned off**. When the
+machine is on, the same pages also queue songs, show what is playing and control playback.
 README
   # Only the folder that has two, which is the Windows one with a window. Saying it anywhere else
   # would send somebody looking for a file that is not there.
   if [ "${3:-0}" -eq 1 ]; then
     cat >> "$1" <<'README'
 
-If there is a km-remote-console.exe beside km-remote.exe, that is the same program with somewhere
-to print, for when you need to see why something did not start. Every command below works with
+If there is a km-remote-console.exe beside km-remote.exe, that is the same program with a console
+window, for when you need to see why something did not start. Every command below works with
 either name.
 
-The window is a phone-shaped one, because the page is: a single column with the three tabs along the
-bottom. Close it and the remote stops -- there is no Quit button on the page, because that page is
-also what this will be on a phone one day and a Quit tab would be wrong there.
+The window is shaped like a phone screen: a single column with three tabs along the bottom. To quit
+the remote, close the window. The page has no Quit button.
 README
   fi
   # macOS gets the same two forms under different names: the bundle beside this folder is the one with
@@ -831,30 +833,30 @@ The application beside this folder
 
     KM Remote.app
 
-That bundle is this same program with a Dock icon and a window of its own. Double-click it; there is
-nothing to run first and nothing to register.
+That bundle is the same program as a Mac app, with a Dock icon and its own window. Double-click
+it to start it. Nothing needs to be installed or set up first.
 README
     # Only for the build it is true of: an ad-hoc bundle needs the quarantine flag cleared, a signed
     # one does not, and printing the incantation anyway teaches somebody to do it by reflex.
     if ! dist_signing; then
       cat >> "$1" <<'README'
 
-It is signed only ad-hoc, so on any Mac other than the one that built it macOS will refuse to open
-it until you clear the quarantine flag:
+It is not signed with a developer certificate, so on any other Mac, macOS will not open it until
+you remove the quarantine flag:
 
     xattr -dr com.apple.quarantine "KM Remote.app"
 
-The first launch is also slow while macOS assesses it, and immediate afterwards.
+The first launch is slow while macOS checks the app. Later launches are fast.
 README
     fi
     cat >> "$1" <<'README'
 
-macOS will ask once for permission to find devices on your local network. That is how it finds a
-karaoke machine at all. Declining it leaves the song list, the search and your favorites working --
-they are answered from this device's own copy -- and stops discovery, queueing and refreshing.
+macOS asks once for permission to find devices on your local network. The remote needs it to find
+a karaoke machine. If you decline, the song list, search and favorites still work from this
+device's copy, but finding the machine, queueing songs and refreshing the song list do not.
 
-The km-remote executable in this folder is the same program for a terminal, and every command
-below is typed against it.
+The km-remote executable in this folder is the same program for use in a terminal.
+The commands below use it.
 README
   fi
   cat >> "$1" <<'README'
@@ -864,58 +866,58 @@ Running it
 
     km-remote
 
-A build with a window opens one. Otherwise, open the address it prints --
-http://127.0.0.1:8179/ -- in a browser. It looks for a machine on the network by itself and
-remembers where it found one, so after the first run there is nothing to type.
+The program opens in its own window. If your build has no window, open the address it prints
+(http://127.0.0.1:8179/) in a browser. It finds a machine on the network automatically and
+remembers it, so after the first run you do not need to type anything.
 
     km-remote --machine 192.168.1.5
 
-names one, for a network where discovery does not work or where there is more than one.
+connects to a specific machine, for a network where automatic discovery does not work or where
+there is more than one machine.
 
 Options
 -------
 
-    --machine <address>     where the karaoke machine is; found automatically if omitted
-    --data-dir <folder>     where to keep the song list and the favorites
-    --port <number>         the port to serve on (default 8179)
-    --lan                   serve to the whole network rather than only this device
-    --open                  open a browser once it is up
-    --browser               show the remote in your browser rather than a window of its own
-    --refresh               re-read the whole song list even if nothing has changed
+    --machine <address>     the karaoke machine's address; found automatically if omitted
+    --data-dir <folder>     where to store the song list and the favorites
+    --port <number>         the port to use (default 8179)
+    --lan                   make the remote available to the whole network, not only this device
+    --open                  open a browser once it has started
+    --browser               show the remote in your web browser instead of in its own window
+    --refresh               download the whole song list again, even if nothing has changed
 
-What it keeps, and where
-------------------------
+Files it stores
+---------------
 
-Two files, in this platform's data folder unless --data-dir says otherwise:
+Two files, in this platform's data folder unless you set --data-dir:
 
     catalog.sqlite        the copy of the machine's song list
-    favorites.sqlite       your folders, and the songs in them
+    favorites.sqlite      your folders and the songs in them
 
-They are separate on purpose. Refreshing the song list may throw the first one away and rebuild it;
-a collection you have built up over a year must not be able to go with it.
+They are kept separate so that your favorites are never lost when the song list is refreshed. A
+refresh may delete and rebuild catalog.sqlite.
 
-A refresh costs nothing when nothing has changed: the machine reports a version number that moves
-only when a package is installed or removed, and this stops there if the copy already matches.
+When nothing has changed, a refresh is instant. The machine reports a version number that changes
+only when a package is installed or removed, and the remote stops if its copy already matches.
 
 --lan
 -----
 
-Off by default, and that is not the same choice the karaoke machine makes. The machine's own remote
-is open to the house because anybody in the room should be able to queue a song. This one holds your
-personal favorites, so it answers only to this device until you say otherwise.
+Off by default, unlike on the karaoke machine. The machine's own remote is open to everyone on the
+network so that anyone in the room can queue a song. This remote holds your personal favorites, so
+by default only this device can use it.
 
 Notes
 -----
 
-* A machine with an admin password set is not supported yet: browsing works, queueing will report
-  "not authorized", and there is nowhere to type one. Every route it uses is public in a machine's
-  shipped configuration.
-* Nothing here reaches the internet. It talks to one karaoke machine on your own network and to
-  nothing else.
+* Machines with an admin password set are not supported yet. Browsing works, but queueing reports
+  "not authorized", and there is no place to enter the password. Everything the remote uses is
+  public in a machine's default configuration.
+* It does not connect to the internet. It only talks to one karaoke machine on your own network.
 
 --------
 
-km-remote is MIT OR Apache-2.0, at your option; both texts are beside this file.
+km-remote is MIT OR Apache-2.0, at your option; both texts are next to this file.
 README
 }
 readme_km_package_builder() { # <file> <video: 1 or 0> <console twin: 1 or 0> <macOS bundle: 1 or 0>
@@ -923,7 +925,7 @@ readme_km_package_builder() { # <file> <video: 1 or 0> <console twin: 1 or 0> <m
 km-package-builder
 ==================
 
-Browse a folder of karaoke files (.mid / .kar) and hand-curate them into .kmpkg packages for
+Browse a folder of karaoke files (.mid / .kar), review them, and create .kmpkg packages for
 karaokemachine. It is a small web server: start it, then open the address it prints.
 README
   # Only the folder that has two, which is the Windows one with a window. Saying it anywhere else
@@ -933,7 +935,7 @@ README
     cat >> "$1" <<'README'
 
 If there is a km-package-builder-console.exe beside km-package-builder.exe, that is the same
-program with somewhere to print, for when you need to see why something did not start. Every
+program with a console window, for when you need to see why something did not start. Every
 command below works with either name.
 README
   fi
@@ -944,22 +946,20 @@ Running it
 
     km-package-builder
 
-Start it with nothing and it opens on a page that asks which folder you want: the ones you have
-opened before, a browser to find a new one, and a box to paste a path into. You can change folders
-from the header afterwards without restarting.
+Started without a folder, it opens a page where you choose one: a folder you opened before, a new
+folder you browse to, or a path you paste in. You can switch folders later from the page header
+without restarting.
 
-Naming the folder on the command line still works and is unchanged:
+You can also name the folder on the command line:
 
     km-package-builder <folder> --init
 
-<folder> is the folder holding your karaoke files. --init creates the tool's database inside it,
-and is only needed the first time; afterwards, plain `km-package-builder <folder>` is enough.
-Without --init it refuses a folder that has no database, so pointing it at the wrong place is an
-error rather than an empty index that looks like your files have vanished. The Open page's
-"Create here" button is the same thing, and the only other way a database is ever made.
+<folder> is the folder with your karaoke files. --init creates the tool's database in it, and is
+only needed the first time. After that, `km-package-builder <folder>` is enough. Without --init,
+a folder that has no database is refused, so opening the wrong folder shows an error instead of
+an empty list. The "Create here" button on the Open page does the same as --init.
 
-The database is called km-package-builder.kmbuild and it is the file you can double-click to come
-back to a corpus.
+The database is called km-package-builder.kmbuild. Double-click it to open that folder again.
 README
   # How that is arranged differs by platform, and on macOS it is not a command at all -- the file type
   # is declared in the bundle's own Info.plist and LaunchServices reads it when the .app is placed. So
@@ -968,84 +968,82 @@ README
   if [ "${4:-0}" -eq 1 ]; then
     cat >> "$1" <<'README'
 
-Open the application beside this folder once and it works from then on:
+To set this up, open the application next to this folder once:
 
     KM Package Builder.app
 
-That bundle is this same program with a Dock icon and a window. It is what declares the .kmbuild
-file type to macOS, so double-clicking a corpus opens it -- and if one is already open, the folder
-is swapped in the window you have rather than a second copy starting.
+That bundle is the same program as a Mac app, with a Dock icon and a window. It registers the
+.kmbuild file type with macOS, so double-clicking a .kmbuild file opens it. If the app is already
+open, the folder opens in the existing window instead of starting a second copy.
 
 README
     if ! dist_signing; then
       cat >> "$1" <<'README'
 
-The bundle is signed only ad-hoc, so on any Mac other than the one that built it macOS will refuse
-to open it until you clear the quarantine flag:
+The bundle is not signed with a developer certificate, so on any other Mac, macOS will not open
+it until you remove the quarantine flag:
 
     xattr -dr com.apple.quarantine "KM Package Builder.app"
 README
     fi
     cat >> "$1" <<'README'
 
-The km-package-builder executable in this folder is the same program for a terminal, and every
-command below is typed against it.
+The km-package-builder executable in this folder is the same program for use in a terminal.
+The commands below use it.
 README
   else
     cat >> "$1" <<'README'
 
-Run this once to make that work:
+To open .kmbuild files by double-clicking them, run this once:
 
     km-package-builder --register
 
-That associates .kmbuild files with this copy of the program, for your user only -- it needs no
-administrator rights and changes nothing for anyone else who logs in. It records where the program
-is right now, so run it again if you move this folder. --unregister undoes it.
+This associates .kmbuild files with this copy of the program, for your user only. It does not need
+administrator rights and does not change anything for other users. It saves the program's current
+location, so run it again if you move this folder. --unregister removes the association.
 README
   fi
   cat >> "$1" <<'README'
 
-Started with no folder, it reopens whichever one you had open last, since most people work on one
-corpus. --pick asks for the list instead.
+When started without a folder, it reopens the folder you used last. --pick shows the list of
+folders instead.
 
-Then open http://127.0.0.1:8178/ and use the Scan page, or start it with --scan to begin at once.
-A first scan of ten thousand files takes a few seconds; scanning again afterwards reads nothing,
-because a file whose size and date have not changed is skipped.
+Then open http://127.0.0.1:8178/ and use the Scan page, or start it with --scan to scan right away.
+A first scan of ten thousand files takes a few seconds. Later scans are faster, because files whose
+size and date have not changed are skipped.
 
-The executable is self-contained: the page, its script and its stylesheet are all compiled into
-it. Copy km-package-builder anywhere on its own and it works -- there is no folder to keep beside
-it and nothing that can be left behind.
+The program is a single file: the page, its script and its stylesheet are built into it. You can
+copy km-package-builder anywhere on its own and it works.
 
-It never writes to your karaoke files. It reads them, keeps what it found in
-km-package-builder.kmbuild inside that same folder, remembers what you decided, and writes packages.
+It never changes your karaoke files. It reads them, saves what it found and your choices in
+km-package-builder.kmbuild in the same folder, and writes packages.
 
 Options
 -------
 
     --init                create the database in this folder (first run only)
-    --scan                start a scan as soon as the server is up
-    --open                open a browser at the address
-    --pick                start on the Open page instead of reopening last time's folder
-    --browser             show the page in your browser rather than a window of its own
-    --reanalyze           read every song again and update what the analysis says, then exit
-                          (on Windows, run km-package-builder-console for this one)
-    --register            make .kmbuild files open with this program (per-user), then exit
-    --unregister          undo that, then exit
-    --port N              listen on N instead of 8178
-    --lan                 listen on every interface, not just this machine
-    --machine URL         the running karaoke machine, default http://127.0.0.1:8177
-    --version
+    --scan                start a scan as soon as the server has started
+    --open                open the address in a browser
+    --pick                start on the Open page instead of reopening the last folder
+    --browser             show the page in your web browser instead of in its own window
+    --reanalyze           analyze every song again and update the results, then exit
+                          (on Windows, use km-package-builder-console for this)
+    --register            make .kmbuild files open with this program (for your user), then exit
+    --unregister          remove that association, then exit
+    --port N              use port N instead of 8178
+    --lan                 accept connections from the whole network, not only this computer
+    --machine URL         the karaoke machine to use, default http://127.0.0.1:8177
+    --version             show the version number
 
-There is no password on this tool, and it can open files and write packages as you. It listens
-only on this machine unless you pass --lan, and it warns you when you do.
+This tool has no password, and it can open files and write packages with your permissions. Only
+this computer can connect to it unless you use --lan, and it shows a warning when you do.
 
 Playing a song on the karaoke machine
 -------------------------------------
 
-The play button asks a running karaokemachine to play the file. That machine refuses to play
-anything outside the folders listed in its own settings, and that list starts empty -- so the
-first attempt is refused. The refusal tells you exactly which folder to add and where; follow it
-and restart the machine.
+The play button asks a running karaokemachine to play the file. The machine only plays files from
+the folders listed in its settings, and that list is empty at first, so the first attempt fails.
+The error message tells you which folder to add and where. Add it and restart the machine.
 README
   if [ "$2" -eq 1 ]; then
     cat >> "$1" <<'README'
@@ -1053,15 +1051,14 @@ README
 Video songs
 -----------
 
-This build scans, browses, rates and packages video songs (.mp4) beside MIDI ones. A build without
-the feature still gives each video a row, saying it cannot read the file rather than passing over it
-in silence.
+This build scans, browses, rates and packages video songs (.mp4) as well as MIDI songs. A build
+without video support still lists each video, with a note that it cannot read the file.
 README
     video_runtime_note "$1" km-package-builder
     cat >> "$1" <<'README'
 
-Note that the first open of a database made before video support rewrites its `songs` table -- once,
-and it carries every hand-set field across. Back up a large corpus's .sqlite first.
+The first time you open a database created before video support, its `songs` table is updated.
+This happens once, and all your edits are kept. Back up the database of a large collection first.
 README
   else
     cat >> "$1" <<'README'
@@ -1069,10 +1066,9 @@ README
 No video songs
 --------------
 
-This is the --no-video build. It scans, browses, rates and packages MIDI only. Video files still get
-a row, saying "a video, and this build has no `video` feature to read it with" rather than being
-passed over in silence -- so a folder of MP4s indexed here is telling you which build you have, not
-that anything is wrong with the files. The ordinary build of this tool reads them.
+This is the --no-video build. It scans, browses, rates and packages MIDI songs only. Video files
+are still listed, with a note that this build cannot read them. The files are not damaged; the
+standard build of this tool reads them.
 README
   fi
   cat >> "$1" <<'README'
@@ -1080,9 +1076,9 @@ README
 Licenses
 --------
 
-The bundled copy of htmx is unmodified. Its terms are served by the tool itself, at
-/static/htmx-LICENSE.txt while it is running.
-km-package-builder is MIT OR Apache-2.0, at your option; both texts are beside this file.
+The included copy of htmx is unmodified. While the tool is running, its license is available at
+/static/htmx-LICENSE.txt.
+km-package-builder is MIT OR Apache-2.0, at your option; both texts are next to this file.
 README
 }
 
@@ -1091,23 +1087,21 @@ readme_km_admin() { # <file> <video: 1 or 0> <console twin: 1 or 0> <macOS bundl
 km-admin
 ========
 
-KM Admin: finds pictures and instrument banks for a karaoke machine, and sends them to
-it.
+KM Admin finds pictures and instrument banks for a karaoke machine and sends them to it.
 
-The machine can be given files and cannot go and find any. It may have no way onto the internet, it
-should not be holding your accounts with anybody, and looking through a few hundred photographs is
-not what a box under a television should be doing while it is meant to be playing a song. This is
-the other half of that: it runs on a desktop, does the looking, and hands over the result.
+The machine cannot search for these files itself. It may not have internet access, it should not
+store your accounts for other services, and it needs its resources for playing songs. KM Admin runs
+on a desktop computer, does the searching, and sends the results to the machine.
 
-Everything it makes is written into its own folder **and** offered to the machine, so a machine that
-is switched off is a delay rather than a wasted afternoon.
+Everything it creates is saved in its own folder and also sent to the machine. If the machine is
+turned off, you can send the files later.
 README
   if [ "${3:-0}" -eq 1 ]; then
     cat >> "$1" <<'README'
 
-If there is a km-admin-console.exe beside km-admin.exe, that is the same program with somewhere to
-print, for when you need to see why something did not start. Every command below works with either
-name.
+If there is a km-admin-console.exe beside km-admin.exe, that is the same program with a console
+window, for when you need to see why something did not start. Every command below works with
+either name.
 README
   fi
   if [ "${4:-0}" -eq 1 ]; then
@@ -1118,24 +1112,24 @@ The application beside this folder
 
     KM Admin.app
 
-That bundle is this same program with a Dock icon and a window of its own. Double-click it; there is
-nothing to run first and nothing to register.
+That bundle is the same program as a Mac app, with a Dock icon and its own window. Double-click
+it to start it. Nothing needs to be installed or set up first.
 README
     if ! dist_signing; then
       cat >> "$1" <<'README'
 
-It is signed only ad-hoc, so on any Mac other than the one that built it macOS will refuse to open
-it until you clear the quarantine flag:
+It is not signed with a developer certificate, so on any other Mac, macOS will not open it until
+you remove the quarantine flag:
 
     xattr -dr com.apple.quarantine "KM Admin.app"
 
-The first launch is also slow while macOS assesses it, and immediate afterwards.
+The first launch is slow while macOS checks the app. Later launches are fast.
 README
     fi
     cat >> "$1" <<'README'
 
-The km-admin executable in this folder is the same program for a terminal, and every command below
-is typed against it.
+The km-admin executable in this folder is the same program for use in a terminal. The commands
+below use it.
 README
   fi
   cat >> "$1" <<'README'
@@ -1145,75 +1139,73 @@ Running it
 
     km-admin
 
-A build with a window opens one. Otherwise, open the address it prints -- http://127.0.0.1:8180/ --
-in a browser.
+The program opens in its own window. If your build has no window, open the address it prints
+(http://127.0.0.1:8180/) in a browser.
 
     km-admin --machine 192.168.1.5
 
-names the machine to send things to. You can also type it on the Machine page, and it is remembered.
+sets the machine to send files to. You can also enter it on the Machine page, where it is saved.
 
 Pictures
 --------
 
-Photographs that two lines of lyrics stay readable over. That is measured rather than judged by eye:
-the contrast is computed in the exact band of the screen the words occupy, against the same
-near-white the lyrics are drawn in and the same dimming the machine already lays over every picture.
-Most photographs fail, which is the point -- a picture that looks fine in a browser is often
-unreadable behind moving text.
+KM Admin finds photographs that keep two lines of lyrics readable. It measures this instead of
+guessing: it calculates the contrast in the part of the screen where the lyrics appear, using the
+lyrics' near-white color and the dimming the machine adds to every picture. Most photographs fail.
+A picture that looks fine in a browser is often hard to read behind moving text.
 
-Three sources, and **which one you use decides what you may do with the result**:
+There are three sources, and **the source decides what you are allowed to do with the result**:
 
-    Openverse    no account needed. Only CC0, Public Domain Mark and CC BY, so a pack built from
-                 here may be passed on to somebody else.
-    Pixabay      needs a key of your own. Their license bars distributing content "on a Standalone
-                 basis" and names wallpaper as one of the forms, so a pack built from here is for
-                 the machine that built it.
-    Pexels       needs a key of your own. Their API guidelines bar making Pexels content available
-                 as a wallpaper app, with the same consequence.
+    Openverse    no account needed. Only CC0, Public Domain Mark and CC BY images, so you can
+                 share a pack made from them.
+    Pixabay      needs your own API key. Pixabay's license does not allow distributing content
+                 "on a Standalone basis", and names wallpaper as an example, so a pack made from
+                 it is only for your own machine.
+    Pexels       needs your own API key. Pexels' API guidelines do not allow offering its content
+                 as a wallpaper app, so the same limit applies.
 
-Using either of the last two under your own key, for your own machine, is what those terms permit.
-This program mirrors nothing and passes nothing on; every picture is fetched from the source to you.
-The page says which kind of pack you have built, on the result.
+Their terms allow you to use Pixabay and Pexels with your own key, for your own machine. This
+program does not keep or share copies of pictures; each picture is downloaded from the source
+directly to you. The result page shows which kind of pack you made.
 
-Keys are kept in memory unless you tick the box that writes one down, and then only into this
-program's own folder -- never into anything you would send somebody. On macOS and Linux that file is
-readable only by you; on Windows there is no per-file setting this program can make, and the page
-says so rather than implying otherwise.
+API keys are kept in memory unless you check the box to save them. Saved keys are stored only in
+this program's own folder, never in a file you would share. On macOS and Linux only you can read
+that file. On Windows this program cannot restrict access to the file, and the page says so.
 
 Sound
 -----
 
-Sixty-three General MIDI instrument banks, with what each one costs to download, what its license
-says, and one line on how it sounds. Every download is checked against a digest before anything is
-installed, and a file that does not match is deleted rather than kept.
+Sixty-three General MIDI instrument banks, with the download size, the license and a one-line
+description of the sound. Every download is verified before it is installed, and a file that does
+not match is deleted.
 
-A machine with its own internet connection can fetch these itself. This is for the one that cannot
--- and for a television box, where there is no other way to get a file onto it.
+A machine with its own internet connection can download these itself. KM Admin is for machines
+that cannot, and for TV boxes, where there is no other way to copy a file onto them.
 
 Options
 -------
 
-    --machine <address>     the karaoke machine to send things to
-    --data-dir <folder>     where downloads, packs, keys and settings are kept
-    --port <number>         the port to serve on (default 8180)
-    --lan                   serve to the whole network rather than only this device
-    --open                  open a browser once it is up
-    --browser               show the page in your browser rather than a window of its own
-    --log-file              also write this run's log to a file under the data folder
+    --machine <address>     the karaoke machine to send files to
+    --data-dir <folder>     where downloads, packs, keys and settings are stored
+    --port <number>         the port to use (default 8180)
+    --lan                   make it available to the whole network, not only this device
+    --open                  open a browser once it has started
+    --browser               show the page in your web browser instead of in its own window
+    --log-file              also save this run's log to a file in the data folder
 
 --lan
 -----
 
-Rarely what you want. This program has no password, it holds whatever keys you have given it, and it
-writes files as you. It prints a warning saying so when you ask for it.
+Usually not needed. This program has no password, it holds any API keys you have given it, and it
+writes files with your permissions. It shows a warning when you use --lan.
 
 If the machine has a password
 -----------------------------
 
-Most do not, and nothing here will ask for one until something is refused. When it is, the Machine
-page asks for the machine's admin password -- the one its own /admin/ page uses -- and exchanges it
-for a token that lives in memory until this program stops. The password itself is never written
-down.
+Most machines do not. KM Admin only asks for a password when the machine refuses a request. The
+Machine page then asks for the machine's admin password (the one its /admin/ page uses) and
+exchanges it for a token that is kept in memory until this program closes. The password itself is
+never saved.
 README
 }
 
@@ -1225,20 +1217,21 @@ readme_km_library() { # <file> <video: 1 or 0> <console twin: 1 or 0> <macOS bun
 km-library
 ==========
 
-The song library: one computer holds the household's song packages and wallpaper packs, and every
-karaoke machine on the network takes its songs from it. Install a package here once and every
-machine that uses the library has it.
+The song library: one computer stores your song packages and wallpaper packs, and every karaoke
+machine on the network gets its songs from it. Install a package here once and every machine that
+uses the library has it.
 
-It has no screen and no sound, so it can run on any computer that stays on -- a desktop in another
-room, or a Linux box in a cupboard. A machine chooses it on its own owner's page.
+It needs no screen or speakers, so it can run on any computer that stays on, such as a desktop in
+another room or a small Linux server. Each machine is set to use the library on its own admin
+page.
 README
   if [ "${3:-0}" -eq 1 ]; then
     cat >> "$1" <<'README'
 
-km-library.exe puts an icon in the notification area, with a window behind it that shows the
-library's address, its PIN and what it holds. Closing the window leaves the library running; Quit on
-the icon's menu stops it. km-library-console.exe beside it is the same program with somewhere to
-print and no icon, for when you need to see why something did not start.
+km-library.exe adds an icon to the notification area, with a window that shows the library's
+address, its PIN and its contents. Closing the window keeps the library running; choose Quit in
+the icon's menu to stop it. km-library-console.exe beside it is the same program with a console
+window and no icon, for when you need to see why something did not start.
 README
   fi
   if [ "${4:-0}" -eq 1 ]; then
@@ -1249,24 +1242,24 @@ The application beside this folder
 
     KM Library.app
 
-That bundle is this same program with an icon in the menu bar and a window behind it. Double-click
-it. The first time it starts it asks whether to start the library whenever you log in; the window
-has the same checkbox. Closing the window leaves the library running; Quit on the icon's menu stops
-it.
+That bundle is the same program as a Mac app, with a menu bar icon and a window. Double-click
+it to start it. The first time, it asks whether to start the library whenever you log in; the
+window has the same checkbox. Closing the window keeps the library running; choose Quit in the
+icon's menu to stop it.
 README
     if ! dist_signing; then
       cat >> "$1" <<'README'
 
-It is signed only ad-hoc, so on any Mac other than the one that built it macOS will refuse to open
-it until you clear the quarantine flag:
+It is not signed with a developer certificate, so on any other Mac, macOS will not open it until
+you remove the quarantine flag:
 
     xattr -dr com.apple.quarantine "KM Library.app"
 README
     fi
     cat >> "$1" <<'README'
 
-The km-library executable in this folder is the same program for a terminal, with no icon and no
-window, and every command below is typed against it.
+The km-library executable in this folder is the same program for use in a terminal, with no icon
+and no window. The commands below use it.
 README
   fi
   cat >> "$1" <<'README'
@@ -1276,34 +1269,35 @@ Running it
 
     km-library
 
-It listens on every network interface, on port 8183, because the machines in other rooms have to
-reach it. Its own page is at
+It accepts connections on every network interface, on port 8183, so that machines in other rooms
+can reach it. Its admin page is at
 
     http://<this computer's address>:8183/admin/
 
-The first start makes a PIN, printed when it starts and kept in its log, and the page asks for it.
-Set a password of your own on the page and the PIN goes away.
+On the first start it creates a PIN, which it prints and saves in its log. The page asks for it.
+Set your own password on the page to replace the PIN.
 
-    --data-dir <folder>      keep settings, the catalog and the packages here
-    --port <number>          serve on this port for this run
-    --api-bind <address>     serve on this address and port for this run, like 127.0.0.1:8381
-    --autostart on|off       start the library when you sign in, or stop doing so, then exit.
-                             On Linux it starts with the computer instead: see below
-    --background             start to the icon with no window, as a start at sign-in does
-    --version
+    --data-dir <folder>      store settings, the catalog and the packages here
+    --port <number>          use this port for this run
+    --api-bind <address>     use this address and port for this run, like 127.0.0.1:8381
+    --autostart on|off       turn starting the library at sign-in on or off, then exit.
+                             On Linux it starts with the computer instead; see below
+    --background             start with only the tray or menu bar icon, and no window. Used
+                             when starting at sign-in
+    --version                show the version number
 
-Starting it with the computer, on Linux
----------------------------------------
+Starting it with the computer on Linux
+--------------------------------------
 
-The Debian package karaokemachine-library installs it with a system service that is switched off.
-`sudo systemctl enable --now km-library` switches it on, and from then on it starts with the
-computer and keeps its files in /var/lib/km-library. From a folder like this one there is no
-service; start it however you start anything at boot.
+The Debian package karaokemachine-library installs it with a system service that is turned off.
+`sudo systemctl enable --now km-library` turns it on. From then on it starts with the computer and
+stores its files in /var/lib/km-library. A folder like this one has no service; use your usual way
+of starting programs at boot.
 
 Licenses
 --------
 
-km-library is MIT OR Apache-2.0, at your option; both texts are beside this file.
+km-library is MIT OR Apache-2.0, at your option; both texts are next to this file.
 README
 }
 
@@ -1312,78 +1306,78 @@ readme_km_wallpaper_pack() { # <file> <video: 1 or 0>
 km-wallpaper-pack
 =================
 
-Builds a wallpaper pack for karaokemachine from royalty-free stock photography, keeping only the
-images lyrics stay readable over. Every candidate is measured -- a WCAG contrast ratio for white-ish
-text over the band the words are drawn in, at the darkening the app already applies -- so a hundred
-wallpapers are accepted or rejected without anybody squinting at them.
+Builds a wallpaper pack for karaokemachine from royalty-free stock photos, keeping only the images
+that lyrics are easy to read over. Every image is measured: it calculates the WCAG contrast ratio
+for near-white text in the part of the screen where the lyrics appear, with the dimming the app
+adds. Images are accepted or rejected automatically.
 
-This one is NOT a working install on its own
---------------------------------------------
+This tool needs setting up first
+--------------------------------
 
-Unlike the other tools in dist/, this executable needs two things before it will do anything:
+Unlike the other tools in dist/, this program needs two things before it can run:
 
-  1. A config file. Copy config.example.toml from the repository to config.toml beside the exe and
-     edit the search terms. `--config PATH` points at another one.
+  1. A config file. Copy config.example.toml from the repository to config.toml next to the
+     program and edit the search terms. Use `--config PATH` to use a different file.
 
-  2. API keys, in the ENVIRONMENT and never in the config file:
+  2. API keys, set as environment variables and never in the config file:
 
          PIXABAY_API_KEY=...    https://pixabay.com/api/docs/
          PEXELS_API_KEY=...     https://www.pexels.com/api/
 
-     A key-shaped entry in the config file is a hard error, so that a config is always safe to
-     commit or to send to somebody.
+     If the config file contains anything that looks like a key, the program stops with an error,
+     so a config file is always safe to commit or share.
 
 Running it
 ----------
 
     km-wallpaper-pack all --config config.toml
 
-does the three phases in order. Only the first touches the network:
+runs the three steps in order. Only the first one uses the network:
 
-    fetch      search the providers and download originals into the cache
-    analyze    measure, deduplicate and select, writing analysis.json
-    build      process the selection and write the pack
-    verify     re-check a built pack against its own contrast gate; exits 2 if any image fails
+    fetch      search the providers and download the original images into the cache
+    analyze    measure, remove duplicates and select images, and write analysis.json
+    build      process the selected images and write the pack
+    verify     check a built pack again against its contrast threshold; exits with code 2
+               if any image fails
 
-`analyze` and `build` are pure functions of the cache, so thresholds can be re-tuned without
-spending any API quota -- which is the point of the cache, given quotas measured in hundreds of
-requests an hour.
+`analyze` and `build` only use the cache, so you can adjust thresholds without using any API quota.
+This matters because the quotas allow only a few hundred requests an hour.
 
 Useful options
 --------------
 
-    --out DIR           where the pack is built, default ./out
-    --cache-dir DIR     the cache, default ./.wpcache
-    --zip-dest DIR      where the finished zip is copied; point it at --out for no copy
-    --remeasure         re-decode everything instead of reusing cached measurements. Only needed
-                        when the tool's own measuring code changes -- a config change invalidates
-                        what it needs to by itself
-    --jobs N            how many images are measured at once, default one per core
-    --dry-run           report what would happen and write nothing anywhere
-    --json              machine-readable output on stdout
+    --out DIR           where to build the pack, default ./out
+    --cache-dir DIR     the cache folder, default ./.wpcache
+    --zip-dest DIR      where to copy the finished zip; set it to the --out folder to skip the copy
+    --remeasure         measure every image again instead of using cached measurements. Only
+                        needed after the tool's measuring code changes; a config change updates
+                        what it needs automatically
+    --jobs N            how many images to measure at once, default one per CPU core
+    --dry-run           show what would happen without writing anything
+    --json              print machine-readable output
 
 What it produces
 ----------------
 
-The deliverable is the zip, not this executable. karaokemachine reads a zip sitting in its wallpaper
-folder as if it were a folder of images, so a pack is one file to drop in and one file to remove.
-`--out` also holds the loose images, a manifest, and ATTRIBUTION.md -- which is not optional: both
-providers require credit, and the pack carries it.
+The result is the zip file. karaokemachine reads a zip in its wallpaper folder as a folder of
+images, so a pack is one file to add or remove. The --out folder also holds the separate images, a
+manifest and ATTRIBUTION.md. The attribution file is required: both providers require credit, and
+the pack includes it.
 
 A note on resolution
 --------------------
 
-Ask for the size the display is, not the largest number available. Pixabay's API serves images
-capped at 1280 pixels on the longest side regardless of how large the original photograph is, so
-configuring a 4K output there upscales every image rather than sharpening it. `build` warns per
-image when the source is narrower than the output size.
+Choose the size of your display, not the largest size available. Pixabay's API limits images to
+1280 pixels on the longest side, whatever the size of the original photo, so a 4K output from
+Pixabay enlarges every image and makes it blurrier. `build` shows a warning for each image that is
+smaller than the output size.
 
 Licenses
 --------
 
-km-wallpaper-pack is MIT OR Apache-2.0, at your option; both texts are beside this file. The photographs
-it downloads are not: each provider's license applies, and ATTRIBUTION.md in every pack records who
-took what.
+km-wallpaper-pack is MIT OR Apache-2.0, at your option; both texts are next to this file. The photos
+it downloads have their own licenses: each provider's license applies, and ATTRIBUTION.md in every
+pack lists the photographer of each image.
 README
 }
 
@@ -1587,7 +1581,7 @@ for tool in "${TOOLS[@]}"; do
     if [ "$video" -eq 1 ]; then
       printf '  video yes\n'
     else
-      printf '  video no  -- video files are listed and refused, not read\n'
+      printf '  video no  -- video files are listed but cannot be read\n'
     fi
   fi
   # The same reasoning as the video line above: which of the two you are holding is invisible from the
@@ -1595,9 +1589,9 @@ for tool in "${TOOLS[@]}"; do
   # nothing was offered.
   if desktop_capable "$tool"; then
     if [ "$desktop" -eq 1 ]; then
-      printf '  window yes -- opens in a window of its own; --browser for a browser tab\n'
+      printf '  window yes -- opens in its own window; --browser opens a browser tab instead\n'
     else
-      printf '  window no  -- serves its page to your browser, as it always has\n'
+      printf '  window no  -- opens its page in your web browser\n'
     fi
   fi
   printf '  %s bytes total (~%s MiB)\n' "$total" "$((total / 1024 / 1024))"
@@ -1717,13 +1711,13 @@ for tool in "${TOOLS[@]}"; do
 
     app_total="$(dist_bytes "$APP")"
     printf 'staged %s\n' "$APP"
-    printf '  the same %s %s, as an application: a Dock icon and a double-click.\n' "$tool" "$VERSION"
+    printf '  the same %s %s as a Mac app, with a Dock icon.\n' "$tool" "$VERSION"
     # Only the builder declares a document type; saying it of the remote would name a file type that
     # bundle knows nothing about.
     if [ "$tool" = km-package-builder ]; then
-      printf '  It is what makes a .kmbuild open its corpus.\n'
+      printf '  It opens .kmbuild files when you double-click them.\n'
     fi
-    printf '  The folder above is still the command line.\n'
+    printf '  The folder above has the command-line version.\n'
     if [ "$bundle_dylibs" -gt 0 ]; then
       printf '  %s ffmpeg dylib(s) in Contents/Frameworks, + their terms in Contents/Resources\n' \
         "$bundle_dylibs"

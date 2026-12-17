@@ -134,7 +134,7 @@ pub const DEFAULT_PORT: u16 = 8178;
 #[derive(Parser)]
 #[command(
     name = "km-package-builder",
-    about = "Browse a folder of karaoke files and curate them into packages",
+    about = "Browse a folder of karaoke files, organize the songs, and build packages from them",
     version
 )]
 struct Cli {
@@ -153,23 +153,23 @@ struct Cli {
     #[arg(long)]
     init: bool,
 
-    /// Port to listen on. One past the karaoke app's own 8177.
+    /// Port to listen on.
     #[arg(long, default_value_t = DEFAULT_PORT)]
     port: u16,
 
-    /// Listen on every network interface rather than loopback only.
+    /// Listen on every network interface instead of only on this computer.
     ///
-    /// Off by default. There is no password on this tool, and it can read files and write packages
+    /// Off by default. This tool has no password, and it can read files and write packages
     /// anywhere the user running it can.
     #[arg(long)]
     lan: bool,
 
     // `--machine` is what `km-remote` and `km-admin` call the same thing, and as in `km-admin` it
     // holds for the run and is not written down — see `State::pin_machine`.
-    /// The karaoke machine to test-play songs on and install packages to.
+    /// Karaoke machine to try songs on and install packages to.
     ///
     /// Used for this run only. It is not saved, and it does not change the machine this folder or
-    /// this computer normally uses. Choose one in Settings to keep it.
+    /// this computer normally uses. To keep a machine, choose it in Settings.
     #[arg(long)]
     machine: Option<String>,
 
@@ -177,23 +177,21 @@ struct Cli {
     #[arg(long)]
     scan: bool,
 
-    /// How many files a scan reads at once. One for each processor by default.
+    /// Number of files a scan reads at once. Defaults to one per CPU core.
     ///
-    /// Lower it when the folder is on a slow disk. The files are read this many at a time while a
-    /// single writer records what they hold, and on one spinning disk the reading and the writing
-    /// are the same disk arm.
+    /// Lower it when the folder is on a slow disk. On a single hard drive, reading the files and
+    /// writing the results compete for the same disk.
     ///
-    /// For this run only, and it is not saved. It covers the Scan page's buttons as well as
-    /// `--scan` and `--reanalyze`. `KM_SCAN_JOBS` says the same thing for a shortcut that has
-    /// nowhere to put a flag.
+    /// Applies to this run only and is not saved. It affects the Scan page's buttons as well as
+    /// `--scan` and `--reanalyze`. Set `KM_SCAN_JOBS` to do the same from a shortcut.
     #[arg(long, value_name = "N")]
     jobs: Option<usize>,
 
     /// Save everything you have edited in this folder to a JSON file, then exit.
     ///
     /// Includes titles, artists, languages, encodings, transpositions, the rating, notes, merges
-    /// and favorites — everything a re-scan cannot rebuild. Songs are recorded by content hash, so
-    /// the file restores onto a rebuilt index or onto another computer.
+    /// and favorites: everything a new scan cannot rebuild. Songs are recorded by content hash, so
+    /// the file can be restored into a rebuilt index or on another computer.
     ///
     /// Save it somewhere other than the corpus folder. Packages and duplicate verdicts are not
     /// included; use Import on the Packages page for a built package.
@@ -213,53 +211,52 @@ struct Cli {
     #[arg(long, requires = "restore")]
     overwrite: bool,
 
-    /// Read every song again and update what the analysis says, then exit.
+    /// Read every song again and update its analysis, then exit.
     ///
-    /// On Windows this is the console program's to run: km-package-builder-console <folder>
-    /// --reanalyze. The one with a window hands the prompt back before the work starts, so there
-    /// would be nothing to watch and nothing to wait for.
+    /// On Windows, run this with the console program: km-package-builder-console <folder>
+    /// --reanalyze. The windowed program returns to the prompt before the work starts, so you
+    /// cannot follow its progress or wait for it to finish.
     ///
-    /// What to run after an update changes how suitability is worked out. A suitability comes from
-    /// the notes, the channels and the lyric timings, and this folder keeps the answer rather than
-    /// what it was worked out from, so the songs have to be read again.
+    /// Run this after an update changes how suitability is calculated. Suitability is calculated
+    /// from the notes, the channels and the lyric timing, and the database stores only the result,
+    /// so the songs must be read again.
     ///
-    /// Much quicker than Re-analyze everything on the Scan page: one copy of each song rather than
-    /// every duplicate of it, and none of the passes that ask about the whole folder at once. It
-    /// finds no songs added since the last scan. Use --scan for those.
+    /// Much faster than Re-analyze everything on the Scan page: it reads one copy of each song
+    /// instead of every duplicate, and skips the checks that compare the whole folder. It does not
+    /// find songs added since the last scan. Use --scan for those.
     ///
-    /// Titles, artists, languages, encodings, transpositions, fixes, chosen melodies, ratings and
-    /// notes are yours, and are left exactly as they are.
+    /// Your titles, artists, languages, encodings, transpositions, fixes, chosen melodies, ratings
+    /// and notes are not changed.
     #[arg(long, conflicts_with_all = ["init", "backup", "restore", "scan"])]
     reanalyze: bool,
 
     // Already satisfied by a window, where this build has one: the flag asks to be shown the page,
     // and a window is the page being shown.
-    /// Open a browser at the address once the server is listening.
+    /// Open the page in a browser once the server is running.
     ///
     /// In a build with its own window, add `--browser` to open a browser tab instead.
     #[arg(long)]
     open: bool,
 
-    /// Show the page in your own browser rather than in a window of its own.
+    // Accepted everywhere so that a script does not have to know which build it is talking to.
+    /// Show the page in your web browser instead of in its own window.
     ///
-    /// Only a build with the `desktop` feature has a window to decline — every Linux build, any build
-    /// made with `--no-desktop`, and `km-package-builder-console` behave this way whatever is passed.
-    /// Accepted everywhere so that a script does not have to know which build it is talking to.
+    /// Only builds with the `desktop` feature have their own window. Every Linux build, any build
+    /// made with `--no-desktop`, and `km-package-builder-console` always use the browser.
     #[arg(long)]
     browser: bool,
 
-    /// Start on the Open page rather than reopening the folder from last time.
+    /// Start on the Open page instead of reopening the last folder.
     ///
-    /// Only meaningful when no folder is named, which is the case that reopens one. Wanted when the
-    /// next corpus is a different one, or when the last one is on a drive that is not plugged in and
-    /// waiting for it to fail is slower than saying so.
+    /// Applies only when no folder is given. Use it to open a different folder, or when the last
+    /// one is on a drive that is not connected.
     #[arg(long)]
     pick: bool,
 
-    /// Make `.kmbuild` files open with this executable, then exit.
+    /// Open `.kmbuild` files with this program, then exit.
     ///
-    /// Per-user and needs no elevation. Records wherever this executable is *now*, so a portable
-    /// folder registers correctly from whatever directory it was unpacked into — and has to be run
+    /// Applies to your user account only and needs no administrator rights. It records where this
+    /// program is now, so a portable folder registers correctly wherever it was unpacked. Run it
     /// again if the folder moves.
     #[arg(long, conflicts_with = "unregister")]
     register: bool,
@@ -268,19 +265,19 @@ struct Cli {
     #[arg(long)]
     unregister: bool,
 
+    // The case it exists for is the double-click: with the `desktop` feature
+    // `km-package-builder.exe` is GUI-subsystem, so it has a window and no console and every line
+    // it writes is discarded, and this is the tool most likely to be started by double-clicking a
+    // `.kmbuild` file. Not in the corpus folder, which is where the database lives: the tool can be
+    // started with no folder at all, and a scan that fails to open one still has something to say.
     /// Also write this run's log to a file in this tool's own data folder.
     ///
-    /// The console keeps exactly what it prints without this; the file gets the same stream, never
-    /// colored and always timestamped. **The case it exists for is the double-click**: with the
-    /// `desktop` feature `km-package-builder.exe` is GUI-subsystem, so it has a window and no
-    /// console and every line it writes is discarded — and this is the tool most likely to be
-    /// started by double-clicking a `.kmbuild` file rather than by typing its name. One file per
-    /// run, the ten newest kept, in the folder the banner names.
+    /// The console output does not change. The file gets the same output, without color and with
+    /// timestamps. Use it when the program is started by double-clicking, because the windowed
+    /// program has no console and its output is otherwise lost. One file per run; the ten newest
+    /// are kept, in the folder shown at startup. The log is never written to the karaoke folder.
     ///
-    /// **Not in the corpus folder**, which is where the database lives: the tool can be started
-    /// with no folder at all, and a scan that fails to open one still has something to say.
-    ///
-    /// `KM_LOG_FILE=1` does the same, for a shortcut that has nowhere to put a flag.
+    /// Set `KM_LOG_FILE=1` to do the same from a shortcut.
     #[arg(long)]
     log_file: bool,
 
@@ -290,12 +287,12 @@ struct Cli {
     /// Send this run's log to the ECAppLog viewer instead of the console.
     ///
     /// Give an address to reach a viewer on another computer:
-    /// `--ecapplog=192.168.1.x:13991`. The viewer does not have to be running yet — lines wait for
-    /// it and arrive when it opens.
+    /// `--ecapplog=192.168.1.x:13991`. The viewer does not have to be running yet; log lines are
+    /// queued and sent when it opens.
     ///
-    /// `KM_ECAPPLOG=1` does the same for every program at once.
+    /// Set `KM_ECAPPLOG=1` to do the same for every program.
     ///
-    /// `--log-file` is unaffected.
+    /// `--log-file` is not affected.
     #[arg(
         long,
         value_name = "ADDR",
@@ -306,11 +303,11 @@ struct Cli {
     )]
     ecapplog: Option<String>,
 
-    /// Say more. Repeat for more still: `-v` for this tool's own detail, `-vv` for everything.
+    /// Print more detail. Repeat for more: `-v` for this tool, `-vv` for everything.
     ///
-    /// `RUST_LOG` overrides it entirely when set, which is how you ask for something this ladder
-    /// does not offer — one noisy dependency, say. `logging.level` in this tool's settings.json
-    /// says the same thing for a run started from an icon rather than a command line.
+    /// `RUST_LOG` overrides this when it is set, for example to show the output of one
+    /// dependency. To set the level when starting from an icon, use `logging.level` in this tool's
+    /// settings.json.
     #[arg(short, long, action = clap::ArgAction::Count)]
     verbose: u8,
 }

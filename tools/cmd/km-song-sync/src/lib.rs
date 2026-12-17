@@ -52,20 +52,20 @@ const SELF_TARGET: &str = env!("CARGO_CRATE_NAME");
 #[derive(Parser, Debug)]
 #[command(name = "km-song-sync", about, version)]
 struct Cli {
-    /// The folder the page opens on. Without one it opens on the folder it was on last.
+    /// Folder to open the page on. Defaults to the folder used last time.
     folder: Option<PathBuf>,
 
-    /// The karaoke machine's program, when it is not installed beside this one.
+    /// Path to the karaoke machine program, if it is not installed next to this one.
     ///
-    /// `KM_MACHINE_EXE` names it where there is no command line.
+    /// Set `KM_MACHINE_EXE` to do the same without a command line.
     #[arg(long, value_name = "FILE")]
     machine_exe: Option<PathBuf>,
 
-    /// The data folder the sync editor reads the machine's settings from, instead of its own.
+    /// Data folder the sync editor reads the machine's settings from, instead of its own.
     #[arg(long, value_name = "DIR")]
     machine_data_dir: Option<PathBuf>,
 
-    /// The port to serve the page on.
+    /// Port to serve the page on.
     #[arg(long, default_value_t = DEFAULT_PORT)]
     port: u16,
 
@@ -76,19 +76,19 @@ struct Cli {
     #[arg(long)]
     open: bool,
 
-    /// Show the page in your own browser rather than in a window of its own.
+    /// Show the page in your web browser instead of in its own window.
     #[arg(long)]
     browser: bool,
 
-    /// Also write this run's log to a file, in the folder the startup lines name.
+    /// Also write this run's log to a file, in the folder shown at startup.
     ///
-    /// `KM_LOG_FILE=1` does the same where there is no command line.
+    /// Set `KM_LOG_FILE=1` to do the same without a command line.
     #[arg(long)]
     log_file: bool,
 
     /// Print more detail. Repeat for more: `-v` for this tool and `km-pack`, `-vv` for everything.
     ///
-    /// `RUST_LOG` overrides this entirely when it is set.
+    /// `RUST_LOG` overrides this when it is set.
     #[arg(short, long, action = clap::ArgAction::Count)]
     verbose: u8,
 }
@@ -307,7 +307,7 @@ fn print_banner(url: &str, log_file: Option<&km_logfile::LogFile>) {
 fn open_browser(url: &str) {
     if let Err(error) = sm_osopen::open_url(url) {
         say(format!(
-            "  (could not open a browser: {error} — open {url} yourself)"
+            "  (could not open a browser: {error}; open {url} manually)"
         ));
     }
 }

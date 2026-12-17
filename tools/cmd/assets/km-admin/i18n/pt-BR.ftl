@@ -17,57 +17,57 @@
 ## A porta de entrada --------------------------------------------------------
 
 door-heading = Qual máquina?
-door-password = A senha da máquina
-door-explained = Tudo o que este programa envia vai para cá. Precisa estar ligada, para conferir a senha.
+door-password = Senha da máquina
+door-explained = Este programa envia tudo para a máquina que você escolher aqui. A máquina precisa estar ligada para conferir a senha.
 door-chosen-unnamed = A última máquina escolhida
 door-last-used = usada por último
 door-another = Usar outro endereço
 door-typed = Usar este endereço
-door-address = O endereço da máquina
+door-address = Endereço da máquina
 door-address-example = 192.168.1.50
-door-library-address = Uma biblioteca de músicas tem porta própria: 192.168.1.50:8183.
+door-library-address = Para uma biblioteca de músicas, inclua a porta: 192.168.1.50:8183.
 door-looking = Procurando máquinas nesta rede…
-door-none-found = Nenhuma máquina ou biblioteca de músicas respondeu. Procure de novo quando a máquina estiver ligada, ou use outro endereço.
+door-none-found = Nenhuma máquina ou biblioteca de músicas foi encontrada. Ligue a máquina e procure de novo, ou digite um endereço.
 door-look-again = Procurar de novo
-door-this-one = esta
+door-this-one = selecionada
 door-badge-saved = senha salva
 door-badge-library = biblioteca de músicas
 door-badge-logged-in = conectado
 door-use = Conectar
 door-other-password = Digitar outra senha
-door-password-heading = A senha desta máquina
+door-password-heading = Digite a senha desta máquina
 door-log-in = Entrar
 door-back = Escolher outra máquina
-door-saved-for = Este computador tem a senha de { $machine }.
-door-saved-here = Este computador tem a senha desta máquina.
+door-saved-for = A senha de { $machine } está salva neste computador.
+door-saved-here = A senha desta máquina está salva neste computador.
 door-remember = Lembrar esta senha neste computador
-door-remember-open = Neste computador o arquivo é protegido pelo seu perfil de usuário e por nada mais.
-door-forget = Esquecer
-door-where = A senha é um código de seis dígitos na tela da própria máquina até alguém mudá-la.
+door-remember-open = A senha fica salva em um arquivo protegido apenas pela sua conta de usuário neste computador.
+door-forget = Esquecer senha
+door-where = A menos que alguém a tenha alterado, a senha é o código de seis dígitos mostrado na tela da máquina.
 
-door-locale-heading = Em que idioma este programa está
+door-locale-heading = Idioma do programa
 door-locale-save = Salvar
-door-locale-note = O idioma destas páginas. A tela da máquina é configurada em Idioma da tela.
+door-locale-note = O idioma destas páginas. Para mudar o idioma da tela da máquina, use Idioma da tela.
 door-locale-changed = Estas páginas agora estão neste idioma.
-door-needs-an-address = Digite um endereço, ou escolha uma máquina.
+door-needs-an-address = Digite um endereço ou escolha uma máquina.
 door-no-machine = Não foi possível usar esse endereço.
-door-password-refused = A máquina não aceitou essa senha.
-door-saved-refused = A máquina não aceitou a senha salva neste computador. Digite a senha que ela tem agora.
-door-needs-a-password = A senha desta máquina é necessária antes que este programa possa ser usado com ela.
-door-unreachable = Essa máquina não respondeu. Verifique se ela está ligada e se o endereço está certo.
-send-needs-password = Esta máquina pede a senha antes que algo possa ser enviado a ela. Digite-a aqui e envie de novo.
-send-needs-machine = Escolha uma máquina antes de enviar algo para uma.
-bank-unknown = Não existe esse banco na lista.
+door-password-refused = Senha incorreta.
+door-saved-refused = A senha salva neste computador não foi aceita. Digite a senha atual da máquina.
+door-needs-a-password = Digite a senha desta máquina para usá-la com este programa.
+door-unreachable = Essa máquina não respondeu. Verifique se ela está ligada e se o endereço está correto.
+send-needs-password = Esta máquina exige a senha antes que você possa enviar algo para ela. Digite a senha aqui e envie de novo.
+send-needs-machine = Escolha uma máquina antes de enviar.
+bank-unknown = Esse banco não está na lista.
 bank-not-here = Esse banco não está na pasta deste programa.
 bank-remove-failed = Não foi possível remover { $bank }: { $why }
-pack-unknown = Não existe esse pacote na pasta deste programa.
+pack-unknown = Esse pacote não está na pasta deste programa.
 pack-remove-failed = Não foi possível remover { $pack }: { $why }
-keys-not-remembered = A chave não foi guardada: { $why }
-keys-not-forgotten = As chaves não foram apagadas: { $why }
+keys-not-remembered = Não foi possível salvar a chave: { $why }
+keys-not-forgotten = Não foi possível apagar as chaves: { $why }
 job-busy-search = Uma busca já está em andamento.
-job-busy-fetch = Algo já está sendo baixado.
-search-needs-terms = Ainda não há nada para procurar.
-search-needs-key = { $provider } precisa de uma chave sua antes de responder.
+job-busy-fetch = Um download já está em andamento.
+search-needs-terms = Digite pelo menos um termo de busca.
+search-needs-key = { $provider } exige uma chave de API sua.
 
 ## O que uma tarefa está fazendo ---------------------------------------------
 
@@ -84,8 +84,8 @@ job-stop = Parar
 ## A tabela de bancos --------------------------------------------------------
 
 sound-heading = Som
-sound-lead = Um banco de som é o conjunto de instrumentos com que as músicas MIDI tocam. Baixe um e envie-o para a máquina.
-sound-note = As notas vêm de ouvir cada banco; as licenças são as que cada arquivo declara. Os downloads vêm de cada editor.
+sound-lead = Um banco de som é o conjunto de instrumentos usado para tocar as músicas MIDI. Baixe um e envie para a máquina.
+sound-note = As observações sobre cada banco vêm de ouvi-lo, e cada licença é a informada nos arquivos do banco. Os downloads vêm diretamente de cada editor.
 
 banks-no-answer = A máquina não respondeu, então esta lista não pode mostrar quais bancos ela já tem. Você ainda pode baixar bancos; eles ficam salvos neste computador.
 
@@ -98,77 +98,77 @@ bank-recommended = Recomendado
 bank-shortlist = seleção
 bank-here = neste computador
 bank-on-the-machine = na máquina
-bank-by-hand-from-site = à mão, no site dele
-bank-by-hand-only = só à mão
-bank-too-large = grande demais para enviar — a máquina pode buscar este sozinha
+bank-by-hand-from-site = baixe no site do banco
+bank-by-hand-only = só download manual
+bank-too-large = grande demais para enviar, mas a máquina pode baixá-lo sozinha
 
 action-get = Baixar
 action-send = Enviar
 action-send-again = Enviar de novo
 action-remove = Remover
 
-bank-remove-confirm = Remover { $bank } da pasta deste programa? A máquina mantém o que já tiver.
+bank-remove-confirm = Remover { $bank } da pasta deste programa? Uma cópia que já esteja na máquina não é removida.
 
 ## Pacotes neste computador --------------------------------------------------
 
 packs-heading = Pacotes neste computador
-packs-empty = Nenhum pacote ainda. Uma busca concluída salva o pacote dela aqui, e ele fica até você removê-lo.
-packs-note = Um pacote é um zip que pode ir para quantas máquinas quiser. Removê-lo aqui não mexe nas cópias das máquinas.
+packs-empty = Nenhum pacote ainda. Cada busca concluída salva um pacote aqui, e ele fica até você removê-lo.
+packs-note = Um pacote é um arquivo zip que você pode enviar para quantas máquinas quiser. Removê-lo aqui não o remove das máquinas para as quais você já o enviou.
 
 column-pack = Pacote
 column-pictures = Imagens
-column-built = Montado
+column-built = Criado
 
-pack-remove-confirm = Remover { $pack } da pasta deste programa? Uma máquina para a qual você já o enviou mantém a cópia dela.
+pack-remove-confirm = Remover { $pack } da pasta deste programa? As máquinas para as quais você já o enviou mantêm a cópia delas.
 
 ## Procurando imagens --------------------------------------------------------
 
 pictures-heading = Imagens
-pictures-lead = Encontre fundos sobre os quais as letras continuam legíveis, e envie-os para a máquina.
+pictures-lead = Encontre imagens de fundo que deixam as letras fáceis de ler, e envie-as para a máquina.
 
-providers-heading = Onde procurar
+providers-heading = Fonte das imagens
 provider-no-account = não precisa de conta
-provider-key-set = chave definida
-provider-needs-key = precisa da sua chave
-provider-get-key = Obtenha uma em
+provider-key-set = chave de API definida
+provider-needs-key = precisa da sua chave de API
+provider-get-key = Obtenha uma chave de API em
 
-key-field = Uma chave para o provedor que você escolheu
-key-placeholder = deixe em branco para manter a que já está definida
-key-remember = Lembrar dela nesta máquina
-key-remember-unix = Gravada na pasta deste programa, legível só por você.
-key-remember-windows-lead = Gravada na pasta deste programa.
-key-remember-windows-warning = O Windows não tem uma configuração por arquivo, só para o dono, que este programa possa aplicar. Então a sua pasta de perfil protege a chave, e nada mais a protege.
+key-field = Chave de API da fonte selecionada
+key-placeholder = deixe em branco para manter a chave atual
+key-remember = Lembrar a chave neste computador
+key-remember-unix = Salva na pasta deste programa, onde só você pode lê-la.
+key-remember-windows-lead = Salva na pasta deste programa.
+key-remember-windows-warning = O Windows não permite que este programa restrinja o arquivo só à sua conta, então ele fica protegido apenas pelas permissões da sua pasta de perfil de usuário.
 
 pack-name-field = Nome do pacote
-pack-name-hint = Também é o nome que a máquina mostra. Letras minúsculas, dígitos e traços.
-pack-name-needed = Dê um nome a este pacote antes de procurar. Ele entra no nome do arquivo, que é como você vai distinguir dois pacotes.
+pack-name-hint = A máquina também mostra este nome. Use letras minúsculas, dígitos e traços.
+pack-name-needed = Digite um nome para o pacote antes de procurar. Ele faz parte do nome do arquivo, para você poder diferenciar os pacotes.
 
-terms-field = O que procurar, um por linha
+terms-field = Termos de busca, um por linha
 pages-field = Páginas por termo
 count-field = Imagens no pacote
-contrast-field = Contraste a alcançar
-contrast-hint = 7,0 é WCAG AAA, que é o contraste com que o pacote da própria máquina foi montado.
-ask-width-field = Pedir pelo menos (px de largura)
-ask-width-hint = O que se pede ao provedor, pela descrição que ele mesmo dá da fotografia.
-keep-width-field = Manter pelo menos (px de largura)
-keep-width-hint = O que o arquivo baixado precisa ter de fato. Reduza se tudo for rejeitado como too_small_on_disk.
+contrast-field = Contraste mínimo
+contrast-hint = 7,0 é o nível WCAG AAA, que o pacote embutido da máquina usa.
+ask-width-field = Largura mínima a pedir (px)
+ask-width-hint = Enviada à fonte das imagens, que filtra pela largura que ela informa para cada foto. O arquivo baixado pode ser menor.
+keep-width-field = Largura mínima a manter (px)
+keep-width-hint = A largura real que o arquivo baixado precisa ter. Reduza se todas as imagens forem rejeitadas como too_small_on_disk.
 
 action-save = Salvar
-action-forget-keys = Esquecer todas as chaves lembradas
+action-forget-keys = Esquecer todas as chaves salvas
 
 search-heading = Procurar
-search-note = Só a busca baixa arquivos. Mude as opções e rode de novo sem buscar de novo.
+search-note = Só a etapa de busca baixa imagens. Depois de mudar as opções, você pode rodar de novo sem baixá-las outra vez.
 search-kept = O pacote pronto fica salvo neste computador. Envie-o para uma máquina pela lista abaixo.
 action-search = Procurar, medir e montar
 
-review-heading = No que deu
+review-heading = Resultados
 review-verdict = { $chosen } de { $looked_at } { $looked_at ->
         [0] imagens passaram
         [one] imagem passou
        *[other] imagens passaram
-    } pelo critério.
-review-may-pass-on = este pacote pode ser repassado
-review-for-this-machine = para a máquina que o montou
+    } pelas verificações.
+review-may-pass-on = este pacote pode ser compartilhado
+review-for-this-machine = só para uso próprio, não compartilhe
 review-rejected = Rejeitadas:
 
 picture-alt = um papel de parede candidato, de { $author }

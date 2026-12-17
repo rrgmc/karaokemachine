@@ -416,7 +416,7 @@ pub fn describe(
     // what is refused here is a folder that could never be one package.
     if !options.unbounded && songs.len() + overflowed > usize::from(km_songcode::MAX_SLOT) {
         anyhow::bail!(
-            "a package holds at most {} songs; this folder yields {} — split it, or select with \
+            "a package can have at most {} songs, and this folder has {}; split it, or select with \
              --min-suitability, --require-lyrics or --limit",
             km_songcode::MAX_SLOT,
             songs.len() + overflowed

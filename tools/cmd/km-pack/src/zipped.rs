@@ -213,7 +213,10 @@ fn list(path: &Path) -> Result<Vec<Entry>, String> {
         .windows(2)
         .find(|pair| pair[0].member.name == pair[1].member.name)
     {
-        return Err(format!("it holds two files named {}", twice[0].member.name));
+        return Err(format!(
+            "it contains two files named {}",
+            twice[0].member.name
+        ));
     }
     Ok(entries)
 }

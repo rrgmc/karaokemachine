@@ -331,7 +331,7 @@ async fn the_read_password_is_set_and_cleared_over_the_librarys_route() {
         "the box is drawn: {text}"
     );
     assert!(
-        text.contains("Reading is open"),
+        text.contains("Anyone on the network can read"),
         "as the library says: {text}"
     );
 

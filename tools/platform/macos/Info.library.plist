@@ -56,7 +56,7 @@
       stops the advertisement, and a machine given the library's address by hand still reaches it.
     -->
     <key>NSLocalNetworkUsageDescription</key>
-    <string>KM Library tells the karaoke machines on this network where it is, and serves them their songs.</string>
+    <string>KM Library lets the karaoke machines on this network find it and get their songs from it.</string>
 
     <!-- No NS*FolderUsageDescription keys and no document type: everything the library holds lives
          in its own folder under ~/Library/Application Support, which no TCC grant covers. -->

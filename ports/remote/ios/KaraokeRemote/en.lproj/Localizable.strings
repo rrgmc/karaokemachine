@@ -14,15 +14,15 @@
 "starting.title" = "Starting the remote…";
 
 "no_machine.title" = "No karaoke machine found";
-"no_machine.body" = "It may be switched off, or on another network. You can type its address instead.";
-"no_machine.note" = "Leave the address empty to look on the network again.";
+"no_machine.body" = "The machine may be turned off or on a different network. You can enter its address instead.";
+"no_machine.note" = "Leave the address empty to search the network again.";
 
 "failed.title" = "The remote did not start";
 "page_failed.title" = "The page did not load";
 
 "address.placeholder" = "Machine address, e.g. 192.168.1.5";
 "action.retry" = "Save and try again";
-"action.carry_on" = "Carry on anyway";
+"action.carry_on" = "Continue anyway";
 "action.try_again" = "Try again";
 
 /* Not a screen but an alert, and the one thing about a backup the *page* cannot say: whether the

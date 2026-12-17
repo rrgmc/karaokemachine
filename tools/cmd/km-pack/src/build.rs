@@ -467,7 +467,7 @@ pub fn build(
                 &mut outcome,
             )
         } else if linked && crate::is_zip_candidate(&source) {
-            Err("a zipped song has no file a linked package can name".to_owned())
+            Err("a zipped song cannot be part of a linked package".to_owned())
         } else if crate::is_zip_candidate(&source) {
             add_zip(
                 &mut builder,
@@ -865,7 +865,7 @@ fn add_cdg(
         Some(named) => {
             let path = audio.parent().unwrap_or(Path::new(".")).join(named);
             if !path.is_file() {
-                return Err(format!("the named graphics file {named} is not there"));
+                return Err(format!("the named graphics file {named} was not found"));
             }
             path
         }
@@ -976,12 +976,12 @@ fn add_zip(
     // The pair inside a zip is found by rule alone. A named graphics file is a file beside the
     // audio on disk, and a zip has nothing beside it.
     if song.graphics.is_some() {
-        return Err("a zipped song does not take a named graphics file".to_owned());
+        return Err("a zipped song cannot have a named graphics file".to_owned());
     }
     let found = match crate::read_zip(zip) {
         crate::ZipVerdict::Song(found) => *found,
         crate::ZipVerdict::NotASong => {
-            return Err("it does not hold both files of a song".to_owned());
+            return Err("it does not contain both files of a song".to_owned());
         }
         refused => return Err(refused.refusal().unwrap_or_default()),
     };

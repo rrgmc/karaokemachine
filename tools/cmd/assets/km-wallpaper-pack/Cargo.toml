@@ -1,6 +1,6 @@
 [package]
 name = "km-wallpaper-pack"
-description = "Builds a legibility-verified wallpaper pack from royalty-free stock photography"
+description = "Build a wallpaper pack from royalty-free stock photos, keeping only images that lyrics are easy to read over"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

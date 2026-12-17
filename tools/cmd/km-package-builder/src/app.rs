@@ -472,7 +472,7 @@ impl Client {
     ) -> Result<(), AppError> {
         if !self.discover().await?.debug_enabled {
             return Err(AppError::Refused(explain_uploads(
-                "this machine is not in debugging mode, so it takes no uploaded songs",
+                "this machine is not in debugging mode, so it does not accept uploaded songs",
             )));
         }
 
@@ -500,7 +500,7 @@ impl Client {
         }
         if let Some(lyrics) = decided.lyrics {
             let text = serde_json::to_string(lyrics).map_err(|error| {
-                AppError::Refused(format!("the words would not encode: {error}"))
+                AppError::Refused(format!("the lyrics could not be encoded: {error}"))
             })?;
             form = form.text(LYRICS_FIELD, text);
         }
@@ -721,15 +721,15 @@ async fn file_part(path: &Path) -> Result<reqwest::multipart::Part, AppError> {
 /// `ssh`; there is no spelling of this that is easy there.
 pub fn explain_uploads(original: &str) -> String {
     format!(
-        "{original}\n\nThis karaoke machine is not on this computer, so the song has to be sent to \
-         it rather than named — and the routes that take one are only mounted while the machine is \
-         in debugging mode.\n\nThe quickest way is the Debugging button on the machine panel here, \
-         which needs that machine's admin password. It takes effect when that machine next \
-         restarts, whichever of these three ways turns it on.\n\nOr put this in the debug object of its \
+        "{original}\n\nThis karaoke machine is on another computer, so the song has to be uploaded \
+         to it, and a machine only accepts uploaded songs while debugging mode is on.\n\nThe \
+         quickest way to turn it on is the Debugging button in the machine panel here, which needs \
+         that machine's admin password. Whichever way you use, the change takes effect the next \
+         time that machine restarts.\n\nOr add this to the debug section of its \
          settings.json:\n\n    \"debug\": {{\n      \"enabled\": true\n    }}\n\nRun \
-         karaokemachine --show-paths on that machine to find the file, and restart the app \
-         afterwards.\n\nOr open http://<that machine>:8177/admin/, sign in, and turn Debugging on \
-         from the This machine tab."
+         karaokemachine --show-paths on that machine to find the file, then restart the \
+         app.\n\nOr open http://<that machine>:8177/admin/, sign in, and turn on Debugging in the \
+         This machine tab."
     )
 }
 
@@ -749,15 +749,15 @@ pub fn explain_uploads(original: &str) -> String {
 /// lines are the only formatting this string has.
 pub fn explain_upload_refusal(base: &str, original: &str) -> String {
     format!(
-        "{original}\n\nSending a package to a machine, and installing one it can already see, are \
-         both admin actions — so this tool needs that machine's password before either will \
-         work.\n\nType it into the Password box on the machine panel here, under Settings. The tool \
-         exchanges it for a token that lives in memory until it stops; the password itself is \
-         written down only if you tick the box beside it.\n\nTwo other ways, if you would rather \
-         not. Open {base}/admin/ on that machine and add the package there, which is the same \
-         upload with somebody logged in. Or copy the .kmpkg onto the machine yourself and install \
-         it by path — karaokemachine --show-paths names its packages folder, and anything dropped \
-         in there is picked up by Rescan."
+        "{original}\n\nSending a package to a machine and installing a package the machine can \
+         already see both need admin access, so this tool needs that machine's admin password \
+         first.\n\nEnter it in the Password box in the machine panel, under Settings. The tool \
+         exchanges it for a sign-in token that is kept in memory until the tool stops. The \
+         password itself is saved only if you select the checkbox beside it.\n\nIf you prefer not \
+         to enter it here, there are two other ways. Open {base}/admin/ on that machine, sign in, \
+         and add the package there. Or copy the .kmpkg file to the machine yourself: run \
+         karaokemachine --show-paths to find its packages folder, put the file there, and click \
+         Rescan."
     )
 }
 
@@ -789,11 +789,11 @@ pub fn explain_roots(path: &Path, curated_root: &Path, original: &str) -> String
     };
     let quoted = json_string(&folder);
     format!(
-        "{original}\n\nThe karaoke app only plays files inside the folders named in \
-         {ROOTS_SETTING}, and that list is empty until somebody fills it in. Put the folder being \
-         curated in the debug object of its settings.json — one entry covers every song here:\
+        "{original}\n\nThe karaoke app only plays files inside the folders listed in \
+         {ROOTS_SETTING}, and that list is empty until you add a folder. Add the folder you are \
+         working on to the debug section of its settings.json. One entry covers every song in it:\
          \n\n    \"debug\": {{\n      \"play_file_roots\": [{quoted}]\n    }}\n\nRun \
-         karaokemachine --show-paths to find that file, and restart the app afterwards."
+         karaokemachine --show-paths to find that file, then restart the app."
     )
 }
 

@@ -498,7 +498,7 @@ fn a_library_with_a_read_password_serves_songs_to_the_token_and_refuses_them_wit
             code: None,
             message,
         })) => assert!(
-            message.contains("read password") && message.contains("missing or no longer taken"),
+            message.contains("read password") && message.contains("missing or no longer accepted"),
             "{message}"
         ),
         other => panic!("refused for its read password, not {other:?}"),

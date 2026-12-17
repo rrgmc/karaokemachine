@@ -620,7 +620,7 @@ impl NewEveningQuestion {
 /// The line a machine shows while it holds a kept evening and waits for somebody to choose.
 fn kept_evening_line(songs: usize, singers: usize, asked: bool) -> String {
     if asked {
-        return "press N again to start a new evening · any other key keeps this one".to_owned();
+        return "press N again to start a new evening · any other key to cancel".to_owned();
     }
     let songs = match songs {
         1 => "1 song".to_owned(),
@@ -630,9 +630,7 @@ fn kept_evening_line(songs: usize, singers: usize, asked: bool) -> String {
         1 => "1 singer".to_owned(),
         singers => format!("{singers} singers"),
     };
-    format!(
-        "an earlier evening is here: {songs}, {singers} · SPACE continues it · N starts a new one"
-    )
+    format!("previous evening found: {songs}, {singers} · SPACE to continue · N to start a new one")
 }
 
 /// `SDL_TOUCH_MOUSEID`: the `which` on a mouse event SDL invented from a touch.
@@ -5318,7 +5316,7 @@ fn open_in_browser(
 fn toggle_demo<C: km_api::machine::Controller>(machine: &C) -> Flashed {
     let on = !machine.demo().enabled;
     if let Err(error) = machine.set_demo(on, false) {
-        tracing::warn!(%error, "demo mode could not be switched");
+        tracing::warn!(%error, "demo mode could not be changed");
         return Flashed {
             text: error.to_string(),
             kind: km_display::FlashKind::Failed,
@@ -5334,7 +5332,7 @@ fn toggle_demo<C: km_api::machine::Controller>(machine: &C) -> Flashed {
             Err(reason) => format!("demo mode on · {reason}"),
         }
     };
-    tracing::info!(on, %text, "demo mode was switched from the keyboard");
+    tracing::info!(on, %text, "demo mode was changed from the keyboard");
     Flashed {
         text,
         kind: km_display::FlashKind::Done,
@@ -5384,7 +5382,7 @@ fn change_volume<C: km_api::machine::Controller>(
         ..Default::default()
     });
     if let Err(error) = result {
-        tracing::warn!(%error, "the volume could not be moved");
+        tracing::warn!(%error, "the volume could not be changed");
         return Flashed {
             text: error.to_string(),
             kind: km_display::FlashKind::Failed,

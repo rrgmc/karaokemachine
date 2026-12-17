@@ -282,7 +282,7 @@ impl Spec {
 #
 # Two values YAML can read as something other than what you meant, if you edit them by hand:
 #
-#   version: \"1.0\"     quote a two-part version -- bare 1.0 is a number, and this wants a string
+#   version: \"1.0\"     quote a two-part version -- bare 1.0 is a number, and this must be a string
 #   language: \"no\"     quote it -- `no` is Norwegian, and bare no is false to a YAML 1.1 reader
 #
 ";
@@ -443,9 +443,9 @@ fn check_tags(tags: &[String]) -> Result<()> {
     for raw in tags {
         if km_kmpkg::Tag::parse(raw).is_none() {
             bail!(
-                "{raw:?} is not a tag: a tag is a slug — ASCII letters, digits and `-`, no longer \
-                 than {} characters. Accents fold away ({:?} is the tag `forro`); anything else \
-                 does not.",
+                "{raw:?} is not a valid tag: use ASCII letters, digits and `-`, no longer \
+                 than {} characters. Accents are removed ({:?} becomes the tag `forro`); other \
+                 characters are not allowed.",
                 km_kmpkg::tag::MAX_LENGTH,
                 "Forró"
             );

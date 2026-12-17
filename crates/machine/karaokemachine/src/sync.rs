@@ -835,14 +835,14 @@ fn starting_words(song: &Song, request: &Request) -> anyhow::Result<(Vec<TickSyl
     let Some(path) = &request.words else {
         anyhow::ensure!(
             !held.is_empty(),
-            "{} holds no words; pass --sync-words with the words to tap",
+            "{} contains no words; pass --sync-words with the words to tap",
             request.song.display()
         );
         let tapped = held.len();
         return Ok((held, tapped));
     };
     let typed = split_words(&read_words(path)?);
-    anyhow::ensure!(!typed.is_empty(), "{} holds no words", path.display());
+    anyhow::ensure!(!typed.is_empty(), "{} contains no words", path.display());
     if !request.resume {
         return Ok((typed, 0));
     }

@@ -42,7 +42,7 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
-    /// Describe a folder of songs, writing a package description to edit and then build.
+    /// Scan a folder of songs and write a package description to edit and then build.
     Spec(SpecArgs),
     /// Build a package from a description.
     Build(BuildArgs),
@@ -50,15 +50,15 @@ enum Command {
     Inspect(InspectArgs),
     /// Validate a package and report anything wrong with it.
     Check(CheckArgs),
-    /// Re-run analysis on an existing package, writing a new one.
+    /// Run analysis again on an existing package and write a new one.
     Reanalyze(ReanalyzeArgs),
     /// Write a package's song metadata to a CSV for editing.
     Export(ExportArgs),
     /// Apply an edited CSV back to a package.
     Apply(ApplyArgs),
-    /// Correct one song's details.
+    /// Change one song's details.
     Edit(EditArgs),
-    /// Print one or more packages as a song book, a printable PDF.
+    /// Write a printable PDF song book for one or more packages.
     Book(BookArgs),
 }
 
@@ -66,8 +66,8 @@ enum Command {
 struct BookArgs {
     /// The packages to print, in any order.
     ///
-    /// Songs from all of them are pooled and sorted by artist within a section per language, so
-    /// five volumes reads as one alphabet.
+    /// Songs from all packages are combined and sorted by artist within a section for each
+    /// language.
     #[arg(required = true)]
     packages: Vec<PathBuf>,
     /// Where to write the PDF. Defaults to the package name with a `.pdf` extension, or
@@ -80,29 +80,29 @@ struct BookArgs {
     // and stays, sitting under a route whose whole subject is the book.
     /// Heading printed at the top left of every page. Defaults to `KaraokeMachine`.
     ///
-    /// Names the machine the book is for, as opposed to what the document is called, which is
+    /// Usually the name of the machine the book is for. To change the document title, use
     /// `--title`.
     #[arg(long)]
     book_name: Option<String>,
-    /// What the top of every page says. Defaults to `SONG LIST`.
+    /// Title at the top of every page. Defaults to `SONG LIST`.
     #[arg(long)]
     title: Option<String>,
-    /// Print a song's language as this when the song does not say.
+    /// Language to print for songs that have none recorded.
     ///
-    /// Affects the book only. This is not the `default_language` a build writes into a package; use
-    /// it when printing a package that has no language recorded.
+    /// Affects the book only. It does not change the `default_language` a build writes into a
+    /// package.
     #[arg(long, value_name = "CODE")]
     default_language: Option<String>,
-    /// Print songs under this bank instead of the one the package id implies: `--bank <PACKAGE>=<N>`.
+    /// Bank number to print a package's songs under: `--bank <PACKAGE>=<N>`.
     ///
-    /// Repeatable. `--bank 3` on its own works when only one package was named. Most books need
-    /// this: a package's bank comes from its id. Use it for a package whose bank was changed on the
-    /// machine, so the book matches what a singer will dial.
+    /// Repeatable. `--bank 3` alone works when only one package is given. Most books need this,
+    /// because by default a package's bank comes from its id. Use it for a package whose bank was
+    /// changed on the machine, so the numbers in the book match what singers enter.
     #[arg(long, value_name = "SPEC")]
     bank: Vec<String>,
     // A filter, never a heading: the book is sectioned by language, an open vocabulary has no order
     // to head sections by, and a song with three tags would appear three times or arbitrarily once.
-    /// Include only songs carrying any one of these tags. Comma-separated: `--tags rock,brasil`.
+    /// Include only songs with at least one of these tags. Comma-separated: `--tags rock,brasil`.
     #[arg(long, value_name = "TAGS")]
     tags: Option<String>,
 }
@@ -123,7 +123,7 @@ struct ApplyArgs {
     /// The edited CSV.
     #[arg(long)]
     index: PathBuf,
-    /// Write here instead of updating the package in place.
+    /// Write the result to this file instead of updating the package in place.
     #[arg(long)]
     out: Option<PathBuf>,
     /// Report what would change without writing anything.
@@ -135,13 +135,13 @@ struct ApplyArgs {
 struct EditArgs {
     /// The package to update.
     package: PathBuf,
-    /// Which song to correct.
+    /// Number of the song to change.
     #[arg(long)]
     number: u32,
     /// New title.
     #[arg(long)]
     title: Option<String>,
-    /// New performer. Pass an empty string to clear it.
+    /// New artist. Pass an empty string to clear it.
     #[arg(long)]
     artist: Option<String>,
     /// New language, as an ISO 639-1 code (`pt`, `ja`, `und`). Pass an empty string to clear it.
@@ -154,22 +154,22 @@ struct EditArgs {
     /// Tags are converted to slugs: `"Rock & Roll"` becomes `rock-roll`.
     #[arg(long = "add-tag", value_name = "TAG")]
     add_tag: Vec<String>,
-    /// Take a tag off this song. Repeatable.
+    /// Remove a tag from this song. Repeatable.
     #[arg(long = "remove-tag", value_name = "TAG")]
     remove_tag: Vec<String>,
-    /// New lyric encoding, for text that came out wrong.
+    /// New lyric encoding, for lyrics that display incorrectly.
     #[arg(long)]
     encoding: Option<String>,
     /// New default transposition, in semitones.
     #[arg(long)]
     transpose: Option<i8>,
-    /// Play this song and draw none of its words, or draw them on one detection silenced.
+    /// Hide or show this song's lyrics while it plays.
     ///
-    /// `--lyrics-hidden true` for a file whose words are mistimed or are not the song's;
-    /// `--lyrics-hidden false` to overrule detection the other way.
+    /// Use `--lyrics-hidden true` for a file whose lyrics are mistimed or belong to another song.
+    /// Use `--lyrics-hidden false` to show lyrics that detection hid.
     #[arg(long = "lyrics-hidden", value_name = "BOOL")]
     lyrics_hidden: Option<bool>,
-    /// Write here instead of updating the package in place.
+    /// Write the result to this file instead of updating the package in place.
     #[arg(long)]
     out: Option<PathBuf>,
     /// Report what would change without writing anything.
@@ -181,22 +181,22 @@ struct EditArgs {
 struct SpecArgs {
     /// Folder to scan, recursively.
     dir: PathBuf,
-    /// Where to write the description. Defaults to `<dir>/<name>.kmspec.yaml`.
+    /// Output path for the description. Defaults to `<dir>/<name>.kmspec.yaml`.
     #[arg(long)]
     out: Option<PathBuf>,
-    /// Package identifier. Reinstalling the same identifier replaces it, so keep it stable.
+    /// Package identifier. Installing a package with the same id replaces it, so keep it stable.
     ///
-    /// Generated, and sixteen hexadecimal characters is the only shape a package may carry. Give one
-    /// only to rebuild a package that already exists under it.
+    /// Generated by default. An id must be sixteen hexadecimal characters. Give one only to
+    /// rebuild an existing package with that id.
     #[arg(long)]
     id: Option<String>,
-    /// Display name. Defaults to the folder's own name.
+    /// Display name. Defaults to the folder name.
     #[arg(long)]
     name: Option<String>,
     /// Package version.
     #[arg(long, default_value = "1.0.0")]
     package_version: String,
-    /// Who made it.
+    /// Publisher name.
     #[arg(long)]
     publisher: Option<String>,
     /// First song number to assign. A package numbers its songs 1 to 999; the machine adds the bank.
@@ -204,7 +204,7 @@ struct SpecArgs {
     start_number: u32,
     // Mostly superseded by the description itself, which says all of this and can be edited in
     // place. It stays because an existing index is a spreadsheet somebody already filled in.
-    /// A CSV that overrides what is read from the files.
+    /// A CSV file whose values override what is read from the song files.
     ///
     /// Needs a `file` column, plus any of `number`, `title`, `artist`, `language`, `encoding`.
     #[arg(long)]
@@ -214,17 +214,17 @@ struct SpecArgs {
     /// A build refuses a song with no language, so this is required for most folders. Use `und` for
     /// undetermined, or a real code such as `pt` when the folder is all one language.
     ///
-    /// Fills gaps only: a song that already has a language keeps it, and the field is not marked as
-    /// hand-edited.
+    /// Only fills gaps. A song that already has a language keeps it, and the field is not marked as
+    /// edited by hand.
     #[arg(long)]
     default_language: Option<String>,
-    /// Leave out songs whose suitability is below this, out of 10.
+    /// Leave out songs with a suitability below this value, from 0 to 10.
     #[arg(long)]
     min_suitability: Option<u8>,
-    /// Leave out files with no lyrics at all, which cannot be sung from.
+    /// Leave out files that have no lyrics.
     #[arg(long)]
     require_lyrics: bool,
-    /// Force the lyric encoding for every song, rather than detecting it.
+    /// Use this lyric encoding for every song instead of detecting it.
     #[arg(long)]
     encoding: Option<String>,
     /// Stop after this many songs.
@@ -234,20 +234,20 @@ struct SpecArgs {
     // the bytes of a recording do not.
     /// Copy titles, artists and numbers from an existing package.
     ///
-    /// Only the fields that package records as hand-edited, matched to songs by content hash.
+    /// Copies only the fields that package marks as edited by hand, matching songs by content hash.
     #[arg(long)]
     from: Option<PathBuf>,
-    /// What the description should name as the package to build. Defaults to `<id>.kmpkg`.
+    /// Package file name to write into the description. Defaults to `<id>.kmpkg`.
     #[arg(long)]
     package_out: Option<String>,
     // Re-encoding is on by default so the machine only ever meets one profile. It is rarely
     // expensive: a download asked for AVC and AAC is already in profile and is copied either way.
-    /// Store videos as they are instead of re-encoding ones outside the packaging profile.
+    /// Store videos as they are, instead of re-encoding any not in the packaging format.
     ///
-    /// A video the machine cannot play at all is still refused rather than stored.
+    /// A video the machine cannot play at all is still rejected.
     #[arg(long)]
     no_transcode: bool,
-    /// Walk the folder and report what would be described, without writing anything.
+    /// Scan the folder and report what would be written, without writing anything.
     #[arg(long)]
     dry_run: bool,
 }
@@ -256,7 +256,7 @@ struct SpecArgs {
 struct BuildArgs {
     /// The package description to build.
     spec: PathBuf,
-    /// Where to write the package, overriding the description's own `out:`.
+    /// Output path for the package. Overrides `out:` in the description.
     #[arg(long)]
     out: Option<PathBuf>,
     /// Report what would be built without writing anything.
@@ -271,34 +271,33 @@ struct BuildArgs {
     no_loudness: bool,
     /// Leave out a song whose files are identical to a song already in the package.
     ///
-    /// Without it, two songs with identical files stop the build, because the same song under two
-    /// numbers is a mistake in the description. With it, the second song is left out and listed
-    /// with the songs that did not go in.
+    /// Without this, two songs with identical files stop the build. With it, the second song is
+    /// left out and listed with the other skipped songs.
     #[arg(long)]
     skip_duplicates: bool,
-    /// Write a plain-text listing of the package beside it, as `<package>.kmpkg.txt`.
+    /// Write a plain-text listing of the package next to it, as `<package>.kmpkg.txt`.
     ///
     /// The package's name, version and publisher, then a line per song: number, title, artist,
-    /// length and language. It is for whoever is handed the package and has no tool to open it.
+    /// length and language. Useful for someone who receives the package without a tool to open it.
     #[arg(long)]
     listing: bool,
-    /// Build a linked package, which holds no song file.
+    /// Build a linked package, which contains no song files.
     ///
-    /// The package names each song file by its path below the description's root. A machine plays
-    /// the songs from the one folder its owner sets for linked packages, and that folder holds the
-    /// same files at the same paths. The same as `linked: true` in the description.
+    /// The package refers to each song file by its path under the description's root folder. A
+    /// machine plays the songs from its linked packages folder, which must hold the same files at
+    /// the same paths. Same as `linked: true` in the description.
     #[arg(long)]
     linked: bool,
 }
 
 #[derive(Args)]
 struct InspectArgs {
-    /// The package to look at.
+    /// The package to inspect.
     package: PathBuf,
-    /// Show every song rather than a summary.
+    /// Show every song instead of a summary.
     #[arg(long)]
     songs: bool,
-    /// Emit JSON.
+    /// Print JSON.
     #[arg(long)]
     json: bool,
 }
@@ -307,23 +306,24 @@ struct InspectArgs {
 struct CheckArgs {
     /// The package to validate.
     package: PathBuf,
-    /// Warn about songs whose suitability is below this.
+    /// Warn about songs with a suitability below this.
     #[arg(long, default_value_t = 5)]
     min_suitability: u8,
     /// Exit non-zero if any song falls below `--min-suitability`, for use in a build script.
     #[arg(long)]
     strict: bool,
-    /// Read every entry and check its bytes against the checksum the package records for it.
+    /// Read every entry and check it against the checksum stored in the package.
     ///
-    /// Off by default because it reads the whole package, which for a video library is most of a
-    /// minute. It is what answers *did this arrive intact?* — the rest of `check` answers *does this
-    /// describe itself properly?*
+    /// Off by default because it reads the whole package, which can take most of a minute for a
+    /// package of videos. Use it to check that a package arrived intact. Without it, `check` only
+    /// checks that the package's own description of its contents is valid.
     #[arg(long)]
     verify: bool,
-    /// The folder a linked package's song files are in, so `--verify` can compare them too.
+    /// Folder holding a linked package's song files, so `--verify` can check them too.
     ///
     /// A linked package records each file's length and checksum when it is built. Without this
-    /// folder, `--verify` checks what is inside the package and says how many files it left alone.
+    /// folder, `--verify` checks only what is inside the package and reports how many files it
+    /// skipped.
     #[arg(long, value_name = "FOLDER")]
     linked_dir: Option<PathBuf>,
 }
@@ -332,7 +332,7 @@ struct CheckArgs {
 struct ReanalyzeArgs {
     /// The package to re-analyze.
     package: PathBuf,
-    /// Where to write the result.
+    /// Output path for the new package.
     ///
     /// Required unless `--dry-run` is given.
     #[arg(long, required_unless_present = "dry_run")]
@@ -342,14 +342,14 @@ struct ReanalyzeArgs {
     dry_run: bool,
     /// Skip re-measuring how loud each video and MP3+G song is.
     ///
-    /// Measuring decodes every media song's audio in full, from inside the package. Without it the
-    /// levels already in the manifest are carried across untouched, and a package that had none
+    /// Measuring decodes every media song's audio in full, from inside the package. With this
+    /// option, the levels already in the manifest are kept unchanged, and a package that had none
     /// still has none.
     #[arg(long)]
     no_loudness: bool,
-    /// The folder a linked package's song files are in.
+    /// Folder holding a linked package's song files.
     ///
-    /// Re-analyzing reads every song, so a linked package needs the folder its files are in.
+    /// Re-analyzing reads every song, so a linked package needs this folder.
     #[arg(long, value_name = "FOLDER")]
     linked_dir: Option<PathBuf>,
 }
@@ -789,9 +789,9 @@ fn describe(args: &SpecArgs) -> Result<()> {
     // answer arrives after a scan of a corpus and a build, and it is the same mistake either way.
     let id = match args.id.clone() {
         Some(given) if !km_kmpkg::PackageMeta::is_generated_id(&given) => bail!(
-            "--id {given:?} is not an id a build generates, and a package carrying one cannot be \
-             opened. Leave it out and one is generated; give one only to rebuild a package that \
-             already exists under it."
+            "--id {given:?} is not a generated id, and a package with it cannot be opened. Leave \
+             it out to generate one; give an id only to rebuild an existing package that already \
+             uses it."
         ),
         Some(given) => given,
         None => km_kmpkg::PackageMeta::new_id(),
@@ -1253,10 +1253,10 @@ fn unlanguaged_message(outcome: &km_pack::BuildOutcome) -> String {
     format!(
         "{} song(s) have no language, and a package cannot ship without one:\n{listed}{more}\n\n\
          Edit the description: give each song a `language`, or set `default_language` in its \
-         `package` block to file the rest under one code -- `und` is the standard's own \
-         \"undetermined\" and is the honest answer. Describing the folder again with \
-         `km-pack spec --default-language und` writes that key for you, and km-package-builder can \
-         set them song by song.",
+         `package` block to use one code for the rest. Use `und` (the standard code for \
+         \"undetermined\") when the language is unknown. Running \
+         `km-pack spec --default-language und` on the folder again writes that key for you, and \
+         km-package-builder can set languages song by song.",
         outcome.unlanguaged.len()
     )
 }
@@ -1324,7 +1324,7 @@ fn inspect(args: &InspectArgs) -> Result<()> {
             .collect();
         if levels.is_empty() {
             println!(
-                "  loudness   0 of {media} measured -- these will play unlevelled; \
+                "  loudness   0 of {media} measured; these will play without volume leveling. \
                  `km-pack reanalyze` measures them without rebuilding"
             );
         } else {
@@ -1486,15 +1486,15 @@ fn check(args: &CheckArgs) -> Result<()> {
             if !deflated.is_empty() {
                 let raw: u64 = deflated.iter().map(|entry| entry.size).sum();
                 println!(
-                    "         {} of those deflated ({} read whole, not seeked into)",
+                    "         {} of those compressed ({}, read in full rather than by seeking)",
                     deflated.len(),
                     human(raw)
                 );
             }
             for name in &compressed {
                 println!(
-                    "    ! {name} is compressed; an entry the decoder seeks into must be stored \
-                     uncompressed so it can be played by seeking into it"
+                    "    ! {name} is compressed; media the decoder seeks in must be stored \
+                     uncompressed"
                 );
             }
         }
@@ -1538,7 +1538,7 @@ fn check(args: &CheckArgs) -> Result<()> {
             Some(dir) => {
                 let changed = km_kmpkg::damaged_linked_files(&args.package, dir)?;
                 if changed.is_empty() {
-                    println!("  every linked file is the file the package was built from");
+                    println!("  every linked file matches the file the package was built from");
                 } else {
                     println!(
                         "  {} of {linked} linked file(s) are missing or have changed",
@@ -1551,8 +1551,8 @@ fn check(args: &CheckArgs) -> Result<()> {
                         println!("    ... and {} more", changed.len() - 5);
                     }
                     println!(
-                        "    a changed file still plays; build the package again to describe it \
-                         as it is"
+                        "    a changed file still plays; rebuild the package to update its \
+                         description"
                     );
                 }
             }
@@ -1652,12 +1652,12 @@ fn check(args: &CheckArgs) -> Result<()> {
         }
         let with = manifest.songs.len() - wordless_midi - by_kind;
         println!("\n  lyric preview:");
-        println!("    {with:>6}  carry the first line(s) of the song");
+        println!("    {with:>6}  have a preview of the first line(s)");
         if wordless_midi > 0 {
             println!("    {wordless_midi:>6}  MIDI or UltraStar song(s) with no words to show");
         }
         if by_kind > 0 {
-            println!("    {by_kind:>6}  video or MP3+G song(s), whose words are pixels");
+            println!("    {by_kind:>6}  video or MP3+G song(s), whose lyrics are in the picture");
         }
     }
 
@@ -1798,7 +1798,7 @@ fn reanalyze(args: &ReanalyzeArgs) -> Result<()> {
     let package = match (&args.linked_dir, package.is_linked()) {
         (Some(dir), _) => package.with_linked_dir(dir),
         (None, true) => bail!(
-            "{} is a linked package, so its songs are not inside it: give --linked-dir <folder>",
+            "{} is a linked package; its songs are stored outside it: give --linked-dir <folder>",
             args.package.display()
         ),
         (None, false) => package,

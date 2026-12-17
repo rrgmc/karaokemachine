@@ -76,8 +76,8 @@ impl std::fmt::Display for Warning {
                 second,
             } => write!(
                 f,
-                "{first} and {second} both want bank {bank} — a machine would put the second \
-                 somewhere else, so this book's numbers for it would be wrong; \
+                "{first} and {second} both ask for bank {bank}; a machine would move the second \
+                 to another bank, so the numbers in this book would be wrong for it; \
                  set one with --bank {second}=<N>"
             ),
             Warning::Collision {
@@ -86,8 +86,8 @@ impl std::fmt::Display for Warning {
                 second,
             } => write!(
                 f,
-                "two songs share the code {code}: '{first}' and '{second}' — one of them is not \
-                 the song somebody reading this book will get"
+                "two songs share the code {code}: '{first}' and '{second}'; entering that code \
+                 from this book may play the wrong one"
             ),
         }
     }

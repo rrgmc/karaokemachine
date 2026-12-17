@@ -305,7 +305,7 @@ async fn a_curator_who_has_not_signed_in_is_refused_by_both_send_routes() {
     // `'…' needs the admin password; send an admin token` on the other.
     for said in [&by_upload, &by_path] {
         assert!(
-            said.contains("Password box on the machine panel"),
+            said.contains("Password box in the machine panel"),
             "the refusal must name the control that answers it: {said}"
         );
         assert!(

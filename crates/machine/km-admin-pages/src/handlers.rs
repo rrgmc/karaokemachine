@@ -56,7 +56,7 @@ pub async fn authorize(
         tracing::warn!(target: crate::LOG_TARGET, "a request arrived with no matched path");
         return refused(
             &state,
-            Refusal::Failed("This page could not be checked.".to_owned()),
+            Refusal::Failed("This page could not be verified.".to_owned()),
         )
         .await;
     };
@@ -290,7 +290,7 @@ async fn faults(state: &Admin) -> Vec<FaultRow> {
         faults.push(FaultRow {
             subject: "Sound",
             text: format!(
-                "the audio device that was chosen is not there, so “{}” is playing instead",
+                "the selected audio device was not found, so “{}” is playing instead",
                 outputs.active_name
             ),
             tab: "/admin/sound",
@@ -710,7 +710,7 @@ pub async fn delete_problem(
 ) -> Response {
     let locale = state.locale(&headers);
     let Some(problems) = &state.problems else {
-        return back_to("problems", "bad", "This surface cannot delete that file.");
+        return back_to("problems", "bad", "This file cannot be deleted from here.");
     };
     // Getting off the runtime is the implementation's — this deletes a file, which can block for as
     // long as the filesystem wants to, and the rule `Songs::packages` states for the catalog lock
@@ -1162,12 +1162,16 @@ pub async fn set_library_name(
     Form(form): Form<NameForm>,
 ) -> Response {
     let Some(name) = km_api::discover::tidy_name(&form.name) else {
-        return back_to("library", "bad", "A library's name cannot be blank.");
+        return back_to("library", "bad", "The library name cannot be empty.");
     };
     if let Err(error) = state.machine.set_name(&name).await {
         return refusal(&state, "library", &error, state.locale(&headers));
     }
-    back_to("library", "good", &format!("This library is now {name}."))
+    back_to(
+        "library",
+        "good",
+        &format!("The library is now called {name}."),
+    )
 }
 
 /// `POST /admin/library/password` — change the password. Never reset it.
@@ -1186,7 +1190,7 @@ pub async fn set_library_password(
         return back_to(
             "library",
             "bad",
-            &format!("A password wants at least {min} characters."),
+            &format!("The password must be at least {min} characters."),
         );
     }
     if let Err(error) = state.machine.set_password(Some(password)).await {
@@ -1195,7 +1199,7 @@ pub async fn set_library_password(
     back_to(
         "library",
         "good",
-        "The password is changed. Sign in again to carry on.",
+        "The password has been changed. Sign in again to continue.",
     )
 }
 
@@ -1500,7 +1504,11 @@ pub async fn confirm_shut_down(
     let locale = state.locale(&headers);
     let words = crate::words::messages(locale);
     if !state.machine.identity().await.is_ok_and(|it| it.shutdown) {
-        return back_to("machine", "bad", "This machine cannot switch itself off.");
+        return back_to(
+            "machine",
+            "bad",
+            "This machine cannot be shut down from here.",
+        );
     }
     views::page(
         &views::ConfirmPage {
@@ -1779,14 +1787,14 @@ pub async fn set_bank(
         return back_to(
             "songs",
             "bad",
-            &format!("A block runs from 1 to {}.", km_songcode::MAX_BANK),
+            &format!("The block must be between 1 and {}.", km_songcode::MAX_BANK),
         );
     }
     match state.songs.set_bank(&id, bank).await {
         Ok(songs) => back_to(
             "songs",
             "good",
-            &format!("{songs} songs are now numbered {bank}001 upwards."),
+            &format!("{songs} songs are now numbered from {bank}001."),
         ),
         Err(error) => refusal(&state, "songs", &error, state.locale(&headers)),
     }
@@ -1802,7 +1810,7 @@ pub struct BankForm {
 /// `POST /admin/pictures/next`.
 pub async fn next_picture(State(state): State<Admin>, headers: HeaderMap) -> Response {
     match state.pictures.next().await {
-        Ok(()) => back_to("pictures", "good", "Showing the next one."),
+        Ok(()) => back_to("pictures", "good", "Showing the next picture."),
         Err(error) => refusal(&state, "pictures", &error, state.locale(&headers)),
     }
 }
@@ -1823,7 +1831,7 @@ pub async fn use_bank(
 ) -> Response {
     let tab = back_tab(form.back.as_deref(), "sound");
     match state.sound.use_bank(&form.id).await {
-        Ok(()) => back_to(tab, "good", "That bank is playing now."),
+        Ok(()) => back_to(tab, "good", "Sound bank changed."),
         Err(error) => refusal(&state, tab, &error, state.locale(&headers)),
     }
 }
@@ -2161,7 +2169,7 @@ pub async fn remove_picture(
     headers: HeaderMap,
 ) -> Response {
     match state.pictures.delete(&id).await {
-        Ok(()) => back_to("pictures", "good", "That picture is gone."),
+        Ok(()) => back_to("pictures", "good", "Picture removed."),
         Err(error) => refusal(&state, "pictures", &error, state.locale(&headers)),
     }
 }
@@ -2269,7 +2277,7 @@ pub async fn set_name(
     // machine's own function and both hosts can call it — what must not be duplicated is a *rule*,
     // and this is the machine's rule being applied where the form is.
     let Some(name) = km_api::discover::tidy_name(&form.name) else {
-        return back_to_pane(Pane::General, "bad", "A machine's name cannot be blank.");
+        return back_to_pane(Pane::General, "bad", "The machine name cannot be empty.");
     };
     if let Err(error) = state.machine.set_name(&name).await {
         return refusal_on(&state, Pane::General, &error, state.locale(&headers));
@@ -2277,7 +2285,7 @@ pub async fn set_name(
     back_to_pane(
         Pane::General,
         "good",
-        &format!("This machine is now {name}."),
+        &format!("The machine is now called {name}."),
     )
 }
 
@@ -2761,7 +2769,7 @@ pub async fn reset_sessions(State(state): State<Admin>, headers: HeaderMap) -> R
     back_to_pane(
         Pane::Access,
         "warn",
-        "Every session has ended, including this one. Sign in again to carry on.",
+        "All sessions have been signed out, including this one. Sign in again to continue.",
     )
 }
 
@@ -2785,14 +2793,14 @@ pub async fn set_debug(
         back_to_pane(
             Pane::Developer,
             "warn",
-            "Debugging is on. Anyone on this network can play a file from this machine's disk \
-             once it restarts.",
+            "Debugging is on. After a restart, anyone on this network can play a file from this \
+             machine's disk.",
         )
     } else {
         back_to_pane(
             Pane::Developer,
             "good",
-            "Debugging is off. The debug routes go away at the next restart.",
+            "Debugging is off. The debug routes will be removed after a restart.",
         )
     }
 }
@@ -2828,7 +2836,7 @@ pub async fn set_dev_remote(
         return back_to_pane(
             Pane::Developer,
             "good",
-            "The development console is off. It goes away at the next restart.",
+            "The development console is off. It will be removed after a restart.",
         );
     }
     // Read back rather than assumed: what this switch does depends on the other one, and an owner
@@ -2843,15 +2851,15 @@ pub async fn set_dev_remote(
         back_to_pane(
             Pane::Developer,
             "warn",
-            "The development console is on. From the next restart, anyone on this network can \
-             change anything on this machine without the password.",
+            "The development console is on. After a restart, anyone on this network can change \
+             anything on this machine without the password.",
         )
     } else {
         back_to_pane(
             Pane::Developer,
             "warn",
-            "The development console is on, but debugging is off, so it will not be served. It \
-             needs both.",
+            "The development console is on, but it will not be available until debugging is \
+             also turned on.",
         )
     }
 }
@@ -2874,14 +2882,10 @@ pub async fn set_performance(
         back_to_pane(
             Pane::Developer,
             "good",
-            "The frame statistics are on the machine's screen now.",
+            "Frame statistics are now shown on the machine's screen.",
         )
     } else {
-        back_to_pane(
-            Pane::Developer,
-            "good",
-            "The frame statistics are off the screen.",
-        )
+        back_to_pane(Pane::Developer, "good", "Frame statistics are hidden.")
     }
 }
 
@@ -3033,7 +3037,7 @@ pub async fn set_password(
         return back_to_pane(
             Pane::Access,
             "warn",
-            "The password is back to a new one the machine generated. It is on the machine's screen.",
+            "The password has been reset. The new one is shown on the machine's screen.",
         );
     }
 
@@ -3047,7 +3051,7 @@ pub async fn set_password(
         return back_to_pane(
             Pane::Access,
             "bad",
-            &format!("A password wants at least {min} characters."),
+            &format!("The password must be at least {min} characters."),
         );
     }
     if let Err(error) = state.machine.set_password(Some(password)).await {
@@ -3058,7 +3062,7 @@ pub async fn set_password(
     back_to_pane(
         Pane::Access,
         "good",
-        "The password is changed. Sign in again to carry on.",
+        "The password has been changed. Sign in again to continue.",
     )
 }
 
@@ -3071,7 +3075,7 @@ pub async fn set_room_access(
     let Some(room) =
         km_api::Access::from_word(form.room.trim()).filter(|room| room.is_room_level())
     else {
-        return back_to_pane(Pane::Access, "bad", "That is not a level a room can have.");
+        return back_to_pane(Pane::Access, "bad", "That is not a valid room level.");
     };
     if let Err(error) = state.machine.set_room_access(room).await {
         return refusal_on(&state, Pane::Access, &error, state.locale(&headers));
@@ -3079,7 +3083,7 @@ pub async fn set_room_access(
     back_to_pane(
         Pane::Access,
         "good",
-        "Saved. Anybody with no code can now do what the room level allows.",
+        "Saved. People without a code can now do what the room level allows.",
     )
 }
 
@@ -3101,20 +3105,20 @@ pub async fn set_access_code(
 ) -> Response {
     let Some(level) = km_api::Access::from_word(form.level.trim()).filter(|level| level.has_code())
     else {
-        return back_to_pane(Pane::Access, "bad", "That level has no code.");
+        return back_to_pane(Pane::Access, "bad", "That level does not have a code.");
     };
     let code = form.code.trim();
     let (code, said) = if form.clear.is_some() {
         (
             None,
-            "The code is cleared. Phones that used it are back at the room level.",
+            "The code has been removed. Phones that used it now have the room level.",
         )
     } else if code.is_empty() {
-        return back_to_pane(Pane::Access, "bad", "Type a code first.");
+        return back_to_pane(Pane::Access, "bad", "Enter a code first.");
     } else {
         (
             Some(code),
-            "The code is saved. Phones that used the old one must type the new one.",
+            "The code has been saved. Phones that used the old code must enter the new one.",
         )
     };
     if let Err(error) = state.machine.set_access_code(level, code).await {
@@ -3345,8 +3349,14 @@ mod tests {
             db_max_centi: 0,
             step_centi: 50,
         };
-        assert_eq!(level_control(&level, false, EN).said, "Sending at -6.5 dB.");
-        assert_eq!(level_control(&level, false, PT).said, "Enviando a -6,5 dB.");
+        assert_eq!(
+            level_control(&level, false, EN).said,
+            "Output level: -6.5 dB."
+        );
+        assert_eq!(
+            level_control(&level, false, PT).said,
+            "Nível de saída: -6,5 dB."
+        );
 
         let size = 3 * 1024 * 1024 / 2;
         assert_eq!(mib(size, EN), "1.5 MiB");

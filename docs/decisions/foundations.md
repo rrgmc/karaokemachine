@@ -522,6 +522,22 @@ is the design rather than the thing the reader is doing.
 `--lan` still says it raises a Windows firewall prompt once per program, port and network profile.
 What goes is the argument around the fact.
 
+**Plain means the words other software already uses.** A reader should meet nothing they would not
+meet in a mainstream app's settings:
+
+- **A control uses the standard verb.** *Allow linked packages*, not *Take linked packages*;
+  *Turn on*, *Save*, *Remove*, *Show*, not a house word for the same act.
+- **A message says what happened, or what to do.** *The folder does not exist*, not *The folder that
+  is set is not there*.
+- **The reader or the thing is the subject**, not the machine in every sentence. *Linked packages
+  are allowed*, not *The machine takes linked packages*.
+- **No coined phrasing.** A label that needs its hint to be understood is rewritten until it does
+  not.
+
+Recorded 2026-12-17, when two switches on the setup page, *End a song where the rest is silent* and
+*Take linked packages*, could not be understood by the owner, and every catalog was rewritten to
+this rule.
+
 **The rule also heads each Fluent catalog.** Each catalog names its own reader:
 
 - The singer's remote says its words are *read on a phone, at a party, by somebody holding a

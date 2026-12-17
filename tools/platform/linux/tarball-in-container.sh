@@ -329,11 +329,11 @@ chmod 755 "$DEST/install.sh"
   printf 'KaraokeMachine %s\n' "$VERSION"
   printf '================%s\n\n' "$(printf '%*s' ${#VERSION} '' | tr ' ' '=')"
   if [ "$VIDEO" -eq 1 ]; then
-    printf 'A portable build for Linux, with video songs. Unpack it anywhere and run it; nothing\n'
-    printf 'here has to be installed and nothing writes outside this folder until you play something.\n\n'
+    printf 'A portable build for Linux, with video songs. Unpack it anywhere and run it. Nothing needs\n'
+    printf 'to be installed.\n\n'
   else
-    printf 'A portable build for Linux, without the video feature -- MIDI and KAR songs only. Unpack\n'
-    printf 'it anywhere and run it; nothing here has to be installed.\n\n'
+    printf 'A portable build for Linux, without video support (MIDI and KAR songs only). Unpack it\n'
+    printf 'anywhere and run it. Nothing needs to be installed.\n\n'
   fi
 } > "$DEST/README.txt"
 
@@ -341,84 +341,84 @@ cat >> "$DEST/README.txt" <<'README'
 Running it
 ----------
 
-    ./karaokemachine                    the machine, in a window
-    ./karaokemachine --fullscreen       ...filling the screen, for this run
-    ./karaokemachine --show-paths       where it keeps settings, songs and assets
-    ./karaokemachine --headless         no window: the API and the engine only
+    ./karaokemachine                    start the machine in a window
+    ./karaokemachine --fullscreen       start it in fullscreen, for this run
+    ./karaokemachine --show-paths       show where settings, songs and assets are stored
+    ./karaokemachine --headless         run without a window: only the API and the player
     ./karaokemachine --set-password s   set the admin password (or POST /api/v1/admin/password)
-    ./karaokemachine --song-book b.pdf  every installed song, as a PDF to print
-    ./karaokemachine --song-book b.pdf --book-name "Sitting room"   ...with a name on it
+    ./karaokemachine --song-book b.pdf  save a PDF list of every installed song, for printing
+    ./karaokemachine --song-book b.pdf --book-name "Sitting room"   ...with a title on it
 
-F makes it fullscreen and takes it back out, Esc leaves fullscreen or quits. To start fullscreen
-every time, set "fullscreen": true under "display" in settings.json, which --show-paths locates. The
-.deb does that for you; a folder like this one cannot, because it does not know whether it is the
-machine under your television or a copy you are trying out.
+F switches fullscreen on and off. Esc leaves fullscreen, or quits if the app is in a window. To
+always start in fullscreen, set "fullscreen": true under "display" in settings.json (--show-paths
+shows where it is). The .deb package sets this for you; this folder cannot, because it does not
+know whether it is running on the machine connected to your television or on a computer where you
+are trying it out.
 
-The screen shows the address to point a phone at;
-everything else -- searching, queueing, tone, skipping -- happens there, at http://<this machine>:8177.
+The screen shows an address to open on a phone. Searching, queueing, changing the key and skipping
+are all done there, at http://<this machine>:8177.
 
-The machine gives itself a six-digit password the first time it starts, and shows it on its own
-screen beside the address. Anything that reconfigures the machine needs it -- adding and removing
-songs, the sound output, the machine's name, the pictures -- and nothing a singer does needs
-anything, which is the design: whoever is in the room can queue a song.
+The machine creates a six-digit password the first time it starts, and shows it on its screen next
+to the address. Changing the machine's setup needs it: adding and removing songs, choosing the
+sound output, renaming the machine, adding pictures. Singers do not need it, so anyone in the room
+can queue a song.
 
 Change it at http://<this machine>:8177/admin/, or with --set-password. Until you do, that page
-says so on every tab. The generated PIN is fine for a room and is not a secret from the internet,
-so change it before this machine is reachable from outside your house -- and note that setting
-api.bind to 127.0.0.1:8177 in settings.json shuts it in entirely.
+shows a reminder on every tab. The generated PIN is fine inside your home, but it is not secure on
+the internet, so change it before this machine can be reached from outside. To block all access
+from other devices, set api.bind to 127.0.0.1:8177 in settings.json.
 
 Songs
 -----
 
-Songs come in packages built with km-pack. Drop a .kmpkg into the packages folder that
---show-paths names and restart; it is scanned at every start. A package is one file -- video and
-MP3+G songs are inside it too -- so there is nothing beside it that can be left behind.
+Songs come in packages built with km-pack. Copy a .kmpkg file into the packages folder shown by
+--show-paths and restart; the folder is scanned every time the machine starts. A package is a
+single file that also contains its video and MP3+G songs, so there is nothing else to copy.
 
-Your settings, catalog and packages live under your home directory, not in this folder, so
-deleting this folder loses nothing but the application. --data-dir DIR moves all of it somewhere
-else, which is how to keep a trial run out of the way.
+Your settings, catalog and packages are stored in your home directory, not in this folder, so
+deleting this folder only removes the application. Use --data-dir DIR to store all of them
+somewhere else, for example to keep a test run separate.
 
 Adding it to the menus
 ----------------------
 
-    ./install.sh                a menu entry, icons, and .kmpkg files that open with this
-    ./install.sh --uninstall    takes all of it away again
+    ./install.sh                add a menu entry and icons, and open .kmpkg files with this app
+    ./install.sh --uninstall    remove all of these again
 
-Double-clicking a package installs it once that has been run. The application still runs from this
-folder; the entry points at it. Move the folder and you have to run install.sh again. If you would
-rather have a proper system-wide install -- /usr/bin, a systemd unit for a machine that comes up as
-an appliance under a television, and an uninstall the system remembers -- use the Debian package
-instead of this tarball.
+After you run it, double-clicking a package installs it. The application still runs from this
+folder, and the menu entry points to it, so if you move the folder, run install.sh again. For a
+full system-wide install (in /usr/bin, with a systemd service for a dedicated machine connected
+to a television, and a normal uninstall), use the Debian package instead of this tarball.
 
-install.sh is a wrapper around the machine's own --register, which does the same job and can be run
-directly. Neither needs root.
+install.sh runs the machine's own --register option, which you can also run directly. Neither
+needs root.
 
 The song library
 ----------------
 
-    ./km-library                        the household's song library, in this terminal
-    ./km-library --data-dir DIR         ...keeping its settings and packages in DIR
+    ./km-library                        run the song library in this terminal
+    ./km-library --data-dir DIR         ...storing its settings and packages in DIR
 
-km-library is the second program in this folder. With more than one machine in the house, it holds
-the song packages and wallpaper packs once, on one computer, and every machine set to use it shows
-the same songs. A machine chooses it on its own setup page. It has no window and no sound, so it
-runs on any computer on the network, and with one machine you do not need it.
+km-library is the second program in this folder. If you have more than one machine, it stores the
+song packages and wallpaper packs on one computer, and every machine set to use it shows the same
+songs. Each machine is set to use it on its own setup page. It needs no screen or speakers, so it
+can run on any computer on the network. With only one machine you do not need it.
 
-It listens on port 8183 on every network interface. Its own page is at
-http://<this computer>:8183/admin/, and it prints the PIN that page asks for when it starts.
+It accepts connections on port 8183 on every network interface. Its admin page is at
+http://<this computer>:8183/admin/, and it prints the PIN for that page when it starts.
 
-Nothing starts it for you, and install.sh leaves it alone. To have it start with the computer,
-install the Debian package karaokemachine-library instead: it carries a system service that stays
-switched off until `sudo systemctl enable --now km-library`. From this folder, start
-./km-library with whatever you use to start things at boot.
+It does not start automatically, and install.sh does not set it up. To start it with the computer,
+install the Debian package karaokemachine-library instead. It includes a system service that is
+off until you run `sudo systemctl enable --now km-library`. From this folder, start ./km-library
+with your usual way of starting programs at boot.
 
 What this needs from your system
 --------------------------------
 
-Less than you might expect. SDL3, SDL3_ttf and SQLite are compiled into the binary, the instrument
-bank and the wallpapers are in assets/, and a font is bundled too, so there is no package to install
-for any of those. What is left is the graphics, input and sound libraries that SDL opens at run time,
-which every desktop Linux install already has:
+Very little. SDL3, SDL3_ttf and SQLite are built into the program, the instrument bank and the
+wallpapers are in assets/, and a font is included, so none of these need to be installed. The only
+other requirements are the graphics, input and sound libraries that SDL loads when it runs, which
+every desktop Linux install already has:
 
 README
 
@@ -431,20 +431,20 @@ runtime_deps_readme_block >> "$DEST/README.txt"
 
 cat >> "$DEST/README.txt" <<'README'
 
-Every one of those lists was checked by installing exactly it into a clean container of that
-distribution and starting this application there -- they are not transcribed from a wiki.
+Each list was tested by installing exactly those packages in a clean container of that
+distribution and starting this application there.
 
-If one is missing the application does not start and says which library it could not find. It needs
-glibc 2.38 or newer -- Debian 13, Ubuntu 24.04, Fedora 39 and anything more recent.
+If a library is missing, the application does not start and names the library it could not find.
+It needs glibc 2.38 or newer: Debian 13, Ubuntu 24.04, Fedora 39 or anything more recent.
 
 Licenses
 --------
 
-The application is MIT OR Apache-2.0, at your option; both texts are in LICENSES/. See there also for
-what travels beside it: the instrument bank in assets/soundfont/ under the GeneralUser GS license,
-DejaVu Sans as assets/fonts/karaoke.ttf, and -- in a video build -- FFmpeg under the LGPL v2.1, built
-without any GPL component, with openh264 under the BSD 2-clause license beside it. LICENSES/ has the
-details and, for FFmpeg, what your LGPL rights amount to in practice.
+The application is MIT OR Apache-2.0, at your option; both texts are in LICENSES/. That folder also
+covers the components included with it: the instrument bank in assets/soundfont/ under the
+GeneralUser GS license, DejaVu Sans as assets/fonts/karaoke.ttf, and, in a video build, FFmpeg
+under the LGPL v2.1 (built without any GPL components) with openh264 under the BSD 2-clause
+license. LICENSES/ has the details, including what your LGPL rights mean in practice for FFmpeg.
 README
 
 # -- the proof -----------------------------------------------------------------------------------

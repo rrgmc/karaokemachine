@@ -1,6 +1,6 @@
 [package]
 name = "km-pick"
-description = "A checkbox list on a terminal, for a shell script that has rows and wants a choice"
+description = "Show a checkbox list in the terminal and print the chosen rows, for shell scripts"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
