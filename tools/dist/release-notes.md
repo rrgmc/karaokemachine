@@ -22,6 +22,8 @@ download, including the portable copies and the standalone remote.
 
 ## What changed
 
+- **Everything the machine and its tools say is in plain language now**, in English and
+  Portuguese: *Take linked packages* is now **Allow linked packages**, for example.
 - **The Windows setup no longer starts the song library at every sign-in unless you ask.** Tick
   "Start the song library when I sign in" on the computer that holds the songs.
 - **Typing a letter always starts a song search**, on every machine, and the letter shortcuts moved
