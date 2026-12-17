@@ -133,7 +133,7 @@
 <p class="note">
   {{ "review-rejected"|t }}
   {# The reason codes are `km-wallpaper-pack`'s own — `too_small_on_disk` and its neighbours — and
-     stay as they arrive: they are what the hint beside *Keep at least* tells somebody to look for. #}
+     stay as they arrive: they are what the hint beside *Minimum width to keep* tells somebody to look for. #}
   {% for reason in it.rejected %}<span class="tag">{{ reason.0 }} &times;{{ reason.1 }}</span> {% endfor %}
 </p>
 {% endif %}

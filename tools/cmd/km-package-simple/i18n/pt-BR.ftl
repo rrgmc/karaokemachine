@@ -8,11 +8,11 @@ language-picker = Idioma
 action-quit = Sair
 
 home-heading = Criar um pacote a partir de uma pasta
-home-intro = Escolha uma pasta de arquivos de karaokê. Cada arquivo MIDI, vídeo, par MP3+G e música UltraStar nela e nas subpastas vira uma música do pacote. Você pode renomear músicas e deixar algumas de fora antes de criar o pacote.
-home-uncurated = Um pacote criado aqui é marcado como sem curadoria, porque ninguém revisou as músicas. As listas de pacotes da máquina mostram a marca. A televisão não mostra.
+home-intro = Escolha uma pasta de arquivos de karaokê. Cada arquivo MIDI, vídeo, par MP3+G e música UltraStar dentro dela e das subpastas vira uma música do pacote. Você pode renomear músicas e deixar algumas de fora antes de criar o pacote.
+home-uncurated = Os pacotes criados aqui são marcados como sem curadoria, porque ninguém revisou as músicas. A marca aparece nas listas de pacotes da máquina, mas não na televisão.
 home-folder = Pasta
 home-folder-placeholder = O caminho completo de uma pasta
-action-read = Ler a pasta
+action-read = Analisar pasta
 action-other-folder = Escolher outra pasta
 
 action-browse = Procurar
@@ -23,44 +23,44 @@ browse-up-title = Subir uma pasta
 browse-this-computer = Este computador
 browse-place-home = Pasta pessoal
 browse-place-icloud = iCloud Drive
-browse-folders-named = Pastas chamadas
-browse-part-of-a-name = Parte de um nome
+browse-folders-named = Filtrar por nome
+browse-part-of-a-name = Parte do nome da pasta
 browse-nothing-found = Não há pastas aqui.
-browse-no-folder-called-that = Nenhuma pasta aqui tem isso no nome.
+browse-no-folder-called-that = Nenhuma pasta aqui corresponde a esse nome.
 browse-range = Pastas { $first } a { $last } de { $count }
 
-said-failed = Não funcionou:
-said-busy = Espere o trabalho em andamento terminar.
-said-canceled = A montagem parou. Os pacotes que ela terminou continuam na pasta.
-said-no-folder = Não há pasta nesse caminho.
+said-failed = Algo deu errado:
+said-busy = Espere a tarefa atual terminar.
+said-canceled = A criação foi cancelada. Os pacotes já concluídos continuam na pasta de destino.
+said-no-folder = Essa pasta não existe.
 said-nothing-kept = Mantenha pelo menos uma música.
-said-no-name = Dê um nome ao pacote.
+said-no-name = Digite um nome para o pacote.
 said-reveal-failed = Não foi possível abrir a pasta.
-said-linked-base-missing = A pasta onde os caminhos começam não existe.
+said-linked-base-missing = A pasta onde os caminhos vinculados começam não existe.
 said-linked-base-outside = Os caminhos devem começar na pasta que você escolheu ou em uma pasta acima dela.
-said-linked-base-name = Uma pasta entre as duas tem um nome que um caminho vinculado não aceita.
+said-linked-base-name = Uma pasta entre as duas tem um nome que não pode ser usado em um caminho vinculado.
 
 progress-reading = Lendo a pasta: { $done } de { $total } arquivos MIDI.
-progress-building = Escrevendo o pacote { $volume } de { $volumes }: música { $done } de { $total }.
-progress-stopping = Parando depois da música em andamento.
+progress-building = Gravando o pacote { $volume } de { $volumes }: música { $done } de { $total }.
+progress-stopping = Parando depois da música atual.
 
 form-uncurated = O pacote é marcado como sem curadoria.
 form-name = Nome
 form-version = Versão
 form-publisher = Editor
-form-language = Idioma das músicas sem idioma
-form-out = Gravar na pasta
-form-language-hint = Uma música cujo arquivo não diz o idioma fica neste. Indeterminado é a resposta honesta quando você não sabe.
+form-language = Idioma padrão das músicas
+form-out = Salvar na pasta
+form-language-hint = Usado para as músicas cujos arquivos não indicam o idioma. Escolha Indeterminado se você não souber.
 form-advanced = Avançado
-form-linked = Montar pacotes vinculados, que não contêm arquivos de música
+form-linked = Criar pacotes vinculados, que não contêm arquivos de música
 form-linked-hint = Um pacote vinculado indica cada música pelo caminho dela abaixo da pasta onde os caminhos começam. Ele só toca em uma máquina que permite pacotes vinculados, a partir dessa pasta ou de uma cópia dela. Uma música dentro de um zip fica de fora.
-form-linked-base = Os caminhos começam em
+form-linked-base = Os caminhos vinculados começam em
 form-loudness = Medir o volume de cada música
-form-loudness-hint = A máquina usa a medida para tocar cada vídeo e cada música MP3+G no mesmo volume das outras. Medir decodifica cada música inteira, o que é a maior parte do tempo de uma montagem. Uma música montada sem a medida toca no volume em que foi publicada.
-form-write-spec = Gravar também a descrição de cada pacote
-form-write-spec-hint = Uma descrição é um arquivo .kmspec.yaml ao lado do pacote. Ela lista as músicas que entraram, e o km-pack build monta o pacote de novo a partir dela. Ela é gravada mesmo quando a montagem falha.
-linked-path-example = A primeira música, abaixo da pasta de pacotes vinculados da máquina:
-linked-path-machine = Configure a pasta de pacotes vinculados da máquina como { $folder }, ou uma cópia dela.
+form-loudness-hint = A máquina usa essa medida para tocar vídeos e músicas MP3+G no mesmo volume das outras músicas. A medição lê cada música do início ao fim, o que ocupa a maior parte do tempo de criação. Músicas criadas sem a medição tocam no volume original.
+form-write-spec = Salvar também a descrição de cada pacote
+form-write-spec-hint = A descrição é um arquivo .kmspec.yaml salvo ao lado do pacote. Ela lista as músicas do pacote, e o km-pack build pode usá-la para criar o pacote de novo. Ela é salva mesmo se a criação falhar.
+linked-path-example = Caminho da primeira música, dentro da pasta de pacotes vinculados da máquina:
+linked-path-machine = Na máquina, configure a pasta de pacotes vinculados como { $folder } ou uma cópia dela.
 action-build = Criar
 
 songs-summary = { $count ->
@@ -98,11 +98,11 @@ left-heading = { $count ->
   }
 left-unreadable = não pôde ser lido.
 left-not-midi = não é um arquivo MIDI que este programa consiga ler.
-left-copy = tem a mesma música que { $detail }.
-left-ultrastar = é um arquivo UltraStar que este programa não usa: { $detail }
-left-lrc = é um arquivo LRC que este programa não usa: { $detail }
-left-no-graphics = não tem um .cdg ao lado, então não tem letra.
-left-no-audio = não tem áudio ao lado, então não há o que cantar.
+left-copy = é uma cópia de { $detail }.
+left-ultrastar = é um arquivo UltraStar que este programa não consegue usar: { $detail }
+left-lrc = é um arquivo LRC que este programa não consegue usar: { $detail }
+left-no-graphics = não tem um arquivo .cdg correspondente, então não tem letra.
+left-no-audio = não tem um arquivo de áudio correspondente, então não tem música.
 left-other = ficou de fora: { $detail }
 
 built-heading = { $count ->
@@ -111,9 +111,9 @@ built-heading = { $count ->
    *[other] { $count } pacotes gravados.
   }
 built-uncurated = Cada um é marcado como sem curadoria.
-built-linked = Cada um é vinculado. Ele não contém arquivos de música, então a máquina também precisa da pasta de músicas.
-built-listing = Uma lista das músicas fica ao lado de cada pacote, em um arquivo .txt com o mesmo nome.
-built-spec = A descrição de cada pacote fica ao lado dele:
+built-linked = Cada um é um pacote vinculado, que não contém arquivos de música, então a máquina também precisa da pasta de músicas.
+built-listing = Cada pacote tem uma lista das suas músicas ao lado, em um arquivo .txt com o mesmo nome.
+built-spec = A descrição de cada pacote está salva ao lado dele:
 built-skipped = { $count ->
     [0] { $count } músicas não entraram
     [one] { $count } música não entrou

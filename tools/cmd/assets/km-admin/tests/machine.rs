@@ -771,7 +771,7 @@ async fn the_door_says_it_already_has_the_password_and_which_machine_for() {
     let (status, body) = get(&state, "/admin/connect/password").await;
     assert_eq!(status, StatusCode::OK);
     assert!(
-        body.contains("has the password for Living Room"),
+        body.contains("password for Living Room is saved"),
         "the page does not say what it holds, or which machine for: {body}"
     );
     // The way out, beside the sentence saying there is something to forget rather than under the
@@ -1328,7 +1328,7 @@ async fn a_send_with_no_password_lands_on_the_door_that_holds_one() {
     assert!(landed.contains("kind=bad"), "{landed}");
     // The sentence names where the box is, and the box is here rather than on the *This machine*
     // tab, which carries a status banner about the machine's own password and no field at all.
-    assert!(landed.contains("Type it here"), "{landed}");
+    assert!(landed.contains("Enter it here"), "{landed}");
 
     // ...and the door it goes to is a page, with the control the sentence asks somebody to use.
     // `post_form_to` reads `+` back as a space for legibility, so the query is not re-requestable;
@@ -1585,7 +1585,7 @@ async fn a_machine_that_does_not_answer_says_so_rather_than_blaming_the_password
 /// side effect of using it, on the one press the page exists for. Using a thing is not asking for
 /// it to be thrown away.
 ///
-/// The route out is *Forget it*, which is beside the sentence saying there is something to forget,
+/// The route out is *Forget password*, which is beside the sentence saying there is something to forget,
 /// and `an_unticked_box_forgets_and_so_does_the_button` is where both of those are pinned.
 #[tokio::test]
 async fn spending_a_remembered_password_keeps_it() {
@@ -1673,7 +1673,7 @@ async fn a_saved_password_survives_picking_another_machine() {
 /// A saved password the machine refuses leads to the password page, and stays saved.
 ///
 /// A refusal can be the machine's limit on attempts as well as a changed password, so one answer is
-/// not grounds to delete a credential. *Forget it* is on the page this lands on.
+/// not grounds to delete a credential. *Forget password* is on the page this lands on.
 #[tokio::test]
 async fn a_saved_password_the_machine_refuses_asks_for_a_new_one() {
     let (server, state, dir) = common::machine().await;

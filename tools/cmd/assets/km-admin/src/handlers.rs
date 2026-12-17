@@ -1182,7 +1182,7 @@ pub async fn enter(
         }
         // **The saved password stays saved.** A refusal can be the machine's limit on attempts as
         // well as a changed password, and deleting a credential on the strength of one answer is
-        // not this page's to do. The password page carries *Forget it*.
+        // not this page's to do. The password page carries *Forget password*.
         Err(error) => {
             tracing::debug!("the machine did not accept the saved password: {error}");
             password_says(&words.msg("door-saved-refused"), "bad")
