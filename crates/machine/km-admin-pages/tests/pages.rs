@@ -1315,7 +1315,7 @@ async fn the_machine_tab_always_offers_a_change_and_a_reset() {
             "{surface}: debugging is a switch, and off"
         );
 
-        let resets = body.contains("Reset to a new PIN");
+        let resets = body.contains("Generate a new PIN");
         match host {
             Host::Machine => assert!(resets, "the machine offers the reset: {body}"),
             Host::Tool => assert!(
@@ -1402,7 +1402,7 @@ async fn the_sound_tab_offers_one_row_per_output_and_all_of_them_on_request() {
         assert_eq!(status, StatusCode::OK, "{surface}");
         assert!(body.contains("/admin/sound/output"), "{surface}: {body}");
         // The sentinel leads, worded as following the system rather than by its id.
-        assert!(body.contains("Follow the system"), "{surface}: {body}");
+        assert!(body.contains("System default"), "{surface}: {body}");
         assert!(body.contains("USB Audio CODEC"), "{surface}: {body}");
         // One row for the onboard card, not two, though the fake lists it under two names.
         assert_eq!(
@@ -2021,7 +2021,7 @@ async fn the_debugging_pane_carries_three_switches() {
         }
         // The console says out loud that it is not the only switch involved.
         assert!(
-            form_for(developer, "/admin/machine/dev-remote").contains("Needs debugging too"),
+            form_for(developer, "/admin/machine/dev-remote").contains("Debugging must also be on"),
             "{surface}: {developer}"
         );
     }
@@ -2049,7 +2049,7 @@ async fn the_console_card_blames_the_switch_that_is_off_and_otherwise_the_restar
         let (_, body) = get(&app, "/admin/machine").await;
         let form = console(&body);
         assert!(
-            !form.contains("It needs both"),
+            !form.contains("Turn on both"),
             "{surface}: the console is off and wants no warning: {form}"
         );
         assert!(!form.contains(restart), "{surface}: {form}");
@@ -2058,7 +2058,7 @@ async fn the_console_card_blames_the_switch_that_is_off_and_otherwise_the_restar
         post_form(&app, "/admin/machine/dev-remote", "enabled=yes").await;
         let (_, body) = get(&app, "/admin/machine").await;
         assert!(
-            console(&body).contains("It needs both"),
+            console(&body).contains("Turn on both"),
             "{surface}: {body}"
         );
 
@@ -2072,7 +2072,7 @@ async fn the_console_card_blames_the_switch_that_is_off_and_otherwise_the_restar
             "{surface}: both are on, so the row asks for a restart: {form}"
         );
         assert!(
-            !form.contains("It needs both"),
+            !form.contains("Turn on both"),
             "{surface}: debugging is on, and the row must not say otherwise: {form}"
         );
     }
@@ -2178,7 +2178,7 @@ async fn a_machine_on_its_factory_password_says_so_on_every_page() {
             let (status, body) = get(&app, path).await;
             assert_eq!(status, StatusCode::OK, "{surface}: {path}");
             assert!(
-                body.contains("still on the default password"),
+                body.contains("still using its default password"),
                 "{surface}: {path} does not carry the banner"
             );
             assert!(
@@ -2245,7 +2245,7 @@ async fn a_machine_with_an_owners_password_carries_no_banner() {
     let (app, _) = nested(Arc::new(SpyGuard::default()));
     let (status, body) = get(&app, "/admin/songs").await;
     assert_eq!(status, StatusCode::OK);
-    assert!(!body.contains("still on the default password"), "{body}");
+    assert!(!body.contains("still using its default password"), "{body}");
 }
 
 /// The pictures tab warns before the first upload, not after it.
@@ -2539,7 +2539,7 @@ async fn the_problems_tab_is_in_the_bar_even_when_nothing_is_wrong() {
 
     let (status, body) = get(&app, "/admin/problems").await;
     assert_eq!(status, StatusCode::OK);
-    assert!(body.contains("Every package was loaded."), "{body}");
+    assert!(body.contains("All packages loaded."), "{body}");
 }
 
 /// ...and it wears the count when there is one, on every tab rather than only its own.
@@ -2761,12 +2761,12 @@ async fn the_problems_tab_offers_the_output_picker_for_a_device_that_is_gone() {
 
     let (status, body) = get(&app, "/admin/problems").await;
     assert_eq!(status, StatusCode::OK);
-    assert!(body.contains("is not there, so"), "{body}");
+    assert!(body.contains("was not found, so"), "{body}");
     assert!(body.contains(r#"action="/admin/sound/output""#), "{body}");
     // The sentinel is labelled in the reader's language rather than in the backend's English, which
     // is why that label lives in the template. And the unplugged device is still listed: the choice
     // survives being unplugged, and hiding it would report the fallback as a choice.
-    assert!(body.contains("Follow the system"), "{body}");
+    assert!(body.contains("System default"), "{body}");
     assert!(body.contains("USB Audio CODEC"), "{body}");
 }
 
@@ -2948,7 +2948,7 @@ async fn a_removable_picture_asks_first_and_a_pinned_one_is_not_offered_at_all()
     let (status, body) = get(&app, "/admin/pictures/beach-zip/remove").await;
     assert_eq!(status, StatusCode::OK);
     assert!(
-        body.contains("Pictures in it"),
+        body.contains("Pictures in this pack"),
         "removing a zip removes several pictures and has to say so: {body}"
     );
     assert!(body.contains(r#"action="/admin/pictures/beach-zip/remove""#));
@@ -3617,7 +3617,7 @@ async fn the_sound_tab_moves_the_words_against_the_audio() {
             "{surface} should draw the control: {body}"
         );
         assert!(
-            body.contains("The words light up with the music."),
+            body.contains("Lyrics are highlighted in time with the music."),
             "{surface} should say where the words sit now: {body}"
         );
 
@@ -3713,7 +3713,7 @@ async fn an_output_with_no_level_gets_a_sentence_rather_than_a_dead_slider() {
 
         let (_, body) = get(&app, "/admin/sound?level=1").await;
         assert!(
-            body.contains("no level the machine can set"),
+            body.contains("no adjustable level"),
             "{surface} should say why there is no control: {body}"
         );
         assert!(
@@ -3752,7 +3752,7 @@ async fn a_large_rise_asks_first() {
         StatusCode::OK,
         "the question is a page, not a redirect"
     );
-    assert!(body.contains("Turn the machine up?"), "{body}");
+    assert!(body.contains("Raise the output level?"), "{body}");
     assert!(
         body.contains(r#"action="/admin/sound/level?db=0&#38;confirmed=1""#),
         "the answer has to carry the level, the confirm form having no fields: {body}"
@@ -4068,7 +4068,7 @@ async fn the_read_password_is_set_and_cleared_on_the_library_tab() {
     let app = library_page(library.clone());
     let (status, text) = get(&app, "/admin/library").await;
     assert_eq!(status, StatusCode::OK, "{text}");
-    assert!(text.contains("Reading is open"), "{text}");
+    assert!(text.contains("Anyone on the network can read"), "{text}");
     assert!(
         text.contains(r#"action="/admin/library/read-password?at=read-password""#),
         "{text}"
@@ -4090,7 +4090,7 @@ async fn the_read_password_is_set_and_cleared_on_the_library_tab() {
         "the box set it"
     );
     let (_, text) = get(&app, "/admin/library").await;
-    assert!(text.contains("Reading needs a password"), "{text}");
+    assert!(text.contains("Reading requires a password"), "{text}");
     assert!(text.contains(r#"name="clear""#), "{text}");
 
     let location = post_form_to(&app, "/admin/library/read-password", "clear=yes").await;
@@ -4107,8 +4107,8 @@ async fn the_read_password_card_is_in_the_pages_language() {
     let app = library_page(StubLibrary::saying(autostart(true, false, None)));
     let (status, text) = get_with(&app, "/admin/library", ("Cookie", "km_locale=pt-BR")).await;
     assert_eq!(status, StatusCode::OK, "{text}");
-    assert!(text.contains("Quem pode ler"), "{text}");
-    assert!(text.contains("A leitura está aberta"), "{text}");
+    assert!(text.contains("Acesso de leitura"), "{text}");
+    assert!(text.contains("Qualquer um na rede pode ler"), "{text}");
 }
 
 /// A machine's song source as a stub would have it: what it answers, and what it was asked.
@@ -4309,7 +4309,7 @@ async fn the_libraries_found_on_the_network_are_listed_with_the_id_they_were_off
 
     let off = machine_with_source(StubSource::new(None));
     let (_, text) = get(&off, "/admin/machine/library").await;
-    assert!(text.contains("does not look on the network"), "{text}");
+    assert!(text.contains("Network discovery is off"), "{text}");
     assert!(
         text.contains(r#"name="address""#),
         "the address box is still there: {text}"
@@ -4340,7 +4340,7 @@ async fn a_chosen_library_waits_for_the_next_start_and_the_way_back_is_offered()
         text.contains(STUB_LIBRARY),
         "the next start's library is named: {text}"
     );
-    assert!(text.contains("starts again"), "the wait is said: {text}");
+    assert!(text.contains("takes effect after the next restart"), "the wait is said: {text}");
     assert!(
         text.contains(r#"action="/admin/machine/library/local?at=songs-from""#),
         "{text}"
@@ -4352,7 +4352,7 @@ async fn a_chosen_library_waits_for_the_next_start_and_the_way_back_is_offered()
     assert!(location.contains("kind=good"), "{location}");
     let (_, text) = get(&app, "/admin/songs").await;
     assert!(
-        !text.contains("starts again"),
+        !text.contains("takes effect after the next restart"),
         "nothing waits any more: {text}"
     );
 }

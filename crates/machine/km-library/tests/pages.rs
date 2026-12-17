@@ -473,7 +473,7 @@ async fn the_library_tab_sets_and_clears_the_read_password() {
     )
     .await;
     let text = tab.text();
-    assert!(text.contains("Reading is open"), "{text}");
+    assert!(text.contains("Anyone on the network can read"), "{text}");
     assert!(
         text.contains(r#"action="/admin/library/read-password?at=read-password""#),
         "{text}"
@@ -512,7 +512,7 @@ async fn the_library_tab_sets_and_clears_the_read_password() {
     )
     .await;
     assert!(
-        tab.text().contains("Reading needs a password"),
+        tab.text().contains("Reading requires a password"),
         "{}",
         tab.text()
     );
