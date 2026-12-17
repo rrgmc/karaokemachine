@@ -20,7 +20,7 @@ Change it on **This machine**, under **Access**. Every tab links there until you
 | Tab | What you do there |
 |---|---|
 | **This machine** | Five panes: **General**, **Access**, **Singers and queue**, **Playback** and **Developer**. General leads with its name and where to reach it. |
-| **Songs** | Choose where the songs come from: this machine's own packages or a [song library](song-library.md). See the packages, how many songs each holds, and the thousand its numbers sit in. Add or remove a package. Choose whether the machine takes linked packages, and the folder they play from. On a library, the tab lists the library's packages only; they are changed on the library. |
+| **Songs** | Choose where the songs come from: this machine's own packages or a [song library](song-library.md). See the packages, how many songs each holds, and the thousand its numbers sit in. Add or remove a package. Choose whether to allow linked packages, and the folder they play from. On a library, the tab lists the library's packages only; they are changed on the library. |
 | **Pictures** | See the pictures in the rotation and the one that shows, and add more. Your own pictures replace the ones that came with the machine. |
 | **Sound** | Choose the sound bank that plays and the audio output, and add a `.sf2`. |
 | **Problems** | See packages the machine could not load, and anything else that is wrong, each with the control that fixes it. The tab shows a count. |
@@ -40,7 +40,7 @@ changed.
 | **Playback** | The announcement before each song, demo mode, whether to skip the silence at the end of a song, and whether a recorded song changes key and tempo |
 | **Developer** | Debugging, the console and the performance overlay |
 
-**The Songs tab says whether the machine takes linked packages.** The **Linked packages** section has
+**The Songs tab says whether linked packages are allowed.** The **Linked packages** section has
 one switch, which starts off, and the folder their songs play from. [Getting songs in](songs.md#linked-packages)
 says what a linked package is.
 

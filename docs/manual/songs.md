@@ -52,7 +52,7 @@ tab deletes its `.kmpkg`.
 files from one folder on its own disk. It suits a library that already sits in a folder: a normal
 package would hold a second copy of every file. The package lists of the machine mark it *linked*.
 
-**The machine takes none until you allow it.** A linked package makes the machine read files from
+**Linked packages are off until you allow them.** A linked package makes the machine read files from
 its disk, at paths that whoever built the package wrote. Allow it for packages you built, or from
 somebody you trust. Two things turn it on, and both are in the **Linked packages** section, on the
 **Songs** tab of [the setup page](setup.md) and of `km-admin`:
@@ -60,7 +60,7 @@ somebody you trust. Two things turn it on, and both are in the **Linked packages
 1. **Set the folder.** Type the full path of the folder on the machine, such as
    `<your karaoke folder>`, and press **Save the folder**. The section says when that folder is not
    there.
-2. **Turn on Take linked packages.** The switch saves as you press it.
+2. **Turn on Allow linked packages.** The switch saves as you press it.
 
 `settings.json` holds both, as `"linked_packages": { "enabled": true, "dir": "<your karaoke folder>" }`.
 `karaokemachine --show-paths` says where that file is.
