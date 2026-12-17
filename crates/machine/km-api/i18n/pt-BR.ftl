@@ -27,7 +27,7 @@ column-first-line = INÍCIO DA LETRA
 ## O que um livro sem linhas diz
 
 book-empty-catalog = Nenhuma música instalada.
-book-empty-filter = Nenhuma música corresponde.
+book-empty-filter = Nenhuma música corresponde ao filtro.
 
 ## Seções
 

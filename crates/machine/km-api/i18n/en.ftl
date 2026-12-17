@@ -40,7 +40,7 @@ column-first-line = FIRST LINE
 # Nothing is installed at all, so there is nothing any book could show.
 book-empty-catalog = No songs are installed.
 # Songs exist; this book's filter matched none of them.
-book-empty-filter = No songs match.
+book-empty-filter = No songs match the filter.
 
 ## Sections
 
@@ -81,4 +81,4 @@ language-fr = French
 language-de = German
 language-ja = Japanese
 language-und = Undetermined
-language-zxx = No words
+language-zxx = No lyrics

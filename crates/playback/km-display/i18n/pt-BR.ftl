@@ -86,7 +86,7 @@ queue-requests = { $count ->
     [one] mais { $count } pedida
    *[other] mais { $count } pedidas
  }
-queue-empty = Nada na fila — digite o número de uma música
+queue-empty = A fila está vazia. Digite o número de uma música
 queue-overflow = e mais { $count }
 queue-wait-minutes = ~{ $minutes } min
 queue-wait-soon = < 1 min
@@ -153,9 +153,9 @@ song-damage-notes = notas { $count }
 
 connect-heading = Controle remoto
 connect-local-only = O controle remoto só funciona nesta máquina
-connect-local-only-detail = Escutando em { $address }. Defina o endereço para 0.0.0.0 para um celular conseguir conectar.
+connect-local-only-detail = Aguardando conexões em { $address }. Para um celular conectar, mude o endereço para 0.0.0.0.
 connect-no-network = Sem rede
-connect-no-network-detail = Conecte esta máquina ao Wi-Fi ou à rede para usar um controle.
+connect-no-network-detail = Conecte esta máquina ao Wi-Fi ou a um cabo de rede para usar o controle remoto.
 connect-unavailable = Controle remoto indisponível
 connect-no-address = Nenhum endereço utilizável foi encontrado.
 connect-factory-pin = · PIN { $pin }
@@ -196,5 +196,5 @@ queue-panel-songs-tab = Músicas
 
 ## A machine on a song library
 
-library-stopped-answering = A biblioteca de músicas parou de responder
+library-stopped-answering = A biblioteca de músicas não está respondendo
 library-fetching = Buscando a música { $number } na biblioteca de músicas

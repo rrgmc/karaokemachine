@@ -104,10 +104,10 @@ queue-waiting = { $count ->
  }
 # Songs that singers asked for and that wait for a turn. The queue holds one song for each singer.
 queue-requests = { $count ->
-    [one] { $count } more asked for
-   *[other] { $count } more asked for
+    [one] { $count } more requested
+   *[other] { $count } more requested
  }
-queue-empty = Nothing queued — enter a song number
+queue-empty = Queue is empty. Enter a song number
 # One row is reserved for this whenever the queue does not fit, so the count is never a surprise.
 queue-overflow = and { $count } more
 # How long until a queued song starts. Rough on purpose: it says whether to stay near the microphone.
@@ -246,5 +246,5 @@ queue-panel-songs-tab = Songs
 
 ## A machine on a song library
 
-library-stopped-answering = The song library stopped answering
+library-stopped-answering = The song library is not responding
 library-fetching = Fetching song { $number } from the song library

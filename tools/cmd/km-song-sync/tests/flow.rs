@@ -134,10 +134,10 @@ async fn the_page_lists_folders_and_midi_files_and_nothing_else() {
         "{page}"
     );
     assert!(
-        page.contains("Uses the words in tune.txt."),
+        page.contains("Uses the lyrics in tune.txt."),
         "the row names the text file beside the song: {page}"
     );
-    assert!(page.contains("Has words already"), "{page}");
+    assert!(page.contains("Already has lyrics"), "{page}");
 
     let narrowed = get(
         &app,
@@ -265,7 +265,7 @@ async fn a_start_that_makes_no_sense_is_refused_and_starts_nothing() {
     let app = tool(&folder, Arc::clone(&launcher));
 
     let (_, no_words) = post(&app, "/start", &start_form(&tune, &[])).await;
-    assert!(no_words.contains("has no words"), "{no_words}");
+    assert!(no_words.contains("has no lyrics"), "{no_words}");
 
     // The box is ticked and holds nothing: somebody meant words to be there.
     let (_, empty) = post(
@@ -282,7 +282,7 @@ async fn a_start_that_makes_no_sense_is_refused_and_starts_nothing() {
         &start_form(&synced, &[("words", "la"), ("use_words", "on")]),
     )
     .await;
-    assert!(exists.contains("already there"), "{exists}");
+    assert!(exists.contains("already exists"), "{exists}");
 
     let (_, not_a_song) = post(
         &app,
@@ -416,7 +416,7 @@ async fn without_the_machine_the_page_says_so_and_no_start_is_offered() {
     });
 
     let page = get(&app, "/").await;
-    assert!(page.contains("was not found beside this program"), "{page}");
+    assert!(page.contains("was not found in the same folder as this program"), "{page}");
     assert!(
         page.contains(r#"hx-swap="outerHTML" data-no-machine>"#),
         "{page}"
