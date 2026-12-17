@@ -59,22 +59,22 @@ const VIEWER_NAME: &str = "KaraokeMachine Remote";
 #[derive(Parser, Debug)]
 #[command(name = "km-remote", about, version)]
 struct Cli {
-    /// Where the karaoke machine is — `192.168.1.5`, or a full URL. Found automatically if omitted.
+    /// Machine address, such as `192.168.1.5` or a full URL. Found automatically if omitted.
     #[arg(long)]
     machine: Option<String>,
 
-    /// Where to keep the catalog copy and the favorites. Defaults to the platform's data folder.
+    /// Folder for the catalog copy and favorites. Defaults to the platform's data folder.
     #[arg(long)]
     data_dir: Option<PathBuf>,
 
     // 8179: one past `km-package-builder`'s 8178, which is one past the machine's own 8177. The
     // number lives in `km-remote-core` so a second shell cannot pick a different one by copying
     // this line and forgetting to.
-    /// The port to serve the remote on.
+    /// Port to serve the remote on.
     #[arg(long, default_value_t = km_remote_core::DEFAULT_PORT)]
     port: u16,
 
-    /// Serve on every network interface rather than only to this device.
+    /// Serve on every network interface instead of only on this device.
     #[arg(long)]
     lan: bool,
 
@@ -88,11 +88,11 @@ struct Cli {
     // Only a build with the `desktop` feature has a window to decline; every Linux build, any build
     // made with `--no-desktop`, and `km-remote-console` behave this way whatever is passed. Accepted
     // everywhere so a script need not know which build it is talking to.
-    /// Show the remote in your own browser rather than in a window of its own.
+    /// Show the remote in your web browser instead of in its own window.
     #[arg(long)]
     browser: bool,
 
-    /// Re-read the whole catalog even if nothing has changed.
+    /// Reload the whole catalog, even if nothing has changed.
     #[arg(long)]
     refresh: bool,
 
@@ -101,10 +101,10 @@ struct Cli {
     // and a remote that will not start has nothing to show for itself.
     /// Also write this run's log to a file in the data directory's `logs` folder.
     ///
-    /// The file holds the same output as the console, uncolored and timestamped. One file per run,
-    /// the ten newest kept, in the folder named in the startup banner.
+    /// The file holds the same output as the console, without color and with timestamps. One file
+    /// per run; the ten newest are kept, in the folder shown at startup.
     ///
-    /// `KM_LOG_FILE=1` does the same where there is no command line.
+    /// Set `KM_LOG_FILE=1` to do the same without a command line.
     #[arg(long)]
     log_file: bool,
 
@@ -114,12 +114,12 @@ struct Cli {
     /// Send this run's log to the ECAppLog viewer instead of the console.
     ///
     /// Give an address to reach a viewer on another computer:
-    /// `--ecapplog=192.168.1.x:13991`. The viewer does not have to be running yet — lines wait for
-    /// it and arrive when it opens.
+    /// `--ecapplog=192.168.1.x:13991`. The viewer does not have to be running yet; log lines are
+    /// queued and sent when it opens.
     ///
-    /// `KM_ECAPPLOG=1` does the same for every program at once.
+    /// Set `KM_ECAPPLOG=1` to do the same for every program.
     ///
-    /// `--log-file` is unaffected.
+    /// `--log-file` is not affected.
     #[arg(
         long,
         value_name = "ADDR",
@@ -132,7 +132,7 @@ struct Cli {
 
     /// Print more detail. Repeat for more: `-v` for this remote, `-vv` for everything.
     ///
-    /// `RUST_LOG` overrides this entirely when it is set.
+    /// `RUST_LOG` overrides this when it is set.
     #[arg(short, long, action = clap::ArgAction::Count)]
     verbose: u8,
 }

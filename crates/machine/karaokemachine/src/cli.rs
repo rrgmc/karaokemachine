@@ -48,7 +48,7 @@ struct Cli {
     // exists for. `src/handed.rs` has where it goes — copied into the packages folder either way,
     // then handed to the machine already running on this box, or left for this process's own
     // startup scan.
-    /// A package to install. A double-clicked `.kmpkg` arrives this way.
+    /// A `.kmpkg` package to install. Opening a package from a file manager passes it here.
     package: Option<PathBuf>,
 
     // Analyzes the file on the spot to find its melody channel, because packaging has not done it.
@@ -56,7 +56,7 @@ struct Cli {
     #[arg(long, value_name = "FILE")]
     play: Option<PathBuf>,
 
-    /// Run without a window: the API, the engine and the catalog only.
+    /// Run without a window, with only the API, playback and the catalog.
     #[arg(long)]
     headless: bool,
 
@@ -66,7 +66,7 @@ struct Cli {
     //
     // The stream is at `/watch/` and `/stream/live.m3u8` on the same port everything else is on,
     // so a machine reached one way is reached every way.
-    /// Draw the screen for an encoder instead of a television, and serve it as one HLS stream.
+    /// Serve the screen as an HLS video stream instead of showing it on a display.
     #[arg(long, conflicts_with = "headless")]
     stream: bool,
 
@@ -75,29 +75,30 @@ struct Cli {
     // appliance's settings, `--fullscreen` for a checkout build driving a real television. Declaring
     // the run temporary is also what stops such a run turning an appliance's television into a
     // window from then on.
-    /// Run full screen, whatever `display.fullscreen` says.
+    /// Run full screen, overriding `display.fullscreen`.
     ///
     /// Applies to this run only. Nothing is written to settings.json, including the window size and
-    /// position, which are normally saved when the machine closes. `F11` still toggles.
+    /// position, which are normally saved when the machine closes. `F11` still switches between
+    /// full screen and a window.
     #[arg(long, conflicts_with = "windowed")]
     fullscreen: bool,
 
-    /// Run in a window, whatever `display.fullscreen` says.
+    /// Run in a window, overriding `display.fullscreen`.
     ///
     /// Applies to this run only. See `--fullscreen`.
     #[arg(long)]
     windowed: bool,
 
-    /// Keep settings and the catalog here instead of in the platform's directories.
+    /// Folder for settings, the catalog and packages, instead of the default location.
     #[arg(long, value_name = "DIR")]
     data_dir: Option<PathBuf>,
 
     // Moving one process off `api.bind` is what a second machine on one box needs and the one thing
     // the settings file cannot express.
-    /// Bind the API to this address for this run: a port alone, or `ADDRESS:PORT`.
+    /// Address to serve the API on for this run: a port, or `ADDRESS:PORT`.
     ///
     /// Applies to this run only; nothing is written to settings.json. A port alone keeps the
-    /// interface `api.bind` names and changes only the port.
+    /// network interface from `api.bind` and changes only the port.
     ///
     /// Use `--data-dir` as well, or two machines on two ports will share one catalog and one
     /// packages folder.
@@ -114,10 +115,10 @@ struct Cli {
     // karaoke machine no phone in the room can reach is not one, where the tools bind loopback
     // because they are workstation programs. So this says "the usual thing" explicitly once
     // `--port` has been given, and `--port` alone is the quiet one.
-    /// Serve the API on every network interface for this run, not only loopback.
+    /// Serve the API on every network interface for this run. Requires `--port`.
     ///
-    /// On Windows this raises the firewall's "allow this app" prompt once per program, port and
-    /// network profile. Use `--port` without this for a temporary run.
+    /// Without this, `--port` keeps the network interface from `api.bind`. On Windows this raises
+    /// the firewall's "allow this app" prompt once per program, port and network profile.
     #[arg(long, requires = "port")]
     lan: bool,
 
@@ -125,11 +126,9 @@ struct Cli {
     // curator reaches for when `km-package-builder` is refused an upload.
     /// Serve the development console at `/dev/` for this run, with debugging mode on.
     ///
-    /// Applies to this run only; nothing is written to settings.json. Set
-    /// `api.serve_dev_remote: true` and `debug.enabled: true` to serve it from every start — the
-    /// console needs both, because its own copy of the API asks for no password. It is off by
-    /// default because a karaoke machine should not publish a developer console on the network
-    /// unasked.
+    /// Applies to this run only; nothing is written to settings.json. To serve it at every start,
+    /// set both `api.serve_dev_remote: true` and `debug.enabled: true`. The console's API asks for
+    /// no password, so it is off by default.
     #[arg(long)]
     dev_remote: bool,
 
@@ -157,7 +156,7 @@ struct Cli {
     // Reset, not clear: there is no state with no password to clear one to.
     /// Generate a new admin PIN, and exit.
     ///
-    /// For an owner who has forgotten the password. The new PIN is printed here and shown on the
+    /// Use this if you have forgotten the password. The new PIN is printed here and shown on the
     /// machine's screen.
     #[arg(long, conflicts_with = "set_password")]
     reset_password: bool,
@@ -190,12 +189,12 @@ struct Cli {
     // in a log nobody reads. `tools/dev/soundfont.sh` — `task soundfont BANK=<name>` — calls this.
     /// Use this `.sf2` sound bank instead of the bundled one, and exit.
     ///
-    /// The file is opened and checked before anything is saved, so a bank that will not load is
-    /// reported rather than stored.
+    /// The file is checked before anything is saved. A bank that fails to load is reported and not
+    /// saved.
     #[arg(long, value_name = "FILE")]
     set_soundfont: Option<PathBuf>,
 
-    /// Go back to the bundled sound bank, and exit. Restores the previous `music_volume`.
+    /// Switch back to the bundled sound bank, and exit. Also restores the previous `music_volume`.
     #[arg(long, conflicts_with = "set_soundfont")]
     clear_soundfont: bool,
 
@@ -203,16 +202,17 @@ struct Cli {
     // bank does not travel inside a carrier or hold up an install.
     /// Download this sound bank at the next start and use it, then exit.
     ///
-    /// Give `recommended`, or a bank id from `task soundfont:list`. Nothing is downloaded now. The
-    /// next three starts try, so a machine with no network on first boot still gets it. A bank
-    /// already chosen, or already in the folder, is used instead. Undo with `--clear-soundfont`.
+    /// BANK is `recommended` or a bank id from `task soundfont:list`. Nothing is downloaded now.
+    /// The next three starts each try the download, so a machine with no network on its first
+    /// start still gets the bank. If a bank is already chosen or already in the folder, that bank
+    /// is used instead. Undo with `--clear-soundfont`.
     #[arg(long, value_name = "BANK", conflicts_with = "set_soundfont")]
     first_run_soundfont: Option<String>,
 
     // A bank and a level are one decision rather than two: several banks worth trying exceed full
     // scale at 1.0 — MuseScore_General wants 0.7 and FluidR3_GM 0.6 — so setting the path and
     // leaving the level would hand somebody a bank that clips.
-    /// Backing-track level for that bank, 0.0 to 1.0.
+    /// Music volume for the bank given with `--set-soundfont`, from 0.0 to 1.0.
     ///
     /// Use with `--set-soundfont`. Some banks distort at 1.0. The previous level is remembered and
     /// `--clear-soundfont` restores it.
@@ -223,28 +223,28 @@ struct Cli {
     // rest against. Checking every bank matters more for a list than for one path: nine written
     // unchecked would be up to nine keys that each fail in front of a room.
     // `tools/dev/soundfont-debug.sh` — `task soundfont:debug` — finds the banks already here.
-    /// Fill the `Alt+2`…`Alt+9` sound bank slots, and exit.
+    /// Set the sound banks for the `Alt+2` to `Alt+9` keys, and exit.
     ///
     /// Each entry is `<path>`, `<path>=<name>` or `<path>=<name>=<volume>`, where the name is the
-    /// on-screen label. Slots are filled in the order given, starting at 2; slot 1 is always the
+    /// on-screen label. Slots are filled in the order given, starting at 2. Slot 1 is always the
     /// machine's own bank and cannot be changed.
     ///
-    /// Every file is opened and checked before anything is saved. Setting any slot turns the
-    /// switcher on. Switching banks with these keys lasts for that run only.
+    /// Every file is checked before anything is saved. Setting any slot turns on bank switching.
+    /// A bank chosen with these keys lasts for that run only.
     #[arg(long, value_name = "FILE", num_args = 1.., conflicts_with = "set_soundfont")]
     set_debug_soundfonts: Option<Vec<String>>,
 
-    /// Empty the sound bank slots, and exit. This turns the switcher and its label off.
+    /// Clear the sound bank slots, and exit. This turns off bank switching and its label.
     #[arg(long, conflicts_with = "set_debug_soundfonts")]
     clear_debug_soundfonts: bool,
 
     // `tools/dev/soundfont-debug.sh --choose` opens its list with the current slots ticked; the
     // alternative was reading `settings.json` from a shell, which would want a JSON parser this box
     // deliberately does not have.
-    /// Print the `Alt+2`…`Alt+9` sound bank slots, and exit.
+    /// Print the sound banks set for the `Alt+2` to `Alt+9` keys, and exit.
     ///
-    /// One line per slot, in the same `<path>=<name>=<volume>` form `--set-debug-soundfonts` reads,
-    /// so the output can be passed straight back. Prints nothing when the switcher is off.
+    /// One line per slot, in the `<path>=<name>=<volume>` form `--set-debug-soundfonts` reads, so
+    /// the output can be passed back to it. Prints nothing when no slots are set.
     #[arg(
         long,
         conflicts_with = "set_debug_soundfonts",
@@ -259,17 +259,17 @@ struct Cli {
     // route writes to it.
     /// Install these `.kmpkg` files at every start, and exit.
     ///
-    /// Added on top of the packages folders, which are still scanned. A file that is already in a
-    /// scanned folder is ignored rather than installed twice. Every file is opened and checked
-    /// before anything is saved, and paths are stored absolute.
+    /// These are installed in addition to the packages folders, which are still scanned. A file
+    /// already in a scanned folder is not installed twice. Every file is checked before anything is
+    /// saved, and paths are stored as absolute paths.
     ///
-    /// For anything other than a one-off, use `settings.package_dirs`: a package removed from a
-    /// folder simply stops being installed, where an entry here is reported as missing at every
-    /// start until it is cleared.
+    /// For regular use, prefer `settings.package_dirs`. A package removed from a folder simply
+    /// stops being installed, but a missing file listed here is reported at every start until the
+    /// list is cleared.
     #[arg(long, value_name = "FILE", num_args = 1..)]
     set_debug_packages: Option<Vec<String>>,
 
-    /// Empty the extra-packages list, and exit. The folders are unaffected.
+    /// Clear the list of extra packages, and exit. The packages folders are not changed.
     #[arg(long, conflicts_with = "set_debug_packages")]
     clear_debug_packages: bool,
 
@@ -290,14 +290,14 @@ struct Cli {
 
     // The paper half of a karaoke machine, and the one way to find a song that needs neither the
     // screen nor a phone: what a commercial machine ships in a ring binder.
-    /// Write a printable song book of everything installed as a PDF, and exit.
+    /// Write a printable PDF song book of all installed songs, and exit.
     ///
-    /// Five columns — artist, number, title, the first line of the words, and the package prefix —
-    /// sorted by artist within a section per language.
+    /// Five columns (artist, number, title, first line of the lyrics, and package prefix), sorted
+    /// by artist within a section for each language.
     ///
-    /// Uses the catalog as it stands. Packages are indexed when the machine starts, so a `.kmpkg`
-    /// added since the last start is not included. `GET /api/v1/songs/book.pdf` produces the same
-    /// document and can narrow it by language or package.
+    /// Uses the current catalog. Packages are indexed when the machine starts, so a `.kmpkg` added
+    /// since the last start is not included. `GET /api/v1/songs/book.pdf` produces the same
+    /// document and can filter it by language or package.
     #[arg(long, value_name = "FILE")]
     song_book: Option<PathBuf>,
 
@@ -333,7 +333,7 @@ struct Cli {
     // line a second forever, which is why it is asked for rather than assumed.
     /// Print frame statistics once a second: fps, mean and worst draw time, mean and worst interval.
     ///
-    /// `KM_FRAME_STATS=1` does the same where there is no command line.
+    /// Set `KM_FRAME_STATS=1` to do the same without a command line.
     #[arg(long)]
     frame_stats: bool,
 
@@ -342,22 +342,21 @@ struct Cli {
     // start and I do not know why" had no answer short of finding a terminal.
     /// Also write this run's log to a file in the data directory's `logs` folder.
     ///
-    /// The file holds the same output as the console, uncolored and timestamped. One file per run,
-    /// the ten newest kept. `--show-paths` says where they are.
+    /// The file holds the same output as the console, without color and with timestamps. One file
+    /// per run; the ten newest are kept. `--show-paths` shows the folder.
     ///
-    /// `KM_LOG_FILE=1` does the same where there is no command line, such as a systemd unit or
-    /// Android.
+    /// Set `KM_LOG_FILE=1` to do the same without a command line, for example in a systemd unit or
+    /// on Android.
     #[arg(long)]
     log_file: bool,
 
-    /// How many runs' logs to keep: a number, or `all` to keep every one of them.
+    /// Number of log files to keep, or `all` to keep every one.
     ///
-    /// Naming a count turns the log file on by itself, so a machine being worked on needs this and
-    /// nothing else. The names carry the date and time the run started, so `all` leaves that
-    /// machine's whole history in the folder in the order it happened. Crash reports are counted
-    /// separately and kept to the same number.
+    /// Setting this also turns on `--log-file`. File names include the date and time each run
+    /// started, so they sort in order. Crash reports are counted separately and kept to the same
+    /// number.
     ///
-    /// `KM_LOG_KEEP` does the same where there is no command line.
+    /// Set `KM_LOG_KEEP` to do the same without a command line.
     #[arg(long, value_name = "COUNT", value_parser = km_logfile::parse_keep)]
     log_keep: Option<usize>,
 
@@ -367,13 +366,13 @@ struct Cli {
     /// Send this run's log to the ECAppLog viewer instead of the console.
     ///
     /// Give an address to reach a viewer on another computer:
-    /// `--ecapplog=192.168.1.x:13991`. The viewer does not have to be running yet — lines wait for
-    /// it and arrive when it opens.
+    /// `--ecapplog=192.168.1.x:13991`. The viewer does not have to be running yet; log lines are
+    /// queued and sent when it opens.
     ///
-    /// `KM_ECAPPLOG=1` does the same for every program at once, and `logging.ecapplog` in
-    /// `settings.json` does it for every run of this machine.
+    /// Set `KM_ECAPPLOG=1` to do the same for every program, or `logging.ecapplog` in
+    /// `settings.json` to do it for every run of this machine.
     ///
-    /// `--log-file` and the machine's own log route are unaffected.
+    /// `--log-file` and the log at `/admin/logs` are not affected.
     #[arg(
         long,
         value_name = "ADDR",
@@ -386,8 +385,8 @@ struct Cli {
 
     /// Print more detail. Repeat for more: `-v` for this app, `-vv` for everything.
     ///
-    /// `RUST_LOG` overrides this entirely when it is set, and `logging.level` in settings.json says
-    /// the same thing for a machine nobody types a command line at.
+    /// `RUST_LOG` overrides this when it is set. To set the level without a command line, use
+    /// `logging.level` in settings.json.
     #[arg(short, long, action = clap::ArgAction::Count)]
     verbose: u8,
 }
@@ -396,7 +395,7 @@ struct Cli {
 #[cfg(not(any(target_os = "android", target_os = "ios")))]
 #[derive(Debug, Clone, clap::Args)]
 struct SyncArgs {
-    /// Open the lyric sync editor on a MIDI file, in place of the machine.
+    /// Open the lyric sync editor on a MIDI file instead of starting the machine.
     ///
     /// The song plays and you press Space as each word is sung. The words come from
     /// `--sync-words`. The result is a new `.kar` file, and the MIDI file is not changed.
@@ -408,17 +407,17 @@ struct SyncArgs {
 
     // Asked for and never detected: a file that has words is as often one to tap again from the
     // start as one to go on with, and only the person knows which.
-    /// Keep the timing the `--sync` file already has, and go on tapping from the next word.
+    /// Keep the existing timing in the `--sync` file and continue tapping from the next word.
     ///
-    /// For a file saved before every word was tapped. The words in the file must be the first
-    /// words of `--sync-words`.
+    /// Use this for a file saved before all words were tapped. The words in the file must be the
+    /// first words of `--sync-words`.
     #[arg(long = "sync-continue", requires = "words")]
     resume: bool,
 
     // `-` is for a program that starts the editor with words it holds and has no file for.
     /// The words for `--sync`, as a text file, or `-` to read them from standard input.
     ///
-    /// One line of text is one line on screen, and an empty line starts a new page. A hyphen
+    /// Each line of text is one line on screen, and an empty line starts a new page. A hyphen
     /// splits a word into syllables: `ka-ra-o-ke` is tapped four times. Type `\-` for a hyphen
     /// that is part of the word.
     #[arg(
@@ -429,7 +428,7 @@ struct SyncArgs {
     )]
     words: Option<PathBuf>,
 
-    /// Where `--sync` writes the `.kar` file. Defaults to the song's folder and name.
+    /// Output `.kar` file for `--sync`. Defaults to the song's folder and name.
     #[arg(long = "sync-out", value_name = "FILE", requires = "song")]
     out: Option<PathBuf>,
 
@@ -452,12 +451,12 @@ struct SyncArgs {
 
     /// The MIDI channel, 1 to 16, that plays the vocal line. `M` changes it in the editor.
     ///
-    /// Left out, the editor finds the channel from your taps.
+    /// If omitted, the editor detects the channel from your taps.
     #[arg(long = "sync-melody-channel", value_name = "CHANNEL", requires = "song",
           value_parser = clap::value_parser!(u8).range(1..=16))]
     melody_channel: Option<u8>,
 
-    /// Milliseconds `--sync` moves each tap by. Defaults to the lyric timing offset in settings.
+    /// Milliseconds to shift each `--sync` tap. Defaults to the lyric timing offset in settings.
     #[arg(
         long = "sync-tap-offset-ms",
         value_name = "MS",

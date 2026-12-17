@@ -84,45 +84,45 @@ const EXIT_NO_TERMINAL: u8 = 3;
 #[derive(Parser, Debug)]
 #[command(
     name = "km-pick",
-    about = "A checkbox list on a terminal, for a shell script that has rows and wants a choice",
-    long_about = "Reads `<key>\\t<flags>\\t<label>` rows from --rows, draws them as a checkbox list, \
-                  and writes the chosen keys to --out, one per line, in input order.\n\n\
-                  `flags` is comma-separated: `on` starts a row ticked, `no` means it may be seen \
-                  but not chosen. The label is drawn as it stands.\n\n\
-                  Exit 1 means canceled and nothing was written; 3 means there is no terminal."
+    about = "Show a checkbox list in the terminal and write the chosen rows, for shell scripts",
+    long_about = "Reads `<key>\\t<flags>\\t<label>` rows from --rows, shows them as a checkbox \
+                  list, and writes the chosen keys to --out, one per line, in input order.\n\n\
+                  `flags` is comma-separated: `on` starts a row checked, and `no` shows a row that \
+                  cannot be chosen. The label is shown as is.\n\n\
+                  Exit code 1 means canceled and nothing was written; 3 means there is no terminal."
 )]
 struct Cli {
-    /// The rows to draw: `<key>\t<flags>\t<label>`, one per line, in the order they appear.
+    /// Rows to show: `<key>\t<flags>\t<label>`, one per line, in display order.
     ///
-    /// A file and not stdin, because stdin is where the prompt reads its keys on Windows.
+    /// Read from a file, not stdin, because on Windows the prompt reads keys from stdin.
     #[arg(long, value_name = "FILE")]
     rows: PathBuf,
 
-    /// Where to write the chosen keys, one per line, in input order.
+    /// File to write the chosen keys to, one per line, in input order.
     ///
-    /// Not stdout: the prompt owns the terminal while it runs, and a redraw in a caller's `$(...)`
-    /// would be a corrupt answer rather than a visible fault.
+    /// Not stdout, because the prompt uses the terminal while it runs and its output would mix
+    /// with the answer in a caller's `$(...)`.
     #[arg(long, value_name = "FILE")]
     out: PathBuf,
 
-    /// What to say above the list. May contain newlines; the last line is a good place for the
-    /// caller's own column header, since the labels below it are already aligned.
+    /// Text shown above the list. May contain newlines; the last line is a good place for a column
+    /// header, since the labels below it are aligned.
     #[arg(long, default_value = "Choose")]
     title: String,
 
-    /// Refuse to confirm more than this many. 0 is no limit.
+    /// Maximum number of rows that can be chosen. 0 means no limit.
     #[arg(long, default_value_t = 0, value_name = "N")]
     max: usize,
 
-    /// How many rows to show at once.
+    /// Number of rows to show at once.
     #[arg(long, default_value_t = 15, value_name = "N")]
     page_size: usize,
 
-    /// What to say when a `no` row is ticked. `{}` is replaced by that row's key.
+    // Refusing a whole selection because one row in it was unavailable is how somebody loses eight
+    // decisions to one mistake, so the message is shown with the list still up.
+    /// Message shown when a `no` row is checked. `{}` is replaced by that row's key.
     ///
-    /// Said at the prompt, with the list still up and every other tick intact — refusing a whole
-    /// selection because one row in it was unavailable is how somebody loses eight decisions to one
-    /// mistake.
+    /// It is shown at the prompt, with the list still open and every other choice kept.
     #[arg(long, default_value = "{} cannot be chosen", value_name = "TEXT")]
     refusal: String,
 }

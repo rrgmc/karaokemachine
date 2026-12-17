@@ -24,18 +24,19 @@ use tracing_subscriber::util::SubscriberInitExt as _;
 use crate::autostart::{self, Launch, Switch};
 use crate::{Dirs, Library, default_bind, resolve_bind};
 
-/// The song library server: the household's packages and wallpaper packs, for every machine.
+/// Song library server that shares packages and wallpaper packs with every machine.
 #[derive(Debug, Parser)]
 #[command(name = "km-library", version)]
 pub struct Cli {
-    /// Keep settings, the catalog and the packages here instead of in the platform's directories.
+    /// Folder for settings, the catalog and packages, instead of the default location.
     #[arg(long, value_name = "DIR")]
     pub data_dir: Option<PathBuf>,
 
-    /// Bind to this address for this run: a port alone, or `ADDRESS:PORT`.
+    /// Address to listen on for this run: a port, or `ADDRESS:PORT`.
     ///
-    /// A port alone keeps every interface and changes only the port. Use `--data-dir` as well, or
-    /// two libraries on two ports will share one catalog and one packages folder.
+    /// A port alone listens on every network interface and changes only the port. Use
+    /// `--data-dir` as well, or two libraries on two ports will share one catalog and one packages
+    /// folder.
     #[arg(long, value_name = "ADDR")]
     pub api_bind: Option<String>,
 
@@ -43,20 +44,20 @@ pub struct Cli {
     #[arg(long, value_name = "PORT", conflicts_with = "api_bind")]
     pub port: Option<u16>,
 
-    /// What to log, as a `tracing` filter. `RUST_LOG` is read when this is not given.
+    /// Log filter, in `tracing` syntax. If omitted, `RUST_LOG` is used.
     #[arg(long, value_name = "FILTER")]
     pub log: Option<String>,
 
-    /// Start the library when you sign in, or stop doing so, then exit.
+    /// Turn starting the library at sign-in on or off, then exit.
     ///
     /// On Windows this writes or removes a value under your `Run` key, and on macOS it adds or
     /// removes a login item. With `--data-dir`, a start at sign-in uses that folder too. On Linux
-    /// the library starts with the computer instead, with `sudo systemctl enable --now km-library`,
-    /// and this says so and exits with an error.
+    /// the library starts with the computer instead, using
+    /// `sudo systemctl enable --now km-library`; this option prints that and exits with an error.
     #[arg(long, value_name = "on|off", value_enum, conflicts_with_all = ["api_bind", "port", "background"])]
     pub autostart: Option<Switch>,
 
-    /// Start to the icon in the bar with no window. A start at sign-in passes this.
+    /// Start with only the tray or menu bar icon, and no window. Used when starting at sign-in.
     #[arg(long)]
     pub background: bool,
 }

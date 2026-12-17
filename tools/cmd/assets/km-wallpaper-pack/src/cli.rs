@@ -8,7 +8,7 @@ use std::path::PathBuf;
 
 use clap::{Parser, Subcommand};
 
-/// Builds a legibility-verified wallpaper pack from royalty-free stock photography.
+/// Build a wallpaper pack from royalty-free stock photos, checked for lyric readability.
 #[derive(Debug, Parser)]
 #[command(name = "km-wallpaper-pack", version, about, long_about = None)]
 pub struct Cli {
@@ -16,11 +16,11 @@ pub struct Cli {
     #[command(subcommand)]
     pub command: Command,
 
-    /// Where downloaded originals and search responses are kept.
+    /// Folder for downloaded originals and search responses.
     #[arg(long, default_value = "./.wpcache", global = true)]
     pub cache_dir: PathBuf,
 
-    /// Where the built pack goes.
+    /// Folder the built pack is written to.
     #[arg(long, default_value = "./out", global = true)]
     pub out: PathBuf,
 
@@ -36,33 +36,32 @@ pub struct Cli {
     // `assets/wallpapers/*.png`, so a `*.zip` entry would fail every build on a machine that has
     // never run this tool; the APK copies everything under `assets/` and counts it against the size
     // warning in `tools/port/machine/android/assets.sh`.
-    /// Where to also copy the finished zip.
+    /// Folder to also copy the finished zip to.
     ///
-    /// The pack itself is built in `--out`, and this is a copy. Use `--zip-dest ./out` for no copy.
+    /// The pack is built in `--out`, and this is a copy. Use `--zip-dest ./out` for no copy.
     ///
-    /// The default puts the pack where a `cargo run` from this checkout will show it, and where no
-    /// release can pick it up. To include a pack in a release, use
-    /// `--zip-dest ./assets/wallpapers`.
+    /// The default puts the pack where `cargo run` from this checkout shows it, and where no
+    /// release includes it. To include a pack in a release, use `--zip-dest ./assets/wallpapers`.
     ///
-    /// Note that a wallpaper folder in `local/assets/` replaces the bundled pictures rather than
-    /// adding to them, so the four built-in gradients are not shown while a pack is there. Copy them
-    /// across if you want both.
+    /// A wallpaper folder in `local/assets/` replaces the bundled pictures instead of adding to
+    /// them, so the four built-in gradients are not shown while a pack is there. Copy them across
+    /// if you want both.
     #[arg(long, default_value = "./local/assets/wallpapers", global = true)]
     pub zip_dest: PathBuf,
 
-    /// How many images to process at once. Defaults to the number of cores.
+    /// Number of images to process at once. Defaults to the number of CPU cores.
     #[arg(long, global = true)]
     pub jobs: Option<usize>,
 
-    /// Say what would happen without writing anything.
+    /// Show what would happen without writing anything.
     #[arg(long, global = true)]
     pub dry_run: bool,
 
-    /// Machine-readable output on stdout, for scripts and agents.
+    /// Print machine-readable JSON on stdout, for scripts and agents.
     #[arg(long, global = true)]
     pub json: bool,
 
-    /// More logging. Repeat for more still.
+    /// Print more detail. Repeat for more.
     #[arg(short, long, action = clap::ArgAction::Count, global = true)]
     pub verbose: u8,
 }
@@ -75,37 +74,37 @@ pub enum Command {
         /// The config file.
         #[arg(long, default_value = "config.toml")]
         config: PathBuf,
-        /// Re-ask the providers even when a cached response exists.
+        /// Query the providers again even when a cached response exists.
         #[arg(long)]
         refresh: bool,
     },
-    /// Measure, deduplicate and select, writing `analysis.json`. No network.
+    /// Measure, deduplicate and select images, and write `analysis.json`. Uses no network.
     Analyze {
         /// The config file.
         #[arg(long, default_value = "config.toml")]
         config: PathBuf,
         /// Re-decode every image instead of reusing cached measurements.
         ///
-        /// Needed only when this tool's own measuring code changes: the cache key covers the settings
-        /// a measurement depends on, but it cannot see an edit to `metrics.rs` or `process.rs`.
+        /// Only needed after a change to this tool's measuring code (`metrics.rs` or `process.rs`),
+        /// which the cache cannot detect. Changed settings are detected without it.
         #[arg(long)]
         remeasure: bool,
     },
-    /// Process the selected images and write the pack. No network.
+    /// Process the selected images and write the pack. Uses no network.
     Build {
         /// The config file.
         #[arg(long, default_value = "config.toml")]
         config: PathBuf,
-        /// Replace the pack an output directory already holds.
+        /// Replace an existing pack in the output folder.
         #[arg(long)]
         force: bool,
     },
-    /// Fetch, then analyze, then build.
+    /// Run fetch, analyze and build in order.
     All {
         /// The config file.
         #[arg(long, default_value = "config.toml")]
         config: PathBuf,
-        /// Replace the pack an output directory already holds.
+        /// Replace an existing pack in the output folder.
         #[arg(long)]
         force: bool,
         /// Re-decode every image instead of reusing cached measurements. See `analyze --remeasure`.
@@ -114,24 +113,24 @@ pub enum Command {
     },
     // For the set that ships with the machine: six or eight pictures chosen by eye rather than a
     // hundred filtered out of thousands, so there is nothing to search, no cache and no config file.
-    /// Build a pack from images you chose yourself, with a sidecar saying where each came from.
+    /// Build a pack from images you chose, with a credits file saying where each came from.
     ///
     /// Runs the same contrast check as a searched pack. Every image in the folder must be listed in
-    /// the sidecar, and an image that fails the check stops the run rather than being dropped.
+    /// the credits file. An image that fails the check stops the run instead of being skipped.
     Local {
         /// The folder of images to build from.
         #[arg(long, default_value = "./picks")]
         dir: PathBuf,
-        /// Where each image came from and under what license. Defaults to `credits.toml` in `--dir`.
+        /// File with each image's source and license. Defaults to `credits.toml` in `--dir`.
         #[arg(long)]
         credits: Option<PathBuf>,
-        /// Replace the pack an output directory already holds.
+        /// Replace an existing pack in the output folder.
         #[arg(long)]
         force: bool,
     },
-    /// Re-check a built pack against its own contrast gate.
+    /// Check a built pack again against its contrast threshold.
     Verify {
-        /// The pack directory.
+        /// The pack folder.
         #[arg(long, default_value = "./out")]
         pack: PathBuf,
     },

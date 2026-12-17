@@ -13,23 +13,23 @@ use km_carols::{Options, selection};
 #[derive(Parser)]
 #[command(name = "km-carols", version, about, long_about = None)]
 struct Cli {
-    /// The pinned hymnal, already fetched and verified by tools/dist/carols.sh.
+    /// The pinned hymnal file, already fetched and verified by tools/dist/carols.sh.
     #[arg(long)]
     source: PathBuf,
 
-    /// Where to write songs/, the .kmspec.yaml and CREDITS.md.
+    /// Folder to write songs/, the .kmspec.yaml and CREDITS.md to.
     #[arg(long, default_value = "dist/carols")]
     out: PathBuf,
 
-    /// The abc2midi to run. It is a build-time tool and is neither linked nor shipped.
+    /// Path to the abc2midi program. It is used only at build time and is not shipped.
     #[arg(long, default_value = "abc2midi")]
     abc2midi: PathBuf,
 
-    /// The pack's own version, which is not the workspace's.
+    /// Version of the carol pack, separate from the workspace version.
     #[arg(long, default_value = "1.0.0")]
     pack_version: String,
 
-    /// Keep the generated ABC beside each song, for when one sounds wrong.
+    /// Keep the generated ABC file next to each song, for troubleshooting.
     #[arg(long)]
     keep_abc: bool,
 }

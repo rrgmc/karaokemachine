@@ -47,14 +47,14 @@ pub const DEFAULT_PORT: u16 = 8181;
 /// This library's own tracing target.
 const SELF_TARGET: &str = env!("CARGO_CRATE_NAME");
 
-/// Build a karaoke package straight from a folder, marked uncurated.
+/// Build a karaoke package directly from a folder, marked as not curated.
 #[derive(Parser, Debug)]
 #[command(name = "km-package-simple", about, version)]
 struct Cli {
-    /// A folder to read as soon as the page opens.
+    /// Folder to load when the page opens.
     folder: Option<PathBuf>,
 
-    /// The port to serve the page on.
+    /// Port to serve the page on.
     #[arg(long, default_value_t = DEFAULT_PORT)]
     port: u16,
 
@@ -65,19 +65,19 @@ struct Cli {
     #[arg(long)]
     open: bool,
 
-    /// Show the page in your own browser rather than in a window of its own.
+    /// Show the page in your web browser instead of in its own window.
     #[arg(long)]
     browser: bool,
 
-    /// Also write this run's log to a file, in the folder the startup lines name.
+    /// Also write this run's log to a file, in the folder shown at startup.
     ///
-    /// `KM_LOG_FILE=1` does the same where there is no command line.
+    /// Set `KM_LOG_FILE=1` to do the same without a command line.
     #[arg(long)]
     log_file: bool,
 
     /// Print more detail. Repeat for more: `-v` for this tool and `km-pack`, `-vv` for everything.
     ///
-    /// `RUST_LOG` overrides this entirely when it is set.
+    /// `RUST_LOG` overrides this when it is set.
     #[arg(short, long, action = clap::ArgAction::Count)]
     verbose: u8,
 }

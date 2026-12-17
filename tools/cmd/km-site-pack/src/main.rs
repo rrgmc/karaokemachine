@@ -13,83 +13,83 @@ use km_pack::Rejection;
 use km_site_pack::{CrawlOptions, Event, Extensions, Options, PackageOptions, Report};
 use url::Url;
 
-/// Fetch the song files a site links, and build a package from them.
+/// Download the song files a site links to, and build a package from them.
 ///
-/// Reads the pages of one site, downloads every song file and archive they link into a folder,
-/// opens the archives, and builds a package from the songs that have words.
+/// Reads the pages of one site, downloads every song file and archive they link to into a
+/// folder, extracts the archives, and builds a package from the songs that have lyrics.
 ///
-/// The site's robots.txt is honoured. A file already in the folder is not downloaded again, so a
-/// run that was stopped carries on where it was.
+/// The site's robots.txt is respected. Files already in the folder are not downloaded again, so
+/// a stopped run continues where it left off.
 #[derive(Parser)]
 #[command(name = "km-site-pack", version, about, long_about)]
 struct Cli {
-    /// The address of the site, or of one folder of it. Pages outside that folder are not read.
+    /// Address of the site, or of one folder on it. Pages outside that folder are not read.
     #[arg(
         required_unless_present = "from_folder",
         conflicts_with = "from_folder"
     )]
     url: Option<String>,
 
-    /// The folder the files are downloaded into.
+    /// Folder to download the files into.
     #[arg(
         required_unless_present = "from_folder",
         conflicts_with = "from_folder"
     )]
     folder: Option<PathBuf>,
 
-    /// Use a folder as it stands: open its archives and build the package, with no download.
+    /// Use an existing folder: extract its archives and build the package without downloading.
     #[arg(long, value_name = "FOLDER")]
     from_folder: Option<PathBuf>,
 
-    /// How many links deep a page may be from the address given.
+    /// Maximum number of links to follow from the starting address.
     #[arg(long, default_value_t = 2)]
     depth: u32,
 
-    /// The most pages one run reads.
+    /// Maximum number of pages to read in one run.
     #[arg(long, default_value_t = 2000)]
     max_pages: usize,
 
-    /// The song-file extensions to take. A .zip archive is always opened for them.
+    /// Song file extensions to download. `.zip` archives are always searched for these too.
     #[arg(long, default_value = "kar,mid,midi", value_name = "LIST")]
     ext: String,
 
-    /// Milliseconds to leave between two requests. A longer wait the site asks for is honoured.
+    /// Milliseconds to wait between requests. A longer delay requested by the site is respected.
     #[arg(long, default_value_t = 500, value_name = "MS")]
     delay_ms: u64,
 
-    /// The package's name. The folder's name when not given.
+    /// Package name. Defaults to the folder name.
     #[arg(long)]
     name: Option<String>,
 
-    /// Who publishes the package.
+    /// Package publisher.
     #[arg(long)]
     publisher: Option<String>,
 
-    /// The package's version.
+    /// Package version.
     #[arg(long, default_value = "1.0.0", value_name = "VERSION")]
     package_version: String,
 
-    /// The language of a song whose file does not give one, as an ISO 639-1 code.
+    /// Language for songs whose file does not specify one, as an ISO 639-1 code.
     #[arg(long, default_value = "und", value_name = "CODE")]
     default_language: String,
 
-    /// Leave out a song whose suitability is below this number, from 0 to 10.
+    /// Leave out songs with a suitability below this number, from 0 to 10.
     #[arg(long, value_name = "N", value_parser = clap::value_parser!(u8).range(0..=10))]
     min_suitability: Option<u8>,
 
-    /// Put a file with no words into the package as well.
+    /// Also include files that have no lyrics in the package.
     #[arg(long)]
     keep_wordless: bool,
 
-    /// Where the package is written. The folder's parent when not given.
+    /// Folder to write the package to. Defaults to the parent of the song folder.
     #[arg(long, value_name = "DIR")]
     out_dir: Option<PathBuf>,
 
-    /// Download and unpack, and build no package.
+    /// Download and extract the files without building a package.
     #[arg(long)]
     no_package: bool,
 
-    /// List what a run would download, and write nothing.
+    /// List what would be downloaded, without writing anything.
     #[arg(long)]
     dry_run: bool,
 }

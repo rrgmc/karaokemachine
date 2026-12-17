@@ -76,10 +76,10 @@ pub const DEFAULT_PORT: u16 = 8180;
 pub struct Cli {
     // The same ordering `km_remote_core::find::locate` keeps — asked for, then remembered, then the
     // network — and [`crate::chosen`] is the file the middle one lives in.
-    /// The machine to send things to: an address or a full URL.
+    /// Machine to send files to: an address or a full URL.
     ///
-    /// A bare host or IP uses the machine's default port. Without this, the machine chosen last
-    /// time is used, and the page lists machines found on the network.
+    /// A host or IP without a port uses the machine's default port. Without this option, the
+    /// machine chosen last time is used, and the page lists machines found on the network.
     ///
     /// Applies to this run only and is not saved.
     #[arg(long, value_name = "ADDR")]
@@ -87,17 +87,17 @@ pub struct Cli {
 
     // Never the repository's `.wpcache`, and never the shared asset cache a development box keeps:
     // both belong to somebody else's work.
-    /// Where downloads, built packs and this program's settings are kept.
+    /// Folder for downloads, built packs and this program's settings.
     ///
     /// Defaults to this application's folder in the platform's data directory.
     #[arg(long, value_name = "PATH")]
     pub data_dir: Option<PathBuf>,
 
-    /// The port to serve the page on.
+    /// Port to serve the page on.
     #[arg(long, default_value_t = DEFAULT_PORT)]
     pub port: u16,
 
-    /// Serve on every network interface rather than loopback only.
+    /// Serve on every network interface instead of only on this computer.
     ///
     /// Not recommended. This program stores your API keys, can write files as you, and has no
     /// password. It prints a warning when this is used.
@@ -106,11 +106,11 @@ pub struct Cli {
 
     /// Open the page in a browser once the server is running.
     ///
-    /// Assumed when there is no console to print the address to.
+    /// This is the default when there is no console to print the address to.
     #[arg(long)]
     pub open: bool,
 
-    /// Use a browser rather than this program's own window.
+    /// Use your web browser instead of this program's own window.
     #[arg(long)]
     pub browser: bool,
 
@@ -124,12 +124,12 @@ pub struct Cli {
     /// Send this run's log to the ECAppLog viewer instead of the console.
     ///
     /// Give an address to reach a viewer on another computer:
-    /// `--ecapplog=192.168.1.x:13991`. The viewer does not have to be running yet — lines wait for
-    /// it and arrive when it opens.
+    /// `--ecapplog=192.168.1.x:13991`. The viewer does not have to be running yet; log lines are
+    /// queued and sent when it opens.
     ///
-    /// `KM_ECAPPLOG=1` does the same for every program at once.
+    /// Set `KM_ECAPPLOG=1` to do the same for every program.
     ///
-    /// `--log-file` is unaffected.
+    /// `--log-file` is not affected.
     #[arg(
         long,
         value_name = "ADDR",
@@ -140,10 +140,10 @@ pub struct Cli {
     )]
     pub ecapplog: Option<String>,
 
-    /// More logging. Repeat for more still.
+    /// Print more detail. Repeat for more.
     ///
-    /// `RUST_LOG` overrides it entirely when set, and `logging.level` in this program's
-    /// settings.json says the same thing for a run started from an icon.
+    /// `RUST_LOG` overrides this when it is set. To set the level when starting from an icon, use
+    /// `logging.level` in this program's settings.json.
     #[arg(short, long, action = clap::ArgAction::Count)]
     pub verbose: u8,
 }
