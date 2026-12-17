@@ -424,6 +424,28 @@ impl Held {
     };
 }
 
+/// Linux's `KEY_CONFIG`, which a remote sends for HID consumer usage `0x0C0183`, *Consumer Control
+/// Configuration*. SDL has no keycode or scancode for it.
+pub const EVDEV_KEY_CONFIG: u16 = 171;
+
+/// Maps a key SDL could not name to an action, by the Linux input code it arrived with.
+///
+/// **For a remote's button SDL has no name for.** Such a press reaches the machine as
+/// `Keycode::Unknown` with an unknown scancode, and only SDL's `raw` field still says which button it
+/// was. That field is platform-defined, and it is the evdev code only where SDL reads the input
+/// devices itself, as on the appliance; the caller decides whether that is so here.
+///
+/// **`KEY_CONFIG` is the guide melody.** A remote measured key by key carries it beside the number
+/// pad's `3`, where a singer finds it without looking, and nothing else on the machine claims what a
+/// configuration key means.
+#[must_use]
+pub fn action_for_evdev(code: u16) -> Option<DisplayAction> {
+    match code {
+        EVDEV_KEY_CONFIG => Some(DisplayAction::ToggleMelody),
+        _ => None,
+    }
+}
+
 /// Maps a key press to an action, or `None` if the key is not bound.
 ///
 /// **The modifiers are read here rather than in the event loop**, deliberately. `Ctrl+0`, `Alt+1`
@@ -775,6 +797,17 @@ mod tests {
     /// No bare letter presses anything: a letter is the start of a song search, which the event
     /// loop decides before this table is asked. A letter bound here would be a command reached
     /// only where search is off, and a trap everywhere it is not.
+    #[test]
+    fn a_remotes_config_key_is_the_melody_and_other_unnamed_keys_are_nothing() {
+        assert_eq!(
+            action_for_evdev(EVDEV_KEY_CONFIG),
+            Some(DisplayAction::ToggleMelody)
+        );
+        assert_eq!(action_for_evdev(0), None);
+        // `KEY_NEXTSONG`: SDL names it, so it never comes this way, and must not become a skip here.
+        assert_eq!(action_for_evdev(163), None);
+    }
+
     #[test]
     fn no_bare_letter_is_bound() {
         for letter in 'a'..='z' {

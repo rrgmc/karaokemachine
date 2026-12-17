@@ -28,7 +28,9 @@ use km_display::numbers::{NumberAction, NumberEntry};
 use km_display::text::Fonts;
 use km_display::theme::Theme;
 use km_display::wallpaper::{Fit, Loader, Playlist, Schedule, Shuffle, WallpaperConfig};
-use km_display::{DisplayAction, Held, action_for, pixel_density, window_to_pixels};
+use km_display::{
+    DisplayAction, Held, action_for, action_for_evdev, pixel_density, window_to_pixels,
+};
 use km_queue::Transport;
 use sdl3::event::Event as SdlEvent;
 use sdl3::keyboard::Mod;
@@ -2603,6 +2605,7 @@ fn run_with(
                     scancode,
                     keymod,
                     repeat,
+                    raw,
                     ..
                 } => {
                     // Copy, cut and paste in the search field. `sm-ui`'s field has no clipboard of
@@ -2711,6 +2714,15 @@ fn run_with(
                         Some(DisplayAction::Skip)
                     } else {
                         action_for(bound, held)
+                            // A remote button SDL cannot name, by its Linux input code. `raw` is
+                            // that code only under SDL's own evdev and Wayland back ends, which
+                            // is what a Linux machine runs on; elsewhere it means something else.
+                            .or_else(|| {
+                                (cfg!(target_os = "linux")
+                                    && key == sdl3::keyboard::Keycode::Unknown)
+                                    .then(|| action_for_evdev(raw))
+                                    .flatten()
+                            })
                     };
                     let Some(action) = bound_action else {
                         // Named rather than silently dropped: a remote whose button arrives as an
