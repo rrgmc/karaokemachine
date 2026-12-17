@@ -193,10 +193,10 @@ demo-delay-bad = That is not a number of seconds.
 
 # On the Playback pane, beside demo mode, because both cards say what the machine does when nobody
 # is singing.
-end-on-silence-hint = Some files go on in silence after the music stops.
-end-on-silence-enabled = End a song where the rest is silent
-end-on-silence-on = The machine ends a song when the rest of it is silent.
-end-on-silence-off = The machine plays every song to the end of its file.
+end-on-silence-hint = Some files run on in silence after the music ends.
+end-on-silence-enabled = Skip the silence at the end of a song
+end-on-silence-on = The machine moves to the next song as soon as the music ends.
+end-on-silence-off = The machine plays every song to the end of its file, silence included.
 
 # A recorded song is a video, an MP3+G song, or an UltraStar or LRC song. The hint names the cost,
 # because the cost is the reason somebody turns this off.

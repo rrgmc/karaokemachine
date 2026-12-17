@@ -37,7 +37,7 @@ changed.
 | **General** | The machine's name and addresses, the language of its screen, whether a Windows or macOS window shows its Menu, and restart or power off |
 | **Access** | The password, who may do what, and signing every phone and browser out |
 | **Singers and queue** | The queue order, what the machine asks of a singer, and the night after a restart |
-| **Playback** | The announcement before each song, demo mode, whether a song ends when the rest is silent, and whether a recorded song changes key and tempo |
+| **Playback** | The announcement before each song, demo mode, whether to skip the silence at the end of a song, and whether a recorded song changes key and tempo |
 | **Developer** | Debugging, the console and the performance overlay |
 
 **The Songs tab says whether the machine takes linked packages.** The **Linked packages** section has

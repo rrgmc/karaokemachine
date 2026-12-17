@@ -173,10 +173,10 @@ demo-delay-bad = Isso não é um número de segundos.
 
 ## O fim de uma música
 
-end-on-silence-hint = Alguns arquivos continuam em silêncio depois que a música para.
-end-on-silence-enabled = Encerrar a música quando o resto é silêncio
-end-on-silence-on = A máquina encerra a música quando o resto dela é silêncio.
-end-on-silence-off = A máquina toca cada música até o fim do arquivo.
+end-on-silence-hint = Alguns arquivos continuam em silêncio depois que a música acaba.
+end-on-silence-enabled = Pular o silêncio no fim da música
+end-on-silence-on = A máquina passa para a próxima música assim que a música acaba.
+end-on-silence-off = A máquina toca cada música até o fim do arquivo, com o silêncio.
 
 ## Tom e ritmo das músicas gravadas
 
