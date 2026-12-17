@@ -2359,7 +2359,7 @@ mod tests {
         )
         .await;
         assert_eq!(status, axum::http::StatusCode::OK);
-        assert!(made.contains("Made Vol 1"), "{made}");
+        assert!(made.contains("Created Vol 1"), "{made}");
 
         let packages = state
             .workspace()
@@ -4521,7 +4521,7 @@ mod tests {
         // The count is of songs somebody has touched, not of the corpus -- three songs were scanned
         // and nothing has been typed on any of them.
         assert!(
-            html.contains("0 songs carry something you typed"),
+            html.contains("0 songs have changes you made"),
             "the panel is counting the corpus rather than the corrections: {html}"
         );
     }
@@ -5460,7 +5460,7 @@ mod tests {
         )
         .await;
         assert_eq!(status, axum::http::StatusCode::OK);
-        assert!(said.contains("to-check is a working list"), "{said}");
+        assert!(said.contains("to-check is now a working list"), "{said}");
 
         let (_, aside) = get(&state, &format!("/songs/{song}/row")).await;
         assert!(aside.contains("&#9733;"), "still in a list: {aside}");
@@ -6019,7 +6019,7 @@ mod tests {
 
         assert_eq!(status, axum::http::StatusCode::OK);
         assert!(
-            html.contains("1 already had capitals of their own"),
+            html.contains("1 already had mixed capitalization"),
             "{html}"
         );
     }

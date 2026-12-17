@@ -5531,7 +5531,7 @@ mod tests {
         // `&#38;` rather than `&amp;`: the label comes out of the catalog now, and askama escapes an
         // ampersand numerically. The two are the same character to a reader.
         assert!(
-            html.contains(r#"<button class="primary">Create &#38; file</button>"#),
+            html.contains(r#"<button class="primary">Create &#38; add</button>"#),
             "{html}"
         );
         assert!(html.contains(r#"class="row picker-actions""#), "{html}");
