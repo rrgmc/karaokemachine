@@ -134,7 +134,7 @@ pub const DEFAULT_PORT: u16 = 8178;
 #[derive(Parser)]
 #[command(
     name = "km-package-builder",
-    about = "Browse a folder of karaoke files and curate them into packages",
+    about = "Browse a folder of karaoke files, organize the songs, and build packages from them",
     version
 )]
 struct Cli {

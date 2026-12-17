@@ -3613,7 +3613,7 @@ mod tests {
         let rebuilt = row("1.0.0", true);
         assert_eq!(
             raise_version_says(&rebuilt, sm_locale::Locale::English),
-            "raise the version to 1.0.1 on this build"
+            "increase the version to 1.0.1 on this build"
         );
         let named = crate::build::default_out_path(std::path::Path::new("/corpus"), &rebuilt, true);
         assert!(
@@ -3627,7 +3627,7 @@ mod tests {
         let first = row("1.0.0", false);
         assert_eq!(
             raise_version_says(&first, sm_locale::Locale::English),
-            "raise the version on every build after this one"
+            "increase the version on every build after this one"
         );
         assert!(
             crate::build::default_out_path(std::path::Path::new("/corpus"), &first, true)
@@ -3723,7 +3723,7 @@ mod tests {
             current: true,
             library: false,
         }]);
-        assert!(html.contains("already set"));
+        assert!(html.contains("already selected"));
         // **No password note any more.** It came from an mDNS TXT record that no longer exists —
         // every machine has a password, so a flag saying so on every row carried no information.
         assert!(
@@ -3891,7 +3891,7 @@ mod tests {
     fn the_saved_strip_is_drawn_before_anything_is_saved() {
         let empty = no_saved().in_english().expect("render");
         assert!(empty.contains(r#"id="saved-filters""#), "{empty}");
-        assert!(empty.contains("Nothing saved yet"), "{empty}");
+        assert!(empty.contains("No saved filters yet"), "{empty}");
         assert!(empty.contains(r#"name="saved_name""#), "{empty}");
         // Drawn from the page, so it replaces nothing.
         assert!(!empty.contains("hx-swap-oob"), "{empty}");
@@ -3905,7 +3905,7 @@ mod tests {
         .expect("render");
         assert!(filled.contains(r#"hx-swap-oob="true""#), "{filled}");
         assert!(filled.contains(r#"href="/songs?language=pt""#), "{filled}");
-        assert!(!filled.contains("Nothing saved yet"), "{filled}");
+        assert!(!filled.contains("No saved filters yet"), "{filled}");
         assert!(
             filled.contains("/songs/saved-filters/4/delete"),
             "and a way to forget it: {filled}"
@@ -3937,7 +3937,7 @@ mod tests {
             "the rewrite asks first: {html}"
         );
         assert!(
-            html.contains("Forget the saved filter “Portuguese”"),
+            html.contains("Delete the saved filter “Portuguese”"),
             "and so does the forget: {html}"
         );
     }
@@ -4288,7 +4288,7 @@ mod tests {
             wave < held && held < gone,
             "rows out of number order:\n{html}"
         );
-        assert!(html.contains("Held for"), "{html}");
+        assert!(html.contains("Reserved for"), "{html}");
         assert!(
             html.contains(r#"<a href="/songs/ghi789">Insensatez</a>"#),
             "the song held for is not a link:\n{html}"
@@ -4441,10 +4441,10 @@ mod tests {
                     temporary: true,
                 },
             ],
-            adding: "12 go in".to_owned(),
-            removing: "3 come out".to_owned(),
-            returning: Some("1 goes back to its held number".to_owned()),
-            keeping: "200 stay where they are".to_owned(),
+            adding: "12 will be added".to_owned(),
+            removing: "3 will be removed".to_owned(),
+            returning: Some("1 will get its reserved number back".to_owned()),
+            keeping: "200 will stay as they are".to_owned(),
             new_volumes: Some("this starts a new volume".to_owned()),
         }
         .in_english()
@@ -4452,11 +4452,14 @@ mod tests {
         assert!(html.contains("Bossa nova"), "{html}");
         assert!(html.contains("to check"), "{html}");
         assert!(
-            html.contains("3 come out"),
+            html.contains("3 will be removed"),
             "the half an add never says:\n{html}"
         );
         assert!(html.contains("this starts a new volume"), "{html}");
-        assert!(html.contains("1 goes back to its held number"), "{html}");
+        assert!(
+            html.contains("1 will get its reserved number back"),
+            "{html}"
+        );
         assert!(
             html.contains(r#"hx-post="/packages/vol1/sync?confirm=1""#),
             "the button writes what was counted:\n{html}"
@@ -4932,7 +4935,7 @@ mod tests {
             plain.contains("id=\"play-abc123\""),
             "the button is addressable, which is what lets it be swapped later: {plain}"
         );
-        assert!(plain.contains("play it on the karaoke machine"), "{plain}");
+        assert!(plain.contains("play on the karaoke machine"), "{plain}");
 
         let played = SongRowFragment::new(song, false, Choice::languages_in(&[], None))
             .with_last_played(Some("abc123".to_owned()))
@@ -5136,7 +5139,7 @@ mod tests {
     #[test]
     fn a_toast_over_a_table_leaves_the_table_where_it_is() {
         let response =
-            toast_only_leaving_the_target(&Toast::bad("The list could not be drawn again."));
+            toast_only_leaving_the_target(&Toast::bad("The list could not be refreshed."));
         assert_eq!(
             response
                 .headers()
@@ -5163,7 +5166,7 @@ mod tests {
                 unlit: Vec::new(),
             },
             Some("bulk-delete-result"),
-            &Toast::good("Threw away 2 songs."),
+            &Toast::good("Deleted 2 songs."),
             sm_locale::Locale::English,
         );
         let html = std::str::from_utf8(&response_body(response))
@@ -5173,7 +5176,7 @@ mod tests {
             html.contains(r#"<span id="bulk-delete-result" hx-swap-oob="true"></span>"#),
             "{html}"
         );
-        assert!(html.contains("Threw away 2 songs."), "{html}");
+        assert!(html.contains("Deleted 2 songs."), "{html}");
     }
 
     /// The bytes of a response, for the tests above.
@@ -5262,7 +5265,7 @@ mod tests {
         );
         // The other way of taking more than one row has nowhere else to be named: it is a gesture
         // rather than a control, so the box beside it is what a person hovers to find it.
-        assert!(head.contains("shift-click"), "{head}");
+        assert!(head.contains("Shift-click"), "{head}");
         // And the rows it acts on are still the ones that are.
         assert!(html.contains("name=\"song_id\""), "{html}");
     }
@@ -5472,7 +5475,7 @@ mod tests {
             "each favorite is offered by the name it was made under: {html}"
         );
         assert!(
-            html.contains("take it out of Parties"),
+            html.contains("remove from Parties"),
             "the one it is already in offers to unfile it: {html}"
         );
         assert!(
@@ -6134,7 +6137,7 @@ mod tests {
 
         let html = draw(None);
         assert!(!html.contains("hidden-version"), "{html}");
-        assert!(html.contains("this row stands for 3 files"), "{html}");
+        assert!(html.contains("this row represents 3 files"), "{html}");
     }
 
     #[test]
@@ -6500,7 +6503,7 @@ mod tests {
         // The folder is there and the curation is gone. **Not** "not found": the songs are still on
         // the disk, and somebody who reads that goes looking for a missing drive.
         let gone = draw(row(true, crate::browse::Indexed::No));
-        assert!(gone.contains("its curation database is gone"), "{gone}");
+        assert!(gone.contains("its database no longer exists"), "{gone}");
         assert!(!gone.contains("not found"), "{gone}");
         assert!(
             !pressable(&gone),
@@ -6517,7 +6520,7 @@ mod tests {
         let absent = draw(row(false, crate::browse::Indexed::No));
         assert!(absent.contains("not found"), "{absent}");
         assert!(
-            !absent.contains("its curation database is gone"),
+            !absent.contains("its database no longer exists"),
             "{absent}"
         );
         assert!(!pressable(&absent), "{absent}");
@@ -6657,11 +6660,11 @@ mod tests {
     #[test]
     fn a_failed_message_still_renders_its_text() {
         let fragment = MessageFragment {
-            text: "the karaoke machine is not answering".to_owned(),
+            text: "the karaoke machine is not responding".to_owned(),
             ok: false,
         };
         let html = fragment.in_english().expect("render");
-        assert!(html.contains("not answering"));
+        assert!(html.contains("not responding"));
         assert!(html.contains("error"), "{html}");
     }
 
@@ -6769,12 +6772,12 @@ mod tests {
         // The one that matters: an old database needs a full re-scan, and telling it to try a
         // shorter phrase would send somebody retyping forever.
         let unindexed = empty(true, false).in_english().expect("render");
-        assert!(unindexed.contains("re-read every file"), "{unindexed}");
+        assert!(unindexed.contains("Re-analyze everything"), "{unindexed}");
         assert!(unindexed.contains("/scan"), "{unindexed}");
 
         let no_match = empty(true, true).in_english().expect("render");
         assert!(no_match.contains("Not found"), "{no_match}");
-        assert!(!no_match.contains("re-read every file"), "{no_match}");
+        assert!(!no_match.contains("Re-analyze everything"), "{no_match}");
     }
 
     /// The Open page draws no directory listing, and offers a button that fetches one.
@@ -7199,7 +7202,7 @@ mod tests {
         assert!(running.contains(r#"class="step done""#), "{running}");
         assert!(running.contains(r#"class="step waiting""#), "{running}");
         assert!(
-            running.contains("measuring the corpus for the query planner"),
+            running.contains("optimizing the database"),
             "the step to come is named: {running}"
         );
         assert!(running.contains("only if something changed"), "{running}");
@@ -7224,7 +7227,7 @@ mod tests {
         progress.tail_skipped = true;
         let tail = draw(progress.clone(), false);
         assert!(tail.contains("every file was read and saved"), "{tail}");
-        assert!(!tail.contains("only partly scanned"), "{tail}");
+        assert!(!tail.contains("not marked as scanned"), "{tail}");
     }
 
     /// Only a run that reached its end is drawn as done: a stopped or failed one ended too.
@@ -7346,7 +7349,7 @@ mod tests {
 
         let rung = |name: &str| rung_state(&panel, name);
         assert_eq!(
-            rung("folding titles for the browse order"),
+            rung("preparing titles for sorting"),
             "running",
             "the rung in hand is not the one marked: {panel}"
         );
@@ -7356,7 +7359,7 @@ mod tests {
             "a rung the open climbed past is left waiting for ever: {panel}"
         );
         assert_eq!(
-            rung("gathering statistics over the whole corpus"),
+            rung("gathering statistics for the whole corpus"),
             "waiting",
             "a rung still to come is not offered as still to come: {panel}"
         );
@@ -7431,7 +7434,7 @@ mod tests {
             "a rung the open climbed past before the failure reads as one it never reached: {panel}"
         );
         assert!(
-            said("gathering statistics over the whole corpus").contains("not reached"),
+            said("gathering statistics for the whole corpus").contains("not run"),
             "a rung after the failure reads as one there was nothing to do: {panel}"
         );
         assert!(

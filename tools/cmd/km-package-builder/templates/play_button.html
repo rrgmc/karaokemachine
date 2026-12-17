@@ -8,7 +8,7 @@
   {% if playing %}<input type="hidden" class="lit-play" name="lit" value="{{ song_id }}">{% endif %}
   <button type="button"
           class="{% if playing %}primary{% endif %}"
-          title="{% if playing %}the last song sent to the karaoke machine &mdash; play it again{% else %}play it on the karaoke machine{% endif %}"
+          title="{% if playing %}the last song sent to the karaoke machine. Click to play it again{% else %}play on the karaoke machine{% endif %}"
           hx-post="/songs/{{ song_id }}/play?as=toast" hx-include=".lit-play" hx-target="#action-result" hx-swap="innerHTML">&#9654;</button>
 </span>
 {% endmacro %}

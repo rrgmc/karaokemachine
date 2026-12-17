@@ -337,9 +337,9 @@ pub async fn open_in_browser(AxumState(state): AxumState<State>, body: String) -
         Ok(Err(error)) => {
             crate::views::toast_only(&Toast::bad(format!("Could not open a browser: {error}")))
         }
-        Err(error) => {
-            crate::views::toast_only(&Toast::bad(format!("The worker thread died: {error}")))
-        }
+        Err(error) => crate::views::toast_only(&Toast::bad(format!(
+            "The background task stopped unexpectedly: {error}"
+        ))),
     }
 }
 
@@ -2739,8 +2739,8 @@ pub async fn bulk_language(AxumState(state): AxumState<State>, action: BulkActio
         };
         if count == 0 {
             return MessageFragment::failed(match (whole_filter, ticked.is_empty()) {
-                (false, true) => "Nothing is ticked.".to_owned(),
-                (false, false) => "Nothing ticked has an empty language.".to_owned(),
+                (false, true) => "No songs are selected.".to_owned(),
+                (false, false) => "None of the selected songs is missing a language.".to_owned(),
                 (true, _) => "Nothing matches that filter.".to_owned(),
             });
         }
@@ -2751,10 +2751,10 @@ pub async fn bulk_language(AxumState(state): AxumState<State>, action: BulkActio
                 .map(|c| c.label)
                 .collect()
         } else {
-            vec![format!("{} ticked", ticked.len())]
+            vec![format!("{} selected", ticked.len())]
         };
         if only_unset {
-            filters.push("no language yet".to_owned());
+            filters.push("no language set".to_owned());
         }
         let (subject, confirm) =
             confirm_words(state.locale(), count, "confirm-songs", "confirm-set");
@@ -2867,7 +2867,7 @@ pub async fn bulk_tag(AxumState(state): AxumState<State>, action: BulkAction) ->
         };
         if count == 0 {
             return MessageFragment::failed(match whole_filter {
-                false => "Nothing is ticked.".to_owned(),
+                false => "No songs are selected.".to_owned(),
                 true => "Nothing matches that filter.".to_owned(),
             });
         }
@@ -2878,7 +2878,7 @@ pub async fn bulk_tag(AxumState(state): AxumState<State>, action: BulkAction) ->
                 .map(|chip| chip.label)
                 .collect()
         } else {
-            vec![format!("{} ticked", ticked.len())]
+            vec![format!("{} selected", ticked.len())]
         };
         let (subject, confirm) = confirm_words(
             state.locale(),
@@ -3008,9 +3008,9 @@ pub async fn bulk_delete(AxumState(state): AxumState<State>, action: BulkAction)
         };
         if count == 0 {
             return MessageFragment::failed(match (whole_filter, ticked.is_empty()) {
-                (false, true) => "Nothing is ticked.".to_owned(),
-                (false, false) if restoring => "Nothing ticked was deleted.".to_owned(),
-                (false, false) => "Everything ticked is already deleted.".to_owned(),
+                (false, true) => "No songs are selected.".to_owned(),
+                (false, false) if restoring => "None of the selected songs is deleted.".to_owned(),
+                (false, false) => "All the selected songs are already deleted.".to_owned(),
                 (true, _) => "Nothing matches that filter.".to_owned(),
             });
         }
@@ -3021,7 +3021,7 @@ pub async fn bulk_delete(AxumState(state): AxumState<State>, action: BulkAction)
                 .map(|chip| chip.label)
                 .collect()
         } else {
-            vec![format!("{} ticked", ticked.len())]
+            vec![format!("{} selected", ticked.len())]
         };
         let (subject, confirm) = confirm_words(
             state.locale(),
@@ -3516,7 +3516,7 @@ pub async fn bulk_favorite(AxumState(state): AxumState<State>, action: BulkActio
         };
         if count == 0 {
             return MessageFragment::failed(match whole_filter {
-                false => "Nothing is ticked.".to_owned(),
+                false => "No songs are selected.".to_owned(),
                 true => "Nothing matches that filter.".to_owned(),
             });
         }
@@ -3535,7 +3535,7 @@ pub async fn bulk_favorite(AxumState(state): AxumState<State>, action: BulkActio
                 .map(|chip| chip.label)
                 .collect()
         } else {
-            vec![format!("{} ticked", ticked.len())]
+            vec![format!("{} selected", ticked.len())]
         };
         let (subject, confirm) = confirm_words(
             state.locale(),
@@ -3659,7 +3659,7 @@ pub async fn reanalyze(AxumState(state): AxumState<State>, action: BulkAction) -
                 .map(|chip| chip.label)
                 .collect()
         } else {
-            vec![format!("{} ticked", ticked.len())]
+            vec![format!("{} selected", ticked.len())]
         };
         let count = u32::try_from(paths.len()).unwrap_or(u32::MAX);
         let (subject, confirm) =
@@ -4036,7 +4036,7 @@ async fn redraw_over_the_write_clearing(
                     state.locale(),
                 ),
                 Err(error) => crate::views::toast_only_leaving_the_target(&Toast::bad(format!(
-                    "{said} The list could not be drawn again: {error}"
+                    "{said} The list could not be refreshed: {error}"
                 ))),
             };
         }
@@ -4050,7 +4050,7 @@ async fn redraw_over_the_write_clearing(
                     state.locale(),
                 ),
                 Err(error) => crate::views::toast_only_leaving_the_target(&Toast::bad(format!(
-                    "{said} The list could not be drawn again: {error}"
+                    "{said} The list could not be refreshed: {error}"
                 ))),
             };
         }
@@ -4060,7 +4060,7 @@ async fn redraw_over_the_write_clearing(
         Ok(rows) => rows,
         Err(error) => {
             return crate::views::toast_only_leaving_the_target(&Toast::bad(format!(
-                "{said} The list could not be drawn again: {error}"
+                "{said} The list could not be refreshed: {error}"
             )));
         }
     };
@@ -4429,7 +4429,7 @@ pub async fn favorite_into_new(
 
     match result {
         Ok(_) if reply.wants_row() => row_response(&state, &id, false).await,
-        Ok(name) => MessageFragment::ok(format!("Created {name} and filed it there.")),
+        Ok(name) => MessageFragment::ok(format!("Created {name} and added the song to it.")),
         Err(error) => MessageFragment::failed(error.say(state.locale())),
     }
 }
@@ -4544,7 +4544,7 @@ fn read_zipped(zip: &std::path::Path) -> Result<ZippedPlay, String> {
     let found = match km_pack::read_zip(zip) {
         km_pack::ZipVerdict::Song(found) => *found,
         km_pack::ZipVerdict::NotASong => {
-            return Err("it does not hold both files of a song".to_owned());
+            return Err("it does not contain both files of a song".to_owned());
         }
         refused => return Err(refused.refusal().unwrap_or_default()),
     };
@@ -4785,7 +4785,7 @@ pub async fn play(
     // whose machine is not the one they meant can see it in the sentence.
     let text = match client.is_loopback() {
         true => format!("Playing on {}.", client.base()),
-        false => format!("Sent to {} and playing.", client.base()),
+        false => format!("Uploaded to {} and playing.", client.base()),
     };
     let buttons = PlayedFragment {
         played_id: id,
@@ -4961,7 +4961,7 @@ pub async fn add_to_favorite(
         .map(ToOwned::to_owned)
         .collect();
     if songs.is_empty() {
-        return said(&reply, false, "Nothing was ticked.".to_owned());
+        return said(&reply, false, "No songs were selected.".to_owned());
     }
     let count = songs.len();
 
@@ -6246,7 +6246,7 @@ pub async fn add_to_package(
 
     if !whole_filter {
         if ticked.is_empty() {
-            return said(&reply, false, "Nothing was ticked.".to_owned());
+            return said(&reply, false, "No songs were selected.".to_owned());
         }
         return added(&state, &reply, package_id, ticked, false).await;
     }
@@ -6355,8 +6355,8 @@ async fn added(
             let (ok, mut text) = add_says(&result);
             if matched_more {
                 text.push_str(&format!(
-                    " The filter matched more songs than this package has room for, so the first {} \
-                     in this order went in.",
+                    " The filter matched more songs than this package has room for, so only the \
+                     first {} in this order were added.",
                     result.added
                 ));
             }
@@ -6390,16 +6390,16 @@ fn add_says(result: &crate::db::Added) -> (bool, String) {
     if result.no_room > 0 {
         if result.full {
             text.push_str(&format!(
-                " {} did not fit. A volume holds {} songs and this package's last one is full. Source \
-                 the package from favorites and a sync starts the next volume.",
+                " {} did not fit. A volume holds {} songs, and this package's last volume is full. \
+                 Fill the package from favorites instead, and a sync will start a new volume.",
                 result.no_room,
                 km_songcode::MAX_SLOT
             ));
         } else {
             text.push_str(&format!(
-                " {} did not fit. This package's numbers already reach {}, the last one a singer can \
-                 dial. Give it a lower first number on its own page and press Re-flow, which moves \
-                 every song down and frees the numbers above.",
+                " {} did not fit. This package's numbers already reach {}, the highest number a \
+                 singer can enter. Set a lower first number on the package's page and click \
+                 Renumber all songs, which moves every song down and frees the numbers above.",
                 result.no_room,
                 km_songcode::MAX_SLOT
             ));
@@ -6407,8 +6407,8 @@ fn add_says(result: &crate::db::Added) -> (bool, String) {
     }
     if result.clashed > 0 {
         text.push_str(&format!(
-            " {} of them {} another file of a song this package already had — kept, because two \
-             takes of one song can be two songs.",
+            " {} of them {} another copy of a song already in this package. Nothing was removed, \
+             because two recordings of a song can be different songs.",
             result.clashed,
             if result.clashed == 1 { "is" } else { "are" }
         ));
@@ -7620,7 +7620,7 @@ pub async fn install_package(
     };
 
     match sent {
-        Ok(said) => MessageFragment::ok(format!("Installed into {}. {said}", client.base())),
+        Ok(said) => MessageFragment::ok(format!("Installed on {}. {said}", client.base())),
         Err(error) => MessageFragment::failed(error.say(state.locale())),
     }
 }
@@ -7644,7 +7644,7 @@ fn duplicate_detail(report: &km_api::dto::InstallReportDto, locale: sm_locale::L
         report
             .duplicate_content
             .iter()
-            .map(|dupe| format!("{}: already here as {}", dupe.number, dupe.existing_number)),
+            .map(|dupe| format!("{}: already installed as {}", dupe.number, dupe.existing_number)),
         locale,
     )
 }
@@ -8669,7 +8669,7 @@ async fn song_bytes(state: &State, id: &str) -> Result<(PathBuf, Vec<u8>), Strin
     let reading = path.clone();
     let bytes = tokio::task::spawn_blocking(move || std::fs::read(&reading))
         .await
-        .map_err(|error| format!("the worker thread died: {error}"))?
+        .map_err(|error| format!("the background task stopped unexpectedly: {error}"))?
         .map_err(|error| format!("{}: {error}", path.display()))?;
     Ok((path, bytes))
 }
@@ -8694,7 +8694,7 @@ async fn load_song(
     };
     let song = tokio::task::spawn_blocking(move || Song::parse(&bytes, &options))
         .await
-        .map_err(|error| format!("the worker thread died: {error}"))?
+        .map_err(|error| format!("the background task stopped unexpectedly: {error}"))?
         .map_err(|error| format!("could not parse the file: {error}"))?;
     Ok((song, pinned))
 }
@@ -8872,7 +8872,7 @@ mod tests {
         .1;
         assert!(no_room.contains("2 did not fit."), "{no_room}");
         assert!(
-            no_room.contains("Re-flow"),
+            no_room.contains("Renumber all songs"),
             "numbers that ran to the end are re-flowed: {no_room}"
         );
         assert!(
@@ -8888,7 +8888,7 @@ mod tests {
         .1;
         assert!(full.contains("is full."), "{full}");
         assert!(
-            !full.contains("Re-flow"),
+            !full.contains("Renumber"),
             "re-flowing a package of every slot frees nothing: {full}"
         );
 
@@ -8901,7 +8901,7 @@ mod tests {
         })
         .1;
         assert!(both.contains("1 was already in it."), "{both}");
-        assert!(both.contains("1 of them is another file"), "{both}");
+        assert!(both.contains("1 of them is another copy"), "{both}");
     }
 
     /// A batch that placed nothing reads as a failure, whatever the sentence says.
@@ -8949,7 +8949,7 @@ mod tests {
         );
         assert!(cut.contains("with 999 songs."), "{cut}");
         assert!(
-            cut.contains("matched more songs than a package holds"),
+            cut.contains("matched more songs than a package can hold"),
             "the count is otherwise read as what the filter found: {cut}"
         );
 
@@ -9025,7 +9025,7 @@ mod tests {
         let swapped = swapped.render().expect("render");
         assert!(swapped.contains(r#"hx-swap-oob="true""#));
         assert!(
-            swapped.contains("Re-flow every number from 12"),
+            swapped.contains("Renumber all songs from 12"),
             "the button names the number it will use: {swapped}"
         );
     }
