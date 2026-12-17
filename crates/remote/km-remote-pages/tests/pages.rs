@@ -3454,7 +3454,7 @@ async fn the_offline_remote_shows_which_machine_it_is_using() {
         body.contains("Living Room"),
         "the name the owner gave the machine leads the card"
     );
-    assert!(body.contains("1204 songs in this copy"));
+    assert!(body.contains("1204 songs saved on this device"));
     assert!(body.contains("remembered"), "how it was arrived at");
     assert!(
         body.contains("/machine/rescan") && body.contains("/machine/refresh"),
@@ -4034,7 +4034,7 @@ async fn a_portuguese_page_has_no_english_and_no_untranslated_keys() {
             "shown<",
             "Rescan",
             "Refresh song list",
-            "songs in this copy",
+            "songs saved on this device",
             "Connected",
             "is not reachable",
             "No songs",
@@ -4056,7 +4056,7 @@ async fn a_portuguese_page_has_no_english_and_no_untranslated_keys() {
         "how the machine was arrived at: {setup}"
     );
     assert!(
-        setup.contains("músicas nesta cópia"),
+        setup.contains("músicas salvas neste aparelho"),
         "the copy count: {setup}"
     );
     let browse = harness.get_in("/", "pt-BR").await;
@@ -4770,7 +4770,7 @@ async fn neither_feature_exists_on_the_machines_own_remote() {
     ] {
         let body = harness.get(path).await;
         assert!(
-            body.contains("does not keep favorites"),
+            body.contains("Favorites are not available on this remote"),
             "{path} answered as if it did: {body}"
         );
     }
@@ -5105,7 +5105,7 @@ async fn a_folder_says_which_of_its_songs_the_machine_in_hand_does_not_have() {
         "{body}"
     );
     assert!(
-        body.contains("not in any song pack here"),
+        body.contains("not in any package on this device"),
         "the remedy line names what would fix it: {body}"
     );
     assert_eq!(
@@ -5202,7 +5202,7 @@ async fn a_restore_says_which_songs_it_could_not_place_and_why() {
         .await;
 
     assert!(
-        body.contains("song pack this device does not have"),
+        body.contains("package this device does not have"),
         "the remedy, not just a count: {body}"
     );
     assert!(body.contains("1001"), "and which song: {body}");
@@ -5379,7 +5379,7 @@ async fn the_setup_tab_is_on_both_remotes_and_carries_what_each_one_has() {
         "shown from the host level up: {group}"
     );
     assert!(
-        body.contains("Needs the machine&#39;s password"),
+        body.contains("Requires the machine&#39;s password"),
         "a link that always ends in a prompt says so before the tap: {body}"
     );
 }
@@ -5695,7 +5695,8 @@ async fn a_hidden_package_leaves_the_list_and_the_pickers_on_both_remotes() {
 
         let (_, _, empty) = harness.get_full("/?q=Kawaii", cookie).await;
         assert!(
-            empty.contains("Packages you hid under Setup, Packages are not searched."),
+            empty.contains("Packages hidden in Setup")
+                && empty.contains("Packages are not searched."),
             "an empty search says where the rest went: {empty}"
         );
 
@@ -5796,14 +5797,14 @@ async fn a_press_above_the_phones_level_changes_nothing() {
         Capabilities::online(),
     );
     let (_, _, body) = harness.post("/control/skip?fragment=nowbar").await;
-    assert!(body.contains("needs a code"), "{body}");
+    assert!(body.contains("code is required"), "{body}");
 
     let (_, _, body) = harness.post("/song/1001/now").await;
-    assert!(body.contains("needs a code"), "{body}");
+    assert!(body.contains("code is required"), "{body}");
 
     let (_, _, body) = harness.post("/song/1001/queue").await;
     assert!(
-        !body.contains("needs a code"),
+        !body.contains("code is required"),
         "a room that queues can queue: {body}"
     );
 }
@@ -5816,9 +5817,9 @@ async fn a_viewer_cannot_queue_or_turn_a_knob() {
         Capabilities::online(),
     );
     let (_, _, body) = harness.post("/song/1001/queue").await;
-    assert!(body.contains("needs a code"), "{body}");
+    assert!(body.contains("code is required"), "{body}");
     let (_, _, body) = harness.post("/control/transpose-up").await;
-    assert!(body.contains("needs a code"), "{body}");
+    assert!(body.contains("code is required"), "{body}");
 }
 
 /// A code typed on the Setup tab becomes a cookie, and the page reloads at the new level.
@@ -5858,7 +5859,7 @@ async fn a_code_is_kept_in_a_cookie_and_a_wrong_one_is_refused() {
     assert!(page.contains(r#"<body class="access-host""#), "{page}");
 
     let (_, body) = harness.post_form("/access", "code=nope").await;
-    assert!(body.contains("not right"), "{body}");
+    assert!(body.contains("incorrect"), "{body}");
 }
 
 // -- a phone, its singers and their turns ---------------------------------------------------------
@@ -6115,7 +6116,7 @@ async fn a_singer_takes_a_song_back_from_the_queue_tab() {
 
     let list = phone.post("/mine/1/withdraw").await;
     assert!(list.contains(r#"id="mine""#), "the list comes back: {list}");
-    assert!(list.contains("Taken back"), "{list}");
+    assert!(list.contains("Canceled"), "{list}");
     assert!(
         !list.contains(r#"hx-post="/mine/1/withdraw""#),
         "and a song taken back has nothing left to press: {list}"
@@ -6190,7 +6191,7 @@ async fn a_name_typed_later_names_the_same_singer() {
 
     // A singer keeps a name, so an empty box changes nothing.
     let kept = phone.post_form("/singer", "singer=").await;
-    assert!(kept.contains("A singer keeps a name"), "{kept}");
+    assert!(kept.contains("name cannot be removed"), "{kept}");
 }
 
 /// One phone holds several singers, and the choice between them appears with the second.
@@ -6208,7 +6209,7 @@ async fn a_second_singer_on_one_phone_brings_the_choice() {
 
     let nameless = phone.post_form("/singer/add", "singer=").await;
     assert!(
-        nameless.contains("Another singer needs a name"),
+        nameless.contains("Enter a name for the new singer"),
         "{nameless}"
     );
 
@@ -6267,7 +6268,7 @@ async fn each_room_level_offers_what_it_may_do() {
         Capabilities::online(),
     );
     let refused = watching.post("/song/1001/queue").await.2;
-    assert!(refused.contains("needs a code"), "{refused}");
+    assert!(refused.contains("code is required"), "{refused}");
     assert!(
         watching
             .get("/")
@@ -6288,10 +6289,10 @@ async fn each_room_level_offers_what_it_may_do() {
     );
     assert!(asking.post("/song/1001/queue").await.2.contains(">queued<"));
     let refused = asking.post("/song/1002/plain").await.2;
-    assert!(refused.contains("needs a code"), "{refused}");
+    assert!(refused.contains("code is required"), "{refused}");
     let refused = asking.post("/control/transpose-up").await.2;
     assert!(
-        refused.contains("needs a code"),
+        refused.contains("code is required"),
         "a singer's knobs need the queue level"
     );
 
@@ -6388,7 +6389,7 @@ async fn the_hosts_tab_is_for_the_host_level() {
     );
     let (status, _, lists) = asking.post("/host/accepting/off").await;
     assert_eq!(status, StatusCode::OK);
-    assert!(lists.contains("needs a code"), "{lists}");
+    assert!(lists.contains("code is required"), "{lists}");
 
     let host = Harness::online();
     let page = host.get("/host").await;
@@ -6532,11 +6533,11 @@ async fn a_closed_night_tells_the_phone_and_the_host_still_adds() {
     assert!(phone.post("/song/1001/queue").await.contains(">queued<"));
 
     let (_, _, lists) = harness.post("/host/accepting/off").await;
-    assert!(lists.contains("Closed. Phones cannot ask"), "{lists}");
+    assert!(lists.contains("Requests are closed. Phones cannot ask"), "{lists}");
     assert!(lists.contains(r#"hx-post="/host/accepting/on""#), "{lists}");
 
     let refused = phone.post("/song/1002/queue").await;
-    assert!(refused.contains("The night is closed"), "{refused}");
+    assert!(refused.contains("Song requests are closed"), "{refused}");
     let (_, added) = harness.post_form("/host/add/1003", "singer=Caio").await;
     assert!(added.contains("Queued Song 1003 for Caio"), "{added}");
 
@@ -6631,7 +6632,7 @@ async fn a_kept_evening_offers_the_host_two_choices_while_the_machine_waits() {
     let harness = Harness::with(stub, Capabilities::online());
     let lists = harness.get("/host/lists").await;
     assert!(
-        lists.contains("The machine kept an earlier evening"),
+        lists.contains("from an earlier evening"),
         "{lists}"
     );
     assert!(lists.contains(r#"hx-post="/host/continue""#), "{lists}");

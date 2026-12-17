@@ -1871,8 +1871,8 @@ mod tests {
     fn a_grayed_control_says_why_for_the_kind_of_song() {
         let video = card_for(km_kmpkg::SongKind::Video, false);
         for sentence in [
-            "This machine does not change the key of a video song.",
-            "This machine does not change the tempo of a video song.",
+            "Key change is not available for video songs.",
+            "Tempo change is not available for video songs.",
             "A video song has no guide melody.",
         ] {
             assert!(video.contains(sentence), "{sentence} is missing: {video}");
@@ -1987,13 +1987,13 @@ mod tests {
         };
         assert_eq!(
             message_for(&refusal, Locale::English).text,
-            "This machine does not change the key of a video song."
+            "Key change is not available for video songs."
         );
         // The article agrees with the noun, which is why the kind is an argument and not part of a
         // sentence the machine composed.
         assert_eq!(
             message_for(&refusal, Locale::BrazilianPortuguese).text,
-            "Esta máquina não muda o tom de uma música em vídeo."
+            "Não é possível mudar o tom de músicas em vídeo."
         );
     }
 
