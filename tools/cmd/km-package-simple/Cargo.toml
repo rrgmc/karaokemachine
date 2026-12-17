@@ -1,6 +1,6 @@
 [package]
 name = "km-package-simple"
-description = "Build an uncurated .kmpkg package straight from a folder of karaoke files"
+description = "Create an uncurated .kmpkg package directly from a folder of karaoke files"
 default-run = "km-package-simple"
 version.workspace = true
 edition.workspace = true

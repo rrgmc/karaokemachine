@@ -1,6 +1,6 @@
 [package]
 name = "km-carols"
-description = "Turn the pinned Open Hymnal ABC into karaoke MIDI for the Christmas carol pack"
+description = "Convert a fixed version of the Open Hymnal ABC files into karaoke MIDI for the Christmas carol pack"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

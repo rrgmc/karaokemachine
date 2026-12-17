@@ -1,6 +1,6 @@
 [package]
 name = "km-admin"
-description = "Find pictures and SoundFont banks for a karaoke machine, and send them to it"
+description = "Find pictures and SoundFont banks for a karaoke machine and send them to it"
 # Without a default, `cargo run -p km-admin --features desktop` refuses with "could not determine
 # which binary to run", because the console twin below only exists with that feature. The package
 # builder carries the same trap: a plain `cargo run` has one binary to choose from, and the

@@ -253,7 +253,7 @@ tools/                     # six folders and nothing loose -- see "How things he
     assets/                # **a second workspace**, excluded from the one above because these two
                            # need TLS from reqwest and km-package-builder needs it to have none.
                            # One root for the pair: one lockfile, one CI job, one fmt line.
-      km-wallpaper-pack/      # builds a legibility-verified wallpaper pack
+      km-wallpaper-pack/      # builds a wallpaper pack of photos that lyrics are easy to read over
       km-admin/           # KaraokeMachine Admin: a local web server that finds pictures (through
                            # km-wallpaper-pack's own three phases) and SoundFont banks (through the
                            # km-banks table), and uploads them to a machine. The fourth product,

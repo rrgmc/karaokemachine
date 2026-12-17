@@ -208,15 +208,15 @@ cat >> "$DEST/README.txt" <<'README'
 Running it
 ----------
 
-Double-click karaokemachine.exe. Nothing else appears: no console window beside the lyrics.
+Double-click karaokemachine.exe. No console window opens.
 
-This folder is portable: copy it anywhere, including a USB stick. The one rule is that the
-assets folder must stay beside karaokemachine.exe. That is where the instrument bank and the
-wallpapers live; without it the app still runs, but every instrument becomes a plain test tone
-and the screen shows a gradient instead of a wallpaper.
+This folder is portable: you can copy it anywhere, including a USB stick. Keep the assets folder
+next to karaokemachine.exe. It holds the instrument bank and the wallpapers; without it the app
+still runs, but every instrument plays as a plain test tone and the screen shows a gradient
+instead of a wallpaper.
 
-If there is a karaokemachine-console.exe beside it, that is the same machine with somewhere to
-print, for when you need to see why something did not start. Every command below works with either
+If there is a karaokemachine-console.exe next to it, that is the same app with a console window,
+for when you need to see why something did not start. Every command below works with either
 name.
 
 Nothing needs installing first, with one possible exception: the app links the Microsoft Visual
@@ -249,40 +249,40 @@ file:
 Options
 -------
 
-    --show-paths          where settings, the catalog, your packages and the assets are
+    --show-paths          show where the settings, catalog, packages and assets are
     --set-password PASS   set the admin password for the control API
-    --reset-password      go back to a freshly generated PIN, shown on the machine's screen
-    --song-book FILE      write every installed song to FILE as a PDF, to print. Read from the
-                          catalog as it stands, so start the machine once after adding a package
-    --book-name NAME      what that book says at the top left. Defaults to KaraokeMachine; worth
-                          setting if there is a machine in more than one room
-    --headless            no window: the API, the engine and the catalog only
-    --data-dir DIR        keep settings, the catalog and packages in DIR instead of your
+    --reset-password      replace the password with a new PIN, shown on the machine's screen
+    --song-book FILE      save a PDF list of every installed song to FILE, for printing. It
+                          uses the current catalog, so start the machine once after adding a
+                          package
+    --book-name NAME      the title at the top left of the song book. The default is
+                          KaraokeMachine; set it if you have machines in more than one room
+    --headless            run without a window: only the API, the player and the catalog
+    --data-dir DIR        store settings, the catalog and packages in DIR instead of your
                           user profile
-    --play FILE           play one MIDI or KAR file directly, bypassing packages
-    -v, -vv               say more in the log; -v is this app's own detail
-    --frame-stats         report the frame rate once a second, to answer "is it stuttering?"
-    --log-file            also write this run's log to a file, in a logs folder beside the
-                          catalog. Double-clicking karaokemachine.exe opens no console, so
-                          without this there is nowhere for it to say what went wrong. One file
-                          per run, the ten newest kept; --show-paths says where they are
-    --log-keep COUNT      how many of those to keep, or "all" to keep every one of them. This
-                          turns the log file on by itself. Each name carries the date and time
-                          the run started, so "all" leaves the machine's whole history there.
-                          A crash report is written whatever these two say, and is kept apart
-    --version
+    --play FILE           play one MIDI or KAR file directly, without a package
+    -v, -vv               write more detail to the log; -v adds this app's own detail
+    --frame-stats         show the frame rate once a second, to check for stuttering
+    --log-file            also save this run's log to a file in a logs folder next to the
+                          catalog. Double-clicking karaokemachine.exe opens no console, so this
+                          is the only way to see what went wrong. One file per run; the ten
+                          newest are kept. --show-paths shows where they are
+    --log-keep COUNT      how many log files to keep, or "all" to keep every one. This also
+                          turns on the log file. Each file name includes the date and time the
+                          run started. A crash report is always saved, in a separate file
+    --version             show the version number
 
-Settings live in settings.json, the song catalog in library.sqlite and your packages in a folder
-called packages, all three under your user profile. --show-paths prints exactly where. To keep a run
-self-contained inside this folder instead, start it with --data-dir . from here -- the packages
-folder is then in here too, beside the program.
+Settings are stored in settings.json, the song catalog in library.sqlite and your packages in a
+folder called packages, all under your user profile. --show-paths shows the exact locations. To keep
+everything inside this folder instead, start the app with --data-dir . from here. The packages
+folder is then in this folder too, next to the program.
 
-To have every run write a log without typing anything -- which is what you want on a machine you
-start by double-clicking it -- put this in settings.json:
+To save a log on every run without typing anything, which is useful if you start the app by
+double-clicking it, put this in settings.json:
 
     "logging": { "file": true, "keep": "all" }
 
-The flag wins over the file, so one run's --log-file changes nothing permanently.
+A command-line option overrides the file, so --log-file applies to that run only.
 
 Controlling it from another device
 ---------------------------------
@@ -300,17 +300,17 @@ banks and the machine's own settings. It is laid out for a desktop or a tablet.
 
     http://<this machine's address>:8177/admin/
 
-There is a third page, /dev/, and it is off unless you ask for it. It is a console that exercises
-every part of the control API, including things the two pages above deliberately do not offer, like
-editing which endpoints need the password and playing a file straight off the disk. Start the app
-with --dev-remote to serve it for one run, or put "serve_dev_remote": true under "api" in
-settings.json to serve it always. The API itself is available either way, so anything you write
-yourself keeps working.
+There is a third page, /dev/, which is off by default. It is a console for testing every part of
+the control API, including things the two pages above do not offer, such as choosing which
+endpoints need the password and playing a file directly from the disk. Start the app with
+--dev-remote to turn it on for one run, or put "serve_dev_remote": true under "api" in
+settings.json to turn it on permanently. The API itself is always available, so your own scripts
+keep working either way.
 
-The machine gives itself a password the first time it starts -- six digits, shown on its own
-screen beside the address. Everything that reconfigures the machine needs it: installing and
-removing songs, choosing the sound output, renaming the machine, adding pictures. Everything a
-singer does needs nothing, which is the point -- anybody in the room can queue a song.
+The machine creates a password the first time it starts: a six-digit PIN, shown on its screen
+next to the address. Changing the machine's setup needs it: installing and removing songs,
+choosing the sound output, renaming the machine, adding pictures. Singers do not need it, so
+anyone in the room can queue a song.
 
 Change it from the machine's own page, at
 
@@ -349,9 +349,9 @@ else
 No video songs
 --------------
 
-This is the --no-video build. A catalog holding video songs still lists, searches and queues them,
-and the machine says at startup that it cannot play them -- so a song that is skipped is telling you
-which build you have, not that anything is wrong with the file. The ordinary build plays them.
+This is the --no-video build. Video songs in the catalog can still be listed, searched and queued,
+but this build cannot play them, and the machine says so at startup. If a video song is skipped,
+the file is fine; use the standard build to play it.
 README
 fi
 

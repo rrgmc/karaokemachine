@@ -129,28 +129,28 @@ Name: "machine"; Description: "Just KaraokeMachine"
 Name: "custom"; Description: "Choose what to install"; Flags: iscustom
 
 [Components]
-Name: "machine"; Description: "KaraokeMachine -- plays the songs"; Types: full machine; Flags: checkablealone
-Name: "builder"; Description: "KM Package Builder -- turns a folder of songs into a package"; Types: full
-Name: "simple"; Description: "KM Simple Package -- makes a package straight from a folder, in one step"; Types: full
-Name: "sync"; Description: "KM Song Sync -- puts words on a MIDI file, with the machine's sync editor"; Types: full
-Name: "remote"; Description: "KM Remote -- search and queue from this computer"; Types: full
-Name: "assets"; Description: "KM Admin -- find pictures and instrument banks for the machine"; Types: full
-Name: "library"; Description: "KM Library -- holds the household's songs for every machine"; Types: full
+Name: "machine"; Description: "KaraokeMachine (the karaoke player)"; Types: full machine; Flags: checkablealone
+Name: "builder"; Description: "KM Package Builder (create song packages from a folder of songs)"; Types: full
+Name: "simple"; Description: "KM Simple Package (create a package from a folder in one step)"; Types: full
+Name: "sync"; Description: "KM Song Sync (add lyrics to a MIDI file with the sync editor)"; Types: full
+Name: "remote"; Description: "KM Remote (search for songs and add them to the queue from this computer)"; Types: full
+Name: "assets"; Description: "KM Admin (find pictures and instrument banks for the machine)"; Types: full
+Name: "library"; Description: "KM Library (stores songs for all the machines in your home)"; Types: full
 Name: "tools"; Description: "Command-line tools (km-pack, km-lyrics, km-site-pack, km-wallpaper-pack)"; Types: full
 
 [Tasks]
 ; Ticked by default: the three command-line tools are useless if they cannot be typed, and the two
 ; windowed programs are harmless on a PATH. Removal on uninstall is in [Code] -- Inno has no
 ; declarative form for taking one entry back out of a value it did not create.
-Name: "addpath"; Description: "Add the installation folder to my PATH"; GroupDescription: "Set up:"
+Name: "addpath"; Description: "Add the installation folder to my PATH"; GroupDescription: "Additional tasks:"
 ; A Task rather than an unconditional [Run], so that it can be declined and so that a silent install
 ; with /TASKS="" changes nothing outside {app}.
-Name: "assoc"; Description: "Open .kmbuild corpus files with the Package Builder"; GroupDescription: "Set up:"; Components: builder
+Name: "assoc"; Description: "Open .kmbuild files with KM Package Builder"; GroupDescription: "Additional tasks:"; Components: builder
 ; The machine's own, and a separate task rather than a second thing the one above does: the two
 ; components are separately installable, so somebody who took the machine and declined the builder
 ; must still be offered this one, and somebody who took both must be able to decline either.
-Name: "assocpkg"; Description: "Open .kmpkg song packages with KaraokeMachine"; GroupDescription: "Set up:"; Components: machine
-Name: "desktopicon"; Description: "Create a desktop shortcut for KaraokeMachine"; GroupDescription: "Set up:"; Components: machine; Flags: unchecked
+Name: "assocpkg"; Description: "Open .kmpkg song packages with KaraokeMachine"; GroupDescription: "Additional tasks:"; Components: machine
+Name: "desktopicon"; Description: "Create a desktop shortcut for KaraokeMachine"; GroupDescription: "Additional tasks:"; Components: machine; Flags: unchecked
 ; **This installer does not download the bank; it writes down that you asked for it.** The machine
 ; fetches it on its first start, from the pinned URL against the pinned digest, with a line on the
 ; television saying how far it has got -- so an install stays as fast and as offline-safe as it was,
@@ -161,14 +161,14 @@ Name: "desktopicon"; Description: "Create a desktop shortcut for KaraokeMachine"
 ; that is measurably not the best available, and somebody who does not know what a SoundFont is is
 ; exactly who this is for. The size is in the description and the terms are on the Ready page, so it
 ; is declined by somebody who has been told what it costs rather than skipped in ignorance.
-Name: "soundfont"; Description: "Download the recommended instrument bank ({#BankSize}) when {#AppName} first starts"; GroupDescription: "Set up:"; Components: machine
+Name: "soundfont"; Description: "Download the recommended instrument bank ({#BankSize}) when {#AppName} first starts"; GroupDescription: "Additional tasks:"; Components: machine
 ; **Unticked by default, like `desktopicon`: a program that starts at every sign-in is the owner's
 ; choice to make, not the setup's.** The library is installed by the full setup on computers that
 ; will never hold songs. The setup asks the program, as it asks the machine and the builder for their
 ; associations: `km-library --autostart on` writes the `Run` value, and the library's own window shows
 ; and changes the same registration. See `The library can start when its owner signs in` in
 ; docs/decisions/library.md.
-Name: "libraryautostart"; Description: "Start the song library when I sign in"; GroupDescription: "Set up:"; Components: library; Flags: unchecked
+Name: "libraryautostart"; Description: "Start the song library when I sign in"; GroupDescription: "Additional tasks:"; Components: library; Flags: unchecked
 
 [Files]
 ; -- the programs. One per component; no console twins, see the header. ---------------------------
@@ -354,7 +354,7 @@ Filename: "{app}\karaokemachine.exe"; Parameters: "--register"; Tasks: assocpkg;
 ; km-library.exe with `--background`, so a sign-in puts the icon in the bar and no window. No `nowait`,
 ; so a failure is at least an exit code Inno collects. Taking it back out is in [Code], at uninstall.
 Filename: "{app}\km-library.exe"; Parameters: "--autostart on"; Tasks: libraryautostart; \
-  StatusMsg: "Starting the song library when you sign in..."; Flags: runhidden
+  StatusMsg: "Setting the song library to start when you sign in..."; Flags: runhidden
 
 ; The WebView2 bootstrapper, when [Code] decided one was needed and managed to fetch it. Per-user and
 ; silent, so this raises no prompt of its own.
@@ -405,7 +405,7 @@ const
   The two sentences that differ are defines; the apostrophe in each is doubled because the text lands
   inside a Pascal string literal. }
 #define WebView2Need "The Package Builder, KM Simple Package, KM Song Sync, the Remote and KM Library need Microsoft''s WebView2 runtime, which is not on this computer."
-#define WebView2Fallback "The Package Builder, KM Simple Package, KM Song Sync, the Remote and KM Library will open their pages in your normal web browser instead of in a window of their own."
+#define WebView2Fallback "The Package Builder, KM Simple Package, KM Song Sync, the Remote and KM Library will open in your web browser instead of in their own window."
 #include "webview2.iss"
 
 { Only the programs that put a webview in a window care. The machine draws with SDL and the
@@ -541,7 +541,7 @@ begin
       'Instrument bank to download on first start:' + NewLine +
       Space + '{#BankName} ({#BankSize})' + NewLine +
       Space + 'License: {#BankLicense}' + NewLine +
-      Space + 'It is downloaded by KaraokeMachine itself, from the publisher, not by Setup.';
+      Space + 'KaraokeMachine downloads it from the publisher the first time it starts.';
 end;
 
 function NextButtonClick(CurPageID: Integer): Boolean;
@@ -569,7 +569,7 @@ begin
     songs with it. It does not, and where they are is not guessable. }
   if (CurUninstallStep = usPostUninstall) and not UninstallSilent then
     MsgBox('{#AppName} has been removed.' + #13#10#13#10 +
-           'Your songs, settings and catalog have been left alone. They are under:' + #13#10#13#10 +
+           'Your songs, settings and catalog were not removed. They are in:' + #13#10#13#10 +
            ExpandConstant('{userappdata}\karaokemachine') + #13#10 +
            ExpandConstant('{userappdata}\km-package-builder') + #13#10 +
            ExpandConstant('{userappdata}\km-package-simple') + #13#10 +
@@ -577,7 +577,7 @@ begin
            ExpandConstant('{userappdata}\km-remote') + #13#10 +
            ExpandConstant('{userappdata}\km-admin') + #13#10 +
            ExpandConstant('{userappdata}\km-library') + #13#10#13#10 +
-           'Any .kmbuild file in a folder of songs, and any .kmpkg package, has been left alone ' +
-           'too. Delete these by hand if you want them gone.',
+           '.kmbuild files in your song folders and .kmpkg packages were not removed either. ' +
+           'Delete them yourself if you no longer need them.',
            mbInformation, MB_OK);
 end;

@@ -1,6 +1,6 @@
 [package]
 name = "km-library"
-description = "The song library server: one computer holds the household's packages and wallpaper packs for every machine"
+description = "Song library server: stores song packages and wallpaper packs for all the karaoke machines on your network"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

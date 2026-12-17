@@ -10,7 +10,7 @@ const MIME_DEFINITION: &str = "\
 <?xml version=\"1.0\" encoding=\"UTF-8\"?>
 <mime-info xmlns=\"http://www.freedesktop.org/standards/shared-mime-info\">
   <mime-type type=\"application/x-km-package-builder\">
-    <comment>Karaoke corpus</comment>
+    <comment>KM Package Builder file</comment>
     <glob pattern=\"*.kmbuild\"/>
   </mime-type>
 </mime-info>
@@ -21,7 +21,7 @@ const DESKTOP_ENTRY: &str = "\
 [Desktop Entry]
 Type=Application
 Name=KM Package Builder
-Comment=Browse karaoke files and curate them into packages
+Comment=Browse karaoke files and create song packages
 Exec=km-package-builder %f
 Icon=km-package-builder
 Terminal=false
@@ -73,7 +73,7 @@ const PROGRAM: Program = Program {
 const CURATED: FileType = FileType {
     extensions: &["kmbuild"],
     prog_id: "KaraokeMachine.PackageBuilder",
-    description: "Karaoke corpus",
+    description: "KM Package Builder file",
 };
 
 /// Associates `.kmbuild` with this executable.
@@ -83,7 +83,7 @@ pub fn register() -> Result<()> {
         "  registered  .kmbuild opens with {}",
         exe.display()
     ));
-    km_console::say("  Double-click a corpus's .kmbuild file to open it.");
+    km_console::say("  Double-click a .kmbuild file to open it.");
     Ok(())
 }
 

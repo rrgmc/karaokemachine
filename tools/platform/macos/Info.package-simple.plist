@@ -49,12 +49,12 @@
       for. No local network key: the page is served on loopback, and macOS asks nothing for that.
     -->
     <key>NSDesktopFolderUsageDescription</key>
-    <string>KM Simple Package reads the karaoke files in the folder you choose, so that it can make a package of them.</string>
+    <string>KM Simple Package reads the karaoke files in the folder you choose, so that it can create a package from them.</string>
     <key>NSDocumentsFolderUsageDescription</key>
-    <string>KM Simple Package reads the karaoke files in the folder you choose, so that it can make a package of them.</string>
+    <string>KM Simple Package reads the karaoke files in the folder you choose, so that it can create a package from them.</string>
     <key>NSDownloadsFolderUsageDescription</key>
-    <string>KM Simple Package reads the karaoke files in the folder you choose, so that it can make a package of them.</string>
+    <string>KM Simple Package reads the karaoke files in the folder you choose, so that it can create a package from them.</string>
     <key>NSRemovableVolumeUsageDescription</key>
-    <string>KM Simple Package reads the karaoke files in the folder you choose, which is often a collection kept on an external drive.</string>
+    <string>KM Simple Package reads the karaoke files in the folder you choose, including folders on external drives.</string>
 </dict>
 </plist>

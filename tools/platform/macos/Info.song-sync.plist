@@ -49,12 +49,12 @@
       for. No local network key: the page is served on loopback, and macOS asks nothing for that.
     -->
     <key>NSDesktopFolderUsageDescription</key>
-    <string>KM Song Sync lists the MIDI files in the folder you browse to, so that you can put words on one.</string>
+    <string>KM Song Sync lists the MIDI files in the folder you browse to, so that you can add lyrics to one.</string>
     <key>NSDocumentsFolderUsageDescription</key>
-    <string>KM Song Sync lists the MIDI files in the folder you browse to, so that you can put words on one.</string>
+    <string>KM Song Sync lists the MIDI files in the folder you browse to, so that you can add lyrics to one.</string>
     <key>NSDownloadsFolderUsageDescription</key>
-    <string>KM Song Sync lists the MIDI files in the folder you browse to, so that you can put words on one.</string>
+    <string>KM Song Sync lists the MIDI files in the folder you browse to, so that you can add lyrics to one.</string>
     <key>NSRemovableVolumeUsageDescription</key>
-    <string>KM Song Sync lists the MIDI files in the folder you browse to, which is often a collection kept on an external drive.</string>
+    <string>KM Song Sync lists the MIDI files in the folder you browse to, including folders on external drives.</string>
 </dict>
 </plist>

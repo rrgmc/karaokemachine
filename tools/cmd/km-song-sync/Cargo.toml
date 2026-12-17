@@ -1,6 +1,6 @@
 [package]
 name = "km-song-sync"
-description = "Browse to a MIDI file, paste its words, and start the lyric sync editor on it"
+description = "Choose a MIDI file, paste its lyrics, and open the lyric sync editor"
 default-run = "km-song-sync"
 version.workspace = true
 edition.workspace = true
