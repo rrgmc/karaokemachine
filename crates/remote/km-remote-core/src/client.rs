@@ -59,6 +59,13 @@ const BACKOFF_MAX: Duration = Duration::from_secs(30);
 /// system feels like retransmitting, and the banner says "Connecting…" for all of it.
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
 
+/// How long a page waits for the first attempt on a machine before it is drawn without one.
+///
+/// Counted from the start of the attempt and not from each question, so a page that asks six things
+/// waits once. A machine that is on answers within milliseconds. One that answers later than this
+/// still reaches the page, over the event stream.
+const FIRST_ANSWER_PATIENCE: Duration = Duration::from_millis(500);
+
 /// How long a connected stream may say nothing before it counts as gone.
 ///
 /// **Twenty missed heartbeats.** `km_api::events::run_state_ticker` publishes a `state` event every
@@ -295,6 +302,22 @@ pub struct MachineClient {
     /// thing this whole mechanism exists for. `notify_waiters` wakes every listener and stores
     /// nothing, which is right for a signal whose loss costs at most one fallback tick.
     attention: Arc<tokio::sync::Notify>,
+    /// Whether asking the machine is worth a page's time. See [`Machine::answering`].
+    standing: Arc<watch::Sender<Standing>>,
+}
+
+/// What the last attempt on the machine says about the next one.
+///
+/// Separate from [`Connection::online`], which is false for the second a healthy machine's stream
+/// takes to come back. Requests still work through that second, so it must not stop them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Standing {
+    /// No attempt on this address has ended yet. The instant is when the attempt began.
+    Untried(tokio::time::Instant),
+    /// It has answered, and no attempt has failed since.
+    Answering,
+    /// The last attempt found nothing there.
+    Silent,
 }
 
 impl MachineClient {
@@ -313,6 +336,9 @@ impl MachineClient {
             })),
             wake: Arc::new(tokio::sync::Notify::new()),
             attention: Arc::new(tokio::sync::Notify::new()),
+            standing: Arc::new(watch::Sender::new(Standing::Untried(
+                tokio::time::Instant::now(),
+            ))),
         }
     }
 
@@ -365,6 +391,8 @@ impl MachineClient {
     /// reason: they were the other machine's.
     pub fn point_at(&self, api: Api) {
         let address = api.base().to_owned();
+        self.standing
+            .send_replace(Standing::Untried(tokio::time::Instant::now()));
         self.api.send_replace(Some(api));
         self.set_connection(Connection {
             online: false,
@@ -414,6 +442,10 @@ impl MachineClient {
         address: Option<String>,
         reason: Option<&'static str>,
     ) {
+        // Before the connection, because whoever sees it come online asks the machine at once.
+        if online {
+            self.standing.send_replace(Standing::Answering);
+        }
         let mut connection = self
             .connection
             .write()
@@ -465,7 +497,18 @@ impl MachineClient {
         let Some(api) = self.api() else {
             return Err(RemoteError::Offline(codes::NONE_FOUND));
         };
-        work(api).await
+        let base = api.base().to_owned();
+        let answer = work(api).await;
+        // A command that got through is news: the machine is back before the event stream has tried
+        // it again, and the page drawn from this answer should ask it.
+        if answer.is_ok() && self.api().is_some_and(|api| api.base() == base) {
+            self.standing.send_if_modified(|standing| {
+                let changed = *standing != Standing::Answering;
+                *standing = Standing::Answering;
+                changed
+            });
+        }
+        answer
     }
 }
 
@@ -724,6 +767,25 @@ impl Machine for MachineClient {
             .clone()
     }
 
+    async fn answering(&self) -> bool {
+        if self.api().is_none() {
+            return false;
+        }
+        let mut standing = self.standing.subscribe();
+        let current = *standing.borrow();
+        let since = match current {
+            Standing::Answering => return true,
+            Standing::Silent => return false,
+            Standing::Untried(since) => since,
+        };
+        let settled = tokio::time::timeout_at(
+            since + FIRST_ANSWER_PATIENCE,
+            standing.wait_for(|standing| !matches!(standing, Standing::Untried(_))),
+        )
+        .await;
+        matches!(settled, Ok(Ok(standing)) if *standing == Standing::Answering)
+    }
+
     fn wake(&self) {
         MachineClient::wake(self);
     }
@@ -770,6 +832,14 @@ pub fn spawn_event_stream(client: MachineClient) {
                 continue;
             };
 
+            // The patience is for the attempt, so it starts with it and not with the address.
+            client.standing.send_if_modified(|standing| {
+                if let Standing::Untried(since) = standing {
+                    *since = tokio::time::Instant::now();
+                }
+                false
+            });
+
             let outcome = tokio::select! {
                 outcome = follow(&client, &api, CONNECT_TIMEOUT, STREAM_IDLE_TIMEOUT) => outcome,
                 // Pointed somewhere else. The socket to the machine being left is dropped with the
@@ -802,6 +872,11 @@ pub fn spawn_event_stream(client: MachineClient) {
                 }
                 Err(reason) => {
                     tracing::debug!(%reason, had_connected, "the event stream is down");
+                    // Only an attempt that never connected. A stream that drops is usually back
+                    // within a second, and the machine goes on answering requests through it.
+                    if !had_connected {
+                        client.standing.send_replace(Standing::Silent);
+                    }
                     // The reason is a transport diagnostic and it is on the line above, where the
                     // person who can act on it will look. What the banner gets is the fact.
                     client.set_reachability(
@@ -1251,6 +1326,52 @@ mod tests {
             client.connection().online,
             "follow reports the drop to its caller; the loop is what writes it down"
         );
+    }
+
+    /// A page opened with the machine on waits for the first attempt, and is drawn with its answers.
+    #[tokio::test]
+    async fn a_page_waits_for_the_first_attempt_on_a_machine_that_is_there() {
+        let (listener, address) = silent_machine().await;
+        hold_one(listener);
+
+        let client = MachineClient::new();
+        assert!(!client.answering().await, "there is nothing to ask yet");
+
+        client.point_at(Api::new(&address));
+        spawn_event_stream(client.clone());
+        assert!(client.answering().await);
+    }
+
+    /// A stream that drops is not a machine that has gone. Requests go on working while it
+    /// reconnects, so the pages go on asking.
+    #[tokio::test]
+    async fn a_dropped_stream_does_not_stop_the_pages_asking() {
+        let client = MachineClient::new();
+        client.point_at(Api::new("http://127.0.0.1:1"));
+        client.set_reachability(true, None, None);
+        client.set_reachability(false, None, Some(codes::STREAM_CLOSED));
+        assert!(client.answering().await);
+
+        // Another machine is another question.
+        client.point_at(Api::new("http://127.0.0.1:2"));
+        assert!(!client.answering().await);
+    }
+
+    /// A command that gets through says the machine is back, before the event stream has tried it.
+    #[tokio::test]
+    async fn a_command_that_gets_through_makes_the_machine_worth_asking() {
+        let client = MachineClient::new();
+        client.point_at(Api::new("http://127.0.0.1:1"));
+        client.standing.send_replace(Standing::Silent);
+
+        let refused: Result<(), _> = client
+            .with_api(|_| async { Err(RemoteError::Offline(codes::NOT_ANSWERING)) })
+            .await;
+        assert!(refused.is_err());
+        assert!(!client.answering().await);
+
+        client.with_api(|_| async { Ok(()) }).await.expect("sent");
+        assert!(client.answering().await);
     }
 
     /// The handshake gets a deadline too. Nothing answers on this port, and on a host that refuses

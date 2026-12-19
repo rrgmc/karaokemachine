@@ -305,13 +305,32 @@ async fn access_of(state: &Remote, prefs: &Prefs) -> AccessDto {
         .machine
         .access(prefs.token.as_deref())
         .await
-        .unwrap_or(AccessDto {
-            access: Access::View,
-            room: Access::View,
-            queue_code: false,
-            control_code: false,
-            host_code: false,
-        })
+        .unwrap_or_else(|_| no_access())
+}
+
+/// The lowest level, for a machine that has not said.
+fn no_access() -> AccessDto {
+    AccessDto {
+        access: Access::View,
+        room: Access::View,
+        queue_code: false,
+        control_code: false,
+        host_code: false,
+    }
+}
+
+/// `GET /access` — this phone's level, as the word the page's `access-` class ends in.
+///
+/// A page drawn while the machine was away carries the lowest level, and nothing else on the event
+/// stream can correct it: the level belongs to the phone's own cookie. `live.js` asks when the
+/// machine connects.
+pub async fn access_level(State(state): State<Remote>, headers: HeaderMap) -> Response {
+    let prefs = Prefs::read(&headers);
+    access_of(&state, &prefs)
+        .await
+        .access
+        .to_string()
+        .into_response()
 }
 
 /// Refuses unless this phone's level reaches `needed`.
@@ -327,16 +346,28 @@ async fn permit(state: &Remote, prefs: &Prefs, needed: Access) -> Result<(), Rem
     }
 }
 
+/// [`permit`] for a page rather than a command: a machine that is away is not asked.
+async fn permit_to_draw(state: &Remote, prefs: &Prefs, needed: Access) -> Result<(), RemoteError> {
+    if state.machine.answering().await {
+        permit(state, prefs, needed).await
+    } else {
+        Err(RemoteError::Offline(crate::machine::codes::NOT_ANSWERING))
+    }
+}
+
 /// Everything a full page needs around its content.
 async fn chrome(state: &Remote, tab: &'static str, prefs: &Prefs) -> Chrome {
+    let (queue_len, access) = if state.machine.answering().await {
+        let queue = state.machine.queue().await;
+        (
+            queue.map(|queue| queue.len).unwrap_or(0),
+            access_of(state, prefs).await,
+        )
+    } else {
+        (0, no_access())
+    };
+    // Read after the questions, which may have waited for the machine to connect.
     let connection = state.machine.connection();
-    let queue_len = state
-        .machine
-        .queue()
-        .await
-        .map(|queue| queue.len)
-        .unwrap_or(0);
-    let access = access_of(state, prefs).await;
     Chrome {
         tab,
         access,
@@ -1412,6 +1443,9 @@ async fn machine_status(state: &Remote) -> Option<crate::machine::MachineStatus>
 /// A machine that cannot be reached is not a failure here — it is an idle card and a banner. The
 /// offline app spends most of its life in exactly this state.
 async fn player_view(state: &Remote) -> PlayerView {
+    if !state.machine.answering().await {
+        return PlayerView::unreachable();
+    }
     let connection = state.machine.connection();
     match state.machine.state().await {
         Ok(snapshot) => PlayerView {
@@ -1464,6 +1498,9 @@ async fn queue_block(state: &Remote, remaining_ms: Option<u32>, locale: Locale) 
 
 /// The waiting songs, or none from a machine that has not answered.
 async fn queue_entries(state: &Remote) -> Vec<QueueEntryDto> {
+    if !state.machine.answering().await {
+        return Vec::new();
+    }
     state
         .machine
         .queue()
@@ -1607,7 +1644,7 @@ fn asked_outcome(request: &RequestDto, locale: Locale) -> (Badge, Toast) {
 /// caller sets the cookie.
 async fn known_seats(state: &Remote, prefs: &Prefs) -> (PhoneSeats, Vec<SingerDto>, bool) {
     let mut seats = prefs.seats.clone();
-    if seats.is_empty() {
+    if seats.is_empty() || !state.machine.answering().await {
         return (seats, Vec::new(), false);
     }
     match state.machine.singers().await {
@@ -1641,7 +1678,7 @@ fn phone_singers(seats: &PhoneSeats, known: &[SingerDto], locale: Locale) -> Vec
 async fn mine_block(state: &Remote, prefs: &Prefs) -> (MineBlock, Option<PhoneSeats>) {
     let (seats, known, changed) = known_seats(state, prefs).await;
     let kept = changed.then(|| seats.clone());
-    if seats.is_empty() {
+    if seats.is_empty() || !state.machine.answering().await {
         return (MineBlock::empty(), kept);
     }
     let requests = state
@@ -2408,13 +2445,15 @@ async fn already_heard(state: &Remote, number: SongCode) -> Option<&'static str>
 /// The host's two lists, as the machine holds them now.
 async fn host_lists(state: &Remote, locale: Locale) -> HostLists {
     let words = crate::words::messages(locale);
-    let singers = state
-        .machine
-        .singers()
-        .await
-        .map(|known| known.singers)
-        .unwrap_or_default();
-    let list = state.machine.requests().await.ok();
+    let (singers, list) = if state.machine.answering().await {
+        let known = state.machine.singers().await;
+        (
+            known.map(|known| known.singers).unwrap_or_default(),
+            state.machine.requests().await.ok(),
+        )
+    } else {
+        (Vec::new(), None)
+    };
     let requests = list
         .as_ref()
         .map(|list| list.requests.as_slice())
@@ -2512,7 +2551,7 @@ pub async fn host(
 ) -> Response {
     let prefs = Prefs::read(&headers);
     let locale = prefs.locale;
-    if permit(&state, &prefs, Access::Host).await.is_err() {
+    if permit_to_draw(&state, &prefs, Access::Host).await.is_err() {
         return Redirect::to("/setup").into_response();
     }
     let chrome = chrome(&state, "host", &prefs).await;
@@ -2562,7 +2601,7 @@ pub struct HostSent {
 /// either changes.
 pub async fn host_lists_fragment(State(state): State<Remote>, headers: HeaderMap) -> Response {
     let prefs = Prefs::read(&headers);
-    let allowed = permit(&state, &prefs, Access::Host).await;
+    let allowed = permit_to_draw(&state, &prefs, Access::Host).await;
     host_answer(&state, prefs.locale, allowed).await
 }
 

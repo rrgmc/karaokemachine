@@ -317,6 +317,7 @@ it are the same entry. How the thing is built is [`ARCHITECTURE.md`](../ARCHITEC
 - [The favorites travel as a file as well, and the two are not one feature](remotes.md#the-favorites-travel-as-a-file-as-well-and-the-two-are-not-one-feature)
 - [A favorite rejoins its song by content](remotes.md#a-favorite-rejoins-its-song-by-content)
 - [A remote looks again when its machine goes quiet](remotes.md#a-remote-looks-again-when-its-machine-goes-quiet)
+- [A remote opens at once when its machine is off](remotes.md#a-remote-opens-at-once-when-its-machine-is-off)
 - [A look on the network yields an identity, not an address](remotes.md#a-look-on-the-network-yields-an-identity-not-an-address)
 - [The remote follows its machine, and looks without being asked](remotes.md#the-remote-follows-its-machine-and-looks-without-being-asked)
 - [Naming a machine from the remote](remotes.md#naming-a-machine-from-the-remote)

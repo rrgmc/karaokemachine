@@ -1625,6 +1625,20 @@ rather than recovering from a fault. `Naming a machine from the remote` says the
 somebody typing an address into a page. It adds the half a command line never needed: a way to take
 the pin off again.
 
+## A remote opens at once when its machine is off
+
+**Nothing a page draws waits for a machine that is not answering.** The television is off most of the
+day, and the songs and the favorites are on the phone. So that is the remote's ordinary start, and it
+has to be as quick as any other.
+
+A page waits up to half a second for the first attempt on an address, and after that it is drawn
+without the machine. The half second is for the other ordinary start, with the machine on: without
+it, a page could be drawn view-only and empty a moment before the machine answered. When the machine
+does answer later, the page that is open catches up by itself, buttons included.
+
+**A button somebody presses is still sent to the machine.** They may have just switched it on, and
+they know that before the remote does.
+
 ## A look on the network yields an identity, not an address
 
 **`Locator` answers a list of `Sighting`s rather than the first URL, so the remote learns *which*

@@ -363,6 +363,9 @@ struct StubMachine {
     /// The default stub always has a song on the deck, which is the right default for almost
     /// everything here and is exactly the state in which a demo may **not** be started.
     quiet: bool,
+    /// Switched off, and known to be: a question here would cost its whole timeout, so one is a
+    /// failed test. See [`StubMachine::silent`].
+    silent: bool,
     online: bool,
     /// Which optional controls the server says it has. All of them by default, as this machine.
     features: Features,
@@ -400,6 +403,7 @@ impl StubMachine {
             demo_starts: Arc::new(Mutex::new(0)),
             room: km_api::Access::Host,
             quiet: false,
+            silent: false,
             online: true,
             features: Features::default(),
             wakes: Arc::new(AtomicUsize::new(0)),
@@ -474,7 +478,19 @@ impl StubMachine {
         self
     }
 
+    /// Away, and the client knows it, so drawing a page has to leave it alone.
+    fn silent(mut self) -> Self {
+        self.silent = true;
+        self.away()
+    }
+
+    /// Fails the test where a page asked a machine that is known to be off.
+    fn may_be_asked(&self) {
+        assert!(!self.silent, "a page asked a machine that is switched off");
+    }
+
     fn check(&self) -> Result<(), RemoteError> {
+        self.may_be_asked();
         match &self.refuse {
             Some(error) => Err(error.clone()),
             None => Ok(()),
@@ -568,7 +584,12 @@ impl StubMachine {
 
 #[async_trait::async_trait]
 impl Machine for StubMachine {
+    async fn answering(&self) -> bool {
+        !self.silent
+    }
+
     async fn access(&self, token: Option<&str>) -> Result<km_api::dto::AccessDto, RemoteError> {
+        self.may_be_asked();
         let held = if token == Some(STUB_TOKEN) {
             km_api::Access::Host
         } else {
@@ -650,6 +671,7 @@ impl Machine for StubMachine {
     }
 
     async fn queue(&self) -> Result<QueueDto, RemoteError> {
+        self.may_be_asked();
         Ok(self.queue_dto())
     }
 
@@ -2823,6 +2845,53 @@ async fn a_machine_that_is_away_still_renders_every_page() {
         browse.contains("&mdash; retrying http://192.168.1.5:8177")
             || browse.contains("— retrying http://192.168.1.5:8177"),
         "and which machine it is failing to reach: {browse}"
+    );
+}
+
+/// No page asks a machine that is known to be off.
+///
+/// Each question to one costs its whole timeout, and a page asks several in a row. The phone here
+/// holds a singer, because a phone with none asks fewer.
+#[tokio::test]
+async fn drawing_a_page_asks_nothing_of_a_machine_that_is_off() {
+    let harness = Harness::with(StubMachine::new().silent(), Capabilities::offline());
+    for path in [
+        "/",
+        "/now",
+        "/queue",
+        "/setup",
+        "/setup/packages",
+        "/mine",
+        "/waiting",
+        "/host",
+        "/host/lists",
+    ] {
+        let (status, _, _) = harness.get_full(path, Some("km_seats=e0e0.1.1-abcd")).await;
+        assert!(
+            status.is_success() || status.is_redirection(),
+            "{path}: {status}"
+        );
+    }
+}
+
+/// A page drawn while the machine was away has the lowest level, and asks for its own when the
+/// machine connects.
+#[tokio::test]
+async fn a_page_can_ask_for_its_level_after_the_machine_connects() {
+    let harness = Harness::with(
+        StubMachine::new().room(km_api::Access::Queue),
+        Capabilities::offline(),
+    );
+    assert_eq!(harness.get("/access").await, "queue");
+    let (_, _, level) = harness
+        .get_full("/access", Some("km_access=stub-host-token"))
+        .await;
+    assert_eq!(level, "host", "the level is this phone's, not the room's");
+
+    let script = harness.get("/static/live.js").await;
+    assert!(
+        script.contains(r#"fetch("/access")"#),
+        "the page has to ask for it"
     );
 }
 
