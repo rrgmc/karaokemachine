@@ -1543,3 +1543,10 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px soli
 @media (max-width: 27rem) {
   .result-count { display: none; }
 }
+
+/* The smallest phones, when the Host tab makes five: the two tabs with no word give up the room, so
+ * the three with one do not touch. */
+@media (max-width: 22rem) {
+  .tabbar a { gap: 0.25rem; }
+  .tabbar a.tab-setup { flex-basis: 2.5rem; }
+}
