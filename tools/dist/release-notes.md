@@ -22,16 +22,11 @@ download, including the portable copies and the standalone remote.
 
 ## What changed
 
-- **Everything the machine and its tools say is in plain language now**, in English and
-  Portuguese: *Take linked packages* is now **Allow linked packages**, for example.
-- **The Windows setup no longer starts the song library at every sign-in unless you ask.** Tick
-  "Start the song library when I sign in" on the computer that holds the songs.
-- **Typing a letter always starts a song search**, on every machine, and the letter shortcuts moved
-  to `Ctrl`: `Ctrl+N` skips, `Ctrl+M` turns the melody on and off, `Ctrl+L` shows the queue.
-- **Back and a remote's Next button no longer end the current song.** Back closes open panels one
-  at a time. To skip a song, press `F4`, `Ctrl+N` or Next on the bar.
-- **A remote's volume buttons turn the music up and down**, and Mute turns it off and back on.
-- **`Delete` empties the song search in one press**, and closing the search forgets what was typed.
+- **The remote has a new look.** Buttons are solid or lightly tinted instead of outlined, icons look
+  the same on every phone, Pause, Restart, Skip and Stop are large labeled buttons, and Favorites
+  has its own amber color.
+- **Settings menu actions now work on Meta Quest.** Tapping *Install packages* or *Set up the
+  machine* in the bottom toolbar opens the file picker or the setup page over the screen.
 
 ## Every file
 

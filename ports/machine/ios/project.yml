@@ -37,7 +37,7 @@ settings:
   base:
     # Default marketing version when opened directly in Xcode; `tools/port/machine/ios/build.sh`
     # overrides this on every build from `Cargo.toml` (stripping any `-rc.N` prerelease suffix).
-    MARKETING_VERSION: "1.36.2"
+    MARKETING_VERSION: "1.37.0"
     # iPhone and iPad both. The television layout is a landscape one and an iPad is the device it
     # suits; a phone gets the same screen smaller, which is what the Android build already does on
     # a handset.
@@ -141,7 +141,7 @@ targets:
         # (numeric X.Y.Z without any prerelease suffix). CFBundleVersion is the build within it, and
         # is the one that must rise between uploads of the same version.
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
-        CFBundleVersion: "36"
+        CFBundleVersion: "37"
         # **Landscape only, matching the Android manifest's `userLandscape`.** The lyric screen is a
         # television's shape: a now bar across the top and two lines of words under it, which a
         # portrait phone would either letterbox or wrap. SDL is told the same thing through
