@@ -151,6 +151,9 @@ transport-pause = Pause
 transport-stop = Stop
 transport-skip = Skip to the next song
 transport-restart = Start this song again
+# The words under the transport's icons, where the two sentences above do not fit.
+transport-skip-short = Skip
+transport-restart-short = Restart
 control-key = Key
 control-key-up = Raise key
 control-key-down = Lower key
@@ -214,8 +217,8 @@ language-picker = Language
 
 mode-songs = Songs
 mode-artists = Artists
-# A glyph, not a word. Do not translate it — it is the same star drawn on every row.
-mode-favorites = ★
+# The page draws a star in front of this one.
+mode-favorites = Favorites
 search-placeholder-songs = Song or number
 search-placeholder-artists = Artist
 search-placeholder-favorites = Folder

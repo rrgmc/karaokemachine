@@ -1870,8 +1870,8 @@ async fn the_controls_toggle_holds_its_state_outside_the_fragment_the_pump_repla
     let label = &queue[toggle..];
     let label = &label[..label.find("</label>").expect("the toggle's label closes") + 8];
     assert!(
-        label.contains(r#"<span class="when-closed">&#9662;</span>"#)
-            && label.contains(r#"<span class="when-open">&#9652;</span>"#),
+        label.contains(r#"<span class="when-closed"><svg class="icon icon-folded""#)
+            && label.contains(r#"<span class="when-open"><svg class="icon icon-unfolded""#),
         "the toggle is a chevron that flips: {label}"
     );
     // And the stylesheet holds up its half. Without it both glyphs draw at once, which is a
@@ -1890,7 +1890,7 @@ async fn the_controls_toggle_holds_its_state_outside_the_fragment_the_pump_repla
         .split_once(r#"<nav class="tabbar">"#)
         .expect("the tab bar");
     assert!(
-        !content.contains("&#9881;"),
+        !content.contains("icon-gear"),
         "the gear is the Setup tab's and nothing in the page body wears one: {content}"
     );
 
@@ -2910,11 +2910,11 @@ async fn the_star_files_a_song_and_comes_back_filled() {
         body.contains("hx-swap-oob"),
         "the star updates behind the sheet"
     );
-    assert!(body.contains("&#9733;"), "and it is filled: {body}");
+    assert!(body.contains("icon-star-on"), "and it is filled: {body}");
     assert!(body.contains("Added to Favorites"), "{body}");
 }
 
-/// A field and the button beside it, on four rows, and none of them may push the button off screen.
+/// A field and the button beside it, on three rows, and none of them may push the button off screen.
 ///
 /// **Reported in Portuguese, and that is the whole of why it was not found sooner.** `Salvar` is
 /// wider than `Save` and `Adicionar` is wider than `Add`, so the singer's row on the Queue tab drew
@@ -2924,9 +2924,9 @@ async fn the_star_files_a_song_and_comes_back_filled() {
 /// and `.icon-btn`'s explicit `min-width: 2.1rem` had replaced the floor that would have stopped the
 /// button being squeezed under its own text. Measured: a 43px button around a 48px word.
 ///
-/// Four rows are this shape and only `.machine-change` ever carried the fix. They share one class
+/// Three rows are this shape and only `.machine-change` ever carried the fix. They share one class
 /// now, and this asserts both halves: that the rule is in the stylesheet, and that every one of the
-/// four wears it. A fifth written as a bare flex `<form>` is what the second half is here to catch.
+/// three wears it. A fourth written as a bare flex `<form>` is what the second half is here to catch.
 #[tokio::test]
 async fn a_field_row_lets_its_field_shrink_so_the_button_is_not_pushed_off() {
     let harness = Harness::offline();
@@ -2955,13 +2955,9 @@ async fn a_field_row_lets_its_field_shrink_so_the_button_is_not_pushed_off() {
         "and neither is left behind on the Queue tab: {queue}"
     );
 
-    // The search box and its ✕, on the Songs tab.
-    let browse = harness.get("/").await;
-    assert!(browse.contains(r#"<div class="field-row">"#), "{browse}");
-
     // The new-folder box and *Add*, in the sheet.
     let sheet = harness.get("/favorites/sheet/1001").await;
-    assert!(sheet.contains(r#"class="field-row""#), "{sheet}");
+    assert!(sheet.contains(r#"class="field-row sheet-new""#), "{sheet}");
 
     // The machine's address and *Use*, behind the disclosure on the Setup tab. Offline only, and it
     // needs a link that has found something, which is what `with_connect` is for.
@@ -5308,7 +5304,7 @@ async fn the_setup_tab_is_a_gear_with_no_label_and_still_has_a_name() {
             .map(|(bar, _)| bar.to_owned())
             .expect("the tab bar");
 
-        assert!(bar.contains("&#9881;"), "the gear: {bar}");
+        assert!(bar.contains("icon-gear"), "the gear: {bar}");
         assert!(
             bar.contains(r#"aria-label="Setup""#) && bar.contains(r#"title="Setup""#),
             "a mark with no word under it still needs a name: {bar}"
@@ -5405,11 +5401,11 @@ async fn the_only_gear_anywhere_is_the_setup_tabs_own() {
                 .split_once(r#"<nav class="tabbar">"#)
                 .unwrap_or_else(|| panic!("{page} has no tab bar"));
             assert!(
-                !content.contains("&#9881;"),
+                !content.contains("icon-gear"),
                 "{page} wears a gear in its body, which is the Setup tab's mark: {content}"
             );
             assert!(
-                bar.contains("&#9881;"),
+                bar.contains("icon-gear"),
                 "...and the bar is where the one gear belongs: {bar}"
             );
         }

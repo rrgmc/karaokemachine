@@ -135,6 +135,8 @@ transport-pause = Pausar
 transport-stop = Parar
 transport-skip = Pular para a próxima
 transport-restart = Reiniciar a música
+transport-skip-short = Pular
+transport-restart-short = Reiniciar
 control-key = Tom
 control-key-up = Subir tom
 control-key-down = Descer tom
@@ -188,8 +190,8 @@ language-picker = Idioma
 
 mode-songs = Músicas
 mode-artists = Artistas
-# Um símbolo, não uma palavra. Não traduzir.
-mode-favorites = ★
+# A página desenha uma estrela antes desta palavra.
+mode-favorites = Favoritas
 search-placeholder-songs = Música ou número
 search-placeholder-artists = Artista
 search-placeholder-favorites = Pasta

@@ -1,24 +1,24 @@
 <div class="song-actions" id="song-{{ number }}">
   <button class="icon-btn primary needs-request" title="{{ "song-queue"|t }}" aria-label="{{ "song-queue"|t }}"
-          hx-post="/song/{{ number }}/queue" hx-target="#song-{{ number }}" hx-swap="afterbegin">+</button>
+          hx-post="/song/{{ number }}/queue" hx-target="#song-{{ number }}" hx-swap="afterbegin">{{ crate::icons::PLUS|safe }}</button>
   {# A host adds a song for somebody else on the host's tab. This opens it with the song ready, so
      the host picks the singer and presses + there. Out of the fold, because a host does it all
      night. #}
   <a class="icon-btn needs-host" href="/host?song={{ number }}"
-     title="{{ "song-for-singer"|t }}" aria-label="{{ "song-for-singer"|t }}">&#128100;</a>
+     title="{{ "song-for-singer"|t }}" aria-label="{{ "song-for-singer"|t }}">{{ crate::icons::PERSON|safe }}</a>
   {# A song with no singer takes no turn, so it is folded away with the two that interrupt. #}
   <button class="icon-btn extra-action needs-queue" title="{{ "song-plain"|t }}" aria-label="{{ "song-plain"|t }}"
-          hx-post="/song/{{ number }}/plain" hx-target="#song-{{ number }}" hx-swap="afterbegin">&#8853;</button>
+          hx-post="/song/{{ number }}/plain" hx-target="#song-{{ number }}" hx-swap="afterbegin">{{ crate::icons::PLUS_RING|safe }}</button>
   <button class="icon-btn extra-action needs-control" title="{{ "song-play-next"|t }}" aria-label="{{ "song-play-next"|t }}"
-          hx-post="/song/{{ number }}/next" hx-target="#song-{{ number }}" hx-swap="afterbegin">&#8593;</button>
+          hx-post="/song/{{ number }}/next" hx-target="#song-{{ number }}" hx-swap="afterbegin">{{ crate::icons::UP|safe }}</button>
   <button class="icon-btn extra-action needs-control" title="{{ "song-play-now"|t }}" aria-label="{{ "song-play-now"|t }}"
-          hx-post="/song/{{ number }}/now" hx-target="#song-{{ number }}" hx-swap="afterbegin">&#9654;</button>
+          hx-post="/song/{{ number }}/now" hx-target="#song-{{ number }}" hx-swap="afterbegin">{{ crate::icons::PLAY|safe }}</button>
   {% match in_folder %}
   {% when Some with (folder) %}
   <button class="icon-btn danger" title="{{ "song-unfavorite"|t }}" aria-label="{{ "song-unfavorite"|t }}"
           hx-post="/favorites/folders/{{ folder }}/remove/{{ number }}?{{ context }}"
           hx-target="#browse" hx-swap="outerHTML"
-          hx-confirm="{{ confirm }}">&#10005;</button>
+          hx-confirm="{{ confirm }}">{{ crate::icons::CLOSE|safe }}</button>
   {% when None %}
   {% endmatch %}
 </div>

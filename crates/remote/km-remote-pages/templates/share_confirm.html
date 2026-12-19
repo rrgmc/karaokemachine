@@ -8,7 +8,7 @@
    name is here so that scanning the wrong folder's code is obvious before anything is written; it
    does not decide where the songs go, because being inside a folder already did. #}
 <div class="outcome">
-  <div class="outcome-tick" aria-hidden="true">&#10003;</div>
+  <div class="outcome-tick" aria-hidden="true">{{ crate::icons::CHECK|safe }}</div>
   <div class="outcome-what">
     {% match scanned_name %}
     {% when Some with (name) %}<span class="outcome-name">{{ name }}</span>
@@ -31,6 +31,6 @@
   <button class="icon-btn primary wide" type="submit">{{ add_label }}</button>
 </form>
 
-<p class="step-note"><a href="{{ path() }}/receive">&lsaquo; {{ "share-scan-another"|t }}</a></p>
+<p class="step-note"><a href="{{ path() }}/receive">{{ crate::icons::LEFT|safe }} {{ "share-scan-another"|t }}</a></p>
 
 {% endblock %}

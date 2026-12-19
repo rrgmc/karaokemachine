@@ -1,4 +1,6 @@
-<div id="browse">
+{# The mode is in the class, so the favorites can wear the star's amber. The three modes share one
+   layout, and without a color of their own the folders read as artists. #}
+<div id="browse" class="browse-{{ mode.as_str() }}">
 
   {% for problem in package_problems %}
   <p class="banner">{{ problem }}</p>
@@ -6,19 +8,23 @@
 
   <div class="browse-bar">
 
-    <div class="modes">
-      {% for m in modes() %}
-      <a class="mode-btn {% if is_mode(m) %}active{% endif %}" href="{{ mode_href(m) }}">{{ m.label_key()|t }}</a>
-      {% endfor %}
+    {# One track holding the modes, because they are one choice. The song book stands beside it and not
+       in it: it downloads a file and leaves the page where it was. #}
+    <div class="modes-row">
+      <div class="modes">
+        {% for m in modes() %}
+        <a class="mode-btn mode-{{ m.as_str() }} {% if is_mode(m) %}active{% endif %}" href="{{ mode_href(m) }}">{% if m.as_str() == "favorites" %}{{ crate::icons::STAR_ON|safe }}{% endif %}<span>{{ m.label_key()|t }}</span></a>
+        {% endfor %}
+      </div>
       {% if capabilities.song_book %}
-      <a class="mode-btn book-btn" href="/api/v1/songs/book.pdf" download
-         title="{{ "book-link"|t }}">{{ "tab-book"|t }}</a>
+      <a class="icon-btn book-btn" href="/api/v1/songs/book.pdf" download
+         title="{{ "book-link"|t }}">{{ crate::icons::BOOK|safe }}<span>{{ "tab-book"|t }}</span></a>
       {% endif %}
     </div>
 
     {% if is_nested() %}
     <div class="page-head">
-      <a href="{{ up_href() }}" class="icon-btn" aria-label="{{ "browse-back"|t }}">&lsaquo;</a>
+      <a href="{{ up_href() }}" class="icon-btn" aria-label="{{ "browse-back"|t }}">{{ crate::icons::LEFT|safe }}</a>
       <h1>{{ nested_name() }}</h1>
       {# Inside a folder and nowhere else. That one constraint is what deletes both "which folder?"
          questions from the flow underneath: the folder you are in is the answer for the phone
@@ -27,7 +33,7 @@
       {% match share_href() %}
       {% when Some with (href) %}
       <a href="{{ href }}" class="icon-btn head-action"
-         aria-label="{{ "share-link"|t }}" title="{{ "share-link"|t }}">&#8646;</a>
+         aria-label="{{ "share-link"|t }}" title="{{ "share-link"|t }}">{{ crate::icons::SHARE|safe }}</a>
       {% when None %}
       {% endmatch %}
     </div>
@@ -59,15 +65,18 @@
       {% when None %}
       {% endmatch %}
 
-      <div class="field-row">
+      {# The glass and the ✕ stand inside the field. The ✕ is a button of ours all the same, and the
+         browser's own is hidden: see `Clearing the search box` in docs/decisions/remotes.md. #}
+      <div class="search-box">
+        {{ crate::icons::SEARCH|safe }}
         <input type="search" id="q" name="q" value="{{ query }}"
                placeholder="{{ mode.placeholder_key()|t }}"
                autocomplete="off" autocorrect="off" autocapitalize="off"
                enterkeyhint="search" aria-label="{{ mode.placeholder_key()|t }}">
-        <button type="button" class="icon-btn" title="{{ "search-clear"|t }}"
+        <button type="button" class="icon-btn search-clear" title="{{ "search-clear"|t }}"
                 aria-label="{{ "search-clear"|t }}"
                 hx-get="{{ clear_href() }}" hx-include="#language, #initial, #tags"
-                hx-target="#browse" hx-swap="outerHTML" hx-push-url="false">&#10005;</button>
+                hx-target="#browse" hx-swap="outerHTML" hx-push-url="false">{{ crate::icons::CLOSE|safe }}</button>
       </div>
 
       {% if shows_filters() %}
@@ -117,8 +126,7 @@
         {% endif %}
 
         {% if shows_extras() %}
-        <label for="extra-actions" class="icon-btn actions-toggle needs-control" title="{{ "row-actions-extra"|t }}"
-               >&hellip;</label>
+        <label for="extra-actions" class="icon-btn actions-toggle needs-control" title="{{ "row-actions-extra"|t }}">{{ crate::icons::MORE|safe }}</label>
         {% endif %}
       </div>
       {% endif %}
@@ -146,7 +154,7 @@
         <span class="chip">{{ t }}
           <a href="#" title="{{ "filter-tag-remove"|t }}" aria-label="{{ "filter-tag-remove"|t }}"
              hx-get="{{ tag_remove_href(t) }}" hx-include="#language, #initial"
-             hx-target="#browse" hx-swap="outerHTML" hx-push-url="false">&#10005;</a></span>
+             hx-target="#browse" hx-swap="outerHTML" hx-push-url="false">{{ crate::icons::CLOSE|safe }}</a></span>
         {% endfor %}
         <a class="chip-clear" href="#"
            hx-get="{{ tags_clear_href() }}" hx-include="#language, #initial"
