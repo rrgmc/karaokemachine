@@ -40,11 +40,11 @@
       </div>
       <div class="song-actions">
         <button class="icon-btn" title="{{ "host-accept-next"|t }}" aria-label="{{ "host-accept-next"|t }}"
-                hx-post="/host/requests/{{ request.id }}/next" hx-target="#host-lists" hx-swap="outerHTML">&#8593;</button>
+                hx-post="/host/requests/{{ request.id }}/next" hx-target="#host-lists" hx-swap="outerHTML">{{ crate::icons::UP|safe }}</button>
         <button class="icon-btn" title="{{ "host-accept"|t }}" aria-label="{{ "host-accept"|t }}"
-                hx-post="/host/requests/{{ request.id }}/accept" hx-target="#host-lists" hx-swap="outerHTML">+</button>
+                hx-post="/host/requests/{{ request.id }}/accept" hx-target="#host-lists" hx-swap="outerHTML">{{ crate::icons::PLUS|safe }}</button>
         <button class="icon-btn danger" title="{{ "host-decline"|t }}" aria-label="{{ "host-decline"|t }}"
-                hx-post="/host/requests/{{ request.id }}/decline" hx-target="#host-lists" hx-swap="outerHTML">&#10005;</button>
+                hx-post="/host/requests/{{ request.id }}/decline" hx-target="#host-lists" hx-swap="outerHTML">{{ crate::icons::CLOSE|safe }}</button>
       </div>
     </li>
     {% endfor %}
@@ -82,7 +82,7 @@
           <div class="song-sub">{% if !singer.phone %}{{ "host-no-phone"|t }} &middot; {% endif %}{{ singer.counts }}</div>
         </div>
         <label for="host-singer-{{ singer.id }}" class="icon-btn actions-toggle"
-               title="{{ "row-actions"|t }}">&hellip;</label>
+               title="{{ "row-actions"|t }}">{{ crate::icons::MORE|safe }}</label>
       </div>
       <input type="checkbox" id="host-singer-{{ singer.id }}" class="visually-hidden" autocomplete="off">
         <div class="host-singer-actions">

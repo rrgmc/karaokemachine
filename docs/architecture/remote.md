@@ -322,9 +322,9 @@ mechanism is one CSS rule and a checkbox:
 #nowbar-controls:not(:checked) ~ #nowbar .transport { display: none; }
 ```
 
-The mark flips to ▴ when it is open, off the same checkbox. So it is two spans in the label rather
-than a `::before` whose `content` swaps. A glyph in `content` is in neither the accessibility tree
-nor a selection:
+The mark flips to ▴ when it is open, off the same checkbox. Both are SVGs from
+`km-remote-pages/src/icons.rs`, where every mark on the remote is drawn. So it is two spans in the
+label, and the stylesheet hides one:
 
 ```css
 #nowbar-controls:not(:checked) ~ #nowbar .controls-toggle .when-open,

@@ -12,7 +12,7 @@
     </div>
     <div class="song-actions">
       <button class="icon-btn primary" title="{{ "host-add"|t }}" aria-label="{{ "host-add"|t }}"
-              hx-post="/host/add/{{ song.number }}" hx-include="#host-singer" hx-swap="none">+</button>
+              hx-post="/host/add/{{ song.number }}" hx-include="#host-singer" hx-swap="none">{{ crate::icons::PLUS|safe }}</button>
     </div>
   </li>
   {% endfor %}

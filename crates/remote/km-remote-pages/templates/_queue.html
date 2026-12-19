@@ -4,7 +4,7 @@
 {% else %}
 <div class="queue-head needs-control">
   <label for="queue-actions" class="icon-btn actions-toggle"
-         title="{{ "row-actions"|t }}">&hellip;</label>
+         title="{{ "row-actions"|t }}">{{ crate::icons::MORE|safe }}</label>
 </div>
 <ul class="song-list">
   {% for row in rows %}
@@ -18,13 +18,13 @@
     <div class="song-actions needs-control">
       <button class="icon-btn" aria-label="{{ "queue-move-up"|t }}" title="{{ "queue-move-up"|t }}"
               hx-post="/queue/{{ row.id() }}/up" hx-target="#queue" hx-swap="outerHTML"
-              {% if row.first || !online %}disabled{% endif %}>&#8593;</button>
+              {% if row.first || !online %}disabled{% endif %}>{{ crate::icons::UP|safe }}</button>
       <button class="icon-btn" aria-label="{{ "queue-move-down"|t }}" title="{{ "queue-move-down"|t }}"
               hx-post="/queue/{{ row.id() }}/down" hx-target="#queue" hx-swap="outerHTML"
-              {% if row.last || !online %}disabled{% endif %}>&#8595;</button>
+              {% if row.last || !online %}disabled{% endif %}>{{ crate::icons::DOWN|safe }}</button>
       <button class="icon-btn danger" aria-label="{{ "queue-remove"|t }}" title="{{ "queue-remove"|t }}"
               hx-post="/queue/{{ row.id() }}/remove" hx-target="#queue" hx-swap="outerHTML"
-              {% if !online %}disabled{% endif %}>&#10005;</button>
+              {% if !online %}disabled{% endif %}>{{ crate::icons::CLOSE|safe }}</button>
     </div>
   </li>
   {% endfor %}

@@ -31,6 +31,7 @@ pub const LOG_TARGET: &str = env!("CARGO_CRATE_NAME");
 pub mod backup;
 pub mod form;
 pub mod handlers;
+mod icons;
 pub mod machine;
 pub mod model;
 pub mod prefs;

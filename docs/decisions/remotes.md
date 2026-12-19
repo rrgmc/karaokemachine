@@ -158,6 +158,35 @@ dark mode still gets the light remote. That matches the owner's Go remote for a 
 unaffected**: `km-display`'s theme stays dark, because a screen across the room and a screen in a hand
 are not the same problem. The remote keeps that theme's *hues* at the contrast a white ground needs.
 
+**The accent is the television's blue.** The Go remote has since moved to teal, and this one does not
+follow. Blue means *this can be pressed* and amber means *this is happening now*, on the television
+and on the phone.
+
+## The remote's shapes
+
+**The shapes follow the Go remote too**, after its own restyle. Both remotes here draw them, because
+both serve the same pages.
+
+| Part | How it is drawn |
+|---|---|
+| A button | Filled for the one main action, tinted for every other. No outlines: a page of outlined boxes reads as a form |
+| A destructive button | Tinted red |
+| A switch that is on | Tinted amber |
+| Songs, Artists, Favorites, and the Host tab's two halves | One track, with the chosen part filled |
+| Favorites | An amber band behind the top of the list, so the mode is visible after scrolling into a folder |
+| The search field | The magnifying glass and the ✕ are inside it |
+| Pause, restart, skip, stop | Four equal tiles, each a mark over its word |
+| Key and tempo | One pill holding −, the value and + |
+
+**Every mark is an SVG in `km-remote-pages/src/icons.rs`, and none is a character.** A character such
+as ★ or ⚙ comes from whichever font the phone has, so its size, weight and color change from phone to
+phone, and some phones draw it as an emoji. The marks take the button's text color. They are hidden
+from a screen reader, so the button carries the `aria-label`. This file still writes ✕, ⋯ and ▾ for
+them, because prose needs a character.
+
+**These are this remote's own, and stay when the Go remote differs**: the gear for Setup, the chevron
+that flips on the transport, the ⋯ on a row, and the number at the end of a song's title line.
+
 ## The A–Z filter is a combobox
 
 **One `<select>` in the filter row, not twenty-seven links.** The remote's link/swap rule says
@@ -426,7 +455,7 @@ twice rather than as a shared idiom.
 **The gear is the [Setup tab](#setup-is-a-fourth-tab-and-it-is-the-narrow-one)'s** and is ruled out
 here: one glyph meaning two things in one application is worth less than either meaning.
 
-**Both glyphs are in the markup and the stylesheet hides one**, so the flip costs no JavaScript. That
+**Both marks are in the markup and the stylesheet hides one**, so the flip costs no JavaScript. That
 is the property this whole disclosure is built on, and the thing a reimplementation loses first. The
 label's `aria-label` deliberately does *not* flip with it. A `<label>` cannot carry a truthful
 `aria-expanded` without script. *Show controls* names what the press is for. That beats a label that
@@ -790,7 +819,7 @@ route out. It is a link and not an action, so the phone says what happened.
 
 ## Clearing the search box
 
-**A real ✕ beside the field, not the one `type="search"` puts inside it.** Mobile Safari draws no such
+**The ✕ in the field is a button of ours, not the one `type="search"` draws.** Mobile Safari draws no such
 button at all. Where one *is* drawn, it empties the field and fires no event htmx listens for. So the
 rows below go on showing the results of a search whose words are gone. That is worse than having no
 button, because the page then looks like it answered. The attribute stays, for `enterkeyhint` and the
@@ -2127,17 +2156,16 @@ beside the songs. A package whose name did not arrive is listed under its id.
 
 ## A row holding a field survives its longest translation
 
-**A field and the control beside it is one class, `.field-row`, and there are four of them.** They are
-the search box and its ✕, the singer's name and *Save*, the new-folder box and *Add*, and the
-machine's address and *Use*. Four copies of one shape, with only `.machine-change` carrying the two properties
-that make it work, draw three buttons' words outside the button. Portuguese finds that fault, and
-English does not.
+**A field and the control beside it is one class, `.field-row`, and there are three of them.** They are
+the singer's name and *Save*, the new-folder box and *Add*, and the machine's address and *Use*.
+Copies of one shape, with only `.machine-change` carrying the two properties that make it work, draw
+the other buttons' words outside the button. Portuguese finds that fault, and English does not. The
+search box is not one of them: its ✕ sits inside the field, in `.search-box`.
 
 | Row | The word | pt-BR | Before |
 |---|---|---|---|
 | the singer's name, Setup tab | Save | **Salvar** | 43px button, 48px word — the report |
 | a new folder, in the sheet | Add | **Adicionar** | 69px button, 73px word, at every width to 320 |
-| the search box, Songs tab | ✕ | ✕ | a glyph, so latent rather than visible |
 | the machine's address, Setup tab | Use this one | **Usar esta** | correct since it was written |
 
 **It takes two properties to produce it, which is why it looks like a translation problem.** An
@@ -2146,7 +2174,7 @@ without `min-width`. Every pixel the row is short comes out of the control besid
 normally refuse, because `min-width: auto` floors it at its own text.
 
 But `.icon-btn` sets
-`min-width: 2.1rem` for the glyph buttons on a song row, and an explicit `min-width` *replaces* that
+a `min-width` for the round buttons on a song row, and an explicit `min-width` *replaces* that
 floor. English sits over the same line without crossing it.
 
 **`flex-wrap` is the floor under the fix rather than a media query.** That is the argument

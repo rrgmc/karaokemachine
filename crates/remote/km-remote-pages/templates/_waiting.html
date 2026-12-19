@@ -4,7 +4,7 @@
    `queue.html`, so a refresh does not fold the list away under the guest's eyes. #}
 <h2 class="list-head waiting-head">
   <label for="waiting-open">{{ "host-waiting"|t }} ({{ rows.len() }})
-    <span class="when-closed">&#9662;</span><span class="when-open">&#9652;</span></label>
+    <span class="when-closed">{{ crate::icons::FOLDED|safe }}</span><span class="when-open">{{ crate::icons::UNFOLDED|safe }}</span></label>
 </h2>
 <ul class="song-list waiting-list">
   {% for request in rows %}

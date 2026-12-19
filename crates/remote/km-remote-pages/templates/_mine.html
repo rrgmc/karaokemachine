@@ -11,7 +11,7 @@
     {% if row.open %}
     <div class="song-actions needs-request">
       <button class="icon-btn danger" aria-label="{{ "mine-withdraw"|t }}" title="{{ "mine-withdraw"|t }}"
-              hx-post="/mine/{{ row.id }}/withdraw" hx-target="#mine" hx-swap="outerHTML">&#10005;</button>
+              hx-post="/mine/{{ row.id }}/withdraw" hx-target="#mine" hx-swap="outerHTML">{{ crate::icons::CLOSE|safe }}</button>
     </div>
     {% endif %}
   </li>

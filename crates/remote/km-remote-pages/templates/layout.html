@@ -30,20 +30,21 @@
 <nav class="tabbar">
   {{ chrome.conn|safe }}
   <a href="/" class="{% if chrome.tab == "browse" %}active{% endif %}">
-    <span class="tab-icon">&#9906;</span><span>{{ "tab-songs"|t }}</span>
+    <span class="tab-icon">{{ crate::icons::SEARCH|safe }}</span><span>{{ "tab-songs"|t }}</span>
   </a>
   <a href="/now" class="{% if chrome.tab == "now" %}active{% endif %}">
-    <span class="tab-icon">&#9835;</span><span>{{ "tab-now"|t }}</span>
+    <span class="tab-icon">{{ crate::icons::NOTE|safe }}</span><span>{{ "tab-now"|t }}</span>
   </a>
   <a href="/queue" class="{% if chrome.tab == "queue" %}active{% endif %}">
-    <span class="tab-icon">&#8801;</span><span>{{ "tab-queue"|t }}</span>
+    <span class="tab-icon">{{ crate::icons::QUEUE|safe }}</span><span>{{ "tab-queue"|t }}</span>
     {{ chrome.queue_count|safe }}
   </a>
   {# The host's tab, which a phone below the host level is never shown. Narrow and wordless,
-     as the gear beside it is: a host goes there to correct something and comes back. #}
+     as the gear beside it is: a host goes there to correct something and comes back. A checklist
+     and not a star, because a star is a favorite here. #}
   <a href="/host" class="tab-setup needs-host {% if chrome.tab == "host" %}active{% endif %}"
      aria-label="{{ "tab-host"|t }}" title="{{ "tab-host"|t }}">
-    <span class="tab-icon">&#9745;</span>
+    <span class="tab-icon">{{ crate::icons::CHECKLIST|safe }}</span>
   </a>
   {# The one tab with no word under it, and the narrow one. The other three are places to be while
      you are using this; this is where you go to make it work and then leave. The label is still
@@ -51,7 +52,7 @@
      attributes the share action on a folder head carries. #}
   <a href="/setup" class="tab-setup {% if chrome.tab == "setup" %}active{% endif %}"
      aria-label="{{ "tab-setup"|t }}" title="{{ "tab-setup"|t }}">
-    <span class="tab-icon">&#9881;</span>
+    <span class="tab-icon">{{ crate::icons::GEAR|safe }}</span>
   </a>
 </nav>
 

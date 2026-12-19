@@ -14,25 +14,44 @@
  * one picture. The hues below are still the display's (`km-display`'s `Theme`), taken to the
  * contrast a white ground needs: the blue still means "this can be pressed" and the amber still
  * means "this is happening now" on both screens.
+ *
+ * The shapes follow that same Go remote. **A button has two weights and no outline**: filled for the
+ * one main action, tinted for the rest, because a page of outlined boxes reads as a form. The marks
+ * are drawn, in `src/icons.rs`. See `The remote's shapes` in docs/decisions/remotes.md.
  */
 
 :root {
   /* The display's palette, taken to a white ground. */
   --bg: #ffffff;
-  --surface: #f5f6f8;
+  --surface: #f1f4f9;
+  --surface-press: #dde4ee;
   --surface-raised: #ffffff;
-  --line: #dde1e8;
+  --line: #e1e6ee;
   --text: #12151c;
-  --text-dim: #626b7d;
+  --text-dim: #5b6577;
+  /* --accent fills, with --accent-ink written on it. --accent-soft is the tint behind every other
+   * button, and --accent-text the darker shade that reads on it. */
   --accent: #0b6ea8;
   --accent-ink: #ffffff;
-  --amber: #9a6b00;
+  --accent-press: #084f7a;
+  --accent-soft: #e1f0f9;
+  --accent-soft-press: #c3e0f2;
+  --accent-text: #08588a;
+  /* --amber is for words. --amber-fill is the star and the bar, where a shape has to be bright
+   * rather than legible. */
+  --amber: #8a5f00;
+  --amber-fill: #f0a500;
+  --amber-soft: #fff4d8;
+  --amber-soft-press: #fbe3a6;
   --alert: #b3261e;
+  --alert-soft: #fdeceb;
+  --alert-soft-press: #f8d2cf;
   --good: #1d7a52;
+  --good-soft: #e2f4ea;
 
   --tabbar-height: 3.25rem;
   --safe-bottom: env(safe-area-inset-bottom, 0px);
-  --radius: 0.5rem;
+  --radius: 0.75rem;
 }
 
 * { box-sizing: border-box; }
@@ -57,7 +76,22 @@ body {
 
 main { padding: 0 0.85rem; }
 
-a { color: var(--accent); text-decoration: none; }
+a { color: var(--accent-text); text-decoration: none; }
+
+/* A drawn mark, sized by the text around it. `src/icons.rs` holds them. */
+.icon {
+  width: 1.25em;
+  height: 1.25em;
+  flex: none;
+  vertical-align: -0.28em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.icon-fill { fill: currentColor; }
 
 /* ---------------------------------------------------------------- the tab bar */
 
@@ -67,7 +101,7 @@ a { color: var(--accent); text-decoration: none; }
   right: 0;
   bottom: 0;
   display: flex;
-  background: var(--surface);
+  background: var(--bg);
   border-top: 1px solid var(--line);
   padding-bottom: var(--safe-bottom);
   z-index: 30;
@@ -90,7 +124,8 @@ a { color: var(--accent); text-decoration: none; }
  * and a fixed width so the three that are places to be keep sharing the rest between them. */
 .tabbar a.tab-setup { flex: 0 0 3.4rem; }
 
-.tab-icon { font-size: 1.05rem; line-height: 1; }
+.tab-icon { display: flex; font-size: 1rem; line-height: 1; }
+.tabbar a.tab-setup .tab-icon { font-size: 1.15rem; }
 
 .tab-count {
   min-width: 1.15rem;
@@ -129,9 +164,9 @@ a { color: var(--accent); text-decoration: none; }
 
 /* ---------------------------------------------------------------- banner, toasts, busy */
 
-/* The five literal `rgb()` values in this file — this one, the connection dot's ring above, the two
- * shadows and the sheet's backdrop — are all tints of `--alert` or of black, and all of them are
- * chosen for a white ground. A color mixed for a near-black page is not merely a shade off here; it
+/* The literal `rgb()` values in this file — this one, the connection dot's ring above, the shadows
+ * and the sheet's backdrop — are all tints of `--alert` or of black, and all of them are chosen for a
+ * white ground. A color mixed for a near-black page is not merely a shade off here; it
  * is a wash nobody can read, or a shadow that reads as dirt. There is no `color-mix()` because these
  * have to hold on the oldest phone in the house. */
 .banner {
@@ -289,39 +324,84 @@ body:has(.htmx-request) .busy { display: block; }
   padding: 0.6rem 0 0.5rem;
 }
 
-.modes { display: flex; gap: 0.3rem; margin-bottom: 0.5rem; }
+.modes-row { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; }
 
-.mode-btn {
+/* One track with the chosen mode filled in it, rather than three buttons: the three are one choice.
+ * The Host tab's two halves wear it as well. */
+.modes, .host-tabs {
+  display: flex;
   flex: 1;
-  padding: 0.35rem 0.2rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  gap: 0.2rem;
+  min-width: 0;
+  padding: 0.2rem;
+  border-radius: 0.9rem;
   background: var(--surface);
+}
+
+.mode-btn, .host-tabs label {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  min-width: 0;
+  padding: 0.4rem 0.3rem;
+  border-radius: var(--radius);
   color: var(--text-dim);
   font: inherit;
-  font-size: 0.82rem;
+  font-size: 0.88rem;
+  font-weight: 600;
   text-align: center;
 }
 
-.mode-btn.active {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-ink);
-  font-weight: 600;
+.mode-btn.active { background: var(--accent); color: var(--accent-ink); }
+
+/* The favorites tab keeps a hint of the star's color in the other two modes, so it reads as a
+ * different kind of place before it is pressed. */
+.mode-favorites { color: var(--amber); }
+.mode-favorites .icon { font-size: 0.85em; }
+
+/* The printed book downloads a file and leaves the page where it was, so it can never be the chosen
+ * mode. It stands beside the track and keeps its own width. */
+.book-btn { flex: none; }
+
+/* **Favorites in amber.** Songs, artists and favorites share one layout: the same search box and the
+ * same rows of a name and a count. So the favorites take the star's color. The bar becomes an amber
+ * band out to the screen's edges: the shadow paints past the page's padding, and `clip-path` keeps it
+ * from spilling above or below. Everything in the bar reads its color from these variables, so
+ * re-pointing them is the whole of the change. */
+.browse-favorites .browse-bar {
+  --surface: #ffffff;
+  --surface-press: #fbeecb;
+  --text-dim: #6b5320;
+  --accent: var(--amber-fill);
+  --accent-ink: #241800;
+  --accent-press: #d99500;
+  --accent-soft: #fbe3a6;
+  --accent-soft-press: #f6d27a;
+  --accent-text: #6f4800;
+  margin-bottom: 0.5rem;
+  background: var(--amber-soft);
+  border-bottom: 2px solid var(--amber-fill);
+  box-shadow: 0 0 0 100vmax var(--amber-soft);
+  clip-path: inset(0 -100vmax);
+}
+.browse-favorites .mode-btn.active { color: var(--accent-ink); }
+
+/* The search box, with the glass and the ✕ inside the field. */
+.search-box { position: relative; }
+.search-box > .icon {
+  position: absolute;
+  left: 0.8rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-dim);
+  pointer-events: none;
 }
 
-/* The printed book sits in the mode row and is not a mode: it downloads a file and leaves the page
- * where it was, so it can never be `.active`. Narrow and trailing rather than `flex: 1`, or a
- * download would take an equal third of the row and read as somewhere to go. */
-.book-btn {
-  flex: 0 0 auto;
-  padding-left: 0.6rem;
-  padding-right: 0.6rem;
-}
-
-/* **A field and the control beside it, on one line.** Four of them: the search box and its ✕, the
+/* **A field and the control beside it, on one line.** Three of them: the
  * singer's name and *Save*, the new-folder box in the sheet and *Add*, the machine's address and
- * *Use*. One shape, and for a long time four copies of it — of which only `.machine-change` carried
+ * *Use*. One shape, and for a long time a copy of it each — of which only `.machine-change` carried
  * the two properties that make it work.
  *
  * **Two properties, and it takes both of them to draw the word off the edge of the screen.** An
@@ -343,18 +423,48 @@ body:has(.htmx-request) .busy { display: block; }
 .field-row input { flex: 1; min-width: 6rem; }
 .field-row > button, .field-row > .icon-btn { flex: none; }
 
-input[type="search"], input[type="text"], select {
+input[type="search"], input[type="text"], input[type="password"], select {
   width: 100%;
-  padding: 0.5rem 0.6rem;
-  border: 1px solid var(--line);
+  padding: 0.5rem 0.75rem;
+  border: 1px solid transparent;
   border-radius: var(--radius);
-  background: var(--surface);
+  background-color: var(--surface);
   color: var(--text);
   /* 16px or larger, always: anything smaller makes iOS Safari zoom the page when the field takes
    * focus, and it does not zoom back out. */
   font: inherit;
   font-size: 1rem;
 }
+
+input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  background-color: var(--bg);
+  box-shadow: 0 0 0 0.2rem var(--accent-soft);
+}
+
+input[type="checkbox"] { accent-color: var(--accent); }
+/* A checkbox and a slider have no box to light up, so they keep an outline. */
+input[type="checkbox"]:focus-visible, input[type="range"]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+/* The browser's own arrow is a different shape on every phone, and sits hard against a rounded edge. */
+select {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 1.9rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235b6577' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9l7 7 7-7'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.6rem center;
+  background-size: 0.9rem;
+  text-overflow: ellipsis;
+}
+
+.search-box input { padding-left: 2.6rem; padding-right: 2.75rem; }
+.search-box input::-webkit-search-cancel-button { display: none; }
 
 /* `.filters` is the result-count row inside `#list`, and `.filter-row` below is the bar's. Two
  * classes and not one, deliberately: the first is inside the swap target and the second is not, so a
@@ -386,7 +496,7 @@ input[type="search"], input[type="text"], select {
 /* Above the song list the choice between singers takes the filter row's size, so it reads as part
  * of the list's controls and not as a setting. */
 #browse .singer-choose { margin: 0.2rem 0 0.4rem; }
-#browse .singer-choose select { flex: 0 1 auto; min-width: 8.5rem; padding: 0.3rem 0.4rem; font-size: 0.85rem; }
+#browse .singer-choose select { flex: 0 1 auto; min-width: 8.5rem; padding: 0.35rem 1.9rem 0.35rem 0.75rem; font-size: 0.88rem; }
 
 /* The filter row: the language picker, the A–Z picker and the ⋯ toggle, with no heading over them.
  * It wraps, because three controls plus a long language name does not fit one line on the narrowest
@@ -403,7 +513,7 @@ input[type="search"], input[type="text"], select {
   color: var(--text-dim);
 }
 
-.filter-row select { flex: 1; width: auto; min-width: 8.5rem; padding: 0.3rem 0.4rem; font-size: 0.85rem; }
+.filter-row select { flex: 1; width: auto; min-width: 8.5rem; padding: 0.35rem 1.9rem 0.35rem 0.75rem; font-size: 0.88rem; font-weight: 500; }
 
 /* The tags currently narrowing the list, under the row that adds them.
  *
@@ -440,7 +550,7 @@ input[type="search"], input[type="text"], select {
   border-radius: 999px;
   background: var(--surface-raised);
   background: color-mix(in srgb, var(--accent) 12%, transparent);
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 0.78rem;
 }
 
@@ -464,7 +574,7 @@ input[type="search"], input[type="text"], select {
   margin: -0.25rem -0.25rem -0.25rem 0;
   /* The chip's own ink now, not the dim grey it was: on an accent-coloured pill a grey ✕ reads as
    * disabled, which is the opposite of what it is. */
-  color: var(--accent);
+  color: var(--accent-text);
   text-decoration: none;
   line-height: 1;
 }
@@ -511,7 +621,7 @@ input[type="search"], input[type="text"], select {
 /* The ⋯ is a label, so it needs the two affordances a button gets for free — as the gear does, and
  * for the same reason. Its box and its centering come from `.icon-btn` and `label.icon-btn`. */
 .actions-toggle { cursor: pointer; user-select: none; }
-#extra-actions:checked ~ #browse .actions-toggle { color: var(--amber); border-color: var(--amber); }
+#extra-actions:checked ~ #browse .actions-toggle { --tint: var(--amber-soft); --tint-press: var(--amber-soft-press); --tint-ink: var(--amber); }
 #extra-actions:focus-visible ~ #browse .actions-toggle { outline: 2px solid var(--amber); outline-offset: 2px; }
 
 /* ---------------------------------------------------------------- song rows */
@@ -530,7 +640,7 @@ input[type="search"], input[type="text"], select {
  * refuses to go below its content's own minimum without it, and a long unbroken title would push the
  * number off the row. Used on the Queue tab too, where it is not a flex item and the two properties
  * cost nothing. */
-.song-name { flex: 1; min-width: 0; font-weight: 500; line-height: 1.25; overflow-wrap: anywhere; }
+.song-name { flex: 1; min-width: 0; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
 
 /* **The title's line: the name on the left, the number hard right.**
  *
@@ -566,9 +676,9 @@ input[type="search"], input[type="text"], select {
 /* A wrapper around the two `.song-actions` groups rather than a change to either of them, because
  * `#song-<number>`, the `afterbegin` badge swap and the `:has` rule below all key off those elements
  * and their children — a new parent is invisible to all three. */
-.song-controls { display: flex; gap: 0.3rem; flex: none; }
+.song-controls { display: flex; gap: 0.35rem; flex: none; }
 
-.song-actions { display: flex; gap: 0.3rem; flex: none; }
+.song-actions { display: flex; gap: 0.35rem; flex: none; }
 
 /* The badge stands *in front of* the row's buttons rather than in place of them: the answer to a
  * press is added with `afterbegin`, so the buttons are still in the DOM underneath and come back on
@@ -596,59 +706,140 @@ input[type="search"], input[type="text"], select {
   min-height: 2.1rem;
 }
 
-.icon-btn {
+/* **Every button, and it reads three variables.** A kind of button names its tint, its ink and what a
+ * press turns it to, and nothing else here changes. The plain one is grey, so that a row of them
+ * leaves the filled one to be seen.
+ *
+ * Round around an icon and a pill around a word, from one rule: the least size is a square and the
+ * corners are half of it. The icon gives back the padding a word needs, which is what the negative
+ * margin is. */
+.icon-btn,
+.load-more button,
+.machine-actions button,
+.machine-actions a,
+.machine-found button,
+.machine-change button,
+.machine-change summary {
+  --tint: var(--surface);
+  --tint-press: var(--surface-press);
+  --tint-ink: var(--text-dim);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
   min-width: 2.1rem;
   min-height: 2.1rem;
-  padding: 0.1rem 0.4rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface);
-  color: var(--text);
-  /* Both of these are load-bearing on a phone. Without `font-family: inherit` the glyph is drawn
-   * from a fallback with different metrics; without `font-variant-emoji: text` the system swaps in a
-   * color emoji font, which is taller than the row and makes every row a different height. */
+  padding: 0.2rem 0.75rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--tint);
+  color: var(--tint-ink);
   font: inherit;
-  font-family: inherit;
-  font-size: 1rem;
-  font-variant-emoji: text;
+  font-size: 0.88rem;
+  font-weight: 600;
   line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.15s, color 0.15s, transform 0.1s;
 }
 
-/* The YouTube link wears `.icon-btn` too, and it is an `<a>` rather than a `<button>`. As a flex item
- * it is blockified, so the sizes above apply — but nothing centers its contents until this says so,
- * and a button's centering is the browser's own default rather than something inherited. The now
- * bar's gear is a `<label>` and has exactly the same problem for exactly the same reason. */
-a.icon-btn,
-label.icon-btn { display: inline-flex; align-items: center; justify-content: center; }
+.icon-btn > .icon { margin: 0 -0.35rem; font-size: 0.95rem; }
 
-/* An inline SVG rather than a character. Every glyph that means "play a video" is in the emoji block,
- * and `font-variant-emoji: text` above only asks — a phone with no monochrome form of one draws the
- * color version anyway, which is taller than the row and makes every row a different height. A path
- * in `currentColor` cannot do that, and it inherits the disabled and hover states for free. */
-.yt-icon { width: 1.1em; height: 0.78em; vertical-align: -0.1em; }
+/* The press is felt as well as colored. Hover only where there is a pointer to hover with: a touch
+ * leaves `:hover` stuck on the button it pressed, which reads as still pressed. */
+.icon-btn:active, .load-more button:active, .machine-actions :active, .machine-found button:active,
+.machine-change button:active { background: var(--tint-press); transform: scale(0.95); }
+@media (hover: hover) {
+  .icon-btn:hover, .load-more button:hover, .machine-actions button:hover, .machine-actions a:hover,
+  .machine-found button:hover, .machine-change button:hover, .machine-change summary:hover { background: var(--tint-press); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .icon-btn:active, .load-more button:active, .machine-actions :active, .machine-found button:active,
+  .machine-change button:active { transform: none; }
+}
+button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-.icon-btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 700; }
-.icon-btn.starred { color: var(--amber); border-color: var(--amber); }
-.icon-btn.danger { color: var(--alert); border-color: var(--alert); }
+/* A button that does something to the song or the form it stands in: tinted, and under the filled one. */
+.load-more button,
+.machine-actions button,
+.machine-actions a,
+.machine-found button,
+.machine-change button,
+.transport .icon-btn,
+.stepper .icon-btn,
+.field-row > .icon-btn,
+.field-row > form .icon-btn,
+.control-row > .icon-btn,
+.host-singer-actions .icon-btn,
+.icon-btn.extra-action,
+.icon-btn.needs-host,
+.icon-btn.head-action,
+.icon-btn.book-btn,
+.icon-btn.sheet-close,
+.icon-btn.wide {
+  --tint: var(--accent-soft);
+  --tint-press: var(--accent-soft-press);
+  --tint-ink: var(--accent-text);
+}
+
+/* A button of words beside a field is the field's shape rather than a pill. */
+.field-row > .icon-btn,
+.load-more button,
+.machine-actions button,
+.machine-actions a,
+.machine-found button,
+.machine-change button,
+.machine-change summary,
+.filter-row .icon-btn,
+.sheet-actions .icon-btn,
+.book-btn,
+.step-fallback .icon-btn,
+.scan .icon-btn,
+.icon-btn.wide { border-radius: var(--radius); }
+
+.book-btn > .icon { margin: 0; }
+
+/* The YouTube mark, drawn like the others. Its triangle is a hole in the badge, so it follows the
+ * button's own color. */
+.yt-icon { width: 1.1rem; height: 0.78rem; margin: 0 -0.35rem; flex: none; }
+
+.icon-btn.primary { --tint: var(--accent); --tint-press: var(--accent-press); --tint-ink: var(--accent-ink); }
+.icon-btn.starred { --tint: var(--amber-soft); --tint-press: var(--amber-soft-press); --tint-ink: var(--amber); }
+.icon-btn.starred > .icon { color: #c98700; }
+.icon-btn.danger { --tint: var(--alert-soft); --tint-press: var(--alert-soft-press); --tint-ink: var(--alert); }
+
+/* Inside the field, so it has no box of its own. Nothing to clear while the field shows its
+ * placeholder. */
+.search-clear {
+  --tint: transparent;
+  --tint-press: var(--surface-press);
+  position: absolute;
+  right: 0.25rem;
+  top: 50%;
+  margin-top: -1.05rem;
+}
+.search-box input:placeholder-shown ~ .search-clear { display: none; }
 
 /* A control the loaded song cannot take — transposing a video, a melody toggle where detection
  * abstained. Drawn and dimmed rather than removed: the machine says which of these are available per
  * song, so a missing button would be a control that comes and goes for no visible reason. */
-.icon-btn[disabled] { opacity: 0.35; }
+.icon-btn[disabled] { opacity: 0.4; pointer-events: none; }
 
 .badge {
   display: inline-block;
-  padding: 0.15rem 0.45rem;
-  border-radius: 0.3rem;
-  background: var(--surface-raised);
-  border: 1px solid var(--line);
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  background: var(--surface);
   color: var(--text-dim);
   font-size: 0.78rem;
+  font-weight: 600;
   white-space: nowrap;
 }
 
-.badge-good { color: var(--good); border-color: var(--good); }
-.badge-warn { color: var(--amber); border-color: var(--amber); }
+.badge-good { background: var(--good-soft); color: var(--good); }
+.badge-warn { background: var(--amber-soft); color: var(--amber); }
 
 /* A badge that answers a press, rather than one that labels a row. **The animation is the clock**:
  * live.js removes the span on `animationend`, so this duration is how long the row's buttons stay
@@ -666,21 +857,17 @@ label.icon-btn { display: inline-flex; align-items: center; justify-content: cen
   100% { opacity: 0; }
 }
 
-.chevron { color: var(--text-dim); flex: none; }
+.chevron { display: flex; color: var(--text-dim); font-size: 0.9rem; flex: none; }
+.folder-icon { display: flex; color: var(--amber-fill); font-size: 1.15rem; flex: none; }
 
 .row-link { display: flex; align-items: center; gap: 0.5rem; flex: 1; min-width: 0; color: var(--text); }
 
+/* The count stands by the chevron, and a long name wraps before it. */
+.row-link .song-sub { flex: none; }
+
 .load-more { padding: 0.7rem 0; }
 
-.load-more button {
-  width: 100%;
-  padding: 0.6rem;
-  border: 1px solid var(--accent);
-  border-radius: var(--radius);
-  background: transparent;
-  color: var(--accent);
-  font: inherit;
-}
+.load-more button { width: 100%; min-height: 2.5rem; }
 
 .empty { padding: 1.5rem 0; color: var(--text-dim); text-align: center; }
 
@@ -696,8 +883,7 @@ label.icon-btn { display: inline-flex; align-items: center; justify-content: cen
   z-index: 41;
   max-height: 80vh;
   overflow-y: auto;
-  background: var(--surface);
-  border-top: 1px solid var(--line);
+  background: var(--bg);
   border-top-left-radius: 1rem;
   border-top-right-radius: 1rem;
   padding: 0.85rem 0.9rem calc(1rem + var(--safe-bottom));
@@ -707,28 +893,39 @@ label.icon-btn { display: inline-flex; align-items: center; justify-content: cen
 .sheet-title { font-weight: 600; margin-bottom: 0.15rem; }
 .sheet-sub { color: var(--text-dim); font-size: 0.83rem; margin-bottom: 0.6rem; }
 
+/* The whole row is the target, so filing a song is easy in the dark. */
 .sheet-folder {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.6rem;
   width: 100%;
-  padding: 0.55rem 0.5rem;
-  margin-bottom: 0.25rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface-raised);
+  padding: 0.7rem 0.2rem;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
   color: var(--text);
   font: inherit;
   text-align: left;
+  cursor: pointer;
 }
+.sheet-folder.on { font-weight: 600; }
+.sheet-mark { display: flex; flex: none; color: var(--text-dim); }
+.sheet-folder.on .sheet-mark { color: var(--amber-fill); }
+.sheet-new { margin-top: 0.85rem; }
+.sheet-close { margin-left: auto; }
 
 .sheet-folder .count { margin-left: auto; color: var(--text-dim); font-size: 0.8rem; }
-.sheet-actions { display: flex; gap: 0.5rem; margin-top: 0.7rem; }
-.quiet { background: none; border: none; color: var(--text-dim); font: inherit; font-size: 0.82rem; padding: 0; }
+.sheet-actions { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.85rem; }
+.quiet { background: none; border: none; color: var(--accent-text); font: inherit; font-size: 0.88rem; font-weight: 600; padding: 0.4rem 0; cursor: pointer; }
 
 /* ---------------------------------------------------------------- the player */
 
 .player { padding: 0.9rem 0; }
+
+/* The song, centered over its position. The now bar on the Queue tab reads from the left instead,
+ * because the rows under it do. */
+.now-card { padding-bottom: 0.9rem; text-align: center; }
+.now-card .now-title { font-size: 1.3rem; line-height: 1.25; }
 
 .now-title { font-size: 1.15rem; font-weight: 600; overflow-wrap: anywhere; }
 .now-artist { color: var(--text-dim); }
@@ -740,19 +937,30 @@ label.icon-btn { display: inline-flex; align-items: center; justify-content: cen
 .now-offline { color: var(--amber); font-size: 0.88rem; }
 
 .progress {
-  height: 4px;
-  margin: 0.6rem 0 0.25rem;
-  border-radius: 2px;
+  height: 6px;
+  margin: 0.8rem 0 0.3rem;
+  border-radius: 999px;
   background: var(--line);
   overflow: hidden;
 }
 
-.progress span { display: block; height: 100%; background: var(--amber); }
+.progress span { display: block; height: 100%; border-radius: inherit; background: var(--amber-fill); }
 
 .times { display: flex; justify-content: space-between; color: var(--text-dim); font-size: 0.78rem; font-variant-numeric: tabular-nums; }
 
-.transport { display: flex; gap: 0.4rem; margin: 0.9rem 0; }
-.transport .icon-btn { flex: 1; min-height: 2.8rem; font-size: 1.2rem; }
+/* Equal tiles, an icon over its name. The four are the presses nobody can take back, so each says in
+ * words what it is. */
+.transport { display: flex; gap: 0.4rem; margin: 0.7rem 0 0.9rem; }
+.transport .icon-btn {
+  flex: 1;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+  padding: 0.55rem 0.1rem 0.45rem;
+  border-radius: 1rem;
+  font-size: 0.75rem;
+}
+.transport .icon { font-size: 1.3rem; }
 
 /* The Queue page's now bar. The same title, artist and singer as the card above, so it borrows
    those rules; what it adds is the rule beneath it, which is what stops "what is on" reading as the
@@ -788,7 +996,7 @@ label.icon-btn { display: inline-flex; align-items: center; justify-content: cen
  *
  * The gear is the Setup tab's and is ruled out here. */
 .controls-toggle { cursor: pointer; user-select: none; }
-#nowbar-controls:checked ~ #nowbar .controls-toggle { color: var(--amber); border-color: var(--amber); }
+#nowbar-controls:checked ~ #nowbar .controls-toggle { --tint: var(--amber-soft); --tint-press: var(--amber-soft-press); --tint-ink: var(--amber); }
 #nowbar-controls:focus-visible ~ #nowbar .controls-toggle { outline: 2px solid var(--amber); outline-offset: 2px; }
 
 /* The flip, and the reason it is two spans rather than a `::before` whose `content` swaps: a glyph
@@ -824,20 +1032,38 @@ label.icon-btn { display: inline-flex; align-items: center; justify-content: cen
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.6rem;
-  padding: 0.5rem 0;
+  justify-content: space-between;
+  gap: 0.4rem 0.6rem;
+  padding: 0.45rem 0;
   border-top: 1px solid var(--line);
 }
 
-/* The label keeps its width and stays put: it is the column that makes the five rows read as a set,
- * and it was never what overflowed. */
-.control-row .label { width: 5.5rem; flex: none; color: var(--text-dim); font-size: 0.85rem; }
-.control-row .value { min-width: 2.6rem; text-align: center; font-variant-numeric: tabular-nums; }
-.control-row input[type="range"] { flex: 1; accent-color: var(--accent); }
+/* Names on the left and controls on the right, so the rows read as a set. */
+.control-row .label { flex: none; min-width: 5.5rem; font-size: 0.95rem; font-weight: 500; }
+.control-row .value { min-width: 3.4rem; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
+.control-row input[type="range"] { flex: 1; min-width: 6rem; accent-color: var(--accent); }
+.control-actions { display: flex; align-items: center; gap: 0.6rem; }
+.toggle-btn { min-width: 4.5rem; }
+.reset-btn { min-height: 1.8rem; padding: 0.15rem 0.65rem; font-size: 0.78rem; }
 
-/* The sentence explaining why a control is unpressable — the only item on these rows made of words
- * rather than of a glyph, so it is the one that has to be allowed to give. */
-.control-row .hint { flex: 1; min-width: 0; }
+/* Minus, value and plus in one pill, so the three read as one control. */
+.stepper {
+  display: flex;
+  align-items: center;
+  padding: 0.2rem;
+  border-radius: 999px;
+  background: var(--surface);
+}
+.stepper .icon-btn {
+  --tint: var(--bg);
+  width: 2.35rem;
+  height: 2.35rem;
+  padding: 0;
+  box-shadow: 0 1px 3px rgb(18 21 28 / 18%);
+}
+
+/* The sentence explaining why a control is unpressable, on a line of its own under the two. */
+.control-row .hint { flex: 1 0 100%; min-width: 0; }
 
 /* ------------------------------------------------------- which machine (offline only) */
 
@@ -870,7 +1096,7 @@ label.icon-btn { display: inline-flex; align-items: center; justify-content: cen
 .package-list .hint { margin: 0.4rem 0 0; }
 
 /* Setup and Packages, as the Songs tab draws its modes, standing where the heading would. */
-.setup-tabs { margin: 0.7rem 0 0.9rem; }
+.setup-tabs { margin: 0.7rem 0 0.5rem; }
 
 /* **Outside the groups, and quieter than anything in them.** A group is something you set; this is
  * something you read once. Centred rather than left-aligned for the same reason — nothing lines up
@@ -913,31 +1139,11 @@ label.icon-btn { display: inline-flex; align-items: center; justify-content: cen
 
 .machine-address.quiet-text { color: var(--text-dim); }
 
-/* **Boxed, because they did not read as controls.** These were `.quiet` — no border, no padding —
- * which is right in the folder sheet where the surrounding text explains them, and wrong here where
- * three of them sit in a row under an address and look like a caption. The box is `.load-more
- * button`'s, which is this sheet's outlined-button idiom already; `.quiet` itself is left alone,
- * because the sheet's actions still want to be quiet.
- *
- * `a` as well as `button`: *Open in browser* is an anchor — see the template — and has to sit
- * level with the two beside it rather than underlined and baseline-aligned.
+/* Tinted buttons and not `.quiet` ones, because three bare words in a row under an address look like a
+ * caption. *Open in browser* is an anchor, so the button rule names `a` as well as `button`.
  *
  * `wrap`, and a small gap, because three boxes do not fit the width of a phone in one line. */
 .machine-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.6rem 0 0.2rem; }
-
-.machine-actions button,
-.machine-actions a {
-  padding: 0.35rem 0.7rem;
-  border: 1px solid var(--accent);
-  border-radius: var(--radius);
-  background: transparent;
-  color: var(--accent);
-  font: inherit;
-  font-size: 0.82rem;
-  line-height: 1.2;
-  text-decoration: none;
-  cursor: pointer;
-}
 
 /* A machine a rescan found and did not move to. Set apart from the card above it, because it is
  * about somewhere this device is *not* — see `_found.html` for why it is a sibling of the card
@@ -959,21 +1165,11 @@ label.icon-btn { display: inline-flex; align-items: center; justify-content: cen
 .machine-found + .machine-found { margin-top: 0.35rem; }
 .machine-found .machine-name { margin-bottom: 0.1rem; }
 
-/* The same box as the three above it, for the same reason — but it opens a panel rather than doing
- * something, so it keeps a marker saying so. The browser's own is replaced rather than kept: it sits
+/* Grey beside the tinted three above it, because it opens a panel rather than doing something, and
+ * it keeps a marker saying so. The browser's own is replaced rather than kept: it sits
  * outside the border on WebKit and cannot be moved inside it, so the chevron is a `::before` that
  * turns when the box is open. */
-.machine-change summary {
-  display: inline-block;
-  padding: 0.35rem 0.7rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  color: var(--text-dim);
-  font-size: 0.82rem;
-  line-height: 1.2;
-  cursor: pointer;
-  list-style: none;
-}
+.machine-change summary { list-style: none; }
 
 .machine-change summary::-webkit-details-marker { display: none; }
 
@@ -981,7 +1177,6 @@ label.icon-btn { display: inline-flex; align-items: center; justify-content: cen
   content: "\203A";
   display: inline-block;
   width: 0.6rem;
-  margin-right: 0.2rem;
   text-align: center;
 }
 
@@ -1026,28 +1221,17 @@ label.icon-btn { display: inline-flex; align-items: center; justify-content: cen
  *   starts a new evening.
  *
  * A kept evening stands above either tab, because nothing plays until the host answers it. */
-.host-tabs {
-  display: flex;
-  gap: 0.4rem;
-  margin: 0.4rem 0 0.8rem;
-  border-bottom: 1px solid var(--line);
-}
-.host-tabs label {
-  padding: 0.5rem 1rem;
-  border-bottom: 3px solid transparent;
-  color: var(--text-dim);
-  font-weight: 600;
-  cursor: pointer;
-  user-select: none;
-}
+/* The track is `.modes`', above. */
+.host-tabs { margin: 0.6rem 0 0.8rem; }
+.host-tabs label { cursor: pointer; user-select: none; }
 #host-tab-queue:checked ~ .host-tabs label[for="host-tab-queue"],
 #host-tab-singers:checked ~ .host-tabs label[for="host-tab-singers"] {
-  color: var(--text);
-  border-bottom-color: var(--amber);
+  background: var(--accent);
+  color: var(--accent-ink);
 }
 #host-tab-queue:focus-visible ~ .host-tabs label[for="host-tab-queue"],
 #host-tab-singers:focus-visible ~ .host-tabs label[for="host-tab-singers"] {
-  outline: 2px solid var(--amber);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -1144,7 +1328,7 @@ label.icon-btn { display: inline-flex; align-items: center; justify-content: cen
 .host-singer-actions > .danger { margin-left: auto; }
 /* A singer's three actions are folded away on a phone, where the row has no room for them. */
 .host-singer input:not(:checked) ~ .host-singer-actions { display: none; }
-.host-singer:has(input:checked) .actions-toggle { color: var(--amber); border-color: var(--amber); }
+.host-singer:has(input:checked) .actions-toggle { --tint: var(--amber-soft); --tint-press: var(--amber-soft-press); --tint-ink: var(--amber); }
 .host-singer:has(input:focus-visible) .actions-toggle { outline: 2px solid var(--amber); outline-offset: 2px; }
 .closed { color: var(--amber); font-weight: 600; }
 
@@ -1247,7 +1431,7 @@ label.icon-btn { display: inline-flex; align-items: center; justify-content: cen
  * Page lifetime rather than the Songs tab's cookie: that one asks whether this phone cuts ahead of
  * people at all, and this asks whether you meant to edit the queue now. */
 #queue-actions:not(:checked) ~ #queue .song-actions > .icon-btn { display: none; }
-#queue-actions:checked ~ #queue .actions-toggle { color: var(--amber); border-color: var(--amber); }
+#queue-actions:checked ~ #queue .actions-toggle { --tint: var(--amber-soft); --tint-press: var(--amber-soft-press); --tint-ink: var(--amber); }
 #queue-actions:focus-visible ~ #queue .actions-toggle { outline: 2px solid var(--amber); outline-offset: 2px; }
 
 /* ---------------------------------------------------------------- odds and ends */
@@ -1280,12 +1464,12 @@ label.icon-btn { display: inline-flex; align-items: center; justify-content: cen
   gap: 0.75rem;
   padding: 0.9rem 0.75rem;
   margin-bottom: 0.6rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: 1rem;
+  background: var(--surface);
   color: inherit;
   text-decoration: none;
 }
-.big-choice-icon { flex: none; font-size: 1.5rem; line-height: 1; color: var(--accent); }
+.big-choice-icon { display: flex; flex: none; font-size: 1.35rem; line-height: 1; color: var(--accent); }
 .big-choice-text { flex: 1; min-width: 0; }
 .big-choice-name { display: block; font-weight: 600; }
 .big-choice-sub { display: block; color: var(--text-dim); font-size: 0.85rem; }
@@ -1311,6 +1495,11 @@ label.icon-btn { display: inline-flex; align-items: center; justify-content: cen
   width: 100%;
   margin-top: 0.4rem;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
   font-size: 0.75rem;
   word-break: break-all;
 }
@@ -1337,19 +1526,27 @@ label.icon-btn { display: inline-flex; align-items: center; justify-content: cen
   border-radius: 50%;
   background: var(--good);
   color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   font-size: 1.3rem;
-  line-height: 2.5rem;
-  text-align: center;
 }
 .outcome-what { min-width: 0; }
 .outcome-name { display: block; font-size: 1.15rem; font-weight: 600; overflow-wrap: anywhere; }
 .outcome-what .song-sub { display: block; }
 
 /* The one button on a screen whose whole purpose is that button. */
-.icon-btn.wide { display: block; width: 100%; margin-top: 0.5rem; text-align: center; }
+.icon-btn.wide { display: flex; width: 100%; min-height: 2.75rem; margin-top: 0.5rem; text-align: center; }
 
 /* Below this the result count is hidden rather than removed — it is a swap target, and taking it out
  * of the document would leave the fragment that updates it nowhere to land. */
 @media (max-width: 27rem) {
   .result-count { display: none; }
+}
+
+/* The smallest phones, when the Host tab makes five: the two tabs with no word give up the room, so
+ * the three with one do not touch. */
+@media (max-width: 22rem) {
+  .tabbar a { gap: 0.25rem; }
+  .tabbar a.tab-setup { flex-basis: 2.5rem; }
 }
