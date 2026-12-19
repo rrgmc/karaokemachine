@@ -423,7 +423,10 @@ pub fn router(state: Remote) -> Router {
         .route("/host/continue", post(handlers::host_continue))
         .route("/host/reset", post(handlers::host_reset))
         .route("/mine/{request}/withdraw", post(handlers::withdraw_mine))
-        .route("/access", post(handlers::set_access))
+        .route(
+            "/access",
+            get(handlers::access_level).post(handlers::set_access),
+        )
         .route("/locale", post(handlers::set_locale))
         .route("/packages/hidden", post(handlers::set_hidden_packages))
         // Which machine this device talks to. Useful only in a build with a `connect`, and harmless

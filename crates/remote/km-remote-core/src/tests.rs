@@ -13,6 +13,7 @@ use super::*;
 use std::{net::Ipv6Addr, path::Path};
 
 use crate::testing::Scratch;
+use km_api::discover::known::{Known, Why};
 
 /// A config that never goes near the network, on a port the operating system picks.
 fn offline(dir: &Path) -> Config {
@@ -167,6 +168,79 @@ async fn a_stop_asked_for_too_early_is_not_lost() {
     .await
     .expect("a stop asked for before serving began was dropped")
     .expect("serving failed");
+}
+
+/// A remembered machine that is switched off does not hold up the pages.
+///
+/// The listener is never accepted from, which is what an address nobody answers at looks like: every
+/// request runs to its timeout. Asking it what these pages used to ask takes over thirty seconds.
+#[tokio::test]
+async fn a_remembered_machine_that_is_off_does_not_hold_up_the_pages() {
+    let scratch = Scratch::new("remembered-and-off");
+    let off = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("a loopback port");
+    let url = format!("http://{}", off.local_addr().expect("bound"));
+    find::write_known(
+        &scratch,
+        &Known::at(url, Why::Remembered).answered("abc123", None, std::time::SystemTime::now()),
+    );
+
+    let config = offline(&scratch);
+    let bound = Bound::bind(&config).await.expect("bind");
+    let address = bound.url().to_owned();
+    let server = Server::open(bound, config).await.expect("open");
+    let stop = Stop::default();
+    let serving = tokio::spawn(server.serve(stop.clone().asked()));
+
+    let began = std::time::Instant::now();
+    for path in ["", "now", "queue"] {
+        let page = reqwest::get(format!("{address}{path}"))
+            .await
+            .expect("the remote should answer");
+        assert!(page.status().is_success(), "got {}", page.status());
+    }
+    let took = began.elapsed();
+    // One request's timeout, so a single question asked of the machine fails this.
+    assert!(
+        took < std::time::Duration::from_secs(3),
+        "the pages waited {took:?} for a machine that is off"
+    );
+
+    stop.ask();
+    serving.await.expect("joined").expect("serving failed");
+}
+
+/// A record too old to trust has the network asked, and the pages do not wait for the answer.
+///
+/// A sweep takes six seconds to find nothing. The locator here never finishes until it is let go,
+/// so an `open` that waited for it would fail this rather than be slow.
+#[tokio::test]
+async fn an_old_record_does_not_make_opening_wait_for_the_network() {
+    struct Held(std::sync::Mutex<std::sync::mpsc::Receiver<()>>);
+    impl find::Locator for Held {
+        fn look(&self) -> Vec<km_api::discover::Sighting> {
+            let _ = self.0.lock().expect("not poisoned").recv();
+            Vec::new()
+        }
+    }
+
+    let scratch = Scratch::new("old-record");
+    // Never having answered counts as old.
+    find::write_known(&scratch, &Known::at("http://127.0.0.1:1", Why::Remembered));
+    let (let_go, held) = std::sync::mpsc::channel();
+    let config = offline(&scratch).with_locator(Arc::new(Held(std::sync::Mutex::new(held))));
+    let bound = Bound::bind(&config).await.expect("bind");
+
+    let opened = tokio::time::timeout(
+        std::time::Duration::from_secs(10),
+        Server::open(bound, config),
+    )
+    .await;
+    drop(let_go);
+    opened
+        .expect("opening waited for the network")
+        .expect("open");
 }
 
 /// Warming up with no machine to talk to is a no-op rather than an error.

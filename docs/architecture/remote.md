@@ -224,6 +224,35 @@ A device may show it does not. `MainActivity.onStart` already documents itself a
 the multicast lock, **and wake the page**", and already calls `evaluateJavascript` twice. So the
 fallback is one line in a method whose comment claims to do this.
 
+## A machine that is off is not asked
+
+Each request to a machine that is switched off runs to `COMMAND_TIMEOUT`, which is three seconds, and
+a page makes several in a row. Measured against a remembered address that drops every packet: the
+Songs page took 6 s, Now 9 s and Queue 18 s, on every press of a tab.
+
+`Machine::answering` is what a page asks before it asks anything else. `MachineClient` answers from
+`Standing`, which the event stream keeps: `Untried` until the first attempt on an address ends,
+`Answering` once it connects, and `Silent` when an attempt finds nothing. `chrome`, `player_view`,
+`queue_entries`, `known_seats`, `mine_block` and `host_lists` draw what they draw for an absent
+machine when it says no.
+
+- **`Standing` is not `Connection::online`.** A healthy machine's stream drops and comes back within
+  about a second, and requests work through that second. A stream that had connected leaves
+  `Answering` in place. Only an attempt that never connected sets `Silent`.
+- **The first attempt is waited for, for `FIRST_ANSWER_PATIENCE` (500 ms) from when it starts.** A
+  page opened with the machine on is drawn with the machine's answers. The wait belongs to the
+  attempt, so a page that asks six things waits once.
+- **Commands are always sent.** `permit` does not consult it. A command that succeeds sets
+  `Answering`.
+- **The page catches up when the machine connects.** The player and the queue arrive as fragments.
+  The access level belongs to the phone's cookie, so no fragment can carry it. `live.js` reads
+  `GET /access` when the connection dot turns on, replaces the `access-` class on `<body>`, and
+  fires `km:requests` and `km:singers`.
+
+`Server::open` asks the network about a stale record in a task of its own. `Radar::poke` on a
+`Sweep` is the whole sweep, six seconds when nothing answers, and the host publishes its port only
+after `open` returns.
+
 ## Catching up sent one fragment of the several it owed
 
 `Hub`'s broadcast channel holds 64 frames. A subscriber that overruns it does not get the frames it

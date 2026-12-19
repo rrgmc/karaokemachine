@@ -397,8 +397,12 @@ impl Server {
         // trade `A remote looks again when its machine goes quiet` bought, that opening instantly
         // beats opening in a second and a half, is untouched. What being stale buys is that the
         // watch does not wait for the connection to fail before correcting the address.
+        //
+        // **Asked and not waited for.** For a locator that has to sweep, the asking takes the whole
+        // sweep, and the pages are not served until this function returns.
         if stale {
-            radar.poke().await;
+            let radar = Arc::clone(&radar);
+            tokio::spawn(async move { radar.poke().await });
         }
 
         let link = Arc::new(Link::new(

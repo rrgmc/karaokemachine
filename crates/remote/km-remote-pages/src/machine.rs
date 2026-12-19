@@ -743,6 +743,19 @@ pub trait Machine: Send + Sync + 'static {
     /// Whether the machine is reachable, for the banner and the connection dot.
     fn connection(&self) -> Connection;
 
+    /// Whether a page should ask the machine anything before it is drawn.
+    ///
+    /// **For drawing, and never for a command.** A machine that is switched off answers nothing, so
+    /// each question costs its whole timeout, and a page asks several. A page that skips them shows
+    /// the same empty queue and idle player at once. A button somebody pressed is always sent: they
+    /// may know the machine is back before this does.
+    ///
+    /// It may wait a moment for the first attempt on a new address, so that a page opened with the
+    /// machine on is drawn with the machine's answers. Online the machine is this process.
+    async fn answering(&self) -> bool {
+        true
+    }
+
     /// Somebody is looking at a page again — try the machine now rather than on the next backoff.
     ///
     /// **Defaulted to nothing, and free for the online mode**, which is the shape

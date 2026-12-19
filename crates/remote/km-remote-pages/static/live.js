@@ -121,6 +121,28 @@
     }
   }
 
+  function connected() {
+    return document.querySelector('[data-sse="conn"].conn-on') !== null;
+  }
+
+  // The machine connected after this page was drawn, so the page was drawn without it. The player
+  // and the queue arrive as events. What belongs to this phone alone does not, and is asked for:
+  // its access level, which decides the buttons it shows, and its own songs and singers.
+  async function caughtUp() {
+    document.body.dispatchEvent(new Event("km:requests"));
+    document.body.dispatchEvent(new Event("km:singers"));
+    try {
+      const response = await fetch("/access");
+      if (!response.ok) return;
+      const level = (await response.text()).trim();
+      const old = Array.from(document.body.classList).filter((name) => name.startsWith("access-"));
+      document.body.classList.remove(...old);
+      document.body.classList.add(`access-${level}`);
+    } catch {
+      // The machine went away again. The next connection asks again.
+    }
+  }
+
   function toast(html) {
     const tray = document.getElementById("toasts");
     if (!tray) return;
@@ -207,7 +229,11 @@
     openedAt = Date.now();
     source = new EventSource("/events");
     for (const name of STATE_EVENTS) {
-      source.addEventListener(name, (event) => swap(name, event.data));
+      source.addEventListener(name, (event) => {
+        const before = connected();
+        swap(name, event.data);
+        if (name === "conn" && !before && connected()) caughtUp();
+      });
     }
     // The song on screen changed. A phone's own list names the song that plays, and a song that
     // ends with nothing after it changes no request, so the list fetches itself on this too.
