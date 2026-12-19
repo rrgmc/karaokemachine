@@ -15,6 +15,14 @@ Changes for the next release are kept as one file per change in [`changelog.d/`]
 that two pull requests never edit the same lines here. A release collects them into a section below;
 see [`RELEASE.md`](RELEASE.md). `bash tools/dist/changelog.sh preview` prints that section now.
 
+## [1.37.1] - 2026-12-19
+
+### Fixed
+
+- **The remote app opens right away when the karaoke machine is off.** It used to wait several
+  seconds for the machine on every page, and up to 18 seconds on the Queue tab. If the machine is
+  switched on while a page is open, the page now shows the right buttons without being reloaded.
+
 ## [1.37.0] - 2026-12-19
 
 ### Changed
