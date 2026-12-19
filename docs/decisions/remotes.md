@@ -2249,11 +2249,12 @@ with thousands of them.
 
 ## On a phone, the machine shows its own remote over the screen
 
-**A phone or a tablet running the machine has a Menu button at the top center.** *Choose songs* opens
-the machine's own native Songs panel (also reachable by swiping down from the top edge), and
-*Install packages* opens the system file browser. *Set up the machine* shows the owner's setup page
-over the screen in the embedded WebView; Back or *Close* hides the page again. A television and a
-headset show no Menu button.
+**On phones, tablets, and Meta Quest headsets, the machine's SDL bottom toolbar carries a Settings
+cog** with *Install packages* (opens the system file browser) and *Set up the machine* (shows the
+owner's setup page over the screen in an embedded WebView; Back or *Close* hides the page again).
+Choosing songs uses the machine's own native Songs panel directly (from the bottom toolbar's Songs
+button, a downward swipe from the top edge, or the headset's side pill). There is no floating top
+Menu button, and a television shows neither the Settings cog nor the embedded shell.
 
 **_Set up the machine_ stays in the embedded WebView**, and is there even with the remote turned off.
 Settings stay off SDL (see [`Front end scope`](foundations.md#front-end-scope)), the machine serves
@@ -2261,20 +2262,19 @@ its setup page either way, and the page still asks for the machine's password. B
 is a view inside the activity (or a subview of SDL's own view on iOS), it takes neither the screen
 nor the window focus, so the song plays on while the owner changes a setting.
 
-**The button stays out of what the machine draws.** The song's title fills the top left corner, and
-the key, the melody and the queue counter fill the top right. The open setup page's own controls
-reach every edge of the page, so *Close* stands in a narrow strip to the right of the page and
-covers none of it.
+**The open setup page's own controls reach every edge of the page**, so *Close* stands in a narrow
+strip to the right of the page and covers none of it.
 
 **The setup page is reached over loopback**, from this process, so no network stands between it and
 the machine. Choosing songs no longer needs the WebView at all because the native Songs panel runs
 directly against the machine's catalog.
 
-**One APK still serves phones and televisions.** The button needs a touch screen, and Android's
-television mode turns it off. A third APK would add a release carrier and buy nothing a check at run
-time does not.
+**One `PhoneShell` serves both Android flavours (`flat` on phones/tablets and `headset` on Meta
+Quest), while televisions opt out at run time.** Android's television mode (`UI_MODE_TYPE_TELEVISION`)
+turns the shell off; it does not require `FEATURE_TOUCHSCREEN` because a Meta Quest headset has no
+hardware touchscreen and drives the SDL toolbar with controller rays and hand tracking instead.
 
-**Every iPhone and iPad shows the button.** Each has a touch screen, and no iOS build drives a
+**Every iPhone and iPad attaches the shell.** Each has a touch screen, and no iOS build drives a
 television.
 
 **The file browser is another activity, so the song pauses while it is open.** That is the rule for

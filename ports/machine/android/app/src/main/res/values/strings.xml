@@ -10,4 +10,6 @@
          called` in docs/decisions/foundations.md. -->
     <string name="app_name">KaraokeMachine</string>
     <string name="app_name_launcher">Karaoke Machine</string>
+    <!-- The Close button beside the embedded owner's setup page. See PhoneShell.java. -->
+    <string name="phone_close">Close</string>
 </resources>

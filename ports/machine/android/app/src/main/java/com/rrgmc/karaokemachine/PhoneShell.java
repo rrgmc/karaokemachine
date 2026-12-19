@@ -4,7 +4,6 @@ import android.annotation.SuppressLint;
 import android.app.UiModeManager;
 import android.content.Context;
 import android.content.Intent;
-import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
@@ -24,14 +23,14 @@ import android.widget.Button;
 import android.widget.FrameLayout;
 
 /**
- * The native shell a phone adds over the machine: the embedded WebView for the owner's setup page
+ * The native shell Android adds over the machine: the embedded WebView for the owner's setup page
  * and the bridge to the system package picker, triggered from the SDL bottom toolbar's Settings
  * cog.
  *
- * <p>Choosing songs is handled directly by the SDL UI (bottom toolbar Songs button or top-edge
- * swipe down). There is no floating top Menu button.
- *
- * <p>The headset flavour carries an empty twin.
+ * <p>Shared by both flavours ({@code flat} on phones and tablets, and {@code headset} on Meta Quest
+ * in both immersive panel and 2D window modes). Choosing songs is handled directly by the SDL UI
+ * (bottom toolbar Songs button, top-edge swipe down, or the headset's side pill). There is no
+ * floating top Menu button.
  */
 final class PhoneShell {
 
@@ -84,15 +83,16 @@ final class PhoneShell {
     private boolean open;
 
     /**
-     * Puts the controls over the machine on a phone or a tablet, and does nothing elsewhere.
+     * Attaches the shell over the machine on phones, tablets, and headsets, and does nothing on a
+     * television.
      *
-     * <p>A television has no touch screen and a remote in the hand already. Answers null where
-     * nothing was added, and every caller checks.
+     * <p>A television has a D-pad remote and never shows the Settings cog. Does not require
+     * {@code FEATURE_TOUCHSCREEN} because a Meta Quest headset has no hardware touchscreen — its
+     * controller rays and hand tracking drive the SDL toolbar as a pointer. Because the layer draws
+     * nothing and takes no input until the setup page is opened, attaching on any non-TV device
+     * costs nothing. Answers null where nothing was added, and every caller checks.
      */
     static PhoneShell attach(MainActivity activity) {
-        if (!activity.getPackageManager().hasSystemFeature(PackageManager.FEATURE_TOUCHSCREEN)) {
-            return null;
-        }
         UiModeManager modes = (UiModeManager) activity.getSystemService(Context.UI_MODE_SERVICE);
         if (modes != null
                 && modes.getCurrentModeType() == Configuration.UI_MODE_TYPE_TELEVISION) {
@@ -178,7 +178,7 @@ final class PhoneShell {
     private WebView page() {
         WebView web = new WebView(activity);
         web.setBackgroundColor(Color.parseColor(PAGE_COLOR));
-        // Both pages are htmx: they swap fragments with script and keeps its preferences in storage.
+        // The setup page is htmx: it swaps fragments with script and keeps its preferences in storage.
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true);
         web.setWebViewClient(new WebViewClient() {
