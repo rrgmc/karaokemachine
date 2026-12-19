@@ -144,20 +144,23 @@ the active resize corner, and saves once when both let go.
 anchor's forward axis is not measured here, so `Placement.onWall` points the normal at the viewer.
 A panel shows its face along its own negative Z, so the screen's forward points into the wall.
 
-**Songs, the queue, and the transport live on the screen itself, in SDL panels.** On a phone or
-tablet, `PhoneShell.java` in the `flat` flavour adds a Menu button and an embedded WebView with
-`addContentView`: *Choose songs* calls `MainActivity.openSongs()` (which signals the display loop
-through `nativeOpenSongs`), and a downward swipe from the top edge opens the same Songs panel. The
-WebView stays for *Set up the machine* (`http://127.0.0.1:<port>/admin`) only. `Loopback.java` in
-the shared source set reads `api.bind` and `display.panels` from `settings.json` in
-`Context.getFilesDir()` (a missing file means port 8177 and panels enabled), and the WebView retries
-every two seconds while the machine starts. Android blocks cleartext to loopback as well, so the
-shared manifest names `res/xml/network_security_config.xml`, permitting `127.0.0.1` and `localhost`
-only. A second activity would call `onPause`, and a popup would take the window focus; SDL parks its
-thread on either, and the machine pauses the song when it leaves the screen. The phone Menu needs a
-touch screen and a UI mode other than television. The `headset` flavour carries an empty
-`PhoneShell` because its controls pill beside the screen opens the native Songs panel via
-`MainActivity.openSongs()`, and the controller ray drives the SDL panels directly as a pointer.
+**Songs, the queue, and the transport live on the screen itself, in SDL panels.** On phones,
+tablets, and Meta Quest headsets, `PhoneShell.java` in the shared `main` source set adds an
+invisible overlay layer with `addContentView` and polls `MainActivity.takeShellAction()` for the
+SDL bottom toolbar's Settings cog: *Install packages* opens the system file picker, and *Set up the
+machine* opens the owner's setup page (`http://127.0.0.1:<port>/admin`) in an embedded WebView with
+a Close rail beside it. There is no floating top Menu button: choosing songs uses the SDL bottom
+toolbar, a downward swipe from the top edge, or the headset's side pill (`MainActivity.openSongs()`,
+which signals the display loop through `nativeOpenSongs`). `Loopback.java` in the shared source set
+reads `api.bind` and `display.panels` from `settings.json` in `Context.getFilesDir()` (a missing
+file means port 8177 and panels enabled), and the WebView retries every two seconds while the
+machine starts. Android blocks cleartext to loopback as well, so the shared manifest names
+`res/xml/network_security_config.xml`, permitting `127.0.0.1` and `localhost` only. A second
+activity would call `onPause`, and a popup would take the window focus; SDL parks its thread on
+either, and the machine pauses the song when it leaves the screen. `PhoneShell.attach()` skips
+televisions (`UI_MODE_TYPE_TELEVISION`) and does not require `FEATURE_TOUCHSCREEN` so Meta Quest
+headsets (which drive the SDL toolbar with controller rays and hand tracking) receive the same
+Settings cog bridge in both immersive panel and 2D window modes.
 
 **The package picker is `ACTION_OPEN_DOCUMENT`, under its own request code.** SDL's file dialog
 numbers its requests from zero and arrives at the same `onActivityResult`, so `MainActivity` answers

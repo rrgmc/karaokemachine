@@ -58,9 +58,8 @@ public class MainActivity extends SDLActivity {
     private AudioFocus focus;
 
     /**
-     * What a phone adds over the machine, or null where nothing was added.
-     *
-     * <p>Null on a television and on a headset. See {@link PhoneShell}.
+     * What Android adds over the machine (embedded setup page and package picker bridge), or null
+     * on a television. See {@link PhoneShell}.
      */
     private PhoneShell shell;
 
@@ -121,10 +120,10 @@ public class MainActivity extends SDLActivity {
     }
 
     /**
-     * Closes the phone's remote before Back leaves the machine.
+     * Closes the embedded setup page before Back leaves the machine.
      *
      * <p>Leaving takes the screen away, and the machine pauses its song when that happens. A singer
-     * pressing Back on the remote means "close this", and never "pause the song".
+     * pressing Back on the setup page means "close this", and never "pause the song".
      */
     @Override
     public void onBackPressed() {
@@ -342,8 +341,8 @@ public class MainActivity extends SDLActivity {
     /**
      * Asks the machine's display loop to open the native Songs panel, on any thread.
      *
-     * <p>Called by {@link PhoneShell} on phones and tablets and by {@code ImmersiveActivity} on
-     * headsets. Safe if {@code libkm_app.so} has not finished loading yet.
+     * <p>Called by {@code ImmersiveActivity} on headsets. Safe if {@code libkm_app.so} has not
+     * finished loading yet.
      */
     static void openSongs() {
         try {

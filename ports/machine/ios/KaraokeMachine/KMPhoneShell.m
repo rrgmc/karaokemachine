@@ -1,12 +1,13 @@
 /*
- * The controls an iPhone or an iPad adds over the machine: a button to open the native Songs
- * panel, a way to install a package, and the owner's setup page in an embedded WebView.
+ * The native shell an iPhone or an iPad adds over the machine: a bridge to the system package
+ * picker and the owner's setup page in an embedded WebView, triggered from the SDL bottom
+ * toolbar's Settings cog.
  *
  * On a phone the machine and the singer are one device. Choosing songs opens the machine's own
- * SDL Songs panel directly (also reachable by swiping down from the top edge). Settings stay on
- * the owner's page, shown over the screen in the same window so the application stays in front,
- * SDL goes on drawing, and nothing pauses. The setup page comes from this process over loopback,
- * so no network stands between the two.
+ * SDL Songs panel directly (from the bottom toolbar or by swiping down from the top edge).
+ * Settings stay on the owner's page, shown over the screen in the same window so the application
+ * stays in front, SDL goes on drawing, and nothing pauses. The setup page comes from this process
+ * over loopback, so no network stands between the two.
  *
  * Every view here is a plain subview of SDL's own view. A second window would have to take the key
  * status for the page to receive typing.
@@ -14,7 +15,7 @@
  * Rust calls km_phone_shell_attach once the renderer exists, because creating the renderer replaces
  * SDL's view with a Metal view. Controls added before that would leave the window with the old view.
  *
- * The Android twin is ports/machine/android/app/src/flat/java/com/rrgmc/karaokemachine/PhoneShell.java,
+ * The Android twin is ports/machine/android/app/src/main/java/com/rrgmc/karaokemachine/PhoneShell.java,
  * and the decision both follow is `On a phone, the machine shows its own remote over the screen` in
  * docs/decisions/remotes.md.
  */
