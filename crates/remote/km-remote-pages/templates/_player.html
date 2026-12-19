@@ -1,62 +1,72 @@
 <div data-sse="player" class="player" id="player">
 
-  <div class="now-title">
-    {% match view.song_title() %}
-    {% when Some with (title) %}{{ title }}
-    {% when None %}{{ view.title_key()|t }}
+  <div class="now-card">
+    <div class="now-title">
+      {% match view.song_title() %}
+      {% when Some with (title) %}{{ title }}
+      {% when None %}{{ view.title_key()|t }}
+      {% endmatch %}
+    </div>
+    {% match view.artist() %}
+    {% when Some with (artist) %}<div class="now-artist">{{ artist }}</div>
+    {% when None %}
     {% endmatch %}
+    {% match view.singer() %}
+    {% when Some with (singer) %}<div class="now-singer">{{ "now-singer-for"|t }} {{ singer }}</div>
+    {% when None %}
+    {% endmatch %}
+
+    {% if view.is_demo() %}
+    <div class="now-demo">{{ "demo-hint"|t }}</div>
+    {% endif %}
+    {% if view.player_away() %}
+    <div class="now-offline">{{ "error-player-offline"|t }}</div>
+    {% endif %}
+
+    {{ position|safe }}
   </div>
-  {% match view.artist() %}
-  {% when Some with (artist) %}<div class="now-artist">{{ artist }}</div>
-  {% when None %}
-  {% endmatch %}
-  {% match view.singer() %}
-  {% when Some with (singer) %}<div class="now-singer">{{ "now-singer-for"|t }} {{ singer }}</div>
-  {% when None %}
-  {% endmatch %}
-
-  {% if view.is_demo() %}
-  <div class="now-demo">{{ "demo-hint"|t }}</div>
-  {% endif %}
-  {% if view.player_away() %}
-  <div class="now-offline">{{ "error-player-offline"|t }}</div>
-  {% endif %}
-
-  {{ position|safe }}
 
   {% if view.demo %}
   <div class="control-row needs-control">
     <span class="label">{{ "nobody-singing"|t }}</span>
-    <button class="quiet" hx-post="/control/demo" hx-target="#player" hx-swap="outerHTML"
+    <button class="icon-btn" hx-post="/control/demo" hx-target="#player" hx-swap="outerHTML"
             {% if !view.can_start_demo() %}disabled{% endif %}>{{ "play-something"|t }}</button>
   </div>
   {% endif %}
 
   <div class="control-row needs-queue">
     <span class="label">{{ "control-key"|t }}</span>
-    <button class="icon-btn" aria-label="{{ "control-key-down"|t }}"
-            hx-post="/control/transpose-down" hx-target="#player" hx-swap="outerHTML"
-            {% if !view.can_transpose() %}disabled{% endif %}>&minus;</button>
-    <span class="value">{{ view.transpose() }}</span>
-    <button class="icon-btn" aria-label="{{ "control-key-up"|t }}"
-            hx-post="/control/transpose-up" hx-target="#player" hx-swap="outerHTML"
-            {% if !view.can_transpose() %}disabled{% endif %}>+</button>
-    <button class="quiet" hx-post="/control/transpose-reset" hx-target="#player" hx-swap="outerHTML"
-            {% if !view.can_transpose() %}disabled{% endif %}>{{ "reset"|t }}</button>
+    <div class="control-actions">
+      <button class="icon-btn reset-btn" hx-post="/control/transpose-reset" hx-target="#player" hx-swap="outerHTML"
+              {% if !view.can_transpose() %}disabled{% endif %}>{{ "reset"|t }}</button>
+      <div class="stepper">
+        <button class="icon-btn" aria-label="{{ "control-key-down"|t }}"
+                hx-post="/control/transpose-down" hx-target="#player" hx-swap="outerHTML"
+                {% if !view.can_transpose() %}disabled{% endif %}>{{ crate::icons::MINUS|safe }}</button>
+        <span class="value">{{ view.transpose() }}</span>
+        <button class="icon-btn" aria-label="{{ "control-key-up"|t }}"
+                hx-post="/control/transpose-up" hx-target="#player" hx-swap="outerHTML"
+                {% if !view.can_transpose() %}disabled{% endif %}>{{ crate::icons::PLUS|safe }}</button>
+      </div>
+    </div>
     {% match key_hint %}{% when Some with (hint) %}<span class="hint">{{ hint }}</span>{% when None %}{% endmatch %}
   </div>
 
   <div class="control-row needs-queue">
     <span class="label">{{ "control-tempo"|t }}</span>
-    <button class="icon-btn" aria-label="{{ "control-slower"|t }}"
-            hx-post="/control/tempo-down" hx-target="#player" hx-swap="outerHTML"
-            {% if !view.can_tempo() %}disabled{% endif %}>&minus;</button>
-    <span class="value">{{ view.tempo_percent() }}%</span>
-    <button class="icon-btn" aria-label="{{ "control-faster"|t }}"
-            hx-post="/control/tempo-up" hx-target="#player" hx-swap="outerHTML"
-            {% if !view.can_tempo() %}disabled{% endif %}>+</button>
-    <button class="quiet" hx-post="/control/tempo-reset" hx-target="#player" hx-swap="outerHTML"
-            {% if !view.can_tempo() %}disabled{% endif %}>{{ "reset"|t }}</button>
+    <div class="control-actions">
+      <button class="icon-btn reset-btn" hx-post="/control/tempo-reset" hx-target="#player" hx-swap="outerHTML"
+              {% if !view.can_tempo() %}disabled{% endif %}>{{ "reset"|t }}</button>
+      <div class="stepper">
+        <button class="icon-btn" aria-label="{{ "control-slower"|t }}"
+                hx-post="/control/tempo-down" hx-target="#player" hx-swap="outerHTML"
+                {% if !view.can_tempo() %}disabled{% endif %}>{{ crate::icons::MINUS|safe }}</button>
+        <span class="value">{{ view.tempo_percent() }}%</span>
+        <button class="icon-btn" aria-label="{{ "control-faster"|t }}"
+                hx-post="/control/tempo-up" hx-target="#player" hx-swap="outerHTML"
+                {% if !view.can_tempo() %}disabled{% endif %}>{{ crate::icons::PLUS|safe }}</button>
+      </div>
+    </div>
     {% match tempo_hint %}{% when Some with (hint) %}<span class="hint">{{ hint }}</span>{% when None %}{% endmatch %}
   </div>
 
@@ -70,7 +80,7 @@
 
   <div class="control-row needs-queue">
     <span class="label">{{ "control-melody"|t }}</span>
-    <button class="icon-btn {% if view.melody_on() %}starred{% endif %}"
+    <button class="icon-btn toggle-btn {% if view.melody_on() %}starred{% endif %}"
             aria-pressed="{% if view.melody_on() %}true{% else %}false{% endif %}"
             hx-post="/control/melody" hx-target="#player" hx-swap="outerHTML"
             {% if !view.can_melody() %}disabled{% endif %}>{% if view.melody_on() %}{{ "toggle-on"|t }}{% else %}{{ "toggle-off"|t }}{% endif %}</button>

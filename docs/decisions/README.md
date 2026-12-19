@@ -276,6 +276,7 @@ it are the same entry. How the thing is built is [`ARCHITECTURE.md`](../ARCHITEC
 - [Web remote](remotes.md#web-remote)
 - [Two remotes, and which is the smaller one](remotes.md#two-remotes-and-which-is-the-smaller-one)
 - [The remote's palette](remotes.md#the-remotes-palette)
+- [The remote's shapes](remotes.md#the-remotes-shapes)
 - [The A–Z filter is a combobox](remotes.md#the-az-filter-is-a-combobox)
 - [The tag filter is an add-select and a row of chips](remotes.md#the-tag-filter-is-an-add-select-and-a-row-of-chips)
 - [Starting a song immediately](remotes.md#starting-a-song-immediately)

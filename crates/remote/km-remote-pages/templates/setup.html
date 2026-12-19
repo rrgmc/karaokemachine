@@ -106,12 +106,12 @@
 {% if chrome.capabilities.favorites %}
 <div class="setup-group">
 <a class="big-choice" href="/favorites/backup">
-  <span class="big-choice-icon" aria-hidden="true">&#8681;</span>
+  <span class="big-choice-icon" aria-hidden="true">{{ crate::icons::DOWNLOAD|safe }}</span>
   <span class="big-choice-text">
     <span class="big-choice-name">{{ "backup-link"|t }}</span>
     <span class="big-choice-sub">{{ "backup-setup-sub"|t }}</span>
   </span>
-  <span class="chevron">&rsaquo;</span>
+  <span class="chevron">{{ crate::icons::RIGHT|safe }}</span>
 </a>
 </div>
 {% endif %}
@@ -137,12 +137,12 @@
    competes with nothing. The lock the row also implies is in the sub-line's words instead: Unicode's
    only padlock is emoji-presentation, and nothing else here is. #}
 <a class="big-choice" href="/admin">
-  <span class="big-choice-icon" aria-hidden="true">&#9998;</span>
+  <span class="big-choice-icon" aria-hidden="true">{{ crate::icons::PENCIL|safe }}</span>
   <span class="big-choice-text">
     <span class="big-choice-name">{{ "owner-page-link"|t }}</span>
     <span class="big-choice-sub">{{ "owner-page-sub"|t }}</span>
   </span>
-  <span class="chevron">&rsaquo;</span>
+  <span class="chevron">{{ crate::icons::RIGHT|safe }}</span>
 </a>
 </div>
 {% endif %}

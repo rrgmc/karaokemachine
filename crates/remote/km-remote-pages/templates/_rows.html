@@ -39,7 +39,7 @@
       <span class="song-name">{{ artist.row.name }}</span>
       <span class="song-sub">{{ artist.count }}</span>
     </a>
-    <span class="chevron">&rsaquo;</span>
+    <span class="chevron">{{ crate::icons::RIGHT|safe }}</span>
   </li>
   {% endfor %}
 {% endif %}
@@ -47,11 +47,12 @@
 {% if is_folders() %}
   {% for folder in folders %}
   <li class="queue-row">
+    <span class="folder-icon">{{ crate::icons::FOLDER|safe }}</span>
     <a class="row-link" href="/?mode=favorites&amp;folder={{ folder.row.id }}">
       <span class="song-name">{{ folder.row.name }}</span>
       <span class="song-sub">{{ folder.count }}</span>
     </a>
-    <span class="chevron">&rsaquo;</span>
+    <span class="chevron">{{ crate::icons::RIGHT|safe }}</span>
   </li>
   {% endfor %}
 {% endif %}

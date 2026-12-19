@@ -10,10 +10,10 @@
 <div class="step-head">
   {% match back %}
   {% when Some with (href) %}
-  <a class="icon-btn" href="{{ href }}" aria-label="{{ "step-back"|t }}" title="{{ "step-back"|t }}">&lsaquo;</a>
+  <a class="icon-btn" href="{{ href }}" aria-label="{{ "step-back"|t }}" title="{{ "step-back"|t }}">{{ crate::icons::LEFT|safe }}</a>
   {% when None %}
   {% endmatch %}
   <h1>{{ title }}</h1>
   <a class="icon-btn step-exit" href="/?mode=favorites"
-     aria-label="{{ "step-exit"|t }}" title="{{ "step-exit"|t }}">&#10005;</a>
+     aria-label="{{ "step-exit"|t }}" title="{{ "step-exit"|t }}">{{ crate::icons::CLOSE|safe }}</a>
 </div>

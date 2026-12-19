@@ -11,17 +11,17 @@
   {% endmatch %}
 
   {% for pair in folders %}
-  <button class="sheet-folder"
+  <button class="sheet-folder{% if pair.1 %} on{% endif %}" aria-pressed="{% if pair.1 %}true{% else %}false{% endif %}"
           hx-post="/favorites/folders/{{ pair.0.id }}/toggle/{{ number }}"
           hx-vals='{"multi": "{% if multi %}1{% else %}{% endif %}"}'
           hx-target="#sheet" hx-swap="innerHTML">
-    <span>{% if pair.1 %}&#9733;{% else %}&#9734;{% endif %}</span>
+    <span class="sheet-mark">{% if pair.1 %}{{ crate::icons::STAR_ON|safe }}{% else %}{{ crate::icons::STAR|safe }}{% endif %}</span>
     <span>{{ pair.0.name }}</span>
     <span class="count">{{ pair.0.songs }}</span>
   </button>
   {% endfor %}
 
-  <form class="field-row" style="margin-top:.5rem"
+  <form class="field-row sheet-new"
         hx-post="/favorites/folders"
         hx-vals='{"song": "{{ number }}", "multi": "{% if multi %}1{% else %}{% endif %}"}'
         hx-target="#sheet" hx-swap="innerHTML">
@@ -35,7 +35,7 @@
     <button class="icon-btn primary" hx-get="/favorites/sheet/close" hx-target="#sheet" hx-swap="innerHTML">{{ "folder-done"|t }}</button>
     {% else %}
     <button class="quiet" hx-get="/favorites/sheet/{{ number }}?multi=1" hx-target="#sheet" hx-swap="innerHTML">{{ "song-more-folders"|t }}</button>
-    <button class="icon-btn" style="margin-left:auto" hx-get="/favorites/sheet/close" hx-target="#sheet" hx-swap="innerHTML">{{ "folder-close"|t }}</button>
+    <button class="icon-btn sheet-close" hx-get="/favorites/sheet/close" hx-target="#sheet" hx-swap="innerHTML">{{ "folder-close"|t }}</button>
     {% endif %}
   </div>
 
