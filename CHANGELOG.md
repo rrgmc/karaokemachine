@@ -15,6 +15,20 @@ Changes for the next release are kept as one file per change in [`changelog.d/`]
 that two pull requests never edit the same lines here. A release collects them into a section below;
 see [`RELEASE.md`](RELEASE.md). `bash tools/dist/changelog.sh preview` prints that section now.
 
+## [1.37.0] - 2026-12-19
+
+### Changed
+
+- **The remote has a new look.** Buttons are solid or lightly tinted instead of outlined, and the
+  icons look the same on every phone. Pause, Restart, Skip and Stop are large buttons with their names
+  on them, and Favorites has its own amber color. Everything is where it was before.
+
+### Fixed
+
+- **Settings menu actions now work on Meta Quest.** Tapping *Install packages* or *Set up the
+  machine* in the bottom toolbar opens the file picker or the setup page over the screen, matching
+  phones and tablets.
+
 ## [1.36.2] - 2026-12-17
 
 ### Changed
