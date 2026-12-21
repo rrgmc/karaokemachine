@@ -23,6 +23,8 @@ pub enum BarGlyph {
     Base(Glyph),
     /// Two beamed eighth notes: pick a song. A magnifier read as "search" rather than "songs".
     Notes,
+    /// One eighth note sounding: the guide melody. A single note, so it does not read as Songs.
+    Melody,
 }
 
 impl From<Glyph> for BarGlyph {
@@ -36,8 +38,40 @@ impl Picture for BarGlyph {
         match self {
             Self::Base(glyph) => glyph.draw(pen, r, color),
             Self::Notes => draw_notes(pen, r, color),
+            Self::Melody => draw_melody(pen, r, color),
         }
     }
+}
+
+/// One eighth note with two sound arcs in the square `r`: the guide melody's toggle.
+fn draw_melody(pen: &mut Shapes, r: FRect, color: Rgb) {
+    let g = Grid::new(r);
+    let (sin, cos) = (-20.0_f32).to_radians().sin_cos();
+    let head: Vec<_> = (0..24)
+        .map(|i| {
+            let a = (i as f32 * 15.0).to_radians();
+            let (x, y) = (3.2 * a.cos(), 2.4 * a.sin());
+            g.p(6.5 + x * cos - y * sin, 18.0 + x * sin + y * cos)
+        })
+        .collect();
+    pen.convex(&head, color);
+    let line = g.line();
+    pen.stroke(&[g.p(9.4, 17.0), g.p(9.4, 4.0)], false, line * 0.75, color);
+    // The flag, curling down and away from the stem.
+    pen.stroke(
+        &[
+            g.p(9.4, 4.0),
+            g.p(11.6, 5.4),
+            g.p(12.4, 7.4),
+            g.p(11.8, 9.2),
+        ],
+        false,
+        line * 0.75,
+        color,
+    );
+    // Sounding, as `Glyph::Speaker` does, and clear of the flag.
+    pen.stroke(&g.arc(10.5, 14.0, 5.0, -40.0, 40.0), false, line, color);
+    pen.stroke(&g.arc(10.5, 14.0, 9.0, -45.0, 45.0), false, line, color);
 }
 
 /// Two beamed eighth notes in the square `r`: the picture for "Songs" wherever it is a button.
@@ -304,10 +338,9 @@ impl TransportBar {
         };
 
         let melody = if state.melody.is_some() {
-            let mw = scale.pt(if scale.is_tv() { 128.0 } else { 88.0 });
-            if rx - mw - group_gap >= left_end + min_seek_w {
-                rx -= mw;
-                let rect = FRect::new(rx, btn_y, mw, target);
+            if rx - target - group_gap >= left_end + min_seek_w {
+                rx -= target;
+                let rect = FRect::new(rx, btn_y, target, target);
                 rx -= group_gap;
                 Some(rect)
             } else {
@@ -533,14 +566,13 @@ impl TransportBar {
         }
 
         if let Some(melody_rect) = self.melody {
-            let label = transport_command(DisplayAction::ToggleMelody)
-                .map(|cmd| words.msg(cmd.label_id))
-                .unwrap_or_default();
+            // An icon like its neighbours; the word is in the tooltip, from the same table.
+            let on = self.state.melody == Some(true);
             layer.button(
                 melody_rect,
-                (&label, None),
-                Style::Chip,
-                self.state.melody == Some(true),
+                ("", Some(BarGlyph::Melody)),
+                if on { Style::Chip } else { Style::Round },
+                on,
                 BarHit::Command(DisplayAction::ToggleMelody),
             );
         }
