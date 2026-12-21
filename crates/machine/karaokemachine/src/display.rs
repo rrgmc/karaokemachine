@@ -2389,6 +2389,9 @@ fn run_with(
 
     let mut entry = NumberEntry::new();
     let mut view = LyricView::default();
+    // The song's lines with any too wide for the screen broken in two. Worked out once per song and
+    // screen size, not per frame.
+    let mut shown_lyrics = km_display::ShownLyrics::default();
     let mut show_connect = false;
     let mut show_queue = false;
     let started = Instant::now();
@@ -4185,6 +4188,8 @@ fn run_with(
             .as_ref()
             .filter(|now| matches!(now.origin, km_api::machine::Origin::Demo { .. }))
             .map(|_| DEMO_LABEL);
+        // What the view indexes into and the frame draws from, so the two have to be this one.
+        let shown = shown_lyrics.timeline(song.as_ref(), &fonts, theme.lyric_width_px(room.w));
         let lyrics = match (&song, snapshot.transport) {
             (Some(song), Transport::Playing | Transport::Paused) => {
                 // The one place the display offset is applied. It shifts the tick this screen draws
@@ -4215,7 +4220,7 @@ fn run_with(
                     )
                 };
                 let shifted_us = km_display::lyrics::shift_us(now_us, shift_ms, clock_ratio);
-                view.frame(&song.lyrics, shifted_us)
+                view.frame(shown.unwrap_or(&song.lyrics), shifted_us)
             }
             _ => Default::default(),
         };
@@ -4487,7 +4492,7 @@ fn run_with(
                 Screen::Idle
             },
             song: info.as_ref(),
-            timeline: song.as_ref().map(|song| &song.lyrics),
+            timeline: shown,
             lyrics,
             picture: has_own_picture,
             // Never under the card, and suppressed while the interactive transport bar is up

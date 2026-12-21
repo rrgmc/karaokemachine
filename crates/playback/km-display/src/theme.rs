@@ -141,11 +141,13 @@ pub struct Theme {
     pub lyric_row_height: f32,
     /// Narrower lyric faces, as fractions of [`Theme::lyric_size`], for a line too wide to fit.
     ///
-    /// A lyric cannot be shortened and it cannot wrap -- the row below it holds the *upcoming*
-    /// line, and `lyric_row_height` leaves only about a third of a line's slack over `lyric_size`
-    /// -- so the size is what gives way, exactly as it does for the product's name on the idle
-    /// screen. These are a ladder rather than a computed size because a face has to be *loaded*
-    /// to measure with, and loading one per frame is not something a draw can do.
+    /// A lyric cannot be shortened and it cannot wrap inside its row -- the row below it holds the
+    /// *upcoming* line, and `lyric_row_height` leaves only about a third of a line's slack over
+    /// `lyric_size`. A syllable-timed line is broken into two lines instead (see
+    /// [`crate::split`]); what is still too wide after that, and every line-timed line, has the
+    /// size give way, exactly as it does for the product's name on the idle screen. These are a
+    /// ladder rather than a computed size because a face has to be *loaded* to measure with, and
+    /// loading one per frame is not something a draw can do.
     ///
     /// Deliberately not `text_size`, which is what the idle title falls back to: at 0.038 against
     /// 0.085 that is a 55% drop, so a line one character too wide would come out at not much over
@@ -316,6 +318,13 @@ impl Theme {
     /// Margin in pixels for a screen of this width.
     pub fn margin_px(&self, screen_width: u32) -> f32 {
         (screen_width as f32 * self.margin).round()
+    }
+
+    /// The width a lyric line has to fit, in pixels, on a screen this wide: all of it but the two
+    /// margins. One number for the draw and for [`crate::split::ShownLyrics`], so a line is broken
+    /// for the room it is drawn in.
+    pub fn lyric_width_px(&self, screen_width: u32) -> f32 {
+        screen_width as f32 - self.margin_px(screen_width) * 2.0
     }
 
     /// Palette for `sm-ui` interactive panels: dark scrimmed surfaces with the sung-lyric amber
