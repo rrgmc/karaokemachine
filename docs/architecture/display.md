@@ -1148,6 +1148,14 @@ Five details that are easy to get wrong, and one that already was:
 - **The fitting decision is a pure function over widths**, because no test in this crate may open a
   font.
 
+**A syllable-timed line is broken into two lines before any of this.** `km_display::split` does it
+as a pure function over two closures, a width in the full face and a step on the ladder, so it is
+tested without a font. `ShownLyrics` runs it once per song, lyric size, CJK state and width, keyed
+on the song's `Arc`, and hands back the timeline both `LyricView::frame` and the `Frame` must use:
+the view's line indices point into it. The display loop and the stream loop each hold one.
+`Theme::lyric_width_px` is the width both it and the draw fit to. The ladder above is what a half
+still too wide, or a line-timed line, falls back on.
+
 **A contact sheet that renders no long lyric cannot show a defect in long lyrics.** The fixture's
 lines are 27 and 25 characters. **So a sheet that exists to be judged by eye could not show the one
 defect the eye would catch instantly.** It carries a 56-character line and an 85-character one.

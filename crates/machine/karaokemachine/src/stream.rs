@@ -131,6 +131,8 @@ pub(crate) fn run(
 
     let mut walls = Walls::start(&config.wallpaper, config.width, config.height);
     let mut view = LyricView::default();
+    // The television's broken lines, for the same frame size every time.
+    let mut shown_lyrics = km_display::ShownLyrics::default();
     let mut loaded_beat_us = 0_u64;
     // Nothing types a song number at a machine with no keyboard, so this is the empty one the
     // drawing still asks for.
@@ -207,6 +209,8 @@ pub(crate) fn run(
         // interpolates because it draws faster than the position advances and a stepping wipe is
         // visible; here every frame becomes a picture at a fixed rate, and a position invented
         // between two reports would put the words somewhere the sound is not.
+        let shown =
+            shown_lyrics.timeline(song.as_ref(), &fonts, theme.lyric_width_px(config.width));
         let lyrics = match (&song, snapshot.transport) {
             (Some(song), Transport::Playing | Transport::Paused) => {
                 // An UltraStar song follows the audio's position, as the display does.
@@ -226,7 +230,7 @@ pub(crate) fn run(
                     i32::from(snapshot.settings.lyric_offset_ms),
                     tempo_ratio,
                 );
-                view.frame(&song.lyrics, shifted_us)
+                view.frame(shown.unwrap_or(&song.lyrics), shifted_us)
             }
             _ => Default::default(),
         };
@@ -245,7 +249,7 @@ pub(crate) fn run(
                 Screen::Idle
             },
             song: info.as_ref(),
-            timeline: song.as_ref().map(|song| &song.lyrics),
+            timeline: shown,
             lyrics,
             picture: has_own_picture,
             // Always, unlike a television's. The bar there comes and goes because it sits over the

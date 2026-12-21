@@ -57,6 +57,8 @@ pub struct Fonts {
     ui_touch: Option<Text>,
     /// What [`Fonts::with_touch_growth`] reopens the face from.
     ui_source: (PathBuf, Vec<PathBuf>, f32),
+    /// The size [`Fonts::lyric`] was opened at, in pixels.
+    lyric_px: u16,
     /// Fallback faces standing behind each of the above; declared last so they drop after the
     /// primaries.
     fallbacks: Vec<Font<'static>>,
@@ -80,7 +82,8 @@ impl Fonts {
             Ok(face)
         };
 
-        let lyric = with_fallbacks(theme.lyric_px(screen_height))?;
+        let lyric_px = theme.lyric_px(screen_height);
+        let lyric = with_fallbacks(lyric_px)?;
         let mut lyric_narrow = Vec::new();
         for size in theme.lyric_fallback_px(screen_height) {
             lyric_narrow.push(with_fallbacks(size)?);
@@ -107,6 +110,7 @@ impl Fonts {
             ui_tv,
             ui_touch: None,
             ui_source: (path.to_path_buf(), cjk.to_vec(), ui_px),
+            lyric_px,
             fallbacks,
         })
     }
@@ -172,6 +176,31 @@ impl Fonts {
     pub fn fit_lyric(&self, syllables: &[&str], available: f32) -> (&Font<'static>, LineMetrics) {
         let (font, metrics, _) = fit_ladder(&self.lyric, &self.lyric_narrow, syllables, available);
         (font, metrics)
+    }
+
+    /// The size [`Fonts::lyric`] was opened at, in pixels.
+    #[must_use]
+    pub fn lyric_px(&self) -> u16 {
+        self.lyric_px
+    }
+
+    /// How wide these syllables are in the full-size lyric face.
+    #[must_use]
+    pub fn lyric_width(&self, syllables: &[&str]) -> f32 {
+        measure_line(&self.lyric, syllables).width
+    }
+
+    /// Which lyric face these syllables fit in: 0 for [`Fonts::lyric`], then each of
+    /// [`Fonts::lyric_narrow`], and one past the narrowest when none fits.
+    ///
+    /// The faces [`Fonts::fit_lyric`] chooses between, asked the same question, so a line
+    /// [`crate::split`] breaks is drawn at the step it was broken for.
+    #[must_use]
+    pub fn lyric_step(&self, syllables: &[&str], available: f32) -> usize {
+        std::iter::once(&self.lyric)
+            .chain(&self.lyric_narrow)
+            .position(|font| measure_line(font, syllables).width <= available)
+            .unwrap_or(1 + self.lyric_narrow.len())
     }
 
     /// The largest announcement face this title fits in, its metrics, and which step it is.
