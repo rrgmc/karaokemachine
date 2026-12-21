@@ -34,6 +34,7 @@ pub mod safe_area;
 pub mod scale;
 pub mod song_stats;
 pub mod songs_panel;
+pub mod split;
 pub mod text;
 pub mod theme;
 pub mod wallpaper;
@@ -74,6 +75,7 @@ pub use crate::performance::FrameStats;
 pub use crate::safe_area::Room;
 pub use crate::scale::{touch_growth, ui_scale};
 pub use crate::song_stats::{GainSource, SongMedia, SongStats};
+pub use crate::split::ShownLyrics;
 pub use crate::text::{
     Align, Fonts, LineMetrics, TextError, TextStyle, WipeStyle, WipedLine, find_font, measure_line,
 };

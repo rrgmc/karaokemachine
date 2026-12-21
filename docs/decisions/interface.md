@@ -2127,27 +2127,49 @@ online, like the anchor beside it: the banner is already saying that address is 
 
 ## A lyric line that will not fit
 
-**The size gives way, per line, and never the words.** A line too wide for the screen is drawn in the
-largest of four progressively narrower faces that fits. That choice is made for each of the two rows
-separately.
+**A syllable-timed line too wide for the screen is broken into two lines first. After that the size
+gives way, per line, and never the words.** A line still too wide is drawn in the largest of four
+progressively narrower faces that fits. That choice is made for each of the two rows separately.
 
 A lyric is centered on `layout.w / 2.0` with its *true measured width*, so anything wider puts its left
 edge at a negative x. It overhangs both sides while SDL clips them. The corpus holds single lines of
 **1,667** characters, so this is not a synthetic case.
 
-**The words may not be abbreviated and may not wrap.** Abbreviating is obvious enough: a singer needs
-the whole line. The layout rules out wrapping, rather than taste: the row beneath the
-current line already holds the *upcoming* line. And `lyric_row_height` (0.13) leaves about 0.028h of
-slack over `lyric_size` (0.085), so a second row of anything would collide. This is the same answer
-`draw_idle` gives for the product's name.
+**The words may not be abbreviated and may not wrap inside a row.** Abbreviating is obvious enough: a
+singer needs the whole line. The layout rules out wrapping in place: the row beneath the current line
+already holds the *upcoming* line. And `lyric_row_height` (0.13) leaves about 0.028h of slack over
+`lyric_size` (0.085), so a second row of anything would collide.
+
+**The break makes two lines of the timeline instead.** Each half keeps its own syllables and their
+timing, and the halves alternate through the two rows like any other pair: the first is wiped in one
+row while the second waits in the other. What it costs is the read-ahead. While the second half is
+current, the line after it is not yet on screen. That is one line of look-ahead against a whole line
+at 80% height or less, and the shrinking was the more visible of the two.
+
+- **Only at a word boundary**, read off the spaces the syllables carry, and between syllables. A
+  timeline whose word ends were lost carries a divider between every syllable, and a break between
+  two of them is the best guess such a file allows.
+- **The most even break wins, and a break after a comma or a full stop is preferred** while its
+  wider half is no more than about a sixth wider than the most even one's. That is where a singer breathes.
+- **Only when it makes the words larger.** Both halves must fit a larger face than the whole line
+  did. A line one enormous word long stays whole, and so does a 1,667-character line whose halves
+  would still need the narrowest face.
+- **Two lines at most.** A half that is still too wide takes the size ladder.
+- **Never a line-timed line.** Its file says when the line starts and nothing inside it, so a second
+  half would need a start time nobody wrote. It keeps the ladder.
+- **Never when it would turn the song line-timed.** Breaking lines lowers the syllables a line, and a
+  song of short lines could cross into the line-at-a-time reading. Then nothing is broken.
+- **For the screen only.** The break is worked out per song, font size and width in `km-display`,
+  because it needs the font to measure with. The song's own timeline, the `lyric_line` events and
+  everything else the machine publishes keep the file's lines.
 
 **`km-song` answers a different half of this and does not answer this one.** It breaks a run a file
 marked nothing across, at the pauses the file's own timing shows. Such a run is not a line the
 file placed — [`A file is trusted for the lines it marks`](songs.md#a-file-is-trusted-for-the-lines-it-marks-and-not-for-the-verse-it-says-nothing-about).
 
 What reaches here is what that leaves: a line a file wrote long on purpose, and a run holding no pause
-to cut at. Both are the file saying this is one line. Second-guessing either would make things
-worse, so the size gives way instead.
+to cut at. The break above does not second-guess the file's timing. Every syllable keeps the moment
+the file gave it, and the line simply takes two rows to show.
 
 Three answers, and each is about a different file. The pack in `A downloadable song pack` produces its
 lines at the right width at the *source*, which only reaches files this project publishes. `km-song`
