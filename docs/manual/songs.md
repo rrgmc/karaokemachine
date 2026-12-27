@@ -5,8 +5,9 @@ The machine starts with no songs, because you provide your own. Songs are instal
 titles, artists and analysis. Videos and MP3+G pairs are stored inside it.
 
 To try the machine first, download the carol package from the
-[release page](https://github.com/rrgmc/karaokemachine/releases). To make a package from a folder of
-your own files, see [Building song packages](packaging.md).
+[release page](https://github.com/rrgmc/karaokemachine/releases), or one of the
+[sample music packs](#sample-music-packs). To make a package from a folder of your own files, see
+[Building song packages](packaging.md).
 
 ## Install a package
 
@@ -86,11 +87,17 @@ it is listed on the **Problems** tab with the reason.
 
 ## The carol package
 
-**One package is available to download: sixteen Christmas carols.** They are all in the public
+**The release page has one song package: sixteen Christmas carols.** They are all in the public
 domain. The `CREDITS.md` file next to the package lists every source.
 
 No installer includes it, and the machine comes with no other songs. A karaoke MIDI file is rarely
 free to distribute, because the tune, the arrangement and the lyrics each have an owner.
+
+## Sample music packs
+
+**More song packages are on [karaokemachine.cc](https://karaokemachine.cc/)**, a separate website.
+Each one is a `.kmpkg` file with a text list of its songs. Install it the same way as any other
+package.
 
 ## How songs are numbered
 
