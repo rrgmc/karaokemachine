@@ -78,7 +78,8 @@ a page nothing stages reaches no reader and breaks nothing that would say so.
   and `pages.yml`.
 - **It links one download, and that is the release page.** An asset's name carries the version, so a
   link to one stops resolving at the next release. The carriers table says what each package is and
-  links none of them. The URL names the repository the page deploys from, because GitHub serves a
+  links none of them. The sample music packs link `karaokemachine.cc`, the site and not a file, for the
+  same reason. The URL names the repository the page deploys from, because GitHub serves a
   release only to whoever can see its repository. See
   [`The website is one page per language, and it links one download`](../docs/decisions/repository.md#the-website-is-one-page-per-language-and-it-links-one-download),
   and `Who the README is for` beside it for the rule it inherits.
