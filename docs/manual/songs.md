@@ -95,9 +95,8 @@ free to distribute, because the tune, the arrangement and the lyrics each have a
 
 ## Sample music packs
 
-**More song packages are on [karaokemachine.cc](https://karaokemachine.cc/)**, a third-party
-website that is not part of KaraokeMachine. Each one is a `.kmpkg` file with a text list of its
-songs. Install it the same way as any other package.
+**More song packages are on [karaokemachine.cc](https://karaokemachine.cc/).** Each one is a
+`.kmpkg` file with a text list of its songs. Install it the same way as any other package.
 
 ## How songs are numbered
 

@@ -1341,10 +1341,9 @@ carrier at one address that does not move. The carriers table says what each pac
 none of them individually. That is `Who the README is for` carried onto the web.
 
 **The sample music packs are a link to a page, and never to a file.** They are on
-`karaokemachine.cc`, which counts as a third-party site and not as part of this project. The landing
-pages, the manual and `README.md` each say so where they link it. The names of its files carry a
-version, so all of them link the site alone. It is not a second Download button, and its section
-comes after the carols.
+`karaokemachine.cc`, and no page says that the site is affiliated with this repository. The names of
+its files carry a version, so the landing pages, the manual and `README.md` link the site alone. It
+is not a second Download button, and its section comes after the carols.
 
 **The button names the repository the page deploys from.** GitHub serves a release to whoever can see
 the repository holding it, and a 404 to everybody else. So a download URL pointing outside that

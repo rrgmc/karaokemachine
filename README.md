@@ -210,8 +210,6 @@ songs and add one to the queue.
 
 ### Sample music packs
 
-This is a third-party site, and it is not part of KaraokeMachine.
-
 * [karaokemachine.cc](https://karaokemachine.cc/)
 
 ### Sites with downloadable karaoke files
