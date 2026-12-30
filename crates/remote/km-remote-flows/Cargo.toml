@@ -23,6 +23,11 @@ km-api = { workspace = true }
 # song's wait from the same rule.
 km-queue = { workspace = true }
 km-songcode = { workspace = true }
+# `text::fold` and `text::initial`, the accent folding that makes "coracao" find "Coração" outside
+# SQLite, and the bucket the A–Z filter sorts by. Deliberately the function the catalog's search
+# implies, so a song found by the search box and the same song under its initial cannot disagree
+# about what it starts with.
+km-song = { workspace = true }
 # The remote's own words. No `askama` feature: rendering one into markup is `km-remote-pages`'.
 sm-locale = { workspace = true }
 # `SongKind` and `PackageFlags`, which a model and a row carry. Also the compiled-in ISO 639-1 table,
@@ -33,6 +38,8 @@ km-kmpkg = { workspace = true }
 # `broadcast`, the channel a machine's events arrive on, and the clock the updates are paced by.
 tokio = { workspace = true }
 async-trait = { workspace = true }
+# The id a phone makes for itself the first time it registers a singer.
+getrandom = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 percent-encoding = { workspace = true }

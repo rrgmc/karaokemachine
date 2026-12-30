@@ -17,22 +17,12 @@ workspace = true
 km-remote-flows = { workspace = true }
 # The DTOs the pages render. See the note on this edge in `km-remote-flows`' manifest.
 km-api = { workspace = true }
-# `Wait`, the rule for the two forms a queued song's wait takes. The machine's screen draws the same
-# figure through the same rule.
-km-queue = { workspace = true }
-# The id a phone makes for itself the first time it registers a singer. See `prefs::DEVICE`.
-getrandom = { workspace = true }
 km-songcode = { workspace = true }
 # `Locale`, and the askama filter the templates render the remote's words through.
 sm-locale = { workspace = true, features = ["askama"] }
 # `Tag`, which reads the tags out of a link, and the check that a hidden package's id is one a build
 # makes.
 km-kmpkg = { workspace = true }
-# `text::fold` and `text::initial` — the accent folding that makes "coracao" find "Coração" outside
-# SQLite, and the bucket the A–Z strip filters by. Deliberately the same function the catalog's FTS
-# tokenizer implies, so a song found by the search box and the same song under its initial cannot
-# disagree about what it starts with.
-km-song = { workspace = true }
 # The installed remote's notice that a newer release is out, drawn on the Setup tab. Only a host
 # that hands one over with `Remote::with_updates` has it; the machine's own remote does not.
 km-updates = { workspace = true }

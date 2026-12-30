@@ -24,9 +24,16 @@ use axum::extract::{Path, Query, State};
 
 use axum::http::{HeaderMap, StatusCode, header};
 use axum::response::{Html, IntoResponse, Redirect, Response};
-use km_api::Access;
-use km_api::dto::{AccessDto, OriginDto, QueueEntryDto, RequestDto, SettingsPatchDto, SingerDto};
-use km_song::text::fold;
+use km_remote_flows::Flows;
+use km_remote_flows::access::HOST;
+use km_remote_flows::browse::{BrowseRequest, BrowseRows, PAGE};
+use km_remote_flows::host::{HostAnswer, RequestChange, SingerChange};
+use km_remote_flows::phone::{Kept, hidden_packages};
+use km_remote_flows::player::Control;
+use km_remote_flows::queue::{QueueMove, SongAction, SongMark, SongOutcome};
+use km_remote_flows::said::{Said, say};
+use km_remote_flows::sentences::{song_count, unplaced_lines};
+use km_remote_flows::singers::Naming;
 use km_songcode::SongCode;
 use qrcode::EcLevel;
 use serde::Deserialize;
@@ -35,27 +42,18 @@ use sm_locale::{Catalog, Locale};
 use crate::feed::{self, Listener, QueueView, Update};
 use crate::form;
 
-use crate::machine::{
-    ArtistFilter, BrowseQuery, Connection, FolderRow, Miss, Order, Reconciliation, RemoteError,
-    Resolution, Scanned, SongPage, SongRef, Transport,
-};
-use crate::model::{Mode, PlayerView, SongRow};
-use crate::prefs::{self, PhoneSeat, PhoneSeats, Prefs};
+use crate::machine::{Connection, FolderRow, Miss, RemoteError, Scanned, SongRef};
+use crate::model::{Mode, PlayerView};
+use crate::prefs::{self, Prefs};
 use crate::views::{
-    self, ArtistLine, AskAgain, BackupPage, Badge, Banner, BrowseBlock, BrowsePage, Chrome, Conn,
-    FolderLine, HostLists, HostPage, HostRequest, HostSinger, HostSongs, ListBlock, MachineBlock,
-    MineBlock, MineRow, NowBar, NowPage, PackageSetting, PackagesPage, PhoneSinger, PlayerBlock,
-    PositionBlock, QueueBlock, QueueCount, QueuePage, RestoreDonePage, RestorePage, RowsBlock,
-    SetupPage, ShareConfirmPage, ShareDonePage, SharePage, ShareReceivePage, ShareSendPage, Sheet,
-    SingerName, SongActions, SongLine, Star, StepHead, Toast, WaitingBlock,
+    self, AskAgain, BackupPage, Badge, Banner, BrowseBlock, BrowsePage, Chrome, Conn,
+    HostListsBlock, HostPage, HostSongs, ListBlock, MachineBlock, MineBlock, NowBar, NowPage,
+    PackageSetting, PackagesPage, PlayerBlock, PositionBlock, QueueBlock, QueueCount, QueuePage,
+    RestoreDonePage, RestorePage, RowsBlock, SetupPage, ShareConfirmPage, ShareDonePage, SharePage,
+    ShareReceivePage, ShareSendPage, Sheet, SingerName, SongActions, SongLine, Star, StepHead,
+    Toast, WaitingBlock,
 };
 use crate::{Remote, backup, share, sse};
-
-/// How many rows a page of the catalog holds.
-///
-/// Fifty, as the Go remote settled on. It is about a screen and a half on a phone, which is enough
-/// to be worth scrolling and short enough that `Load more` arrives before the flick runs out.
-const PAGE: usize = 50;
 
 /// The most rows a restore will render in one go.
 ///
@@ -68,18 +66,9 @@ const PAGE: usize = 50;
 /// action buttons are counted, so five hundred of them is about half a megabyte over a home LAN and
 /// a few hundred milliseconds of layout on a phone — once, on a tab press that was reloading the
 /// document anyway. On the server it is one query with `LIMIT 500` and one favorites lookup over
-/// five hundred codes, which sits inside the budget [`MAX_PERSONAL`] already accepts. Past the cap
-/// the row is not in the window, nothing scrolls, and you are at the top — which is what this tab
-/// did before any of this existed.
+/// five hundred codes, which is a quarter of the longest folder the remote assembles in memory.
+/// Past the cap the row is not in the window, nothing scrolls, and you are at the top.
 pub(crate) const MAX_RESTORE: usize = 10 * PAGE;
-
-/// The largest personal list assembled in memory.
-///
-/// A favorites folder is filtered and paged in Rust rather than in SQL — see [`BrowseQuery`]'s
-/// note. This is the guard on that decision being reasonable: past it, the list is truncated and
-/// said to be truncated, rather than the remote quietly reading ten thousand rows into a
-/// phone-facing request.
-const MAX_PERSONAL: usize = 2_000;
 
 /// What a browse request can say.
 ///
@@ -249,6 +238,47 @@ impl BrowseParams {
             .filter(|value| !value.is_empty())
             .map(str::to_owned)
     }
+
+    /// What this asks the catalog for, as a page of `count` rows.
+    ///
+    /// **Each filter is read through its own accessor, never as the raw field.** The search form
+    /// sends `initial=` and `language=` empty on every submit, and an empty value is no filter.
+    fn request(&self, capabilities: crate::Capabilities, count: usize) -> BrowseRequest {
+        BrowseRequest {
+            mode: self.mode(capabilities),
+            text: self.text(),
+            language: self.language(),
+            tags: self.tags(),
+            initial: self.initial(capabilities),
+            artist: self.artist(),
+            folder: self.folder,
+            offset: self.offset.unwrap_or(0),
+            count,
+        }
+    }
+
+    /// The remembered form of this request, for the cookie and the list's tag.
+    fn remembered(&self, capabilities: crate::Capabilities) -> Option<String> {
+        prefs::browse_state(
+            self.mode(capabilities),
+            &self.text(),
+            self.language().as_deref(),
+            &self.tags(),
+            self.initial(capabilities),
+            self.artist().as_deref(),
+            self.folder,
+        )
+    }
+}
+
+/// The steps, over what this remote holds.
+fn flows(state: &Remote) -> Flows {
+    Flows {
+        songs: Arc::clone(&state.songs),
+        machine: Arc::clone(&state.machine),
+        favorites: state.favorites.clone(),
+        connect: state.connect.clone(),
+    }
 }
 
 /// Whether this came from htmx rather than from the address bar.
@@ -294,29 +324,6 @@ fn failure(error: &RemoteError, locale: Locale) -> Response {
     )
 }
 
-/// What this phone may do.
-///
-/// A machine that cannot say is read as the lowest level. Every write would fail against it anyway,
-/// and a page that hides a button is better than one that offers it and then refuses.
-async fn access_of(state: &Remote, prefs: &Prefs) -> AccessDto {
-    state
-        .machine
-        .access(prefs.token.as_deref())
-        .await
-        .unwrap_or_else(|_| no_access())
-}
-
-/// The lowest level, for a machine that has not said.
-fn no_access() -> AccessDto {
-    AccessDto {
-        access: Access::View,
-        room: Access::View,
-        queue_code: false,
-        control_code: false,
-        host_code: false,
-    }
-}
-
 /// `GET /access` — this phone's level, as the word the page's `access-` class ends in.
 ///
 /// A page drawn while the machine was away carries the lowest level, and nothing else on the event
@@ -324,57 +331,30 @@ fn no_access() -> AccessDto {
 /// machine connects.
 pub async fn access_level(State(state): State<Remote>, headers: HeaderMap) -> Response {
     let prefs = Prefs::read(&headers);
-    access_of(&state, &prefs)
+    flows(&state)
+        .access(&prefs.phone())
         .await
         .access
         .to_string()
         .into_response()
 }
 
-/// Refuses unless this phone's level reaches `needed`.
-///
-/// **The check that makes the level real on this remote.** Its pages call the machine in-process
-/// online, so the API's own check never runs for them. Hiding a button is only what the phone is
-/// offered; this is what it may do.
-async fn permit(state: &Remote, prefs: &Prefs, needed: Access) -> Result<(), RemoteError> {
-    if access_of(state, prefs).await.access >= needed {
-        Ok(())
-    } else {
-        Err(RemoteError::Unauthorized)
-    }
-}
-
-/// [`permit`] for a page rather than a command: a machine that is away is not asked.
-async fn permit_to_draw(state: &Remote, prefs: &Prefs, needed: Access) -> Result<(), RemoteError> {
-    if state.machine.answering().await {
-        permit(state, prefs, needed).await
-    } else {
-        Err(RemoteError::Offline(crate::machine::codes::NOT_ANSWERING))
-    }
-}
-
 /// Everything a full page needs around its content.
 async fn chrome(state: &Remote, tab: &'static str, prefs: &Prefs) -> Chrome {
-    let (queue_len, access) = if state.machine.answering().await {
-        let queue = state.machine.queue().await;
-        (
-            queue.map(|queue| queue.len).unwrap_or(0),
-            access_of(state, prefs).await,
-        )
-    } else {
-        (0, no_access())
-    };
-    // Read after the questions, which may have waited for the machine to connect.
-    let connection = state.machine.connection();
+    let standing = flows(state).standing(&prefs.phone()).await;
     Chrome {
         tab,
-        access,
+        access: standing.access,
         capabilities: state.capabilities,
-        queue_count: QueueCount { len: queue_len },
-        conn: Conn {
-            online: connection.online,
+        queue_count: QueueCount {
+            len: standing.queue_len,
         },
-        banner: Banner { connection },
+        conn: Conn {
+            online: standing.connection.online,
+        },
+        banner: Banner {
+            connection: standing.connection,
+        },
         singer: prefs.singer.clone(),
         assets: crate::ASSET_VERSION,
         lang: prefs.locale.tag(),
@@ -422,15 +402,7 @@ pub async fn browse(
 
     // What the cookie will say by the end of this, computed here because three things want it: the
     // list tag below, the anchor check, and the `Set-Cookie` at the bottom.
-    let remembered = prefs::browse_state(
-        params.mode(state.capabilities),
-        &params.text(),
-        params.language().as_deref(),
-        &params.tags(),
-        params.initial(state.capabilities),
-        params.artist().as_deref(),
-        params.folder,
-    );
+    let remembered = params.remembered(state.capabilities);
     let tag = prefs::list_tag(remembered.as_deref());
 
     // **Four conditions, and each one rules out a case that would otherwise misfire.** A URL that
@@ -464,9 +436,9 @@ pub async fn browse(
     // block and with none of the list alone.
     let mut seats_changed = None;
     if matches!(fragment, None | Some("browse")) {
-        let (seats, known, changed) = known_seats(&state, &prefs).await;
-        block.singers = phone_singers(&seats, &known, locale);
-        seats_changed = changed.then_some(seats);
+        let phone = flows(&state).phone_singers(&prefs.phone()).await;
+        block.singers = phone.singers;
+        seats_changed = phone.changed;
     }
     let mut response = match fragment {
         Some("browse") => views::page(&block, locale),
@@ -484,7 +456,7 @@ pub async fn browse(
         }
     };
     if let Some(seats) = seats_changed {
-        prefs::attach(response.headers_mut(), seats.cookie());
+        prefs::attach(response.headers_mut(), prefs::seats_cookie(&seats));
     }
 
     // Remember where this left somebody. Cleared rather than stored when everything is back at its
@@ -529,474 +501,88 @@ async fn browse_block(
     tag: &str,
 ) -> Result<BrowseBlock, RemoteError> {
     let capabilities = state.capabilities;
-    // Every sentence this block composes — the empty-list line and the count under it — is looked up
-    // here rather than written out, for the reason `views::render` puts a catalog in the values
-    // store: a page in Portuguese with an English sentence in the middle of it is the same fault
-    // whether the English came from markup or from a `format!`.
-    let words = crate::words::messages(prefs.locale);
-    let mode = params.mode(capabilities);
-    let text = params.text();
-    let language = params.language();
-    let initial = params.initial(capabilities);
-    let artist = params.artist();
-    let offset = params.offset.unwrap_or(0);
-
-    let folder = match (params.folder, &state.favorites) {
-        (Some(id), Some(favorites)) => favorites.folder(id).await?,
-        _ => None,
+    let request = params.request(capabilities, span);
+    let found = flows(state).browse(&prefs.phone(), &request).await?;
+    let mut rows = RowsBlock {
+        kind: "songs",
+        songs: Vec::new(),
+        artists: Vec::new(),
+        folders: Vec::new(),
+        next: found
+            .more
+            .then(|| next_query(params, request.offset + span)),
+        favorites: capabilities.favorites,
+        in_folder: None,
+        context: String::new(),
+        list_tag: tag.to_owned(),
+        anchor: None,
     };
-
-    // Which list, and what to say if it is empty. The four arms are genuinely four different
-    // questions, which is why this is a match and not a parameterised query.
-    // The fourth is what a folder could not place, which only the songs arm can produce and only
-    // for a folder — see [`Listing`].
-    let (rows, total, empty, unplaced) = match mode {
-        Mode::Artists if artist.is_none() => {
-            let artists = state
-                .songs
-                .artists(
-                    Some(&text)
-                        .filter(|t| !t.trim().is_empty())
-                        .map(String::as_str),
-                    &prefs.hidden_packages,
-                )
-                .await?;
-            // **The letter is applied here rather than in SQL, and that is a measurement rather
-            // than a shortcut.** Both catalogs already hand back every artist and this arm already
-            // pages in Rust — `sort_artist` is a folded *name*, not a folded initial, so narrowing
-            // in SQL would mean either a `LIKE 'a%'` on an unindexed column or a second indexed
-            // column and a migration for each of the two databases. What it costs as written is one
-            // `initial` call per artist over a list that has already been built.
-            //
-            // It reads `km_song::text::initial`, which is the same function the mirror stores for
-            // song titles, so an artist files under the letter their name sorts under: `Águas` under
-            // `A`, a numbered name under `#`.
-            //
-            // Inert online without a second check: `BrowseParams::initial` answers `None` when the
-            // capability is off, and `Capabilities::initial_filter` is off there.
-            let artists: Vec<_> = artists
-                .into_iter()
-                .filter(|row| {
-                    initial.is_none_or(|want| km_song::text::initial(&row.name) == Some(want))
-                })
-                .collect();
-            let total = artists.len();
-            let page: Vec<ArtistLine> = artists
-                .into_iter()
-                .skip(offset)
-                .take(span)
-                .map(|row| ArtistLine {
-                    count: song_count(words, row.songs),
-                    row,
-                })
-                .collect();
-            let more = offset + page.len() < total;
-            (
-                RowsBlock {
-                    kind: "artists",
-                    songs: Vec::new(),
-                    artists: page,
-                    folders: Vec::new(),
-                    next: more.then(|| next_query(params, offset + span)),
-                    favorites: capabilities.favorites,
-                    in_folder: None,
-                    context: String::new(),
-                    list_tag: tag.to_owned(),
-                    anchor: None,
-                },
-                Some(total),
-                empty_text(words, "artists", &text, initial, None),
-                Vec::new(),
-            )
+    match found.rows {
+        BrowseRows::Artists(artists) => {
+            rows.kind = "artists";
+            rows.artists = artists;
         }
-        Mode::Favorites if folder.is_none() => {
-            let folders = match &state.favorites {
-                Some(favorites) => favorites.folders().await?,
-                None => Vec::new(),
-            };
-            let needle = fold(&text);
-            let matching: Vec<FolderRow> = folders
-                .into_iter()
-                .filter(|f| needle.is_empty() || fold(&f.name).contains(&needle))
-                .collect();
-            let total = matching.len();
-            let page: Vec<FolderLine> = matching
-                .into_iter()
-                .skip(offset)
-                .take(span)
-                .map(|row| FolderLine {
-                    count: song_count(words, row.songs),
-                    row,
-                })
-                .collect();
-            let more = offset + page.len() < total;
-            (
-                RowsBlock {
-                    kind: "folders",
-                    songs: Vec::new(),
-                    artists: Vec::new(),
-                    folders: page,
-                    next: more.then(|| next_query(params, offset + span)),
-                    favorites: capabilities.favorites,
-                    in_folder: None,
-                    context: String::new(),
-                    list_tag: tag.to_owned(),
-                    anchor: None,
-                },
-                Some(total),
-                empty_text(words, "folders", &text, None, None),
-                Vec::new(),
-            )
+        BrowseRows::Folders(folders) => {
+            rows.kind = "folders";
+            rows.folders = folders;
         }
-        _ => {
-            let Listing { page, unplaced } =
-                songs_for(state, params, prefs, mode, &folder, offset, span).await?;
-            let context = context_query(params, mode);
-            let starred = starred_set(state, &page.songs).await;
-            let lines = page
-                .songs
-                .iter()
-                .map(|song| {
-                    let number = song.number;
+        BrowseRows::Songs(songs) => {
+            rows.context = context_query(params, request.mode);
+            rows.in_folder = found.folder.as_ref().map(|folder| folder.id);
+            rows.anchor = anchor;
+            let words = crate::words::messages(prefs.locale);
+            rows.songs = songs
+                .into_iter()
+                .map(|row| {
+                    let number = row.number();
                     SongLine {
-                        row: SongRow {
-                            song: song.clone(),
-                            starred: starred.contains(&number),
-                        },
-                        star: capabilities.favorites.then(|| Star {
+                        star: capabilities.favorites.then_some(Star {
                             number,
-                            on: starred.contains(&number),
+                            on: row.starred,
                             oob: false,
                         }),
                         actions: SongActions {
                             number,
-                            in_folder: folder.as_ref().map(|f| f.id),
-                            context: context.clone(),
+                            in_folder: rows.in_folder,
+                            context: rows.context.clone(),
                             confirm: words
                                 .msg_with(
                                     "song-unfavorite-confirm",
-                                    &[("title", song.title.as_str().into())],
+                                    &[("title", row.title().into())],
                                 )
                                 .into_owned(),
                         },
+                        row,
                     }
                 })
                 .collect();
-            let empty = empty_text(
-                words,
-                "songs",
-                &text,
-                initial,
-                folder.as_ref().map(|f| f.name.as_str()),
-            );
-            // Somebody who hid a package and forgot sees a search come back empty, so the sentence
-            // says where the rest went. Not in a folder, which a hide does not narrow.
-            let empty = if folder.is_none() && !prefs.hidden_packages.is_empty() {
-                format!("{empty} {}", words.msg("empty-hidden-packages"))
-            } else {
-                empty
-            };
-            (
-                RowsBlock {
-                    kind: "songs",
-                    songs: lines,
-                    artists: Vec::new(),
-                    folders: Vec::new(),
-                    next: page.more.then(|| next_query(params, offset + span)),
-                    favorites: capabilities.favorites,
-                    in_folder: folder.as_ref().map(|f| f.id),
-                    context,
-                    list_tag: tag.to_owned(),
-                    anchor,
-                },
-                page.total,
-                empty,
-                // The count first and the remedies under it, which is the order the restore report
-                // reads in: how many, then what to do about the ones something can be done about.
-                not_here_lines(words, &unplaced),
-            )
         }
-    };
-
-    // The language picker is only worth drawing where there is a choice to make. A catalog whose
-    // songs are all in one language would otherwise carry a select with one option in it.
-    //
-    // **Unconditional, and it always was.** This read `if capabilities.initial_filter || true`, which
-    // is a condition with no false arm — so the `else` was unreachable and the capability named in
-    // it decided nothing. The picker is wanted in both modes, which is what the `|| true` was
-    // reaching for and what this now says outright; restoring a `initial_filter` gate would take the
-    // language picker away from the machine's own remote, which is a different feature and not one
-    // anybody asked to remove.
-    let languages = {
-        let all = state
-            .songs
-            .languages(&prefs.hidden_packages)
-            .await
-            .unwrap_or_default();
-        if all.len() > 1 { all } else { Vec::new() }
-    };
-
-    // The tag picker offers what is *not* already chosen — an option that changes nothing is not a
-    // choice. **Not the `len() > 1` rule the languages take**, and the asymmetry is real: a language
-    // is one of a closed set and every song has at most one, so a catalog with one language has no
-    // choice to make; a song has many tags, so a catalog with exactly one tag still has two states
-    // worth being in. What makes the picker vanish here is having nothing left to add.
-    let chosen = params.tags();
-    let tag_choices: Vec<_> = state
-        .songs
-        .tags(&prefs.hidden_packages)
-        .await
-        .unwrap_or_default()
-        .into_iter()
-        .filter(|row| !chosen.contains(&row.tag))
-        .collect();
+    }
 
     Ok(BrowseBlock {
         capabilities,
-        mode,
-        query: text,
-        language,
-        languages,
-        tags: chosen,
-        tag_choices,
-        initial,
-        artist,
-        folder,
+        mode: request.mode,
+        query: request.text,
+        language: request.language,
+        languages: found.languages,
+        tags: request.tags,
+        tag_choices: found.tag_choices,
+        initial: request.initial,
+        artist: request.artist,
+        folder: found.folder,
+        offers_initials: found.offers_initials,
+        offers_song_actions: found.offers_song_actions,
         extra: prefs.extra,
-        package_problems: state.machine.package_problems().await,
+        package_problems: found.package_problems,
         list: ListBlock {
-            empty,
-            total,
-            summary: list_summary(words, rows.len(), total),
+            empty: found.empty,
+            total: found.total,
+            summary: found.summary,
             rows,
-            not_here: unplaced,
+            not_here: found.not_here,
         },
         singers: Vec::new(),
     })
-}
-
-/// The songs for a browse request, from whichever source the mode implies.
-///
-/// Two sources, and only the first goes near the catalog's search. A favorites folder is a
-/// bounded personal list, so it is fetched by number and filtered here — see the note on
-/// [`BrowseQuery`].
-/// A page of rows, and what a folder could not place to produce it.
-///
-/// **A second field rather than one on [`SongPage`]**, which is what `Songs::search` answers with:
-/// every catalog would then carry a vector it has nothing to put in, to serve the one mode that
-/// resolves favorites rather than searching.
-struct Listing {
-    page: SongPage,
-    /// The favorites this catalog cannot show, and why — empty in every mode but a folder.
-    unplaced: Vec<(SongRef, Miss)>,
-}
-
-impl From<SongPage> for Listing {
-    fn from(page: SongPage) -> Self {
-        Self {
-            page,
-            unplaced: Vec::new(),
-        }
-    }
-}
-
-/// **A hidden package narrows only the search.** A favorites folder is songs somebody chose one by
-/// one, and a typed song number names exactly one song, so both still find a song whose package this
-/// phone hides.
-async fn songs_for(
-    state: &Remote,
-    params: &BrowseParams,
-    prefs: &Prefs,
-    mode: Mode,
-    folder: &Option<FolderRow>,
-    offset: usize,
-    span: usize,
-) -> Result<Listing, RemoteError> {
-    let text = params.text();
-    let language = params.language();
-    let tags = params.tags();
-    let initial = params.initial(state.capabilities);
-    // Whether the whole folder is what is on screen, which is what lets it be spoken about.
-    let unfiltered =
-        text.trim().is_empty() && language.is_none() && tags.is_empty() && initial.is_none();
-
-    // A folder: fetch by what each favorite is, filter and page here.
-    let refs: Option<Vec<SongRef>> = match (mode, folder) {
-        (Mode::Favorites, Some(folder)) => match &state.favorites {
-            Some(favorites) => Some(favorites.song_refs(folder.id).await?),
-            None => Some(Vec::new()),
-        },
-        _ => None,
-    };
-
-    if let Some(mut refs) = refs {
-        let truncated = refs.len() > MAX_PERSONAL;
-        if truncated {
-            tracing::warn!(
-                held = refs.len(),
-                shown = MAX_PERSONAL,
-                "this list is longer than the remote assembles in memory; showing the first part"
-            );
-            refs.truncate(MAX_PERSONAL);
-        }
-        let resolved = state.songs.resolve(&refs).await?;
-        // **The repair, and it lives here because this is where somebody looks.** Drawing a folder
-        // is the one thing that happens often and against a fresh mirror, so it is where a favorite
-        // filed before these columns existed picks up its package and hash, and where one whose
-        // package has been re-banked is moved to the number it is under now. Nothing is removed —
-        // see `Favorites::reconcile`.
-        if let Some(favorites) = &state.favorites {
-            let repairs: Vec<_> = resolved.iter().filter_map(Reconciliation::of).collect();
-            if !repairs.is_empty() {
-                let moved = repairs.iter().filter(|row| row.was != row.now).count();
-                if moved > 0 {
-                    tracing::info!(
-                        moved,
-                        "favorites whose songs are under new numbers; refiling them"
-                    );
-                }
-                favorites.reconcile(&repairs).await?;
-            }
-        }
-        // **Collected before the filters below, because they are a fact about the folder rather
-        // than about a search.** A favorite that did not resolve was never a row this list could
-        // narrow, so counting it against the whole folder is the only reading that holds.
-        let unplaced: Vec<(SongRef, Miss)> = if unfiltered {
-            resolved
-                .iter()
-                .filter_map(|row| {
-                    row.outcome
-                        .as_ref()
-                        .err()
-                        .map(|miss| (row.asked.clone(), *miss))
-                })
-                .collect()
-        } else {
-            // Narrowed, so the folder as a whole is not what is on screen and a sentence about it
-            // would read as a statement about the search.
-            Vec::new()
-        };
-        let songs: Vec<_> = resolved
-            .iter()
-            .filter_map(Resolution::song)
-            .cloned()
-            .collect();
-        let needle = fold(&text);
-        let matching: Vec<_> = songs
-            .into_iter()
-            .filter(|song| {
-                if !needle.is_empty() {
-                    let haystack = format!(
-                        "{} {}",
-                        fold(&song.title),
-                        song.artist.as_deref().map(fold).unwrap_or_default()
-                    );
-                    if !haystack.contains(&needle) {
-                        return false;
-                    }
-                }
-                if let Some(language) = &language
-                    && song.language.as_deref() != Some(language.as_str())
-                {
-                    return false;
-                }
-                if let Some(initial) = initial
-                    && km_song::text::initial(&song.title) != Some(initial)
-                {
-                    return false;
-                }
-                // Any tag, not every — the same OR the catalog makes, in memory. Both sides are
-                // slugs by now: `BrowseParams::tags` folded the query and packaging folded the song.
-                //
-                // **The emptiness is checked first**, because no tags at all is no tag filter, where
-                // an `any` over nothing is nothing.
-                if !tags.is_empty()
-                    && !tags
-                        .iter()
-                        .any(|wanted| song.tags.iter().any(|held| held == wanted))
-                {
-                    return false;
-                }
-                true
-            })
-            .collect();
-        let total = matching.len();
-        let page: Vec<_> = matching.into_iter().skip(offset).take(span).collect();
-        let more = offset + page.len() < total;
-        return Ok(Listing {
-            page: SongPage {
-                songs: page,
-                total: Some(total),
-                more,
-            },
-            unplaced,
-        });
-    }
-
-    // **A search that is exactly a song code finds that song.** The box has said "Song or number"
-    // since M14 and never delivered it: the text went straight to an FTS match over title and
-    // artist, so typing `10234` found songs with `10234` in their *name* and nothing else. Now that
-    // a code is a string with its own grammar it can simply be tried — and only an exact, whole-text
-    // match counts, so `500` still searches for the word as well when no song has that code.
-    if artist_free(params, state.capabilities)
-        && let Ok(code) = text.trim().parse::<SongCode>()
-        && let Ok(Some(song)) = state.songs.song(code).await
-    {
-        return Ok(SongPage {
-            songs: vec![song],
-            total: Some(1),
-            more: false,
-        }
-        .into());
-    }
-
-    let artist = params.artist().map(ArtistFilter::Exactly);
-    state
-        .songs
-        .search(&BrowseQuery {
-            text: Some(text).filter(|t| !t.trim().is_empty()),
-            artist,
-            language,
-            tags,
-            initial,
-            hidden_packages: prefs.hidden_packages.clone(),
-            order: if params.q.as_deref().is_some_and(|q| !q.trim().is_empty()) {
-                Order::Best
-            } else {
-                Order::Title
-            },
-            limit: span,
-            offset,
-        })
-        .await
-        .map(Listing::from)
-}
-
-/// Whether this request narrows to nothing but the text.
-///
-/// A code lookup answers with one song, so it must not quietly ignore a filter somebody set: inside
-/// an artist, or with a language chosen, the text stays a search.
-///
-/// **Each filter is read through its own accessor, never as the raw field.** The search form sends
-/// `initial=` and `language=` empty on every submit, and an empty value is no filter. Testing the
-/// raw `initial` read that empty string as a letter chosen, so a typed number never found its song.
-fn artist_free(params: &BrowseParams, capabilities: crate::Capabilities) -> bool {
-    params.artist().is_none()
-        && params.language().is_none()
-        && params.tags().is_empty()
-        && params.initial(capabilities).is_none()
-}
-
-/// Which of these songs this phone has filed somewhere.
-///
-/// One question for a whole page rather than one per row — the difference between one round trip and
-/// fifty, and the shape `favdb.FavoritedIDs` landed on for the same reason.
-async fn starred_set(state: &Remote, songs: &[km_api::dto::SongDto]) -> HashSet<SongCode> {
-    let Some(favorites) = &state.favorites else {
-        return HashSet::new();
-    };
-    let numbers: Vec<SongCode> = songs.iter().map(|song| song.number).collect();
-    favorites.favorited(&numbers).await.unwrap_or_default()
 }
 
 /// The query string for the next page.
@@ -1057,14 +643,10 @@ fn context_query(params: &BrowseParams, mode: Mode) -> String {
     parts.join("&")
 }
 
-/// What to say when a list has nothing in it.
-///
 /// What a move or a refresh did, as a sentence.
 ///
-/// **The words are here and the facts came from `km-remote-core`.** Those three methods used to
-/// answer a finished `Now using {url}. Copied {n} songs from the machine.`, composed in a crate with
-/// no catalog — so the one sentence a person sees after pressing *Use this one* was English
-/// whatever language the rest of the page was in. See [`crate::machine::Copied`].
+/// **The words are here and the facts came from `km-remote-core`**, which has no catalog and no
+/// reader to ask. See [`crate::machine::Copied`].
 fn copied_sentence(locale: Locale, copied: &crate::machine::Copied) -> String {
     use crate::machine::CopyOutcome;
 
@@ -1087,106 +669,6 @@ fn copied_sentence(locale: Locale, copied: &crate::machine::Copied) -> String {
     }
 }
 
-/// One message, in the language of the request being answered.
-///
-/// The short form of `words::messages(locale).msg(key)`, which this file does thirty times — once
-/// for every sentence a `Toast::` call would otherwise carry as a string literal.
-fn say(locale: Locale, key: &str) -> String {
-    crate::words::messages(locale).msg(key).into_owned()
-}
-
-/// `12 songs`, under an artist or a folder.
-///
-/// The same message the list count uses, because it is the same sentence — a number of songs — and
-/// two ids would be two chances to translate it differently.
-fn song_count(words: &Catalog, songs: usize) -> String {
-    words
-        .msg_with("count-songs", &[("count", (songs as i64).into())])
-        .into_owned()
-}
-
-/// `112 shown`, or `50 of 112` where the total was cheap to know.
-///
-/// Beside [`empty_text`] because it is the same kind of thing: two numbers and a word, which is a
-/// sentence and not markup. The `shown` arm is a plural in Portuguese and reads as one word there
-/// rather than two, which is exactly what a catalog is for.
-fn list_summary(words: &Catalog, showing: usize, total: Option<usize>) -> String {
-    match total {
-        Some(total) if total != showing => words
-            .msg_with(
-                "list-count-of",
-                &[
-                    ("showing", (showing as i64).into()),
-                    ("total", (total as i64).into()),
-                ],
-            )
-            .into_owned(),
-        _ => words
-            .msg_with("list-count-shown", &[("count", (showing as i64).into())])
-            .into_owned(),
-    }
-}
-
-/// Composed here rather than branched in markup: it is three kinds of list times four reasons, which
-/// is a table. "Nothing matches" on its own is the unhelpful version — what somebody needs to know is
-/// *which* of the things they have set is the one hiding everything.
-///
-/// **Every arm goes through the catalog**, and the two that interpolate go through it with arguments
-/// rather than around it with `format!` — which is the rule the filters module states: markup carries
-/// a key, and anything that puts a value into a sentence is composed where a test can reach it.
-fn empty_text(
-    words: &Catalog,
-    kind: &str,
-    query: &str,
-    initial: Option<char>,
-    folder: Option<&str>,
-) -> String {
-    let query = query.trim();
-    let initial = initial.map(|initial| initial.to_string());
-    let sentence = match (kind, query.is_empty(), initial.as_deref(), folder) {
-        ("folders", true, _, _) => words.msg("empty-folders"),
-        ("folders", false, _, _) => {
-            words.msg_with("empty-folders-search", &[("query", query.into())])
-        }
-        // **The letter arms come first, because the wildcard ones below them would swallow these.**
-        // Before the A–Z picker reached the artists list there was nothing to swallow; now
-        // `("artists", true, Some('Q'), _)` matching `("artists", true, _, _)` would answer "nobody
-        // has been tagged with an artist" for a corpus with several thousand of them.
-        ("artists", true, Some(initial), _) => {
-            words.msg_with("empty-artists-initial", &[("initial", initial.into())])
-        }
-        ("artists", false, Some(initial), _) => words.msg_with(
-            "empty-artists-initial-search",
-            &[("initial", initial.into()), ("query", query.into())],
-        ),
-        ("artists", true, None, _) => words.msg("empty-artists"),
-        ("artists", false, None, _) => {
-            words.msg_with("empty-artists-search", &[("query", query.into())])
-        }
-        (_, true, Some(initial), Some(folder)) => words.msg_with(
-            "empty-folder-initial",
-            &[("folder", folder.into()), ("initial", initial.into())],
-        ),
-        (_, true, Some(initial), None) => {
-            words.msg_with("empty-initial", &[("initial", initial.into())])
-        }
-        (_, true, None, Some(folder)) => {
-            words.msg_with("empty-folder", &[("folder", folder.into())])
-        }
-        (_, true, None, None) => words.msg("empty-songs"),
-        (_, false, Some(initial), _) => words.msg_with(
-            "empty-initial-search",
-            &[("initial", initial.into()), ("query", query.into())],
-        ),
-        (_, false, None, Some(folder)) => words.msg_with(
-            "empty-folder-search",
-            &[("folder", folder.into()), ("query", query.into())],
-        ),
-        (_, false, None, None) => words.msg_with("empty-search", &[("query", query.into())]),
-    };
-    sentence.into_owned()
-}
-
 /// `GET /now`
 pub async fn now(State(state): State<Remote>, headers: HeaderMap) -> Response {
     let prefs = Prefs::read(&headers);
@@ -1206,32 +688,23 @@ pub async fn setup(State(state): State<Remote>, headers: HeaderMap) -> Response 
     let chrome = chrome(&state, "setup", &prefs).await;
     let machine = machine_block(&state, locale).await;
     let packages_tab = package_settings(&state, &prefs).await.len() > 1;
-    let (seats, known, changed) = known_seats(&state, &prefs).await;
-    let singers = phone_singers(&seats, &known, locale);
-    // The singer who is singing, by the name the machine holds. A phone with no singer shows the
-    // name it typed, which its first request registers.
-    let singing_as = seats
-        .current()
-        .and_then(|seat| known.iter().find(|singer| singer.id == seat.id))
-        .map(|singer| singer.name.clone().unwrap_or_default())
-        .or_else(|| prefs.singer.clone())
-        .unwrap_or_default();
+    let phone = flows(&state).phone_singers(&prefs.phone()).await;
     let mut response = views::page(
         &SetupPage {
             chrome,
             singer_name: SingerName {
-                singing_as,
+                singing_as: phone.singing_as,
                 oob: false,
             },
-            singers,
+            singers: phone.singers,
             machine,
             packages_tab,
             updates: updates_view(&state, locale),
         },
         locale,
     );
-    if changed {
-        prefs::attach(response.headers_mut(), seats.cookie());
+    if let Some(seats) = phone.changed {
+        prefs::attach(response.headers_mut(), prefs::seats_cookie(&seats));
     }
     response
 }
@@ -1406,7 +879,7 @@ pub async fn set_hidden_packages(headers: HeaderMap, body: String) -> Response {
         .iter()
         .filter(|id| !shown.contains(id))
         .map(String::as_str);
-    let hidden = prefs::hidden_packages(kept.chain(chosen));
+    let hidden = hidden_packages(kept.chain(chosen));
 
     let toast = if hidden.is_empty() {
         Toast::info(say(locale, "packages-all-shown"))
@@ -1436,14 +909,9 @@ async fn machine_status(state: &Remote) -> Option<crate::machine::MachineStatus>
     Some(state.connect.as_ref()?.status().await)
 }
 
-/// The player as the machine reports it. See [`feed::player_view`].
-async fn player_view(state: &Remote) -> PlayerView {
-    feed::player_view(state.machine.as_ref()).await
-}
-
 /// The player card as it stands.
 async fn player_block(state: &Remote, locale: Locale) -> PlayerBlock {
-    PlayerBlock::of(player_view(state).await, locale)
+    PlayerBlock::of(flows(state).player().await, locale)
 }
 
 /// `GET /queue`
@@ -1451,11 +919,12 @@ pub async fn queue_page(State(state): State<Remote>, headers: HeaderMap) -> Resp
     let prefs = Prefs::read(&headers);
     let locale = prefs.locale;
     let chrome = chrome(&state, "queue", &prefs).await;
-    // One read of the state for both, so the bar and the waits describe the same moment.
-    let view = player_view(&state).await;
-    let queue = queue_block(&state, view.remaining_ms(), locale).await;
-    let nowbar = NowBar::of(view);
-    let (mine, kept) = mine_block(&state, &prefs).await;
+    let screen = flows(&state).queue_screen(locale).await;
+    let queue = QueueBlock::from(screen.queue);
+    let nowbar = NowBar::of(screen.playing);
+    let mine = flows(&state).my_songs(&prefs.phone()).await;
+    let kept = mine.changed.clone();
+    let mine = MineBlock::from(mine);
     let waiting = waiting_block(&state, locale).await;
     let mut response = views::page(
         &QueuePage {
@@ -1468,21 +937,9 @@ pub async fn queue_page(State(state): State<Remote>, headers: HeaderMap) -> Resp
         locale,
     );
     if let Some(seats) = kept {
-        prefs::attach(response.headers_mut(), seats.cookie());
+        prefs::attach(response.headers_mut(), prefs::seats_cookie(&seats));
     }
     response
-}
-
-/// The queue list as it stands, given the time left in the playing song.
-async fn queue_block(state: &Remote, remaining_ms: Option<u32>, locale: Locale) -> QueueBlock {
-    let online = state.machine.connection().online;
-    let entries = queue_entries(state).await;
-    QueueBlock::of(&entries, online, remaining_ms, locale)
-}
-
-/// The waiting songs. See [`feed::queue_entries`].
-async fn queue_entries(state: &Remote) -> Vec<QueueEntryDto> {
-    feed::queue_entries(state.machine.as_ref()).await
 }
 
 /// `GET /events`
@@ -1515,198 +972,12 @@ pub async fn events(State(state): State<Remote>, headers: HeaderMap) -> Response
 }
 
 /// Sets the two cookies a seat action leaves: this phone's id and the singers it holds.
-fn keep_seats(response: &mut Response, device: &str, seats: &PhoneSeats) {
+fn keep_seats(response: &mut Response, kept: &Kept) {
     prefs::attach(
         response.headers_mut(),
-        prefs::set_pref(prefs::DEVICE, device),
+        prefs::set_pref(prefs::DEVICE, &kept.device),
     );
-    prefs::attach(response.headers_mut(), seats.cookie());
-}
-
-/// Registers a singer for this phone, and holds the seat the machine issued.
-async fn register(
-    state: &Remote,
-    device: &str,
-    name: Option<&str>,
-    seats: &mut PhoneSeats,
-) -> Result<PhoneSeat, RemoteError> {
-    let issued = state.machine.register_singer(device, name).await?;
-    seats.hold(&issued.evening, issued.singer.id, &issued.token);
-    Ok(PhoneSeat {
-        id: issued.singer.id,
-        token: issued.token,
-    })
-}
-
-/// Whether the machine still holds a seat this phone kept.
-///
-/// Asked only after the machine refused the seat, so an ordinary request costs one call. A seat of
-/// an earlier evening and a seat somebody removed both read as gone. A machine that will not answer
-/// reads as *still held*, so a phone never throws a seat away over a dropped connection.
-async fn seat_is_held(state: &Remote, seats: &PhoneSeats, id: u64) -> bool {
-    match state.machine.singers().await {
-        Ok(known) => {
-            known.evening == seats.evening && known.singers.iter().any(|singer| singer.id == id)
-        }
-        Err(_) => true,
-    }
-}
-
-/// Asks for a song for the singer this phone has singing, and registers one first where it has
-/// none.
-///
-/// **A phone registers a singer on its first request**, with the name in the "singing as" box or
-/// with none. No join step comes before the catalog.
-///
-/// **A seat the machine refuses is checked before it is dropped.** A 404 is also what a missing
-/// song answers, and dropping a good seat for one would hand its name to the next registration.
-async fn ask_for(
-    state: &Remote,
-    prefs: &Prefs,
-    device: &str,
-    seats: &mut PhoneSeats,
-    number: SongCode,
-) -> Result<RequestDto, RemoteError> {
-    if let Some(seat) = seats.current().cloned() {
-        match state.machine.request(seat.id, &seat.token, number).await {
-            Err(RemoteError::NotFound) if seat_is_held(state, seats, seat.id).await => {
-                return Err(RemoteError::NotFound);
-            }
-            // The seat is gone, or its token ended when the name went to another phone.
-            Err(RemoteError::NotFound | RemoteError::Unauthorized) => seats.drop_seat(seat.id),
-            answer => return answer,
-        }
-    }
-    let seat = register(state, device, prefs.singer.as_deref(), seats).await?;
-    state.machine.request(seat.id, &seat.token, number).await
-}
-
-/// What a row says after its song was asked for, by where the request stands.
-fn asked_outcome(request: &RequestDto, locale: Locale) -> (Badge, Toast) {
-    use km_api::dto::RequestStateDto as State;
-    let words = crate::words::messages(locale);
-    let title = [("title", request.title.as_str().into())];
-    match request.state {
-        State::Waiting => (
-            Badge {
-                level: "badge-good",
-                text: "badge-waiting",
-            },
-            Toast::info(words.msg_with("asked-waiting", &title)),
-        ),
-        // An idle machine took it straight to the deck.
-        State::Played => (
-            Badge {
-                level: "badge-good",
-                text: "badge-playing",
-            },
-            Toast::good(words.msg_with("playing-now-song", &title)),
-        ),
-        _ => (
-            Badge {
-                level: "badge-good",
-                text: "badge-queued",
-            },
-            Toast::good(words.msg_with("queued-song", &title)),
-        ),
-    }
-}
-
-/// The singers this phone holds that the machine still holds, with the machine's list of singers.
-///
-/// A phone with no seats asks the machine nothing. The flag says the phone's list changed, so the
-/// caller sets the cookie.
-async fn known_seats(state: &Remote, prefs: &Prefs) -> (PhoneSeats, Vec<SingerDto>, bool) {
-    let mut seats = prefs.seats.clone();
-    if seats.is_empty() || !state.machine.answering().await {
-        return (seats, Vec::new(), false);
-    }
-    match state.machine.singers().await {
-        Ok(known) => {
-            let changed = seats.keep_known(&known.evening, |id| {
-                known.singers.iter().any(|singer| singer.id == id)
-            });
-            (seats, known.singers, changed)
-        }
-        // Not answering is not the same as gone. The phone keeps what it has and draws nothing.
-        Err(_) => (seats, Vec::new(), false),
-    }
-}
-
-/// The singers this phone holds, as the Setup tab draws them.
-fn phone_singers(seats: &PhoneSeats, known: &[SingerDto], locale: Locale) -> Vec<PhoneSinger> {
-    let current = seats.current().map(|seat| seat.id);
-    seats
-        .seats()
-        .iter()
-        .filter_map(|seat| known.iter().find(|singer| singer.id == seat.id))
-        .map(|singer| PhoneSinger {
-            id: singer.id,
-            label: views::singer_label(singer, locale),
-            current: Some(singer.id) == current,
-        })
-        .collect()
-}
-
-/// The songs this phone's singers asked for, and the phone's seats where they changed.
-async fn mine_block(state: &Remote, prefs: &Prefs) -> (MineBlock, Option<PhoneSeats>) {
-    let (seats, known, changed) = known_seats(state, prefs).await;
-    let kept = changed.then(|| seats.clone());
-    if seats.is_empty() || !state.machine.answering().await {
-        return (MineBlock::empty(), kept);
-    }
-    let requests = state
-        .machine
-        .requests()
-        .await
-        .map(|list| list.requests)
-        .unwrap_or_default();
-    let locale = prefs.locale;
-    // A song that started stays in the list while it plays and leaves it when it ends, so a long
-    // night does not fill the list with songs already sung.
-    let playing = match player_view(state)
-        .await
-        .state
-        .now_playing
-        .map(|now| now.origin)
-    {
-        Some(km_api::dto::OriginDto::Catalog { entry_id, .. }) => Some(entry_id),
-        _ => None,
-    };
-    let rows = requests
-        .iter()
-        .filter(|request| seats.get(request.singer).is_some())
-        .filter(|request| {
-            request.state != km_api::dto::RequestStateDto::Played
-                || (playing.is_some() && request.entry_id == playing)
-        })
-        .map(|request| MineRow {
-            id: request.id,
-            title: request.title.clone(),
-            singer: known
-                .iter()
-                .find(|singer| singer.id == request.singer)
-                .map(|singer| views::singer_label(singer, locale))
-                .unwrap_or_default(),
-            state: if request.state == km_api::dto::RequestStateDto::Played {
-                crate::words::messages(locale)
-                    .msg("request-playing")
-                    .into_owned()
-            } else {
-                views::request_state(request, locale)
-            },
-            open: matches!(
-                request.state,
-                km_api::dto::RequestStateDto::Waiting | km_api::dto::RequestStateDto::Queued
-            ),
-        })
-        .collect();
-    let block = MineBlock {
-        rows,
-        several: seats.seats().len() > 1,
-        seats: seats.seats().iter().map(|seat| seat.id).collect(),
-    };
-    (block, kept)
+    prefs::attach(response.headers_mut(), prefs::seats_cookie(&kept.seats));
 }
 
 /// `GET /mine` — the songs this phone's singers asked for.
@@ -1714,10 +985,11 @@ async fn mine_block(state: &Remote, prefs: &Prefs) -> (MineBlock, Option<PhoneSe
 /// The page asks when [`sse::REQUESTS`] arrives. See [`MineBlock`].
 pub async fn mine(State(state): State<Remote>, headers: HeaderMap) -> Response {
     let prefs = Prefs::read(&headers);
-    let (block, kept) = mine_block(&state, &prefs).await;
-    let mut response = views::page(&block, prefs.locale);
+    let mine = flows(&state).my_songs(&prefs.phone()).await;
+    let kept = mine.changed.clone();
+    let mut response = views::page(&MineBlock::from(mine), prefs.locale);
     if let Some(seats) = kept {
-        prefs::attach(response.headers_mut(), seats.cookie());
+        prefs::attach(response.headers_mut(), prefs::seats_cookie(&seats));
     }
     response
 }
@@ -1732,111 +1004,62 @@ pub async fn withdraw_mine(
     headers: HeaderMap,
 ) -> Response {
     let prefs = Prefs::read(&headers);
-    let locale = prefs.locale;
-    let result = match permit(&state, &prefs, Access::Request).await {
-        Err(refused) => Err(refused),
-        Ok(()) => {
-            // The request says whose it is, and the phone holds that singer's token or it does not.
-            let token = state.machine.requests().await.ok().and_then(|list| {
-                list.requests
-                    .iter()
-                    .find(|held| held.id == request)
-                    .and_then(|held| prefs.seats.get(held.singer))
-                    .map(|seat| seat.token.clone())
-            });
-            match token {
-                Some(token) => state.machine.withdraw(request, &token).await.map(|_| ()),
-                None => Err(RemoteError::NotFound),
-            }
-        }
-    };
-    let (block, kept) = mine_block(&state, &prefs).await;
-    let mut response = match result {
-        Ok(()) => views::page(&block, locale),
-        Err(error) => views::with_toast(&block, views::message_for(&error, locale), locale),
-    };
+    let answer = flows(&state).withdraw(&prefs.phone(), request).await;
+    let kept = answer.mine.changed.clone();
+    let mut response = page_and_say(&MineBlock::from(answer.mine), answer.said, prefs.locale);
     if let Some(seats) = kept {
-        prefs::attach(response.headers_mut(), seats.cookie());
+        prefs::attach(response.headers_mut(), prefs::seats_cookie(&seats));
     }
     response
 }
 
 /// `POST /singer` — the name in the "singing as" box.
 ///
-/// **A phone that holds a singer names that singer.** The seat keeps its place, its waiting songs
-/// and its token, and the name must be free. A phone that holds none registers one under the name,
-/// so a name somebody else holds is refused here and not at the first song.
-///
-/// An empty box clears the name this phone typed. A singer who has a name keeps it, because a seat
-/// cannot give its name back.
+/// See [`Flows::name_singer`] for what a name does.
 pub async fn set_singer(State(state): State<Remote>, headers: HeaderMap, body: String) -> Response {
     let prefs = Prefs::read(&headers);
-    let locale = prefs.locale;
-    let name = form::field(&body, "singer")
-        .as_deref()
-        .and_then(prefs::tidy_singer);
-    let Some(name) = name else {
+    let typed = form::field(&body, "singer").unwrap_or_default();
+    let answer = flows(&state).name_singer(&prefs.phone(), &typed).await;
+    let singing_as = match &answer.naming {
+        Naming::Named { name, .. } => Some(name.clone()),
+        _ => None,
+    };
+    let mut response = match singing_as {
+        // The name block comes back with the box folded away, now that there is a name.
+        Some(singing_as) => views::oob_with_toast(
+            &SingerName {
+                singing_as,
+                oob: true,
+            },
+            answer.said.into(),
+            prefs.locale,
+        ),
         // **A toast and nothing else.** The name applies to what this phone asks for next, and the
         // toast is what says so.
-        if !prefs.seats.is_empty() {
-            return views::toast_only(Toast::info(say(locale, "singer-keeps-name")), locale);
-        }
-        let mut response = views::toast_only(Toast::info(say(locale, "singer-cleared")), locale);
-        prefs::attach(response.headers_mut(), prefs::clear(prefs::SINGER));
-        return response;
+        None => views::toast_only(answer.said.into(), prefs.locale),
     };
-    if let Err(refused) = permit(&state, &prefs, Access::Request).await {
-        // A phone that may ask for nothing still keeps the name it typed, for the day it may.
-        let mut response = views::toast_only(views::message_for(&refused, locale), locale);
-        prefs::attach(
-            response.headers_mut(),
-            prefs::set_pref(prefs::SINGER, &name),
-        );
-        return response;
-    }
+    keep_name(&mut response, answer.naming);
+    response
+}
 
-    let device = prefs.device.clone().unwrap_or_else(prefs::new_device_id);
-    let mut seats = prefs.seats.clone();
-    let named = match seats.current().cloned() {
-        Some(seat) => match state
-            .machine
-            .rename_singer(seat.id, &seat.token, &name)
-            .await
-        {
-            Err(RemoteError::NotFound | RemoteError::Unauthorized)
-                if !seat_is_held(&state, &seats, seat.id).await =>
-            {
-                seats.drop_seat(seat.id);
-                register(&state, &device, Some(&name), &mut seats)
-                    .await
-                    .map(|_| ())
-            }
-            answer => answer.map(|_| ()),
-        },
-        None => register(&state, &device, Some(&name), &mut seats)
-            .await
-            .map(|_| ()),
-    };
-    match named {
-        Ok(()) => {
-            let toast = Toast::good(
-                crate::words::messages(locale)
-                    .msg_with("singer-set", &[("name", name.as_str().into())]),
-            );
-            // The name block comes back with the box folded away, now that there is a name.
-            let block = SingerName {
-                singing_as: name.clone(),
-                oob: true,
-            };
-            let mut response = views::oob_with_toast(&block, toast, locale);
+/// Sets the cookies a typed name leaves.
+fn keep_name(response: &mut Response, naming: Naming) {
+    match naming {
+        Naming::Unchanged => {}
+        Naming::Forget => prefs::attach(response.headers_mut(), prefs::clear(prefs::SINGER)),
+        Naming::Remember { name } => {
             prefs::attach(
                 response.headers_mut(),
                 prefs::set_pref(prefs::SINGER, &name),
             );
-            keep_seats(&mut response, &device, &seats);
-            response
         }
-        Err(error) => views::toast_only(views::message_for(&error, locale), locale),
+        Naming::Named { name, kept } => {
+            prefs::attach(
+                response.headers_mut(),
+                prefs::set_pref(prefs::SINGER, &name),
+            );
+            keep_seats(response, &kept);
+        }
     }
 }
 
@@ -1846,30 +1069,14 @@ pub async fn set_singer(State(state): State<Remote>, headers: HeaderMap, body: S
 /// drawn from the second one on, so the form that posted this is not the form the page now needs.
 pub async fn add_singer(State(state): State<Remote>, headers: HeaderMap, body: String) -> Response {
     let prefs = Prefs::read(&headers);
-    let locale = prefs.locale;
-    let Some(name) = form::field(&body, "singer")
-        .as_deref()
-        .and_then(prefs::tidy_singer)
-    else {
-        return views::toast_only(Toast::warn(say(locale, "singer-add-needs-name")), locale);
+    let typed = form::field(&body, "singer").unwrap_or_default();
+    let answer = flows(&state).add_singer(&prefs.phone(), &typed).await;
+    let mut response = match answer.naming {
+        Naming::Named { .. } => (StatusCode::OK, [("hx-refresh", "true")]).into_response(),
+        _ => views::toast_only(answer.said.into(), prefs.locale),
     };
-    if let Err(refused) = permit(&state, &prefs, Access::Request).await {
-        return views::toast_only(views::message_for(&refused, locale), locale);
-    }
-    let device = prefs.device.clone().unwrap_or_else(prefs::new_device_id);
-    let (mut seats, _, _) = known_seats(&state, &prefs).await;
-    match register(&state, &device, Some(&name), &mut seats).await {
-        Ok(_) => {
-            let mut response = (StatusCode::OK, [("hx-refresh", "true")]).into_response();
-            prefs::attach(
-                response.headers_mut(),
-                prefs::set_pref(prefs::SINGER, &name),
-            );
-            keep_seats(&mut response, &device, &seats);
-            response
-        }
-        Err(error) => views::toast_only(views::message_for(&error, locale), locale),
-    }
+    keep_name(&mut response, answer.naming);
+    response
 }
 
 /// `POST /singer/choose` — which of this phone's singers is singing.
@@ -1883,7 +1090,7 @@ pub async fn choose_singer(headers: HeaderMap, body: String) -> Response {
         .is_some_and(|id| seats.choose(id));
     let mut response = (StatusCode::OK, [("hx-refresh", "true")]).into_response();
     if chosen {
-        prefs::attach(response.headers_mut(), seats.cookie());
+        prefs::attach(response.headers_mut(), prefs::seats_cookie(&seats));
         // The box shows the chosen singer's name, which the page reads from the machine.
         prefs::attach(response.headers_mut(), prefs::clear(prefs::SINGER));
     }
@@ -2152,49 +1359,6 @@ pub async fn refresh_machine(State(state): State<Remote>, headers: HeaderMap) ->
     machine_card(&state, toast, Vec::new(), locale).await
 }
 
-/// Whether a just-queued song is the one the machine has loaded.
-///
-/// **This exists because a failed `move_entry` is not necessarily a failure**, and the case it
-/// covers is not an edge one — it is what happens every time somebody uses a machine that is not
-/// already playing. Adding to an empty queue wakes the machine, and `advance()` takes the song
-/// straight to the deck; the entry id the API just handed back therefore names something that no
-/// longer exists, and moving it answers "not found". Reporting *queued, but it could not be moved
-/// up* for that says the opposite of what happened: the song is not queued, it is playing.
-///
-/// Asked *after* the move rather than before it, and this is the whole reason the order is that way
-/// round. Reading the state first would answer a question about the moment before the song was
-/// added, and the interesting race — the song in the deck ending while the request is in flight —
-/// would still be open, only now with a stale answer in hand instead of a fresh one.
-///
-/// It matches on the song number, so a song queued a second time while an identical one is already
-/// loaded reads as having reached the deck. That is a real ambiguity and it resolves the kind way:
-/// what the singer asked to hear is what is playing.
-async fn is_on_the_deck(state: &Remote, number: SongCode) -> bool {
-    let Ok(machine) = state.machine.state().await else {
-        return false;
-    };
-    let Some(playing) = machine.now_playing else {
-        return false;
-    };
-    // A demo song counts. It genuinely is on the deck, and somebody who just queued the song they
-    // can already hear should be told so rather than being left to wonder — the only difference is
-    // that this one arrived without being asked for.
-    match playing.origin {
-        OriginDto::Catalog { number: loaded, .. } | OriginDto::Demo { number: loaded } => {
-            loaded == number
-        }
-        OriginDto::File { .. } => false,
-    }
-}
-
-/// Whether a just-queued song is now the next thing that will be heard.
-///
-/// Either it was moved to the front of the queue, or the machine had nothing to play and took it
-/// there itself — see [`is_on_the_deck`], which is the half that is easy to mistake for a failure.
-async fn reached_the_front(state: &Remote, number: SongCode, entry_id: u64) -> bool {
-    state.machine.move_entry(entry_id, 0).await.is_ok() || is_on_the_deck(state, number).await
-}
-
 /// `POST /song/{number}/{action}` — `queue`, `plain`, `next` or `now`.
 ///
 /// **`queue` asks for the song for this phone's singer**, and the machine queues it in that
@@ -2208,187 +1372,50 @@ pub async fn song_action(
 ) -> Response {
     let prefs = Prefs::read(&headers);
     let locale = prefs.locale;
-    let needed = match action.as_str() {
-        "queue" => Access::Request,
-        "plain" => Access::Queue,
-        _ => Access::Control,
+    let action = match action.as_str() {
+        "queue" => SongAction::Ask,
+        "plain" => SongAction::Plain,
+        "next" => SongAction::Next,
+        "now" => SongAction::Now,
+        _ => return (StatusCode::NOT_FOUND, "no such action").into_response(),
     };
-    // **A warning, and never a refusal.** A song that is in the queue is asked about once. The guest then asks anyway or picks another, and the machine
-    // itself refuses nothing: two people may want one song.
-    if action == "queue"
-        && sure.sure.is_none()
-        && permit(&state, &prefs, needed).await.is_ok()
-        && let Some(text) = already_heard(&state, number).await
-    {
-        return views::page(&AskAgain { number, text }, locale);
-    }
-    // What a request leaves for the phone to keep: its id, and the singers it holds.
-    let mut kept: Option<(String, PhoneSeats)> = None;
-
-    let outcome = match permit(&state, &prefs, needed).await {
-        Err(refused) => Err(refused),
-        Ok(()) => match action.as_str() {
-            "queue" => {
-                let device = prefs.device.clone().unwrap_or_else(prefs::new_device_id);
-                let mut seats = prefs.seats.clone();
-                let asked = ask_for(&state, &prefs, &device, &mut seats, number).await;
-                kept = Some((device, seats));
-                asked.map(|request| asked_outcome(&request, locale))
-            }
-            "plain" => state.machine.enqueue(number).await.map(|added| {
-                (
-                    Badge {
-                        level: "badge-good",
-                        text: "badge-queued",
-                    },
-                    Toast::good(
-                        crate::words::messages(locale)
-                            .msg_with("queued-song", &[("title", added.title.as_str().into())]),
-                    ),
-                )
-            }),
-            // Two calls, because the API has no "queue at the front" — and faking one inside the machine
-            // trait would mean both implementations doing this same pair anyway. If neither lands the
-            // song at the front the badge says so, because a song is still queued either way.
-            "next" => match state.machine.enqueue(number).await {
-                Ok(added) => {
-                    if reached_the_front(&state, number, added.entry_id).await {
-                        Ok((
-                            Badge {
-                                level: "badge-good",
-                                text: "badge-next-up",
-                            },
-                            Toast::good(crate::words::messages(locale).msg_with(
-                                "playing-next-song",
-                                &[("title", added.title.as_str().into())],
-                            )),
-                        ))
-                    } else {
-                        Ok((
-                            Badge {
-                                level: "badge-good",
-                                text: "badge-queued",
-                            },
-                            Toast::warn(crate::words::messages(locale).msg_with(
-                                "queued-not-moved",
-                                &[("title", added.title.as_str().into())],
-                            )),
-                        ))
-                    }
-                }
-                Err(error) => Err(error),
+    let answer = flows(&state)
+        .add_song(&prefs.phone(), number, action, sure.sure.is_some())
+        .await;
+    let mut response = match answer.outcome {
+        SongOutcome::AskAgain { question } => views::page(
+            &AskAgain {
+                number,
+                text: question,
             },
-            // Three calls, for the same reason `next` is two: the API has no "play this one instead".
-            // Queue it, move it to the front, and then end whatever is playing so that the front is
-            // reached — which is `advance()` on the machine either way, whether it arrives as a skip or
-            // as a wake.
-            //
-            // **Skip first and fall back to play**, rather than reading the state to find out which is
-            // wanted. `Skip` answers `Unavailable` when nothing is loaded and `Play` answers
-            // `Unavailable` when nothing is loaded *and* nothing is queued — which cannot be the case
-            // here, since a song was just put at the front. Asking first would be a fourth round trip
-            // and would still be racing the song that ends between the question and the answer.
-            "now" => match state.machine.enqueue(number).await {
-                Ok(added) => {
-                    let moved = state.machine.move_entry(added.entry_id, 0).await.is_ok();
-                    let on_deck = !moved && is_on_the_deck(&state, number).await;
-
-                    if !moved && !on_deck {
-                        Ok((
-                            Badge {
-                                level: "badge-good",
-                                text: "badge-queued",
-                            },
-                            Toast::warn(crate::words::messages(locale).msg_with(
-                                "queued-not-moved",
-                                &[("title", added.title.as_str().into())],
-                            )),
-                        ))
-                    } else {
-                        let started = if on_deck {
-                            // It is already the loaded song, so **skipping here would skip the very
-                            // song that was asked for** — which is why the two paths cannot be merged.
-                            // Play is insurance for a machine that loaded it without starting it, and
-                            // its answer is ignored: a machine that is already playing may refuse it,
-                            // and being on the deck is the outcome ▶ promised either way.
-                            let _ = state.machine.transport(Transport::Play).await;
-                            true
-                        } else {
-                            match state.machine.transport(Transport::Skip).await {
-                                Ok(_) => true,
-                                // Nothing was playing, so there is nothing to skip and the front of the
-                                // queue is simply where to start.
-                                Err(RemoteError::Unavailable { .. }) => {
-                                    state.machine.transport(Transport::Play).await.is_ok()
-                                }
-                                Err(_) => false,
-                            }
-                        };
-                        if started {
-                            Ok((
-                                Badge {
-                                    level: "badge-good",
-                                    text: "badge-playing",
-                                },
-                                Toast::good(crate::words::messages(locale).msg_with(
-                                    "playing-now-song",
-                                    &[("title", added.title.as_str().into())],
-                                )),
-                            ))
-                        } else {
-                            // The song is at the front and will play when this one ends, which is what
-                            // `next up` means — saying `playing` here would be a lie about a television
-                            // nobody in this room can see from their phone.
-                            Ok((
-                                Badge {
-                                    level: "badge-good",
-                                    text: "badge-next-up",
-                                },
-                                Toast::warn(crate::words::messages(locale).msg_with(
-                                    "next-not-started",
-                                    &[("title", added.title.as_str().into())],
-                                )),
-                            ))
-                        }
-                    }
-                }
-                Err(error) => Err(error),
-            },
-            _ => {
-                return (StatusCode::NOT_FOUND, "no such action").into_response();
-            }
-        },
-    };
-
-    let mut response = match outcome {
-        Ok((badge, toast)) => views::with_toast(&badge, toast, locale),
-        // A command the machine never acknowledged is not a failure — the song is almost certainly
-        // queued and what is missing is the confirmation. Saying "sent" is the honest answer, and
-        // coloring it red would be a lie about a song that is in fact in the queue.
-        Err(RemoteError::NotAcknowledged) => views::with_toast(
-            &Badge {
-                level: "",
-                text: "badge-sent",
-            },
-            views::message_for(&RemoteError::NotAcknowledged, locale),
             locale,
         ),
-        // **The toast and nothing else.** A refusal that was about this moment — the queue was full,
-        // the machine was away — can simply be tried again once it is not, and the buttons to try it
-        // with never went anywhere: an answer is added to the row's slot rather than put in place of
-        // it, so there is nothing here to put back.
+        SongOutcome::Added { mark, label, said } => views::with_toast(
+            &Badge {
+                // Coloring an unconfirmed command green or red would claim something nobody knows.
+                level: match mark {
+                    SongMark::Sent => "",
+                    _ => "badge-good",
+                },
+                text: label,
+            },
+            said.into(),
+            locale,
+        ),
+        // **The toast and nothing else.** A refusal that was about this moment, a full queue or a
+        // machine that is away, can simply be tried again, and the buttons to try it with never
+        // went anywhere: an answer is added to the row's slot rather than put in place of it.
         //
         // Re-rendering `SongActions` here would be wrong twice over. `hx-swap` is `innerHTML` on
         // `#song-{number}` and that fragment *is* the `<div class="song-actions"
         // id="song-{number}">`, so a refusal would nest a second copy of the slot inside the first
-        // and give the document two elements with one id; and it would pass `in_folder: None`, so
-        // a song refused while a favorites folder was open would lose its ✕ until the list was
-        // drawn again.
-        Err(error) => views::toast_only(views::message_for(&error, locale), locale),
+        // and give the document two elements with one id. And it would pass `in_folder: None`, so a
+        // song refused while a favorites folder was open would lose its ✕ until the list was drawn
+        // again.
+        SongOutcome::Refused { said } => views::toast_only(said.into(), locale),
     };
-    // Kept whether or not the song was taken: a singer registered on the way is still this phone's.
-    if let Some((device, seats)) = kept {
-        keep_seats(&mut response, &device, &seats);
+    if let Some(kept) = answer.kept {
+        keep_seats(&mut response, &kept);
     }
     response
 }
@@ -2401,96 +1428,7 @@ pub struct Sure {
     pub sure: Option<String>,
 }
 
-/// The sentence for a song that is in the queue, or `None` for one that is not.
-///
-/// A song sung earlier in the evening is not asked about: singing it again is ordinary.
-/// A machine that does not answer warns about nothing, and the request itself then says so.
-async fn already_heard(state: &Remote, number: SongCode) -> Option<&'static str> {
-    let queued = state
-        .machine
-        .queue()
-        .await
-        .is_ok_and(|queue| queue.entries.iter().any(|entry| entry.number == number));
-    queued.then_some("ask-again-queued")
-}
-
 // -- the host's tab ------------------------------------------------------------------------------
-
-/// The host's two lists, as the machine holds them now.
-async fn host_lists(state: &Remote, locale: Locale) -> HostLists {
-    let words = crate::words::messages(locale);
-    let (singers, list) = if state.machine.answering().await {
-        let known = state.machine.singers().await;
-        (
-            known.map(|known| known.singers).unwrap_or_default(),
-            state.machine.requests().await.ok(),
-        )
-    } else {
-        (Vec::new(), None)
-    };
-    let requests = list
-        .as_ref()
-        .map(|list| list.requests.as_slice())
-        .unwrap_or_default();
-    let sung = list
-        .as_ref()
-        .map(|list| list.sung.as_slice())
-        .unwrap_or_default();
-    let label = |id: u64| {
-        singers
-            .iter()
-            .find(|singer| singer.id == id)
-            .map(|singer| views::singer_label(singer, locale))
-            .unwrap_or_default()
-    };
-    use km_api::dto::RequestStateDto as State;
-    let count = |id: u64, state: State| {
-        requests
-            .iter()
-            .filter(|request| request.singer == id && request.state == state)
-            .count() as i64
-    };
-    HostLists {
-        kept: list.as_ref().is_some_and(|list| list.waiting_for_host),
-        accepting: list.as_ref().is_none_or(|list| list.accepting),
-        singers: singers
-            .iter()
-            .map(|singer| HostSinger {
-                id: singer.id,
-                label: views::singer_label(singer, locale),
-                phone: singer.phone,
-                named: singer.name.is_some(),
-                counts: words
-                    .msg_with(
-                        "host-singer-counts",
-                        &[
-                            (
-                                "sung",
-                                (sung
-                                    .iter()
-                                    .filter(|sung| sung.singer == Some(singer.id))
-                                    .count() as i64)
-                                    .into(),
-                            ),
-                            ("queued", count(singer.id, State::Queued).into()),
-                            ("waiting", count(singer.id, State::Waiting).into()),
-                        ],
-                    )
-                    .into_owned(),
-            })
-            .collect(),
-        waiting: requests
-            .iter()
-            .filter(|request| request.state == State::Waiting)
-            .map(|request| HostRequest {
-                id: request.id,
-                title: request.title.clone(),
-                singer: label(request.singer),
-                singer_id: request.singer,
-            })
-            .collect(),
-    }
-}
 
 /// `GET /waiting` — the songs that wait for their singer's turn, which the Queue tab asks for again
 /// when the requests change. Every phone reads it, as every phone reads the queue.
@@ -2502,17 +1440,13 @@ pub async fn waiting(State(state): State<Remote>, headers: HeaderMap) -> Respons
 /// The songs that wait, as the Queue tab lists them below the queue.
 async fn waiting_block(state: &Remote, locale: Locale) -> WaitingBlock {
     WaitingBlock {
-        rows: host_lists(state, locale).await.waiting,
+        rows: flows(state).waiting_songs(locale).await,
     }
 }
 
 /// The host's lists as an answer, with a toast where the machine refused.
-async fn host_answer(state: &Remote, locale: Locale, result: Result<(), RemoteError>) -> Response {
-    let lists = host_lists(state, locale).await;
-    match result {
-        Ok(()) => views::page(&lists, locale),
-        Err(error) => views::with_toast(&lists, views::message_for(&error, locale), locale),
-    }
+fn host_answer(answer: HostAnswer, locale: Locale) -> Response {
+    page_and_say(&HostListsBlock::from(answer.lists), answer.said, locale)
 }
 
 /// `GET /host` — the tab a host runs the night from.
@@ -2525,14 +1459,15 @@ pub async fn host(
 ) -> Response {
     let prefs = Prefs::read(&headers);
     let locale = prefs.locale;
-    if permit_to_draw(&state, &prefs, Access::Host).await.is_err() {
+    let steps = flows(&state);
+    if steps.permit_to_draw(&prefs.phone(), HOST).await.is_err() {
         return Redirect::to("/setup").into_response();
     }
     let chrome = chrome(&state, "host", &prefs).await;
-    let view = player_view(&state).await;
-    let queue = queue_block(&state, view.remaining_ms(), locale).await;
-    let nowbar = NowBar::of(view);
-    let lists = host_lists(&state, locale).await;
+    let screen = steps.queue_screen(locale).await;
+    let queue = QueueBlock::from(screen.queue);
+    let nowbar = NowBar::of(screen.playing);
+    let lists = steps.host_lists(&prefs.phone()).await.lists.into();
     // A song sent from the Songs tab is looked up by its number, so the box holds that song and no
     // other with a similar title. A number that finds nothing opens the tab as usual.
     let sent = match sent.song {
@@ -2575,8 +1510,8 @@ pub struct HostSent {
 /// either changes.
 pub async fn host_lists_fragment(State(state): State<Remote>, headers: HeaderMap) -> Response {
     let prefs = Prefs::read(&headers);
-    let allowed = permit_to_draw(&state, &prefs, Access::Host).await;
-    host_answer(&state, prefs.locale, allowed).await
+    let answer = flows(&state).host_lists(&prefs.phone()).await;
+    host_answer(answer, prefs.locale)
 }
 
 /// What a host typed to find a song.
@@ -2587,9 +1522,6 @@ pub struct HostSearch {
     pub q: String,
 }
 
-/// How many songs a host's search shows. A host types more to narrow it.
-const HOST_SONGS: usize = 8;
-
 /// `GET /host/songs?q=` — the songs a host's search found.
 pub async fn host_songs(
     State(state): State<Remote>,
@@ -2597,25 +1529,11 @@ pub async fn host_songs(
     headers: HeaderMap,
 ) -> Response {
     let prefs = Prefs::read(&headers);
-    let text = search.q.trim();
-    let songs = if text.is_empty() || permit(&state, &prefs, Access::Host).await.is_err() {
-        Vec::new()
-    } else {
-        state
-            .songs
-            .search(&BrowseQuery {
-                text: Some(text.to_owned()),
-                limit: HOST_SONGS,
-                ..BrowseQuery::default()
-            })
-            .await
-            .map(|page| page.songs)
-            .unwrap_or_default()
-    };
+    let songs = flows(&state).host_songs(&prefs.phone(), &search.q).await;
     views::page(
         &HostSongs {
             songs,
-            asked: !text.is_empty(),
+            asked: !search.q.trim().is_empty(),
         },
         prefs.locale,
     )
@@ -2623,9 +1541,7 @@ pub async fn host_songs(
 
 /// `POST /host/add/{number}` — a song for the singer whose name is in the box.
 ///
-/// **Typing a name finds a singer first, and makes a new one when none matches.** The comparison
-/// is the machine's own: no case, no accents. A new one is a singer with no phone. The rule then
-/// gives the song that singer's turn, whatever order the host enters songs in.
+/// See [`Flows::host_add`] for how the name finds its singer.
 pub async fn host_add(
     State(state): State<Remote>,
     Path(number): Path<SongCode>,
@@ -2633,58 +1549,9 @@ pub async fn host_add(
     body: String,
 ) -> Response {
     let prefs = Prefs::read(&headers);
-    let locale = prefs.locale;
-    let words = crate::words::messages(locale);
-    if let Err(refused) = permit(&state, &prefs, Access::Host).await {
-        return views::toast_only(views::message_for(&refused, locale), locale);
-    }
-    let Some(name) = form::field(&body, "singer")
-        .as_deref()
-        .and_then(prefs::tidy_singer)
-    else {
-        return views::toast_only(Toast::warn(words.msg("host-needs-singer")), locale);
-    };
-    let key = fold(&name);
-    let found = state.machine.singers().await.ok().and_then(|known| {
-        known
-            .singers
-            .into_iter()
-            .find(|singer| singer.name.as_deref().is_some_and(|held| fold(held) == key))
-    });
-    let singer = match found {
-        Some(singer) => Ok(singer),
-        None => state.machine.create_singer(Some(&name)).await,
-    };
-    // The toast says the name the machine holds, which is how the screen will show it.
-    let name = singer
-        .as_ref()
-        .ok()
-        .and_then(|singer| singer.name.clone())
-        .unwrap_or(name);
-    let asked = match singer {
-        Ok(singer) => state.machine.request_for(singer.id, number).await,
-        Err(error) => Err(error),
-    };
-    match asked {
-        Ok(request) => {
-            let key = if request.state == km_api::dto::RequestStateDto::Waiting {
-                "host-added-waiting"
-            } else {
-                "host-added-queued"
-            };
-            views::toast_only(
-                Toast::good(words.msg_with(
-                    key,
-                    &[
-                        ("title", request.title.as_str().into()),
-                        ("name", name.as_str().into()),
-                    ],
-                )),
-                locale,
-            )
-        }
-        Err(error) => views::toast_only(views::message_for(&error, locale), locale),
-    }
+    let typed = form::field(&body, "singer").unwrap_or_default();
+    let said = flows(&state).host_add(&prefs.phone(), number, &typed).await;
+    views::toast_only(said.into(), prefs.locale)
 }
 
 /// `POST /host/requests/{request}/{action}` — `decline`, `accept` or `next`.
@@ -2694,16 +1561,16 @@ pub async fn host_request(
     headers: HeaderMap,
 ) -> Response {
     let prefs = Prefs::read(&headers);
-    let result = match permit(&state, &prefs, Access::Host).await {
-        Err(refused) => Err(refused),
-        Ok(()) => match action.as_str() {
-            "decline" => state.machine.decline(request).await.map(|_| ()),
-            "accept" => state.machine.accept(request, false).await.map(|_| ()),
-            "next" => state.machine.accept(request, true).await.map(|_| ()),
-            _ => return (StatusCode::NOT_FOUND, "no such action").into_response(),
-        },
+    let change = match action.as_str() {
+        "decline" => RequestChange::Decline,
+        "accept" => RequestChange::Accept,
+        "next" => RequestChange::AcceptNext,
+        _ => return (StatusCode::NOT_FOUND, "no such action").into_response(),
     };
-    host_answer(&state, prefs.locale, result).await
+    let answer = flows(&state)
+        .change_request(&prefs.phone(), request, change)
+        .await;
+    host_answer(answer, prefs.locale)
 }
 
 /// `POST /host/singers/{singer}/{action}` — `reissue`, `remove` or `merge`.
@@ -2716,19 +1583,17 @@ pub async fn host_singer(
     body: String,
 ) -> Response {
     let prefs = Prefs::read(&headers);
-    let result = match permit(&state, &prefs, Access::Host).await {
-        Err(refused) => Err(refused),
-        Ok(()) => match action.as_str() {
-            "reissue" => state.machine.reissue_singer(singer).await.map(|_| ()),
-            "remove" => state.machine.remove_singer(singer).await.map(|_| ()),
-            "merge" => match form::field(&body, "into").and_then(|id| id.trim().parse().ok()) {
-                Some(into) => state.machine.merge_singers(singer, into).await.map(|_| ()),
-                None => Err(RemoteError::NotFound),
-            },
-            _ => return (StatusCode::NOT_FOUND, "no such action").into_response(),
-        },
+    let into = form::field(&body, "into").and_then(|id| id.trim().parse().ok());
+    let change = match (action.as_str(), into) {
+        ("reissue", _) => SingerChange::Reissue,
+        ("remove", _) => SingerChange::Remove,
+        ("merge", Some(into)) => SingerChange::Merge { into },
+        _ => return (StatusCode::NOT_FOUND, "no such action").into_response(),
     };
-    host_answer(&state, prefs.locale, result).await
+    let answer = flows(&state)
+        .change_singer(&prefs.phone(), singer, change)
+        .await;
+    host_answer(answer, prefs.locale)
 }
 
 /// `POST /host/accepting/{switch}` — `on` or `off`.
@@ -2738,27 +1603,17 @@ pub async fn host_accepting(
     headers: HeaderMap,
 ) -> Response {
     let prefs = Prefs::read(&headers);
-    let result = match permit(&state, &prefs, Access::Host).await {
-        Err(refused) => Err(refused),
-        Ok(()) => state
-            .machine
-            .set_accepting(switch == "on")
-            .await
-            .map(|_| ()),
-    };
-    host_answer(&state, prefs.locale, result).await
+    let answer = flows(&state)
+        .accept_requests(&prefs.phone(), switch == "on")
+        .await;
+    host_answer(answer, prefs.locale)
 }
 
 /// `POST /host/continue` — play, for a machine that waits with an evening it kept.
-///
-/// The machine starts the first song of the kept queue, and its wait ends with that.
 pub async fn host_continue(State(state): State<Remote>, headers: HeaderMap) -> Response {
     let prefs = Prefs::read(&headers);
-    let result = match permit(&state, &prefs, Access::Host).await {
-        Err(refused) => Err(refused),
-        Ok(()) => state.machine.transport(Transport::Play).await.map(|_| ()),
-    };
-    host_answer(&state, prefs.locale, result).await
+    let answer = flows(&state).continue_evening(&prefs.phone()).await;
+    host_answer(answer, prefs.locale)
 }
 
 /// `POST /host/reset` — a new evening.
@@ -2767,14 +1622,9 @@ pub async fn host_continue(State(state): State<Remote>, headers: HeaderMap) -> R
 /// own singers are gone with the rest.
 pub async fn host_reset(State(state): State<Remote>, headers: HeaderMap) -> Response {
     let prefs = Prefs::read(&headers);
-    let locale = prefs.locale;
-    let result = match permit(&state, &prefs, Access::Host).await {
-        Err(refused) => Err(refused),
-        Ok(()) => state.machine.reset_evening().await.map(|_| ()),
-    };
-    match result {
-        Ok(()) => (StatusCode::OK, [("hx-refresh", "true")]).into_response(),
-        Err(error) => views::toast_only(views::message_for(&error, locale), locale),
+    match flows(&state).new_evening(&prefs.phone()).await.said {
+        None => (StatusCode::OK, [("hx-refresh", "true")]).into_response(),
+        Some(said) => views::toast_only(said.into(), prefs.locale),
     }
 }
 
@@ -2786,46 +1636,23 @@ pub async fn queue_action(
 ) -> Response {
     let prefs = Prefs::read(&headers);
     let locale = prefs.locale;
-    // Moving or removing an entry needs the control level, because the entry may be somebody else's.
-    let permitted = permit(&state, &prefs, Access::Control).await;
-    // The index a move needs is the entry's own, plus or minus one — which means reading the queue
-    // first. Doing it here rather than in the trait keeps both implementations free of a concept the
-    // API does not have.
-    let position = state.machine.queue().await.ok().and_then(|queue| {
-        queue
-            .entries
-            .iter()
-            .find(|e| e.id == entry)
-            .map(|e| e.position)
-    });
-
-    let result = match (action.as_str(), position) {
-        _ if permitted.is_err() => permitted,
-        ("remove", _) => state.machine.dequeue(entry).await.map(|_| ()),
-        ("up", Some(position)) => state
-            .machine
-            .move_entry(entry, position.saturating_sub(1))
-            .await
-            .map(|_| ()),
-        ("down", Some(position)) => state
-            .machine
-            .move_entry(entry, position + 1)
-            .await
-            .map(|_| ()),
-        (_, None) => Err(RemoteError::NotFound),
+    let change = match action.as_str() {
+        "up" => QueueMove::Up,
+        "down" => QueueMove::Down,
+        "remove" => QueueMove::Remove,
         _ => return (StatusCode::NOT_FOUND, "no such action").into_response(),
     };
+    let answer = flows(&state)
+        .change_queue(&prefs.phone(), entry, change)
+        .await;
+    page_and_say(&QueueBlock::from(answer.queue), answer.said, locale)
+}
 
-    // The list comes back either way, and it comes back **from the machine** rather than from what
-    // this handler believes it did. A move that was refused then shows the order that actually
-    // holds, instead of the one the tap was aiming at.
-    let remaining_ms = player_view(&state).await.remaining_ms();
-    let block = queue_block(&state, remaining_ms, locale).await;
-    match result {
-        Ok(()) => views::page(&block, locale),
-        // The machine wants a password and this phone has not got one. Somewhere to type it beats a
-        // toast that says so and leaves nothing to do about it.
-        Err(error) => views::with_toast(&block, views::message_for(&error, locale), locale),
+/// A fragment as it now stands, with a toast where the step had something to say.
+fn page_and_say<T: Template>(template: &T, said: Option<Said>, locale: Locale) -> Response {
+    match said {
+        Some(said) => views::with_toast(template, said.into(), locale),
+        None => views::page(template, locale),
     }
 }
 
@@ -2862,143 +1689,33 @@ pub async fn control(
 ) -> Response {
     let prefs = Prefs::read(&headers);
     let locale = prefs.locale;
-    // A singer's knobs need the queue level; the transport and the demo need the control level.
-    let needed = match action.as_str() {
-        "transpose-up" | "transpose-down" | "transpose-reset" | "tempo-up" | "tempo-down"
-        | "tempo-reset" | "melody" | "volume" => Access::Queue,
-        _ => Access::Control,
-    };
-    let permitted = permit(&state, &prefs, needed).await;
-    // The steppers are relative — "one semitone up from whatever it is" — so the current state has
-    // to be read before it can be changed. A machine that will not answer that cannot be told to do
-    // anything either, so this stops here with the reason rather than sending a command computed
-    // from a value nobody has.
-    let current = match state.machine.state().await {
-        Ok(current) => current,
-        Err(error) => {
-            let toast = views::message_for(&error, locale);
-            return if params.wants_nowbar() {
-                views::with_toast(&NowBar::unreachable(), toast, locale)
-            } else {
-                views::with_toast(&PlayerBlock::unreachable(locale), toast, locale)
-            };
-        }
-    };
-
-    let result = match action.as_str() {
-        _ if permitted.is_err() => permitted,
-        "play" => state.machine.transport(Transport::Play).await.map(|_| ()),
-        "pause" => state.machine.transport(Transport::Pause).await.map(|_| ()),
-        "skip" => state.machine.transport(Transport::Skip).await.map(|_| ()),
-        "restart" => state
-            .machine
-            .transport(Transport::Restart)
-            .await
-            .map(|_| ()),
-        "stop" => state.machine.transport(Transport::Stop).await.map(|_| ()),
-        "demo" => state.machine.start_demo().await,
-        "transpose-up" => patch_transpose(&state, current.settings.transpose + 1).await,
-        "transpose-down" => patch_transpose(&state, current.settings.transpose - 1).await,
-        "transpose-reset" => patch_transpose(&state, 0).await,
-        "tempo-up" => patch_tempo(&state, current.settings.tempo_ratio + 0.05).await,
-        "tempo-down" => patch_tempo(&state, current.settings.tempo_ratio - 0.05).await,
-        "tempo-reset" => patch_tempo(&state, 1.0).await,
-        "melody" => state
-            .machine
-            .update_settings(&SettingsPatchDto {
-                melody_enabled: Some(!current.settings.melody_enabled),
-                ..Default::default()
-            })
-            .await
-            .map(|_| ()),
-        "volume" => {
-            let percent: f32 = form::field(&body, "value")
-                .as_deref()
-                .and_then(|value| value.parse().ok())
-                .unwrap_or(current.settings.music_volume * 100.0);
-            state
-                .machine
-                .update_settings(&SettingsPatchDto {
-                    music_volume: Some((percent / 100.0).clamp(0.0, 1.0)),
-                    ..Default::default()
-                })
-                .await
-                .map(|_| ())
-        }
+    let control = match action.as_str() {
+        "play" => Control::Play,
+        "pause" => Control::Pause,
+        "skip" => Control::Skip,
+        "restart" => Control::Restart,
+        "stop" => Control::Stop,
+        "demo" => Control::Demo,
+        "transpose-up" => Control::KeyUp,
+        "transpose-down" => Control::KeyDown,
+        "transpose-reset" => Control::KeyReset,
+        "tempo-up" => Control::TempoUp,
+        "tempo-down" => Control::TempoDown,
+        "tempo-reset" => Control::TempoReset,
+        "melody" => Control::Melody,
+        "volume" => Control::Volume {
+            percent: form::field(&body, "value").and_then(|value| value.parse().ok()),
+        },
         _ => return (StatusCode::NOT_FOUND, "no such control").into_response(),
     };
-
-    // Re-read rather than assume. A stepper that walked past what the machine accepts, or a control
-    // the loaded song refuses, must leave the card showing the value that is really set.
-    let view = player_view(&state).await;
-    // **`demo` is the one press whose success the card cannot show**, and the toast is how it says
-    // so. The machine sets a flag and its own poll thread starts the song a moment later, so the
-    // state read above was taken while the deck was still empty — the card that comes back says
-    // `Nothing playing` about a machine that is about to. `SongStarted` replaces it over the event
-    // stream when the song really begins; this is what fills the gap, and what covers the case where
-    // that republish arrives before the swap does.
-    //
-    // **`skip` is the same press wearing a different label whenever the deck was empty.** A skip
-    // that succeeds with nothing on it succeeded by starting a demo, which is the only thing it
-    // could have done, so it has the gap above and is filled the same way. The guard is the state
-    // read before the command, which is already in hand — an ordinary skip cannot reach it.
-    let toast = match (&result, action.as_str()) {
-        (Ok(()), "demo") => Some(Toast::good(say(locale, "demo-starting"))),
-        (Ok(()), "skip") if current.now_playing.is_none() => {
-            Some(Toast::good(say(locale, "demo-starting")))
-        }
-        (Err(error), _) => Some(views::message_for(error, locale)),
-        _ => None,
-    };
-
-    // The two cards are the same state rendered twice; which one the caller gets is decided by the
-    // press rather than by the outcome, so the branch is here and not inside each arm.
+    let answer = flows(&state).control(&prefs.phone(), control).await;
+    // The two cards are the same state rendered twice, and which one the caller gets is decided by
+    // the press rather than by the outcome.
     if params.wants_nowbar() {
-        let block = NowBar::of(view);
-        match toast {
-            Some(toast) => views::with_toast(&block, toast, locale),
-            None => views::page(&block, locale),
-        }
+        page_and_say(&NowBar::of(answer.view), answer.said, locale)
     } else {
-        let block = PlayerBlock::of(view, locale);
-        match toast {
-            Some(toast) => views::with_toast(&block, toast, locale),
-            None => views::page(&block, locale),
-        }
+        page_and_say(&PlayerBlock::of(answer.view, locale), answer.said, locale)
     }
-}
-
-/// Shifts the key, clamped to the range the machine accepts.
-async fn patch_transpose(state: &Remote, semitones: i8) -> Result<(), RemoteError> {
-    state
-        .machine
-        .update_settings(&SettingsPatchDto {
-            transpose: Some(semitones.clamp(
-                -km_api::machine::MAX_TRANSPOSE,
-                km_api::machine::MAX_TRANSPOSE,
-            )),
-            ..Default::default()
-        })
-        .await
-        .map(|_| ())
-}
-
-/// Changes the tempo, clamped to the range the machine accepts.
-///
-/// A step past either end therefore sends the end again, where a wider clamp sends a value the
-/// machine refuses.
-async fn patch_tempo(state: &Remote, ratio: f32) -> Result<(), RemoteError> {
-    state
-        .machine
-        .update_settings(&SettingsPatchDto {
-            tempo_ratio: Some(ratio.clamp(
-                km_api::machine::MIN_TEMPO_RATIO,
-                km_api::machine::MAX_TEMPO_RATIO,
-            )),
-            ..Default::default()
-        })
-        .await
-        .map(|_| ())
 }
 
 /// `GET /favorites/sheet/{number}`
@@ -3303,18 +2020,7 @@ pub async fn remove_favorite(
     // One page and no anchor: this is a swap, not a tab press. The tag is still stamped on, so that
     // rows arriving from here are labeled with the list they belong to like every other row — an
     // anchor captured before the removal is about this same list and stays usable.
-    let tag = prefs::list_tag(
-        prefs::browse_state(
-            params.mode(state.capabilities),
-            &params.text(),
-            params.language().as_deref(),
-            &params.tags(),
-            params.initial(state.capabilities),
-            params.artist().as_deref(),
-            params.folder,
-        )
-        .as_deref(),
-    );
+    let tag = prefs::list_tag(params.remembered(state.capabilities).as_deref());
     match browse_block(&state, &params, &prefs, PAGE, None, &tag).await {
         Ok(block) => views::with_toast(
             &block,
@@ -4170,88 +2876,6 @@ fn left_out_line(words: &Catalog, unknown: usize) -> Option<String> {
     })
 }
 
-/// How many codes one of the sentences below names before it stops.
-///
-/// A restore onto a phone with no packages installed misses everything, and a sentence carrying
-/// eleven hundred numbers is not a sentence. The count is always exact; the list is a sample, and
-/// the log line beside it has the rest.
-const NAMED_IN_A_LINE: usize = 12;
-
-/// What a folder holds and cannot show, said where somebody is looking at the folder.
-///
-/// **A folder's count comes from the collection and its rows come from the catalog**, so a phone
-/// pointed at a machine without those packages draws a folder that claims more songs than it lists.
-/// The count is the honest one — a favorite outliving the package its song came from is a state
-/// this app keeps on purpose — and what was missing is the sentence saying so.
-///
-/// **Its own count line rather than `favorites-left-out`.** That one ends *"so they were left out"*,
-/// which is true of a restore deciding what to write and false of a folder being read: nothing was
-/// left out of anything here, and the songs come back by pointing the remote at a machine that has
-/// them. The two remedy lines underneath are the restore report's own, unchanged.
-fn not_here_lines(words: &Catalog, unplaced: &[(SongRef, Miss)]) -> Vec<String> {
-    if unplaced.is_empty() {
-        return Vec::new();
-    }
-    let mut lines = vec![
-        words
-            .msg_with(
-                "favorites-not-here",
-                &[("count", (unplaced.len() as i64).into())],
-            )
-            .into_owned(),
-    ];
-    lines.extend(unplaced_lines(words, unplaced));
-    lines
-}
-
-/// The unplaceable favorites, grouped by what would fix them.
-///
-/// **One line per remedy rather than one per song**, and the grouping *is* the information: a
-/// package that is not installed is something the owner can go and install, and a recording that is
-/// in none of the packages they do have is not. [`Miss::NumberAbsent`] gets no line here — it is a
-/// favorite carrying nothing but a number, which is what `favorites-left-out` has always counted.
-fn unplaced_lines(words: &Catalog, unplaced: &[(SongRef, Miss)]) -> Vec<String> {
-    let mut lines = Vec::new();
-    for (reason, key) in [
-        (Miss::PackageAbsent, "favorites-missing-package"),
-        (Miss::RecordingAbsent, "favorites-missing-recording"),
-    ] {
-        let codes: Vec<String> = unplaced
-            .iter()
-            .filter(|(_, miss)| *miss == reason)
-            .map(|(asked, _)| asked.code.to_string())
-            .collect();
-        if codes.is_empty() {
-            continue;
-        }
-        // The count is over every one of them; the list is trimmed. A sentence that said "12 songs"
-        // and then named twelve out of nine hundred would be the lie this split avoids.
-        let named = codes
-            .iter()
-            .take(NAMED_IN_A_LINE)
-            .cloned()
-            .collect::<Vec<_>>()
-            .join(", ");
-        let named = if codes.len() > NAMED_IN_A_LINE {
-            format!("{named}…")
-        } else {
-            named
-        };
-        lines.push(
-            words
-                .msg_with(
-                    key,
-                    &[
-                        ("count", (codes.len() as i64).into()),
-                        ("codes", named.as_str().into()),
-                    ],
-                )
-                .into_owned(),
-        );
-    }
-    lines
-}
-
 /// Keeps the fan-out fed, in a task of its own. See [`pump`].
 pub fn spawn_pump(state: Remote) {
     tokio::spawn(pump(state));
@@ -4493,47 +3117,6 @@ mod tests {
         };
         assert_eq!(params.mode(crate::Capabilities::online()), Mode::Songs);
         assert_eq!(params.mode(crate::Capabilities::offline()), Mode::Favorites);
-    }
-
-    /// "Nothing matches" is the unhelpful version. What somebody needs is which of the things they
-    /// have set is hiding everything.
-    #[test]
-    fn an_empty_list_says_which_filter_emptied_it() {
-        let english = crate::words::messages(Locale::English);
-        assert!(empty_text(english, "songs", "tempo", Some('J'), None).contains("starting with J"));
-        assert!(empty_text(english, "songs", "", None, Some("Party")).contains("Party is empty"));
-        assert!(empty_text(english, "folders", "", None, None).contains("No favorites yet"));
-        assert!(empty_text(english, "artists", "jobim", None, None).contains("jobim"));
-    }
-
-    /// And it says it in the viewer's language.
-    ///
-    /// The table was eleven `format!`s, so a Portuguese page said "No song starts with J" in the
-    /// middle of an otherwise translated list — the quiet half of the same fault the fan-out had
-    /// loudly. Every arm is checked because a table is exactly where one arm gets missed.
-    #[test]
-    fn an_empty_list_says_it_in_the_viewers_language() {
-        let portuguese = crate::words::messages(Locale::BrazilianPortuguese);
-        let cases = [
-            ("songs", "", None, None),
-            ("songs", "tempo", None, None),
-            ("songs", "", Some('J'), None),
-            ("songs", "tempo", Some('J'), None),
-            ("songs", "", None, Some("Festa")),
-            ("songs", "tempo", None, Some("Festa")),
-            ("songs", "", Some('J'), Some("Festa")),
-            ("artists", "", None, None),
-            ("artists", "jobim", None, None),
-            ("folders", "", None, None),
-            ("folders", "festa", None, None),
-        ];
-        for (kind, query, initial, folder) in cases {
-            let sentence = empty_text(portuguese, kind, query, initial, folder);
-            assert!(
-                !sentence.contains('⟦'),
-                "`{kind}`/`{query}` has no Portuguese: {sentence}"
-            );
-        }
     }
 
     #[test]

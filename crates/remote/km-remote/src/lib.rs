@@ -152,7 +152,7 @@ impl Cli {
     /// be useful in.
     ///
     /// **`-v` raises all four crates, and that grouping is the point.** `km_remote_pages` is the
-    /// templates and handlers, `km_remote_flows` is what a machine's events mean, and
+    /// templates and handlers, `km_remote_flows` is the steps behind them and what a machine's events mean, and
     /// `km_remote_core` is where every reconnect, import and discovery message comes from. Between
     /// them they are almost everything this program has to say about itself, so raising only
     /// `km_remote` would make `-v` quieter than a reader asking for it expects. The four rise

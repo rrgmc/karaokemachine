@@ -168,9 +168,10 @@ crates/
                            # Android crate above keeps its two crate-types.
   remote/                  # the singer's remote: one set of pages, five hosts
     km-remote-flows/       # the remote with no interface: the four traits, the models, the words
-                           # and their catalogs, the folder codes, the backup file, and the feed
-                           # that turns a machine's events into updates. No askama and no route, so
-                           # a remote with native screens can link it.
+                           # and their catalogs, the folder codes, the backup file, the steps behind
+                           # each button and screen, and the feed that turns a machine's events into
+                           # updates. No askama and no route, so a remote with native screens can
+                           # link it.
     km-remote-pages/       # askama templates + htmx handlers serving BOTH modes, with
                            # `Capabilities` as the seam. Linked into karaokemachine for the
                            # online remote at `/` and into km-remote for the offline one.

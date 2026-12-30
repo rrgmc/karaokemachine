@@ -102,6 +102,26 @@ Four traits are the seam:
 They are `async` and used as `dyn`, which is the whole reason `async-trait` is a dependency. The mode
 is a compile-time fact per binary, but making forty handlers generic over it would buy nothing.
 
+**The steps behind a button are in `km-remote-flows`, and a handler only calls them.** `Flows` holds
+the four traits, and each step is a method on it. *Play now*, for example, is `Flows::add_song`: it
+queues the song, moves it to the front, then skips or plays. The rules for a step are the same
+everywhere:
+
+- It takes plain typed input. `Phone` is what one phone holds: its language, its token, its singers
+  and the packages it hides. The pages read it from cookies.
+- It checks the phone's access level itself, through `Flows::permit`. `Offers::at` says what to draw
+  at a level.
+- It answers with a typed result, and the interface decides how to draw it. *Already in the queue*
+  is one of the results of `add_song`, not a page.
+- A sentence in a result is a finished `String` in the phone's language. `Said` is a sentence with
+  its tone, which the pages draw as a toast.
+- What a phone must keep, such as a singer that was just registered, comes back in the result as
+  `Kept`. The pages write it to a cookie.
+
+`handlers.rs` keeps what only a web page has: the query string, the cookies, the choice of fragment,
+and the pump that feeds the event stream. The steps are tested in `km-remote-flows` against one set
+of fakes, in `testing.rs`.
+
 **A hidden package reaches every catalog query as a list of ids.** `BrowseQuery::hidden_packages`
 and the `hidden` argument of `Songs::artists`, `languages` and `tags` come from the `km_hidden`
 cookie through `Prefs::read`, and never from a link. Both catalogs turn the list into
