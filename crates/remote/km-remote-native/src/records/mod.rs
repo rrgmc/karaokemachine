@@ -10,6 +10,7 @@
 
 mod access;
 mod browse;
+mod favorites;
 mod host;
 mod machine;
 mod player;
@@ -17,13 +18,19 @@ mod queue;
 mod said;
 mod singers;
 
-pub use access::{AccessLevel, AccessState, Offers};
+pub use access::{AccessLevel, AccessState, CodeAnswer, Offers};
 pub use browse::{
     ArtistRow, Browse, BrowseMode, BrowseRequest, FolderRow, LanguageChoice, ListPlace, Rows,
     SongRow, TagChoice,
 };
+pub use favorites::{
+    BackupContents, BackupFile, CodePicture, CodeReading, FilingAnswer, FolderAnswer, FolderChoice,
+    FolderCode, FolderPicker, MergeAnswer, RestoreAnswer,
+};
 pub use host::{HostAnswer, HostLists, HostSinger, RequestChange, SingerChange};
-pub use machine::{Connection, CopyProgress, FoundMachine, MachineSearch, SearchOutcome};
+pub use machine::{
+    Connection, CopyProgress, FoundMachine, MachineAnswer, MachineCard, PackageSetting,
+};
 pub use player::{Control, ControlAnswer, NowCard, Playing, Position};
 pub use queue::{QueueAnswer, QueueMove, QueueRow, SongAction, SongAnswer, SongMark};
 pub use said::{Said, Tone};

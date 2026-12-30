@@ -1,7 +1,7 @@
 use km_remote_core::sync::{Copying, Outcome};
-use km_remote_flows::machine;
 use km_remote_flows::said::say;
 use km_remote_flows::words::code_key;
+use km_remote_flows::{connecting, machine, settings};
 use sm_locale::Locale;
 
 use super::{Said, count};
@@ -95,6 +95,33 @@ impl CopyProgress {
     }
 }
 
+/// The machine this phone uses, for the screen that changes it.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct MachineCard {
+    /// Which, and whether it answers.
+    pub connection: Connection,
+    /// How this phone came to it, as a sentence. `None` before it found one.
+    pub how: Option<String>,
+    /// Whether this phone stays with it, because somebody typed its address.
+    pub stays: bool,
+    /// How many songs this phone holds of it, as a sentence.
+    pub songs: String,
+    /// Whether this build can look for machines. Without it, a screen has no search button.
+    pub can_search: bool,
+}
+
+impl MachineCard {
+    pub(crate) fn of(card: connecting::MachineCard, locale: Locale) -> Self {
+        Self {
+            connection: Connection::of(card.status.connection, locale),
+            how: card.how,
+            stays: card.status.pinned,
+            songs: card.songs,
+            can_search: card.status.can_browse,
+        }
+    }
+}
+
 /// A machine that answered a search.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct FoundMachine {
@@ -104,45 +131,44 @@ pub struct FoundMachine {
     pub name: Option<String>,
 }
 
-/// What a search did.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
-pub enum SearchOutcome {
-    /// Nothing answered.
-    Nothing,
-    /// The remote moved to a machine that answered.
-    Moved,
-    /// The machine in hand answered, and the remote stays with it.
-    Same,
-    /// Others answered and the machine in hand did not. The remote keeps it, and the person picks.
-    Kept,
-}
-
-/// What a search for machines answers with.
+/// What a search, an address and a copy of the song list answer with.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct MachineSearch {
-    /// What it did.
-    pub outcome: SearchOutcome,
-    /// Every other machine that answered.
+pub struct MachineAnswer {
+    /// The machine as it is now. Its `connection` says whether it answers.
+    pub card: MachineCard,
+    /// The other machines that a search found, for the person to pick from. Empty after everything
+    /// else, which takes an earlier offer away.
     pub others: Vec<FoundMachine>,
+    /// What came of it.
+    pub said: Said,
 }
 
-impl From<machine::Scan> for MachineSearch {
-    fn from(scan: machine::Scan) -> Self {
+/// One package of the song list, and whether this phone shows it.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct PackageSetting {
+    /// Which, for [`Session::show_package`](crate::Session::show_package).
+    pub id: String,
+    /// Its name.
+    pub name: String,
+    /// How many songs it has, as a sentence.
+    pub songs: String,
+    /// Whether this phone shows its songs.
+    pub shown: bool,
+    /// Whether it was built straight from a folder, which a row marks with a badge.
+    pub uncurated: bool,
+    /// Whether its song files are outside it, which a row marks with a badge.
+    pub linked: bool,
+}
+
+impl From<settings::PackageSetting> for PackageSetting {
+    fn from(package: settings::PackageSetting) -> Self {
         Self {
-            outcome: match scan.outcome {
-                machine::Scanned::Nothing => SearchOutcome::Nothing,
-                machine::Scanned::Using(_) => SearchOutcome::Moved,
-                machine::Scanned::Already(_) => SearchOutcome::Same,
-                machine::Scanned::Kept => SearchOutcome::Kept,
-            },
-            others: scan
-                .others
-                .into_iter()
-                .map(|offer| FoundMachine {
-                    address: offer.url,
-                    name: offer.name,
-                })
-                .collect(),
+            id: package.id,
+            name: package.name,
+            songs: package.songs,
+            shown: package.shown,
+            uncurated: package.uncurated,
+            linked: package.linked,
         }
     }
 }

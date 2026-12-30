@@ -6,12 +6,13 @@ use std::time::Duration;
 
 use km_remote_core::find::Locator;
 use km_remote_core::{Config, Core};
+use km_remote_flows::connecting::ConnectAnswer;
 use km_remote_flows::feed::{self, Listener};
-use km_remote_flows::machine::{self, CopyOutcome, RemoteError, codes};
+use km_remote_flows::machine::{self, RemoteError};
 use km_remote_flows::model::PlayerView;
 use km_remote_flows::queue::QueueList;
 use km_remote_flows::singers::Naming;
-use km_remote_flows::{Flows, browse};
+use km_remote_flows::{Flows, browse, favorites, settings, sharing};
 use km_songcode::SongCode;
 use sm_locale::Locale;
 use tokio::runtime::Runtime;
@@ -21,9 +22,11 @@ use tokio::task::{AbortHandle, JoinSet};
 use crate::error::SessionError;
 use crate::preferences::{Place, Preferences};
 use crate::records::{
-    AccessState, Browse, BrowseRequest, Connection, Control, ControlAnswer, CopyProgress,
-    HostAnswer, HostLists, ListPlace, MachineSearch, MySongs, NamingAnswer, NowCard, PhoneSingers,
-    Position, QueueAnswer, QueueMove, QueueRow, RequestChange, Said, SingerChange, SongAction,
+    AccessState, BackupContents, BackupFile, Browse, BrowseRequest, CodeAnswer, CodeReading,
+    Connection, Control, ControlAnswer, CopyProgress, FilingAnswer, FolderAnswer, FolderCode,
+    FolderPicker, FoundMachine, HostAnswer, HostLists, ListPlace, MachineAnswer, MachineCard,
+    MergeAnswer, MySongs, NamingAnswer, NowCard, PackageSetting, PhoneSingers, Position,
+    QueueAnswer, QueueMove, QueueRow, RequestChange, RestoreAnswer, Said, SingerChange, SongAction,
     SongAnswer, SongRow, WaitingSong, WithdrawAnswer, from_count, from_id,
 };
 use crate::updates::{Outbox, SessionListener, Update};
@@ -110,9 +113,9 @@ struct Shared {
     latest: Mutex<Latest>,
     /// Wakes the task that asks for the lists of singers and requests.
     people: Notify,
-    /// Held while a step changes this phone's singers. Two songs asked for at once would otherwise
-    /// register two singers on a phone that has none.
-    singing: AsyncMutex<()>,
+    /// Held while a step reads what this phone keeps and changes it. Two songs asked for at once
+    /// would otherwise register two singers on a phone that has none.
+    choosing: AsyncMutex<()>,
 }
 
 /// What the screens were last told, without the words, so that another language can say it again.
@@ -213,35 +216,110 @@ impl Session {
         Connection::of(self.shared.flows.machine.connection(), self.locale())
     }
 
-    /// Looks for machines on the network, and moves to one when the machine in hand does not
-    /// answer. It takes seconds.
-    pub async fn search(&self) -> Result<MachineSearch, SessionError> {
-        self.call(|shared| async move { shared.connect().rescan().await })
+    /// The machine in hand, for the screen that changes it.
+    pub async fn machine(&self) -> Result<MachineCard, SessionError> {
+        self.call(|shared| async move { shared.machine().await })
             .await
-            .map(Into::into)
     }
 
-    /// Uses the machine at an address that somebody typed, and stays with it.
-    pub async fn connect(&self, address: String) -> Result<(), SessionError> {
-        self.call(
-            |shared| async move { answered(shared.connect().connect_to(&address).await?.outcome) },
-        )
+    /// Looks for machines on the network, and moves to one when the machine in hand does not
+    /// answer. It takes seconds.
+    pub async fn search(&self) -> Result<MachineAnswer, SessionError> {
+        self.call(|shared| async move {
+            let locale = shared.preferences.locale();
+            shared.answered(shared.flows.rescan(locale).await).await
+        })
+        .await
+    }
+
+    /// Uses the machine at an address that somebody typed, and stays with it, also while it does
+    /// not answer.
+    pub async fn connect(&self, address: String) -> Result<MachineAnswer, SessionError> {
+        self.call(|shared| async move {
+            let locale = shared.preferences.locale();
+            shared
+                .answered(shared.flows.connect_to(&address, locale).await)
+                .await
+        })
         .await
     }
 
     /// Uses a machine that a search found.
-    pub async fn use_machine(&self, address: String) -> Result<(), SessionError> {
-        self.call(
-            |shared| async move { answered(shared.connect().use_found(&address).await?.outcome) },
-        )
+    pub async fn use_machine(&self, address: String) -> Result<MachineAnswer, SessionError> {
+        self.call(|shared| async move {
+            let locale = shared.preferences.locale();
+            shared
+                .answered(shared.flows.use_offer(&address, locale).await)
+                .await
+        })
         .await
     }
 
     /// Asks the machine whether its song list changed, and copies it when it did. The progress
     /// arrives as [`Update::Copying`].
-    pub async fn copy_songs(&self) -> Result<(), SessionError> {
-        self.call(|shared| async move { answered(shared.connect().refresh().await?.outcome) })
-            .await
+    pub async fn copy_songs(&self) -> Result<MachineAnswer, SessionError> {
+        self.call(|shared| async move {
+            let locale = shared.preferences.locale();
+            shared
+                .answered(shared.flows.refresh_catalog(locale).await)
+                .await
+        })
+        .await
+    }
+
+    // -- What this phone shows and may do --------------------------------------------------------
+
+    /// Every package of the song list.
+    pub async fn packages(&self) -> Result<Vec<PackageSetting>, SessionError> {
+        self.call(|shared| async move {
+            let phone = shared.preferences.phone();
+            let packages = shared.flows.packages(&phone).await;
+            Ok(packages.into_iter().map(Into::into).collect())
+        })
+        .await
+    }
+
+    /// Shows a package's songs on this phone, or hides them. A list of songs is read again by its
+    /// screen.
+    pub async fn show_package(&self, id: String, shown: bool) -> Result<Said, SessionError> {
+        self.call(move |shared| async move {
+            let _choosing = shared.choosing.lock().await;
+            let listed = [id];
+            let ticked: &[String] = if shown { &listed } else { &[] };
+            let answer = settings::choose_packages(&shared.preferences.phone(), &listed, ticked);
+            shared.preferences.hide_packages(answer.hidden);
+            Ok(answer.said.into())
+        })
+        .await
+    }
+
+    /// Enters an access code, or forgets the one that was entered with an empty text.
+    pub async fn enter_code(&self, code: String) -> Result<CodeAnswer, SessionError> {
+        self.call(|shared| async move {
+            let locale = shared.preferences.locale();
+            let refused = match shared.flows.enter_code(&code, None, locale).await {
+                settings::CodeAnswer::Forget => {
+                    shared.preferences.forget_access();
+                    None
+                }
+                settings::CodeAnswer::Granted {
+                    token,
+                    expires_in_secs,
+                    ..
+                } => {
+                    let lasts = Duration::from_secs(expires_in_secs);
+                    shared.preferences.keep_access(&token, lasts);
+                    None
+                }
+                settings::CodeAnswer::Refused { said } => Some(said.into()),
+            };
+            shared.people.notify_one();
+            Ok(CodeAnswer {
+                access: shared.access().await,
+                refused,
+            })
+        })
+        .await
     }
 
     // -- Songs ---------------------------------------------------------------------------------
@@ -288,7 +366,7 @@ impl Session {
     ) -> Result<SongAnswer, SessionError> {
         let number = song(number);
         self.call(|shared| async move {
-            let _singing = shared.singing.lock().await;
+            let _choosing = shared.choosing.lock().await;
             let phone = shared.preferences.phone();
             let answer = shared
                 .flows
@@ -301,6 +379,157 @@ impl Session {
             Ok(answer.outcome.into())
         })
         .await
+    }
+
+    // -- Favorites -----------------------------------------------------------------------------
+    //
+    // The folders themselves are a list of [`Self::browse`]. A star in a list is read again by its
+    // screen.
+
+    /// The folders, for filing one song.
+    pub async fn folders_for(&self, number: i32) -> Result<FolderPicker, SessionError> {
+        let number = song(number);
+        self.call(move |shared| async move { shared.flows.folder_picker(number).await })
+            .await
+            .map(Into::into)
+    }
+
+    /// Puts a song in a folder, or takes it out.
+    pub async fn toggle_favorite(
+        &self,
+        folder: i64,
+        number: i32,
+    ) -> Result<FilingAnswer, SessionError> {
+        let (number, locale) = (song(number), self.locale());
+        self.call(move |shared| async move {
+            shared.flows.toggle_favorite(folder, number, locale).await
+        })
+        .await
+        .map(Into::into)
+    }
+
+    /// Makes a folder and puts a song in it. A folder that has the name already gets the song.
+    pub async fn file_in_new_folder(
+        &self,
+        name: String,
+        number: i32,
+    ) -> Result<FilingAnswer, SessionError> {
+        let (number, locale) = (song(number), self.locale());
+        self.call(move |shared| async move {
+            shared.flows.file_in_new_folder(&name, number, locale).await
+        })
+        .await
+        .map(Into::into)
+    }
+
+    /// Takes a song out of the folder that lists it. Ask first, with
+    /// [`Self::remove_favorite_question`].
+    pub async fn remove_favorite(
+        &self,
+        folder: i64,
+        number: i32,
+    ) -> Result<FolderAnswer, SessionError> {
+        let (number, locale) = (song(number), self.locale());
+        self.call(move |shared| async move {
+            Ok(shared.flows.unfavorite(folder, number, locale).await.into())
+        })
+        .await
+    }
+
+    /// The question before a song leaves the folder that lists it.
+    pub fn remove_favorite_question(&self, title: String) -> String {
+        favorites::unfavorite_question(&title, self.locale())
+    }
+
+    /// Makes a folder. A name that is taken changes nothing and is no failure.
+    pub async fn make_folder(&self, name: String) -> Result<FolderAnswer, SessionError> {
+        let locale = self.locale();
+        self.call(
+            move |shared| async move { Ok(shared.flows.make_folder(&name, locale).await.into()) },
+        )
+        .await
+    }
+
+    /// Renames a folder.
+    pub async fn rename_folder(
+        &self,
+        folder: i64,
+        name: String,
+    ) -> Result<FolderAnswer, SessionError> {
+        let locale = self.locale();
+        self.call(move |shared| async move {
+            Ok(shared
+                .flows
+                .rename_folder(folder, &name, locale)
+                .await
+                .into())
+        })
+        .await
+    }
+
+    /// Deletes a folder. Its songs stay in the song list.
+    pub async fn delete_folder(&self, folder: i64) -> Result<FolderAnswer, SessionError> {
+        let locale = self.locale();
+        self.call(move |shared| async move {
+            Ok(shared.flows.delete_folder(folder, locale).await.into())
+        })
+        .await
+    }
+
+    /// The code that another phone reads to take in a folder.
+    pub async fn folder_code(&self, folder: i64) -> Result<FolderCode, SessionError> {
+        let locale = self.locale();
+        self.call(move |shared| async move {
+            let folder = shared.folder(folder).await?;
+            shared.flows.folder_code(&folder, locale).await
+        })
+        .await
+        .map(Into::into)
+    }
+
+    /// Reads a scanned or typed code for a folder, and writes nothing. Show what it holds, and call
+    /// [`Self::merge_code`] when the person agrees.
+    pub async fn read_code(&self, folder: i64, code: String) -> Result<CodeReading, SessionError> {
+        let locale = self.locale();
+        self.call(move |shared| async move {
+            let folder = shared.folder(folder).await?;
+            Ok(sharing::read_code(&folder, &code, locale).into())
+        })
+        .await
+    }
+
+    /// Adds the songs of a code to a folder. Doing it twice changes nothing.
+    pub async fn merge_code(&self, folder: i64, code: String) -> Result<MergeAnswer, SessionError> {
+        let locale = self.locale();
+        self.call(move |shared| async move {
+            let folder = shared.folder(folder).await?;
+            shared.flows.merge_code(&folder, &code, locale).await
+        })
+        .await
+        .map(Into::into)
+    }
+
+    /// What a backup file would hold now.
+    pub async fn backup_contents(&self) -> Result<BackupContents, SessionError> {
+        let locale = self.locale();
+        self.call(move |shared| async move { shared.flows.backup_contents(locale).await })
+            .await
+            .map(Into::into)
+    }
+
+    /// The favorites as a file.
+    pub async fn write_backup(&self) -> Result<BackupFile, SessionError> {
+        self.call(|shared| async move { shared.flows.write_backup().await })
+            .await
+            .map(Into::into)
+    }
+
+    /// Adds what a backup file holds to the favorites. Doing it twice changes nothing.
+    pub async fn restore_backup(&self, text: String) -> Result<RestoreAnswer, SessionError> {
+        let locale = self.locale();
+        self.call(move |shared| async move { shared.flows.restore_backup(&text, locale).await })
+            .await
+            .map(Into::into)
     }
 
     // -- Now and the queue ---------------------------------------------------------------------
@@ -352,14 +581,8 @@ impl Session {
 
     /// What this phone may do.
     pub async fn access(&self) -> Result<AccessState, SessionError> {
-        self.call(|shared| async move {
-            let phone = shared.preferences.phone();
-            Ok(AccessState::of(
-                &shared.flows.access(&phone).await,
-                phone.locale,
-            ))
-        })
-        .await
+        self.call(|shared| async move { Ok(shared.access().await) })
+            .await
     }
 
     /// The singers on this phone.
@@ -400,7 +623,7 @@ impl Session {
     /// Names the singer who is singing, from the "singing as" box. An empty name clears the box.
     pub async fn name_singer(&self, name: String) -> Result<NamingAnswer, SessionError> {
         self.call(|shared| async move {
-            let _singing = shared.singing.lock().await;
+            let _choosing = shared.choosing.lock().await;
             let phone = shared.preferences.phone();
             let answer = shared.flows.name_singer(&phone, &name).await;
             Ok(shared.named(answer).await)
@@ -411,10 +634,21 @@ impl Session {
     /// Adds another singer to this phone, who then is the one singing.
     pub async fn add_singer(&self, name: String) -> Result<NamingAnswer, SessionError> {
         self.call(|shared| async move {
-            let _singing = shared.singing.lock().await;
+            let _choosing = shared.choosing.lock().await;
             let phone = shared.preferences.phone();
             let answer = shared.flows.add_singer(&phone, &name).await;
             Ok(shared.named(answer).await)
+        })
+        .await
+    }
+
+    /// Makes one of this phone's singers the one who is singing.
+    pub async fn choose_singer(&self, id: i64) -> Result<PhoneSingers, SessionError> {
+        self.call(move |shared| async move {
+            let _choosing = shared.choosing.lock().await;
+            shared.preferences.choose_singer(from_id(id));
+            shared.people.notify_one();
+            Ok(shared.singers().await)
         })
         .await
     }
@@ -596,7 +830,7 @@ impl Session {
                 outbox: Outbox::default(),
                 latest: Mutex::default(),
                 people: Notify::new(),
-                singing: AsyncMutex::default(),
+                choosing: AsyncMutex::default(),
             }),
             engine: Mutex::new(Some(engine)),
         }))
@@ -645,8 +879,36 @@ impl Shared {
             .unwrap_or_else(|poisoned| poisoned.into_inner())
     }
 
-    fn connect(&self) -> Arc<dyn machine::Connect> {
-        self.core.connect()
+    async fn machine(&self) -> Result<MachineCard, RemoteError> {
+        let locale = self.preferences.locale();
+        // A remote of this kind always has a machine to choose.
+        let card = self.flows.machine_card(locale).await;
+        card.map(|card| MachineCard::of(card, locale))
+            .ok_or(RemoteError::NotFound)
+    }
+
+    async fn answered(&self, answer: ConnectAnswer) -> Result<MachineAnswer, RemoteError> {
+        Ok(MachineAnswer {
+            card: self.machine().await?,
+            others: answer
+                .offers
+                .into_iter()
+                .map(|offer| FoundMachine {
+                    address: offer.url,
+                    name: offer.name,
+                })
+                .collect(),
+            said: answer.said.into(),
+        })
+    }
+
+    async fn folder(&self, id: i64) -> Result<machine::FolderRow, RemoteError> {
+        self.flows.folder(id).await?.ok_or(RemoteError::NotFound)
+    }
+
+    async fn access(&self) -> AccessState {
+        let phone = self.preferences.phone();
+        AccessState::of(&self.flows.access(&phone).await, phone.locale)
     }
 
     async fn singers(&self) -> PhoneSingers {
@@ -754,7 +1016,7 @@ impl Shared {
             }
             let phone = self.preferences.phone();
             let locale = phone.locale;
-            let access = AccessState::of(&self.flows.access(&phone).await, locale);
+            let access = self.access().await;
             let host = if access.offers.run_the_night {
                 Some(self.flows.host_lists(&phone).await.lists.into())
             } else {
@@ -857,14 +1119,6 @@ fn replaced<T: Clone + PartialEq>(held: &mut Option<T>, now: &T) -> bool {
         *held = Some(now.clone());
     }
     changed
-}
-
-/// A machine that did not answer is an error: the person asked for that machine.
-fn answered(outcome: CopyOutcome) -> Result<(), RemoteError> {
-    match outcome {
-        CopyOutcome::AlreadyCurrent(_) | CopyOutcome::Imported(_) => Ok(()),
-        CopyOutcome::NotAnswering => Err(RemoteError::Offline(codes::NOT_ANSWERING)),
-    }
 }
 
 /// A song's number, as an app sent it. A number that no song can have finds none.

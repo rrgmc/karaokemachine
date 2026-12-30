@@ -60,14 +60,16 @@ func run(machine: String) async throws {
     let store = Store()
     try session.follow(listener: store)
 
+    let nobody = try await session.connect(address: "127.0.0.1:1")
+    try check(!nobody.card.connection.online, "nobody there is an answer: \(nobody.said.text)")
     do {
-        try await session.connect(address: "127.0.0.1:1")
-        throw Failed(description: "nothing listens there")
+        _ = try await session.folderCode(folder: -1)
+        throw Failed(description: "a code for a folder that is not there")
     } catch SessionError.Failed(let kind, let said) {
-        try check(kind == .offline && !said.text.isEmpty, "a refusal is typed, and says: \(said.text)")
+        try check(kind == .notFound, "a failure is typed, and says: \(said.text)")
     }
 
-    try await session.connect(address: machine)
+    _ = try await session.connect(address: machine)
     try await store.wait(for: "the machine is there") { $0.online && $0.level != nil }
     try await store.wait(for: "the song list was copied") { $0.songs > 0 }
 

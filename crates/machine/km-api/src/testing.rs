@@ -2330,6 +2330,20 @@ impl Television {
     ///
     /// If something else took the port in the meantime.
     pub async fn on_at(address: std::net::SocketAddr, machine: Arc<TestMachine>) -> Self {
+        Self::on_with(address, machine, crate::ApiConfig::default()).await
+    }
+
+    /// Switches a machine on with settings of its own, such as access codes. Nothing is announced on
+    /// the network, whatever they say.
+    ///
+    /// # Panics
+    ///
+    /// If something else has the port.
+    pub async fn on_with(
+        address: std::net::SocketAddr,
+        machine: Arc<TestMachine>,
+        config: crate::ApiConfig,
+    ) -> Self {
         let runtime = tokio::runtime::Builder::new_multi_thread()
             .worker_threads(1)
             .enable_all()
@@ -2338,12 +2352,8 @@ impl Television {
         let (told, listening) = tokio::sync::oneshot::channel();
         let served = Arc::clone(&machine);
         runtime.spawn(async move {
-            let state = crate::ApiState::from_machine(
-                served,
-                crate::ApiConfig::default()
-                    .without_mdns()
-                    .on_ephemeral_port(),
-            );
+            let state =
+                crate::ApiState::from_machine(served, config.without_mdns().on_ephemeral_port());
             let listener = tokio::net::TcpListener::bind(address)
                 .await
                 .expect("a loopback port");

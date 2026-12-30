@@ -224,6 +224,22 @@ impl Preferences {
         });
     }
 
+    /// Makes one of this phone's singers the one who is singing. One it does not hold changes nothing.
+    pub fn choose_singer(&self, id: u64) {
+        self.change(|held| {
+            let mut seats = held
+                .seats
+                .as_deref()
+                .map(PhoneSeats::parse)
+                .unwrap_or_default();
+            if seats.choose(id) {
+                held.seats = seats.to_text();
+                // The box shows the chosen singer's name, which the machine knows.
+                held.singer = None;
+            }
+        });
+    }
+
     /// Keeps the singers that the machine still knows, out of the ones it was `asked` about.
     ///
     /// Nothing is kept when this phone's singers changed in the meantime: the answer is then about
@@ -237,8 +253,7 @@ impl Preferences {
     }
 
     /// Hides these packages from the song list, and shows every other one.
-    pub fn hide_packages(&self, ids: &[String]) {
-        let ids = hidden_packages(ids.iter().map(String::as_str));
+    pub fn hide_packages(&self, ids: Vec<String>) {
         self.change(|held| held.hidden_packages = ids);
     }
 
@@ -348,7 +363,7 @@ mod tests {
         before.keep_singer(Some("Ana".to_owned()));
         before.keep_access("t0t0", Duration::from_secs(60));
         before.choose_language(Some("en"));
-        before.hide_packages(&["0123456789abcdef".to_owned(), "not an id".to_owned()]);
+        before.hide_packages(vec!["0123456789abcdef".to_owned(), "not an id".to_owned()]);
         let place = Place {
             request: BrowseRequest {
                 mode: Mode::Artists,

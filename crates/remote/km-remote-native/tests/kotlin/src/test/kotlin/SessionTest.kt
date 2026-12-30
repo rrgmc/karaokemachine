@@ -21,6 +21,7 @@ import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
@@ -81,9 +82,10 @@ class SessionTest {
         val store = Store()
         session.follow(store)
 
-        val refused = assertFailsWith<SessionException.Failed> { session.connect("127.0.0.1:1") }
-        assertEquals(FaultKind.OFFLINE, refused.kind)
-        assertTrue(refused.said.text.isNotEmpty())
+        assertFalse(session.connect("127.0.0.1:1").card.connection.online)
+        val failed = assertFailsWith<SessionException.Failed> { session.folderCode(-1) }
+        assertEquals(FaultKind.NOT_FOUND, failed.kind)
+        assertTrue(failed.said.text.isNotEmpty())
 
         session.connect(machine)
         store.wait { it.online && it.level != null && it.songs > 0 }

@@ -6,10 +6,12 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use km_api::testing::{Television, TestMachine};
+use km_api::{Access, ApiConfig};
 use km_remote_core::find::NoLocator;
 use km_remote_native::{
-    AccessLevel, BrowseRequest, Control, CopyProgress, FaultKind, QueueMove, Rows, Session,
-    SessionConfig, SessionError, SessionListener, SongAction, SongAnswer, SongRow, Update,
+    AccessLevel, BrowseMode, BrowseRequest, CodeReading, Control, CopyProgress, FaultKind,
+    FolderCode, FolderRow, MergeAnswer, QueueMove, RestoreAnswer, Rows, Session, SessionConfig,
+    SessionError, SessionListener, SongAction, SongAnswer, SongRow, Tone, Update,
 };
 use km_testkit::Scratch;
 use tokio::sync::{Mutex, mpsc};
@@ -109,13 +111,14 @@ async fn an_evening() {
 
     let told = Told::follow(&session);
     told.online(false).await;
-    assert_eq!(
-        kind(session.connect("127.0.0.1:1".to_owned()).await),
-        FaultKind::Offline
-    );
+    let nobody = session.connect("127.0.0.1:1".to_owned()).await;
+    let nobody = nobody.expect("an answer");
+    assert!(!nobody.card.connection.online && nobody.card.stays);
+    assert!(!nobody.said.text.is_empty());
 
     let television = Television::on(TestMachine::with_catalog(120)).await;
-    session.connect(television.url()).await.expect("connects");
+    let there = session.connect(television.url()).await.expect("connects");
+    assert!(there.card.connection.online, "{there:?}");
     told.find("the copy", |update| match update {
         Update::Copying {
             progress:
@@ -177,7 +180,8 @@ async fn an_evening() {
     let (address, machine) = television.off();
     told.online(false).await;
     assert_eq!(songs(&session).await.len(), 50);
-    assert_eq!(kind(session.copy_songs().await), FaultKind::Offline);
+    let away = session.copy_songs().await.expect("an answer");
+    assert!(!away.card.connection.online, "{away:?}");
     let television = Television::on_at(address, machine).await;
     session.resume();
     told.online(true).await;
@@ -401,4 +405,181 @@ async fn a_folder_that_cannot_be_used() {
     )
     .await;
     assert_eq!(kind(opened.map(|_| ())), FaultKind::Broken);
+}
+
+async fn folders(session: &Session) -> Vec<FolderRow> {
+    let request = BrowseRequest {
+        mode: BrowseMode::Favorites,
+        ..BrowseRequest::default()
+    };
+    match session.browse(request).await.expect("browses").rows {
+        Rows::Folders { folders } => folders,
+        other => panic!("folders, and not {other:?}"),
+    }
+}
+
+/// Songs filed on one phone reach another as a code and as a file, with no machine for either.
+#[tokio::test]
+async fn favorites_travel_as_a_code_and_as_a_file() {
+    let mine = Scratch::new("native-favorites");
+    let theirs = Scratch::new("native-favorites-other");
+    let session = open(&mine).await;
+
+    let filed = session
+        .file_in_new_folder("Rock".to_owned(), 1001)
+        .await
+        .expect("files");
+    assert!(filed.done && filed.picker.starred, "{filed:?}");
+    let nameless = session
+        .file_in_new_folder("  ".to_owned(), 1002)
+        .await
+        .expect("answers");
+    assert!(!nameless.done && !nameless.picker.starred);
+
+    let rock = folders(&session)
+        .await
+        .into_iter()
+        .find(|folder| folder.name == "Rock")
+        .expect("the folder");
+    let toggled = session.toggle_favorite(rock.id, 1002).await.expect("files");
+    assert!(toggled.done && toggled.picker.starred);
+
+    let FolderCode::Ready { code, picture } = session.folder_code(rock.id).await.expect("a code")
+    else {
+        panic!("a folder of two songs has a code");
+    };
+    let picture = picture.expect("a picture");
+    assert_eq!(picture.modules.len() as i32, picture.side * picture.side);
+    assert!(picture.modules.iter().all(|module| *module <= 1));
+    let backup = session.write_backup().await.expect("a file");
+    assert!(session.backup_contents().await.expect("contents").any);
+
+    let other = open(&theirs).await;
+    let made = other.make_folder("Party".to_owned()).await.expect("makes");
+    assert!(made.done);
+    let party = folders(&other)
+        .await
+        .into_iter()
+        .find(|folder| folder.name == "Party")
+        .expect("the folder");
+    let reading = other.read_code(party.id, code.clone()).await;
+    assert!(
+        matches!(
+            reading.expect("reads"),
+            CodeReading::Folder { name: Some(name), mismatch: Some(_), .. } if name == "Rock"
+        ),
+        "the other name is told"
+    );
+    let merged = other.merge_code(party.id, code).await.expect("merges");
+    assert!(matches!(merged, MergeAnswer::Merged { .. }));
+    let holds = |picker: km_remote_native::FolderPicker, name: &str| {
+        picker
+            .folders
+            .iter()
+            .any(|folder| folder.name == name && folder.holds)
+    };
+    assert!(holds(
+        other.folders_for(1002).await.expect("picks"),
+        "Party"
+    ));
+    let restored = other.restore_backup(backup.text).await.expect("restores");
+    assert!(matches!(restored, RestoreAnswer::Restored { .. }));
+    assert!(holds(other.folders_for(1001).await.expect("picks"), "Rock"));
+
+    let nonsense = other.read_code(party.id, "12".to_owned()).await;
+    assert!(matches!(
+        nonsense.expect("reads"),
+        CodeReading::Refused { .. }
+    ));
+    assert_eq!(kind(other.folder_code(-1).await), FaultKind::NotFound);
+
+    let question = session.remove_favorite_question("Song 1001".to_owned());
+    assert!(question.contains("Song 1001"));
+    let removed = session.remove_favorite(rock.id, 1001).await;
+    assert!(removed.expect("answers").done);
+    let renamed = session.rename_folder(rock.id, "Metal".to_owned()).await;
+    assert!(renamed.expect("answers").done);
+    assert!(session.delete_folder(rock.id).await.expect("answers").done);
+    assert!(folders(&session).await.iter().all(|row| row.id != rock.id));
+}
+
+/// A code raises what this phone may do, and an empty one takes it back.
+#[tokio::test]
+async fn an_access_code_opens_more_of_the_app() {
+    let folder = Scratch::new("native-code");
+    let settings = ApiConfig::default()
+        .with_password("an-admin-password")
+        .and_then(|settings| settings.with_codes("a-queue-code", "a-control-code"))
+        .expect("hashes")
+        .with_room_access(Access::View);
+    let television = Television::on_with(
+        std::net::SocketAddr::from(([127, 0, 0, 1], 0)),
+        TestMachine::with_catalog(25).shared(),
+        settings,
+    )
+    .await;
+    let session = open(&folder).await;
+    let told = Told::follow(&session);
+    session.connect(television.url()).await.expect("connects");
+    let level = |wanted: AccessLevel| {
+        move |update| match update {
+            Update::Access { access } if access.level == wanted => Some(access),
+            _ => None,
+        }
+    };
+    let access = told.find("the room", level(AccessLevel::View)).await;
+    assert!(access.takes_a_code && !access.offers.transport);
+
+    let wrong = session.enter_code("wrong".to_owned()).await.expect("tries");
+    assert_eq!(wrong.access.level, AccessLevel::View);
+    assert_eq!(wrong.refused.expect("a reason").tone, Tone::Bad);
+
+    let right = session.enter_code("a-control-code".to_owned()).await;
+    let right = right.expect("tries");
+    assert_eq!(right.refused, None);
+    assert_eq!(right.access.level, AccessLevel::Control);
+    let access = told.find("the code's", level(AccessLevel::Control)).await;
+    assert!(access.offers.transport && access.offers.interrupt);
+
+    // It lasts beyond the app, and not beyond an empty code.
+    session.close().await;
+    let session = open(&folder).await;
+    let told = Told::follow(&session);
+    told.online(true).await;
+    told.find("the code again", level(AccessLevel::Control))
+        .await;
+    let none = session.enter_code(String::new()).await.expect("forgets");
+    assert_eq!(none.access.level, AccessLevel::View);
+    session.close().await;
+    television.off();
+}
+
+/// What a phone hides and who sings on it are that phone's own.
+#[tokio::test]
+async fn a_phone_keeps_its_packages_and_its_singers() {
+    let folder = Scratch::new("native-phone");
+    let television = Television::on(TestMachine::with_catalog(25)).await;
+    let session = open(&folder).await;
+    let there = session.connect(television.url()).await.expect("connects");
+    assert!(there.others.is_empty() && !there.card.can_search);
+    session.copy_songs().await.expect("copies");
+    let packages = session.packages().await.expect("lists");
+    assert_eq!(packages.len(), 1);
+    assert!(packages[0].shown);
+
+    let id = "0123456789abcdef";
+    let hidden = session.show_package(id.to_owned(), false).await;
+    let shown = session.show_package(id.to_owned(), true).await;
+    assert_ne!(hidden.expect("hides").text, shown.expect("shows").text);
+
+    session.add_singer("Ana".to_owned()).await.expect("adds");
+    let two = session.add_singer("Bia".to_owned()).await.expect("adds");
+    assert_eq!(two.singers.singing_as, "Bia");
+    let ana = &two.singers.singers[0];
+    let chosen = session.choose_singer(ana.id).await.expect("chooses");
+    assert_eq!(chosen.singing_as, "Ana");
+    let stranger = session.choose_singer(-1).await.expect("answers");
+    assert_eq!(stranger.singing_as, "Ana", "nobody else is on this phone");
+    session.close().await;
+    television.off();
 }

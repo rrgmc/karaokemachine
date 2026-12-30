@@ -4,6 +4,8 @@ use km_remote_flows::access::{self, access_key};
 use km_remote_flows::said::say;
 use sm_locale::Locale;
 
+use super::Said;
+
 /// What a phone may do on the machine, from the least to the most.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, uniffi::Enum)]
 pub enum AccessLevel {
@@ -88,4 +90,13 @@ impl AccessState {
             takes_a_code: access.queue_code || access.control_code || access.host_code,
         }
     }
+}
+
+/// What entering an access code answers with.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct CodeAnswer {
+    /// What this phone may do now.
+    pub access: AccessState,
+    /// Why the code was not taken. `None` where it was, and where an empty one forgot the code.
+    pub refused: Option<Said>,
 }
