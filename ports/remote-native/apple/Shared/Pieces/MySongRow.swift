@@ -49,11 +49,12 @@ struct ListHead: View {
                         .foregroundStyle(Color(.actionText))
                     Spacer(minLength: 0)
                 }
+                .headSpace()
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
         } else {
-            words
+            words.headSpace()
         }
     }
 
@@ -62,8 +63,10 @@ struct ListHead: View {
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(Color(.textDim))
             .fixedSize(horizontal: false, vertical: true)
-            .padding(.top, 12)
-            .frame(minHeight: touchTarget, alignment: .center)
             .accessibilityAddTraits(.isHeader)
     }
+}
+
+extension View {
+    fileprivate func headSpace() -> some View { padding(.top, 12).frame(minHeight: touchTarget) }
 }

@@ -10,12 +10,11 @@ struct KaraokeRemoteNativeApp: App {
     #if DEBUG
     init() {
         GalleryPictures.runIfAsked()
-        // Not the system's red, which here means that something is wrong.
-        UITabBarItem.appearance().badgeColor = UIColor(resource: .action)
+        Look.apply()
         if let tab = Launch.tab { store.tab = tab }
     }
     #else
-    init() { UITabBarItem.appearance().badgeColor = UIColor(resource: .action) }
+    init() { Look.apply() }
     #endif
 
     var body: some Scene {
@@ -54,6 +53,22 @@ struct KaraokeRemoteNativeApp: App {
             RemoteFolder.leaveSongListOutOfBackups(in: folder)
             return session
         }
+    }
+}
+
+/// What SwiftUI has no word for.
+@MainActor private enum Look {
+    static func apply() {
+        // The queue's length is not the system's red, which here means that something is wrong.
+        let bar = UITabBarAppearance()
+        bar.configureWithDefaultBackground()
+        for layout in [
+            bar.stackedLayoutAppearance, bar.inlineLayoutAppearance, bar.compactInlineLayoutAppearance,
+        ] {
+            layout.normal.badgeBackgroundColor = UIColor(resource: .action)
+            layout.selected.badgeBackgroundColor = UIColor(resource: .action)
+        }
+        UITabBar.appearance().standardAppearance = bar
     }
 }
 

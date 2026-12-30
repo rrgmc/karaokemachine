@@ -35,6 +35,7 @@ final class FakeSession: Session, @unchecked Sendable {
     private var listenerHeld: (any SessionListener)?
     private var placesHeld: [ListPlace] = []
     private var resumesHeld = 0
+    private var opensHeld = 0
 
     init() { super.init(noHandle: NoHandle()) }
 
@@ -44,6 +45,8 @@ final class FakeSession: Session, @unchecked Sendable {
     /// Each place that was kept, oldest first.
     var places: [ListPlace] { lock.withLock { placesHeld } }
     var resumes: Int { lock.withLock { resumesHeld } }
+    /// How many times a screen was opened.
+    var opens: Int { lock.withLock { opensHeld } }
 
     var card: MachineCard {
         MachineCard(
@@ -62,6 +65,7 @@ final class FakeSession: Session, @unchecked Sendable {
     override func connection() -> Connection { held }
     override func follow(listener: any SessionListener) throws { lock.withLock { listenerHeld = listener } }
     override func resume() { lock.withLock { resumesHeld += 1 } }
+    override func screenOpened() { lock.withLock { opensHeld += 1 } }
     override func packages() async throws -> [PackageSetting] { packageList }
     override func showPackage(id: String, shown: Bool) async throws -> Said {
         packageList = packageList.map {

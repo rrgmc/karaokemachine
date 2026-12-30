@@ -30,7 +30,7 @@ extension Samples {
             position: PositionRecord(
                 elapsed: "1:00", total: "3:44", elapsedMs: isPlaying ? elapsed : 0,
                 totalMs: isPlaying ? 224_000 : 0),
-            isPlaying: isPlaying, online: online, playerAway: false, offersDemo: !isPlaying,
+            isPlaying: isPlaying, online: online, playerAway: false, offersDemo: true,
             canStartDemo: canStartDemo, key: key, canChangeKey: hint == nil, keyHint: hint,
             tempoPercent: tempo, canChangeTempo: hint == nil, tempoHint: hint, melodyOn: melody,
             canSwitchMelody: hint == nil, melodyHint: hint, volumePercent: volume)

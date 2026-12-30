@@ -109,7 +109,7 @@ struct SingerChooser: View {
                 } label: {
                     HStack(spacing: 6) {
                         Singer(name: current?.label ?? "–", color: current.map { Int($0.color) }).text
-                        Mark(.down, size: 12).foregroundStyle(Color(.textDim))
+                        Mark(.folded, size: 14).foregroundStyle(Color(.textDim))
                     }
                 }
                 .menuStyle(.button)
@@ -167,6 +167,9 @@ private struct OneFieldForm: View {
 
     @State private var text = ""
     @State private var isSending = false
+    @FocusState private var isTyping: Bool
+    @Environment(\.scroller) private var scroller
+    @Namespace private var place
 
     var body: some View {
         ViewThatFits(in: .horizontal) {
@@ -179,7 +182,16 @@ private struct OneFieldForm: View {
                 submit
             }
         }
+        .id(place)
         .onAppear { text = start }
+        .onChange(of: isTyping) {
+            guard isTyping else { return }
+            Task {
+                // The system brings the text above the keyboard, and leaves the button under it.
+                try? await Task.sleep(for: .milliseconds(350))
+                withAnimation { scroller?.scrollTo(place, anchor: .center) }
+            }
+        }
     }
 
     private var field: some View {
@@ -196,6 +208,7 @@ private struct OneFieldForm: View {
             }
         }
         .textFieldStyle(.plain)
+        .focused($isTyping)
         .autocorrectionDisabled()
         .submitLabel(.done)
         .onSubmit(act)
@@ -218,7 +231,9 @@ private struct OneFieldForm: View {
         guard !isSending else { return }
         isSending = true
         Task {
-            if await send(text) { text = "" }
+            let isDone = await send(text)
+            // A code is never shown, so one that was refused cannot be corrected, only typed again.
+            if isDone || kind == .code { text = "" }
             isSending = false
         }
     }

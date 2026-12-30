@@ -225,6 +225,12 @@ final class SingTests: XCTestCase {
         XCTAssertTrue(store.offers.runTheNight)
     }
 
+    func testAnotherTabAsksWhatThisPhoneMayDo() {
+        store.tab = .queue
+        store.tab = .queue
+        XCTAssertEqual(session.opens, 1)
+    }
+
     // MARK: The machine is gone
 
     func testNowAndQueueSayWhenThereIsNothingTrueToShow() async {

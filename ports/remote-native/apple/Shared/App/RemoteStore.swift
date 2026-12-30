@@ -66,7 +66,9 @@ final class RemoteStore {
     private(set) var isNetworkDenied = false
 
     /// The tab on the screen.
-    var tab = AppTab.songs
+    var tab = AppTab.songs {
+        didSet { if tab != oldValue { session?.screenOpened() } }
+    }
 
     private(set) var notice: Notice?
     /// The strip at the top of the tabs, or none while the machine answers.

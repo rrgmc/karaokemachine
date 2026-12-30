@@ -23,7 +23,7 @@ extension Position {
 extension PlayerCard.Model {
     init(_ now: NowCard, position: PositionRecord, offers: Offers, words: Wording) {
         self.init(now: NowPlaying(now, words: words), position: Position(position, words: words))
-        if now.offersDemo, offers.transport {
+        if now.offersDemo, now.playing == nil, offers.transport {
             demo = .init(
                 label: words("nobody-singing"), button: words("play-something"),
                 unavailable: now.canStartDemo ? nil : words("native-demo-busy"))
