@@ -383,8 +383,8 @@ and a test asserting the string still passes; `-v` simply stops printing.
 
 So those names are derived rather than typed. A crate's own target is `env!("CARGO_CRATE_NAME")`.
 The ones named from elsewhere use an exported `LOG_TARGET` from `km-remote-flows`,
-`km-remote-pages`, `km-remote-core` and `km-api`. `CARGO_CRATE_NAME` answers only for whoever is compiling, and an example is its own
-crate.
+`km-remote-pages`, `km-remote-core` and `km-api`. `CARGO_CRATE_NAME` answers only for whoever is
+compiling, and an example is its own crate.
 
 `km-remote-core` re-exports the pages' as `PAGES_LOG_TARGET` and the flows' as `FLOWS_LOG_TARGET`.
 None of the three mobile and desktop shells depends on those crates directly, and a dependency edge is

@@ -456,10 +456,11 @@ connect to.
 `km-updates` are not in the tree. `axum` still is, because `km-api` holds the DTOs and the machine's own
 server in one crate. It costs compile time and nothing in the app: in a release library for
 `aarch64-apple-ios` that opens a `Core`, the linker kept 1 KB of it out of 5.3 MB, and none of
-`km-api`'s routes, handlers or server. The four phases become three calls: `open`,
-`start` and `shutdown`. `follow` hands the updates to a listener, `copying` says how far a copy of the
-catalog is, and `resume` tries the machine at once when the app comes back to the front. The page's
-event stream causes the same thing through the same function.
+`km-api`'s routes, handlers or server.
+
+The four phases become three calls: `open`, `start` and `shutdown`. `follow` hands the updates to a
+listener, `copying` says how far a copy of the catalog is, and `resume` tries the machine at once when
+the app comes back to the front. A page opening its event stream calls the same function.
 
 **Every task the remote runs belongs to its `Core`.** `shutdown` ends them and waits for them, and
 dropping the `Core` ends them without waiting. A phone's process outlives the remote inside it, so a
