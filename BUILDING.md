@@ -127,6 +127,7 @@ with a sentence beside each. Neither a cargo alias file nor a directory of scrip
 | `task deploy:linux HOST=user@box` | builds the `.deb`, sends it to the box over ssh, installs it and starts the service; `task deploy:linux:boot` is the once-per-box boot appearance |
 | `task build:android` | cross-compiles both ABIs, stages them, and builds the debug APK |
 | `task build:ios` | cross-compiles both slices, stages the assets, and compiles the `.app` — macOS only |
+| `task build:ios:remote-native` | the native remote's app, a trial with no release (macOS only) |
 | `task assets` / `task ffmpeg` | the two once-per-machine fetches |
 
 The two `run` tasks **do not wait for the app to exit**. `WAIT=1` is how you ask one to, and on
@@ -2329,6 +2330,9 @@ task build:ios                        # the machine as an .app, assets and ffmpe
 task build:ios RELEASE=1 | DEVICE=1 | NOAPP=1 | NO_VIDEO=1
 task build:ios:native                 # ...the cargo half, no xcframework and no project
 tools/port/remote/ios/build.sh [--release] [--device-only] [--no-app]
+task build:ios:remote-native          # the native remote, which is a trial
+task build:ios:remote-native RELEASE=1 | DEVICE=1 | SIM=1 | NOAPP=1
+tools/port/remote-native/apple/gallery.sh <folder>   # a picture of each of its shared pieces
 ```
 
 - **`ARM64=1` is not a thing to ship.** Every Google TV device runs a 32-bit OS and loads
@@ -2339,9 +2343,9 @@ tools/port/remote/ios/build.sh [--release] [--device-only] [--no-app]
   `adb push` with no `run-as`. `--show-paths` names both.
 - **`adb logcat -s karaokemachine`** for the machine, `-s km-remote` for the remote. **iOS writes to
   stderr**, which Xcode's console shows, so there is no equivalent command and no bridge crate.
-- **Never edit either iOS project in Xcode** — both are generated, and the next build discards the
+- **Never edit an iOS project in Xcode.** All three are generated, and the next build discards the
   change.
-- **The two iOS builds are the only tasks here that cannot run on Linux or Windows.** They carry
+- **The iOS builds are the only tasks here that cannot run on Linux or Windows.** They carry
   `platforms: [darwin]`, and a task whose platform does not match is **skipped rather than failed**.
   A green line on another host therefore says nothing about whether the app compiles.
 - **`task build:ios` fetches two things on its first run**: the lyric font, and an ffmpeg it

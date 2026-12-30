@@ -108,6 +108,15 @@ ports/remote/ios/build/
 ports/remote/ios/KaraokeRemote.xcodeproj/
 ports/remote/ios/KaraokeRemote/Info.plist
 
+# The native remote's Apple project: the same, plus the Swift bindings and `rust.yml`, which
+# `tools/port/remote-native/apple/build.sh` writes. `Shared/Generated/` is committed.
+ports/remote-native/apple/Frameworks/
+ports/remote-native/apple/Bindings/
+ports/remote-native/apple/build/
+ports/remote-native/apple/KaraokeRemoteNative.xcodeproj/
+ports/remote-native/apple/iOS/Info.plist
+ports/remote-native/apple/rust.yml
+
 # The machine's iOS application: the same four, plus the one the remote's port does not have. The
 # asset tree *is* staged here, because a bundle needs the bank, the wallpapers and the font as files
 # -- `tools/port/machine/ios/assets.sh` writes it from `assets/` and `tools/dev/remote/`, and the

@@ -596,6 +596,12 @@ tasks:
       - 'cargo build -p km-remote-ios --lib --target aarch64-apple-ios {{if .RELEASE}}--release{{end}}'
       - 'cargo build -p km-remote-ios --lib --target aarch64-apple-ios-sim {{if .RELEASE}}--release{{end}}'
 
+  build:ios:remote-native:
+    desc: 'Build the native remote for iOS: the Rust core when it is there, the Xcode project and the app (RELEASE=1, DEVICE=1, SIM=1, NOAPP=1) -- needs Xcode'
+    platforms: [darwin]
+    cmds:
+      - '"{{.SH}}" tools/port/remote-native/apple/build.sh {{if .RELEASE}}--release{{end}} {{if .DEVICE}}--device-only{{end}} {{if .SIM}}--sim-only{{end}} {{if .NOAPP}}--no-app{{end}}'
+
   # The guard is its own task because three callers want it up front -- `build:android`, its headset
   # twin and the remote's -- so a wrong JDK fails before the cross-compile rather than after it. It
   # exists because the failure it replaces is genuinely misleading -- the JDK already on a machine

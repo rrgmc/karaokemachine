@@ -125,7 +125,13 @@ for d in \
   ports/remote/ios/Frameworks \
   ports/remote/ios/build \
   ports/remote/ios/KaraokeRemote.xcodeproj \
-  ports/remote/ios/KaraokeRemote/Info.plist
+  ports/remote/ios/KaraokeRemote/Info.plist \
+  ports/remote-native/apple/Frameworks \
+  ports/remote-native/apple/Bindings \
+  ports/remote-native/apple/build \
+  ports/remote-native/apple/KaraokeRemoteNative.xcodeproj \
+  ports/remote-native/apple/iOS/Info.plist \
+  ports/remote-native/apple/rust.yml
 do
   take "$d"
 done
