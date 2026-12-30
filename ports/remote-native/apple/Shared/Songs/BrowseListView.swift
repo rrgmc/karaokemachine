@@ -154,13 +154,14 @@ struct ListFilters: View {
     }
 }
 
-/// One song of a list. `+` and ⋯ are milestone 4's and the star is milestone 5's: each is one closure
-/// here.
+/// One song of a list, with what this phone may do with it. The star is milestone 5's: `star` is its
+/// closure.
 struct SongLine: View {
     let song: SongRecord
     let language: String?
 
     @Environment(RemoteStore.self) private var store
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
         let words = store.words
@@ -171,7 +172,37 @@ struct SongLine: View {
             labels: .init(
                 queue: words("song-queue"), favorite: words("song-favorite"),
                 favorited: words("song-favorited"), more: words("row-actions-extra")),
-            badge: store.badges[song.number])
+            badge: store.badges[song.number],
+            question: store.questions[song.number].map { text in
+                RowQuestion(text: text, yes: words("ask-again-anyway"), no: words("ask-again-no")) {
+                    store.answerQuestion(song.number, $0)
+                }
+            },
+            queue: store.offers.askForSongs ? { add(.ask) } : nil,
+            actions: actions)
+    }
+
+    private func add(_ action: SongAction) { Task { await store.add(song.number, action) } }
+
+    private var actions: [RowAction] {
+        let words = store.words
+        // The machine is asked by each of these. The link needs only the song.
+        let away = store.reach == .lost ? words("banner-unreachable") : nil
+        var actions: [RowAction] = []
+        if store.offers.interrupt {
+            actions += [
+                RowAction(title: words("song-play-next"), icon: .up, unavailable: away) { add(.next) },
+                RowAction(title: words("song-play-now"), icon: .play, unavailable: away) { add(.now) },
+            ]
+        }
+        if store.offers.addWithoutASinger {
+            actions.append(
+                RowAction(title: words("song-plain"), icon: .plusRing, unavailable: away) { add(.plain) })
+        }
+        if let link = song.youtubeUrl.flatMap(URL.init) {
+            actions.append(RowAction(title: words("youtube-link"), icon: .youtube) { openURL(link) })
+        }
+        return actions
     }
 }
 

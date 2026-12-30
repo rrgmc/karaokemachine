@@ -105,23 +105,30 @@ struct QueueRowSamples: View {
     var body: some View {
         VStack(spacing: 0) {
             row(.init(place: 1, title: "Paper Lanterns", artist: "The Tin Sparrows",
-                      singer: Singer(name: "Ana", id: 1), wait: "< 1 min"))
+                      singer: Singer(name: "Ana", color: 1), wait: "< 1 min"))
             row(.init(place: 2, title: "Rua Sem Fim", artist: "Banda Maré Alta",
-                      singer: Singer(name: "Beto", id: 2), wait: "~7 min", mine: "Suas músicas"))
+                      singer: Singer(name: "Beto", color: 2), wait: "~7 min", mine: "Suas músicas"))
             row(.init(place: 3, title: "Harbor", artist: "Copper Lake", wait: "~10 min"))
             row(.init(
                 place: 114,
                 title: "Quando a Chuva Voltar Pela Janela da Cozinha e Molhar Todas as Partituras (Ao Vivo)",
                 artist: "Orquestra Popular dos Amigos do Bairro de Cima e Convidados",
-                singer: Singer(name: "Maria Eduarda da Conceição", id: 4), wait: "~135 min"))
+                singer: Singer(name: "Maria Eduarda da Conceição", color: 4), wait: "~135 min"))
+            ListHead(text: "Your songs")
+            MySongRow(
+                title: "Paper Lanterns", singer: "Nina", state: "In the queue, place 2",
+                cancelLabel: "Cancel this song", cancel: {})
+            RowLine()
+            MySongRow(title: "Harbor", state: "Playing now", cancelLabel: "")
+            ListHead(text: "Waiting for a turn (1)", isOpen: .constant(true))
             // A request that waits for its turn, and a phone that may not change the queue.
             QueueRow(
-                entry: .init(title: "Glass Mountain", singer: Singer(name: "Nina", id: 5)),
+                entry: .init(title: "Glass Mountain", singer: Singer(name: "Nina", color: 5)),
                 moreLabel: "More actions")
             // Every color a singer can have.
             FlowLayout(spacing: 12) {
-                ForEach(UInt64(0)..<8, id: \.self) { id in
-                    Singer(name: "Singer \(id + 1)", id: id).text.font(.footnote)
+                ForEach(0..<8, id: \.self) { color in
+                    Singer(name: "Singer \(color + 1)", color: color).text.font(.footnote)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

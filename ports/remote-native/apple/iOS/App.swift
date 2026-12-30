@@ -1,5 +1,6 @@
 import KmRemoteNative
 import SwiftUI
+import UIKit
 
 @main
 struct KaraokeRemoteNativeApp: App {
@@ -7,7 +8,14 @@ struct KaraokeRemoteNativeApp: App {
         languages: Locale.preferredLanguages, network: Launch.looksAtNetwork ? LocalNetwork() : nil)
 
     #if DEBUG
-    init() { GalleryPictures.runIfAsked() }
+    init() {
+        GalleryPictures.runIfAsked()
+        // Not the system's red, which here means that something is wrong.
+        UITabBarItem.appearance().badgeColor = UIColor(resource: .action)
+        if let tab = Launch.tab { store.tab = tab }
+    }
+    #else
+    init() { UITabBarItem.appearance().badgeColor = UIColor(resource: .action) }
     #endif
 
     var body: some Scene {
@@ -52,12 +60,16 @@ struct KaraokeRemoteNativeApp: App {
 /// |---|---|
 /// | `-machine <address>` | uses that machine and looks for none, so a test leaves the network alone |
 /// | `-folder <name>` | keeps the data in a temporary folder of that name |
+/// | `-tab <name>` | opens on that tab, such as `queue` |
 /// | `-gallery <page>` | opens one page of the gallery, or its list for a name that is no page |
 /// | `-stage <name>` | opens a screen with a session that is made up, from `Stage` |
 @MainActor private enum Launch {
     #if DEBUG
     static let machine = UserDefaults.standard.string(forKey: "machine")
     static let galleryPage = UserDefaults.standard.string(forKey: "gallery")
+    static let tab = UserDefaults.standard.string(forKey: "tab").flatMap { name in
+        AppTab.allCases.first { "\($0)" == name }
+    }
     static let stage = UserDefaults.standard.string(forKey: "stage").flatMap(Stage.init)
     static let isUnitTest = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
     static let folder: URL? = {
