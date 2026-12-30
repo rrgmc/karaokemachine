@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A double hyphen cannot stand inside an XML comment: the manifest merger then fails with no line
+     number. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- The Rust core talks to the machine. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- No backup by Android. It copies the databases while they are open, and the catalog is larger
+         than it takes. The favorites have a backup file of their own.
+
+         No right-to-left layout: the product has no language that needs it. -->
+    <application
+        android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:supportsRtl="false"
+        android:theme="@style/Remote">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTask">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

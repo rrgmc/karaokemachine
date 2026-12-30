@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What Android draws before the first frame of Compose. `RemoteTheme` does the rest. -->
+<resources>
+    <style name="Remote" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/screen</item>
+    </style>
+</resources>
