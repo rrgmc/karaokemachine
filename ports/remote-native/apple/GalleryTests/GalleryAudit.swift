@@ -32,7 +32,9 @@ final class GalleryAudit: XCTestCase {
                     {
                         return true
                     }
-                    print("audit: \(page), part \(part): \(issue.detailedDescription)")
+                    print(
+                        "audit: \(page), part \(part): \(issue.compactDescription):",
+                        issue.element.map { "\($0.label) \($0.frame)" } ?? "no element")
                     return false
                 }
                 app.swipeUp()

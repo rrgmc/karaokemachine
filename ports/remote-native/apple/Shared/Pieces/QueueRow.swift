@@ -132,7 +132,7 @@ struct QueueRowSamples: View {
     private func row(_ entry: QueueRow.Entry) -> some View {
         VStack(spacing: 0) {
             QueueRow(entry: entry, moreLabel: "More actions", actions: Samples.queueActions)
-            Divider().overlay(Color(.divider))
+            RowLine()
         }
     }
 }

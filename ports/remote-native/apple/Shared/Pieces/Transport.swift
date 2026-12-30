@@ -116,7 +116,7 @@ struct MiniTransport: View {
             }
         }
         .padding(.vertical, 8)
-        .overlay(alignment: .bottom) { Divider().overlay(Color(.divider)) }
+        .overlay(alignment: .bottom) { RowLine() }
     }
 }
 
@@ -149,7 +149,7 @@ struct PlayerBar: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
         .background(Color(.raised), ignoresSafeAreaEdges: [.bottom, .horizontal])
-        .overlay(alignment: .top) { Divider().overlay(Color(.divider)) }
+        .overlay(alignment: .top) { RowLine() }
     }
 
     private var columns: some View {

@@ -183,7 +183,7 @@ struct SongRowSamples: View {
             SongRow(
                 song: song, labels: Samples.songLabels, badge: badge, queue: queue, star: star,
                 actions: Samples.songActions)
-            Divider().overlay(Color(.divider))
+            RowLine()
         }
     }
 }

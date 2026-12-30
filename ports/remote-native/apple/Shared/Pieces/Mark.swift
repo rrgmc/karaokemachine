@@ -27,3 +27,11 @@ struct Mark: View {
 
 /// The smallest side of anything that can be touched, in points.
 let touchTarget: CGFloat = 44
+
+/// The line between two rows, one point high as on the web page. `Divider` is one pixel, and at some
+/// heights it is rounded away.
+struct RowLine: View {
+    var body: some View {
+        Rectangle().fill(Color(.divider)).frame(height: 1).accessibilityHidden(true)
+    }
+}

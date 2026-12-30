@@ -186,7 +186,7 @@ private struct ControlRow<Control: View>: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Divider().overlay(Color(.divider))
+            RowLine()
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 12) {
                     ControlLabel(text: label).fixedSize()
@@ -315,7 +315,7 @@ private struct VolumeRow: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Divider().overlay(Color(.divider))
+            RowLine()
             let layout =
                 textSize.isAccessibilitySize
                 ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
@@ -375,7 +375,7 @@ private struct MelodyRow: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Divider().overlay(Color(.divider))
+            RowLine()
             Toggle(isOn: isOn) {
                 ControlLabel(text: melody.label)
                     .frame(maxWidth: .infinity, minHeight: touchTarget, alignment: .leading)

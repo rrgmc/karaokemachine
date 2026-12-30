@@ -53,7 +53,7 @@ struct NameRowSamples: View {
     private func row(_ kind: NameRow.Kind, _ name: String, _ count: String) -> some View {
         VStack(spacing: 0) {
             NameRow(kind: kind, name: name, count: count).padding(.vertical, 4)
-            Divider().overlay(Color(.divider))
+            RowLine()
         }
     }
 }
