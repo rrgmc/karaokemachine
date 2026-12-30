@@ -30,7 +30,7 @@ final class SingASong: XCTestCase {
             search.buttons.firstMatch.tap()
         }
 
-        app.tabBars.buttons["Queue"].tap()
+        app.buttons["Queue"].firstMatch.tap()
         XCTAssertTrue(row(songs[3]).waitForExistence(timeout: 10), "the last song waits")
         XCTAssertTrue(stands(songs[2], above: songs[3]))
 

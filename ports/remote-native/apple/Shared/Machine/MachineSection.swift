@@ -61,7 +61,7 @@ struct MachineSection: View {
                 .opacity(model.work == work ? 0 : 1)
                 .overlay { if model.work == work { ProgressView() } }
         }
-        .buttonStyle(.remote(.plain, .field))
+        .buttonStyle(.remote(.soft, .field))
         .disabled(model.work != nil)
     }
 }

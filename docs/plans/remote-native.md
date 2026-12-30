@@ -183,11 +183,11 @@ app was run on a simulator or device against a real machine, not only compiled.
 - [x] The XcodeGen project, the build script and `task build:ios:remote-native`.
 - [x] Colors, icons, rows, buttons, banner and badge as shared SwiftUI pieces, with a preview of each
       in light and dark.
-- [ ] First start: the local network permission, finding a machine, typing an address, the catalog
+- [x] First start: the local network permission, finding a machine, typing an address, the catalog
       download.
-- [ ] Songs and Artists: search, language, A–Z, tags, endless scrolling, hidden packages, and coming
+- [x] Songs and Artists: search, language, A–Z, tags, endless scrolling, hidden packages, and coming
       back to the same row within two hours.
-- [ ] **Try it:** browse and search with the machine on, then with it off.
+- [x] **Try it:** browse and search with the machine on, then with it off.
 
 ### 4. iOS: sing
 

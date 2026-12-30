@@ -45,7 +45,7 @@ press Run in Xcode, which signs with the team in `project.yml`.
   everything the session tells: `now`, `queue`, `singers`, `access` and the rest. A screen takes it with
   `@Environment(RemoteStore.self)`.
 - **A tab's screen is its file in `Shared/Screens/`.** Replace the `NotReadyScreen` in it. `AppTab` has the
-  tab's icon and title already.
+  tab's icon and title already. `.screenTitle(_:)` sets the title.
 - **An action goes through `store.ask { try await $0.pause() }`.** It answers `nil` after a failure, whose
   sentence is then in the banner. When an answer has a `said`, call `store.say(answer.said)`. The short
   answer on a song's row is `store.mark(number, …)`.

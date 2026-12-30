@@ -30,7 +30,7 @@ struct FirstStartScreen: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .background(Color(.screen))
-            .navigationTitle(Text(verbatim: store.words("tab-machine")))
+            .screenTitle(store.words("tab-machine"))
         }
         .task {
             let model = MachineModel(store: store, screenTells: true)

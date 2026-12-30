@@ -27,7 +27,7 @@ struct NowScreen: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Color(.screen))
-            .navigationTitle(Text(verbatim: store.words("tab-now")))
+            .screenTitle(store.words("tab-now"))
         }
     }
 }

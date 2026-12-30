@@ -42,6 +42,10 @@ private struct Songs: View {
                 chooser
             }
             .navigationTitle(Text(verbatim: words("tab-songs")))
+            #if os(iOS)
+            // The search and the filters are what the top of this tab is for.
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
             .navigationDestination(for: String.self) { name in
                 if let artist = model.artist {
                     BrowseListView(list: artist) { chooser }

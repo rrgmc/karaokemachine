@@ -21,16 +21,19 @@ struct KaraokeRemoteNativeApp: App {
     var body: some Scene {
         WindowGroup {
             #if DEBUG
-            if Launch.isUnitTest {
-                // The tests make stores of their own, and this one would look for a machine.
-                Color.clear
-            } else if let page = Launch.galleryPage {
-                if let page = GalleryPage(rawValue: page) { GalleryPageView(page: page) } else { Gallery() }
-            } else if let stage = Launch.stage {
-                StageView(stage: stage)
-            } else {
-                app
+            Group {
+                if Launch.isUnitTest {
+                    // The tests make stores of their own, and this one would look for a machine.
+                    Color.clear
+                } else if let page = Launch.galleryPage {
+                    if let page = GalleryPage(rawValue: page) { GalleryPageView(page: page) } else { Gallery() }
+                } else if let stage = Launch.stage {
+                    StageView(stage: stage)
+                } else {
+                    app
+                }
             }
+            .preferredColorScheme(Launch.isDark ? .dark : nil)
             #else
             app
             #endif
@@ -62,6 +65,7 @@ struct KaraokeRemoteNativeApp: App {
 /// | `-folder <name>` | keeps the data in a temporary folder of that name |
 /// | `-tab <name>` | opens on that tab, such as `queue` |
 /// | `-gallery <page>` | opens one page of the gallery, or its list for a name that is no page |
+/// | `-dark YES` | is dark, whatever the system says |
 /// | `-stage <name>` | opens a screen with a session that is made up, from `Stage` |
 @MainActor private enum Launch {
     #if DEBUG
@@ -71,6 +75,7 @@ struct KaraokeRemoteNativeApp: App {
         AppTab.allCases.first { "\($0)" == name }
     }
     static let stage = UserDefaults.standard.string(forKey: "stage").flatMap(Stage.init)
+    static let isDark = UserDefaults.standard.bool(forKey: "dark")
     static let isUnitTest = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
     static let folder: URL? = {
         guard let name = UserDefaults.standard.string(forKey: "folder") else { return nil }
