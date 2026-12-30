@@ -17,6 +17,8 @@
 //! | [`player`] | the song that plays, and every control over it |
 //! | [`singers`] | the singers on this phone, and the songs each one asked for |
 //! | [`favorites`] | filing songs in folders |
+//! | [`sharing`] | handing a folder to another phone as a code |
+//! | [`keeping`] | keeping the favorites in a file, and reading one back |
 //! | [`host`] | running the evening: the singers, the requests, and adding songs for people |
 //! | [`feed`] | what changed on the machine, as it changes |
 //!
@@ -33,6 +35,7 @@ pub mod escape;
 pub mod favorites;
 pub mod feed;
 pub mod host;
+pub mod keeping;
 pub mod machine;
 pub mod model;
 pub mod phone;
@@ -41,6 +44,7 @@ pub mod queue;
 pub mod said;
 pub mod sentences;
 pub mod share;
+pub mod sharing;
 pub mod singers;
 #[cfg(test)]
 mod testing;

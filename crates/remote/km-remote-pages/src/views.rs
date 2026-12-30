@@ -23,6 +23,7 @@ use km_remote_flows::access::access_key;
 use km_remote_flows::browse::{ArtistLine, FolderLine};
 use km_remote_flows::favorites::FolderPicker;
 use km_remote_flows::host::{HostLists, HostSinger};
+use km_remote_flows::keeping::Restored;
 use km_remote_flows::player::NowCard;
 use km_remote_flows::queue::QueueList;
 use km_remote_flows::said::{Said, Tone};
@@ -1575,23 +1576,8 @@ pub struct RestoreDonePage {
     pub chrome: Chrome,
     /// The header.
     pub head: StepHead,
-    /// `142 songs added`.
-    pub added: String,
-    /// `168 read from 4 folders, 26 already here, 1 folder created`.
-    pub detail: String,
-    /// Songs this device's catalog cannot show, dropped before the write.
-    pub left_out: Option<String>,
-    /// Which of those were left out, and what would fix each — one line per remedy.
-    ///
-    /// Empty in the ordinary case. Beside [`Self::left_out`] rather than replacing it: that line
-    /// says how many went missing in total, these say which ones can be explained.
-    pub unplaced: Vec<String>,
-    /// Lines in the file that were not song numbers at all.
-    pub unreadable: Option<String>,
-    /// `That file was written by a newer version, and this one read what it could.`
-    ///
-    /// `None` normally — a format number is reported, never enforced.
-    pub format_note: Option<String>,
+    /// What came of it.
+    pub report: Restored,
 }
 
 /// The share root for a folder.

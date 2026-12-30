@@ -28,21 +28,22 @@ use km_remote_flows::access::HOST;
 use km_remote_flows::browse::{BrowseRequest, BrowseRows, PAGE};
 use km_remote_flows::favorites::{Filing, FilingAnswer, unfavorite_question};
 use km_remote_flows::host::{HostAnswer, RequestChange, SingerChange};
+use km_remote_flows::keeping::RestoreAnswer;
 use km_remote_flows::phone::{Kept, hidden_packages};
 use km_remote_flows::player::Control;
 use km_remote_flows::queue::{QueueMove, SongAction, SongMark, SongOutcome};
 use km_remote_flows::said::{Said, say};
-use km_remote_flows::sentences::{song_count, unplaced_lines};
+use km_remote_flows::sentences::song_count;
+use km_remote_flows::sharing::{CodeReading, FolderCode, MergeAnswer, folder_sentence, read_code};
 use km_remote_flows::singers::Naming;
 use km_songcode::SongCode;
-use qrcode::EcLevel;
 use serde::Deserialize;
-use sm_locale::{Catalog, Locale};
+use sm_locale::Locale;
 
 use crate::feed::{self, Listener, QueueView, Update};
 use crate::form;
 
-use crate::machine::{Connection, FolderRow, Miss, RemoteError, Scanned, SongRef};
+use crate::machine::{Connection, FolderRow, RemoteError, Scanned};
 use crate::model::{Mode, PlayerView};
 use crate::prefs::{self, Prefs};
 use crate::views::{
@@ -53,7 +54,7 @@ use crate::views::{
     ShareReceivePage, ShareSendPage, Sheet, SingerName, SongActions, SongLine, Star, StepHead,
     Toast, WaitingBlock,
 };
-use crate::{Remote, backup, share, sse};
+use crate::{Remote, sse};
 
 /// The most rows a restore will render in one go.
 ///
@@ -1872,12 +1873,8 @@ pub async fn remove_favorite(
 /// 2 MB for a `String` body, it is applied *before* a handler runs, and it answers `413` — a status
 /// htmx will not swap, which is precisely the dead-button failure `form.rs` was written against. So
 /// the route carries `DefaultBodyLimit::max(RESTORE_LIMIT)` to let anything a person could plausibly
-/// pick *reach* this code, and this constant is the refusal that gets a sentence.
-///
-/// Generous on purpose: an eleven-hundred-song export — past the point one folder fits in any QR
-/// code — is under a hundred kilobytes, so this is two orders of magnitude of room and still small
-/// enough that a file picked by mistake fails fast.
-pub const MAX_DOCUMENT: usize = 2 << 20;
+/// pick *reach* the step, and this constant is the refusal that gets a sentence.
+pub use km_remote_flows::keeping::MAX_DOCUMENT;
 
 /// What the route's own body limit allows through, so the refusal above is the one that speaks.
 pub const RESTORE_LIMIT: usize = 8 << 20;
@@ -1895,112 +1892,12 @@ pub const RESTORE_LIMIT: usize = 8 << 20;
 /// `Box`ed, because a bare `Response` in an `Err` is 128 bytes on every call of every screen and
 /// clippy's `result_large_err` is right about it.
 async fn share_folder(state: &Remote, id: i64, locale: Locale) -> Result<FolderRow, Box<Response>> {
-    let steps = flows(state);
-    let favorites = match steps.collection() {
-        Ok(favorites) => favorites,
-        Err(error) => return Err(Box::new(failure(&error, locale))),
-    };
-    match favorites.folder(id).await {
+    match flows(state).folder(id).await {
         Ok(Some(folder)) => Ok(folder),
         Ok(None) => Err(Box::new(Redirect::to("/?mode=favorites").into_response())),
         Err(error) => Err(Box::new(failure(&error, locale))),
     }
 }
-
-/// What this device's catalog made of a set of incoming favorites.
-pub struct Placed {
-    /// The numbers to file, **as this catalog numbers them** rather than as they arrived.
-    ///
-    /// The difference is the point of carrying an identity at all: a folder shared from a phone
-    /// whose machine banked a package differently arrives naming numbers that mean other songs
-    /// here, and resolving by content is what turns them into the right ones.
-    pub keep: Vec<SongCode>,
-    /// The ones nothing here could place, with why.
-    ///
-    /// **Listed rather than only dropped.** Silently discarding them leaves somebody counting a
-    /// folder to work out that anything happened at all. The
-    /// remedy differs by [`Miss`], which is why the reason travels with the row — see
-    /// `curation.md`'s `Backing up what a person typed, and nothing else`, which reached the same
-    /// conclusion for the package builder: an unmatched song is listed, never invented.
-    pub missing: Vec<(SongRef, Miss)>,
-}
-
-/// The songs from `wanted` that this device's catalog can actually show.
-///
-/// **Dropped before the write rather than stored and hidden.** A folder's count comes from the
-/// favorites database while its listing is filtered through the catalog, so keeping a code nothing
-/// can draw would make a folder claim more songs than it lists. What is new is that they are
-/// *reported* on the way past, so a merge can say what it could not take.
-///
-/// **One call with the whole slice, and no batching.** Neither implementation of
-/// [`Songs::resolve`](crate::machine::Songs::resolve) binds a parameter per row — the mirror runs
-/// prepared statements per song and the machine's adapter loops its catalog inside a single visit —
-/// so there is no variable limit to divide up, and a batch loop would only add hops onto the
-/// blocking pool.
-///
-/// **A catalog holding nothing keeps everything, and that case is not academic**: it is a
-/// `km-remote` that has never reached a machine, which is this app's normal starting state.
-/// Filtering against an empty mirror would discard somebody's whole collection at the exact moment
-/// they were restoring it, and report the loss as a count. The temporary drift is a state this app
-/// already accepts — a favorite is allowed to outlive the package its song came from — and it
-/// resolves itself the first time the catalog is copied.
-async fn known_songs(state: &Remote, wanted: &[SongRef]) -> Result<Placed, RemoteError> {
-    if wanted.is_empty() {
-        return Ok(Placed {
-            keep: Vec::new(),
-            missing: Vec::new(),
-        });
-    }
-    // **The error propagates rather than reading as an empty catalog.** `unwrap_or(0)` here would
-    // fold a transient fault into the "nothing copied yet" branch below, which skips the filter
-    // entirely — so a catalog that failed to answer would silently file codes it could have
-    // rejected, and say nothing. The next line has always propagated its own failure; these two
-    // ask the same question of the same database and now fail the same way.
-    if state.songs.count().await? == 0 {
-        return Ok(Placed {
-            keep: wanted.iter().map(|asked| asked.code).collect(),
-            missing: Vec::new(),
-        });
-    }
-    let mut keep = Vec::with_capacity(wanted.len());
-    let mut missing = Vec::new();
-    for resolution in state.songs.resolve(wanted).await? {
-        match resolution.outcome {
-            Ok(song) => keep.push(song.number),
-            Err(miss) => missing.push((resolution.asked, miss)),
-        }
-    }
-    Ok(Placed { keep, missing })
-}
-
-/// One folder encoded, and whether the result is beyond what a QR can hold.
-async fn folder_code(
-    state: &Remote,
-    folder: &FolderRow,
-) -> Result<(Result<String, share::ShareError>, bool), RemeteCodeError> {
-    let steps = flows(state);
-    let favorites = steps.collection().map_err(RemeteCodeError)?;
-    let songs = favorites
-        .song_ids(folder.id)
-        .await
-        .map_err(RemeteCodeError)?;
-    let encoded = share::encode(&share::Folder {
-        name: folder.name.clone(),
-        songs,
-    });
-    let too_dense = match &encoded {
-        // Asked here as well as in the image handler, because a page that links an image the
-        // handler will refuse shows a broken icon and no reason.
-        Ok(code) => {
-            qrcode::QrCode::with_error_correction_level(code.as_bytes(), EcLevel::M).is_err()
-        }
-        Err(_) => false,
-    };
-    Ok((encoded, too_dense))
-}
-
-/// A wrapper so `folder_code` can fail with a page-able error without borrowing one.
-struct RemeteCodeError(RemoteError);
 
 /// The header a share or backup screen wears.
 fn step_head(title: String, back: Option<String>) -> StepHead {
@@ -2019,18 +1916,16 @@ pub async fn share_choose(
         Ok(folder) => folder,
         Err(response) => return *response,
     };
-    let words = crate::words::messages(locale);
-    let title = folder_sentence(words, "share-title", &folder.name);
     let chrome = chrome(&state, "browse", &prefs).await;
     views::page(
         &SharePage {
             chrome,
             head: step_head(
-                title,
+                folder_sentence(&folder, "share-title", locale),
                 Some(format!("/?mode=favorites&folder={}", folder.id)),
             ),
-            receive_line: folder_sentence(words, "share-receive-sub", &folder.name),
-            one_way_line: folder_sentence(words, "share-one-way", &folder.name),
+            receive_line: folder_sentence(&folder, "share-receive-sub", locale),
+            one_way_line: folder_sentence(&folder, "share-one-way", locale),
             folder,
         },
         locale,
@@ -2049,22 +1944,18 @@ pub async fn share_send(
         Ok(folder) => folder,
         Err(response) => return *response,
     };
-    let (encoded, too_dense) = match folder_code(&state, &folder).await {
-        Ok(pair) => pair,
-        Err(RemeteCodeError(error)) => return failure(&error, locale),
+    let (code, too_dense, error) = match flows(&state).folder_code(&folder, locale).await {
+        Ok(FolderCode::Ready { code, picture }) => (code, picture.is_none(), None),
+        Ok(FolderCode::Refused { why }) => (String::new(), false, Some(why)),
+        Err(error) => return failure(&error, locale),
     };
-    let words = crate::words::messages(locale);
     let chrome = chrome(&state, "browse", &prefs).await;
-    let (code, error) = match encoded {
-        Ok(code) => (code, None),
-        Err(refusal) => (String::new(), Some(say(locale, refusal.message_key()))),
-    };
     views::page(
         &ShareSendPage {
             chrome,
             head: step_head(folder.name.clone(), Some(share_root(folder.id))),
-            count: song_count(words, folder.songs),
-            image_alt: folder_sentence(words, "share-code-alt", &folder.name),
+            count: song_count(crate::words::messages(locale), folder.songs),
+            image_alt: folder_sentence(&folder, "share-code-alt", locale),
             code,
             too_dense,
             error,
@@ -2082,9 +1973,6 @@ pub async fn share_send(
 /// way up, generate far larger and a downscale eats whole modules. A vector is right at every size,
 /// and the library's own `shape-rendering="crispEdges"` keeps the modules square.
 ///
-/// **Level M and not L**, spelled out although it is `QrCode::new`'s default so that it cannot move
-/// under a dependency bump: these are read off a glossy screen at an angle, and fifteen percent
-/// recovery buys a much better chance of a scan succeeding first time for a few modules.
 /// **Every unhappy path here is a bare status, and none of them is a page.** This is what an
 /// `<img src>` fetches, so there is no document to word a sentence into and no viewer whose language
 /// to word it in — a redirect or a failure page would arrive as the image, which is a broken icon
@@ -2093,45 +1981,51 @@ pub async fn share_send(
 /// the same questions before drawing the link.
 pub async fn share_image(State(state): State<Remote>, Path(id): Path<i64>) -> Response {
     let steps = flows(&state);
-    let Ok(favorites) = steps.collection() else {
+    if steps.collection().is_err() {
         return StatusCode::NOT_FOUND.into_response();
-    };
-    let folder = match favorites.folder(id).await {
-        Ok(Some(folder)) => folder,
+    }
+    let code = match steps.folder(id).await {
+        // The sentence of a refusal goes to the log and nowhere else, so the log's language it is.
+        Ok(Some(folder)) => steps.folder_code(&folder, Locale::English).await,
         Ok(None) => return StatusCode::NOT_FOUND.into_response(),
+        Err(error) => Err(error),
+    };
+    let picture = match code {
+        Ok(FolderCode::Ready {
+            picture: Some(picture),
+            ..
+        }) => picture,
+        Ok(FolderCode::Ready { .. }) => {
+            tracing::warn!(folder = id, "that folder is too dense for one code");
+            return StatusCode::BAD_REQUEST.into_response();
+        }
+        Ok(FolderCode::Refused { why }) => {
+            tracing::warn!(folder = id, why, "that folder has no code to draw");
+            return StatusCode::BAD_REQUEST.into_response();
+        }
         Err(error) => {
             tracing::warn!(%error, folder = id, "could not read a folder to draw its code");
             return StatusCode::BAD_REQUEST.into_response();
         }
     };
-    let (encoded, too_dense) = match folder_code(&state, &folder).await {
-        Ok(pair) => pair,
-        Err(RemeteCodeError(error)) => {
-            tracing::warn!(%error, folder = folder.id, "could not read a folder to draw its code");
-            return StatusCode::BAD_REQUEST.into_response();
-        }
-    };
-    // **No body to read on a refusal.** This is an `<img src>`, so there is no page here to
-    // word anything into, and the page that linked it asked the same question before drawing the
-    // link. The log is where the answer belongs.
-    let Ok(code) = encoded else {
-        tracing::warn!(folder = folder.id, "that folder has no code to draw");
-        return StatusCode::BAD_REQUEST.into_response();
-    };
-    if too_dense {
-        tracing::warn!(folder = folder.id, "that folder is too dense for one code");
-        return StatusCode::BAD_REQUEST.into_response();
-    }
-    let Ok(drawn) = qrcode::QrCode::with_error_correction_level(code.as_bytes(), EcLevel::M) else {
-        return StatusCode::BAD_REQUEST.into_response();
-    };
+    let modules: Vec<_> = picture
+        .dark
+        .iter()
+        .map(|dark| match dark {
+            true => qrcode::Color::Dark,
+            false => qrcode::Color::Light,
+        })
+        .collect();
     // One module to one unit, so the `viewBox` is the module count and the browser rasterizes at
-    // whatever the screen actually is. The library draws the four-module quiet zone the standard
-    // requires, and a reader needs it.
-    let svg = drawn
-        .render::<qrcode::render::svg::Color<'_>>()
-        .module_dimensions(1, 1)
-        .build();
+    // whatever the screen actually is. Four is the quiet zone the standard requires, and a reader
+    // needs it.
+    let svg = qrcode::render::Renderer::<qrcode::render::svg::Color<'_>>::new(
+        &modules,
+        picture.side as usize,
+        4,
+    )
+    .module_dimensions(1, 1)
+    .build();
     (
         [
             (header::CONTENT_TYPE, "image/svg+xml; charset=utf-8"),
@@ -2166,14 +2060,13 @@ fn receiving(
     folder: FolderRow,
     error: Option<String>,
 ) -> ShareReceivePage {
-    let words = crate::words::messages(locale);
     ShareReceivePage {
         chrome,
         head: step_head(
-            folder_sentence(words, "share-title", &folder.name),
+            folder_sentence(&folder, "share-title", locale),
             Some(share_root(folder.id)),
         ),
-        target_line: folder_sentence(words, "share-point-at", &folder.name),
+        target_line: folder_sentence(&folder, "share-point-at", locale),
         error,
         folder,
     }
@@ -2194,55 +2087,31 @@ pub async fn share_scanned(
     };
     let chrome = chrome(&state, "browse", &prefs).await;
     let raw = form::field(&body, "code").unwrap_or_default();
-    let scanned = match share::decode(&raw) {
-        Ok(scanned) => scanned,
-        Err(refusal) => {
-            return views::page(
-                &receiving(
-                    chrome,
-                    locale,
-                    folder,
-                    Some(say(locale, refusal.message_key())),
-                ),
-                locale,
-            );
+    match read_code(&folder, &raw, locale) {
+        CodeReading::Refused { why } => {
+            views::page(&receiving(chrome, locale, folder, Some(why)), locale)
         }
-    };
-
-    let words = crate::words::messages(locale);
-    let name = (!scanned.name.is_empty()).then(|| scanned.name.clone());
-    // Not an error, and said out loud even so: names not matching is also what a mis-scan looks
-    // like.
-    let mismatch = name
-        .as_ref()
-        .filter(|from| !from.eq_ignore_ascii_case(&folder.name))
-        .map(|from| {
-            words
-                .msg_with(
-                    "share-confirm-mismatch",
-                    &[
-                        ("from", from.as_str().into()),
-                        ("into", folder.name.as_str().into()),
-                    ],
-                )
-                .into_owned()
-        });
-    views::page(
-        &ShareConfirmPage {
-            chrome,
-            head: step_head(
-                folder_sentence(words, "share-title", &folder.name),
-                Some(format!("{}/receive", share_root(folder.id))),
-            ),
-            scanned_count: song_count(words, scanned.songs.len()),
-            scanned_name: name,
-            raw,
+        CodeReading::Folder {
+            name,
+            count,
             mismatch,
-            add_label: folder_sentence(words, "share-confirm-add", &folder.name),
-            folder,
-        },
-        locale,
-    )
+        } => views::page(
+            &ShareConfirmPage {
+                chrome,
+                head: step_head(
+                    folder_sentence(&folder, "share-title", locale),
+                    Some(format!("{}/receive", share_root(folder.id))),
+                ),
+                scanned_count: count,
+                scanned_name: name,
+                raw,
+                mismatch,
+                add_label: folder_sentence(&folder, "share-confirm-add", locale),
+                folder,
+            },
+            locale,
+        ),
+    }
 }
 
 /// `POST /favorites/share/{folder}/merge`
@@ -2264,81 +2133,33 @@ pub async fn share_merge(
     };
     let chrome = chrome(&state, "browse", &prefs).await;
     let raw = form::field(&body, "code").unwrap_or_default();
-    let scanned = match share::decode(&raw) {
-        Ok(scanned) => scanned,
-        Err(refusal) => {
-            return views::page(
-                &receiving(
-                    chrome,
-                    locale,
-                    folder,
-                    Some(say(locale, refusal.message_key())),
-                ),
-                locale,
-            );
+    match flows(&state).merge_code(&folder, &raw, locale).await {
+        Err(error) => failure(&error, locale),
+        Ok(MergeAnswer::Refused { why }) => {
+            views::page(&receiving(chrome, locale, folder, Some(why)), locale)
         }
-    };
-
-    // **A code carries numbers and nothing else**, which is the format's own constraint rather than
-    // an oversight: it has to fit through a QR in numeric mode and stay byte-for-byte what the
-    // sibling project writes. So a scanned folder resolves on the number rung alone — correct for
-    // what sharing is for, two phones in one room pointed at one machine.
-    let scanned_refs: Vec<SongRef> = scanned.songs.iter().copied().map(SongRef::code).collect();
-    let placed = match known_songs(&state, &scanned_refs).await {
-        Ok(placed) => placed,
-        Err(error) => return failure(&error, locale),
-    };
-    let keep = placed.keep;
-    let steps = flows(&state);
-    let favorites = match steps.collection() {
-        Ok(favorites) => favorites,
-        Err(error) => return failure(&error, locale),
-    };
-    let added = match favorites.add_songs(folder.id, &keep).await {
-        Ok(added) => added,
-        Err(error) => return failure(&error, locale),
-    };
-
-    let unknown = scanned.songs.len() - keep.len();
-    tracing::info!(
-        folder = %folder.name,
-        scanned = scanned.songs.len(),
-        added,
-        unknown,
-        "merged a shared folder"
-    );
-    let words = crate::words::messages(locale);
-    views::page(
-        &ShareDonePage {
-            chrome,
-            head: step_head(folder_sentence(words, "share-title", &folder.name), None),
-            outcome: outcome_line(words, added, keep.len() - added),
-            left_out: left_out_line(words, unknown),
-            open_label: folder_sentence(words, "share-open-folder", &folder.name),
-            folder,
-        },
-        locale,
-    )
+        Ok(MergeAnswer::Merged { outcome, left_out }) => views::page(
+            &ShareDonePage {
+                chrome,
+                head: step_head(folder_sentence(&folder, "share-title", locale), None),
+                outcome,
+                left_out,
+                open_label: folder_sentence(&folder, "share-open-folder", locale),
+                folder,
+            },
+            locale,
+        ),
+    }
 }
 
 /// `GET /favorites/backup`
 pub async fn backup_choose(State(state): State<Remote>, headers: HeaderMap) -> Response {
     let prefs = Prefs::read(&headers);
     let locale = prefs.locale;
-    let steps = flows(&state);
-    let favorites = match steps.collection() {
-        Ok(favorites) => favorites,
+    let contents = match flows(&state).backup_contents(locale).await {
+        Ok(contents) => contents,
         Err(error) => return failure(&error, locale),
     };
-    let folders = match favorites.folders().await {
-        Ok(folders) => folders,
-        Err(error) => return failure(&error, locale),
-    };
-    // Counted over what the *file* will hold, so an empty folder is in neither number: a page
-    // promising four folders that writes three is worse than one that says three.
-    let carried: Vec<&FolderRow> = folders.iter().filter(|f| f.songs > 0).collect();
-    let songs: usize = carried.iter().map(|f| f.songs).sum();
-    let words = crate::words::messages(locale);
     let chrome = chrome(&state, "setup", &prefs).await;
     views::page(
         &BackupPage {
@@ -2347,16 +2168,8 @@ pub async fn backup_choose(State(state): State<Remote>, headers: HeaderMap) -> R
             // themselves are a destination rather than a way back, and `backup_done.html` is where
             // that link belongs.
             head: step_head(say(locale, "backup-title"), Some("/setup".to_owned())),
-            any: songs > 0,
-            holds: words
-                .msg_with(
-                    "backup-save-sub",
-                    &[
-                        ("songs", song_count(words, songs).into()),
-                        ("folders", folder_count(words, carried.len()).into()),
-                    ],
-                )
-                .into_owned(),
+            any: contents.any,
+            holds: contents.holds,
         },
         locale,
     )
@@ -2368,79 +2181,11 @@ pub async fn backup_choose(State(state): State<Remote>, headers: HeaderMap) -> R
 /// shells key off to turn this into a file the device can put somewhere, and in an ordinary browser
 /// it is what makes the page save rather than render.
 pub async fn backup_export(State(state): State<Remote>, headers: HeaderMap) -> Response {
-    let locale = prefs::locale(&headers);
-    let steps = flows(&state);
-    let favorites = match steps.collection() {
-        Ok(favorites) => favorites,
-        Err(error) => return failure(&error, locale),
+    let file = match flows(&state).write_backup().await {
+        Ok(file) => file,
+        Err(error) => return failure(&error, prefs::locale(&headers)),
     };
-    let folders = match favorites.folders().await {
-        Ok(folders) => folders,
-        Err(error) => return failure(&error, locale),
-    };
-
-    let mut carried = Vec::new();
-    for folder in &folders {
-        let songs = match favorites.song_refs(folder.id).await {
-            Ok(songs) => songs,
-            Err(error) => return failure(&error, locale),
-        };
-        if songs.is_empty() {
-            continue; // an empty folder carries nothing and restores to nothing
-        }
-        let named = match state.songs.resolve(&songs).await {
-            Ok(named) => named,
-            Err(error) => return failure(&error, locale),
-        };
-        carried.push(backup::FolderDoc {
-            name: folder.name.clone(),
-            songs: named
-                .iter()
-                .map(|resolution| {
-                    // **A song the catalog cannot name is still written, code alone.** Export
-                    // preserves and import filters, and the asymmetry is deliberate: dropping it
-                    // here would lose it for good, whereas storing one at restore is the count
-                    // drift `known_songs` describes.
-                    //
-                    // **The identity is written even then, from what the favorite itself holds.**
-                    // That is the case this file most needs to carry: a favorite of a package that
-                    // is not installed today has no title to write, and its hash is the only thing
-                    // that will ever find it again. The catalog's answer is preferred where there
-                    // is one, because it is the fresher of the two.
-                    let asked = &resolution.asked;
-                    let found = resolution.song();
-                    backup::SongDoc {
-                        code: asked.code.to_string(),
-                        title: found.map(|song| song.title.clone()),
-                        artist: found.and_then(|song| song.artist.clone()),
-                        package_id: found
-                            .map(|song| song.package_id.clone())
-                            .or_else(|| asked.package_id.clone()),
-                        content_hash: found
-                            .and_then(|song| song.content_hash.clone())
-                            .or_else(|| asked.content_hash.clone()),
-                    }
-                })
-                .collect(),
-        });
-    }
-
-    let document = backup::Document::of(carried);
-    let body = match document.to_json() {
-        Ok(body) => body,
-        Err(_) => {
-            return failure(
-                &RemoteError::Failed("the file could not be written".to_owned()),
-                locale,
-            );
-        }
-    };
-    tracing::info!(
-        folders = document.folders.len(),
-        songs = document.songs(),
-        "wrote a favorites backup"
-    );
-    let disposition = format!("attachment; filename=\"{}\"", document.filename());
+    let disposition = format!("attachment; filename=\"{}\"", file.name);
     (
         [
             (
@@ -2451,7 +2196,7 @@ pub async fn backup_export(State(state): State<Remote>, headers: HeaderMap) -> R
             // The favorites change as songs are filed, and the URL does not.
             (header::CACHE_CONTROL, "no-store".to_owned()),
         ],
-        body,
+        file.text,
     )
         .into_response()
 }
@@ -2494,215 +2239,30 @@ pub async fn backup_restore(
 ) -> Response {
     let prefs = Prefs::read(&headers);
     let locale = prefs.locale;
-    // Before the document is even looked at: a remote with no collection has nothing to restore
-    // *into*, and saying so beats reporting what was wrong with a file that could never have landed.
-    if let Err(error) = flows(&state).collection() {
-        return failure(&error, locale);
-    }
-    let chrome = chrome(&state, "setup", &prefs).await;
-    let refuse = |chrome, error: backup::BackupError| {
-        views::page(
-            &restoring(chrome, locale, Some(say(locale, error.message_key()))),
-            locale,
-        )
-    };
-
     let text = form::field(&body, "document").unwrap_or_default();
-    if text.trim().is_empty() {
-        return refuse(chrome, backup::BackupError::NoFile);
-    }
-    if text.len() > MAX_DOCUMENT {
-        return refuse(chrome, backup::BackupError::TooLarge);
-    }
-    let (document, restorable) = match backup::read(&text) {
-        Ok(read) => read,
-        Err(error) => return refuse(chrome, error),
-    };
-
-    let steps = flows(&state);
-    let favorites = match steps.collection() {
-        Ok(favorites) => favorites,
+    let answer = match flows(&state).restore_backup(&text, locale).await {
+        Ok(answer) => answer,
         Err(error) => return failure(&error, locale),
     };
-    let (mut added, mut already, mut unknown, mut created) = (0usize, 0usize, 0usize, 0usize);
-    let mut unplaced: Vec<(SongRef, Miss)> = Vec::new();
-    let read: usize = restorable.iter().map(|folder| folder.songs.len()).sum();
-    let unreadable: usize = restorable.iter().map(|folder| folder.unreadable).sum();
-    // Counted over the folders that actually carried something, matching the number the *export*
-    // page shows for the same reason: a report claiming four folders where three were written is the
-    // drift both sides of this feature are written to avoid. A folder every one of whose rows was
-    // unreadable is in `unreadable` and in neither of these.
-    let folders = restorable
-        .iter()
-        .filter(|folder| !folder.songs.is_empty())
-        .count();
-
-    for folder in &restorable {
-        // **A folder with nothing readable in it is not created**, which is the export's own rule
-        // read backwards: that side leaves an empty folder out of the file and out of the count, so
-        // this side must not conjure one. Reachable only from a hand-edited file — every code in one
-        // folder mistyped — and without this it would make an empty folder and report it under
-        // *folders created*, which is a change somebody did not ask for and cannot see the reason
-        // for. Its unreadable rows are still counted: `unreadable` is summed over every folder
-        // above, before this loop narrows to the ones worth writing.
-        if folder.songs.is_empty() {
-            continue;
+    let chrome = chrome(&state, "setup", &prefs).await;
+    match answer {
+        RestoreAnswer::Refused { why } => {
+            views::page(&restoring(chrome, locale, Some(why)), locale)
         }
-        let (target, made) = match favorites.ensure_folder(&folder.name).await {
-            Ok(pair) => pair,
-            Err(error) => return failure(&error, locale),
-        };
-        if made {
-            created += 1;
-        }
-        let placed = match known_songs(&state, &folder.songs).await {
-            Ok(placed) => placed,
-            Err(error) => return failure(&error, locale),
-        };
-        let keep = placed.keep;
-        unknown += folder.songs.len() - keep.len();
-        // **Listed, not merely counted.** A count says a number went missing; this says which song
-        // and what to do about it — a package that is not installed is something the owner can go
-        // and install, and a recording that is not in a package they do have is not. The rows are
-        // gathered across every folder and reported once, beside the counts.
-        unplaced.extend(placed.missing);
-        match favorites.add_songs(target.id, &keep).await {
-            Ok(new) => {
-                added += new;
-                already += keep.len() - new;
-            }
-            Err(error) => return failure(&error, locale),
-        }
+        RestoreAnswer::Restored(report) => views::page(
+            &RestoreDonePage {
+                chrome,
+                head: step_head(say(locale, "backup-restore-title"), None),
+                report,
+            },
+            locale,
+        ),
     }
-
-    tracing::info!(
-        folders = restorable.len(),
-        created,
-        read,
-        added,
-        unknown,
-        unreadable,
-        "restored a favorites backup"
-    );
-    // The page names a sample; this names all of them, because a collection somebody is trying to
-    // recover is exactly the case where the rest matters and a phone screen has no room for it.
-    if !unplaced.is_empty() {
-        let codes = unplaced
-            .iter()
-            .map(|(asked, _)| asked.code.to_string())
-            .collect::<Vec<_>>()
-            .join(", ");
-        tracing::warn!(
-            count = unplaced.len(),
-            %codes,
-            "favorites this device's song list could not place; left out"
-        );
-    }
-    let words = crate::words::messages(locale);
-    let mut detail = vec![
-        words
-            .msg_with(
-                "backup-read-from",
-                &[
-                    ("read", (read as i64).into()),
-                    ("folders", folder_count(words, folders).into()),
-                ],
-            )
-            .into_owned(),
-    ];
-    if already > 0 {
-        detail.push(
-            words
-                .msg_with(
-                    "favorites-already-here",
-                    &[("count", (already as i64).into())],
-                )
-                .into_owned(),
-        );
-    }
-    if created > 0 {
-        detail.push(
-            words
-                .msg_with(
-                    "backup-folders-created",
-                    &[("count", (created as i64).into())],
-                )
-                .into_owned(),
-        );
-    }
-    views::page(
-        &RestoreDonePage {
-            chrome,
-            head: step_head(say(locale, "backup-restore-title"), None),
-            added: words
-                .msg_with("favorites-added", &[("added", (added as i64).into())])
-                .into_owned(),
-            detail: detail.join(", "),
-            left_out: left_out_line(words, unknown),
-            unplaced: unplaced_lines(words, &unplaced),
-            unreadable: (unreadable > 0).then(|| {
-                words
-                    .msg_with(
-                        "backup-unreadable",
-                        &[("count", (unreadable as i64).into())],
-                    )
-                    .into_owned()
-            }),
-            // Reported, never enforced — a file refused by an older build is a recovery that did
-            // not happen.
-            format_note: backup::is_from_the_future(&document)
-                .then(|| say(locale, "backup-format-newer")),
-        },
-        locale,
-    )
 }
 
 /// The share root for a folder, matching [`views`]'s own.
 fn share_root(folder: i64) -> String {
     format!("/favorites/share/{folder}")
-}
-
-/// A sentence with a folder's name in it.
-fn folder_sentence(words: &Catalog, key: &str, folder: &str) -> String {
-    words
-        .msg_with(key, &[("folder", folder.into())])
-        .into_owned()
-}
-
-/// `4 folders`, beside [`song_count`].
-fn folder_count(words: &Catalog, folders: usize) -> String {
-    words
-        .msg_with("count-folders", &[("count", (folders as i64).into())])
-        .into_owned()
-}
-
-/// `18 songs added, 4 already here`.
-fn outcome_line(words: &Catalog, added: usize, already: usize) -> String {
-    let mut parts = vec![
-        words
-            .msg_with("favorites-added", &[("added", (added as i64).into())])
-            .into_owned(),
-    ];
-    if already > 0 {
-        parts.push(
-            words
-                .msg_with(
-                    "favorites-already-here",
-                    &[("count", (already as i64).into())],
-                )
-                .into_owned(),
-        );
-    }
-    parts.join(", ")
-}
-
-/// What this device's catalog cannot show, said once for both features.
-fn left_out_line(words: &Catalog, unknown: usize) -> Option<String> {
-    (unknown > 0).then(|| {
-        words
-            .msg_with("favorites-left-out", &[("count", (unknown as i64).into())])
-            .into_owned()
-    })
 }
 
 /// Keeps the fan-out fed, in a task of its own. See [`pump`].
