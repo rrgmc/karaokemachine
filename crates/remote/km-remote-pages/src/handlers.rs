@@ -16,7 +16,6 @@
 //! dead and the reason nowhere on screen. The status codes the API uses are turned into toasts here,
 //! which is the layer that has somewhere to put them.
 
-use std::collections::HashSet;
 use std::sync::Arc;
 
 use askama::Template;
@@ -27,6 +26,7 @@ use axum::response::{Html, IntoResponse, Redirect, Response};
 use km_remote_flows::Flows;
 use km_remote_flows::access::HOST;
 use km_remote_flows::browse::{BrowseRequest, BrowseRows, PAGE};
+use km_remote_flows::favorites::{Filing, FilingAnswer, unfavorite_question};
 use km_remote_flows::host::{HostAnswer, RequestChange, SingerChange};
 use km_remote_flows::phone::{Kept, hidden_packages};
 use km_remote_flows::player::Control;
@@ -530,7 +530,6 @@ async fn browse_block(
             rows.context = context_query(params, request.mode);
             rows.in_folder = found.folder.as_ref().map(|folder| folder.id);
             rows.anchor = anchor;
-            let words = crate::words::messages(prefs.locale);
             rows.songs = songs
                 .into_iter()
                 .map(|row| {
@@ -545,12 +544,7 @@ async fn browse_block(
                             number,
                             in_folder: rows.in_folder,
                             context: rows.context.clone(),
-                            confirm: words
-                                .msg_with(
-                                    "song-unfavorite-confirm",
-                                    &[("title", row.title().into())],
-                                )
-                                .into_owned(),
+                            confirm: unfavorite_question(row.title(), prefs.locale),
                         },
                         row,
                     }
@@ -1726,8 +1720,8 @@ pub async fn sheet(
     headers: HeaderMap,
 ) -> Response {
     let locale = prefs::locale(&headers);
-    match sheet_for(&state, number, params.multi.is_some(), None).await {
-        Ok(sheet) => views::page(&sheet, locale),
+    match flows(&state).folder_picker(number).await {
+        Ok(picker) => views::page(&Sheet::of(picker, params.multi.is_some(), None), locale),
         Err(error) => failure(&error, locale),
     }
 }
@@ -1738,48 +1732,6 @@ pub struct SheetParams {
     /// Present when the sheet should stay open after a tap.
     #[serde(default)]
     pub multi: Option<String>,
-}
-
-/// Builds the picker from the database, every time.
-///
-/// Never patched in place: two phones can be filing the same song at once, and a sheet that had
-/// patched itself would show one of them a state that never existed.
-async fn sheet_for(
-    state: &Remote,
-    number: SongCode,
-    multi: bool,
-    error: Option<String>,
-) -> Result<Sheet, RemoteError> {
-    let Some(favorites) = &state.favorites else {
-        return Err(RemoteError::Unavailable {
-            code: crate::machine::NO_FAVORITES.to_owned(),
-            message: "this remote has no favorites".to_owned(),
-        });
-    };
-    let song = state.songs.song(number).await?;
-    let folders = favorites.folders().await?;
-    let inside: HashSet<i64> = favorites
-        .folders_for_song(number)
-        .await?
-        .into_iter()
-        .collect();
-    Ok(Sheet {
-        number,
-        title: song
-            .as_ref()
-            .map(|song| song.title.clone())
-            .unwrap_or_else(|| format!("#{number}")),
-        artist: song.and_then(|song| song.artist),
-        folders: folders
-            .into_iter()
-            .map(|folder| {
-                let is_in = inside.contains(&folder.id);
-                (folder, is_in)
-            })
-            .collect(),
-        multi,
-        error,
-    })
 }
 
 /// `GET /favorites/sheet/close`
@@ -1794,62 +1746,20 @@ pub async fn create_folder(
     body: String,
 ) -> Response {
     let locale = prefs::locale(&headers);
-    let Some(favorites) = &state.favorites else {
-        return failure(
-            &RemoteError::Unavailable {
-                code: crate::machine::NO_FAVORITES.to_owned(),
-                message: "this remote has no favorites".to_owned(),
-            },
-            locale,
-        );
-    };
-    let name = form::field(&body, "name").unwrap_or_default();
-    let song = form::field(&body, "song").and_then(|value| value.parse::<SongCode>().ok());
-    let multi = form::flag(&body, "multi");
-
-    if name.trim().is_empty() {
-        return match song {
-            Some(number) => {
-                match sheet_for(
-                    &state,
-                    number,
-                    multi,
-                    Some(say(locale, "folder-needs-name")),
-                )
-                .await
-                {
-                    Ok(sheet) => views::page(&sheet, locale),
-                    Err(error) => failure(&error, locale),
-                }
-            }
-            None => views::toast_only(Toast::warn(say(locale, "folder-needs-name")), locale),
-        };
+    let steps = flows(&state);
+    if let Err(error) = steps.collection() {
+        return failure(&error, locale);
     }
-
-    match favorites.ensure_folder(name.trim()).await {
-        Ok((folder, _created)) => {
-            if let Some(number) = song {
-                // Create-and-file in one tap: the first folder has to be makeable at the moment
-                // somebody wants one, or it never gets made.
-                let _ = favorites.toggle(folder.id, number).await;
-                after_filing(&state, number, &folder.name, true, multi, locale).await
-            } else {
-                views::toast_only(
-                    Toast::good(
-                        crate::words::messages(locale)
-                            .msg_with("folder-made", &[("folder", folder.name.as_str().into())]),
-                    ),
-                    locale,
-                )
-            }
+    let name = form::field(&body, "name").unwrap_or_default();
+    match form::field(&body, "song").and_then(|value| value.parse::<SongCode>().ok()) {
+        Some(number) => {
+            let answer = steps.file_in_new_folder(&name, number, locale).await;
+            filed(answer, form::flag(&body, "multi"), locale)
         }
-        Err(error) => match song {
-            Some(number) => match sheet_for(&state, number, multi, Some(error.to_string())).await {
-                Ok(sheet) => views::page(&sheet, locale),
-                Err(error) => failure(&error, locale),
-            },
-            None => views::toast_only(views::message_for(&error, locale), locale),
-        },
+        None => {
+            let answer = steps.make_folder(&name, locale).await;
+            views::toast_only(answer.said.into(), locale)
+        }
     }
 }
 
@@ -1861,26 +1771,13 @@ pub async fn rename_folder(
     body: String,
 ) -> Response {
     let locale = prefs::locale(&headers);
-    let Some(favorites) = &state.favorites else {
-        return failure(
-            &RemoteError::Unavailable {
-                code: crate::machine::NO_FAVORITES.to_owned(),
-                message: "this remote has no favorites".to_owned(),
-            },
-            locale,
-        );
-    };
-    let name = form::field(&body, "name").unwrap_or_default();
-    match favorites.rename_folder(id, name.trim()).await {
-        Ok(()) => views::toast_only(
-            Toast::good(
-                crate::words::messages(locale)
-                    .msg_with("folder-renamed", &[("folder", name.trim().into())]),
-            ),
-            locale,
-        ),
-        Err(error) => views::toast_only(views::message_for(&error, locale), locale),
+    let steps = flows(&state);
+    if let Err(error) = steps.collection() {
+        return failure(&error, locale);
     }
+    let name = form::field(&body, "name").unwrap_or_default();
+    let answer = steps.rename_folder(id, &name, locale).await;
+    views::toast_only(answer.said.into(), locale)
 }
 
 /// `POST /favorites/folders/{id}/delete`
@@ -1890,19 +1787,12 @@ pub async fn delete_folder(
     Path(id): Path<i64>,
 ) -> Response {
     let locale = prefs::locale(&headers);
-    let Some(favorites) = &state.favorites else {
-        return failure(
-            &RemoteError::Unavailable {
-                code: crate::machine::NO_FAVORITES.to_owned(),
-                message: "this remote has no favorites".to_owned(),
-            },
-            locale,
-        );
-    };
-    match favorites.delete_folder(id).await {
-        Ok(()) => views::toast_only(Toast::good(say(locale, "folder-deleted")), locale),
-        Err(error) => views::toast_only(views::message_for(&error, locale), locale),
+    let steps = flows(&state);
+    if let Err(error) = steps.collection() {
+        return failure(&error, locale);
     }
+    let answer = steps.delete_folder(id, locale).await;
+    views::toast_only(answer.said.into(), locale)
 }
 
 /// `POST /favorites/folders/{id}/toggle/{number}` — file a song, or take it back out.
@@ -1913,85 +1803,36 @@ pub async fn toggle_favorite(
     body: String,
 ) -> Response {
     let locale = prefs::locale(&headers);
-    let Some(favorites) = &state.favorites else {
-        return failure(
-            &RemoteError::Unavailable {
-                code: crate::machine::NO_FAVORITES.to_owned(),
-                message: "this remote has no favorites".to_owned(),
-            },
-            locale,
-        );
-    };
-    let multi = form::flag(&body, "multi");
-    let name = favorites
-        .folder(id)
-        .await
-        .ok()
-        .flatten()
-        .map(|folder| folder.name)
-        .unwrap_or_else(|| "that folder".to_owned());
-
-    match favorites.toggle(id, number).await {
-        Ok(added) => after_filing(&state, number, &name, added, multi, locale).await,
-        Err(error) => match sheet_for(&state, number, multi, Some(error.to_string())).await {
-            Ok(sheet) => views::page(&sheet, locale),
-            Err(error) => failure(&error, locale),
-        },
-    }
+    let answer = flows(&state).toggle_favorite(id, number, locale).await;
+    filed(answer, form::flag(&body, "multi"), locale)
 }
 
 /// What the page gets back after a song is filed or unfiled.
 ///
 /// In the one-tap way this **closes the sheet and updates the star behind it out of band** — which
 /// is what keeps the list from being re-rendered and the reader's place from being lost. In the
-/// multi way the sheet is drawn again from the database, so the ticks are the truth rather than a
-/// patch.
-async fn after_filing(
-    state: &Remote,
-    number: SongCode,
-    folder: &str,
-    added: bool,
-    multi: bool,
-    locale: Locale,
-) -> Response {
-    let toast = if added {
-        Toast::good(
-            crate::words::messages(locale).msg_with("favorite-added", &[("folder", folder.into())]),
-        )
-    } else {
-        Toast::info(
-            crate::words::messages(locale)
-                .msg_with("favorite-removed", &[("folder", folder.into())]),
-        )
+/// multi way the sheet is drawn again, from the database, so the ticks are the truth rather than a
+/// patch. A song that was not filed leaves the sheet open in either way, with the reason in it.
+fn filed(answer: Result<FilingAnswer, RemoteError>, multi: bool, locale: Locale) -> Response {
+    let FilingAnswer { picker, outcome } = match answer {
+        Ok(answer) => answer,
+        Err(error) => return failure(&error, locale),
     };
-
-    if multi {
-        return match sheet_for(state, number, true, None).await {
-            Ok(sheet) => views::with_toast(&sheet, toast, locale),
-            Err(error) => failure(&error, locale),
-        };
+    match outcome {
+        Filing::Refused { said } => views::page(&Sheet::of(picker, multi, Some(said.text)), locale),
+        Filing::Done { said, .. } if multi => {
+            views::with_toast(&Sheet::of(picker, multi, None), said.into(), locale)
+        }
+        Filing::Done { said, .. } => views::with_toast(
+            &Star {
+                number: picker.number,
+                on: picker.starred(),
+                oob: true,
+            },
+            said.into(),
+            locale,
+        ),
     }
-
-    let still_in = match &state.favorites {
-        Some(favorites) => !favorites
-            .folders_for_song(number)
-            .await
-            .unwrap_or_default()
-            .is_empty(),
-        None => false,
-    };
-    // The sheet closes -- the response replaces `#sheet` with nothing -- and the star behind it is
-    // updated out of band. That is what keeps the list itself from being re-rendered, and with it
-    // the reader's place in a thousand rows.
-    views::with_toast(
-        &Star {
-            number,
-            on: still_in,
-            oob: true,
-        },
-        toast,
-        locale,
-    )
 }
 
 /// `POST /favorites/folders/{id}/remove/{number}` — from inside a folder's own list.
@@ -2002,17 +1843,13 @@ pub async fn remove_favorite(
     headers: HeaderMap,
 ) -> Response {
     let locale = prefs::locale(&headers);
-    let Some(favorites) = &state.favorites else {
-        return failure(
-            &RemoteError::Unavailable {
-                code: crate::machine::NO_FAVORITES.to_owned(),
-                message: "this remote has no favorites".to_owned(),
-            },
-            locale,
-        );
-    };
-    if let Err(error) = favorites.remove(id, number).await {
-        return views::toast_only(views::message_for(&error, locale), locale);
+    let steps = flows(&state);
+    if let Err(error) = steps.collection() {
+        return failure(&error, locale);
+    }
+    let answer = steps.unfavorite(id, number, locale).await;
+    if !answer.done {
+        return views::toast_only(answer.said.into(), locale);
     }
     // The whole browse block comes back, not the row: taking a song out changes the count beside the
     // filters as well as the list, and they are one fragment.
@@ -2022,11 +1859,7 @@ pub async fn remove_favorite(
     // anchor captured before the removal is about this same list and stays usable.
     let tag = prefs::list_tag(params.remembered(state.capabilities).as_deref());
     match browse_block(&state, &params, &prefs, PAGE, None, &tag).await {
-        Ok(block) => views::with_toast(
-            &block,
-            Toast::info(say(locale, "favorite-removed-short")),
-            locale,
-        ),
+        Ok(block) => views::with_toast(&block, answer.said.into(), locale),
         Err(error) => failure(&error, locale),
     }
 }
@@ -2049,17 +1882,6 @@ pub const MAX_DOCUMENT: usize = 2 << 20;
 /// What the route's own body limit allows through, so the refusal above is the one that speaks.
 pub const RESTORE_LIMIT: usize = 8 << 20;
 
-/// The collection, or the online mode's refusal.
-fn collection(state: &Remote) -> Result<&Arc<dyn crate::machine::Favorites>, RemoteError> {
-    state
-        .favorites
-        .as_ref()
-        .ok_or_else(|| RemoteError::Unavailable {
-            code: crate::machine::NO_FAVORITES.to_owned(),
-            message: "this remote has no favorites".to_owned(),
-        })
-}
-
 /// The folder every share screen hangs off.
 ///
 /// A stale id goes back to the folder list rather than erroring: the folder was deleted in another
@@ -2073,7 +1895,8 @@ fn collection(state: &Remote) -> Result<&Arc<dyn crate::machine::Favorites>, Rem
 /// `Box`ed, because a bare `Response` in an `Err` is 128 bytes on every call of every screen and
 /// clippy's `result_large_err` is right about it.
 async fn share_folder(state: &Remote, id: i64, locale: Locale) -> Result<FolderRow, Box<Response>> {
-    let favorites = match collection(state) {
+    let steps = flows(state);
+    let favorites = match steps.collection() {
         Ok(favorites) => favorites,
         Err(error) => return Err(Box::new(failure(&error, locale))),
     };
@@ -2155,7 +1978,8 @@ async fn folder_code(
     state: &Remote,
     folder: &FolderRow,
 ) -> Result<(Result<String, share::ShareError>, bool), RemeteCodeError> {
-    let favorites = collection(state).map_err(RemeteCodeError)?;
+    let steps = flows(state);
+    let favorites = steps.collection().map_err(RemeteCodeError)?;
     let songs = favorites
         .song_ids(folder.id)
         .await
@@ -2268,7 +2092,8 @@ pub async fn share_send(
 /// between a redirect and a page. The reason lands in the log, and the page that linked this asked
 /// the same questions before drawing the link.
 pub async fn share_image(State(state): State<Remote>, Path(id): Path<i64>) -> Response {
-    let Ok(favorites) = collection(&state) else {
+    let steps = flows(&state);
+    let Ok(favorites) = steps.collection() else {
         return StatusCode::NOT_FOUND.into_response();
     };
     let folder = match favorites.folder(id).await {
@@ -2464,7 +2289,8 @@ pub async fn share_merge(
         Err(error) => return failure(&error, locale),
     };
     let keep = placed.keep;
-    let favorites = match collection(&state) {
+    let steps = flows(&state);
+    let favorites = match steps.collection() {
         Ok(favorites) => favorites,
         Err(error) => return failure(&error, locale),
     };
@@ -2499,7 +2325,8 @@ pub async fn share_merge(
 pub async fn backup_choose(State(state): State<Remote>, headers: HeaderMap) -> Response {
     let prefs = Prefs::read(&headers);
     let locale = prefs.locale;
-    let favorites = match collection(&state) {
+    let steps = flows(&state);
+    let favorites = match steps.collection() {
         Ok(favorites) => favorites,
         Err(error) => return failure(&error, locale),
     };
@@ -2542,7 +2369,8 @@ pub async fn backup_choose(State(state): State<Remote>, headers: HeaderMap) -> R
 /// it is what makes the page save rather than render.
 pub async fn backup_export(State(state): State<Remote>, headers: HeaderMap) -> Response {
     let locale = prefs::locale(&headers);
-    let favorites = match collection(&state) {
+    let steps = flows(&state);
+    let favorites = match steps.collection() {
         Ok(favorites) => favorites,
         Err(error) => return failure(&error, locale),
     };
@@ -2636,7 +2464,7 @@ pub async fn backup_restore_page(State(state): State<Remote>, headers: HeaderMap
     // here, and one that drew a form instead would offer the online remote a file picker whose
     // Restore button could only ever refuse — which is the grayed-out control `Capabilities` exists
     // to prevent, arrived at by a different road.
-    if let Err(error) = collection(&state) {
+    if let Err(error) = flows(&state).collection() {
         return failure(&error, locale);
     }
     let chrome = chrome(&state, "setup", &prefs).await;
@@ -2668,7 +2496,7 @@ pub async fn backup_restore(
     let locale = prefs.locale;
     // Before the document is even looked at: a remote with no collection has nothing to restore
     // *into*, and saying so beats reporting what was wrong with a file that could never have landed.
-    if let Err(error) = collection(&state) {
+    if let Err(error) = flows(&state).collection() {
         return failure(&error, locale);
     }
     let chrome = chrome(&state, "setup", &prefs).await;
@@ -2691,7 +2519,8 @@ pub async fn backup_restore(
         Err(error) => return refuse(chrome, error),
     };
 
-    let favorites = match collection(&state) {
+    let steps = flows(&state);
+    let favorites = match steps.collection() {
         Ok(favorites) => favorites,
         Err(error) => return failure(&error, locale),
     };

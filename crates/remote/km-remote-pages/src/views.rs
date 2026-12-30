@@ -21,6 +21,7 @@ use axum::response::{Html, IntoResponse, Response};
 use km_api::dto::QueueEntryDto;
 use km_remote_flows::access::access_key;
 use km_remote_flows::browse::{ArtistLine, FolderLine};
+use km_remote_flows::favorites::FolderPicker;
 use km_remote_flows::host::{HostLists, HostSinger};
 use km_remote_flows::player::NowCard;
 use km_remote_flows::queue::QueueList;
@@ -847,14 +848,8 @@ pub struct Star {
 #[derive(Template)]
 #[template(path = "_sheet.html")]
 pub struct Sheet {
-    /// Which song is being filed.
-    pub number: SongCode,
-    /// What it is called.
-    pub title: String,
-    /// Its artist, for telling two songs of one name apart.
-    pub artist: Option<String>,
-    /// Every folder, with whether this song is in it.
-    pub folders: Vec<(FolderRow, bool)>,
+    /// The song, and every folder.
+    pub picker: FolderPicker,
     /// Whether the sheet stays open after a tap.
     ///
     /// Rides on each request rather than being stored, so **every fresh opening starts in the
@@ -862,6 +857,17 @@ pub struct Sheet {
     pub multi: bool,
     /// What went wrong with the last thing tried in here, if anything.
     pub error: Option<String>,
+}
+
+impl Sheet {
+    /// The sheet over one song's folders.
+    pub fn of(picker: FolderPicker, multi: bool, error: Option<String>) -> Self {
+        Self {
+            picker,
+            multi,
+            error,
+        }
+    }
 }
 
 /// `GET /now`

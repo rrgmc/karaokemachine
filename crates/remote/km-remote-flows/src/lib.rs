@@ -16,6 +16,7 @@
 //! | [`queue`] | the queue with its waits, moving an entry, and adding a song |
 //! | [`player`] | the song that plays, and every control over it |
 //! | [`singers`] | the singers on this phone, and the songs each one asked for |
+//! | [`favorites`] | filing songs in folders |
 //! | [`host`] | running the evening: the singers, the requests, and adding songs for people |
 //! | [`feed`] | what changed on the machine, as it changes |
 //!
@@ -29,6 +30,7 @@ pub mod access;
 pub mod backup;
 pub mod browse;
 pub mod escape;
+pub mod favorites;
 pub mod feed;
 pub mod host;
 pub mod machine;
