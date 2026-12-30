@@ -1,10 +1,16 @@
 //! The offline karaoke remote, as a library.
 //!
 //! Everything the remote *is* — this device's own copy of a machine's catalog, the favorites
-//! collection, the client for a machine that may be switched off, and the server that puts
-//! [`km_remote_pages`]'s pages in front of all three. Everything the remote *runs as* is somewhere else:
-//! `km-remote` is the desktop shell over this crate, and the Android and iOS applications will
-//! be two more.
+//! collection, and the client for a machine that may be switched off. [`Core`] is all three, open.
+//! Everything the remote *runs as* is somewhere else: `km-remote` is the desktop shell over this
+//! crate, and the Android and iOS applications are two more.
+//!
+//! # With pages, and without
+//!
+//! The `pages` feature, on by default, adds [`Server`]: a [`Core`] with a socket and
+//! `km-remote-pages`' web pages in front of it. The current remote is one of those. A remote with
+//! native screens opens the [`Core`] by itself, and builds this crate without the feature: then
+//! neither the pages, nor their templates, nor the HTTP server is compiled.
 //!
 //! # Why `core`
 //!
@@ -42,12 +48,13 @@
 //!   `WifiManager.MulticastLock` for its duration, and on iOS it needs
 //!   `NSLocalNetworkUsageDescription` in the bundle and a permission prompt. See [`Locator`](crate::find::Locator).
 //!
-//! # Starting one
+//! # Starting one with pages
 //!
 //! Four phases, each an ordinary `async fn` the caller awaits, so a host can put its own work
 //! between any two of them:
 //!
 //! ```no_run
+//! # #[cfg(feature = "pages")]
 //! # async fn example() -> anyhow::Result<()> {
 //! use km_remote_core::{Bound, Config, Server, Stop};
 //!
@@ -73,43 +80,50 @@ pub mod favdb;
 pub mod find;
 pub mod link;
 pub mod mirror;
+#[cfg(feature = "pages")]
+mod server;
 pub mod sync;
 
 use std::future::Future;
+#[cfg(feature = "pages")]
 use std::net::SocketAddr;
 use std::path::PathBuf;
-use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
 
 use anyhow::{Context, Result};
-use km_remote_flows::machine::Connect;
-use km_remote_pages::{Capabilities, Remote};
+use km_remote_flows::feed::{self, Listener};
+use km_remote_flows::machine::{Connect, Favorites, Machine, Songs};
+#[cfg(feature = "pages")]
+use km_remote_pages::Capabilities;
+use tokio::sync::watch;
+use tokio::task::JoinSet;
 
 use crate::client::{Api, MachineClient};
 use crate::favdb::{FavDb, FavDbFavorites};
 use crate::find::{Found, Locator};
 use crate::link::Link;
 use crate::mirror::{Mirror, MirrorSongs};
+use crate::sync::Copying;
 
-/// The port the remote serves on unless a host says otherwise.
-///
-/// One past `km-package-builder`'s 8178, which is one past the machine's own 8177. Named here
-/// rather than in a `clap` attribute so the number is defined once and a second shell cannot pick a
-/// different one by accident.
-pub const DEFAULT_PORT: u16 = 8179;
+#[cfg(feature = "pages")]
+pub use server::{Bound, DEFAULT_PORT, Ready, Server, Stop, run};
 
-/// This crate's tracing target, for the three shells that name it in a filter string.
+/// This crate's tracing target, for the shells that name it in a filter string.
 ///
-/// Defined here for the reason `DEFAULT_PORT` is: so the number — or here the name — is written
-/// once and a second shell cannot pick a different one by accident. `CARGO_CRATE_NAME` answers for
-/// the crate doing the asking, so a host cannot derive this one for itself. See
-/// [`km_remote_pages::LOG_TARGET`], which exists for the same reason one crate over.
+/// Defined here so that the name is written once and a second shell cannot spell another one.
+/// `CARGO_CRATE_NAME` answers for the crate doing the asking, so a host cannot derive this one for
+/// itself.
 pub const LOG_TARGET: &str = env!("CARGO_CRATE_NAME");
 
-/// `km-remote-pages`'s tracing target, passed on for the same three shells.
+/// `km-remote-flows`' tracing target, passed on for the same shells.
 ///
-/// They all filter on the pages as well as on this crate, and none of them depends on that one —
-/// they reach it only through here. Re-exporting the name costs nothing and keeps a dependency edge
-/// from being added for the sake of a string.
+/// They filter on it as well as on this crate, and reach it only through here. Re-exporting the name
+/// costs nothing and keeps a dependency edge from being added for the sake of a string.
+pub use km_remote_flows::LOG_TARGET as FLOWS_LOG_TARGET;
+
+/// `km-remote-pages`' tracing target, passed on for the same reason.
+#[cfg(feature = "pages")]
 pub use km_remote_pages::LOG_TARGET as PAGES_LOG_TARGET;
 
 /// Everything the remote needs to start, and nothing a command line had to provide.
@@ -124,12 +138,13 @@ pub struct Config {
     /// Where `catalog.sqlite`, `favorites.sqlite` and `last-machine.json` live. Created if absent.
     pub data_dir: PathBuf,
 
-    /// Which interface, and which port.
+    /// Which interface, and which port. For the [`Server`] alone.
     ///
     /// `port: 0` is supported and means "whatever is free"; [`Bound::address`] is how the caller
     /// learns what it got. A `--lan` flag does not appear here — choosing loopback or `0.0.0.0` is
     /// the host's decision, and this is where that decision lands rather than a second spelling of
     /// it.
+    #[cfg(feature = "pages")]
     pub bind: SocketAddr,
 
     /// An address somebody named, or `None` to try what was remembered and then the network.
@@ -141,10 +156,11 @@ pub struct Config {
     /// How to look for a machine on the network. See [`find::Locator`] for why this is a field.
     pub locator: Arc<dyn Locator>,
 
-    /// What the remote may do.
+    /// What the pages offer.
     ///
     /// [`Capabilities::offline`] is the only value any shell passes today. It is a field so that a
     /// host wanting a reduced remote does not have to fork this crate to get one.
+    #[cfg(feature = "pages")]
     pub capabilities: Capabilities,
 
     /// What the browser tab shows, as PNG bytes.
@@ -154,6 +170,7 @@ pub struct Config {
     /// green microphone, because every shell over this crate is the offline remote — the desktop
     /// window today, an Android and an iOS application later. The machine's own remote does not come
     /// through here at all; it takes `km-remote-pages`'s default, which is the amber one.
+    #[cfg(feature = "pages")]
     pub icon_png: &'static [u8],
 
     /// Whether this remote checks once a day for a newer release and says so on its Setup tab.
@@ -161,6 +178,7 @@ pub struct Config {
     /// **Off unless a host asks**, because only an installed remote should: one somebody downloaded
     /// from the release page, which is every shell over this crate today. A library constructor that
     /// reached for the network by default would do it in every test that builds one.
+    #[cfg(feature = "pages")]
     pub update_check: bool,
 }
 
@@ -169,6 +187,7 @@ impl Config {
     pub fn new(data_dir: impl Into<PathBuf>) -> Self {
         Self {
             data_dir: data_dir.into(),
+            #[cfg(feature = "pages")]
             bind: SocketAddr::from(([127, 0, 0, 1], DEFAULT_PORT)),
             machine: None,
             force_refresh: false,
@@ -176,13 +195,17 @@ impl Config {
             locator: Arc::new(find::Mdns::new()),
             #[cfg(not(feature = "mdns"))]
             locator: Arc::new(find::NoLocator),
+            #[cfg(feature = "pages")]
             capabilities: Capabilities::offline(),
+            #[cfg(feature = "pages")]
             icon_png: km_remote_pages::ICON_REMOTE_PNG,
+            #[cfg(feature = "pages")]
             update_check: false,
         }
     }
 
     /// Checks for a newer release. See [`update_check`](Self::update_check).
+    #[cfg(feature = "pages")]
     #[must_use]
     pub fn with_update_check(mut self, check: bool) -> Self {
         self.update_check = check;
@@ -190,6 +213,7 @@ impl Config {
     }
 
     /// Which interface and port to bind. See [`bind`](Self::bind).
+    #[cfg(feature = "pages")]
     #[must_use]
     pub fn with_bind(mut self, bind: SocketAddr) -> Self {
         self.bind = bind;
@@ -218,137 +242,109 @@ impl Config {
     }
 }
 
-/// The installed remote's update check, started.
+/// The offline remote, open: this device's catalog copy, its favorites, and the machine it follows.
 ///
-/// **The release page, never a file.** `update.json` maps one download per platform, and that is
-/// the machine's; the remote's own carrier sits beside it on the page. **The switch is kept in the
-/// bookkeeping file**, because this remote's preferences are cookies, one set per browser, and a
-/// daily check is a fact about the installation rather than about a browser. On until somebody turns
-/// it off, as the decision `The machine and the remote say when a newer release is out` says.
-fn update_checker(data_dir: &std::path::Path) -> km_updates::Checker {
-    let checker = km_updates::Checker::new(km_updates::Config {
-        app: "km-remote".to_owned(),
-        version: env!("CARGO_PKG_VERSION").to_owned(),
-        data_dir: data_dir.to_path_buf(),
-        automatic: true,
-        keeps_switch: true,
-        downloads: km_updates::Downloads::ReleasePage,
-        manifest_url: km_updates::manifest_url(),
-    });
-    checker.start();
-    checker
+/// **No socket and no page.** An interface that is not a web page holds one of these. [`Server`] is
+/// one of these with a socket and the pages in front of it.
+///
+/// ```no_run
+/// # async fn example() -> anyhow::Result<()> {
+/// use km_remote_core::{Config, Core};
+///
+/// let core = Core::open(Config::new("/some/where")).await?; // databases open, machine located
+/// core.start();                                             // follows the machine from here on
+/// // core.follow(listener) draws what changes.
+/// // core.resume() when the app comes back to the front.
+/// core.shutdown().await;                                    // no task is left running
+/// # Ok(())
+/// # }
+/// ```
+///
+/// Four traits answer everything a screen asks, as they do for the pages:
+///
+/// | | |
+/// |---|---|
+/// | [`songs`](Self::songs) | search, artists, tags and packages, from the catalog copy |
+/// | [`machine`](Self::machine) | the queue, the transport, the settings, the singers, and [`Machine::connection`] |
+/// | [`favorites`](Self::favorites) | the folders |
+/// | [`connect`](Self::connect) | which machine: a typed address, a search for others, and a refresh of the catalog copy |
+///
+/// It needs a tokio runtime with its IO and time drivers on, both for the methods here and for the
+/// ones of the four traits.
+pub struct Core {
+    songs: MirrorSongs,
+    favorites: FavDbFavorites,
+    /// Which machine, how it was found, and everything that can change that.
+    ///
+    /// **One field where there were six.** [`Core::machine_watch`] needs the client, the locator, the
+    /// data directory, the mirror, the force-refresh flag and whether a machine was named; the
+    /// machine card wants exactly the same six, so they are a value with a name rather than a
+    /// capture list written out twice. See [`crate::link`].
+    link: Arc<Link>,
+    opened: Opened,
+    tasks: Tasks,
+    started: AtomicBool,
 }
 
-/// A shutdown somebody can ask for from elsewhere.
-///
-/// Clone it and hand one half to whatever can ask — a window's close button, an Activity's
-/// `onDestroy`, a Ctrl-C handler. **`notify_one` rather than `notify_waiters`**, because it stores
-/// a permit: asking before anybody is waiting still works, and that case is real rather than
-/// theoretical, since a window can be closed while the first catalog import is still running.
-#[derive(Clone, Default)]
-pub struct Stop(Arc<tokio::sync::Notify>);
-
-impl Stop {
-    /// Asks the server to stop. Idempotent, and safe to call before anybody is listening.
-    pub fn ask(&self) {
-        self.0.notify_one();
-    }
-
-    /// The future to hand [`Server::serve`]. Resolves once [`ask`](Self::ask) has been called.
-    pub async fn asked(self) {
-        self.0.notified().await;
-    }
-}
-
-/// What a run turned out to be, once there is something to say about it.
-///
-/// Handed back rather than pushed through a callback, so that a host prints it, stores it, or
-/// ignores it entirely without this crate knowing which.
+/// What [`Core::open`] found.
 #[derive(Debug, Clone)]
-pub struct Ready {
-    /// What the socket actually bound to. Real even when [`Config::bind`] asked for port 0.
-    pub address: SocketAddr,
-    /// The loopback URL — see [`Bound::url`].
-    pub url: String,
-    /// Where the two databases went. Echoed back because a host that computed it wants it in a
-    /// banner, and reading it off `Config` would mean keeping the whole struct alive to print one
-    /// line.
+pub struct Opened {
+    /// Where the two databases are.
     pub data_dir: PathBuf,
-    /// The machine this run will talk to, if one was named, remembered or found.
+    /// The machine this run talks to first, if one was named, remembered or found.
     ///
     /// `None` is ordinary and is not a failure: browsing, searching and favorites all answer
-    /// without one, which is the entire reason this program exists.
+    /// without one. **It is a snapshot.** [`Machine::connection`] says what is true now.
     pub machine: Option<Found>,
-    /// How many songs the mirror already holds, or why it could not be counted. A `String` rather
-    /// than an error type because the only thing anybody does with it is show it to a person.
+    /// How many songs the catalog copy held, or why it could not be counted. A `String` rather than
+    /// an error type because the only thing anybody does with it is show it to a person.
     pub songs: Result<usize, String>,
 }
 
-/// A listening socket, and nothing else yet.
+/// The tasks a remote runs behind its screens, kept so that stopping can end every one of them.
 ///
-/// **The first phase is separate from the second on purpose.** The operating system accepts into
-/// the backlog from the moment a socket is bound, so a browser or a WebView pointed here during a
-/// cold first import waits on a tab that is loading rather than one that was refused. It is also
-/// the only way to answer "which port?" before the answer is needed, which [`Config::bind`] with a
-/// port of 0 makes compulsory.
-pub struct Bound {
-    listener: tokio::net::TcpListener,
-    address: SocketAddr,
-    url: String,
-}
+/// `None` once stopped. A task asked for after that is not started.
+struct Tasks(Mutex<Option<JoinSet<()>>>);
 
-impl Bound {
-    /// Binds, and does nothing else. Everything slow is in [`Server::open`].
-    pub async fn bind(config: &Config) -> Result<Self> {
-        let listener = tokio::net::TcpListener::bind(config.bind)
-            .await
-            .with_context(|| format!("binding {}", config.bind))?;
-        let address = listener
-            .local_addr()
-            .context("asking the socket what it bound to")?;
-        Ok(Self {
-            url: format!("http://127.0.0.1:{}/", address.port()),
-            listener,
-            address,
-        })
-    }
-
-    /// What the socket really got, port included.
-    pub fn address(&self) -> SocketAddr {
-        self.address
-    }
-
-    /// `http://127.0.0.1:<port>/` — what a browser or a webview should be pointed at.
-    ///
-    /// **Deliberately not [`address`](Self::address) formatted.** Bound to every interface that
-    /// reads `0.0.0.0:8179`, which is a valid thing to bind and not a thing anything can connect to.
-    pub fn url(&self) -> &str {
-        &self.url
+impl Default for Tasks {
+    fn default() -> Self {
+        Self(Mutex::new(Some(JoinSet::new())))
     }
 }
 
-/// The remote, assembled and not yet answering.
-pub struct Server {
-    listener: tokio::net::TcpListener,
-    remote: Remote,
-    ready: Ready,
-    /// Which machine, how it was found, and everything that can change that.
-    ///
-    /// **One field where there were six.** [`Server::machine_watch`] closed over the client, the
-    /// locator, the data directory, the mirror, the force-refresh flag and whether a machine was
-    /// named; the Now tab's machine card wants exactly the same six, so they are a value with a name
-    /// rather than a capture list written out twice. See [`crate::link`].
-    link: Arc<Link>,
+impl Tasks {
+    fn spawn(&self, task: impl Future<Output = ()> + Send + 'static) {
+        let mut held = self
+            .0
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        if let Some(set) = held.as_mut() {
+            // The ones that ended by themselves, which the set holds until somebody asks.
+            while set.try_join_next().is_some() {}
+            set.spawn(task);
+        }
+    }
+
+    async fn stop(&self) {
+        let held = self
+            .0
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .take();
+        if let Some(mut set) = held {
+            set.shutdown().await;
+        }
+    }
 }
 
-impl Server {
-    /// Opens the two databases, finds a machine, and builds the state the pages are served from.
+impl Core {
+    /// Opens the two databases and finds a machine. Starts nothing that follows it: see
+    /// [`start`](Self::start).
     ///
-    /// Everything between the bind and the banner. The machine lookup runs under
-    /// `spawn_blocking`: a [`Locator`](crate::find::Locator) is a blocking call by design, and the binary this crate came
-    /// out of made it straight from `#[tokio::main]`, so looking for a television that was switched
-    /// off stalled the whole runtime for a second and a half.
-    pub async fn open(bound: Bound, config: Config) -> Result<Self> {
+    /// The machine lookup runs under `spawn_blocking`: a [`Locator`] is a
+    /// blocking call by design, and looking for a television that is switched off would otherwise
+    /// stall the whole runtime for a second and a half.
+    pub async fn open(config: Config) -> Result<Self> {
         std::fs::create_dir_all(&config.data_dir)
             .with_context(|| format!("creating {}", config.data_dir.display()))?;
 
@@ -387,7 +383,7 @@ impl Server {
         // permanent: `locate` had verified nothing, so an address that has not answered since August
         // was rewritten on every start, and because a remembered address short-circuits the browse
         // it could never be replaced by the machine actually on the network. The address is
-        // remembered by [`Server::machine_watch`] once something answers at it instead.
+        // remembered by [`Core::machine_watch`] once something answers at it instead.
         if let Some(found) = &found {
             machine.point_at(Api::new(&found.url));
         }
@@ -399,15 +395,16 @@ impl Server {
         // watch does not wait for the connection to fail before correcting the address.
         //
         // **Asked and not waited for.** For a locator that has to sweep, the asking takes the whole
-        // sweep, and the pages are not served until this function returns.
+        // sweep, and nothing is on the screen until this function returns.
+        let tasks = Tasks::default();
         if stale {
             let radar = Arc::clone(&radar);
-            tokio::spawn(async move { radar.poke().await });
+            tasks.spawn(async move { radar.poke().await });
         }
 
         let link = Arc::new(Link::new(
             machine.clone(),
-            Arc::clone(&radar),
+            radar,
             config.data_dir.clone(),
             Arc::clone(&held),
             config.force_refresh,
@@ -418,101 +415,157 @@ impl Server {
             },
         ));
 
-        let mut remote = Remote::new(
-            Arc::new(songs.clone()),
-            Arc::new(machine),
-            Some(Arc::new(favorites)),
-            config.capabilities,
-        )
-        .with_icon(config.icon_png)
-        // What makes the Now tab's machine card appear. The online remote passes no such thing, and
-        // `Capabilities::connection` is what its templates read to know that.
-        .with_connect(Arc::clone(&link) as Arc<dyn Connect>);
-        if config.update_check {
-            remote = remote.with_updates(update_checker(&config.data_dir));
-        }
-
-        let count = {
-            use km_remote_flows::machine::Songs;
-            songs.count().await.map_err(|error| error.to_string())
-        };
+        let count = songs.count().await.map_err(|error| error.to_string());
 
         Ok(Self {
-            ready: Ready {
-                address: bound.address,
-                url: bound.url,
+            songs,
+            favorites,
+            link,
+            opened: Opened {
                 data_dir: config.data_dir,
                 machine: found,
                 songs: count,
             },
-            listener: bound.listener,
-            remote,
-            link,
+            tasks,
+            started: AtomicBool::new(false),
         })
     }
 
-    /// What a host prints, stores, or ignores.
-    pub fn ready(&self) -> &Ready {
-        &self.ready
+    /// What [`open`](Self::open) found.
+    pub fn opened(&self) -> &Opened {
+        &self.opened
     }
 
-    /// The state the pages are served from, for a host that wants to reach past this crate.
-    pub fn remote(&self) -> &Remote {
-        &self.remote
+    /// The catalog, from this device's copy. It answers with the machine switched off.
+    pub fn songs(&self) -> Arc<dyn Songs> {
+        Arc::new(self.songs.clone())
     }
 
-    /// The client for the machine — **live**, unlike [`Ready::machine`].
+    /// The machine: its queue, its player, its singers, and whether it is reachable.
     ///
-    /// [`Ready`] is a report of what [`Server::open`] found, and it is right to be a snapshot: it is
-    /// what a host prints at startup. This is the other question, and a host that shows a screen
-    /// about the machine has to ask it instead: [`Server::machine_watch`] re-points this client
-    /// every time it finds one, so `machine().api()` is the only thing that answers "what are we
-    /// talking to *now*".
+    /// [`Machine::subscribe`] is the raw stream of its events. [`follow`](Self::follow) is what an
+    /// interface wants instead.
+    pub fn machine(&self) -> Arc<dyn Machine> {
+        Arc::new(self.client().clone())
+    }
+
+    /// This device's folders of songs.
+    pub fn favorites(&self) -> Arc<dyn Favorites> {
+        Arc::new(self.favorites.clone())
+    }
+
+    /// Which machine this device talks to, and the ways of changing that.
+    ///
+    /// [`Connect::connect_to`] takes an address somebody typed, [`Connect::rescan`] looks on the
+    /// network, [`Connect::use_found`] takes what a look offered, and [`Connect::refresh`] copies the
+    /// catalog again. [`copying`](Self::copying) says how far a copy is.
+    pub fn connect(&self) -> Arc<dyn Connect> {
+        Arc::clone(&self.link) as Arc<dyn Connect>
+    }
+
+    /// The client for the machine — **live**, unlike [`Opened::machine`].
+    ///
+    /// [`Opened`] is a report of what [`open`](Self::open) found, and it is right to be a snapshot: it
+    /// is what a host prints at startup. This is the other question, and a host that shows a screen
+    /// about the machine has to ask it instead: the watch that [`start`](Self::start) begins re-points
+    /// this client every time it finds one, so `client().api()` is the only thing that answers "what
+    /// are we talking to *now*".
     ///
     /// **Added because both mobile shells got that wrong in the same way**, which is what a shared
     /// `km-remote-host` made visible: each showed a "no machine found" screen, polled the snapshot
-    /// waiting for it to change, and waited for ever while the log showed the server finding a
+    /// waiting for it to change, and waited for ever while the log showed the remote finding a
     /// machine, mirroring the catalog and connecting. The screen was a dead end on a first run on
     /// a quiet network — the exact case the polling was written to rescue.
-    pub fn machine(&self) -> &MachineClient {
+    pub fn client(&self) -> &MachineClient {
         self.link.machine()
     }
 
-    /// Which machine, how it was found, and the three ways of changing that.
-    ///
-    /// The same value the Now tab's card is drawn from — a host that wants to offer the choice
-    /// somewhere of its own asks this rather than reassembling it out of [`Server::machine`] and a
-    /// guess at the rest.
+    /// The value behind [`connect`](Self::connect), for a host that wants more than the trait: what
+    /// the network is saying, and the machine this device knows.
     pub fn link(&self) -> &Arc<Link> {
         &self.link
     }
 
-    /// Brings the catalog copy up to date.
+    /// Whether the catalog is being copied, and how far that is.
     ///
-    /// Awaitable for a host that wants to finish before serving; see
-    /// [`spawn_warm_up`](Self::spawn_warm_up) for the usual case, which does not.
+    /// Every copy reports here, whoever asked for it: the one [`start`](Self::start) makes, the one
+    /// that follows a change of machine, and the one somebody pressed a button for. Where two run at
+    /// once, the one that began last is the one reported.
+    pub fn copying(&self) -> watch::Receiver<Copying> {
+        self.link.copying()
+    }
+
+    /// Follows the machine from here on: copies its catalog if that changed, holds its event stream,
+    /// and looks for it again when it goes quiet.
+    ///
+    /// Returns at once. A second call does nothing.
+    pub fn start(&self) {
+        if self.started.swap(true, Ordering::Relaxed) {
+            return;
+        }
+        self.spawn_warm_up();
+        self.spawn_followers();
+    }
+
+    /// Tells `listener` everything, and then what changes, until [`shutdown`](Self::shutdown).
+    ///
+    /// See [`feed`] for what an update is and how often each kind arrives. It says nothing useful
+    /// until [`start`](Self::start) has been called.
+    pub fn follow(&self, mut listener: impl Listener + 'static) {
+        let machine = self.client().clone();
+        self.tasks
+            .spawn(async move { feed::run(&machine, &mut listener).await });
+    }
+
+    /// Somebody is looking at the remote again, so try the machine now.
+    ///
+    /// Call it when the app comes back to the front. **On Android, take the multicast lock first**:
+    /// this also asks the network again, and without the lock nothing answers. It does nothing while
+    /// the machine is answering. The web pages say the same thing by opening their event stream.
+    pub fn resume(&self) {
+        feed::resume(self.client());
+    }
+
+    /// Ends every task this started, and returns when they have ended.
+    ///
+    /// The catalog copy and the favorites still answer afterwards, and nothing follows the machine
+    /// any more. [`start`](Self::start) does not begin it again: open another `Core`. Dropping a
+    /// `Core` ends the same tasks without waiting for them.
+    ///
+    /// **Two things outlive it, and neither is a task.** A search of the network that has begun runs
+    /// to its own time limit on a blocking thread, and its answer goes nowhere. A
+    /// [`Mdns`](crate::find::Mdns) keeps its daemon until the process ends, so a host that opens a
+    /// second `Core` hands it the same locator.
+    pub async fn shutdown(&self) {
+        self.tasks.stop().await;
+    }
+
+    /// Brings the catalog copy up to date, and returns when that is done.
+    ///
+    /// [`start`](Self::start) does this in the background, which is what a host with a screen wants.
     pub async fn warm_up(&self) {
         self.warming().await;
     }
 
-    /// The same work, detached, so that pages are answered while it runs.
-    ///
-    /// **This is what a first run needs and what the binary this came from did not do.** A cold
-    /// import of a six-figure catalog is a minute, and it used to happen before `axum::serve` was
-    /// called at all — so every request sat in the accept backlog until it finished. On a desktop
-    /// that is a slow tab; on a phone it is a launch indistinguishable from a hang. The pages are
-    /// served from whatever the mirror already holds, which is the offline app's whole premise.
-    pub fn spawn_warm_up(&self) -> tokio::task::JoinHandle<()> {
-        tokio::spawn(self.warming())
+    /// [`warm_up`](Self::warm_up), in the background.
+    fn spawn_warm_up(&self) {
+        self.tasks.spawn(self.warming());
     }
 
-    /// The body of both, holding only what it needs so that it can outlive the borrow.
+    /// The watch for a machine and its event stream, in the background.
+    fn spawn_followers(&self) {
+        self.tasks.spawn(self.machine_watch());
+        self.tasks
+            .spawn(client::event_stream(self.client().clone()));
+    }
+
+    /// The body of the warm-up, holding only what it needs so that it can outlive the borrow.
     fn warming(&self) -> impl Future<Output = ()> + Send + 'static {
-        let api = self.link.machine().api();
+        let api = self.client().api();
         let link = Arc::clone(&self.link);
         async move {
             if let Some(api) = api {
-                refresh_catalog(&api, &link, link.force_refresh()).await;
+                refresh_catalog(&api, &link).await;
             }
         }
     }
@@ -524,7 +577,7 @@ impl Server {
     /// that cannot reach its machine should look for another; a remote that can should record where
     /// it is. Splitting them would mean two timers reading the same connection.
     ///
-    /// Why this exists: [`find::locate`] runs **once**, at [`Server::open`], and prefers a
+    /// Why this exists: [`find::locate`] runs **once**, at [`Core::open`], and prefers a
     /// remembered address over the network so that opening is instant. That is the right trade for
     /// the common case and it has no way back — a machine that moved, or a remembered address that
     /// was never reachable, could not be replaced by the one actually advertising itself, and the
@@ -538,9 +591,6 @@ impl Server {
         let link = Arc::clone(&self.link);
         async move {
             let machine = link.machine().clone();
-            // `connection` is a trait method, brought in here rather than at the top of the file for
-            // the same reason `Songs` is in `open`: one use, one scope.
-            use km_remote_flows::machine::Machine;
 
             loop {
                 // **Push where there is a push, and a tick underneath it.** The watcher wakes this
@@ -619,58 +669,24 @@ impl Server {
                 // catalog written before song codes, of nothing at all. The event stream will
                 // reconnect on its own; this is the half it does not do.
                 let api = Api::new(&url);
-                refresh_catalog(&api, &link, link.force_refresh()).await;
+                refresh_catalog(&api, &link).await;
             }
         }
     }
-
-    /// Answers until `shutdown` resolves.
-    ///
-    /// **No `tokio::signal` in here.** Ctrl-C is one host's idea of "stop"; a closed window and an
-    /// Activity's `onDestroy` are two others, and neither is reachable from a signal handler. The
-    /// future is the seam, and [`Stop`] is a ready-made one.
-    pub async fn serve(self, shutdown: impl Future<Output = ()> + Send + 'static) -> Result<()> {
-        tokio::spawn(self.machine_watch());
-        client::spawn_event_stream(self.link.machine().clone());
-        km_remote_pages::handlers::spawn_pump(self.remote.clone());
-
-        axum::serve(
-            self.listener,
-            km_remote_pages::router(self.remote).into_make_service(),
-        )
-        .with_graceful_shutdown(shutdown)
-        .await
-        .context("serving the remote")
-    }
 }
 
-/// Brings the mirror up to date with one machine, saying what happened and swallowing what did not.
+/// Brings the catalog copy up to date with one machine, saying what happened and swallowing what did
+/// not.
 ///
-/// Shared by the warm-up and by [`Server::machine_watch`], which needs exactly this after switching
-/// to a machine found on the network: the copy in hand was of a different one.
-///
-/// **Takes the link rather than its three parts** because a refresh now brings something back as
-/// well as pushing something in: `/discover` names the machine, and this is the only place on the
-/// warm-up path that asks. Recording it here is what makes the name appear on a remote that was
-/// opened cold, rather than only after somebody pressed Rescan.
-async fn refresh_catalog(api: &Api, link: &Link, force: bool) {
-    match sync::refresh(api, link.mirror(), force).await {
-        Ok(refreshed) => {
-            link.machine().set_machine_name(refreshed.name.clone());
-            link.machine().set_features(refreshed.features);
-            // ...and the identity, on the same call. This is the warm-up path, so it is what
-            // anchors the record on a remote that was opened cold and never touched afterwards.
-            if let Some(id) = &refreshed.id {
-                link.answered(id, refreshed.name);
-            }
-            match refreshed.outcome {
-                sync::Outcome::AlreadyCurrent { songs } => {
-                    tracing::info!(songs, "the song list is already up to date");
-                }
-                sync::Outcome::Imported { songs, version } => {
-                    tracing::info!(songs, version, "copied the song list from the machine");
-                }
-            }
+/// Shared by the warm-up and by [`Core::machine_watch`], which needs exactly this after switching to
+/// a machine found on the network: the copy in hand was of a different one.
+async fn refresh_catalog(api: &Api, link: &Link) {
+    match link.copy_from(api).await {
+        Ok(sync::Outcome::AlreadyCurrent { songs }) => {
+            tracing::info!(songs, "the song list is already up to date");
+        }
+        Ok(sync::Outcome::Imported { songs, version }) => {
+            tracing::info!(songs, version, "copied the song list from the machine");
         }
         // Not fatal, and deliberately: a mirror from last week is a working remote, and refusing to
         // start because a television is off would defeat the point of the thing.
@@ -680,22 +696,9 @@ async fn refresh_catalog(api: &Api, link: &Link, force: bool) {
     }
 }
 
-/// All four phases, for a host with nothing to say in between.
-///
-/// The catalog refresh runs behind the pages; see [`Server::spawn_warm_up`].
-pub async fn run(
-    config: Config,
-    shutdown: impl Future<Output = ()> + Send + 'static,
-) -> Result<()> {
-    let bound = Bound::bind(&config).await?;
-    let server = Server::open(bound, config).await?;
-    server.spawn_warm_up();
-    server.serve(shutdown).await
-}
-
 /// What the tests need and the remote does not: a scratch folder and a stand-in for the network.
 #[cfg(test)]
 mod testing;
 
-#[cfg(test)]
+#[cfg(all(test, feature = "pages"))]
 mod tests;

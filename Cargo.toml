@@ -277,8 +277,8 @@ km-remote-pages = { path = "crates/remote/km-remote-pages" }
 # are not web pages can link it without askama or the routes.
 km-remote-flows = { path = "crates/remote/km-remote-flows" }
 # The offline remote's whole substance, with no command line in it: the catalog mirror, the
-# favorites, the client for a machine, and the server that puts `km-remote-pages`'s pages in front of
-# them. `km-remote` is a thin shell over this, and the Android and iOS applications will be two
+# favorites, the client for a machine, and, with its `pages` feature, the server that puts
+# `km-remote-pages`'s pages in front of them. `km-remote` is a thin shell over this, and the Android and iOS applications will be two
 # more. A library rather than a `main`, because a `main` is the one part of a server that is not
 # portable -- it reads argv, derives paths, installs a log subscriber and waits for Ctrl-C, and a
 # phone has none of those.
@@ -288,6 +288,7 @@ km-remote-flows = { path = "crates/remote/km-remote-flows" }
 # mDNS, an iOS app may not multicast at all, and `km-remote-host` has no opinion because it is not a
 # host. Naming it per consumer is the same bargain the rest of this file makes about features, and
 # cargo also leaves no choice: an inherited dependency cannot turn a default off at the far end.
+# `pages` is named per consumer for the same reason: a remote with native screens links no server.
 km-remote-core = { path = "crates/remote/km-remote-core", default-features = false }
 # What a host has to drive: the four phases, the singleton, the generation counter and the
 # non-blocking stop, with no platform in any of it. **This one really is a link in a chain** -- both
