@@ -382,7 +382,7 @@ impl MachineClient {
 
     /// Points this at a machine. Safe to call again when one is found somewhere else.
     ///
-    /// The send is what stops the previous machine's stream; see [`spawn_event_stream`].
+    /// The send is what stops the previous machine's stream; see [`event_stream`].
     ///
     /// **The name is dropped here and nowhere else.** This is the one call that can mean "a
     /// different machine", and a card that went on heading the new address with the old machine's
@@ -791,7 +791,7 @@ impl Machine for MachineClient {
     }
 }
 
-/// Follows the machine's event stream, for as long as the process lives.
+/// Follows the machine's event stream, for as long as it is polled.
 ///
 /// Reconnects with a backoff that grows to half a minute, and reports every transition through
 /// [`Machine::connection`], which is what the banner and the tab-bar dot draw from. Losing the
@@ -810,94 +810,92 @@ impl Machine for MachineClient {
 /// **The wait between attempts also loses to a wake**, which is the same idea one step weaker: a
 /// redirect says *that machine instead*, a wake says *the one you have, now*. It reaches only the
 /// backoff and never a handshake — see [`MachineClient::wake`] and [`wait_before_retry`].
-pub fn spawn_event_stream(client: MachineClient) {
-    tokio::spawn(async move {
-        let mut redirects = client.redirects();
-        let wakes = client.wakes();
-        let mut backoff = BACKOFF_START;
-        loop {
-            // `borrow_and_update` rather than `client.api()`: taking the address and marking it seen
-            // in one step is what stops the wait below firing immediately on the redirect that
-            // brought us here.
-            let current = redirects.borrow_and_update().clone();
-            let Some(api) = current else {
-                // No sleep here: there is exactly one thing that can end this wait, and it is the
-                // arrival of an address. **And no wake either**, deliberately -- there is nothing
-                // to retry, and finding a machine in the first place is the locator's business, on
-                // its own recovery interval.
-                if redirects.changed().await.is_err() {
+pub(crate) async fn event_stream(client: MachineClient) {
+    let mut redirects = client.redirects();
+    let wakes = client.wakes();
+    let mut backoff = BACKOFF_START;
+    loop {
+        // `borrow_and_update` rather than `client.api()`: taking the address and marking it seen
+        // in one step is what stops the wait below firing immediately on the redirect that
+        // brought us here.
+        let current = redirects.borrow_and_update().clone();
+        let Some(api) = current else {
+            // No sleep here: there is exactly one thing that can end this wait, and it is the
+            // arrival of an address. **And no wake either**, deliberately -- there is nothing
+            // to retry, and finding a machine in the first place is the locator's business, on
+            // its own recovery interval.
+            if redirects.changed().await.is_err() {
+                return;
+            }
+            backoff = BACKOFF_START;
+            continue;
+        };
+
+        // The patience is for the attempt, so it starts with it and not with the address.
+        client.standing.send_if_modified(|standing| {
+            if let Standing::Untried(since) = standing {
+                *since = tokio::time::Instant::now();
+            }
+            false
+        });
+
+        let outcome = tokio::select! {
+            outcome = follow(&client, &api, CONNECT_TIMEOUT, STREAM_IDLE_TIMEOUT) => outcome,
+            // Pointed somewhere else. The socket to the machine being left is dropped with the
+            // future, which is the tidy half of what this arm is for.
+            changed = redirects.changed() => {
+                if changed.is_err() {
                     return;
                 }
                 backoff = BACKOFF_START;
                 continue;
-            };
-
-            // The patience is for the attempt, so it starts with it and not with the address.
-            client.standing.send_if_modified(|standing| {
-                if let Standing::Untried(since) = standing {
-                    *since = tokio::time::Instant::now();
-                }
-                false
-            });
-
-            let outcome = tokio::select! {
-                outcome = follow(&client, &api, CONNECT_TIMEOUT, STREAM_IDLE_TIMEOUT) => outcome,
-                // Pointed somewhere else. The socket to the machine being left is dropped with the
-                // future, which is the tidy half of what this arm is for.
-                changed = redirects.changed() => {
-                    if changed.is_err() {
-                        return;
-                    }
-                    backoff = BACKOFF_START;
-                    continue;
-                }
-            };
-
-            // **Read before the reachability below overwrites it**, because it is the only record
-            // of whether this attempt got as far as a working stream: `follow` sets it the instant
-            // the handshake completes. See [`next_backoff`], which is the whole reason it is read.
-            let had_connected = client.connection().online;
-
-            match outcome {
-                // A machine that closes the stream politely is still a machine that has gone, and
-                // saying so here is what stops the dot staying green for a backoff's worth of
-                // seconds after the television was switched off.
-                Ok(()) => {
-                    tracing::debug!("the machine closed the event stream");
-                    client.set_reachability(
-                        false,
-                        Some(api.base().to_owned()),
-                        Some(codes::STREAM_CLOSED),
-                    );
-                }
-                Err(reason) => {
-                    tracing::debug!(%reason, had_connected, "the event stream is down");
-                    // Only an attempt that never connected. A stream that drops is usually back
-                    // within a second, and the machine goes on answering requests through it.
-                    if !had_connected {
-                        client.standing.send_replace(Standing::Silent);
-                    }
-                    // The reason is a transport diagnostic and it is on the line above, where the
-                    // person who can act on it will look. What the banner gets is the fact.
-                    client.set_reachability(
-                        false,
-                        Some(api.base().to_owned()),
-                        Some(codes::NOT_ANSWERING),
-                    );
-                }
             }
-            backoff = next_backoff(backoff, had_connected);
+        };
 
-            match wait_before_retry(backoff, &mut redirects, &wakes).await {
-                Retry::Slept => {}
-                // Both mean the same thing about the wait — do not spend the rest of it — and
-                // differ in nothing this loop has left to do, since the address is re-read at the
-                // top of every iteration anyway.
-                Retry::Woken | Retry::Redirected => backoff = BACKOFF_START,
-                Retry::Gone => return,
+        // **Read before the reachability below overwrites it**, because it is the only record
+        // of whether this attempt got as far as a working stream: `follow` sets it the instant
+        // the handshake completes. See [`next_backoff`], which is the whole reason it is read.
+        let had_connected = client.connection().online;
+
+        match outcome {
+            // A machine that closes the stream politely is still a machine that has gone, and
+            // saying so here is what stops the dot staying green for a backoff's worth of
+            // seconds after the television was switched off.
+            Ok(()) => {
+                tracing::debug!("the machine closed the event stream");
+                client.set_reachability(
+                    false,
+                    Some(api.base().to_owned()),
+                    Some(codes::STREAM_CLOSED),
+                );
+            }
+            Err(reason) => {
+                tracing::debug!(%reason, had_connected, "the event stream is down");
+                // Only an attempt that never connected. A stream that drops is usually back
+                // within a second, and the machine goes on answering requests through it.
+                if !had_connected {
+                    client.standing.send_replace(Standing::Silent);
+                }
+                // The reason is a transport diagnostic and it is on the line above, where the
+                // person who can act on it will look. What the banner gets is the fact.
+                client.set_reachability(
+                    false,
+                    Some(api.base().to_owned()),
+                    Some(codes::NOT_ANSWERING),
+                );
             }
         }
-    });
+        backoff = next_backoff(backoff, had_connected);
+
+        match wait_before_retry(backoff, &mut redirects, &wakes).await {
+            Retry::Slept => {}
+            // Both mean the same thing about the wait — do not spend the rest of it — and
+            // differ in nothing this loop has left to do, since the address is re-read at the
+            // top of every iteration anyway.
+            Retry::Woken | Retry::Redirected => backoff = BACKOFF_START,
+            Retry::Gone => return,
+        }
+    }
 }
 
 /// What ended the wait between two attempts.
@@ -915,7 +913,7 @@ enum Retry {
 
 /// Waits out the backoff, unless something better turns up first.
 ///
-/// Extracted from [`spawn_event_stream`] for the reason [`follow`] takes its deadline as an
+/// Extracted from [`event_stream`] for the reason [`follow`] takes its deadline as an
 /// argument: it is the one part of the loop a test can drive, and it touches no socket, so a test
 /// of it races nothing.
 async fn wait_before_retry(
@@ -936,7 +934,7 @@ async fn wait_before_retry(
 /// How long to wait before trying the machine again.
 ///
 /// **A stream that had connected starts over at [`BACKOFF_START`]**, and that half was missing. The
-/// `backoff` in [`spawn_event_stream`] outlives an iteration, and every real-world drop arrives as
+/// `backoff` in [`event_stream`] outlives an iteration, and every real-world drop arrives as
 /// an `Err` — the idle deadline says "The karaoke machine stopped answering." and a socket error says
 /// "The connection dropped (…)" — so the doubling used to apply to attempts that had *worked*. A
 /// machine that blinked through an evening therefore walked the wait out to half a minute, and each
@@ -1292,7 +1290,7 @@ mod tests {
 
         let client = MachineClient::new();
         client.point_at(Api::new(&first_address));
-        spawn_event_stream(client.clone());
+        tokio::spawn(event_stream(client.clone()));
 
         let connection = until(&client, "the first machine", |c| c.online).await;
         assert_eq!(connection.address.as_deref(), Some(first_address.as_str()));
@@ -1338,7 +1336,7 @@ mod tests {
         assert!(!client.answering().await, "there is nothing to ask yet");
 
         client.point_at(Api::new(&address));
-        spawn_event_stream(client.clone());
+        tokio::spawn(event_stream(client.clone()));
         assert!(client.answering().await);
     }
 

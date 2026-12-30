@@ -41,7 +41,7 @@ pub mod views;
 pub use km_remote_flows::{backup, share};
 /// The rest of `km-remote-flows` that every module here draws from. Private, so another crate names
 /// `km_remote_flows` itself.
-use km_remote_flows::{machine, model, words};
+use km_remote_flows::{feed, machine, model, words};
 
 use std::sync::Arc;
 

@@ -40,6 +40,8 @@ replace.
 | `cargo km-build-no-video` | the same three with video declined — `--features km-song/testing,km-api/testing` |
 | `cargo km-test-no-video` | `test --workspace --features km-song/testing,km-api/testing` |
 | `cargo km-lint-no-video` | the same list, through clippy |
+| `cargo km-test-no-pages` | `test -p km-remote-core --no-default-features --features sweep`: the remote as a native app links it, without the web pages |
+| `cargo km-lint-no-pages` | the same, through clippy |
 | `cargo km` | `run -p karaokemachine --features video` |
 | `cargo km-no-video` | `run -p karaokemachine` — no ffmpeg needed, and it says it cannot play video |
 | `cargo km-stream` | `run -p karaokemachine --features video,tray -- --stream` — the **only** spelling that carries the icon in the bar; a plain `cargo km -- --stream` compiles it out |
@@ -63,6 +65,7 @@ replace.
 | `cargo km-library-desktop` | …with `--features desktop`, the icon in the bar and the window |
 | `cargo km-carols` | `run -p km-carols --` |
 | `cargo km-pick` | `run -p km-pick --` |
+| `cargo km-native-assets` | `run -p km-native-assets --`; `--check` compares instead of writing |
 | `cargo km-preview` | `run -p km-display --example preview` |
 | `cargo km-wallpapers` | `run -p km-display --example wallpapers` |
 | `cargo km-icon` | `run -p km-display --example icon` |
@@ -86,7 +89,7 @@ in `.cargo/config.toml`, and `task fmt` forwards to it rather than keeping a cop
 after the verb, as in `km-lint-no-video`. `km-lint-assets` lints the assets *workspace*, where
 `km-admin-lint` would read as linting the one crate of that name.
 
-**`km-lint` and `km-lint-assets` are the two aliases that will not take an extra flag.** Their
+**`km-lint` and its three twins, `-no-video`, `-no-pages` and `-assets`, will not take an extra flag.** Their
 trailing `-- -D warnings` swallows whatever follows, so `cargo km-lint --locked` hands `--locked` to
 clippy as a lint name. That is why `tools/platform/linux/check.sh` spells its own `--locked` clippy
 and test runs out in full. It then *asserts* that the aliases carry the same feature list.
@@ -110,11 +113,12 @@ with a sentence beside each. Neither a cargo alias file nor a directory of scrip
 | `task test` | `cargo km-test`, video included; `task test:no-video` declines it |
 | `task lint` | `cargo km-lint` — clippy over every target, warnings denied, video included |
 | `task fmt` | formats both workspaces: this one's members, and the excluded `tools/cmd/assets` |
-| `task check` | `lint:local`, `lint:pin`, `lint:version`, `lint:sdl`, `lint:modes`, `lint:mdns`, `lint:cargo`, `lint:labels`, `lint:ci`, `fmt:check`, `lint`, then `test` — the pass before a push |
+| `task check` | `lint:local`, `lint:pin`, `lint:version`, `lint:sdl`, `lint:modes`, `lint:mdns`, `lint:cargo`, `lint:labels`, `lint:ci`, `lint:changelog`, `lint:native-assets`, `fmt:check`, `lint`, then `test` — the pass before a push |
 | `task lint:local` | asserts no tracked file names a local path, address or person |
 | `task lint:cargo` | asserts every value in `.cargo/config.toml` is a string, which is what a worktree can inherit without doubling it |
 | `task lint:labels` | asserts every platform and program the bug form offers has a label in `tools/dev/labels.sh` |
 | `task lint:ci` | asserts every file a CI build job reads is a file whose change starts that job |
+| `task native-assets` | writes the native remote's icons and colors for its two projects; `task lint:native-assets` asserts the committed ones match their sources |
 | `task check:linux` | what CI's Linux job runs, in Docker, on this machine |
 | `task dist` | stages every release this platform can carry — the machine, then all eight tools |
 | `task run` | starts the staged machine, at whatever version this workspace is on, and hands the prompt back |
@@ -870,7 +874,7 @@ workflow, is [`What CI runs`](CONTRIBUTING.md#what-ci-runs) in `CONTRIBUTING.md`
 | `crates/playback/km-display` | The SDL3 user interface |
 | `crates/remote/km-remote-flows` | The singer's remote without an interface: the traits it reaches a machine through, the models, the words, the folder codes, the backup file, and the steps behind each button and screen. Used by the pages, by `km-remote-core` and by `km-app` |
 | `crates/remote/km-remote-pages` | The singer's remote — one template set, two modes. Linked into `km-app` for the reduced remote the machine serves at `/`, and into `km-remote` for the full one |
-| `crates/remote/km-remote-core` | The offline remote as a library — the catalog mirror, the favorites, the machine client, discovery and the server. No command line, no data-directory guess, nothing that prints, no signal handler: the desktop, Android and iOS shells each supply those |
+| `crates/remote/km-remote-core` | The offline remote as a library — the catalog mirror, the favorites, the machine client, discovery and, with its `pages` feature, the web server. No command line, no data-directory guess, nothing that prints, no signal handler: the desktop, Android and iOS shells each supply those |
 | `crates/remote/km-remote` | The desktop shell over it: the standalone offline remote, in a window of its own on Windows and macOS |
 | `crates/platform/km-tray` | The icon in the OS icon bar for a tool that runs a web server — so a run with no window is still visible, and can still be closed. Shared by `km-package-builder` and `km-remote` |
 | `crates/platform/km-folders` | One page of the folders under a folder, for the in-page folder picker. Shared by `km-package-builder`, `km-package-simple` and `km-song-sync`, which asks for a folder's MIDI files too |
@@ -884,6 +888,7 @@ workflow, is [`What CI runs`](CONTRIBUTING.md#what-ci-runs) in `CONTRIBUTING.md`
 | `tools/cmd/km-song-sync` | The page that starts the lyric sync editor: paste the words, browse to a MIDI file, press Start |
 | `tools/cmd/assets/km-wallpaper-pack` | Builds a wallpaper pack of photos that lyrics are easy to read over. **In the second workspace** — `tools/cmd/assets` is `exclude`d from this one, see the note in `Cargo.toml` |
 | `tools/dev/km-testkit` | What more than one crate's tests need: a scratch folder that removes itself, and a router driven with no socket. A dev-dependency only |
+| `tools/dev/km-native-assets` | Writes the native remote's icons and colors, from `icons.rs` and from its own color table. Run it after a change to either |
 
 ---
 

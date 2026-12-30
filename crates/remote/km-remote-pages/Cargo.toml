@@ -17,9 +17,6 @@ workspace = true
 km-remote-flows = { workspace = true }
 # The DTOs the pages render. See the note on this edge in `km-remote-flows`' manifest.
 km-api = { workspace = true }
-# `Wait`, the rule for the two forms a queued song's wait takes. The machine's screen draws the same
-# figure through the same rule.
-km-queue = { workspace = true }
 km-songcode = { workspace = true }
 # `Locale`, and the askama filter the templates render the remote's words through.
 sm-locale = { workspace = true, features = ["askama"] }

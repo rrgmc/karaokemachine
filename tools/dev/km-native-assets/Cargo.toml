@@ -1,0 +1,19 @@
+[package]
+name = "km-native-assets"
+description = "Write the native remote's icons and colors, for the Apple and the Android project"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+# **No dependency, so that CI can check the output in `guards`.** That job compiles nothing else, and
+# this builds in about a second.
+[dependencies]
+
+[dev-dependencies]
+km-testkit = { workspace = true }

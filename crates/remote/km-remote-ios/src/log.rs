@@ -50,17 +50,17 @@ pub fn install() {
 /// could in principle be set with a scheme's environment variables, a build somebody is debugging
 /// in Xcode is exactly the build that should already be talking.
 fn filter() -> tracing_subscriber::EnvFilter {
-    // Derived rather than typed: `CARGO_CRATE_NAME` answers for this crate, and the three libraries
+    // Derived rather than typed: `CARGO_CRATE_NAME` answers for this crate, and the libraries
     // below export their own. A filter naming a target that does not exist is not an error
     // anywhere -- it is simply a debug build that says nothing.
     let own = env!("CARGO_CRATE_NAME");
-    let (core, pages, flows) = (
+    let (core, flows, pages) = (
         km_remote_core::LOG_TARGET,
-        km_remote_core::PAGES_LOG_TARGET,
         km_remote_core::FLOWS_LOG_TARGET,
+        km_remote_core::PAGES_LOG_TARGET,
     );
     let default = if cfg!(debug_assertions) {
-        format!("info,{own}=debug,{core}=debug,{pages}=debug,{flows}=debug")
+        format!("info,{own}=debug,{core}=debug,{flows}=debug,{pages}=debug")
     } else {
         "info".to_owned()
     };

@@ -21,6 +21,7 @@ bash tools/dev/check-cargo-config.sh      # or: task lint:cargo  — every value
 bash tools/dev/labels.sh check            # or: task lint:labels — a label for every platform, program and path row
 bash tools/dev/check-ci-paths.sh          # or: task lint:ci     — a file a build job reads starts that job
 bash tools/dist/changelog.sh check        # or: task lint:changelog — every file in changelog.d/ is well formed
+cargo km-native-assets --check             # or: task lint:native-assets — the native remote's icons and colors
 cargo fmt --all
 cargo km-lint                        # clippy over every target, -D warnings
 cargo km-test                        # the test suite
@@ -169,7 +170,7 @@ request. `CI ok` fails when any job failed, and passes when the rest passed or s
 | Job | Runs on | Checks | Skips when |
 |---|---|---|---|
 | `guards` | ubuntu | every text check `task check` runs, shellcheck, fmt for both workspaces | never |
-| `linux` | `debian:13-slim` | `cargo km-lint`, `cargo km-test`: the video build | only Markdown or `docs/` changed |
+| `linux` | `debian:13-slim` | `cargo km-lint`, `cargo km-test`: the video build; `cargo km-lint-no-pages`, `cargo km-test-no-pages`: `km-remote-core` without the web pages | only Markdown or `docs/` changed |
 | `desktop` | windows, macos | `cargo km-lint-no-video`, `cargo km-test-no-video` | only Markdown or `docs/` changed |
 | `assets` | ubuntu | `cargo km-lint-assets`, `cargo km-test-assets` | that directory, the toolchain pin and `ci.yml` are untouched |
 | `supply-chain` | ubuntu | `cargo deny` over both lockfiles: licenses, sources and bans, and advisories on the schedule or on request | only Markdown or `docs/` changed |

@@ -168,14 +168,16 @@ crates/
                            # Android crate above keeps its two crate-types.
   remote/                  # the singer's remote: one set of pages, five hosts
     km-remote-flows/       # the remote with no interface: the four traits, the models, the words
-                           # and their catalogs, the folder codes, the backup file, and the steps
-                           # behind each button and screen. No askama and no route, so a remote
-                           # with native screens can link it.
+                           # and their catalogs, the folder codes, the backup file, the steps behind
+                           # each button and screen, and the feed that turns a machine's events into
+                           # updates. No askama and no route, so a remote with native screens can
+                           # link it.
     km-remote-pages/       # askama templates + htmx handlers serving BOTH modes, with
                            # `Capabilities` as the seam. Linked into karaokemachine for the
                            # online remote at `/` and into km-remote for the offline one.
     km-remote-core/        # the offline remote as a library: mirror, favorites, machine client,
-                           # discovery, and a server with no `main` in it
+                           # discovery. `Core` is all of it with no socket; the `pages` feature
+                           # adds `Server`, with no `main` in it
     km-remote-host/        # what a host has to drive: the four phases, the process-wide
                            # singleton, the non-blocking stop. No platform in any of it.
     km-remote/         # the desktop shell: clap, directories, km-console, tokio::signal
@@ -299,13 +301,16 @@ tools/                     # six folders and nothing loose -- see "How things he
                            # choice. Knows nothing of what it is listing.
     km-testkit/            # what more than one crate's tests need: a scratch folder that removes
                            # itself, and a router driven with no socket. A dev-dependency only.
+    km-native-assets/      # writes the native remote's icons and colors, for Xcode and Gradle, and
+                           # checks the committed ones. No dependency, so CI's `guards` can run it.
     remote/                # dev web remote: one static HTML page + curl/websocat scripts. Staged
                            # as `remote-dev/` beside an executable -- see the note on that name.
   setup/                   # what a build here needs, and where it comes from
     fetch-assets.sh fetch-ffmpeg.sh ffmpeg-pin.sh features.sh
     asset-cache.sh         # where the fetched things live -- one definition, four readers
 ports/                     # the native application shells: machine/android, machine/tizen, remote/android,
-                           # remote/ios. Gradle, Xcode and .NET projects only -- the Rust is in crates/.
+                           # remote/ios, remote-native/apple, remote-native/android. Gradle, Xcode
+                           # and .NET projects only -- the Rust is in crates/.
 icon/                      # generated application icons. NOT under assets/, because nothing reads
                            # them at run time.
 assets/
@@ -378,12 +383,13 @@ They look identical in a grep, and only one of them is free to move.
 and a test asserting the string still passes; `-v` simply stops printing.
 
 So those names are derived rather than typed. A crate's own target is `env!("CARGO_CRATE_NAME")`.
-The ones named from elsewhere use an exported `LOG_TARGET` from `km-remote-pages`, `km-remote-flows`,
-`km-remote-core` and `km-api`. `CARGO_CRATE_NAME` answers only for whoever is compiling, and an
-example is its own crate.
+The ones named from elsewhere use an exported `LOG_TARGET` from `km-remote-flows`,
+`km-remote-pages`, `km-remote-core` and `km-api`. `CARGO_CRATE_NAME` answers only for whoever is
+compiling, and an example is its own crate.
 
-`km-remote-core` re-exports the pages' as `PAGES_LOG_TARGET` and the flows' as
-`FLOWS_LOG_TARGET`. None of the three mobile and desktop shells depends on either crate directly, and a dependency edge is too much to add for a string.
+`km-remote-core` re-exports the pages' as `PAGES_LOG_TARGET` and the flows' as `FLOWS_LOG_TARGET`.
+None of the three mobile and desktop shells depends on those crates directly, and a dependency edge is
+too much to add for a string.
 **The tests keep their literals on purpose.** With the name derived in the code and spelled in the
 test, a rename fails loudly in one place rather than silently in none.
 

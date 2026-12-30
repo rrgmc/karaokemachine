@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by `cargo km-native-assets`. Change icons.rs in km-remote-pages instead. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="17dp"
+    android:viewportWidth="24"
+    android:viewportHeight="17">
+    <path
+        android:pathData="M3.4 0h17.2A3.4 3.4 0 0 1 24 3.4v10.2a3.4 3.4 0 0 1-3.4 3.4H3.4A3.4 3.4 0 0 1 0 13.6V3.4A3.4 3.4 0 0 1 3.4 0zm6.4 4.4v8.2l7.1-4.1z"
+        android:fillColor="#FF000000"
+        android:fillType="evenOdd" />
+</vector>

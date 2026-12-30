@@ -2456,7 +2456,20 @@ The entries above describe the web pages. The native remote follows them except 
 | [Always light](#the-remotes-palette) | Follows the system, with a dark set built from the television's colors | Both platforms expect an app to follow the setting |
 | [One ⋯ switch shows the extra buttons on every row](#where-the-extra-row-actions-live) | A ⋯ menu on each row | It is each platform's usual place for them. The extra actions stay out of sight until somebody asks. The cost is one more tap for a host |
 | [Setup and Host are marks with no word](#setup-is-a-fourth-tab-and-it-is-the-narrow-one) | Every tab has a word | Both platforms ask for one, and their tab bars give each tab the same width |
+| Amber marks as bright as a shape can be | A darker amber for the star, a folder and the progress bar, in the light set | A mark needs 3:1 against what is behind it |
 | One column at every size | A sidebar and a player bar on tablets and the Mac | There is room to keep what is playing in view |
+
+**The icons and the colors are generated.** `cargo km-native-assets` writes them for Xcode and Gradle
+from two sources: `km-remote-pages/src/icons.rs`, and the table in
+`tools/dev/km-native-assets/src/palette.rs`. The output is committed, and `task check` and CI fail
+when it differs. The table names a color by its purpose, such as `action` or `now`, and gives it a
+light and a dark value. The light values are the web page's. The dark ones are built from the
+television's.
+
+**Every color is checked for contrast in both sets**: 4.5:1 for words, and 3:1 for marks and
+controls, on each ground that they stand on. The web page's amber misses that in two places, so the
+native light set is darker there: its star, folder and progress bar, which are below 3:1, and its
+amber words on a pressed button, which are just below 4.5:1. The web page keeps its own values.
 
 **The access level still decides what a menu offers**, as it decides which buttons a web page shows.
 

@@ -6,6 +6,7 @@ use km_api::machine::{MAX_TEMPO_RATIO, MAX_TRANSPOSE, MIN_TEMPO_RATIO};
 use sm_locale::Locale;
 
 use crate::Flows;
+use crate::feed;
 use crate::machine::{RemoteError, Transport};
 use crate::model::PlayerView;
 use crate::phone::Phone;
@@ -120,18 +121,7 @@ impl Flows {
     /// A machine that cannot be reached is not a failure here. The offline app spends most of its
     /// life in exactly this state.
     pub async fn player(&self) -> PlayerView {
-        if !self.machine.answering().await {
-            return PlayerView::unreachable();
-        }
-        let connection = self.machine.connection();
-        match self.machine.state().await {
-            Ok(state) => PlayerView {
-                state,
-                online: connection.online,
-                demo: connection.features.demo,
-            },
-            Err(_) => PlayerView::unreachable(),
-        }
+        feed::player_view(self.machine.as_ref()).await
     }
 
     /// The song that plays, with why each refused control is refused.

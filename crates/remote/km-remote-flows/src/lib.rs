@@ -17,6 +17,7 @@
 //! | [`player`] | the song that plays, and every control over it |
 //! | [`singers`] | the singers on this phone, and the songs each one asked for |
 //! | [`host`] | running the evening: the singers, the requests, and adding songs for people |
+//! | [`feed`] | what changed on the machine, as it changes |
 //!
 //! **Nothing here names HTML, a cookie or a route.** An interface that is not a web page links this
 //! crate and gets none of the three. `axum` is in the dependency tree all the same, through `km-api`,
@@ -28,6 +29,7 @@ pub mod access;
 pub mod backup;
 pub mod browse;
 pub mod escape;
+pub mod feed;
 pub mod host;
 pub mod machine;
 pub mod model;

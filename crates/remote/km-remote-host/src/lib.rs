@@ -88,7 +88,7 @@ fn failure_slot() -> &'static Mutex<Option<String>> {
 ///
 /// **A client rather than the address `Server::open` found, and that distinction is the whole
 /// point.** An `Option<String>` written once by [`publish`] out of `Ready::machine` is a snapshot of
-/// what phase 2 turned up; `Server::machine_watch` re-points the client every time it finds a
+/// what phase 2 turned up; `Core::machine_watch` re-points the client every time it finds a
 /// machine afterwards, and none of that reaches a snapshot, so the answer is frozen for the life of
 /// the run.
 ///

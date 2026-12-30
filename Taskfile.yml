@@ -204,10 +204,14 @@ tasks:
   # alone leaves a change to those compiling green here and broken there.
   # tools/platform/linux/check.sh runs the same two, and this pair is what makes the local run agree
   # with the containerised one.
+  #
+  # **And `km-remote-core` a second time, without its web pages.** A remote with native screens links
+  # that build, and a workspace build never makes it.
   test:
-    desc: 'The test suite, video included, and tools/cmd/assets -- `cargo km-test`'
+    desc: 'The test suite, video included, the remote without its pages, and tools/cmd/assets -- `cargo km-test`'
     cmds:
       - cargo km-test {{.CLI_ARGS}}
+      - cargo km-test-no-pages {{.CLI_ARGS}}
       - cargo km-test-assets {{.CLI_ARGS}}
 
   test:no-video:
@@ -221,9 +225,10 @@ tasks:
   # warnings -p km-audio` and fail describing a rustc flag nobody typed. Narrowing a clippy run is
   # `cargo clippy -p km-audio ...` spelled out, which is what the alias is short for anyway.
   lint:
-    desc: 'Clippy over every target, warnings denied, video included, and tools/cmd/assets'
+    desc: 'Clippy over every target, warnings denied, video included, the remote without its pages, and tools/cmd/assets'
     cmds:
       - cargo km-lint
+      - cargo km-lint-no-pages
       - cargo km-lint-assets
 
   lint:no-video:
@@ -242,6 +247,12 @@ tasks:
     cmds:
       - cargo km-fmt
       - cargo km-fmt-assets
+
+  # Never part of `build`: what it writes is committed, and it changes only with its sources.
+  native-assets:
+    desc: 'Write the native remote''s icons and colors, for its Apple and Android projects'
+    cmds:
+      - cargo km-native-assets
 
   fmt:check:
     desc: '...check the formatting instead of applying it'
@@ -345,6 +356,15 @@ tasks:
     cmds:
       - '"{{.SH}}" tools/dist/changelog.sh check'
 
+  # The native remote's icons and colors are committed, because neither Xcode nor Gradle can run the
+  # program that writes them. This asserts they are what `icons.rs` and the color table say. The
+  # program has no dependency and builds in about a second. The standing decision is `What the native
+  # remote draws differently` in docs/decisions/remotes.md.
+  lint:native-assets:
+    desc: 'Check that the native remote''s committed icons and colors match their sources'
+    cmds:
+      - cargo km-native-assets --check
+
   # In the order a failure is cheapest to read: the text checks are a second each and say one
   # line, formatting says one thing, clippy says a few, and the test suite is the long one. `check:linux`
   # below is the part that only fails on Linux, and CI's `linux` job runs its equivalent.
@@ -354,7 +374,7 @@ tasks:
   # `task build:no-video` is how you confirm the video-less tree still compiles. CI's `linux` job runs
   # the same build; its Windows and macOS jobs run the `-no-video` twins.
   check:
-    desc: 'The pass before a push -- local refs, the two pins, the SDL Java, script modes, the daemon, cargo config, issue labels, the CI paths, the changelog entries, formatting, clippy, then the tests'
+    desc: 'The pass before a push -- local refs, the two pins, the SDL Java, script modes, the daemon, cargo config, issue labels, the CI paths, the changelog entries, the native remote''s icons and colors, formatting, clippy, then the tests'
     cmds:
       - task: lint:local
       - task: lint:pin
@@ -366,6 +386,7 @@ tasks:
       - task: lint:labels
       - task: lint:ci
       - task: lint:changelog
+      - task: lint:native-assets
       - task: fmt:check
       - task: lint
       - task: test

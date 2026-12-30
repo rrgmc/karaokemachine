@@ -7,20 +7,21 @@ use km_songcode::SongCode;
 use sm_locale::Locale;
 
 use crate::Flows;
+use crate::feed;
 use crate::machine::{RemoteError, Transport};
-use crate::model::{PlayerView, QueueRow};
+use crate::model::{PlayerView, QueueRow, queue_waits};
 use crate::phone::{Kept, Phone, new_device_id};
 use crate::said::{Said, message_for, say};
 use crate::words;
 
 /// The queue, worded for one reader.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct QueueView {
+pub struct QueueList {
     /// The songs that wait, first to last.
     pub rows: Vec<QueueRow>,
 }
 
-impl QueueView {
+impl QueueList {
     /// The list for one queue.
     ///
     /// `remaining_ms` is the time left in the playing song, `None` when its length is not known.
@@ -59,30 +60,13 @@ impl QueueView {
     }
 }
 
-/// The wait each entry shows, which also decides whether the list is worth drawing again.
-///
-/// `None` for an entry whose machine sent no figure to state one from, and for every entry while
-/// the playing song's time left is not known.
-#[must_use]
-pub fn queue_waits(entries: &[QueueEntryDto], remaining_ms: Option<u32>) -> Vec<Option<Wait>> {
-    entries
-        .iter()
-        .map(|entry| {
-            let remaining_ms = remaining_ms?;
-            entry
-                .ahead_ms
-                .map(|ahead_ms| Wait::of(remaining_ms, ahead_ms))
-        })
-        .collect()
-}
-
 /// The queue and the song that plays, read at one moment so that the waits agree with both.
 #[derive(Debug, Clone, PartialEq)]
 pub struct QueueScreen {
     /// What plays.
     pub playing: PlayerView,
     /// What waits.
-    pub queue: QueueView,
+    pub queue: QueueList,
 }
 
 /// A press on an entry of the queue.
@@ -105,7 +89,7 @@ impl QueueMove {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct QueueAnswer {
     /// The queue the machine really holds, read after the press.
-    pub queue: QueueView,
+    pub queue: QueueList,
     /// Why it did not happen.
     pub said: Option<Said>,
 }
@@ -200,14 +184,7 @@ pub struct SongAnswer {
 impl Flows {
     /// The songs that wait, or none from a machine that has not answered.
     pub async fn queue_entries(&self) -> Vec<QueueEntryDto> {
-        if !self.machine.answering().await {
-            return Vec::new();
-        }
-        self.machine
-            .queue()
-            .await
-            .map(|queue| queue.entries)
-            .unwrap_or_default()
+        feed::queue_entries(self.machine.as_ref()).await
     }
 
     /// The queue and what plays.
@@ -220,9 +197,9 @@ impl Flows {
     }
 
     /// The queue, given the time left in the playing song.
-    async fn queue(&self, remaining_ms: Option<u32>, locale: Locale) -> QueueView {
+    async fn queue(&self, remaining_ms: Option<u32>, locale: Locale) -> QueueList {
         let online = self.machine.connection().online;
-        QueueView::of(&self.queue_entries().await, online, remaining_ms, locale)
+        QueueList::of(&self.queue_entries().await, online, remaining_ms, locale)
     }
 
     /// Moves an entry one place, or takes it out.
@@ -698,7 +675,7 @@ mod tests {
             .flows
             .queue_entries()
             .await;
-        let view = QueueView::of(&entry, false, Some(0), Locale::English);
+        let view = QueueList::of(&entry, false, Some(0), Locale::English);
         assert!(!view.rows[0].can_remove);
 
         let stage = Stage::with(FakeMachine::away());

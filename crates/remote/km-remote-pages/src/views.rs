@@ -23,7 +23,7 @@ use km_remote_flows::access::access_key;
 use km_remote_flows::browse::{ArtistLine, FolderLine};
 use km_remote_flows::host::{HostLists, HostSinger};
 use km_remote_flows::player::NowCard;
-use km_remote_flows::queue::QueueView;
+use km_remote_flows::queue::QueueList;
 use km_remote_flows::said::{Said, Tone};
 use km_remote_flows::singers::{MySong, MySongs, PhoneSinger, WaitingSong, color_of};
 use km_songcode::SongCode;
@@ -1327,8 +1327,8 @@ pub struct QueueBlock {
     pub rows: Vec<QueueRow>,
 }
 
-impl From<QueueView> for QueueBlock {
-    fn from(view: QueueView) -> Self {
+impl From<QueueList> for QueueBlock {
+    fn from(view: QueueList) -> Self {
         Self { rows: view.rows }
     }
 }
@@ -1346,7 +1346,7 @@ impl QueueBlock {
         remaining_ms: Option<u32>,
         locale: Locale,
     ) -> Self {
-        QueueView::of(entries, online, remaining_ms, locale).into()
+        QueueList::of(entries, online, remaining_ms, locale).into()
     }
 }
 
