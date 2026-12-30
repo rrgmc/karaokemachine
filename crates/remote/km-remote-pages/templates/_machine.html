@@ -26,8 +26,8 @@
   {% endmatch %}
 
   <div class="hint">
-    {% match how_key() %}
-    {% when Some with (key) %}{{ key|t }} &middot;
+    {% match how %}
+    {% when Some with (how) %}{{ how }} &middot;
     {% when None %}
     {% endmatch %}
     {{ songs_line }}

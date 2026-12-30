@@ -28,6 +28,9 @@ km-songcode = { workspace = true }
 # implies, so a song found by the search box and the same song under its initial cannot disagree
 # about what it starts with.
 km-song = { workspace = true }
+# Drawing a folder's share code as modules, which each interface paints in its own way. Neither of
+# the crate's two renderers is asked for.
+qrcode = { workspace = true }
 # The remote's own words. No `askama` feature: rendering one into markup is `km-remote-pages`'.
 sm-locale = { workspace = true }
 # `SongKind` and `PackageFlags`, which a model and a row carry. Also the compiled-in ISO 639-1 table,

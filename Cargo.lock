@@ -2910,6 +2910,7 @@ dependencies = [
  "km-song",
  "km-songcode",
  "percent-encoding",
+ "qrcode",
  "serde",
  "serde_json",
  "sm-locale",

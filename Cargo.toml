@@ -452,8 +452,8 @@ sdl3-ttf-sys = { version = "0.7.2", features = [
 image = { version = "0.25.10", default-features = false, features = ["jpeg", "png", "webp"] }
 # **`default-features = false`, and each consumer names what it draws with.** The defaults are
 # `image` and `svg`, which are two renderers; the crate's own `QrCode::new` and `to_colors` need
-# neither, and that raw module matrix is all `km-display` and the machine want -- they draw the code
-# with SDL. Turning them off here is what lets `km-remote-pages` ask for `svg` alone: cargo refuses a
+# neither, and that raw module matrix is all `km-display`, the machine and `km-remote-flows` want.
+# Turning them off here is what lets `km-remote-pages` ask for `svg` alone: cargo refuses a
 # member's `default-features = false` when the workspace entry does not already say it, so the choice
 # has to be made in this table rather than at each use.
 qrcode = { version = "0.14.1", default-features = false }

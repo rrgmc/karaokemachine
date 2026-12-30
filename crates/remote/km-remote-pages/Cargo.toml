@@ -27,12 +27,11 @@ km-kmpkg = { workspace = true }
 # that hands one over with `Remote::with_updates` has it; the machine's own remote does not.
 km-updates = { workspace = true }
 
-# Drawing a folder's share code. **`default-features = false, features = ["svg"]`, and the opt-out is
-# the point**: the default features pull in the `image` crate, and this library is compiled into the
-# appliance's binary, into `km-remote`, into an APK and into an iOS app — none of which has any use
-# for a raster encoder. The `svg` feature is pure string formatting with no dependency at all. The
-# workspace entry keeps its defaults for `km-display`, which wants the module matrix and neither
-# renderer.
+# Painting a folder's share code as an SVG, from the modules `km-remote-flows` hands over.
+# **`features = ["svg"]` and not the defaults**, which pull in the `image` crate: this library is
+# compiled into the appliance's binary, into `km-remote`, into an APK and into an iOS app, and none
+# of them has any use for a raster encoder. The `svg` feature is pure string formatting with no
+# dependency at all.
 qrcode = { workspace = true, default-features = false, features = ["svg"] }
 
 askama = { workspace = true }
