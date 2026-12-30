@@ -1,0 +1,126 @@
+import SwiftUI
+
+/// A singer's name, in the one color that this singer has everywhere.
+struct Singer: Equatable {
+    let name: String
+    /// The singer's number at the machine, or none for a name with no singer behind it.
+    let id: UInt64?
+
+    var color: Color {
+        guard let id else { return Color(.textDim) }
+        return Color(Self.colors[Int(id % UInt64(Self.colors.count))])
+    }
+
+    private static let colors: [ColorResource] = [
+        .singer0, .singer1, .singer2, .singer3, .singer4, .singer5, .singer6, .singer7,
+    ]
+
+    /// The name as part of a longer line.
+    var text: Text {
+        Text(verbatim: name).foregroundStyle(color).fontWeight(.semibold)
+    }
+}
+
+/// One entry of a row's ⋯ menu. The access level decides which entries exist, so a phone is never
+/// shown one that it may not use. `unavailable` is for one that is refused now, and says why.
+struct RowAction: Identifiable {
+    let title: String
+    let icon: ImageResource
+    var isDestructive = false
+    var unavailable: String?
+    let perform: () -> Void
+
+    var id: String { title }
+}
+
+/// The entries themselves, for the ⋯ menu and for a long press or a right click.
+struct RowActionItems: View {
+    let actions: [RowAction]
+
+    var body: some View {
+        ForEach(actions) { action in
+            Button(role: action.isDestructive ? .destructive : nil, action: action.perform) {
+                // The system reads a second text as the entry's subtitle.
+                Text(verbatim: action.title)
+                if let reason = action.unavailable { Text(verbatim: reason) }
+                Image(action.icon)
+            }
+            .disabled(action.unavailable != nil)
+        }
+    }
+}
+
+/// The ⋯ at the end of a row. With nothing to offer, it is not drawn.
+struct MoreMenu: View {
+    let label: String
+    let actions: [RowAction]
+
+    var body: some View {
+        if !actions.isEmpty {
+            Menu {
+                RowActionItems(actions: actions)
+            } label: {
+                Mark(.more)
+            }
+            .menuStyle(.button)
+            .menuIndicator(.hidden)
+            .buttonStyle(.remote(.plain, .round))
+            .accessibilityLabel(label)
+            .help(label)
+        }
+    }
+}
+
+extension View {
+    /// The row's ⋯ menu, on a long press or a right click as well.
+    @ViewBuilder func rowMenu(_ actions: [RowAction]) -> some View {
+        if actions.isEmpty {
+            self
+        } else {
+            contextMenu { RowActionItems(actions: actions) }
+        }
+    }
+}
+
+/// The answer to a press, in the place of the row's buttons.
+struct RowBadge: View {
+    struct Answer: Equatable {
+        enum Level { case plain, good, now }
+
+        let text: String
+        var level = Level.good
+    }
+
+    /// How long it stays before the buttons come back. Whoever shows it takes it away.
+    static let duration = Duration.seconds(3)
+
+    let answer: Answer
+
+    var body: some View {
+        Text(verbatim: answer.text)
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(ink)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 6)
+            .background(ground, in: .capsule)
+            // As high as the buttons, so the list does not move under a finger.
+            .frame(minHeight: touchTarget)
+            .onAppear { AccessibilityNotification.Announcement(answer.text).post() }
+    }
+
+    private var ink: Color {
+        switch answer.level {
+        case .plain: Color(.textDim)
+        case .good: Color(.good)
+        case .now: Color(.now)
+        }
+    }
+
+    private var ground: Color {
+        switch answer.level {
+        case .plain: Color(.surface)
+        case .good: Color(.goodSoft)
+        case .now: Color(.nowSoft)
+        }
+    }
+}

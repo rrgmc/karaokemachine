@@ -1042,7 +1042,7 @@ built:
 - the **author line** in `README.md` and in the two site footers;
 - the `.deb` `maintainer` field and the installer's `AppPublisher`;
 - the repository URL and the bundle id `com.rrgmc.karaokemachine`;
-- the **Apple team identifier** in `ports/remote/ios/project.yml`;
+- the **Apple team identifier** in the iOS applications' `project.yml` files;
 - the two **Developer ID certificate common names** in `tools/platform/macos/installer.sh`.
 
 The team identifier is the one that has to be argued rather than assumed. It is ten characters that

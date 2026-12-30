@@ -2485,6 +2485,10 @@ when it differs. The table names a color by its purpose, such as `action` or `no
 light and a dark value. The light values are the web page's. The dark ones are built from the
 television's.
 
+**Key and tempo keep the web page's shape on iOS**, two round buttons with the value between them.
+The system's stepper has no room for the value, and each half of it is 32 points high. A touch target
+here is at least 44.
+
 **Every color is checked for contrast in both sets**: 4.5:1 for words, and 3:1 for marks and
 controls, on each ground that they stand on. The web page's amber misses that in two places, so the
 native light set is darker there: its star, folder and progress bar, which are below 3:1, and its
