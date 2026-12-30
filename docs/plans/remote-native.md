@@ -1,0 +1,250 @@
+# Plan: the offline remote with native screens
+
+**What.** `km-remote-native`: the offline remote as three native apps, on iOS, Android and macOS. Each
+app does what `km-remote` does today and draws it with its platform's own controls. It keeps the
+current remote's icons, colors and meanings.
+
+**It is a trial.** The current remote stays, unchanged for the person using it. The native apps
+install beside it. Milestone 10 decides whether they replace it. Windows and Linux may follow and are
+not planned here.
+
+**The work lives on the branch `remote-native`, not on `master`.** See
+[How the branch works](#how-the-branch-works).
+
+## What was chosen
+
+| Question | Answer |
+|---|---|
+| What the apps are built on | The Rust core that the current remote runs on, called through generated bindings ([UniFFI](https://mozilla.github.io/uniffi-rs/)). No web server and no web view inside the app |
+| iOS and macOS | One SwiftUI project with two apps. iOS 17 and macOS 14 are the minimum |
+| Android | Kotlin, Jetpack Compose and Material 3. Android 8 (API 26) is the minimum, as today |
+| Order | iOS, then Android, then macOS |
+| Dark mode | The apps follow the system. The web pages stay light |
+| Tablets and the Mac | A sidebar, the list beside it, and a player bar that is always visible |
+| Favorites | The app starts empty and restores the backup file that the current remote saves |
+| Packaging | Local builds only, until milestone 10 |
+
+## How it is built
+
+```
+SwiftUI (iOS, macOS)      Compose (Android)
+          \                  /
+        km-remote-native            UniFFI: typed calls, and a stream of updates
+                |
+        km-remote-core              catalog copy, favorites, machine client, discovery, sync
+                |
+        km-remote-flows             what each action does, and every sentence it says
+                |
+        km-remote-pages             the web pages: templates and routes, for the current remote
+                                    (depends on km-remote-flows; the native apps do not link it)
+```
+
+**`km-remote-flows` is new, and it is the main Rust change.** Today the steps behind each button are
+inside the web handlers in `km-remote-pages/src/handlers.rs`. *Play now*, for example, queues the
+song, moves it to the front, then skips or plays. The handler mixes those steps with cookies and HTML.
+The native apps need the steps without the HTML, and
+[`One implementation of each operation`](../decisions/remotes.md#one-implementation-of-each-operation)
+rules out a second copy. So these move to `km-remote-flows`:
+
+- the four traits `Songs`, `Machine`, `Favorites` and `Connect`, and the models in `model.rs`;
+- the folder codes (`share.rs`), the backup file (`backup.rs`), and the messages (`words.rs`, `i18n/`);
+- the steps behind each action, which return a typed result instead of a page.
+
+`km-remote-pages` keeps the templates, the routes, the cookies and the event stream. `km-remote-core`
+gets a cargo feature `pages`, on by default, for the server. It also gets a way to open the remote
+without a socket, because `Server::open` takes a bound one today.
+
+**`km-remote-native` holds the bindings and one session object.**
+
+- Calls are `async`. They become `async` functions in Swift and `suspend` functions in Kotlin.
+- One listener receives typed updates: player, position, queue, connection, requests and singers.
+  This is the web pump's logic without the rendering. A position goes out once a second at most.
+- `resume()` replaces the page's fresh stream. It makes the core try the machine at once when the app
+  returns to the front.
+- Preferences that are cookies today (singer, seats, code, hidden packages, language) become one file
+  in the app's data folder. The core reads and writes it, so both languages share one implementation.
+
+**The words stay in the Rust catalogs**, in English and Brazilian Portuguese, and the apps ask for
+them by key. Only text that the system shows itself, such as the camera permission, lives in a
+platform file.
+
+**The icons come from one source.** A small tool turns the marks in `icons.rs` into an Apple asset
+catalog and Android vector drawables, and a check fails when they differ. Parts that the platform
+draws itself keep the platform's mark: the back button, the search field, the system share sheet.
+
+**The colors come from one table** with a light and a dark value for each name. Light is today's
+`app.css`. Dark uses the television's blue and amber, checked for contrast. Blue still means *this can
+be pressed*, and amber still means *this is happening now*. Android's wallpaper-based colors stay off,
+because they would remove those meanings.
+
+**Discovery stays as it is on each platform**: mDNS on Android and macOS, with Android's multicast
+lock held by the app, and the subnet sweep on iOS.
+
+### Where the files go
+
+| Path | Holds |
+|---|---|
+| `crates/remote/km-remote-flows` | the steps, the models, the words |
+| `crates/remote/km-remote-native` | the UniFFI bindings |
+| `ports/remote-native/apple` | the XcodeGen project: `Shared`, `iOS`, `macOS` |
+| `ports/remote-native/android` | the Gradle project |
+| `tools/port/remote-native/apple`, `.../android` | the build scripts, which mirror `ports/` |
+
+The app ID is `com.rrgmc.karaokemachine.remotenative` on every platform. A last part of `.native` is
+not possible: `native` is a reserved word in Java, so Android refuses it in a package name. The name
+under the icon is *KM Native* during the trial.
+
+## What the person sees
+
+| Today | iPhone | Android phone | iPad, Android tablet, Mac |
+|---|---|---|---|
+| Tab bar: Songs, Now, Queue, Host, Setup | Tab bar | Navigation bar | Sidebar. On the Mac, Setup is the Settings window (`⌘,`) |
+| Songs, Artists, Favorites switch | Segmented control | Segmented buttons | Sidebar entries |
+| Search box | `.searchable` | Search bar | Search field in the toolbar, `⌘F` on the Mac |
+| Language, A–Z and tag pickers | Menus and removable chips | Filter chips with menus | The same, in one row |
+| `+` and the star on a song | Buttons on the row | Buttons on the row | Buttons on the row |
+| ⋯ shows *next*, *now*, *no singer* on every row | ⋯ menu on the row, also by long press | The same | The same, also by right click |
+| Folder sheet for the star | Sheet | Bottom sheet | Popover |
+| Player card on Now | Native stepper, slider and switch | Material controls | Player bar, with the full card one click away |
+| Transport folded away on Queue | Folded, one tap to open | Folded, one tap to open | In the player bar |
+| Toast and row badge | Banner at the top, and the row badge | Snackbar, and the row badge | Banner, and the row badge |
+| Reordering and removing in the queue | ⋯ menu, plus drag and swipe | ⋯ menu, plus drag and swipe | ⋯ menu, plus drag |
+| QR code for a folder | Drawn natively; read by the camera | The same | The same, with the Mac's camera |
+| Backup file | Files picker and share sheet | System file picker and share sheet | Save and open panels |
+
+**These differ from today on purpose:**
+
+- The ⋯ is a menu on each row. Today it is one switch that shows extra buttons on all rows.
+- Every tab has a word under its icon, as both platforms ask. Host and Setup have none today.
+- Swipe and drag are extra ways in. Nothing is reachable only by a gesture.
+- Dark mode.
+- No notice about a newer release, because the trial has no releases.
+
+**These stay the same, by decision:** no lyrics, no scoring, the
+[phone is never held awake](../decisions/remotes.md#a-remote-never-holds-a-phone-awake), no service in
+the background, controls that the song refuses are drawn and disabled with the reason, and the
+offline banner waits before it says anything.
+
+**Left out of the trial:** widgets, Live Activities, lock-screen controls, watch apps, app stores.
+
+## How the branch works
+
+- `remote-native` starts from `master`.
+- Each piece of work has its own worktree and a pull request with `--base remote-native`. The
+  existing CI runs on it, because `ci.yml` starts for a pull request into any branch.
+- `master` is merged into `remote-native` before each milestone starts, and after any large change to
+  `crates/remote/`. It is never rebased.
+- Nothing goes from `remote-native` to `master` before milestone 10.
+- Changelog fragments wait for milestone 10, because nobody who uses a release sees this work earlier.
+
+**The main risk is milestone 1.** It moves code out of files that `master` changes every week. It is
+therefore done first and quickly, in small pull requests that only move code, and `master` is merged
+in after each one.
+
+## Milestones
+
+Each one ends with something that can be tried. A milestone is finished when its tests pass and the
+app was run on a simulator or device against a real machine, not only compiled.
+
+### 0. The decision and the branch
+
+- [x] Push `remote-native`, with this plan as its first pull request.
+- [x] Entries in [`remotes.md`](../decisions/remotes.md): the native remote and why it is a trial; the
+      Rust core behind native screens; dark mode for the native apps only; the sidebar and player bar.
+- [x] An entry for the new dependencies. The current Android app has none by decision; Compose and
+      UniFFI's runtime end that for this app only.
+
+### 1. `km-remote-flows`
+
+- [ ] Move the traits, models, words, folder codes and backup file. No change in behavior.
+- [ ] Move the steps, one group for each pull request: songs and queue, singers and requests, host,
+      favorites, sharing and backup, machine and settings. Each returns a typed result.
+- [ ] `km-remote-pages` calls them. Its page tests pass unchanged, which proves that the current
+      remote still behaves the same.
+- [ ] `km-remote-core` opens without a socket, and builds without the `pages` feature.
+
+### 2. The bindings
+
+- [ ] `km-remote-native` with the session, the calls, the updates and the preferences file.
+- [ ] Rust tests against `km_api`'s `TestMachine`: start, queue a song, lose the machine, find it
+      again.
+- [ ] One Swift test and one Kotlin test on the desktop that load the library, call it and receive an
+      update. The Kotlin test comes this early so that a fault in the bindings is found before
+      Android starts.
+- [ ] The library builds for the iOS device and simulator, macOS, and both Android ABIs. Check that
+      the Android libraries support 16 KB memory pages, UniFFI's JNA dependency included.
+- [ ] The icon and color tool, with its check.
+
+### 3. iOS: find a machine and browse
+
+- [ ] The XcodeGen project, the build script and `task build:ios:remote-native`.
+- [ ] Colors, icons, rows, buttons, banner and badge as shared SwiftUI pieces, with a preview of each
+      in light and dark.
+- [ ] First start: the local network permission, finding a machine, typing an address, the catalog
+      download.
+- [ ] Songs and Artists: search, language, A–Z, tags, endless scrolling, hidden packages, and coming
+      back to the same row within two hours.
+- [ ] **Try it:** browse and search with the machine on, then with it off.
+
+### 4. iOS: sing
+
+- [ ] `+` with the *already in the queue* question, and the ⋯ menu.
+- [ ] Now: key, tempo, music volume, melody, position, demo song.
+- [ ] Queue: waits, this phone's own songs, waiting requests, move, remove, transport.
+- [ ] Singer names, several singers on one phone, and the access code. Controls appear by access
+      level.
+- [ ] Coming back from the background shows the current state without a tap.
+- [ ] **Try it:** use it for an evening beside the current remote.
+
+### 5. iOS: favorites
+
+- [ ] Folders, the star, the folder sheet, and favorites that find their song again after a package
+      changes.
+- [ ] Send and receive a folder by QR code, in both directions with the current remote. The reader
+      uses AVFoundation, because VisionKit's scanner does not run on every device that has iOS 17.
+- [ ] Backup and restore, with a file saved by the current remote.
+
+### 6. iOS: complete
+
+- [ ] The Host tab: accept, decline, add for a singer, merge, reissue and remove singers, open and
+      close requests, new evening.
+- [ ] The rest of Setup: machine card, rescan, language, packages, version.
+- [ ] The iPad layout: sidebar and player bar.
+- [ ] VoiceOver, large text, landscape, Portuguese.
+- [ ] Every route of `km-remote-pages` is checked against the app. A missing one is built or listed
+      above as a difference.
+- [ ] A CI job that compiles the app, under `ci-ok`'s `needs`.
+- [ ] **Stop and decide:** is the result good enough to build Android and macOS? What the design got
+      wrong is corrected here, before it is copied.
+
+### 7. Android: browse and sing
+
+- [ ] The Gradle project, the build script and `task build:android:remote-native`.
+- [ ] The shared Compose pieces, in light and dark.
+- [ ] First start, with the multicast lock held while the app is visible.
+- [ ] Everything in milestones 3 and 4, with Android's back gesture and edge-to-edge drawing.
+- [ ] **Try it:** on a phone, with the current remote beside it.
+
+### 8. Android: complete
+
+- [ ] Everything in milestones 5 and 6: favorites, QR codes (CameraX and ZXing, with no Google Play
+      services), backup, host, setup.
+- [ ] The tablet layout, TalkBack, large text, rotation, Portuguese.
+- [ ] A CI job that compiles the app.
+
+### 9. macOS
+
+- [ ] The macOS app from the shared SwiftUI code: sidebar, player bar, Settings window.
+- [ ] The menu bar with a shortcut for each command, right click on rows, and the window's size and
+      place kept.
+- [ ] Save and open panels for the backup, and the camera for QR codes.
+- [ ] Its data folder is its own, so it runs beside the current remote.
+
+### 10. Replace, keep both, or stop
+
+- [ ] Decide for each platform, and record it in `docs/decisions/`.
+- [ ] If it stays: merge `remote-native` into `master` in one pull request, with release packaging,
+      signing, `BUILDING.md`, `DEPLOYING.md`, the manual and the changelog.
+- [ ] If it replaces the current app: decide how favorites move without a manual backup. Taking over
+      the current app ID is one way.
+- [ ] Move what was found to `docs/architecture/`, and delete this plan.
