@@ -1,0 +1,246 @@
+import Foundation
+import KmRemoteNative
+import Observation
+
+/// Everything that the screens read. It holds the one session, and turns each of its updates into
+/// state on the main actor.
+///
+/// **There is one, and every screen reads it** from the environment. A screen that appears asks for
+/// nothing that is here. What only one screen shows, such as a page of songs, that screen's own model
+/// reads through `ask`.
+@MainActor @Observable
+final class RemoteStore {
+    enum Phase: Equatable {
+        case opening
+        /// The session did not open, and why.
+        case failed(String)
+        case open
+    }
+
+    /// How long things wait. A test makes them short.
+    struct Waits {
+        /// Before a machine that does not answer is worth a word. A phone that comes back to the front
+        /// is offline for less than a second.
+        var trying = Duration.seconds(5)
+        /// The strip is red for this long, and quiet after it.
+        var lost = Duration.seconds(8)
+        var notice = NoticeBanner.duration
+        var badge = Duration.seconds(3)
+    }
+
+    private(set) var phase = Phase.opening
+    private(set) var session: Session?
+    private(set) var words: Wording
+
+    // What the session tells, each the newest.
+    private(set) var connection = Connection(
+        online: false, address: nil, name: nil, reason: nil, hasDemo: false, hasSongBook: false)
+    private(set) var now: NowCard?
+    private(set) var position: PositionRecord?
+    private(set) var queue: [QueueRecord] = []
+    private(set) var waiting: [WaitingSong] = []
+    private(set) var singers: PhoneSingers?
+    private(set) var mySongs: MySongs?
+    private(set) var host: HostLists?
+    private(set) var access: AccessState?
+    private(set) var copying = CopyProgress.idle
+
+    /// Whether this device holds a song list. Without one, the app shows the first start.
+    private(set) var hasSongs = false
+    /// Another number whenever a list of songs has to be read again. See `songsChanged()`.
+    private(set) var songsVersion = 0
+    /// Whether the system refuses this app the local network.
+    private(set) var isNetworkDenied = false
+
+    /// The tab on the screen.
+    var tab = AppTab.songs
+
+    private(set) var notice: Notice?
+    /// The strip at the top of the tabs, or none while the machine answers.
+    private(set) var strip: ConnectionStrip.State?
+    /// The answer on each row that was just pressed, by the song's number.
+    private(set) var badges: [Int32: RowBadge.Answer] = [:]
+
+    private let waits: Waits
+    private let network: LocalNetwork?
+    private var noticeEnds: Task<Void, Never>?
+    private var stripMoves: Task<Void, Never>?
+    private var badgesEnd: [Int32: Task<Void, Never>] = [:]
+
+    init(languages: [String], waits: Waits = Waits(), network: LocalNetwork? = nil) {
+        words = Wording(languages: languages)
+        self.waits = waits
+        self.network = network
+    }
+
+    // MARK: Opening
+
+    /// Opens the session and follows it. The screens are there before any machine is found.
+    func open(_ opening: () async throws -> Session) async {
+        phase = .opening
+        do {
+            let session = try await opening()
+            words = Wording(session.words())
+            connection = session.connection()
+            hasSongs = try await !session.packages().isEmpty
+            self.session = session
+            try session.follow(listener: self)
+            phase = .open
+            connectionChanged()
+        } catch {
+            phase = .failed(sentence(of: error).text)
+        }
+    }
+
+    /// The app is in front again.
+    func resume() {
+        guard let session else { return }
+        // What was on the strip is as old as the moment the app went away.
+        settleStrip()
+        connectionChanged()
+        session.resume()
+    }
+
+    // MARK: Asking
+
+    /// Asks the session for something, and shows the sentence when it fails.
+    @discardableResult
+    func ask<Answer>(_ work: @MainActor (Session) async throws -> Answer) async -> Answer? {
+        guard let session else { return nil }
+        do {
+            return try await work(session)
+        } catch {
+            say(sentence(of: error))
+            return nil
+        }
+    }
+
+    /// The sentence of any failure. Every one of the session's has its own.
+    func sentence(of error: any Error) -> Said {
+        if case SessionError.Failed(_, let said) = error { return said }
+        return Said(tone: .bad, text: words("error-failed"))
+    }
+
+    /// Makes every list of songs read its rows again: after another package choice, a favorite or a
+    /// language.
+    func songsChanged() { songsVersion += 1 }
+
+    // MARK: Saying
+
+    /// Shows a sentence in the banner. A newer one takes its place.
+    func say(_ said: Said) {
+        notice = Notice(said)
+        noticeEnds?.cancel()
+        noticeEnds = after(waits.notice) { $0.notice = nil }
+    }
+
+    /// Shows the answer to a press on a song's own row.
+    func mark(_ number: Int32, _ answer: RowBadge.Answer) {
+        badges[number] = answer
+        badgesEnd[number]?.cancel()
+        badgesEnd[number] = after(waits.badge) {
+            $0.badges[number] = nil
+            $0.badgesEnd[number] = nil
+        }
+    }
+
+    // MARK: What this phone may do
+
+    var offers: Offers { access?.offers ?? .none }
+
+    /// The tabs that this phone's access level reaches.
+    var tabs: [AppTab] { AppTab.allCases.filter { $0 != .host || offers.runTheNight } }
+
+    // MARK: The connection
+
+    private func connectionChanged() {
+        if connection.online {
+            settleStrip()
+            isNetworkDenied = false
+            network?.stop()
+            return
+        }
+        network?.watch { [weak self] in self?.networkIs(denied: $0) }
+        if stripMoves == nil {
+            stripMoves = after(waits.trying) { store in
+                store.strip = store.lostStrip
+                store.stripMoves = store.after(store.waits.lost) { $0.strip = $0.quietStrip }
+            }
+        } else if strip != nil {
+            // The reason or the address changed under it.
+            strip = if case .lost = strip { lostStrip } else { quietStrip }
+        }
+    }
+
+    private func settleStrip() {
+        stripMoves?.cancel()
+        stripMoves = nil
+        strip = nil
+    }
+
+    private var lostStrip: ConnectionStrip.State {
+        if isNetworkDenied { return .lost(reason: words("native-network-denied"), detail: nil) }
+        guard let place = connection.place else { return quietStrip }
+        return .lost(
+            reason: connection.reason ?? words("banner-unreachable"),
+            detail: "\(words("banner-retrying")) \(place)")
+    }
+
+    private var quietStrip: ConnectionStrip.State {
+        if isNetworkDenied { return .trying(words("native-network-denied")) }
+        return .trying(connection.address == nil ? words("connection-looking") : words("reconnecting"))
+    }
+
+    private func networkIs(denied: Bool) {
+        guard isNetworkDenied != denied else { return }
+        isNetworkDenied = denied
+        if denied {
+            if strip != nil { strip = lostStrip }
+        } else {
+            session?.resume()
+        }
+    }
+
+    private func after(_ wait: Duration, _ act: @escaping @MainActor (RemoteStore) -> Void)
+        -> Task<Void, Never>
+    {
+        Task { [weak self] in
+            try? await Task.sleep(for: wait)
+            guard !Task.isCancelled, let self else { return }
+            act(self)
+        }
+    }
+}
+
+extension RemoteStore: SessionListener {
+    func changed(update: Update) async {
+        switch update {
+        case .connection(let connection):
+            self.connection = connection
+            connectionChanged()
+        case .now(let now):
+            self.now = now
+        case .position(let position):
+            self.position = position
+        case .queue(let queue):
+            self.queue = queue
+        case .waiting(let waiting):
+            self.waiting = waiting
+        case .singers(let singers):
+            self.singers = singers
+        case .mySongs(let mine):
+            mySongs = mine
+        case .host(let host):
+            self.host = host
+        case .access(let access):
+            self.access = access
+            if !tabs.contains(tab) { tab = .songs }
+        case .copying(let progress):
+            copying = progress
+            if case .done(_, let changed) = progress {
+                hasSongs = true
+                if changed { songsChanged() }
+            }
+        }
+    }
+}

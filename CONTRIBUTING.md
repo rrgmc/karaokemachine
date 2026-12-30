@@ -22,6 +22,7 @@ bash tools/dev/labels.sh check            # or: task lint:labels — a label for
 bash tools/dev/check-ci-paths.sh          # or: task lint:ci     — a file a build job reads starts that job
 bash tools/dist/changelog.sh check        # or: task lint:changelog — every file in changelog.d/ is well formed
 cargo km-native-assets --check             # or: task lint:native-assets — the native remote's icons and colors
+bash tools/dev/check-native-words.sh       # or: task lint:native-words — every word its apps ask for is in the catalog
 cargo fmt --all
 cargo km-lint                        # clippy over every target, -D warnings
 cargo km-test                        # the test suite
