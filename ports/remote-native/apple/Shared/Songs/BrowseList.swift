@@ -1,0 +1,156 @@
+import KmRemoteNative
+import Observation
+
+/// One list of songs or artists: its filters, the rows read so far, and the row at the top.
+///
+/// **A newer request always wins.** One question is out at a time. When its answer comes and the
+/// filters have changed since, the answer is dropped and the newest question is asked. So a list never
+/// shows an older answer over a newer one, and a fast typist never builds up a line of questions.
+@MainActor @Observable
+final class BrowseList {
+    struct Filters: Equatable {
+        var text = ""
+        var language: String?
+        var tags: [String] = []
+        var initial: String?
+    }
+
+    private(set) var mode: BrowseMode
+    let artist: String?
+    private(set) var filters = Filters()
+
+    private(set) var songs: [SongRecord] = []
+    private(set) var artists: [ArtistRow] = []
+    /// The newest answer, for what stands around the rows: the choices, the count and the empty text.
+    private(set) var page: Browse?
+    /// Why the last question failed. The rows read before it are still there.
+    private(set) var failure: String?
+    /// The row at the top of the screen, counted from the top of the list.
+    var top: Int?
+
+    private let read: @MainActor (BrowseRequest) async throws -> Browse
+    private let sentence: @MainActor (any Error) -> String
+    /// Counts the questions, so that an answer knows whether it is still wanted.
+    private var turn = 0
+    private var wanted: Int32?
+    private var reading: Task<Void, Never>?
+    private var isReadingOn = false
+
+    init(
+        mode: BrowseMode, artist: String? = nil,
+        sentence: @escaping @MainActor (any Error) -> String,
+        read: @escaping @MainActor (BrowseRequest) async throws -> Browse
+    ) {
+        self.mode = mode
+        self.artist = artist
+        self.sentence = sentence
+        self.read = read
+    }
+
+    var count: Int { songs.count + artists.count }
+
+    /// The question for the first rows of the list as it is narrowed now.
+    var request: BrowseRequest {
+        BrowseRequest(
+            mode: mode, text: filters.text, language: filters.language, tags: filters.tags,
+            initial: filters.initial, artist: artist)
+    }
+
+    // MARK: Changing the list
+
+    func narrow(_ change: (inout Filters) -> Void) {
+        var changed = filters
+        change(&changed)
+        guard changed != filters else { return }
+        filters = changed
+        top = nil
+        ask()
+    }
+
+    /// Shows songs or artists. The letter goes, and the rest of the filters stay.
+    func show(_ mode: BrowseMode) {
+        guard mode != self.mode else { return }
+        self.mode = mode
+        filters.initial = nil
+        top = nil
+        ask()
+    }
+
+    /// Reads the first rows, if nothing was read yet.
+    func start() {
+        if page == nil && reading == nil { ask() }
+    }
+
+    /// Reads the rows again that are there now, because the songs changed.
+    func again() { ask(rows: Int32(count)) }
+
+    /// Goes back to where somebody was. The rows down to it are read at once.
+    func restore(_ place: ListPlace) {
+        mode = place.request.mode
+        filters = Filters(
+            text: place.request.text, language: place.request.language, tags: place.request.tags,
+            initial: place.request.initial)
+        top = Int(place.row)
+        ask(rows: place.request.count)
+    }
+
+    // MARK: Reading
+
+    /// Waits until no question is out. For a test.
+    func settled() async { await reading?.value }
+
+    private func ask(rows: Int32 = 0) {
+        turn += 1
+        wanted = rows
+        if reading == nil { reading = Task { await self.answerNewest() } }
+    }
+
+    private func answerNewest() async {
+        while let rows = wanted {
+            wanted = nil
+            let mine = turn
+            var question = request
+            question.count = rows
+            do {
+                let answer = try await read(question)
+                guard mine == turn else { continue }
+                failure = nil
+                songs = []
+                artists = []
+                take(answer)
+                if let row = top, row >= count { top = nil }
+            } catch {
+                if mine == turn { failure = sentence(error) }
+            }
+        }
+        reading = nil
+    }
+
+    /// Reads the next page, when the rows near the end appear.
+    func more() async {
+        guard page?.more == true, !isReadingOn, reading == nil else { return }
+        isReadingOn = true
+        defer { isReadingOn = false }
+        let mine = turn
+        var question = request
+        question.offset = Int32(count)
+        do {
+            let answer = try await read(question)
+            guard mine == turn else { return }
+            failure = nil
+            take(answer)
+        } catch {
+            if mine == turn { failure = sentence(error) }
+        }
+    }
+
+    private func take(_ answer: Browse) {
+        page = answer
+        switch answer.rows {
+        case .songs(let rows): songs += rows
+        case .artists(let rows): artists += rows
+        // The folders are milestone 5's.
+        case .folders: break
+        }
+    }
+}

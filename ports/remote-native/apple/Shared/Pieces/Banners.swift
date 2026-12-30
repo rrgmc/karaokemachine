@@ -10,7 +10,7 @@ struct Notice: Equatable {
 
 struct NoticeBanner: View {
     /// How long it stays. Whoever shows it takes it away.
-    static let duration = Duration.seconds(4)
+    nonisolated static let duration = Duration.seconds(4)
 
     let notice: Notice
 

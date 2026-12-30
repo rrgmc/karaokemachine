@@ -1,0 +1,2 @@
+/* What the system shows itself. Every other word of the app is in the Rust catalogs. */
+"NSLocalNetworkUsageDescription" = "KaraokeMachine Remote looks for your karaoke machine on this network, and sends it the songs you queue.";

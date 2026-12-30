@@ -1,0 +1,67 @@
+import KmRemoteNative
+import SwiftUI
+
+/// Setup's part about the machine: which one, another search, another address, and the song list again.
+struct MachineSection: View {
+    @Environment(RemoteStore.self) private var store
+    @State private var model: MachineModel
+
+    init(store: RemoteStore) { _model = State(initialValue: MachineModel(store: store)) }
+
+    var body: some View {
+        let words = store.words
+        VStack(alignment: .leading, spacing: 14) {
+            SectionTitle(text: words("tab-machine"))
+            if store.isNetworkDenied { NetworkDenied() }
+            machine
+            FlowLayout {
+                if model.canSearch {
+                    button(words("machine-rescan-button"), .searching) { await model.search() }
+                }
+                button(words("machine-refresh"), .copying) { await model.copySongs() }
+            }
+            CopyingState(progress: store.copying)
+            OtherMachines(model: model)
+            AddressField(model: model)
+        }
+        // The card says how this phone came to the machine, and the count of its songs.
+        .task(id: store.connection) { await model.read() }
+        .onChange(of: store.songsVersion) { Task { await model.read() } }
+    }
+
+    private var machine: some View {
+        let words = store.words
+        let connection = store.connection
+        return VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 8) {
+                Circle()
+                    .fill(Color(connection.online ? .good : .alert))
+                    .frame(width: 10, height: 10)
+                    .accessibilityHidden(true)
+                Text(verbatim: connection.online ? words("machine-connected") : words("not-connected"))
+                    .font(.subheadline)
+                    .foregroundStyle(Color(connection.online ? .good : .alert))
+            }
+            MachineName(name: connection.name, address: connection.place ?? words("machine-none"))
+            if let card = model.card {
+                Text(verbatim: [card.how, card.songs].compactMap(\.self).joined(separator: " · "))
+                    .font(.footnote)
+                    .foregroundStyle(Color(.textDim))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func button(_ title: String, _ work: MachineModel.Work, _ act: @escaping () async -> Void)
+        -> some View
+    {
+        Button { Task { await act() } } label: {
+            Text(verbatim: title)
+                .opacity(model.work == work ? 0 : 1)
+                .overlay { if model.work == work { ProgressView() } }
+        }
+        .buttonStyle(.remote(.plain, .field))
+        .disabled(model.work != nil)
+    }
+}
