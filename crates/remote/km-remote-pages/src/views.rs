@@ -21,12 +21,14 @@ use axum::response::{Html, IntoResponse, Response};
 use km_api::dto::QueueEntryDto;
 use km_remote_flows::access::access_key;
 use km_remote_flows::browse::{ArtistLine, FolderLine};
+use km_remote_flows::connecting::MachineCard;
 use km_remote_flows::favorites::FolderPicker;
 use km_remote_flows::host::{HostLists, HostSinger};
 use km_remote_flows::keeping::Restored;
 use km_remote_flows::player::NowCard;
 use km_remote_flows::queue::QueueList;
 use km_remote_flows::said::{Said, Tone};
+use km_remote_flows::settings::PackageSetting;
 use km_remote_flows::singers::{MySong, MySongs, PhoneSinger, WaitingSong, color_of};
 use km_songcode::SongCode;
 use sm_locale::Locale;
@@ -965,25 +967,6 @@ pub struct PackagesPage {
     pub packages: Vec<PackageSetting>,
 }
 
-/// One package on the Setup tab, and whether this phone shows it.
-pub struct PackageSetting {
-    /// The package id, which is what the form posts.
-    pub id: String,
-    /// What its packager named it.
-    pub name: String,
-    /// `120 songs`, in the viewer's language.
-    pub songs: String,
-    /// Whether its songs are in this phone's song list.
-    pub shown: bool,
-    /// Whether it was built straight from a folder, which the row marks with a badge.
-    ///
-    /// **One field per flag the page draws**, so each label is a key the template names and the
-    /// catalog parity tests can see.
-    pub uncurated: bool,
-    /// Whether it keeps its song files outside itself, which the row marks with a badge.
-    pub linked: bool,
-}
-
 /// The `#machine` block: which machine, how it was found, and what can be done about it.
 ///
 /// Republished by the pump, so that a card left open follows the background watch switching machines
@@ -997,37 +980,31 @@ pub struct MachineBlock {
     /// needs nothing else for it: the address it prints and the address it hands to a browser are
     /// one field read twice, and cannot come apart.
     pub status: MachineStatus,
-    /// `394 songs in this copy`, in the language this card is being built for.
+    /// How this device arrived at the address, as words.
+    pub how: Option<String>,
+    /// `394 songs in this copy`.
     ///
-    /// **The one field that makes this card built per language rather than only rendered per
-    /// language.** It is a plural over a count, so it is composed in Rust through `msg_with` — the
-    /// rule the catalog states about anything that computes. Every other pushed fragment is one
-    /// struct rendered twice; see `handlers::everywhere`.
+    /// **This and [`Self::how`] make the card built per language rather than only rendered per
+    /// language**, because each is a finished sentence. Most other pushed fragments are one struct
+    /// rendered twice; see `handlers::everywhere`.
     pub songs_line: String,
+}
+
+impl From<MachineCard> for MachineBlock {
+    fn from(card: MachineCard) -> Self {
+        Self {
+            status: card.status,
+            how: card.how,
+            songs_line: card.songs,
+        }
+    }
 }
 
 impl MachineBlock {
     /// The card for one machine, worded for one reader.
     #[must_use]
     pub fn of(status: MachineStatus, locale: Locale) -> Self {
-        let songs_line = crate::words::messages(locale)
-            .msg_with(
-                "machine-songs-copied",
-                &[("count", (status.songs as i64).into())],
-            )
-            .into_owned();
-        Self { status, songs_line }
-    }
-
-    /// The message id for how this machine's address was arrived at.
-    ///
-    /// **The card gets a key, not the sentence the record holds.** `how` arrives as a stable code
-    /// from `km-remote-core`, exactly as a refusal does — see [`crate::words::how_key`]. It used to
-    /// arrive as English prose and go straight onto the card, so a Portuguese reader was told their
-    /// machine was `remembered`.
-    #[must_use]
-    pub fn how_key(&self) -> Option<&'static str> {
-        self.status.how.as_deref().and_then(crate::words::how_key)
+        MachineCard::of(status, locale).into()
     }
 
     /// What to prefill the address box with.

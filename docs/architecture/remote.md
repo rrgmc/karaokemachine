@@ -800,13 +800,18 @@ the `viewBox` the module count and the browser rasterizes at whatever the screen
 library's own `shape-rendering="crispEdges"` keeping the modules square. A 25-module code comes out
 33 units square, which is the quiet zone the standard requires being drawn rather than trimmed.
 
-`qrcode` takes `default-features = false, features = ["svg"]` here. The defaults are two renderers,
+**The step hands over the modules, and each interface paints them.** `Flows::folder_code` answers with
+a `CodePicture`: how many modules a side has, and which of them are dark. The pages turn that into the
+SVG, and a native app draws the squares itself. Both leave the four light modules around the code
+that a reader needs, because the picture does not hold them.
+
+`qrcode` takes `default-features = false, features = ["svg"]` in the pages. The defaults are two renderers,
 and the `image` one would pull that crate into a library compiled into the appliance's binary, an
 APK and an iOS app for a page none of them draws. The `svg` feature is string formatting with no
 dependency at all. The workspace entry had to lose its defaults for a member to be able to say that
 — cargo refuses `default-features = false` on a member whose workspace entry does not already
-declare it — which turned out to be an improvement: `km-display` and the machine use `QrCode::new`
-and `to_colors` and want neither renderer.
+declare it — which turned out to be an improvement: `km-display`, the machine and
+`km-remote-flows` use `QrCode::new` and `to_colors` and want neither renderer.
 
 **The end-to-end check is worth describing because it is the one nobody runs by accident.** Encode a
 folder, fetch `code.svg`, parse its one-rect-per-module path back into a bitmap, and hand that to
@@ -1083,9 +1088,9 @@ wires 24 templates.
 composed in Rust through `Catalog::msg_with` and arrives as a field, which is the rule `model.rs`
 already states about formatting: arithmetic in markup is where it stops being testable. `ListBlock`'s
 count, the empty-list table, every toast and badge, the per-row song counts and the machine card's
-copy count are all composed that way; `Mode::label_key`, `Mode::placeholder_key`,
-`PlayerView::title_key` and `MachineBlock::how_key` return a key for the markup to render, which is
-the same rule where the choice is a `match` rather than an interpolation.
+two sentences are all composed that way; `Mode::label_key`, `Mode::placeholder_key` and
+`PlayerView::title_key` return a key for the markup to render, which is the same rule where the
+choice is a `match` rather than an interpolation.
 
 ### Rendering a refusal
 

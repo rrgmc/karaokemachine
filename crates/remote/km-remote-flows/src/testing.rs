@@ -20,9 +20,10 @@ use tokio::sync::broadcast;
 
 use crate::Flows;
 use crate::machine::{
-    ArtistFilter, ArtistRow, BrowseQuery, Connection, Favorites, Features, FolderRow, LanguageRow,
-    Machine, Miss, PackageRow, Reconciliation, RemoteError, Resolution, SongPage, SongRef, Songs,
-    TagRow, Transport, codes,
+    ArtistFilter, ArtistRow, BrowseQuery, Connect, Connection, Copied, CopyOutcome, Favorites,
+    Features, FolderRow, LanguageRow, Machine, MachineStatus, Miss, Offer, PackageRow,
+    Reconciliation, RemoteError, Resolution, Scan, Scanned, SongPage, SongRef, Songs, TagRow,
+    Transport, codes,
 };
 
 /// The machine's word for the evening.
@@ -92,6 +93,11 @@ impl Stage {
     /// A machine, with nothing in the catalog.
     pub fn with(machine: FakeMachine) -> Self {
         Self::new(machine, FakeSongs::default())
+    }
+
+    pub fn connect(mut self, connect: FakeConnect) -> Self {
+        self.flows.connect = Some(Arc::new(connect));
+        self
     }
 
     pub fn favorites(mut self, favorites: FakeFavorites) -> Self {
@@ -394,6 +400,89 @@ impl Favorites for FakeFavorites {
             .flat_map(|(_, songs)| songs.iter().map(|song| song.code))
             .collect();
         Ok(songs.iter().copied().filter(|s| held.contains(s)).collect())
+    }
+}
+
+/// A choice of machine that says yes to every address, and finds what a test told it to.
+pub struct FakeConnect {
+    held: Mutex<MachineStatus>,
+    scan: Scan,
+}
+
+impl Default for FakeConnect {
+    fn default() -> Self {
+        Self::finding(Scanned::Nothing, &[])
+    }
+}
+
+impl FakeConnect {
+    pub fn finding(outcome: Scanned, others: &[&str]) -> Self {
+        Self {
+            held: Mutex::new(MachineStatus {
+                connection: Connection {
+                    online: true,
+                    address: None,
+                    name: None,
+                    reason: None,
+                    features: Features::default(),
+                },
+                how: Some("remembered".to_owned()),
+                pinned: false,
+                songs: 12,
+                can_browse: true,
+            }),
+            scan: Scan {
+                outcome,
+                others: others
+                    .iter()
+                    .map(|url| Offer {
+                        url: (*url).to_owned(),
+                        name: None,
+                    })
+                    .collect(),
+            },
+        }
+    }
+
+    pub fn held(&self) -> MachineStatus {
+        lock(&self.held).clone()
+    }
+
+    fn move_to(&self, address: &str, pinned: bool) -> Copied {
+        let mut held = lock(&self.held);
+        held.connection.address = Some(address.to_owned());
+        held.pinned = pinned;
+        Copied {
+            moved_to: Some(address.to_owned()),
+            outcome: CopyOutcome::Imported(held.songs),
+        }
+    }
+}
+
+#[async_trait::async_trait]
+impl Connect for FakeConnect {
+    async fn status(&self) -> MachineStatus {
+        self.held()
+    }
+
+    async fn connect_to(&self, address: &str) -> Result<Copied, RemoteError> {
+        Ok(self.move_to(address, true))
+    }
+
+    async fn rescan(&self) -> Result<Scan, RemoteError> {
+        lock(&self.held).pinned = false;
+        Ok(self.scan.clone())
+    }
+
+    async fn use_found(&self, url: &str) -> Result<Copied, RemoteError> {
+        Ok(self.move_to(url, false))
+    }
+
+    async fn refresh(&self) -> Result<Copied, RemoteError> {
+        Ok(Copied {
+            moved_to: None,
+            outcome: CopyOutcome::Imported(self.held().songs),
+        })
     }
 }
 

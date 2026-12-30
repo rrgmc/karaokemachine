@@ -19,6 +19,8 @@
 //! | [`favorites`] | filing songs in folders |
 //! | [`sharing`] | handing a folder to another phone as a code |
 //! | [`keeping`] | keeping the favorites in a file, and reading one back |
+//! | [`connecting`] | which machine this device talks to |
+//! | [`settings`] | the packages a phone searches, and its access code |
 //! | [`host`] | running the evening: the singers, the requests, and adding songs for people |
 //! | [`feed`] | what changed on the machine, as it changes |
 //!
@@ -31,6 +33,7 @@ use std::sync::Arc;
 pub mod access;
 pub mod backup;
 pub mod browse;
+pub mod connecting;
 pub mod escape;
 pub mod favorites;
 pub mod feed;
@@ -43,6 +46,7 @@ pub mod player;
 pub mod queue;
 pub mod said;
 pub mod sentences;
+pub mod settings;
 pub mod share;
 pub mod sharing;
 pub mod singers;

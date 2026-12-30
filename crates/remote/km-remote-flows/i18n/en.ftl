@@ -597,8 +597,8 @@ backup-unchanged =
     Nothing was removed, and the file was not changed. Restoring it again would add nothing.
 backup-open-favorites = Open favorites
 
-# What a move or a refresh did. The first is prefixed to one of the other three by `handlers`, and
-# only where the address actually changed.
+# What a move or a refresh did. The first is prefixed to one of the other three, and only
+# where the address actually changed.
 machine-now-using = Now using { $url }.
 machine-copy-current =
     { $count ->

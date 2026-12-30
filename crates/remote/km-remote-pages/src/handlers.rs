@@ -26,14 +26,16 @@ use axum::response::{Html, IntoResponse, Redirect, Response};
 use km_remote_flows::Flows;
 use km_remote_flows::access::HOST;
 use km_remote_flows::browse::{BrowseRequest, BrowseRows, PAGE};
+use km_remote_flows::connecting::ConnectAnswer;
 use km_remote_flows::favorites::{Filing, FilingAnswer, unfavorite_question};
 use km_remote_flows::host::{HostAnswer, RequestChange, SingerChange};
 use km_remote_flows::keeping::RestoreAnswer;
-use km_remote_flows::phone::{Kept, hidden_packages};
+use km_remote_flows::phone::Kept;
 use km_remote_flows::player::Control;
 use km_remote_flows::queue::{QueueMove, SongAction, SongMark, SongOutcome};
 use km_remote_flows::said::{Said, say};
 use km_remote_flows::sentences::song_count;
+use km_remote_flows::settings::{CodeAnswer, choose_packages};
 use km_remote_flows::sharing::{CodeReading, FolderCode, MergeAnswer, folder_sentence, read_code};
 use km_remote_flows::singers::Naming;
 use km_songcode::SongCode;
@@ -43,16 +45,16 @@ use sm_locale::Locale;
 use crate::feed::{self, Listener, QueueView, Update};
 use crate::form;
 
-use crate::machine::{Connection, FolderRow, RemoteError, Scanned};
+use crate::machine::{Connection, FolderRow, RemoteError};
 use crate::model::{Mode, PlayerView};
 use crate::prefs::{self, Prefs};
 use crate::views::{
     self, AskAgain, BackupPage, Badge, Banner, BrowseBlock, BrowsePage, Chrome, Conn,
     HostListsBlock, HostPage, HostSongs, ListBlock, MachineBlock, MineBlock, NowBar, NowPage,
-    PackageSetting, PackagesPage, PlayerBlock, PositionBlock, QueueBlock, QueueCount, QueuePage,
-    RestoreDonePage, RestorePage, RowsBlock, SetupPage, ShareConfirmPage, ShareDonePage, SharePage,
+    PackagesPage, PlayerBlock, PositionBlock, QueueBlock, QueueCount, QueuePage, RestoreDonePage,
+    RestorePage, RowsBlock, SetupPage, ShareConfirmPage, ShareDonePage, SharePage,
     ShareReceivePage, ShareSendPage, Sheet, SingerName, SongActions, SongLine, Star, StepHead,
-    Toast, WaitingBlock,
+    WaitingBlock,
 };
 use crate::{Remote, sse};
 
@@ -638,32 +640,6 @@ fn context_query(params: &BrowseParams, mode: Mode) -> String {
     parts.join("&")
 }
 
-/// What a move or a refresh did, as a sentence.
-///
-/// **The words are here and the facts came from `km-remote-core`**, which has no catalog and no
-/// reader to ask. See [`crate::machine::Copied`].
-fn copied_sentence(locale: Locale, copied: &crate::machine::Copied) -> String {
-    use crate::machine::CopyOutcome;
-
-    let words = crate::words::messages(locale);
-    let outcome = match copied.outcome {
-        CopyOutcome::AlreadyCurrent(songs) => {
-            words.msg_with("machine-copy-current", &[("count", (songs as i64).into())])
-        }
-        CopyOutcome::Imported(songs) => {
-            words.msg_with("machine-copy-imported", &[("count", (songs as i64).into())])
-        }
-        CopyOutcome::NotAnswering => words.msg("machine-copy-not-answering"),
-    };
-    match &copied.moved_to {
-        Some(url) => format!(
-            "{} {outcome}",
-            words.msg_with("machine-now-using", &[("url", url.as_str().into())])
-        ),
-        None => outcome.into_owned(),
-    }
-}
-
 /// `GET /now`
 pub async fn now(State(state): State<Remote>, headers: HeaderMap) -> Response {
     let prefs = Prefs::read(&headers);
@@ -682,7 +658,7 @@ pub async fn setup(State(state): State<Remote>, headers: HeaderMap) -> Response 
     let locale = prefs.locale;
     let chrome = chrome(&state, "setup", &prefs).await;
     let machine = machine_block(&state, locale).await;
-    let packages_tab = package_settings(&state, &prefs).await.len() > 1;
+    let packages_tab = flows(&state).packages(&prefs.phone()).await.len() > 1;
     let phone = flows(&state).phone_singers(&prefs.phone()).await;
     let mut response = views::page(
         &SetupPage {
@@ -709,7 +685,7 @@ pub async fn setup_packages(State(state): State<Remote>, headers: HeaderMap) -> 
     let prefs = Prefs::read(&headers);
     let locale = prefs.locale;
     let chrome = chrome(&state, "setup", &prefs).await;
-    let packages = package_settings(&state, &prefs).await;
+    let packages = flows(&state).packages(&prefs.phone()).await;
     views::page(&PackagesPage { chrome, packages }, locale)
 }
 
@@ -826,63 +802,22 @@ pub async fn skip_update(
     views::page(&updates_view(&state, locale), locale)
 }
 
-/// Every package the catalog holds, and whether this phone shows it.
-///
-/// A catalog that will not answer gives no packages rather than failing the page, which on `/setup`
-/// also holds the singer's name and the machine card.
-async fn package_settings(state: &Remote, prefs: &Prefs) -> Vec<PackageSetting> {
-    let words = crate::words::messages(prefs.locale);
-    state
-        .songs
-        .packages()
-        .await
-        .unwrap_or_default()
-        .into_iter()
-        .map(|row| PackageSetting {
-            shown: !prefs.hidden_packages.contains(&row.id),
-            uncurated: row.flags.is_uncurated(),
-            linked: row.flags.is_linked(),
-            songs: words
-                .msg_with("count-songs", &[("count", row.songs.into())])
-                .into_owned(),
-            id: row.id,
-            name: row.name,
-        })
-        .collect()
-}
-
 /// `POST /packages/hidden` — which packages this phone leaves out of its song list.
 ///
-/// The form posts every package it listed as `listed` and every ticked box as `show`. A listed
-/// package that is not shown is hidden. **An id the form did not list keeps its place in the
-/// cookie**, so a package that is away from this catalog, or from this machine, stays hidden when it
-/// comes back.
+/// The form posts every package it listed as `listed` and every ticked box as `show`. See
+/// [`choose_packages`] for what that leaves.
 ///
 /// Answers with a toast and the cookie, as [`set_singer`] does: the list it changes is on another
 /// tab, which reads the cookie the next time it draws.
 pub async fn set_hidden_packages(headers: HeaderMap, body: String) -> Response {
     let prefs = Prefs::read(&headers);
-    let locale = prefs.locale;
-    let listed = form::values(&body, "listed");
-    let shown = form::values(&body, "show");
-    let kept = prefs
-        .hidden_packages
-        .iter()
-        .filter(|id| !listed.contains(id))
-        .map(String::as_str);
-    let chosen = listed
-        .iter()
-        .filter(|id| !shown.contains(id))
-        .map(String::as_str);
-    let hidden = hidden_packages(kept.chain(chosen));
-
-    let toast = if hidden.is_empty() {
-        Toast::info(say(locale, "packages-all-shown"))
-    } else {
-        Toast::good(say(locale, "packages-hidden-saved"))
-    };
-    let mut response = views::toast_only(toast, locale);
-    prefs::attach(response.headers_mut(), prefs::set_hidden(&hidden));
+    let answer = choose_packages(
+        &prefs.phone(),
+        &form::values(&body, "listed"),
+        &form::values(&body, "show"),
+    );
+    let mut response = views::toast_only(answer.said.into(), prefs.locale);
+    prefs::attach(response.headers_mut(), prefs::set_hidden(&answer.hidden));
     response
 }
 
@@ -893,15 +828,7 @@ pub async fn set_hidden_packages(headers: HeaderMap, body: String) -> Response {
 /// whether anything can answer for it, and a build that turned the first on without the second would
 /// otherwise render a card full of nothing.
 async fn machine_block(state: &Remote, locale: Locale) -> Option<MachineBlock> {
-    Some(MachineBlock::of(machine_status(state).await?, locale))
-}
-
-/// Which machine this device is talking to, before any of it is worded.
-///
-/// Split from [`machine_block`] for the fan-out, which needs one status turned into one card per
-/// language rather than one card — see [`everywhere`].
-async fn machine_status(state: &Remote) -> Option<crate::machine::MachineStatus> {
-    Some(state.connect.as_ref()?.status().await)
+    Some(flows(state).machine_card(locale).await?.into())
 }
 
 /// The player card as it stands.
@@ -1104,31 +1031,20 @@ pub async fn set_access(
     body: String,
 ) -> Response {
     let locale = prefs::locale(&headers);
-    let code = form::field(&body, "code").unwrap_or_default();
-    let code = code.trim();
-    if code.is_empty() {
-        let mut response = (StatusCode::OK, [("hx-refresh", "true")]).into_response();
-        prefs::attach(response.headers_mut(), prefs::clear(prefs::TOKEN));
-        return response;
-    }
-    match state
-        .machine
-        .log_in(code, Some(peer.rate_limit_key()))
-        .await
-    {
-        Ok(grant) => {
-            let mut response = (StatusCode::OK, [("hx-refresh", "true")]).into_response();
-            prefs::attach(
-                response.headers_mut(),
-                prefs::set_token(&grant.token, grant.expires_in_secs),
-            );
-            response
-        }
-        Err(RemoteError::Unauthorized) => {
-            views::toast_only(Toast::bad(say(locale, "access-code-wrong")), locale)
-        }
-        Err(error) => views::toast_only(views::message_for(&error, locale), locale),
-    }
+    let typed = form::field(&body, "code").unwrap_or_default();
+    let from = Some(peer.rate_limit_key());
+    let cookie = match flows(&state).enter_code(&typed, from, locale).await {
+        CodeAnswer::Forget => prefs::clear(prefs::TOKEN),
+        CodeAnswer::Granted {
+            token,
+            expires_in_secs,
+            ..
+        } => prefs::set_token(&token, expires_in_secs),
+        CodeAnswer::Refused { said } => return views::toast_only(said.into(), locale),
+    };
+    let mut response = (StatusCode::OK, [("hx-refresh", "true")]).into_response();
+    prefs::attach(response.headers_mut(), cookie);
+    response
 }
 
 /// `POST /locale` — what language this device reads the remote in.
@@ -1164,28 +1080,22 @@ pub async fn set_locale(body: String) -> Response {
 
 /// The card, the offer block, and something to say. The shape all four actions answer with.
 ///
-/// `found` is the address a rescan turned up and left alone; every other answer passes `None`, which
-/// is what empties the block. Passing it on *every* answer rather than only on a rescan is the point:
-/// an offer that outlived the press that acted on it would sit there recommending a machine this
-/// device has since moved to.
-async fn machine_card(
-    state: &Remote,
-    toast: Toast,
-    found: Vec<crate::machine::Offer>,
-    locale: Locale,
-) -> Response {
-    match machine_block(state, locale).await {
-        Some(card) => {
-            views::with_toast_and_oob(&card, &views::MachineFound { offers: found }, toast, locale)
-        }
+/// The offers go back on *every* answer rather than only on a rescan, because an empty block is what
+/// takes an earlier offer away.
+fn connect_answer(answer: ConnectAnswer, locale: Locale) -> Response {
+    let ConnectAnswer { card, offers, said } = answer;
+    match card {
+        Some(card) => views::with_toast_and_oob(
+            &MachineBlock::from(card),
+            &views::MachineFound { offers },
+            said.into(),
+            locale,
+        ),
         // Unreachable through the router — the routes are only useful in a build that has a
         // `connect` — but saying so beats rendering an empty card.
-        None => views::toast_only(Toast::warn(say(locale, NO_CHOICE)), locale),
+        None => views::toast_only(said.into(), locale),
     }
 }
-
-/// The message id every one of the four uses when this build has no `connect` to ask.
-pub(crate) const NO_CHOICE: &str = "machine-not-chooseable";
 
 /// `POST /machine/connect` — use the address somebody typed, and keep it.
 pub async fn connect_machine(
@@ -1194,110 +1104,16 @@ pub async fn connect_machine(
     body: String,
 ) -> Response {
     let locale = prefs::locale(&headers);
-    let Some(connect) = state.connect.clone() else {
-        return machine_card(
-            &state,
-            Toast::warn(say(locale, NO_CHOICE)),
-            Vec::new(),
-            locale,
-        )
-        .await;
-    };
-    // `form::field` folds empty into absent, so a box somebody cleared and a box they never filled
-    // are one case here — which is the same thing to say about both.
-    let Some(address) = form::field(&body, "address") else {
-        return machine_card(
-            &state,
-            Toast::warn(say(locale, "machine-type-address")),
-            Vec::new(),
-            locale,
-        )
-        .await;
-    };
-
-    let toast = match connect.connect_to(&address).await {
-        Ok(copied) => Toast::good(copied_sentence(locale, &copied)),
-        Err(error) => views::message_for(&error, locale),
-    };
-    machine_card(&state, toast, Vec::new(), locale).await
+    let typed = form::field(&body, "address").unwrap_or_default();
+    connect_answer(flows(&state).connect_to(&typed, locale).await, locale)
 }
 
 /// `POST /machine/rescan` — look on the network now, and stop keeping whatever was named.
 ///
-/// **Four answers, and only one of them moves anything.** A remote with a machine answering keeps it
-/// and is shown what else is out there; the offer goes into `#machine-found` and waits for a press.
-/// See [`Scanned`](crate::machine::Scanned) for why looking and switching are two acts.
+/// The offers go into `#machine-found` and wait for a press. See [`Flows::rescan`].
 pub async fn rescan_machine(State(state): State<Remote>, headers: HeaderMap) -> Response {
     let locale = prefs::locale(&headers);
-    let Some(connect) = state.connect.clone() else {
-        return machine_card(
-            &state,
-            Toast::warn(say(locale, NO_CHOICE)),
-            Vec::new(),
-            locale,
-        )
-        .await;
-    };
-    let (toast, found) = match connect.rescan().await {
-        Ok(scan) => {
-            let others = scan.others;
-            let words = crate::words::messages(locale);
-            // What else answered, said once and appended to whichever sentence the outcome produced
-            // — because that is the fact this button used to drop. The offers themselves are below
-            // the card; this only says how many there are to look at.
-            //
-            // A plural over a count, so it is a Fluent selector rather than a `match` on three arms
-            // in Rust: `one` and `other` are not the same set of cases in every language, and
-            // choosing between them is the catalog's job.
-            let and_more = if others.is_empty() {
-                String::new()
-            } else {
-                format!(
-                    " {}",
-                    words.msg_with(
-                        "machine-more-answered",
-                        &[("count", (others.len() as i64).into())],
-                    )
-                )
-            };
-            let toast = match scan.outcome {
-                // Named where the machine said so, because "Found Living Room." is the sentence
-                // somebody pressing this wants and an address is the one they can already see on the
-                // card below. The rescan refreshes before it returns, so the name is in hand by the
-                // time this reads it; a machine that advertises none falls back to what this always
-                // said.
-                Scanned::Using(url) => {
-                    let said = match connect.status().await.connection.name {
-                        Some(name) => words.msg_with(
-                            "machine-found-named",
-                            &[("name", name.as_str().into()), ("url", url.as_str().into())],
-                        ),
-                        None => words.msg_with("machine-found", &[("url", url.as_str().into())]),
-                    };
-                    Toast::good(format!("{said}{and_more}"))
-                }
-                // Not a failure, and worded so it does not read as one: the pin has still been
-                // cleared, which is half of what somebody pressing this asked for. The same is true
-                // of the two below.
-                Scanned::Nothing => Toast::info(say(locale, "machine-scan-nothing")),
-                // **The sentence the reported fault was made of.** It used to end here, with the
-                // other machines discarded — so a house with two machines was told it had one.
-                Scanned::Already(_) => {
-                    Toast::info(format!("{}{and_more}", words.msg("machine-scan-already")))
-                }
-                // **The answer for a remote whose own machine is not on the network**, and every
-                // stranger that is arrives in `and_more` and in the offers below. Worded as
-                // `Nothing`'s case rather than given a sentence of its own, since the connection is
-                // untouched either way and the list is what the press earned.
-                Scanned::Kept => {
-                    Toast::info(format!("{}{and_more}", words.msg("machine-scan-kept")))
-                }
-            };
-            (toast, others)
-        }
-        Err(error) => (views::message_for(&error, locale), Vec::new()),
-    };
-    machine_card(&state, toast, found, locale).await
+    connect_answer(flows(&state).rescan(locale).await, locale)
 }
 
 /// `POST /machine/use` — move to an address a rescan offered, without pinning it.
@@ -1307,51 +1123,14 @@ pub async fn use_machine(
     body: String,
 ) -> Response {
     let locale = prefs::locale(&headers);
-    let Some(connect) = state.connect.clone() else {
-        return machine_card(
-            &state,
-            Toast::warn(say(locale, NO_CHOICE)),
-            Vec::new(),
-            locale,
-        )
-        .await;
-    };
-    // Absent means the offer was pressed after the page had moved on, which is not worth a sentence
-    // of its own: the block is emptied and the card says where this device actually is.
-    let Some(address) = form::field(&body, "address") else {
-        return machine_card(
-            &state,
-            Toast::info(say(locale, "machine-offer-gone")),
-            Vec::new(),
-            locale,
-        )
-        .await;
-    };
-
-    let toast = match connect.use_found(&address).await {
-        Ok(copied) => Toast::good(copied_sentence(locale, &copied)),
-        Err(error) => views::message_for(&error, locale),
-    };
-    machine_card(&state, toast, Vec::new(), locale).await
+    let address = form::field(&body, "address").unwrap_or_default();
+    connect_answer(flows(&state).use_offer(&address, locale).await, locale)
 }
 
 /// `POST /machine/refresh` — re-read the song list from whichever machine is in hand.
 pub async fn refresh_machine(State(state): State<Remote>, headers: HeaderMap) -> Response {
     let locale = prefs::locale(&headers);
-    let Some(connect) = state.connect.clone() else {
-        return machine_card(
-            &state,
-            Toast::warn(say(locale, NO_CHOICE)),
-            Vec::new(),
-            locale,
-        )
-        .await;
-    };
-    let toast = match connect.refresh().await {
-        Ok(copied) => Toast::good(copied_sentence(locale, &copied)),
-        Err(error) => views::message_for(&error, locale),
-    };
-    machine_card(&state, toast, Vec::new(), locale).await
+    connect_answer(flows(&state).refresh_catalog(locale).await, locale)
 }
 
 /// `POST /song/{number}/{action}` — `queue`, `plain`, `next` or `now`.
@@ -2462,7 +2241,7 @@ async fn publish_connection(state: &Remote, connection: &Connection) {
     );
     // Nothing at all in the online mode, rather than an empty fragment: a page that never asked for
     // this event has nowhere to put it.
-    if let Some(status) = machine_status(state).await {
+    if let Some(status) = flows(state).machine_status().await {
         publish_rendered(
             state,
             sse::MACHINE,
