@@ -249,7 +249,7 @@ machine when it says no.
   `GET /access` when the connection dot turns on, replaces the `access-` class on `<body>`, and
   fires `km:requests` and `km:singers`.
 
-`Server::open` asks the network about a stale record in a task of its own. `Radar::poke` on a
+`Core::open` asks the network about a stale record in a task of its own. `Radar::poke` on a
 `Sweep` is the whole sweep, six seconds when nothing answers, and the host publishes its port only
 after `open` returns.
 
@@ -432,8 +432,10 @@ unless a rescan filled it, so nothing can leave a stale recommendation on screen
 
 ## The core, and why a `main` is not portable
 
-`km-remote-core` holds the mirror, the favorites database, the machine client, discovery, sync and
-the server. `km-remote` is the desktop's command line, data directory, banner and window.
+`km-remote-core` holds the mirror, the favorites database, the machine client, discovery and sync.
+`Core` is all of those, open. With the `pages` feature, on by default, the crate also holds `Server`:
+a `Core`, a socket, and the pages. `km-remote` is the desktop's command line, data directory, banner
+and window.
 
 **The rule the split enforces is one sentence: a `main` is the one part of a server that does not
 travel.** It reads `argv`, derives paths, installs a log subscriber, prints, and blocks on Ctrl-C, and
@@ -449,6 +451,23 @@ being a type of its own is what makes `bind: 0` answerable, which a phone needs 
 an app cannot argue over a fixed port; it is also why `Bound::url()` is the loopback form and not the
 bound address formatted, since `0.0.0.0:8179` is a fine thing to bind and not a thing anything can
 connect to.
+
+**A native app holds a `Core` and builds without `pages`.** Then `km-remote-pages`, `askama` and
+`km-updates` are not in the tree. `axum` still is, because `km-api` holds the DTOs and the machine's own
+server in one crate. It costs compile time and nothing in the app: in a release library for
+`aarch64-apple-ios` that opens a `Core`, the linker kept 1 KB of it out of 5.3 MB, and none of
+`km-api`'s routes, handlers or server.
+
+The four phases become three calls: `open`, `start` and `shutdown`. `follow` hands the updates to a
+listener, `copying` says how far a copy of the catalog is, and `resume` tries the machine at once when
+the app comes back to the front. A page opening its event stream calls the same function.
+
+**Every task the remote runs belongs to its `Core`.** `shutdown` ends them and waits for them, and
+dropping the `Core` ends them without waiting. A phone's process outlives the remote inside it, so a
+task that only the end of the process would stop is a second reconnecting client the next time the
+app opens. `tests/no_socket.rs` counts the tasks left. Two things are not tasks and do outlive it: a
+search that has begun runs to its own time limit on a blocking thread, and the mDNS daemon of a
+`find::Mdns` stays until the process ends, so a host keeps one locator and passes it again.
 
 **Discovery is a trait and could not have been a `cfg`.** An mDNS browse on Android sees nothing
 unless Java holds a multicast lock; on iOS it needs a prompt only the application can raise. The
@@ -510,6 +529,11 @@ Six things that each decided a piece of the design:
   *offline* remote has no machine to follow at all and needs the hub regardless; one hub means one set
   of renderers across both modes; and a page that opened its own socket to the machine would hold one
   of a browser's six connections per tab. Kept, with the reasoning corrected rather than the code.
+- **What an event means is decided once, in `km_remote_flows::feed`, and drawn twice.** `feed::run`
+  turns the machine's events into typed updates: player, position, queue, connection, requests and
+  singers. The web pump renders each into fragments, and a native app hands them to its screens. The
+  feed says a position is `due` once a second at most. The pump also looks at the ones between, because
+  it compares the card it rendered.
 - **The state event is split, and that is why nothing needs `hx-preserve`.** The player *card* is
   republished only when the song or the settings actually change; the elapsed time and progress bar are
   a separate fragment sent at most once a second. The reference implementation replaced the whole card
@@ -518,13 +542,13 @@ Six things that each decided a piece of the design:
 - **The latest value of every state-bearing event is replayed to a new subscriber**, and the queue
   *count* is a different event from the queue *list* — one event cannot be swapped into two places, and
   the badge is on every page while the list is on one.
-- **The pump holds the queue between two events, and sends the list again when a wait changes.** A
+- **The feed holds the queue between two events, and sends the list again when a wait changes.** A
   row's wait is `ahead_ms` plus the time left in the playing song, and the two arrive on two events.
-  `QueueFeed` keeps the entries from `queue_changed` and the time left from each `state`. Once a
+  `feed::Queue` keeps the entries from `queue_changed` and the time left from each `state`. Once a
   second it compares the waits with the ones it sent, as `km_queue::Wait` values. The list goes out
   only when one differs, because the list holds the row buttons. `QueueBlock` is built per language,
   because each wait is a sentence with a figure in it. `queue_changed` arrives before the first
-  `state` of a new song. So `QueueFeed::replace` takes the whole length of an entry that left the
+  `state` of a new song. So `Queue::replace` takes the whole length of an entry that left the
   head as the time left.
 - **A favorites folder is assembled in Rust, not in SQL.** It is a bounded personal list, so pushing
   an `id IN (...)` into the catalog would put the remote's furniture inside the machine's catalog

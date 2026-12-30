@@ -30,7 +30,7 @@ sm-locale = { workspace = true }
 # would be a second thing to disagree with the one the codes were written from.
 km-kmpkg = { workspace = true }
 
-# `broadcast`, the channel a machine's events arrive on.
+# `broadcast`, the channel a machine's events arrive on, and the clock the updates are paced by.
 tokio = { workspace = true }
 async-trait = { workspace = true }
 serde = { workspace = true }
@@ -39,3 +39,4 @@ percent-encoding = { workspace = true }
 # The date in a backup file.
 time = { workspace = true }
 thiserror = { workspace = true }
+tracing = { workspace = true }

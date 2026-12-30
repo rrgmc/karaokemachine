@@ -88,11 +88,47 @@ pub struct Refreshed {
     pub features: km_api::discover::Features,
 }
 
+/// Where a copy of the catalog is, for somebody waiting for it.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub enum Copying {
+    /// No copy has begun in this run, or the last one was given up before it ended.
+    #[default]
+    Idle,
+    /// The machine has been asked whether anything changed.
+    Asking,
+    /// Songs are arriving.
+    ///
+    /// The ones that arrived cannot be searched yet: they replace the old copy all at once, when the
+    /// last one is here.
+    Songs {
+        /// How many have arrived.
+        copied: usize,
+        /// How many the machine said it has, where it said.
+        of: Option<usize>,
+    },
+    /// It ended, and the copy is up to date.
+    Done(Outcome),
+    /// It ended without the catalog, and the old copy is still in use.
+    Failed(RemoteError),
+}
+
 /// Brings the mirror up to date with a machine, downloading only if it has to.
 pub async fn refresh(
     api: &Api,
     mirror: &Arc<Mutex<Mirror>>,
     force: bool,
+) -> Result<Refreshed, RemoteError> {
+    refresh_telling(api, mirror, force, |_, _| {}).await
+}
+
+/// [`refresh`], saying how many songs have arrived out of how many as each page does.
+///
+/// Nothing is said when nothing has to be downloaded.
+pub async fn refresh_telling(
+    api: &Api,
+    mirror: &Arc<Mutex<Mirror>>,
+    force: bool,
+    tell: impl Fn(usize, Option<usize>) + Send + Sync,
 ) -> Result<Refreshed, RemoteError> {
     let discovery = api.discover().await?;
     let version = discovery.catalog_version;
@@ -123,6 +159,7 @@ pub async fn refresh(
     let mut songs: Vec<SongDto> = Vec::new();
     let mut after: Option<SongCode> = None;
     let mut reported: Option<u64> = version;
+    tell(0, discovery.song_count);
 
     for _ in 0..MAX_PAGES {
         let (page, page_version) = api.export(after, PAGE).await?;
@@ -143,6 +180,7 @@ pub async fn refresh(
         after = last;
         let short = page.len() < PAGE;
         songs.extend(page);
+        tell(songs.len(), discovery.song_count);
         if short {
             break;
         }

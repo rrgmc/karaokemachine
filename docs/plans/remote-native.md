@@ -51,16 +51,19 @@ rules out a second copy. So these move to `km-remote-flows`:
 - the steps behind each action, which return a typed result instead of a page.
 
 `km-remote-pages` keeps the templates, the routes, the cookies and the event stream. `km-remote-core`
-gets a cargo feature `pages`, on by default, for the server. It also gets a way to open the remote
-without a socket, because `Server::open` takes a bound one today.
+has a cargo feature `pages`, on by default, for the server. `Core` opens the remote without a socket,
+and `Server` is a `Core` with one and the pages.
 
 **`km-remote-native` holds the bindings and one session object.**
 
 - Calls are `async`. They become `async` functions in Swift and `suspend` functions in Kotlin.
 - One listener receives typed updates: player, position, queue, connection, requests and singers.
-  This is the web pump's logic without the rendering. A position goes out once a second at most.
-- `resume()` replaces the page's fresh stream. It makes the core try the machine at once when the app
-  returns to the front.
+  `km_remote_flows::feed` makes them, for the web pump and for this. A position goes out once a second
+  at most: the listener drops the ones that are not `due`. A gap in the events sends the player, the
+  queue and the connection again, and not the requests and singers, so the session asks for those two
+  when a connection arrives online.
+- `resume()` replaces the page's fresh stream. It is `Core::resume`, which makes the core try the
+  machine at once when the app returns to the front.
 - Preferences that are cookies today (singer, seats, code, hidden packages, language) become one file
   in the app's data folder. The core reads and writes it, so both languages share one implementation.
 
@@ -161,7 +164,7 @@ app was run on a simulator or device against a real machine, not only compiled.
       favorites, sharing and backup, machine and settings. Each returns a typed result.
 - [ ] `km-remote-pages` calls them. Its page tests pass unchanged, which proves that the current
       remote still behaves the same.
-- [ ] `km-remote-core` opens without a socket, and builds without the `pages` feature.
+- [x] `km-remote-core` opens without a socket, and builds without the `pages` feature.
 
 ### 2. The bindings
 

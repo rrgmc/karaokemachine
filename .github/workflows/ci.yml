@@ -18,7 +18,8 @@ run-name: >-
 # | Job       | Runs on                         | Checks                                              |
 # |-----------|---------------------------------|-----------------------------------------------------|
 # | guards    | ubuntu                          | every text check `task check` runs, shellcheck, fmt |
-# | linux     | debian:13, the appliance's base | `cargo km-lint`, `cargo km-test`: the video build   |
+# | linux     | debian:13, the appliance's base | `cargo km-lint`, `cargo km-test`: the video build;  |
+# |           |                                 | and `km-remote-core` without its web pages          |
 # | desktop   | windows, macos                  | the `-no-video` twins                               |
 # | android   | ubuntu, the NDK                 | the machine's and the remote's native halves, arm64 |
 # | assets    | ubuntu                          | `tools/cmd/assets`, the second workspace            |
@@ -253,6 +254,10 @@ jobs:
       # No separate build: `clippy --all-targets` type-checks every target and `cargo test` links them.
       - run: cargo --locked km-lint
       - run: cargo --locked km-test
+      # The remote's library as a native app links it. The two above cannot build it: a workspace
+      # build turns on `pages`, because the current remote's hosts ask for it.
+      - run: cargo --locked km-lint-no-pages
+      - run: cargo --locked km-test-no-pages
 
   desktop:
     needs: changes

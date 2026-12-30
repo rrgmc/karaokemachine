@@ -58,8 +58,9 @@ desktop = ["dep:wry", "dep:tao", "dep:km-tray", "dep:sm-webshell"]
 # `rusqlite`, `reqwest` and the rest all left this manifest when the server moved behind
 # `km-remote-core`'s own entry point, which is the measure of whether that move was real.
 # `mdns` named rather than inherited: the workspace entry turns that crate's default off so each
-# host says how it looks for a machine. A desktop may browse freely and does.
-km-remote-core = { workspace = true, features = ["mdns"] }
+# host says how it looks for a machine. A desktop may browse freely and does. `pages` is the server
+# and the web pages, which this program is a window for.
+km-remote-core = { workspace = true, features = ["mdns", "pages"] }
 # Whether anything printed will be read. **This is the third program in the workspace to need it**,
 # and the first to need it for a reason other than the machine's own: a GUI-subsystem executable has
 # a null standard output handle when it is double-clicked, and `println!` on one is a panic rather

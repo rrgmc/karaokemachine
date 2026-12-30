@@ -18,7 +18,6 @@
 
 use std::collections::HashSet;
 use std::sync::Arc;
-use std::time::Duration;
 
 use askama::Template;
 use axum::extract::{Path, Query, State};
@@ -27,14 +26,13 @@ use axum::http::{HeaderMap, StatusCode, header};
 use axum::response::{Html, IntoResponse, Redirect, Response};
 use km_api::Access;
 use km_api::dto::{AccessDto, OriginDto, QueueEntryDto, RequestDto, SettingsPatchDto, SingerDto};
-use km_queue::Wait;
 use km_song::text::fold;
 use km_songcode::SongCode;
 use qrcode::EcLevel;
 use serde::Deserialize;
 use sm_locale::{Catalog, Locale};
-use tokio::sync::broadcast::error::RecvError;
 
+use crate::feed::{self, Listener, QueueView, Update};
 use crate::form;
 
 use crate::machine::{
@@ -1438,23 +1436,9 @@ async fn machine_status(state: &Remote) -> Option<crate::machine::MachineStatus>
     Some(state.connect.as_ref()?.status().await)
 }
 
-/// What the machine says it is doing, or the placeholder for one that will not answer.
-///
-/// A machine that cannot be reached is not a failure here — it is an idle card and a banner. The
-/// offline app spends most of its life in exactly this state.
+/// The player as the machine reports it. See [`feed::player_view`].
 async fn player_view(state: &Remote) -> PlayerView {
-    if !state.machine.answering().await {
-        return PlayerView::unreachable();
-    }
-    let connection = state.machine.connection();
-    match state.machine.state().await {
-        Ok(snapshot) => PlayerView {
-            state: snapshot,
-            online: connection.online,
-            demo: connection.features.demo,
-        },
-        Err(_) => PlayerView::unreachable(),
-    }
+    feed::player_view(state.machine.as_ref()).await
 }
 
 /// The player card as it stands.
@@ -1496,17 +1480,9 @@ async fn queue_block(state: &Remote, remaining_ms: Option<u32>, locale: Locale) 
     QueueBlock::of(&entries, online, remaining_ms, locale)
 }
 
-/// The waiting songs, or none from a machine that has not answered.
+/// The waiting songs. See [`feed::queue_entries`].
 async fn queue_entries(state: &Remote) -> Vec<QueueEntryDto> {
-    if !state.machine.answering().await {
-        return Vec::new();
-    }
-    state
-        .machine
-        .queue()
-        .await
-        .map(|queue| queue.entries)
-        .unwrap_or_default()
+    feed::queue_entries(state.machine.as_ref()).await
 }
 
 /// `GET /events`
@@ -1519,13 +1495,11 @@ async fn queue_entries(state: &Remote) -> Vec<QueueEntryDto> {
 /// cost a second request against the six-connection budget the whole of `live.js` exists to protect,
 /// and could drift out of step with the reopen. Here the reopen *is* the request.
 ///
-/// The `!online` gate lives here rather than in [`Machine::wake`](crate::machine::Machine::wake), so
-/// that the trait method stays safe to call at any time and both branches of this decision are
-/// observable from a test.
+/// The `!online` gate lives in [`feed::resume`] rather than in
+/// [`Machine::wake`](crate::machine::Machine::wake), so that the trait method stays safe to call at
+/// any time and both branches of this decision are observable from a test.
 pub async fn events(State(state): State<Remote>, headers: HeaderMap) -> Response {
-    if !state.machine.connection().online {
-        state.machine.wake();
-    }
+    feed::resume(state.machine.as_ref());
     // **The stream is opened in the viewer's language**, which is the half of the fan-out the pump
     // cannot supply: it renders every fragment in every language and this is where one page's copies
     // are picked out. The same cookie every other route reads, so a device that chose Portuguese on
@@ -4278,141 +4252,97 @@ fn unplaced_lines(words: &Catalog, unplaced: &[(SongRef, Miss)]) -> Vec<String> 
     lines
 }
 
-/// Keeps the fan-out fed.
-///
-/// One task per process, subscribing to the machine's events and turning each into the fragments the
-/// open pages are waiting for. This is where the 250 ms state event is **split**: the player card is
-/// republished only when the song or the settings actually change, and the position — which moves
-/// constantly and is what the card would otherwise be rebuilt for — goes out at most once a second
-/// as a fragment of its own. That split is the reason no control on the Now page needs protecting
-/// from being replaced under a finger.
+/// Keeps the fan-out fed, in a task of its own. See [`pump`].
 pub fn spawn_pump(state: Remote) {
-    tokio::spawn(async move { pump(state).await });
+    tokio::spawn(pump(state));
 }
 
-/// How often the position fragment goes out while a song plays.
-const POSITION_INTERVAL: Duration = Duration::from_millis(1000);
+/// Keeps the fan-out fed until the machine's event channel closes.
+///
+/// One of these per process. [`feed::run`] decides what a machine's event means and how often it is
+/// worth sending; this renders each answer into the fragments the open pages are waiting for.
+pub async fn pump(state: Remote) {
+    let mut fragments = Fragments {
+        state: &state,
+        last_card: None,
+    };
+    feed::run(state.machine.as_ref(), &mut fragments).await;
+}
 
-/// How often the connection is re-examined when nothing else is happening.
-const CONNECTION_INTERVAL: Duration = Duration::from_millis(1000);
+/// The feed's updates, rendered and published.
+struct Fragments<'a> {
+    state: &'a Remote,
+    /// The card every open page holds, or `None` when the next one goes out whatever it looks like.
+    last_card: Option<Vec<(Locale, String)>>,
+}
 
-async fn pump(state: Remote) {
-    let mut events = state.machine.subscribe();
-    let mut ticker = tokio::time::interval(CONNECTION_INTERVAL);
-    ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+impl Listener for Fragments<'_> {
+    async fn hear(&mut self, update: Update) {
+        let state = self.state;
+        match update {
+            Update::Player { view, redraw: true } => {
+                self.last_card = None;
+                publish_player(state, &view);
+            }
+            Update::Player {
+                view,
+                redraw: false,
+            } => self.publish_card(&view),
+            // The card holds the position too, so it is compared each time the position moves.
+            Update::Position { view, due } => {
+                self.publish_card(&view);
+                if due {
+                    publish_rendered(
+                        state,
+                        sse::POSITION,
+                        everywhere(|_| PositionBlock::of(&view)),
+                    );
+                }
+            }
+            Update::Queue(queue) => publish_queue(state, &queue),
+            Update::Connection(connection) => publish_connection(state, &connection).await,
+            // No fragment: each open page asks for its own songs. See `sse::REQUESTS`.
+            Update::Requests(_) => {
+                for &locale in Locale::ALL {
+                    state.hub.publish(locale, sse::REQUESTS, "-");
+                }
+            }
+            Update::Singers(_) => {
+                for &locale in Locale::ALL {
+                    state.hub.publish(locale, sse::SINGERS, "-");
+                }
+            }
+        }
+    }
+}
 
-    let mut last_position = tokio::time::Instant::now() - POSITION_INTERVAL;
-    let mut last_card: Option<Vec<(Locale, String)>> = None;
-    let mut last_connection: Option<Connection> = None;
-    // The queue is kept between two events, because a wait moves with the playing song and the
-    // list must go out again when a figure on it changes.
-    let mut queue = publish_everything(&state).await;
-
-    loop {
-        tokio::select! {
-            event = events.recv() => match event {
-                Ok(km_api::events::Event::State { state: snapshot }) => {
-                    let connection = state.machine.connection();
-                    let view = PlayerView {
-                        state: snapshot,
-                        online: connection.online,
-                        demo: connection.features.demo,
-                    };
-                    queue.remaining_ms = view.remaining_ms();
-                    // The card, only when something on it actually changed. Comparing the rendered
-                    // markup is both the simplest and the most honest test of that: it is exactly
-                    // the question "would a page look different?" — asked of every language at
-                    // once, since they are rendered from one state and change together.
-                    // The bar goes out with it, and is gated by the same comparison: it is a strict
-                    // subset of the card, so a card that did not change did not change the bar.
-                    match render_card(&view) {
-                        Ok(card) if last_card.as_ref() != Some(&card) => {
-                            publish_everywhere(&state, sse::PLAYER, &card);
-                            publish_rendered(
-                                &state,
-                                sse::NOWBAR,
-                                everywhere(|_| NowBar::of(view.clone())),
-                            );
-                            last_card = Some(card);
-                        }
-                        // Rendered, and identical to what every page already has.
-                        Ok(_) => {}
-                        // Said out loud rather than swallowed by an `if let`. A card that will
-                        // not render leaves `last_card` untouched, so the next event tries it
-                        // again — for ever, and with every open page frozen on stale state. The
-                        // freeze is not fixed by logging, but "the remote just stops updating
-                        // sometimes" becomes a line naming the reason.
-                        Err(error) => {
-                            tracing::error!(%error, "the player card could not be rendered");
-                        }
-                    }
-                    if last_position.elapsed() >= POSITION_INTERVAL {
-                        publish_rendered(
-                            &state,
-                            sse::POSITION,
-                            everywhere(|_| PositionBlock::of(&view)),
-                        );
-                        // Moved whether or not that rendered. Inside the success branch it meant a
-                        // position block that would not render was retried on every single event
-                        // rather than every `POSITION_INTERVAL`.
-                        last_position = tokio::time::Instant::now();
-                        // At the position's pace and no faster. The list holds the row buttons, so
-                        // it goes out only when a wait on it reads differently.
-                        if queue.waits() != queue.sent {
-                            queue.publish(&state);
-                        }
-                    }
-                }
-                Ok(km_api::events::Event::QueueChanged { queue: changed }) => {
-                    queue.replace(changed.entries);
-                    queue.publish(&state);
-                }
-                // No fragment: each open page asks for its own songs. See `sse::REQUESTS`.
-                Ok(km_api::events::Event::RequestsChanged { .. }) => {
-                    for &locale in Locale::ALL {
-                        state.hub.publish(locale, sse::REQUESTS, "-");
-                    }
-                }
-                Ok(km_api::events::Event::SingersChanged { .. }) => {
-                    for &locale in Locale::ALL {
-                        state.hub.publish(locale, sse::SINGERS, "-");
-                    }
-                }
-                Ok(km_api::events::Event::SongStarted { .. })
-                | Ok(km_api::events::Event::SongEnded { .. })
-                | Ok(km_api::events::Event::SettingsChanged { .. }) => {
-                    last_card = None;
-                    publish_player(&state).await;
-                }
-                // The stream admitted it dropped events. Re-fetch rather than carry on: a queue that
-                // is believed current and is not shows the wrong person as next.
-                Ok(km_api::events::Event::Desync { skipped }) => {
-                    tracing::debug!(skipped, "resynchronizing after a gap in the event stream");
-                    last_card = None;
-                    queue = publish_everything(&state).await;
-                }
-                Ok(_) => {}
-                Err(RecvError::Lagged(skipped)) => {
-                    tracing::debug!(skipped, "the pump fell behind the machine's events");
-                    last_card = None;
-                    queue = publish_everything(&state).await;
-                }
-                Err(RecvError::Closed) => {
-                    tracing::debug!("the machine's event stream closed; the pump is stopping");
-                    return;
-                }
-            },
-            _ = ticker.tick() => {
-                let connection = state.machine.connection();
-                if last_connection.as_ref() != Some(&connection) {
-                    publish_connection(&state, &connection).await;
-                    // Coming back after an absence means everything on every open page is stale.
-                    if connection.online {
-                        last_card = None;
-                        queue = publish_everything(&state).await;
-                    }
-                    last_connection = Some(connection);
-                }
+impl Fragments<'_> {
+    /// The card, only when something on it actually changed.
+    ///
+    /// Comparing the rendered markup is both the simplest and the most honest test of that: it is
+    /// exactly the question "would a page look different?", asked of every language at once, since
+    /// they are rendered from one state and change together. The bar goes out with it, and is gated
+    /// by the same comparison: it is a strict subset of the card, so a card that did not change did
+    /// not change the bar.
+    fn publish_card(&mut self, view: &PlayerView) {
+        match everywhere(|locale| PlayerBlock::of(view.clone(), locale)) {
+            Ok(card) if self.last_card.as_ref() != Some(&card) => {
+                publish_everywhere(self.state, sse::PLAYER, &card);
+                publish_rendered(
+                    self.state,
+                    sse::NOWBAR,
+                    everywhere(|_| NowBar::of(view.clone())),
+                );
+                self.last_card = Some(card);
+            }
+            // Rendered, and identical to what every page already has.
+            Ok(_) => {}
+            // Said out loud rather than swallowed by an `if let`. A card that will not render
+            // leaves `last_card` untouched, so the next update tries it again, for ever, and with
+            // every open page frozen on stale state. The freeze is not fixed by logging, but "the
+            // remote just stops updating sometimes" becomes a line naming the reason.
+            Err(error) => {
+                tracing::error!(%error, "the player card could not be rendered");
             }
         }
     }
@@ -4455,13 +4385,13 @@ fn publish_everywhere(state: &Remote, event: &'static str, copies: &[(Locale, St
 /// **An `if let Ok(copies) = …` with no `else` makes a render failure the quietest thing this file
 /// can do**, which is what this exists to prevent. A missing key in one locale's catalog, or a
 /// `Catalog::msg_with` argument that does not match its message, and the whole publish vanishes —
-/// for every language, since they are rendered together. Worse, the pump's `last_card` is assigned
+/// for every language, since they are rendered together. Worse, [`Fragments::last_card`] is assigned
 /// only *inside* the success branch, so a card that will not render is re-attempted on every event,
 /// fails every time, and leaves every open page frozen on stale state.
 ///
-/// `Event::Desync` and a lagged receiver both get a `tracing::debug!` a few lines below. A fragment
-/// that will not render is strictly worse than either, which is the whole argument for one function
-/// here rather than the pattern repeated nine times.
+/// A gap in the machine's events gets a `tracing::debug!` in [`feed::run`]. A fragment that will not
+/// render is strictly worse, which is the whole argument for one function here rather than the
+/// pattern repeated nine times.
 fn publish_rendered(
     state: &Remote,
     event: &'static str,
@@ -4475,75 +4405,27 @@ fn publish_rendered(
     }
 }
 
-fn render_card(view: &PlayerView) -> Result<Vec<(Locale, String)>, askama::Error> {
-    everywhere(|locale| PlayerBlock::of(view.clone(), locale))
-}
-
 /// The card and the bar, which are one state rendered for two pages.
-///
-/// Hands the state back, so a caller that also sends the queue reads it once.
-async fn publish_player(state: &Remote) -> PlayerView {
-    let view = player_view(state).await;
+fn publish_player(state: &Remote, view: &PlayerView) {
     publish_rendered(
         state,
         sse::PLAYER,
         everywhere(|locale| PlayerBlock::of(view.clone(), locale)),
     );
     publish_rendered(state, sse::NOWBAR, everywhere(|_| NowBar::of(view.clone())));
-    view
 }
 
-/// What the pump holds of the queue between two events.
-///
-/// A queued song's wait has two parts, and they arrive on two events. The lengths ahead come with
-/// `queue_changed`, and the time left in the playing song comes with every `state`. Holding the
-/// first lets the pump state the wait again as the second moves, without asking the machine.
-struct QueueFeed {
-    /// The waiting songs, as the machine last reported them.
-    entries: Vec<QueueEntryDto>,
-    /// The time left in the playing song, as the last state gave it. `None` while its length is not
-    /// known.
-    remaining_ms: Option<u32>,
-    /// The waits on the list every open page holds.
-    sent: Vec<Option<Wait>>,
-}
-
-impl QueueFeed {
-    /// Takes the queue as the machine now reports it.
-    ///
-    /// **An entry that left the head has started, so the time left is its whole length.**
-    /// `queue_changed` arrives before the first `state` of the new song, and the time left this
-    /// holds until then belongs to the song before. An entry that somebody removed from the head
-    /// reads the same way here, and the next `state` corrects it. A head of length zero has a
-    /// length not known, and so has no time left to count from.
-    fn replace(&mut self, entries: Vec<QueueEntryDto>) {
-        let started = self
-            .entries
-            .first()
-            .filter(|head| entries.iter().all(|entry| entry.id != head.id));
-        if let Some(head) = started {
-            self.remaining_ms = Some(head.duration_ms).filter(|&ms| ms > 0);
-        }
-        self.entries = entries;
-    }
-
-    /// The wait each entry shows now.
-    fn waits(&self) -> Vec<Option<Wait>> {
-        views::queue_waits(&self.entries, self.remaining_ms)
-    }
-
-    /// Sends the list and the count, and remembers the waits that went out.
-    fn publish(&mut self, state: &Remote) {
-        let online = state.machine.connection().online;
-        publish_rendered(
-            state,
-            sse::QUEUE,
-            everywhere(|locale| QueueBlock::of(&self.entries, online, self.remaining_ms, locale)),
-        );
-        let len = self.entries.len();
-        publish_rendered(state, sse::QUEUE_COUNT, everywhere(|_| QueueCount { len }));
-        self.sent = self.waits();
-    }
+/// The list and the count.
+fn publish_queue(state: &Remote, queue: &QueueView) {
+    publish_rendered(
+        state,
+        sse::QUEUE,
+        everywhere(|locale| {
+            QueueBlock::of(&queue.entries, queue.online, queue.remaining_ms, locale)
+        }),
+    );
+    let len = queue.entries.len();
+    publish_rendered(state, sse::QUEUE_COUNT, everywhere(|_| QueueCount { len }));
 }
 
 /// The dot, the banner, and — where this build has one — the machine card.
@@ -4576,124 +4458,9 @@ async fn publish_connection(state: &Remote, connection: &Connection) {
     }
 }
 
-async fn publish_everything(state: &Remote) -> QueueFeed {
-    let view = publish_player(state).await;
-    let mut queue = QueueFeed {
-        entries: queue_entries(state).await,
-        remaining_ms: view.remaining_ms(),
-        sent: Vec::new(),
-    };
-    queue.publish(state);
-    publish_connection(state, &state.machine.connection()).await;
-    queue
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    /// The list goes out again when a wait on it reads differently, and only then.
-    ///
-    /// The pump asks this once a second. An answer of *changed* every second would replace the row
-    /// buttons under a finger, and an answer of *never* would leave every wait standing still.
-    #[test]
-    fn the_queue_is_sent_again_only_when_a_wait_changes() {
-        let entry = |id, ahead_ms| QueueEntryDto {
-            id,
-            position: 0,
-            number: SongCode::new(1001),
-            title: "Song".to_owned(),
-            artist: None,
-            singer: None,
-            duration_ms: 180_000,
-            seat: None,
-            ahead_ms: Some(ahead_ms),
-        };
-        let mut feed = QueueFeed {
-            entries: vec![entry(1, 0), entry(2, 200_000)],
-            remaining_ms: Some(155_000),
-            sent: Vec::new(),
-        };
-        feed.sent = feed.waits();
-        assert_eq!(
-            feed.sent,
-            vec![Some(Wait::Minutes(3)), Some(Wait::Minutes(6))]
-        );
-
-        // A second later every wait reads the same.
-        feed.remaining_ms = Some(154_000);
-        assert_eq!(feed.waits(), feed.sent);
-
-        // The first row crosses from three minutes to two, and the second stays at six.
-        feed.remaining_ms = Some(149_000);
-        assert_eq!(
-            feed.waits(),
-            vec![Some(Wait::Minutes(2)), Some(Wait::Minutes(6))]
-        );
-        assert_ne!(feed.waits(), feed.sent);
-    }
-
-    /// A song that starts takes the time left with it.
-    ///
-    /// `queue_changed` reaches the pump before the new song's first `state`. The waits it sends
-    /// then must count the new song's whole length, and not what was left of the song before.
-    #[test]
-    fn a_song_leaving_the_head_of_the_queue_resets_the_time_left() {
-        let entry = |id, duration_ms, ahead_ms| QueueEntryDto {
-            id,
-            position: 0,
-            number: SongCode::new(1001),
-            title: "Song".to_owned(),
-            artist: None,
-            singer: None,
-            duration_ms,
-            seat: None,
-            ahead_ms: Some(ahead_ms),
-        };
-        let mut feed = QueueFeed {
-            entries: vec![entry(1, 265_000, 0), entry(2, 298_000, 265_000)],
-            // The song before has three seconds left.
-            remaining_ms: Some(3_000),
-            sent: Vec::new(),
-        };
-
-        // The first entry starts, and the second is the whole queue.
-        feed.replace(vec![entry(2, 298_000, 0)]);
-        assert_eq!(feed.remaining_ms, Some(265_000));
-        assert_eq!(feed.waits(), vec![Some(Wait::Minutes(4))]);
-
-        // A song added at the end leaves the time left alone.
-        feed.remaining_ms = Some(200_000);
-        feed.replace(vec![entry(2, 298_000, 0), entry(3, 180_000, 298_000)]);
-        assert_eq!(feed.remaining_ms, Some(200_000));
-    }
-
-    /// A song of unknown length that starts leaves every wait unstated.
-    ///
-    /// A length of zero is a length not known. Counting from it read "under a minute" for every
-    /// song in the queue, which is wrong for each of them.
-    #[test]
-    fn a_song_of_unknown_length_leaves_no_wait_to_state() {
-        let entry = |id, duration_ms, ahead_ms| QueueEntryDto {
-            id,
-            position: 0,
-            number: SongCode::new(1001),
-            title: "Song".to_owned(),
-            artist: None,
-            singer: None,
-            duration_ms,
-            seat: None,
-            ahead_ms: Some(ahead_ms),
-        };
-        let mut feed = QueueFeed {
-            entries: vec![entry(1, 0, 0), entry(2, 180_000, 0)],
-            remaining_ms: Some(3_000),
-            sent: Vec::new(),
-        };
-        feed.replace(vec![entry(2, 180_000, 0)]);
-        assert_eq!(feed.remaining_ms, None);
-        assert_eq!(feed.waits(), vec![None]);
-    }
 
     #[test]
     fn a_bare_request_is_the_signal_to_restore_where_somebody_was() {

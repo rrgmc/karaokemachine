@@ -36,18 +36,22 @@ pub fn install() {
 /// under a television and a phone in somebody's hand are both places where a per-request debug
 /// stream is noise somebody else has to scroll past.
 ///
-/// A debug build gets the three crates that make up this application, which is the same grouping
+/// A debug build gets the four crates that make up this application, which is the same grouping
 /// `km-remote`'s `-v` offers and for the same reason — a fault is almost never in only one of
 /// them. **The build type is what asks**, rather than a flag: `RUST_LOG` cannot be set for an
 /// Activity, and there is no command line to put a `-v` on.
 fn filter() -> tracing_subscriber::EnvFilter {
-    // Derived rather than typed: `CARGO_CRATE_NAME` answers for this crate, and the two libraries
+    // Derived rather than typed: `CARGO_CRATE_NAME` answers for this crate, and the libraries
     // below export their own. A filter naming a target that does not exist is not an error
     // anywhere -- it is simply a debug build that says nothing.
     let own = env!("CARGO_CRATE_NAME");
-    let (core, pages) = (km_remote_core::LOG_TARGET, km_remote_core::PAGES_LOG_TARGET);
+    let (core, flows, pages) = (
+        km_remote_core::LOG_TARGET,
+        km_remote_core::FLOWS_LOG_TARGET,
+        km_remote_core::PAGES_LOG_TARGET,
+    );
     let default = if cfg!(debug_assertions) {
-        format!("info,{own}=debug,{core}=debug,{pages}=debug")
+        format!("info,{own}=debug,{core}=debug,{flows}=debug,{pages}=debug")
     } else {
         "info".to_owned()
     };

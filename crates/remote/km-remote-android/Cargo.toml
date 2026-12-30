@@ -24,11 +24,11 @@ workspace = true
 # The state machine, shared with the iOS shell. Everything that thinks is in there; what is left
 # here is a string conversion, a guard against unwinding into the JVM, and a call.
 km-remote-host = { workspace = true }
-# The server, taken **with default features on** so that `find::Mdns` exists to be handed to
+# The server, taken **with `mdns` on** so that `find::Mdns` exists to be handed to
 # `km_remote_host::start`. That one line is this shell's whole answer to the discovery seam, and it
 # is a line rather than a `cfg`: Java holds a `WifiManager.MulticastLock` for as long as the
 # Activity is on screen, so a real browse works here where it cannot on iOS.
-km-remote-core = { workspace = true, features = ["mdns"] }
+km-remote-core = { workspace = true, features = ["mdns", "pages"] }
 tracing = { workspace = true }
 tracing-subscriber = { workspace = true }
 

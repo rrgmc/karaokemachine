@@ -1521,7 +1521,7 @@ impl QueueBlock {
         Self {
             rows: entries
                 .iter()
-                .zip(queue_waits(entries, remaining_ms))
+                .zip(crate::model::queue_waits(entries, remaining_ms))
                 .enumerate()
                 .map(|(index, (entry, wait))| QueueRow {
                     entry: entry.clone(),
@@ -1533,23 +1533,6 @@ impl QueueBlock {
             online,
         }
     }
-}
-
-/// The wait each entry shows, which also decides whether the list is worth sending again.
-///
-/// `None` for an entry whose machine sent no figure to state one from, and for every entry while
-/// the playing song's time left is not known.
-#[must_use]
-pub fn queue_waits(entries: &[QueueEntryDto], remaining_ms: Option<u32>) -> Vec<Option<Wait>> {
-    entries
-        .iter()
-        .map(|entry| {
-            let remaining_ms = remaining_ms?;
-            entry
-                .ahead_ms
-                .map(|ahead_ms| Wait::of(remaining_ms, ahead_ms))
-        })
-        .collect()
 }
 
 // -- sharing a folder, and carrying the collection to a file -------------------------------------
