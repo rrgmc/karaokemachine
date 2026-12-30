@@ -24,6 +24,7 @@ use km_remote_flows::browse::{ArtistLine, FolderLine};
 use km_remote_flows::player::NowCard;
 use km_remote_flows::queue::QueueView;
 use km_remote_flows::said::{Said, Tone};
+use km_remote_flows::singers::{MySong, MySongs, PhoneSinger, WaitingSong, color_of};
 use km_songcode::SongCode;
 use sm_locale::Locale;
 
@@ -1220,7 +1221,7 @@ pub struct HostLists {
     /// The singers, in the order each registered.
     pub singers: Vec<HostSinger>,
     /// The requests that wait, oldest first.
-    pub waiting: Vec<HostRequest>,
+    pub waiting: Vec<WaitingSong>,
 }
 
 /// One singer, as the host's tab draws it.
@@ -1238,19 +1239,6 @@ pub struct HostSinger {
     pub counts: String,
 }
 
-/// One request that waits, as the host's tab draws it.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct HostRequest {
-    /// The request's id.
-    pub id: u64,
-    /// The song's title.
-    pub title: String,
-    /// The singer who asked, as a label.
-    pub singer: String,
-    /// The singer's id, which picks the singer's colour.
-    pub singer_id: u64,
-}
-
 /// The songs that wait for their singer's turn, below the queue on the Queue tab.
 ///
 /// **Fetched, for [`MineBlock`]'s reason**: a request carries no fragment on the event stream, so
@@ -1260,19 +1248,13 @@ pub struct HostRequest {
 #[template(path = "_waiting.html")]
 pub struct WaitingBlock {
     /// The songs, in the order they wait.
-    pub rows: Vec<HostRequest>,
+    pub rows: Vec<WaitingSong>,
 }
 
-/// How many colours a singer's name is drawn in, as `.singer-c0` to `.singer-c7` in `app.css`.
-///
-/// The colour comes from the singer's id, so one singer keeps one colour on every list and every
-/// phone. Two singers whose ids differ by a multiple of this share a colour, and the name still
-/// tells them apart.
-pub const SINGER_COLOURS: u64 = 8;
-
-/// The class that draws singer `id`'s name in that singer's colour.
+/// The class that draws singer `id`'s name in that singer's color, `.singer-c0` to `.singer-c7` in
+/// `app.css`. See [`color_of`].
 pub fn singer_colour(id: impl std::borrow::Borrow<u64>) -> String {
-    format!("singer-c{}", id.borrow() % SINGER_COLOURS)
+    format!("singer-c{}", color_of(*id.borrow()))
 }
 
 /// The songs a host's search found, each with a button that adds it for the singer typed above.
@@ -1297,17 +1279,6 @@ pub struct AskAgain {
     pub text: String,
 }
 
-/// One singer this phone holds, as the Setup tab draws it.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct PhoneSinger {
-    /// The seat's id, which is what the choice posts.
-    pub id: u64,
-    /// The name, or `Guest 4` for a singer who gave none.
-    pub label: String,
-    /// Whether this is the one singing now.
-    pub current: bool,
-}
-
 /// The songs this phone's singers asked for, from the asking to the singing.
 ///
 /// **Fetched by the page and never pushed.** The fan-out renders one fragment for every page in a
@@ -1317,39 +1288,14 @@ pub struct PhoneSinger {
 #[template(path = "_mine.html")]
 pub struct MineBlock {
     /// The requests, oldest first.
-    pub rows: Vec<MineRow>,
+    pub rows: Vec<MySong>,
     /// Whether this phone holds several singers, which is when a row says whose song it is.
     pub several: bool,
     /// The seat ids this phone holds, for the rule that marks its rows in the queue.
     pub seats: Vec<u64>,
 }
 
-/// One song a singer of this phone asked for.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct MineRow {
-    /// The request's id, which is what taking it back posts.
-    pub id: u64,
-    /// The song's title.
-    pub title: String,
-    /// The singer who asked, as a label.
-    pub singer: String,
-    /// Where it stands, as a sentence in the reader's language.
-    pub state: String,
-    /// Whether its singer can still take it back: waiting, or in the queue.
-    pub open: bool,
-}
-
 impl MineBlock {
-    /// A phone with no singer, or one whose singers asked for nothing.
-    #[must_use]
-    pub fn empty() -> Self {
-        Self {
-            rows: Vec::new(),
-            several: false,
-            seats: Vec::new(),
-        }
-    }
-
     /// The CSS selector for this phone's rows in the queue, or `None` where it holds no singer.
     ///
     /// The queue list is one fragment for every phone, so it cannot say which rows are whose. Each
@@ -1366,35 +1312,13 @@ impl MineBlock {
     }
 }
 
-/// The label for a singer: the name, or `Guest 4` in the reader's language.
-#[must_use]
-pub fn singer_label(singer: &km_api::dto::SingerDto, locale: Locale) -> String {
-    match (&singer.name, singer.guest) {
-        (Some(name), _) => name.clone(),
-        (None, Some(number)) => crate::words::messages(locale)
-            .msg_with("singer-guest", &[("number", i64::from(number).into())])
-            .into_owned(),
-        (None, None) => crate::words::messages(locale)
-            .msg("singer-unnamed")
-            .into_owned(),
-    }
-}
-
-/// Where a request stands, as a sentence in the reader's language.
-#[must_use]
-pub fn request_state(request: &km_api::dto::RequestDto, locale: Locale) -> String {
-    use km_api::dto::RequestStateDto as State;
-    let words = crate::words::messages(locale);
-    match (request.state, request.position) {
-        (State::Queued, Some(position)) => words
-            .msg_with("request-queued", &[("place", (position as i64 + 1).into())])
-            .into_owned(),
-        // Accepted, and its entry is not in the queue this answer was read beside.
-        (State::Queued, None) => words.msg("request-accepted").into_owned(),
-        (State::Waiting, _) => words.msg("request-waiting").into_owned(),
-        (State::Played, _) => words.msg("request-played").into_owned(),
-        (State::Declined, _) => words.msg("request-declined").into_owned(),
-        (State::Withdrawn, _) => words.msg("request-withdrawn").into_owned(),
+impl From<MySongs> for MineBlock {
+    fn from(mine: MySongs) -> Self {
+        Self {
+            rows: mine.songs,
+            several: mine.several,
+            seats: mine.singers,
+        }
     }
 }
 

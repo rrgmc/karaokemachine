@@ -26,15 +26,16 @@ use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, StatusCode, header};
 use axum::response::{Html, IntoResponse, Redirect, Response};
 use km_api::Access;
-use km_api::dto::{QueueEntryDto, SingerDto};
+use km_api::dto::QueueEntryDto;
 use km_queue::Wait;
 use km_remote_flows::Flows;
 use km_remote_flows::browse::{BrowseRequest, BrowseRows, PAGE};
-use km_remote_flows::phone::{PhoneSeat, PhoneSeats, hidden_packages, new_device_id, tidy_singer};
+use km_remote_flows::phone::{Kept, hidden_packages, tidy_singer};
 use km_remote_flows::player::Control;
 use km_remote_flows::queue::{QueueMove, SongAction, SongMark, SongOutcome, queue_waits};
 use km_remote_flows::said::{Said, say};
 use km_remote_flows::sentences::{song_count, unplaced_lines};
+use km_remote_flows::singers::{Naming, WaitingSong, singer_label};
 use km_song::text::fold;
 use km_songcode::SongCode;
 use qrcode::EcLevel;
@@ -51,11 +52,11 @@ use crate::model::{Mode, PlayerView};
 use crate::prefs::{self, Prefs};
 use crate::views::{
     self, AskAgain, BackupPage, Badge, Banner, BrowseBlock, BrowsePage, Chrome, Conn, HostLists,
-    HostPage, HostRequest, HostSinger, HostSongs, ListBlock, MachineBlock, MineBlock, MineRow,
-    NowBar, NowPage, PackageSetting, PackagesPage, PhoneSinger, PlayerBlock, PositionBlock,
-    QueueBlock, QueueCount, QueuePage, RestoreDonePage, RestorePage, RowsBlock, SetupPage,
-    ShareConfirmPage, ShareDonePage, SharePage, ShareReceivePage, ShareSendPage, Sheet, SingerName,
-    SongActions, SongLine, Star, StepHead, Toast, WaitingBlock,
+    HostPage, HostSinger, HostSongs, ListBlock, MachineBlock, MineBlock, NowBar, NowPage,
+    PackageSetting, PackagesPage, PlayerBlock, PositionBlock, QueueBlock, QueueCount, QueuePage,
+    RestoreDonePage, RestorePage, RowsBlock, SetupPage, ShareConfirmPage, ShareDonePage, SharePage,
+    ShareReceivePage, ShareSendPage, Sheet, SingerName, SongActions, SongLine, Star, StepHead,
+    Toast, WaitingBlock,
 };
 use crate::{Remote, backup, share, sse};
 
@@ -450,9 +451,9 @@ pub async fn browse(
     // block and with none of the list alone.
     let mut seats_changed = None;
     if matches!(fragment, None | Some("browse")) {
-        let (seats, known, changed) = known_seats(&state, &prefs).await;
-        block.singers = phone_singers(&seats, &known, locale);
-        seats_changed = changed.then_some(seats);
+        let phone = flows(&state).phone_singers(&prefs.phone()).await;
+        block.singers = phone.singers;
+        seats_changed = phone.changed;
     }
     let mut response = match fragment {
         Some("browse") => views::page(&block, locale),
@@ -702,31 +703,22 @@ pub async fn setup(State(state): State<Remote>, headers: HeaderMap) -> Response 
     let chrome = chrome(&state, "setup", &prefs).await;
     let machine = machine_block(&state, locale).await;
     let packages_tab = package_settings(&state, &prefs).await.len() > 1;
-    let (seats, known, changed) = known_seats(&state, &prefs).await;
-    let singers = phone_singers(&seats, &known, locale);
-    // The singer who is singing, by the name the machine holds. A phone with no singer shows the
-    // name it typed, which its first request registers.
-    let singing_as = seats
-        .current()
-        .and_then(|seat| known.iter().find(|singer| singer.id == seat.id))
-        .map(|singer| singer.name.clone().unwrap_or_default())
-        .or_else(|| prefs.singer.clone())
-        .unwrap_or_default();
+    let phone = flows(&state).phone_singers(&prefs.phone()).await;
     let mut response = views::page(
         &SetupPage {
             chrome,
             singer_name: SingerName {
-                singing_as,
+                singing_as: phone.singing_as,
                 oob: false,
             },
-            singers,
+            singers: phone.singers,
             machine,
             packages_tab,
             updates: updates_view(&state, locale),
         },
         locale,
     );
-    if changed {
+    if let Some(seats) = phone.changed {
         prefs::attach(response.headers_mut(), prefs::seats_cookie(&seats));
     }
     response
@@ -945,7 +937,9 @@ pub async fn queue_page(State(state): State<Remote>, headers: HeaderMap) -> Resp
     let screen = flows(&state).queue_screen(locale).await;
     let queue = QueueBlock::from(screen.queue);
     let nowbar = NowBar::of(screen.playing);
-    let (mine, kept) = mine_block(&state, &prefs).await;
+    let mine = flows(&state).my_songs(&prefs.phone()).await;
+    let kept = mine.changed.clone();
+    let mine = MineBlock::from(mine);
     let waiting = waiting_block(&state, locale).await;
     let mut response = views::page(
         &QueuePage {
@@ -995,139 +989,12 @@ pub async fn events(State(state): State<Remote>, headers: HeaderMap) -> Response
 }
 
 /// Sets the two cookies a seat action leaves: this phone's id and the singers it holds.
-fn keep_seats(response: &mut Response, device: &str, seats: &PhoneSeats) {
+fn keep_seats(response: &mut Response, kept: &Kept) {
     prefs::attach(
         response.headers_mut(),
-        prefs::set_pref(prefs::DEVICE, device),
+        prefs::set_pref(prefs::DEVICE, &kept.device),
     );
-    prefs::attach(response.headers_mut(), prefs::seats_cookie(seats));
-}
-
-/// Registers a singer for this phone, and holds the seat the machine issued.
-async fn register(
-    state: &Remote,
-    device: &str,
-    name: Option<&str>,
-    seats: &mut PhoneSeats,
-) -> Result<PhoneSeat, RemoteError> {
-    let issued = state.machine.register_singer(device, name).await?;
-    seats.hold(&issued.evening, issued.singer.id, &issued.token);
-    Ok(PhoneSeat {
-        id: issued.singer.id,
-        token: issued.token,
-    })
-}
-
-/// Whether the machine still holds a seat this phone kept.
-///
-/// Asked only after the machine refused the seat, so an ordinary request costs one call. A seat of
-/// an earlier evening and a seat somebody removed both read as gone. A machine that will not answer
-/// reads as *still held*, so a phone never throws a seat away over a dropped connection.
-async fn seat_is_held(state: &Remote, seats: &PhoneSeats, id: u64) -> bool {
-    match state.machine.singers().await {
-        Ok(known) => {
-            known.evening == seats.evening && known.singers.iter().any(|singer| singer.id == id)
-        }
-        Err(_) => true,
-    }
-}
-
-/// The singers this phone holds that the machine still holds, with the machine's list of singers.
-///
-/// A phone with no seats asks the machine nothing. The flag says the phone's list changed, so the
-/// caller sets the cookie.
-async fn known_seats(state: &Remote, prefs: &Prefs) -> (PhoneSeats, Vec<SingerDto>, bool) {
-    let mut seats = prefs.seats.clone();
-    if seats.is_empty() || !state.machine.answering().await {
-        return (seats, Vec::new(), false);
-    }
-    match state.machine.singers().await {
-        Ok(known) => {
-            let changed = seats.keep_known(&known.evening, |id| {
-                known.singers.iter().any(|singer| singer.id == id)
-            });
-            (seats, known.singers, changed)
-        }
-        // Not answering is not the same as gone. The phone keeps what it has and draws nothing.
-        Err(_) => (seats, Vec::new(), false),
-    }
-}
-
-/// The singers this phone holds, as the Setup tab draws them.
-fn phone_singers(seats: &PhoneSeats, known: &[SingerDto], locale: Locale) -> Vec<PhoneSinger> {
-    let current = seats.current().map(|seat| seat.id);
-    seats
-        .seats()
-        .iter()
-        .filter_map(|seat| known.iter().find(|singer| singer.id == seat.id))
-        .map(|singer| PhoneSinger {
-            id: singer.id,
-            label: views::singer_label(singer, locale),
-            current: Some(singer.id) == current,
-        })
-        .collect()
-}
-
-/// The songs this phone's singers asked for, and the phone's seats where they changed.
-async fn mine_block(state: &Remote, prefs: &Prefs) -> (MineBlock, Option<PhoneSeats>) {
-    let (seats, known, changed) = known_seats(state, prefs).await;
-    let kept = changed.then(|| seats.clone());
-    if seats.is_empty() || !state.machine.answering().await {
-        return (MineBlock::empty(), kept);
-    }
-    let requests = state
-        .machine
-        .requests()
-        .await
-        .map(|list| list.requests)
-        .unwrap_or_default();
-    let locale = prefs.locale;
-    // A song that started stays in the list while it plays and leaves it when it ends, so a long
-    // night does not fill the list with songs already sung.
-    let playing = match flows(state)
-        .player()
-        .await
-        .state
-        .now_playing
-        .map(|now| now.origin)
-    {
-        Some(km_api::dto::OriginDto::Catalog { entry_id, .. }) => Some(entry_id),
-        _ => None,
-    };
-    let rows = requests
-        .iter()
-        .filter(|request| seats.get(request.singer).is_some())
-        .filter(|request| {
-            request.state != km_api::dto::RequestStateDto::Played
-                || (playing.is_some() && request.entry_id == playing)
-        })
-        .map(|request| MineRow {
-            id: request.id,
-            title: request.title.clone(),
-            singer: known
-                .iter()
-                .find(|singer| singer.id == request.singer)
-                .map(|singer| views::singer_label(singer, locale))
-                .unwrap_or_default(),
-            state: if request.state == km_api::dto::RequestStateDto::Played {
-                crate::words::messages(locale)
-                    .msg("request-playing")
-                    .into_owned()
-            } else {
-                views::request_state(request, locale)
-            },
-            open: matches!(
-                request.state,
-                km_api::dto::RequestStateDto::Waiting | km_api::dto::RequestStateDto::Queued
-            ),
-        })
-        .collect();
-    let block = MineBlock {
-        rows,
-        several: seats.seats().len() > 1,
-        seats: seats.seats().iter().map(|seat| seat.id).collect(),
-    };
-    (block, kept)
+    prefs::attach(response.headers_mut(), prefs::seats_cookie(&kept.seats));
 }
 
 /// `GET /mine` — the songs this phone's singers asked for.
@@ -1135,8 +1002,9 @@ async fn mine_block(state: &Remote, prefs: &Prefs) -> (MineBlock, Option<PhoneSe
 /// The page asks when [`sse::REQUESTS`] arrives. See [`MineBlock`].
 pub async fn mine(State(state): State<Remote>, headers: HeaderMap) -> Response {
     let prefs = Prefs::read(&headers);
-    let (block, kept) = mine_block(&state, &prefs).await;
-    let mut response = views::page(&block, prefs.locale);
+    let mine = flows(&state).my_songs(&prefs.phone()).await;
+    let kept = mine.changed.clone();
+    let mut response = views::page(&MineBlock::from(mine), prefs.locale);
     if let Some(seats) = kept {
         prefs::attach(response.headers_mut(), prefs::seats_cookie(&seats));
     }
@@ -1153,29 +1021,9 @@ pub async fn withdraw_mine(
     headers: HeaderMap,
 ) -> Response {
     let prefs = Prefs::read(&headers);
-    let locale = prefs.locale;
-    let result = match permit(&state, &prefs, Access::Request).await {
-        Err(refused) => Err(refused),
-        Ok(()) => {
-            // The request says whose it is, and the phone holds that singer's token or it does not.
-            let token = state.machine.requests().await.ok().and_then(|list| {
-                list.requests
-                    .iter()
-                    .find(|held| held.id == request)
-                    .and_then(|held| prefs.seats.get(held.singer))
-                    .map(|seat| seat.token.clone())
-            });
-            match token {
-                Some(token) => state.machine.withdraw(request, &token).await.map(|_| ()),
-                None => Err(RemoteError::NotFound),
-            }
-        }
-    };
-    let (block, kept) = mine_block(&state, &prefs).await;
-    let mut response = match result {
-        Ok(()) => views::page(&block, locale),
-        Err(error) => views::with_toast(&block, views::message_for(&error, locale), locale),
-    };
+    let answer = flows(&state).withdraw(&prefs.phone(), request).await;
+    let kept = answer.mine.changed.clone();
+    let mut response = page_and_say(&MineBlock::from(answer.mine), answer.said, prefs.locale);
     if let Some(seats) = kept {
         prefs::attach(response.headers_mut(), prefs::seats_cookie(&seats));
     }
@@ -1184,80 +1032,51 @@ pub async fn withdraw_mine(
 
 /// `POST /singer` — the name in the "singing as" box.
 ///
-/// **A phone that holds a singer names that singer.** The seat keeps its place, its waiting songs
-/// and its token, and the name must be free. A phone that holds none registers one under the name,
-/// so a name somebody else holds is refused here and not at the first song.
-///
-/// An empty box clears the name this phone typed. A singer who has a name keeps it, because a seat
-/// cannot give its name back.
+/// See [`Flows::name_singer`] for what a name does.
 pub async fn set_singer(State(state): State<Remote>, headers: HeaderMap, body: String) -> Response {
     let prefs = Prefs::read(&headers);
-    let locale = prefs.locale;
-    let name = form::field(&body, "singer")
-        .as_deref()
-        .and_then(tidy_singer);
-    let Some(name) = name else {
+    let typed = form::field(&body, "singer").unwrap_or_default();
+    let answer = flows(&state).name_singer(&prefs.phone(), &typed).await;
+    let singing_as = match &answer.naming {
+        Naming::Named { name, .. } => Some(name.clone()),
+        _ => None,
+    };
+    let mut response = match singing_as {
+        // The name block comes back with the box folded away, now that there is a name.
+        Some(singing_as) => views::oob_with_toast(
+            &SingerName {
+                singing_as,
+                oob: true,
+            },
+            answer.said.into(),
+            prefs.locale,
+        ),
         // **A toast and nothing else.** The name applies to what this phone asks for next, and the
         // toast is what says so.
-        if !prefs.seats.is_empty() {
-            return views::toast_only(Toast::info(say(locale, "singer-keeps-name")), locale);
-        }
-        let mut response = views::toast_only(Toast::info(say(locale, "singer-cleared")), locale);
-        prefs::attach(response.headers_mut(), prefs::clear(prefs::SINGER));
-        return response;
+        None => views::toast_only(answer.said.into(), prefs.locale),
     };
-    if let Err(refused) = permit(&state, &prefs, Access::Request).await {
-        // A phone that may ask for nothing still keeps the name it typed, for the day it may.
-        let mut response = views::toast_only(views::message_for(&refused, locale), locale);
-        prefs::attach(
-            response.headers_mut(),
-            prefs::set_pref(prefs::SINGER, &name),
-        );
-        return response;
-    }
+    keep_name(&mut response, answer.naming);
+    response
+}
 
-    let device = prefs.device.clone().unwrap_or_else(new_device_id);
-    let mut seats = prefs.seats.clone();
-    let named = match seats.current().cloned() {
-        Some(seat) => match state
-            .machine
-            .rename_singer(seat.id, &seat.token, &name)
-            .await
-        {
-            Err(RemoteError::NotFound | RemoteError::Unauthorized)
-                if !seat_is_held(&state, &seats, seat.id).await =>
-            {
-                seats.drop_seat(seat.id);
-                register(&state, &device, Some(&name), &mut seats)
-                    .await
-                    .map(|_| ())
-            }
-            answer => answer.map(|_| ()),
-        },
-        None => register(&state, &device, Some(&name), &mut seats)
-            .await
-            .map(|_| ()),
-    };
-    match named {
-        Ok(()) => {
-            let toast = Toast::good(
-                crate::words::messages(locale)
-                    .msg_with("singer-set", &[("name", name.as_str().into())]),
-            );
-            // The name block comes back with the box folded away, now that there is a name.
-            let block = SingerName {
-                singing_as: name.clone(),
-                oob: true,
-            };
-            let mut response = views::oob_with_toast(&block, toast, locale);
+/// Sets the cookies a typed name leaves.
+fn keep_name(response: &mut Response, naming: Naming) {
+    match naming {
+        Naming::Unchanged => {}
+        Naming::Forget => prefs::attach(response.headers_mut(), prefs::clear(prefs::SINGER)),
+        Naming::Remember { name } => {
             prefs::attach(
                 response.headers_mut(),
                 prefs::set_pref(prefs::SINGER, &name),
             );
-            keep_seats(&mut response, &device, &seats);
-            response
         }
-        Err(error) => views::toast_only(views::message_for(&error, locale), locale),
+        Naming::Named { name, kept } => {
+            prefs::attach(
+                response.headers_mut(),
+                prefs::set_pref(prefs::SINGER, &name),
+            );
+            keep_seats(response, &kept);
+        }
     }
 }
 
@@ -1267,30 +1086,14 @@ pub async fn set_singer(State(state): State<Remote>, headers: HeaderMap, body: S
 /// drawn from the second one on, so the form that posted this is not the form the page now needs.
 pub async fn add_singer(State(state): State<Remote>, headers: HeaderMap, body: String) -> Response {
     let prefs = Prefs::read(&headers);
-    let locale = prefs.locale;
-    let Some(name) = form::field(&body, "singer")
-        .as_deref()
-        .and_then(tidy_singer)
-    else {
-        return views::toast_only(Toast::warn(say(locale, "singer-add-needs-name")), locale);
+    let typed = form::field(&body, "singer").unwrap_or_default();
+    let answer = flows(&state).add_singer(&prefs.phone(), &typed).await;
+    let mut response = match answer.naming {
+        Naming::Named { .. } => (StatusCode::OK, [("hx-refresh", "true")]).into_response(),
+        _ => views::toast_only(answer.said.into(), prefs.locale),
     };
-    if let Err(refused) = permit(&state, &prefs, Access::Request).await {
-        return views::toast_only(views::message_for(&refused, locale), locale);
-    }
-    let device = prefs.device.clone().unwrap_or_else(new_device_id);
-    let (mut seats, _, _) = known_seats(&state, &prefs).await;
-    match register(&state, &device, Some(&name), &mut seats).await {
-        Ok(_) => {
-            let mut response = (StatusCode::OK, [("hx-refresh", "true")]).into_response();
-            prefs::attach(
-                response.headers_mut(),
-                prefs::set_pref(prefs::SINGER, &name),
-            );
-            keep_seats(&mut response, &device, &seats);
-            response
-        }
-        Err(error) => views::toast_only(views::message_for(&error, locale), locale),
-    }
+    keep_name(&mut response, answer.naming);
+    response
 }
 
 /// `POST /singer/choose` — which of this phone's singers is singing.
@@ -1629,7 +1432,7 @@ pub async fn song_action(
         SongOutcome::Refused { said } => views::toast_only(said.into(), locale),
     };
     if let Some(kept) = answer.kept {
-        keep_seats(&mut response, &kept.device, &kept.seats);
+        keep_seats(&mut response, &kept);
     }
     response
 }
@@ -1668,7 +1471,7 @@ async fn host_lists(state: &Remote, locale: Locale) -> HostLists {
         singers
             .iter()
             .find(|singer| singer.id == id)
-            .map(|singer| views::singer_label(singer, locale))
+            .map(|singer| singer_label(singer, locale))
             .unwrap_or_default()
     };
     use km_api::dto::RequestStateDto as State;
@@ -1685,7 +1488,7 @@ async fn host_lists(state: &Remote, locale: Locale) -> HostLists {
             .iter()
             .map(|singer| HostSinger {
                 id: singer.id,
-                label: views::singer_label(singer, locale),
+                label: singer_label(singer, locale),
                 phone: singer.phone,
                 named: singer.name.is_some(),
                 counts: words
@@ -1710,7 +1513,7 @@ async fn host_lists(state: &Remote, locale: Locale) -> HostLists {
         waiting: requests
             .iter()
             .filter(|request| request.state == State::Waiting)
-            .map(|request| HostRequest {
+            .map(|request| WaitingSong {
                 id: request.id,
                 title: request.title.clone(),
                 singer: label(request.singer),
@@ -1730,7 +1533,7 @@ pub async fn waiting(State(state): State<Remote>, headers: HeaderMap) -> Respons
 /// The songs that wait, as the Queue tab lists them below the queue.
 async fn waiting_block(state: &Remote, locale: Locale) -> WaitingBlock {
     WaitingBlock {
-        rows: host_lists(state, locale).await.waiting,
+        rows: flows(state).waiting_songs(locale).await,
     }
 }
 
