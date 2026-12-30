@@ -280,6 +280,7 @@ tools/                     # six folders and nothing loose -- see "How things he
     machine/webos/         # the build image, the SDL3 patch, build and run, the probe -- the machine as a .ipk
     remote/android/        # build, stage -- the offline remote as an APK
     remote/ios/            # build -- the xcframework and the generated Xcode project
+    remote-native/apple/   # build, gallery -- the native remote's app, and pictures of its pieces
   platform/                # what a platform asks for, rather than what karaoke does. The same word
                            # crates/platform/ uses, for the same reason.
     linux/                 # the .deb, the tarball, their verifiers, the build image, and deploy.sh

@@ -1,0 +1,130 @@
+# XcodeGen spec for the native remote's Apple apps. The iOS app is here; the macOS app joins it in
+# milestone 9 of docs/plans/remote-native.md.
+#
+# **Generate the project with `tools/port/remote-native/apple/build.sh`**, which passes the version
+# and writes `rust.yml`. The `.xcodeproj`, the `Info.plist` and `rust.yml` are generated and
+# git-ignored. **Edit this file, never the project in Xcode**: the next build discards the change.
+
+name: KaraokeRemoteNative
+
+# What the Rust core adds: its xcframework, and the module that holds its Swift bindings. The build
+# script writes an empty file while `crates/remote/km-remote-native` is not in the tree. xcodegen
+# concatenates arrays across an include, so the file adds to the targets below.
+include:
+  - rust.yml
+
+options:
+  bundleIdPrefix: com.rrgmc
+  developmentLanguage: en
+  deploymentTarget:
+    # Must match `MIN_IOS` and `MIN_MACOS` in the build script: `cc` compiles the SQLite that the
+    # core bundles against those, and a mismatch is a link error in Xcode that names object files.
+    iOS: "17.0"
+    macOS: "14.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    # From `Cargo.toml`, through the build script, so the number is written once.
+    MARKETING_VERSION: ${KM_MARKETING_VERSION}
+    CURRENT_PROJECT_VERSION: "1"
+    # **Swift 6 for everything written here.** UniFFI's own support is partial: its manual says that
+    # generated async code does not conform. So the bindings are a module of their own in the Swift 5
+    # mode, which `rust.yml` adds.
+    SWIFT_VERSION: "6.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    # The core is built for arm64 alone, so no target may ask for an Intel slice of it.
+    EXCLUDED_ARCHS[sdk=iphonesimulator*]: x86_64
+    EXCLUDED_ARCHS[sdk=macosx*]: x86_64
+    # `Color(.action)` and `Image(.plus)`: a color or an icon that is not in `Shared/Generated` is
+    # then a compile error.
+    ASSETCATALOG_COMPILER_GENERATE_ASSET_SYMBOLS: true
+    # No `Color.text` or `Image.left`: names this short would collide with SwiftUI's own.
+    ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: false
+    # The system's own controls then read as *this can be pressed*, with no `.tint` on each.
+    ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: action
+
+targets:
+  KaraokeRemoteNative:
+    type: application
+    platform: iOS
+    sources:
+      - path: Shared
+      - path: iOS
+      # **The current remote's artwork, read from its own catalog.** `cargo km-icon` writes it, and a
+      # copy here would be one more file for it to keep in step.
+      - path: ../../remote/ios/KaraokeRemote/Assets.xcassets
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.rrgmc.karaokemachine.remotenative
+        # On the target, because XcodeGen writes an empty one into each app target, and that
+        # overrides the project's. The same team as `ports/remote/ios/project.yml`.
+        DEVELOPMENT_TEAM: "5XV6P36QZR"
+        CODE_SIGN_STYLE: Automatic
+        # Or the app icon is not used, with no warning.
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    info:
+      path: iOS/Info.plist
+      properties:
+        # The name during the trial. Both remotes carry the same icon, so this tells them apart.
+        CFBundleDisplayName: KM Native
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        # The generated ground, so the first frame is already light or dark.
+        UILaunchScreen:
+          UIColorName: screen
+        # The current remote's lists: every way up but upside down on a phone.
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+
+  # **`Shared` for macOS 14, compiled and never run.** It keeps the shared pieces free of UIKit until
+  # the macOS app exists and takes this target's place.
+  SharedMac:
+    type: framework
+    platform: macOS
+    sources:
+      - path: Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.rrgmc.karaokemachine.remotenative.sharedmac
+        GENERATE_INFOPLIST_FILE: true
+
+  # Opens the gallery and runs Apple's accessibility audit over it.
+  GalleryTests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: GalleryTests
+    dependencies:
+      - target: KaraokeRemoteNative
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.rrgmc.karaokemachine.remotenative.gallerytests
+        GENERATE_INFOPLIST_FILE: true
+
+# Declared, because `xcodebuild` otherwise invents a scheme with no supported platforms.
+schemes:
+  KaraokeRemoteNative:
+    build:
+      targets:
+        KaraokeRemoteNative: all
+        GalleryTests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - GalleryTests
+    archive:
+      config: Release
+  SharedMac:
+    build:
+      targets:
+        SharedMac: all
