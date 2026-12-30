@@ -1763,7 +1763,8 @@ same failure the name was moved here to prevent.
 **Every catalog is in the crate whose words they are**, `include_str!`-ed by it:
 
 - `km-display/i18n/`;
-- `km-remote-pages/i18n/` and `km-admin-pages/i18n/`;
+- `km-remote-flows/i18n/`, for every interface of the remote;
+- `km-admin-pages/i18n/`;
 - `km-api/i18n/` for the printed book;
 - `tools/cmd/assets/km-admin/i18n/`;
 - `crates/song/km-curation/i18n/` for the package builder.
@@ -1772,6 +1773,10 @@ That is the same judgement `km-admin-pages` already makes by copying its own ass
 sharing one. These words belong to *these* pages. A rename that orphans a key should be caught in one
 crate rather than found on somebody else's screen. `include_str!` is used for `Bundling assets`'
 reason: this code ships inside a `.deb`, a macOS bundle, an APK and an iOS app.
+
+**The remote's catalog is not beside its markup**, because its native screens say the same sentences
+and link no web page. The test that compares the templates with the catalog is in `km-remote-pages`,
+where the templates are.
 
 **A program whose pages are half somebody else's keeps a catalog for its own half only.** `km-admin`
 draws *This machine*, Songs, Pictures and Sound from `km-admin-pages`. It draws its front door,

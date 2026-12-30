@@ -21,7 +21,7 @@ use std::collections::HashSet;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 
-use km_remote_pages::machine::{Favorites, FolderRow, Reconciliation, RemoteError, SongRef, codes};
+use km_remote_flows::machine::{Favorites, FolderRow, Reconciliation, RemoteError, SongRef, codes};
 use km_songcode::SongCode;
 use rusqlite::{Connection, OptionalExtension, params};
 

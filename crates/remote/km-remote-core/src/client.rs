@@ -29,7 +29,7 @@ use km_api::dto::{
     WithdrawRequest,
 };
 use km_api::events::Event;
-use km_remote_pages::machine::{Connection, Machine, RemoteError, Transport, codes};
+use km_remote_flows::machine::{Connection, Machine, RemoteError, Transport, codes};
 use km_songcode::SongCode;
 use tokio::sync::{broadcast, watch};
 

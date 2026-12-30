@@ -462,7 +462,7 @@ extraction, no dependency injection framework, and no change to `Player`.
   of the code per concrete `S`, everything inlinable.
 - `crates/machine/km-api/src/server.rs:46` — `catalog: Arc<dyn Catalog>`, with `Arc<dyn Controller>`
   beside it at `:47`. Type-erased, one copy of the code, a vtable, and the concrete type not known
-  until run time. Four more at `crates/remote/km-remote-pages/src/lib.rs:188-198`, two of them
+  until run time. Four more at `crates/remote/km-remote-pages/src/lib.rs:192-202`, two of them
   wrapped in `Option` because the page works without them.
 
 Read them back to back. Same language feature, two dispatch strategies, chosen per use.

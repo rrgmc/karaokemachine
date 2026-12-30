@@ -19,7 +19,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, RwLock};
 
-use km_remote_pages::machine::{
+use km_remote_flows::machine::{
     Connect, Copied, CopyOutcome, Machine, MachineStatus, Offer, RemoteError, Scan, Scanned, codes,
 };
 

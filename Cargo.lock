@@ -2250,6 +2250,7 @@ dependencies = [
  "km-logtap",
  "km-loudness",
  "km-queue",
+ "km-remote-flows",
  "km-remote-pages",
  "km-song",
  "km-songbook",
@@ -2834,6 +2835,7 @@ dependencies = [
  "km-api",
  "km-catalog",
  "km-kmpkg",
+ "km-remote-flows",
  "km-remote-pages",
  "km-song",
  "km-songcode",
@@ -2848,6 +2850,24 @@ dependencies = [
  "tokio",
  "tokio-tungstenite",
  "tracing",
+]
+
+[[package]]
+name = "km-remote-flows"
+version = "1.37.1"
+dependencies = [
+ "async-trait",
+ "km-api",
+ "km-kmpkg",
+ "km-queue",
+ "km-songcode",
+ "percent-encoding",
+ "serde",
+ "serde_json",
+ "sm-locale",
+ "thiserror 2.0.20",
+ "time",
+ "tokio",
 ]
 
 [[package]]
@@ -2881,9 +2901,9 @@ dependencies = [
  "futures-util",
  "getrandom 0.4.3",
  "km-api",
- "km-catalog",
  "km-kmpkg",
  "km-queue",
+ "km-remote-flows",
  "km-song",
  "km-songcode",
  "km-testkit",
@@ -2891,9 +2911,7 @@ dependencies = [
  "percent-encoding",
  "qrcode",
  "serde",
- "serde_json",
  "sm-locale",
- "thiserror 2.0.20",
  "time",
  "tokio",
  "tower",

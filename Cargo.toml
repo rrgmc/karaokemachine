@@ -26,7 +26,8 @@ members = [
     "crates/machine/km-admin-pages",
     "crates/machine/karaokemachine",
     "crates/machine/km-machine-ios",
-    # The remote, in its five hosts and the pages they all serve.
+    # The remote, in its five hosts, the pages they all serve and what those pages draw.
+    "crates/remote/km-remote-flows",
     "crates/remote/km-remote-pages",
     "crates/remote/km-remote-core",
     "crates/remote/km-remote-host",
@@ -271,6 +272,10 @@ km-display = { path = "crates/playback/km-display" }
 # A library rather than a page dropped into a directory, because both modes render server-side and a
 # second copy of the markup is a second thing to keep in step.
 km-remote-pages = { path = "crates/remote/km-remote-pages" }
+# What the pages draw, with no page in it: the traits a machine answers through, the models, every
+# sentence, the folder codes and the backup file. A crate of its own so that a remote whose screens
+# are not web pages can link it without askama or the routes.
+km-remote-flows = { path = "crates/remote/km-remote-flows" }
 # The offline remote's whole substance, with no command line in it: the catalog mirror, the
 # favorites, the client for a machine, and the server that puts `km-remote-pages`'s pages in front of
 # them. `km-remote` is a thin shell over this, and the Android and iOS applications will be two

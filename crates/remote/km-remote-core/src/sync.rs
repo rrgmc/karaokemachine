@@ -14,7 +14,7 @@
 use std::sync::{Arc, Mutex};
 
 use km_api::dto::SongDto;
-use km_remote_pages::machine::RemoteError;
+use km_remote_flows::machine::RemoteError;
 use km_songcode::SongCode;
 
 use crate::client::Api;

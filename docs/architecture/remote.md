@@ -683,8 +683,8 @@ one without the other makes the remote answer every browse with `no such column`
 
 ## A folder as a code, and the collection as a file
 
-Two formats, one write. `km_remote_pages::share` encodes one folder as decimal digits;
-`km_remote_pages::backup` carries the whole collection as JSON; both end at
+Two formats, one write. `km_remote_flows::share` encodes one folder as decimal digits;
+`km_remote_flows::backup` carries the whole collection as JSON; both end at
 `Favorites::add_songs`, which is `INSERT OR IGNORE` in one transaction and cannot remove anything.
 The *why* of each is a decision entry — this is what the code does and what was measured doing it.
 
@@ -729,9 +729,9 @@ the mirror copies and nothing holds a copy of this, so the columns arrive by `AL
 empty. That is safe precisely because a null resolves exactly as every favorite did before the
 columns existed.
 
-**Both live in `km-remote-pages` rather than in `km-remote-core`, and the layering settles it rather
-than taste**: the core implements the traits this crate defines, so it depends on this one and never
-the reverse. The handlers are the only caller either has.
+**Both live in `km-remote-flows` rather than in `km-remote-core`, and the layering settles it rather
+than taste**: the core implements the traits `km-remote-flows` defines, so it depends on that crate
+and never the reverse.
 
 **They are entered from different places, which is the one thing about them that is not common.**
 Sharing is offered by a folder's own header in `_browse.html`; the backup is a `.big-choice` on
