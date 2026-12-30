@@ -1,0 +1,16 @@
+{
+  "images" : [
+    {
+      "filename" : "right.svg",
+      "idiom" : "universal"
+    }
+  ],
+  "properties" : {
+    "preserves-vector-representation" : true,
+    "template-rendering-intent" : "template"
+  },
+  "info" : {
+    "author" : "km-native-assets",
+    "version" : 1
+  }
+}

@@ -63,6 +63,8 @@ members = [
     # What more than one crate's tests need. A dev-dependency only, and it depends on no `km-*`
     # crate, so every crate here can take it without a cycle.
     "tools/dev/km-testkit",
+    # The native remote's icons and colors, written for Xcode and Gradle.
+    "tools/dev/km-native-assets",
 ]
 
 # `tools/cmd/assets` is a **second workspace** and deliberately not part of this one. Cargo unifies

@@ -95,6 +95,7 @@ machine|ports/machine/
 api|crates/machine/km-api/
 remote|crates/remote/
 remote|ports/remote/
+remote|ports/remote-native/
 package-builder|tools/cmd/km-package-builder/
 package-builder|crates/song/km-curation/
 admin|tools/cmd/assets/km-admin/
@@ -110,10 +111,12 @@ linux|tools/platform/linux/
 macos|tools/platform/macos/
 android|ports/machine/android/
 android|ports/remote/android/
+android|ports/remote-native/android/
 quest|ports/machine/android/app/src/headset/
 android|crates/remote/km-remote-android/
 ios|ports/machine/ios/
 ios|ports/remote/ios/
+ios|ports/remote-native/apple/
 ios|crates/machine/km-machine-ios/
 ios|crates/remote/km-remote-ios/
 ROWS
