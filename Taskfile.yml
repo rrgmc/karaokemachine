@@ -219,6 +219,20 @@ tasks:
     cmds:
       - cargo km-test-no-video {{.CLI_ARGS}}
 
+  # The native remote's bindings, called from Swift and from Kotlin on this computer. Neither needs a
+  # phone, a simulator or the Android SDK. **Not part of `task test`**: Swift is on a Mac alone, and
+  # Kotlin needs Gradle, which downloads a compiler the first time.
+  test:remote-native:swift:
+    desc: 'Load the native remote''s library from Swift, call it and receive updates -- macOS only'
+    platforms: [darwin]
+    cmds:
+      - '"{{.SH}}" tools/port/remote-native/apple/test.sh'
+
+  test:remote-native:kotlin:
+    desc: 'Load the native remote''s library from Kotlin, call it and receive updates -- needs Gradle 9 and a JDK 17+'
+    cmds:
+      - '"{{.SH}}" tools/port/remote-native/android/test.sh'
+
   # **The two lint tasks are the exception to the `{{.CLI_ARGS}}` rule above, and it is not an
   # oversight.** `km-lint` ends in `-- -D warnings`, so anything appended lands after that `--` and
   # reaches rustc rather than cargo: `task lint -- -p km-audio` would become `clippy ... -- -D

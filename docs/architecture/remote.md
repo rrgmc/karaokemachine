@@ -138,6 +138,48 @@ and a data directory are all the core's, and the online mode has none of them to
 pages crate a struct, a trait and a builder step. In return the Android and iOS shells got the card
 with no edit at all, **which is the second-caller proof the seam existed for.**
 
+## The bindings for Swift and Kotlin
+
+`km-remote-native` is the offline remote for a native app. An app holds one `Session`, which owns a
+`km_remote_core::Core` and calls the steps in `km-remote-flows`. The crate's documentation is the
+guide for whoever writes a screen. This is how it works underneath.
+
+**The session owns its tokio runtime, and every call runs on it as a task of its own.** An app has no
+runtime to offer. A call that began then finishes even when the screen that asked is gone. *Play now*
+is several calls to the machine, and half of them would leave the song in the wrong place. A panic
+ends that task alone and reaches the app as an error of the kind `Broken`.
+
+**The listener is `async`, and that is what paces it.** `Outbox` holds the newest update of each kind,
+in the order in which the kinds first changed. The next one goes out when the call before it has
+returned. So a slow screen, or a phone that was frozen, gets the present once. A call that returned at
+once would let the platform's own queue fill instead. A Swift class on the main actor and a Kotlin
+`withContext(Dispatchers.Main)` both wait for the screen without more code.
+
+**The updates come from `km_remote_flows::feed`, like the web pump's.** The feed sends no list of
+requests or singers after a gap. The session therefore asks for them, and for the access level, when a
+connection arrives online and when one of them may have changed. It asks nothing while the machine is
+away, and the screens keep what they have. It sends only what differs from what it sent before.
+
+**The words are resolved before they cross.** `Session::set_language` sends everything again, from the
+last values it holds, so a new language needs no answer from the machine.
+
+**The records are types of the crate's own.** `km-remote-flows` has no UniFFI in it, because the web
+pages link it. Every number is signed: neither Kotlin's lists nor SwiftUI's take an unsigned one.
+
+**The crate is a plain Rust library.** The scripts ask for an archive or a shared library with
+`cargo rustc --crate-type`. With both in the manifest, every build of the workspace would link them.
+
+**The two generators are binaries of this crate, behind the feature `bindgen`.** So the generator and
+the library are always one version of UniFFI, which refuses any other pair. The version is pinned with
+`=` for the same reason.
+
+**UniFFI's Swift for `async` calls does not compile in the Swift 6 mode.** The bindings are a module of
+their own in the Swift 5 mode, and the app's code uses the Swift 6 mode. The Swift test is built that
+way.
+
+**Kotlin calls the library through JNA.** `java_8_compatible` keeps the generated code off
+`java.lang.ref.Cleaner`, which needs Android 13.
+
 ## The connection budget
 
 **A browser allows about six connections to one host, and this remote spent more than that on a tab
