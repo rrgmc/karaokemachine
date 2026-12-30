@@ -40,6 +40,8 @@ replace.
 | `cargo km-build-no-video` | the same three with video declined — `--features km-song/testing,km-api/testing` |
 | `cargo km-test-no-video` | `test --workspace --features km-song/testing,km-api/testing` |
 | `cargo km-lint-no-video` | the same list, through clippy |
+| `cargo km-test-no-pages` | `test -p km-remote-core --no-default-features --features sweep`: the remote as a native app links it, without the web pages |
+| `cargo km-lint-no-pages` | the same, through clippy |
 | `cargo km` | `run -p karaokemachine --features video` |
 | `cargo km-no-video` | `run -p karaokemachine` — no ffmpeg needed, and it says it cannot play video |
 | `cargo km-stream` | `run -p karaokemachine --features video,tray -- --stream` — the **only** spelling that carries the icon in the bar; a plain `cargo km -- --stream` compiles it out |
@@ -86,7 +88,7 @@ in `.cargo/config.toml`, and `task fmt` forwards to it rather than keeping a cop
 after the verb, as in `km-lint-no-video`. `km-lint-assets` lints the assets *workspace*, where
 `km-admin-lint` would read as linting the one crate of that name.
 
-**`km-lint` and `km-lint-assets` are the two aliases that will not take an extra flag.** Their
+**`km-lint` and its three twins, `-no-video`, `-no-pages` and `-assets`, will not take an extra flag.** Their
 trailing `-- -D warnings` swallows whatever follows, so `cargo km-lint --locked` hands `--locked` to
 clippy as a lint name. That is why `tools/platform/linux/check.sh` spells its own `--locked` clippy
 and test runs out in full. It then *asserts* that the aliases carry the same feature list.
@@ -870,7 +872,7 @@ workflow, is [`What CI runs`](CONTRIBUTING.md#what-ci-runs) in `CONTRIBUTING.md`
 | `crates/playback/km-display` | The SDL3 user interface |
 | `crates/remote/km-remote-flows` | The singer's remote without an interface: the traits it reaches a machine through, the models, the words, the folder codes and the backup file. Used by the pages, by `km-remote-core` and by `km-app` |
 | `crates/remote/km-remote-pages` | The singer's remote — one template set, two modes. Linked into `km-app` for the reduced remote the machine serves at `/`, and into `km-remote` for the full one |
-| `crates/remote/km-remote-core` | The offline remote as a library — the catalog mirror, the favorites, the machine client, discovery and the server. No command line, no data-directory guess, nothing that prints, no signal handler: the desktop, Android and iOS shells each supply those |
+| `crates/remote/km-remote-core` | The offline remote as a library — the catalog mirror, the favorites, the machine client, discovery and, with its `pages` feature, the web server. No command line, no data-directory guess, nothing that prints, no signal handler: the desktop, Android and iOS shells each supply those |
 | `crates/remote/km-remote` | The desktop shell over it: the standalone offline remote, in a window of its own on Windows and macOS |
 | `crates/platform/km-tray` | The icon in the OS icon bar for a tool that runs a web server — so a run with no window is still visible, and can still be closed. Shared by `km-package-builder` and `km-remote` |
 | `crates/platform/km-folders` | One page of the folders under a folder, for the in-page folder picker. Shared by `km-package-builder`, `km-package-simple` and `km-song-sync`, which asks for a folder's MIDI files too |

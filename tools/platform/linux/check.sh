@@ -134,11 +134,18 @@ for alias in km-test-no-video km-lint-no-video km-build-no-video; do
   check_alias "$alias" "$KM_FEATURES"
 done
 
+# ...and the pair that builds the remote without its web pages, which no workspace build does.
+for alias in km-test-no-pages km-lint-no-pages; do
+  check_alias "$alias" "$KM_FEATURES_NO_PAGES"
+done
+
 echo "== clippy"
 cargo clippy --workspace --features "$KM_FEATURES_VIDEO" --all-targets --locked -- -D warnings
 cargo clippy --manifest-path tools/cmd/assets/Cargo.toml --workspace --all-targets --locked -- -D warnings
+cargo clippy -p km-remote-core --no-default-features --features "$KM_FEATURES_NO_PAGES" --all-targets --locked -- -D warnings
 echo "== tests"
 cargo test --workspace --features "$KM_FEATURES_VIDEO" --locked
+cargo test -p km-remote-core --no-default-features --features "$KM_FEATURES_NO_PAGES" --locked
 cargo test --manifest-path tools/cmd/assets/Cargo.toml --workspace --locked
 '
 

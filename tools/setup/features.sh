@@ -68,6 +68,19 @@ KM_FEATURES="km-song/testing,km-api/testing"
 # `km-video` decodes, and a member built without it is a crate with its encoder configured out.
 KM_FEATURES_VIDEO="$KM_FEATURES,km-video/ffmpeg,km-stream/ffmpeg,karaokemachine/video,km-pack/video,km-package-builder/video,km-package-simple/video"
 
+# ...and what `km-remote-core` alone turns on, beside `--no-default-features`, to be built the way a
+# remote with native screens links it: without `pages`, so without `km-remote-pages`, its templates or
+# an HTTP server of its own.
+#
+# **It takes `-p km-remote-core` and not `--workspace`.** Cargo joins the features that every member of
+# a workspace asks for, and the hosts of the current remote ask for `pages`, so the lists above always
+# build it. `sweep` is the search for machines that iOS uses, and nothing else here turns it on
+# without `mdns` beside it.
+#
+# The `km-test-no-pages` and `km-lint-no-pages` aliases carry it; check.sh asserts both, and CI's Linux
+# job, `task lint` and `task test` run them.
+KM_FEATURES_NO_PAGES="sweep"
+
 # ...and what an **Android** build turns on, which is deliberately much shorter than either of the
 # two above and is a third entry rather than a reuse of one.
 #
@@ -122,8 +135,8 @@ KM_FEATURES_WEBOS="video,webos"
 # **Empty is a statement, which is why both are written down.** Each builds
 # as `-p km-remote-<platform> --lib` and takes no feature of its own, and the one thing that could
 # plausibly belong here -- how that shell looks for a machine -- is named in its own manifest
-# instead: `km-remote-android` takes `km-remote-core` with `features = ["mdns"]` and
-# `km-remote-ios` with `features = ["sweep"]`, because the workspace entry turns that crate's
+# instead: `km-remote-android` takes `km-remote-core` with `mdns` and
+# `km-remote-ios` with `sweep`, each beside `pages`, because the workspace entry turns that crate's
 # default off so every host has to say. Repeating either here would be a second spelling of a
 # decision that already has one, which is exactly the drift this file exists to prevent.
 #
