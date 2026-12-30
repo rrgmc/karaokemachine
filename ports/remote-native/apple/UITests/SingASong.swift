@@ -30,8 +30,8 @@ final class SingASong: XCTestCase {
             search.buttons.firstMatch.tap()
         }
 
-        // The return key puts the keyboard away, which covers the tabs.
-        search.typeText("\n")
+        // On a phone the keyboard covers the tabs until the search is closed.
+        if app.buttons["Close"].exists { app.buttons["Close"].tap() }
         app.buttons["Queue"].firstMatch.tap()
         XCTAssertTrue(row(songs[3]).waitForExistence(timeout: 10), "the last song waits")
         XCTAssertTrue(stands(songs[2], above: songs[3]))
