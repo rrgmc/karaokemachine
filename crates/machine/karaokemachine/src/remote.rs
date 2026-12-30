@@ -30,7 +30,7 @@ use km_api::dto::{
 use km_api::events::Event;
 use km_api::machine::{Catalog, TransportCommand};
 use km_catalog::SearchQuery;
-use km_remote_pages::machine::{
+use km_remote_flows::machine::{
     ArtistFilter, ArtistRow, BrowseQuery, Connection, LanguageRow, Machine, Miss, Order,
     PackageRow, RemoteError, Resolution, SongPage, SongRef, Songs, TagRow, Transport,
 };

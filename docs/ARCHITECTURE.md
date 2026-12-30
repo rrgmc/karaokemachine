@@ -167,6 +167,9 @@ crates/
                            # km-remote-ios is one, and a shim crate so that the desktop and
                            # Android crate above keeps its two crate-types.
   remote/                  # the singer's remote: one set of pages, five hosts
+    km-remote-flows/       # the remote with no interface: the four traits, the models, the words
+                           # and their catalogs, the folder codes and the backup file. No askama
+                           # and no route, so a remote with native screens can link it.
     km-remote-pages/       # askama templates + htmx handlers serving BOTH modes, with
                            # `Capabilities` as the seam. Linked into karaokemachine for the
                            # online remote at `/` and into km-remote for the offline one.
@@ -329,7 +332,7 @@ crate here. `km-audio` rather than `km-engine`, an engine of what.
 alternatives — `song`, `api`, `audio` — are names other people's crates already have.
 
 **`crates/`' five folders are the dependency layering, written down.** The graph is six clean layers,
-and a flat listing of twenty-two peers says none of that. Worse, six of those names begin
+and a flat listing of twenty-two peers says none of that. Worse, seven of those names begin
 `km-remote-`, so an alphabetical listing reads as a third remote by volume. The folders are
 organizational and enforce nothing — `remote/km-remote-pages` depending on `machine/km-api` is
 correct.

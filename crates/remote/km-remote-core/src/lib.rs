@@ -81,7 +81,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use anyhow::{Context, Result};
-use km_remote_pages::machine::Connect;
+use km_remote_flows::machine::Connect;
 use km_remote_pages::{Capabilities, Remote};
 
 use crate::client::{Api, MachineClient};
@@ -433,7 +433,7 @@ impl Server {
         }
 
         let count = {
-            use km_remote_pages::machine::Songs;
+            use km_remote_flows::machine::Songs;
             songs.count().await.map_err(|error| error.to_string())
         };
 
@@ -540,7 +540,7 @@ impl Server {
             let machine = link.machine().clone();
             // `connection` is a trait method, brought in here rather than at the top of the file for
             // the same reason `Songs` is in `open`: one use, one scope.
-            use km_remote_pages::machine::Machine;
+            use km_remote_flows::machine::Machine;
 
             loop {
                 // **Push where there is a push, and a tick underneath it.** The watcher wakes this

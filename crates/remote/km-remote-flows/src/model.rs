@@ -1,4 +1,4 @@
-//! The shapes the templates render.
+//! The shapes an interface of the remote draws.
 //!
 //! A thin layer over `km-api`'s DTOs rather than a replacement for them: a row is the API's
 //! [`SongDto`] plus the one thing only the remote knows — whether this phone has starred it.
@@ -128,7 +128,7 @@ impl SongRow {
             .map(|query| {
                 format!(
                     "https://www.youtube.com/results?search_query={}",
-                    crate::prefs::encode(&query)
+                    crate::escape::encode(&query)
                 )
             })
             .unwrap_or_default()

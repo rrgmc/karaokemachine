@@ -2,8 +2,9 @@
 
 **Five folders, and they are the dependency layering written down.** `song/` is what a song is and
 the catalog of them, `playback/` turns one into sound and picture, and `machine/` is the machine
-itself. `remote/` is the singer's remote in its pages and its five hosts. `platform/` is what a host
-asks for rather than what karaoke does — the operating system, and the person in front of it.
+itself. `remote/` is the singer's remote: what it says and draws, its pages and its five hosts.
+`platform/` is what a host asks for rather than what karaoke does — the operating system, and the
+person in front of it.
 
 **Code only some platforms compile goes in a file of its own**, picked by one `#[cfg] #[path] mod`
 line per platform (`src/<module>/<platform>.rs`, or `src/platform/` for a crate that is mostly

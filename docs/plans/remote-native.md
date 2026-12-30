@@ -156,7 +156,7 @@ app was run on a simulator or device against a real machine, not only compiled.
 
 ### 1. `km-remote-flows`
 
-- [ ] Move the traits, models, words, folder codes and backup file. No change in behavior.
+- [x] Move the traits, models, words, folder codes and backup file. No change in behavior.
 - [ ] Move the steps, one group for each pull request: songs and queue, singers and requests, host,
       favorites, sharing and backup, machine and settings. Each returns a typed result.
 - [ ] `km-remote-pages` calls them. Its page tests pass unchanged, which proves that the current
