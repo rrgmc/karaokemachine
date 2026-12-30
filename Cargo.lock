@@ -2857,9 +2857,11 @@ name = "km-remote-flows"
 version = "1.37.1"
 dependencies = [
  "async-trait",
+ "getrandom 0.4.3",
  "km-api",
  "km-kmpkg",
  "km-queue",
+ "km-song",
  "km-songcode",
  "percent-encoding",
  "serde",
@@ -2868,6 +2870,7 @@ dependencies = [
  "thiserror 2.0.20",
  "time",
  "tokio",
+ "tracing",
 ]
 
 [[package]]
@@ -2899,7 +2902,6 @@ dependencies = [
  "axum",
  "form_urlencoded",
  "futures-util",
- "getrandom 0.4.3",
  "km-api",
  "km-kmpkg",
  "km-queue",

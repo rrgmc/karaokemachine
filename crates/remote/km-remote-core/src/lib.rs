@@ -112,6 +112,9 @@ pub const LOG_TARGET: &str = env!("CARGO_CRATE_NAME");
 /// from being added for the sake of a string.
 pub use km_remote_pages::LOG_TARGET as PAGES_LOG_TARGET;
 
+/// `km-remote-flows`'s tracing target, passed on for the same reason.
+pub use km_remote_flows::LOG_TARGET as FLOWS_LOG_TARGET;
+
 /// Everything the remote needs to start, and nothing a command line had to provide.
 ///
 /// **There is no `Default`, and that absence is the design.** A `Default` would have to invent a

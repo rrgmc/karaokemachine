@@ -44,19 +44,23 @@ pub fn install() {
 /// under a television and a phone in somebody's hand are both places where a per-request debug
 /// stream is noise somebody else has to scroll past.
 ///
-/// A debug build gets the three crates that make up this application, which is the same grouping
+/// A debug build gets the four crates that make up this application, which is the same grouping
 /// `km-remote`'s `-v` offers and the same one the Android shell picks. **The build type is what
 /// asks**, rather than a flag: there is no command line to put a `-v` on, and while `RUST_LOG`
 /// could in principle be set with a scheme's environment variables, a build somebody is debugging
 /// in Xcode is exactly the build that should already be talking.
 fn filter() -> tracing_subscriber::EnvFilter {
-    // Derived rather than typed: `CARGO_CRATE_NAME` answers for this crate, and the two libraries
+    // Derived rather than typed: `CARGO_CRATE_NAME` answers for this crate, and the three libraries
     // below export their own. A filter naming a target that does not exist is not an error
     // anywhere -- it is simply a debug build that says nothing.
     let own = env!("CARGO_CRATE_NAME");
-    let (core, pages) = (km_remote_core::LOG_TARGET, km_remote_core::PAGES_LOG_TARGET);
+    let (core, pages, flows) = (
+        km_remote_core::LOG_TARGET,
+        km_remote_core::PAGES_LOG_TARGET,
+        km_remote_core::FLOWS_LOG_TARGET,
+    );
     let default = if cfg!(debug_assertions) {
-        format!("info,{own}=debug,{core}=debug,{pages}=debug")
+        format!("info,{own}=debug,{core}=debug,{pages}=debug,{flows}=debug")
     } else {
         "info".to_owned()
     };

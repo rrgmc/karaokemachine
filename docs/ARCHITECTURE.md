@@ -168,8 +168,9 @@ crates/
                            # Android crate above keeps its two crate-types.
   remote/                  # the singer's remote: one set of pages, five hosts
     km-remote-flows/       # the remote with no interface: the four traits, the models, the words
-                           # and their catalogs, the folder codes and the backup file. No askama
-                           # and no route, so a remote with native screens can link it.
+                           # and their catalogs, the folder codes, the backup file, and the steps
+                           # behind each button and screen. No askama and no route, so a remote
+                           # with native screens can link it.
     km-remote-pages/       # askama templates + htmx handlers serving BOTH modes, with
                            # `Capabilities` as the seam. Linked into karaokemachine for the
                            # online remote at `/` and into km-remote for the offline one.
@@ -377,12 +378,12 @@ They look identical in a grep, and only one of them is free to move.
 and a test asserting the string still passes; `-v` simply stops printing.
 
 So those names are derived rather than typed. A crate's own target is `env!("CARGO_CRATE_NAME")`.
-The ones named from elsewhere use an exported `LOG_TARGET` from `km-remote-pages`, `km-remote-core`
-and `km-api`. `CARGO_CRATE_NAME` answers only for whoever is compiling, and an example is its own
-crate.
+The ones named from elsewhere use an exported `LOG_TARGET` from `km-remote-pages`, `km-remote-flows`,
+`km-remote-core` and `km-api`. `CARGO_CRATE_NAME` answers only for whoever is compiling, and an
+example is its own crate.
 
-`km-remote-core` re-exports the pages' as `PAGES_LOG_TARGET`. None of the three mobile and desktop
-shells depends on that crate directly, and a dependency edge is too much to add for a string.
+`km-remote-core` re-exports the pages' as `PAGES_LOG_TARGET` and the flows' as
+`FLOWS_LOG_TARGET`. None of the three mobile and desktop shells depends on either crate directly, and a dependency edge is too much to add for a string.
 **The tests keep their literals on purpose.** With the name derived in the code and spelled in the
 test, a rename fails loudly in one place rather than silently in none.
 

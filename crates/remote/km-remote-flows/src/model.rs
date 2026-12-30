@@ -156,15 +156,17 @@ fn youtube_query(title: &str, artist: Option<&str>) -> Option<String> {
     }
 }
 
-/// An entry in the queue, as the page draws it.
+/// An entry in the queue, as an interface draws it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct QueueRow {
     /// The API's entry.
     pub entry: QueueEntryDto,
-    /// Whether it is the first one, which cannot move up.
-    pub first: bool,
-    /// Whether it is the last one, which cannot move down.
-    pub last: bool,
+    /// Whether it can move up: the machine is reachable and this is not the first one.
+    pub can_move_up: bool,
+    /// Whether it can move down: the machine is reachable and this is not the last one.
+    pub can_move_down: bool,
+    /// Whether it can be removed: the machine is reachable.
+    pub can_remove: bool,
     /// How long until it starts, as a sentence in the reader's language.
     ///
     /// `None` where the machine sent no figure to state one from.

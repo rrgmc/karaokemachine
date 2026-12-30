@@ -204,7 +204,7 @@ pub struct Remote {
     pub capabilities: Capabilities,
     // **There is no guard here and no `/login` page.** Nothing the singer's remote serves is an
     // admin action, and a phone opens at the room level. Each write handler checks the phone's
-    // level through `Machine::access` before it acts. See `handlers::permit`.
+    // level through `Machine::access` before it acts. See `Flows::permit`.
     /// What the browser tab shows, as PNG bytes served at `/static/icon.png`.
     ///
     /// Defaults to [`ICON_MACHINE_PNG`], so the mode that is *inside* the machine needs to say
