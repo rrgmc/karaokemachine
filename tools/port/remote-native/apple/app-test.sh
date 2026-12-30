@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
-# Tests the native remote's iOS app on a simulator: the store and the lists, and the path from the
-# first start to a found song.
+# Tests the native remote's iOS app on a simulator: the store and the lists, the path from the
+# first start to a found song, and a song that is queued, moved and removed.
 #
 #   tools/port/remote-native/apple/app-test.sh                       # on an iPhone
 #   tools/port/remote-native/apple/app-test.sh 'iPad (A16)'          # ...or the simulator named
@@ -21,7 +21,7 @@ cd "$(dirname "$0")/../../../.."
 DIST_SCRIPT='app-test'
 
 PORT=ports/remote-native/apple
-tests=(-only-testing:UnitTests -only-testing:UITests/FindASong)
+tests=(-only-testing:UnitTests -only-testing:UITests/FindASong -only-testing:UITests/SingASong)
 name=""
 pictures=""
 while [ $# -gt 0 ]; do
