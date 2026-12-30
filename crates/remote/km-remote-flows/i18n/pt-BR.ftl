@@ -552,3 +552,15 @@ updates-checked-on = Última verificação em { $date }.
 updates-check-now = Verificar agora
 updates-automatic = Verificar uma vez por dia
 updates-declined = A verificação automática está desligada nesta sessão, mesmo com a caixa acima marcada. Você ainda pode usar Verificar agora.
+
+# Só os aplicativos nativos usam estas mensagens.
+native-copy-asking = Verificando a lista de músicas…
+native-copy-songs = Copiando as músicas: { $copied }
+native-copy-songs-of = Copiando as músicas: { $copied } de { $of }
+native-network-denied = Este aplicativo não tem permissão para usar a rede local.
+native-network-denied-hint = Sem essa permissão, ele não consegue achar nem acessar a máquina de karaokê. Ative Rede Local para este aplicativo nos ajustes do sistema.
+native-open-settings = Abrir os Ajustes
+native-try-again = Tentar de novo
+native-not-ready = Esta parte ainda não está neste aplicativo.
+native-not-ready-hint = Para isso, use o aplicativo KM Remote ou a página da máquina no navegador.
+native-several-found = Foi encontrada mais de uma máquina de karaokê. Escolha a sua.

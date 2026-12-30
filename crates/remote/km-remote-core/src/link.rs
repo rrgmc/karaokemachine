@@ -180,6 +180,15 @@ impl Link {
         self.radar.look().await
     }
 
+    /// The machines that the looks so far turned up, for somebody to pick from. It asks nobody.
+    ///
+    /// A remote that never met a machine takes the only one it sees, and none of several. So this is
+    /// what a first start shows.
+    #[must_use]
+    pub fn in_sight(&self) -> Vec<Offer> {
+        offers(self.radar.sightings().iter())
+    }
+
     /// Points at a machine, saying how it was arrived at.
     ///
     /// **It does not write the address down, and that omission is load-bearing rather than an

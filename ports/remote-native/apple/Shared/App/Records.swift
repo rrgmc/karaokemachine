@@ -1,0 +1,37 @@
+import KmRemoteNative
+
+// The rows of the Rust core whose names the views in `Pieces` have too. In this module, the plain name
+// is the view.
+typealias SongRecord = KmRemoteNative.SongRow
+typealias QueueRecord = KmRemoteNative.QueueRow
+typealias PositionRecord = KmRemoteNative.Position
+
+extension Notice {
+    /// What the core said, as a banner.
+    init(_ said: Said) {
+        let level: Level =
+            switch said.tone {
+            case .good: .good
+            case .info: .plain
+            case .warn: .now
+            case .bad: .alert
+            }
+        self.init(text: said.text, level: level)
+    }
+}
+
+extension Offers {
+    /// A phone that has not heard from a machine yet.
+    static let none = Offers(
+        askForSongs: false, addWithoutASinger: false, adjustTheSong: false, interrupt: false,
+        changeTheQueue: false, transport: false, runTheNight: false)
+}
+
+extension Connection {
+    var place: String? { address?.withoutScheme }
+}
+
+extension String {
+    /// A machine's address as a person writes it, with no `http://`.
+    var withoutScheme: String { hasPrefix("http://") ? String(dropFirst(7)) : self }
+}

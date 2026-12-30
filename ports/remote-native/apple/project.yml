@@ -1,9 +1,9 @@
 # XcodeGen spec for the native remote's Apple apps. The iOS app is here; the macOS app joins it in
 # milestone 9 of docs/plans/remote-native.md.
 #
-# **Generate the project with `tools/port/remote-native/apple/build.sh`**, which builds the
-# Rust core and passes the version. The `.xcodeproj`, the `Info.plist`, `Frameworks` and `Bindings`
-# are generated and git-ignored. **Edit this file, never the project in Xcode**: the next build discards the change.
+# **Generate the project with `tools/port/remote-native/apple/build.sh`**, which passes the version
+# and builds the Rust core. The `.xcodeproj` and the `Info.plist` are generated and git-ignored.
+# **Edit this file, never the project in Xcode**: the next build discards the change.
 
 name: KaraokeRemoteNative
 
@@ -11,7 +11,7 @@ options:
   bundleIdPrefix: com.rrgmc
   developmentLanguage: en
   deploymentTarget:
-    # Must match `MIN_IOS` and `MIN_MACOS` in the build script's `core.sh`: `cc` compiles the SQLite that the
+    # Must match `MIN_IOS` and `MIN_MACOS` in `core.sh`: `cc` compiles the SQLite that the
     # core bundles against those, and a mismatch is a link error in Xcode that names object files.
     iOS: "17.0"
     macOS: "14.0"
@@ -24,7 +24,7 @@ settings:
     CURRENT_PROJECT_VERSION: "1"
     # **Swift 6 for everything written here.** UniFFI's own support is partial: its manual says that
     # generated async code does not conform. So the bindings are a module of their own in the Swift 5
-    # mode, `KmRemoteNative` below.
+    # mode.
     SWIFT_VERSION: "6.0"
     TARGETED_DEVICE_FAMILY: "1,2"
     # The core is built for arm64 alone, so no target may ask for an Intel slice of it.
@@ -39,8 +39,7 @@ settings:
     ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: action
 
 targets:
-  # **The Rust core's Swift bindings, a module of their own in the Swift 5 mode.** A screen says
-  # `import KmRemoteNative`.
+  # The Swift half of the Rust core, which `core.sh` generates.
   KmRemoteNative:
     type: library.static
     platform: [iOS, macOS]
@@ -56,25 +55,25 @@ targets:
   KaraokeRemoteNative:
     type: application
     platform: iOS
-    dependencies:
-      - target: KmRemoteNative_iOS
-      - framework: Frameworks/KmRemoteNative.xcframework
-        embed: false
     sources:
       - path: Shared
       - path: iOS
       # **The current remote's artwork, read from its own catalog.** `cargo km-icon` writes it, and a
       # copy here would be one more file for it to keep in step.
       - path: ../../remote/ios/KaraokeRemote/Assets.xcassets
+    dependencies:
+      - target: KmRemoteNative_iOS
+      - framework: Frameworks/KmRemoteNative.xcframework
+        embed: false
     settings:
       base:
+        # For the SQLite in the core, as in the current remote.
+        OTHER_LDFLAGS: -liconv
         PRODUCT_BUNDLE_IDENTIFIER: com.rrgmc.karaokemachine.remotenative
         # On the target, because XcodeGen writes an empty one into each app target, and that
         # overrides the project's. The same team as `ports/remote/ios/project.yml`.
         DEVELOPMENT_TEAM: "5XV6P36QZR"
         CODE_SIGN_STYLE: Automatic
-        # For the core's SQLite, as in the current remote.
-        OTHER_LDFLAGS: -liconv
         # Or the app icon is not used, with no warning.
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     info:
@@ -97,37 +96,60 @@ targets:
           - UIInterfaceOrientationPortraitUpsideDown
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
+        # **Mandatory.** Without it the system drops every packet to the local network and says nothing.
+        # The person reads it in `iOS/*.lproj/InfoPlist.strings`, and this is the English one again.
+        NSLocalNetworkUsageDescription:
+          KaraokeMachine Remote looks for your karaoke machine on this network, and sends it the songs
+          you queue.
+        # What `Shared/App/LocalNetwork.swift` browses for, to notice that the person said no.
+        NSBonjourServices:
+          - _karaokemachine._tcp
 
   # **`Shared` for macOS 14, compiled and never run.** It keeps the shared pieces free of UIKit until
   # the macOS app exists and takes this target's place.
   SharedMac:
     type: framework
     platform: macOS
+    sources:
+      - path: Shared
     dependencies:
       - target: KmRemoteNative_macOS
         # Said, because XcodeGen links a static library into an application alone.
         link: true
       - framework: Frameworks/KmRemoteNative.xcframework
         embed: false
-    sources:
-      - path: Shared
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.rrgmc.karaokemachine.remotenative.sharedmac
         OTHER_LDFLAGS: -liconv
+        PRODUCT_BUNDLE_IDENTIFIER: com.rrgmc.karaokemachine.remotenative.sharedmac
         GENERATE_INFOPLIST_FILE: true
 
-  # Opens the gallery and runs Apple's accessibility audit over it.
-  GalleryTests:
-    type: bundle.ui-testing
+  # The store and the lists, with a session that a test writes.
+  UnitTests:
+    type: bundle.unit-test
     platform: iOS
     sources:
-      - path: GalleryTests
+      - path: UnitTests
     dependencies:
       - target: KaraokeRemoteNative
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.rrgmc.karaokemachine.remotenative.gallerytests
+        PRODUCT_BUNDLE_IDENTIFIER: com.rrgmc.karaokemachine.remotenative.unittests
+        GENERATE_INFOPLIST_FILE: true
+        # The tests see the bindings through the app, which holds the one copy of them.
+        FRAMEWORK_SEARCH_PATHS: $(BUILT_PRODUCTS_DIR)
+
+  # The path from the first start to a found song, and Apple's accessibility audit over the gallery.
+  UITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: UITests
+    dependencies:
+      - target: KaraokeRemoteNative
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.rrgmc.karaokemachine.remotenative.uitests
         GENERATE_INFOPLIST_FILE: true
 
 # Declared, because `xcodebuild` otherwise invents a scheme with no supported platforms.
@@ -136,13 +158,15 @@ schemes:
     build:
       targets:
         KaraokeRemoteNative: all
-        GalleryTests: [test]
+        UnitTests: [test]
+        UITests: [test]
     run:
       config: Debug
     test:
       config: Debug
       targets:
-        - GalleryTests
+        - UnitTests
+        - UITests
     archive:
       config: Release
   SharedMac:

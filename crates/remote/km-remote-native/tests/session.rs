@@ -5,9 +5,10 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use km_api::discover::Sighting;
 use km_api::testing::{Television, TestMachine};
 use km_api::{Access, ApiConfig};
-use km_remote_core::find::NoLocator;
+use km_remote_core::find::{Locator, NoLocator};
 use km_remote_native::{
     AccessLevel, BrowseMode, BrowseRequest, CodeReading, Control, CopyProgress, FaultKind,
     FolderCode, FolderRow, MergeAnswer, QueueMove, RestoreAnswer, Rows, Session, SessionConfig,
@@ -96,6 +97,51 @@ fn kind<T: std::fmt::Debug>(answer: Result<T, SessionError>) -> FaultKind {
         "{said:?}"
     );
     kind
+}
+
+/// Two machines on the network, at addresses of this computer where nobody listens.
+struct TwoMachines;
+
+impl Locator for TwoMachines {
+    fn look(&self) -> Vec<Sighting> {
+        [("Living Room", 1), ("Garage", 2)]
+            .map(|(name, port)| Sighting {
+                name: name.to_owned(),
+                id: Some(format!("{port:032x}")),
+                url: format!("http://127.0.0.1:{port}"),
+            })
+            .into()
+    }
+}
+
+#[tokio::test]
+async fn several_machines_are_the_persons_choice() {
+    let folder = Scratch::new("native-several");
+    let session = Session::open_with(config(&folder), Arc::new(TwoMachines))
+        .await
+        .expect("opens");
+    assert!(session.machines_in_sight().is_empty(), "nobody has looked");
+
+    let _told = Told::follow(&session);
+    let seen = tokio::time::timeout(PATIENCE, async {
+        loop {
+            let seen = session.machines_in_sight();
+            if !seen.is_empty() {
+                return seen;
+            }
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    })
+    .await
+    .expect("the session looks by itself");
+    let names: Vec<_> = seen.iter().map(|seen| seen.name.as_deref()).collect();
+    assert_eq!(names, [Some("Garage"), Some("Living Room")]);
+    assert_eq!(session.connection().address, None, "neither is taken");
+
+    let garage = seen[0].address.clone();
+    let answer = session.use_machine(garage.clone()).await.expect("answers");
+    assert_eq!(answer.card.connection.address, Some(garage));
+    session.shutdown().await;
 }
 
 /// A first start with no machine, one whose address somebody types, a song asked for, that machine

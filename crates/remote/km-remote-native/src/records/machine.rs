@@ -131,6 +131,15 @@ pub struct FoundMachine {
     pub name: Option<String>,
 }
 
+impl FoundMachine {
+    pub(crate) fn of(offer: machine::Offer) -> Self {
+        Self {
+            address: offer.url,
+            name: offer.name,
+        }
+    }
+}
+
 /// What a search, an address and a copy of the song list answer with.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct MachineAnswer {

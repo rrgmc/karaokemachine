@@ -2468,6 +2468,23 @@ does not know is ignored.
 level and ends by itself, so it is worth less than a password. It is never logged. The platform's
 keychain would be a second store with a second way to fail.
 
+## The native remote's first start
+
+**A device with no song list shows one screen and no tabs.** It looks for a machine, offers a box for an
+address, and shows the list arriving. Nothing else works without that list. A device that holds one
+opens on it, with the machine on or off.
+
+**Of several machines, the person picks one.** A device that never met a machine takes the only one that
+answers, and none of several. The session then has nothing in hand and tells nobody, so the screen asks
+it for the machines in sight and lists them. *Rescan* keeps its own rule, which is
+[to take the first one and offer the others](#a-remote-looks-again-when-its-machine-goes-quiet). On iOS
+the search ends at the first answer, so a list appears on Android and on the Mac alone.
+
+**A refused local network is said, with a button to the system's settings.** Without the permission,
+every search finds nothing, and a quiet house looks the same. iOS has no call that says what the person
+chose. The app therefore keeps a Bonjour browser open while no machine answers, and reads the refusal
+from its state. What the browser finds is not used.
+
 ## What the native remote draws differently
 
 **The platform's own controls, with this remote's icons, colors and meanings.** Blue still means
@@ -2483,6 +2500,8 @@ The entries above describe the web pages. The native remote follows them except 
 | [One ⋯ switch shows the extra buttons on every row](#where-the-extra-row-actions-live) | A ⋯ menu on each row | It is each platform's usual place for them. The extra actions stay out of sight until somebody asks. The cost is one more tap for a host |
 | [Setup and Host are marks with no word](#setup-is-a-fourth-tab-and-it-is-the-narrow-one) | Every tab has a word | Both platforms ask for one, and their tab bars give each tab the same width |
 | Amber marks as bright as a shape can be | A darker amber for the star, a folder and the progress bar, in the light set | A mark needs 3:1 against what is behind it |
+| The offline strip collapses after eight seconds of red | It turns into a quiet line, and stays until the machine answers | An app has no dot at the top that says the same |
+| The row somebody was at is kept for an hour | It is kept for two, like the filters | One file holds both, so they have one age |
 | One column at every size | A sidebar and a player bar on tablets and the Mac | There is room to keep what is playing in view |
 
 **The icons and the colors are generated.** `cargo km-native-assets` writes them for Xcode and Gradle

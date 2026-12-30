@@ -1,0 +1,107 @@
+#if DEBUG
+import Foundation
+import KmRemoteNative
+
+/// A session with no Rust core behind it, for a test, a preview or a picture.
+///
+/// **It answers only what is written here, and any other call ends the app.** A screen that calls
+/// something new gets another override. Everything is set before the session is handed to a store, or
+/// changed from the main actor.
+final class FakeSession: Session, @unchecked Sendable {
+    typealias Reader = @Sendable (BrowseRequest) async throws -> Browse
+
+    var held = Connection(
+        online: false, address: nil, name: nil, reason: "Looking for a karaoke machine…", hasDemo: false,
+        hasSongBook: false)
+    var how: String?
+    var canSearch = true
+    var inSight: [FoundMachine] = []
+    var packageList: [PackageSetting] = []
+    var startingPlace: ListPlace?
+    var reader: Reader = { _ in Samples.browse(songs: []) }
+    /// What a search, an address or a copy answers with. Without one, the step never answers.
+    var machineAnswer: (@Sendable (FakeSession) -> MachineAnswer)?
+
+    private let lock = NSLock()
+    private var listenerHeld: (any SessionListener)?
+    private var placesHeld: [ListPlace] = []
+    private var resumesHeld = 0
+
+    init() { super.init(noHandle: NoHandle()) }
+
+    required init(unsafeFromHandle handle: UInt64) { fatalError("a fake has no handle") }
+
+    var listener: (any SessionListener)? { lock.withLock { listenerHeld } }
+    /// Each place that was kept, oldest first.
+    var places: [ListPlace] { lock.withLock { placesHeld } }
+    var resumes: Int { lock.withLock { resumesHeld } }
+
+    var card: MachineCard {
+        MachineCard(
+            connection: held, how: how, stays: false, songs: "394 songs saved on this device",
+            canSearch: canSearch)
+    }
+
+    /// Tells the store something, as the core does.
+    func tell(_ update: Update) async {
+        if case .connection(let connection) = update { held = connection }
+        await listener?.changed(update: update)
+    }
+
+    var languages = ["en"]
+    override func words() -> Words { Words.forLanguages(languages: languages) }
+    override func connection() -> Connection { held }
+    override func follow(listener: any SessionListener) throws { lock.withLock { listenerHeld = listener } }
+    override func resume() { lock.withLock { resumesHeld += 1 } }
+    override func packages() async throws -> [PackageSetting] { packageList }
+    override func showPackage(id: String, shown: Bool) async throws -> Said {
+        packageList = packageList.map {
+            $0.id != id
+                ? $0
+                : PackageSetting(
+                    id: id, name: $0.name, songs: $0.songs, shown: shown, uncurated: $0.uncurated,
+                    linked: $0.linked)
+        }
+        return Said(tone: .good, text: "Unchecked packages are hidden from your song list.")
+    }
+    override func machine() async throws -> MachineCard { card }
+    override func machinesInSight() -> [FoundMachine] { inSight }
+    override func search() async throws -> MachineAnswer { try await answer() }
+    override func connect(address: String) async throws -> MachineAnswer { try await answer() }
+    override func useMachine(address: String) async throws -> MachineAnswer { try await answer() }
+    override func copySongs() async throws -> MachineAnswer { try await answer() }
+    override func browse(request: BrowseRequest) async throws -> Browse { try await reader(request) }
+    override func place() -> ListPlace? { startingPlace }
+    override func keepPlace(request: BrowseRequest, row: Int32) async throws {
+        lock.withLock { placesHeld.append(ListPlace(request: request, row: row)) }
+    }
+
+    private func answer() async throws -> MachineAnswer {
+        if let machineAnswer { return machineAnswer(self) }
+        try await Task.sleep(for: .seconds(3600))
+        throw CancellationError()
+    }
+}
+
+extension Samples {
+    static let package = PackageSetting(
+        id: "volume-one", name: "Volume One", songs: "120 songs", shown: true, uncurated: false, linked: false)
+
+    /// A page of a list. `nonisolated`, because the fake answers from any thread.
+    nonisolated static func browse(
+        songs: [SongRecord], more: Bool = false, summary: String = "", empty: String = "Nothing matches.",
+        languages: [LanguageChoice] = [], tags: [TagChoice] = [], initials: Bool = true
+    ) -> Browse {
+        Browse(
+            rows: .songs(songs: songs), more: more, total: nil, summary: summary, empty: empty,
+            folderName: nil, notHere: [], languages: languages, tagChoices: tags, offersInitials: initials,
+            packageProblems: [])
+    }
+
+    nonisolated static func song(_ number: Int32, _ title: String) -> SongRecord {
+        SongRecord(
+            number: number, title: title, artist: "The Tin Sparrows", duration: "3:45", language: "en",
+            tags: [], starred: false, youtubeUrl: nil)
+    }
+}
+#endif

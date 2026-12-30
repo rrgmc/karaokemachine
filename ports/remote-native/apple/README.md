@@ -24,15 +24,45 @@ press Run in Xcode, which signs with the team in `project.yml`.
 
 | Path | Holds |
 |---|---|
-| `project.yml` | the targets: the app, `SharedMac` and `GalleryTests` |
+| `project.yml` | the targets: the app, `SharedMac`, `UnitTests` and `UITests` |
+| `Shared/App/` | the frame: the store, the tabs, the banner, the words and the local network permission |
+| `Shared/Screens/` | one file for each screen |
+| `Shared/Machine/`, `Shared/Songs/` | what those screens are made of |
 | `Shared/Pieces/` | the buttons, rows, filters, banners, player and states that every screen is made of |
 | `Shared/Gallery/` | every piece with its samples, in a debug build |
 | `Shared/Generated/` | the icons and colors, from `cargo km-native-assets`. Never edit them |
-| `iOS/` | the app itself |
-| `GalleryTests/` | Apple's accessibility audit over the gallery |
+| `iOS/` | the app's start, and the two texts that the system shows |
+| `UnitTests/` | the store and the lists, with a made-up session |
+| `UITests/` | the path from the first start to a found song, and Apple's accessibility audit over the gallery |
 | `Frameworks/`, `Bindings/` | the Rust core and its Swift bindings. The build script writes them, and git ignores them |
 
 **`Shared` compiles for macOS too, so it has no UIKit.** `SharedMac` is the target that checks this.
+
+## The frame, and how a screen joins it
+
+- **`RemoteStore` is the one store.** It holds the `Session`, is its listener, and has the newest of
+  everything the session tells: `now`, `queue`, `singers`, `access` and the rest. A screen takes it with
+  `@Environment(RemoteStore.self)`.
+- **A tab's screen is its file in `Shared/Screens/`.** Replace the `NotReadyScreen` in it. `AppTab` has the
+  tab's icon and title already. `.screenTitle(_:)` sets the title.
+- **An action goes through `store.ask { try await $0.pause() }`.** It answers `nil` after a failure, whose
+  sentence is then in the banner. When an answer has a `said`, call `store.say(answer.said)`. The short
+  answer on a song's row is `store.mark(number, …)`.
+- **What the access level hides follows `store.offers`.** It offers nothing until the machine said what
+  this phone may do.
+- **What one screen alone shows is in a model of its own**, as `SongsModel` is. A list of songs reads its
+  rows again when `store.songsVersion` changes. A step that changes them, such as a favorite, calls
+  `store.songsChanged()`.
+- **A word is `store.words("queue-empty-hint")`**, with the key written out. A sentence that no web page has
+  gets a key that starts with `native-` in both catalogs, and a line in `km-remote-pages/src/markup.rs`.
+  `task lint:native-words` checks them.
+- **`SongRow`, `QueueRow` and `Position` are the views here.** The core's are `SongRecord`, `QueueRecord`
+  and `PositionRecord`, from `Records.swift`.
+- **`FakeSession` stands in for the core** in a test, a preview and a picture. A call that it does not
+  override ends the app, so a screen adds the ones it makes.
+
+A debug build takes `-machine <address>` and `-folder <name>`, which leave the network and the app's own
+data alone, and `-stage <name>` for a moment that is hard to bring about. `iOS/App.swift` lists them.
 
 ## Rules for a piece
 
@@ -50,7 +80,7 @@ press Run in Xcode, which signs with the team in `project.yml`.
 
 ## Looking at the pieces
 
-A debug build opens on the gallery. To save a picture of every page in all three looks:
+`-gallery list` opens a debug build on the gallery. To save a picture of every page in all three looks:
 
 ```sh
 tools/port/remote-native/apple/build.sh --sim-only
@@ -58,8 +88,23 @@ tools/port/remote-native/apple/gallery.sh <folder>                    # an iPhon
 tools/port/remote-native/apple/gallery.sh <folder> 'iPhone 17 Pro'    # ...or those named
 ```
 
-The accessibility audit is the scheme's test: Test in Xcode, on a simulator. It checks contrast, touch
-targets, labels and traits.
+The accessibility audit checks contrast, touch targets, labels and traits:
+`task test:ios:remote-native AUDIT=1`.
+
+## Testing the app
+
+```sh
+task test:ios:remote-native                                                 # after a build
+tools/port/remote-native/apple/app-test.sh 'iPad (A16)'                     # another simulator
+tools/port/remote-native/apple/app-test.sh --pictures <folder> [simulator]  # a picture of each screen
+```
+
+The unit tests need no machine. The other tests start `km-api`'s double on a loopback port, and `MACHINE`
+names another machine instead. **No test looks for a machine on the network**: each starts with an address.
+So the search over the subnet is tested in Rust, in `km_remote_core::find`, and tried by hand. The
+simulator never refuses the local network either, so that screen is drawn from a stage.
+
+A new screen gets a step in `UITests/ScreenPictures.swift`.
 
 ## The Rust core
 

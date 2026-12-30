@@ -225,6 +225,16 @@ impl Session {
             .await
     }
 
+    /// The machines that the session has seen on the network by itself. It asks nobody.
+    ///
+    /// A session that never met a machine uses the only one it sees. **It uses none of several**,
+    /// because that is the person's choice, and nothing tells the listener. So a first start that has
+    /// no address after a few seconds shows this list, and [`Self::use_machine`] takes the answer.
+    pub fn machines_in_sight(&self) -> Vec<FoundMachine> {
+        let seen = self.shared.core.link().in_sight();
+        seen.into_iter().map(FoundMachine::of).collect()
+    }
+
     /// Looks for machines on the network, and moves to one when the machine in hand does not
     /// answer. It takes seconds.
     pub async fn search(&self) -> Result<MachineAnswer, SessionError> {
@@ -893,14 +903,7 @@ impl Shared {
     async fn answered(&self, answer: ConnectAnswer) -> Result<MachineAnswer, RemoteError> {
         Ok(MachineAnswer {
             card: self.machine().await?,
-            others: answer
-                .offers
-                .into_iter()
-                .map(|offer| FoundMachine {
-                    address: offer.url,
-                    name: offer.name,
-                })
-                .collect(),
+            others: answer.offers.into_iter().map(FoundMachine::of).collect(),
             said: answer.said.into(),
         })
     }
