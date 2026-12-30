@@ -187,6 +187,14 @@ impl Session {
         self.shared.people.notify_one();
     }
 
+    /// Asks again what this phone may do, and who sings. Call it when a screen opens.
+    ///
+    /// The machine tells nobody when its owner changes the access level of the room. A web page asks each
+    /// time it is drawn. An app draws once, so it asks here, and hears through the listener what differs.
+    pub fn screen_opened(&self) {
+        self.shared.people.notify_one();
+    }
+
     /// Closes the session: ends everything it does, and lets go of the listener. Every later call that asks for
     /// something fails with [`FaultKind::Closed`](crate::FaultKind::Closed).
     ///
