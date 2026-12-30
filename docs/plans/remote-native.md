@@ -105,7 +105,7 @@ under the icon is *KM Native* during the trial.
 | `+` and the star on a song | Buttons on the row | Buttons on the row | Buttons on the row |
 | ⋯ shows *next*, *now*, *no singer* on every row | ⋯ menu on the row, also by long press | The same | The same, also by right click |
 | Folder sheet for the star | Sheet | Bottom sheet | Popover |
-| Player card on Now | Native stepper, slider and switch | Material controls | Player bar, with the full card one click away |
+| Player card on Now | Native slider and switch. The stepper is the app's: two round buttons with the value between | Material controls | Player bar, with the full card one click away |
 | Transport folded away on Queue | Folded, one tap to open | Folded, one tap to open | In the player bar |
 | Toast and row badge | Banner at the top, and the row badge | Snackbar, and the row badge | Banner, and the row badge |
 | Reordering and removing in the queue | ⋯ menu, plus drag and swipe | ⋯ menu, plus drag and swipe | ⋯ menu, plus drag |
@@ -178,7 +178,7 @@ app was run on a simulator or device against a real machine, not only compiled.
 ### 3. iOS: find a machine and browse
 
 - [ ] The XcodeGen project, the build script and `task build:ios:remote-native`.
-- [ ] Colors, icons, rows, buttons, banner and badge as shared SwiftUI pieces, with a preview of each
+- [x] Colors, icons, rows, buttons, banner and badge as shared SwiftUI pieces, with a preview of each
       in light and dark.
 - [ ] First start: the local network permission, finding a machine, typing an address, the catalog
       download.
