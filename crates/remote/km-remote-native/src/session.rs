@@ -1,0 +1,910 @@
+//! The one object that an app holds.
+
+use std::future::Future;
+use std::sync::{Arc, Mutex, MutexGuard};
+use std::time::Duration;
+
+use km_remote_core::find::Locator;
+use km_remote_core::{Config, Core};
+use km_remote_flows::feed::{self, Listener};
+use km_remote_flows::machine::{self, CopyOutcome, RemoteError, codes};
+use km_remote_flows::model::PlayerView;
+use km_remote_flows::queue::QueueList;
+use km_remote_flows::singers::Naming;
+use km_remote_flows::{Flows, browse};
+use km_songcode::SongCode;
+use sm_locale::Locale;
+use tokio::runtime::Runtime;
+use tokio::sync::{Mutex as AsyncMutex, Notify};
+use tokio::task::{AbortHandle, JoinSet};
+
+use crate::error::SessionError;
+use crate::preferences::{Place, Preferences};
+use crate::records::{
+    AccessState, Browse, BrowseRequest, Connection, Control, ControlAnswer, CopyProgress,
+    HostAnswer, HostLists, ListPlace, MachineSearch, MySongs, NamingAnswer, NowCard, PhoneSingers,
+    Position, QueueAnswer, QueueMove, QueueRow, RequestChange, Said, SingerChange, SongAction,
+    SongAnswer, SongRow, WaitingSong, WithdrawAnswer, from_count, from_id,
+};
+use crate::updates::{Outbox, SessionListener, Update};
+use crate::words::{Words, locale_for};
+
+/// How long closing waits for work that cannot be interrupted. A look over the subnet is the
+/// longest, and ends by itself after six seconds.
+const CLOSING: Duration = Duration::from_secs(8);
+
+/// What an app says when it opens the session.
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct SessionConfig {
+    /// A folder of the app's own, for the copy of the song list, the favorites and the preferences.
+    /// It is made when it is not there. Two sessions never share one.
+    pub data_folder: String,
+    /// The device's languages, best first, such as `["pt-BR", "en-US"]`.
+    pub languages: Vec<String>,
+    /// The address of a machine to use instead of looking for one. For a test, or for a developer
+    /// whose machine is on this computer.
+    #[uniffi(default = None)]
+    pub machine: Option<String>,
+}
+
+/// The remote: the song list, the favorites, the machine and this phone's preferences.
+///
+/// The crate's documentation says how an app uses it.
+#[derive(uniffi::Object)]
+pub struct Session {
+    shared: Arc<Shared>,
+    engine: Mutex<Option<Engine>>,
+}
+
+/// The runtime, which the session owns. Every task and every connection of the remote is on it, so
+/// nothing outlives it.
+struct Engine {
+    /// `None` only while it is being taken apart.
+    runtime: Option<Runtime>,
+    /// The task that calls the listener, once there is one.
+    delivery: Option<AbortHandle>,
+}
+
+impl Engine {
+    fn new() -> std::io::Result<Self> {
+        let runtime = tokio::runtime::Builder::new_multi_thread()
+            .worker_threads(2)
+            .thread_name("km-remote")
+            .enable_all()
+            .build()?;
+        Ok(Self {
+            runtime: Some(runtime),
+            delivery: None,
+        })
+    }
+
+    fn runtime(&self) -> &Runtime {
+        self.runtime
+            .as_ref()
+            .expect("the runtime is taken only by the engine's end")
+    }
+
+    /// Ends the runtime, and waits for the work that cannot be interrupted.
+    fn end(mut self) {
+        if let Some(runtime) = self.runtime.take() {
+            runtime.shutdown_timeout(CLOSING);
+        }
+    }
+}
+
+/// A session that an app dropped without closing it. Its work ends too, and nobody waits for it.
+impl Drop for Engine {
+    fn drop(&mut self) {
+        if let Some(runtime) = self.runtime.take() {
+            runtime.shutdown_background();
+        }
+    }
+}
+
+/// What the calls and the tasks share.
+struct Shared {
+    core: Core,
+    flows: Flows,
+    preferences: Preferences,
+    outbox: Outbox,
+    latest: Mutex<Latest>,
+    /// Wakes the task that asks for the lists of singers and requests.
+    people: Notify,
+    /// Held while a step changes this phone's singers. Two songs asked for at once would otherwise
+    /// register two singers on a phone that has none.
+    singing: AsyncMutex<()>,
+}
+
+/// What the screens were last told, without the words, so that another language can say it again.
+#[derive(Default)]
+struct Latest {
+    player: Option<PlayerView>,
+    queue: Option<feed::QueueView>,
+    position: Option<Position>,
+    people: People,
+}
+
+/// The lists that the session asks for, as they were last sent.
+#[derive(Default)]
+struct People {
+    access: Option<AccessState>,
+    singers: Option<PhoneSingers>,
+    mine: Option<MySongs>,
+    waiting: Option<Vec<WaitingSong>>,
+    host: Option<HostLists>,
+}
+
+#[uniffi::export]
+impl Session {
+    /// Opens the remote. It answers from the copy on this device at once, and looks for no machine
+    /// before [`Self::follow`].
+    #[uniffi::constructor]
+    pub async fn open(config: SessionConfig) -> Result<Arc<Self>, SessionError> {
+        Self::open_with(config, crate::locator()).await
+    }
+
+    /// Starts to follow the machine, and tells `listener` everything, then each change.
+    ///
+    /// Call it once, right after [`Self::open`]. A second call replaces the listener, and the new
+    /// one is told everything too.
+    pub fn follow(&self, listener: Arc<dyn SessionListener>) -> Result<(), SessionError> {
+        let mut engine = self.engine();
+        let engine = engine
+            .as_mut()
+            .ok_or_else(|| SessionError::closed(self.locale()))?;
+        let first = engine.delivery.is_none();
+        if let Some(before) = engine.delivery.take() {
+            before.abort();
+        }
+        let shared = Arc::clone(&self.shared);
+        shared.outbox.clear();
+        shared.tell_again();
+        let runtime = engine.runtime();
+        if first {
+            // The core starts its tasks on the runtime that is entered.
+            let _entered = runtime.enter();
+            shared.core.follow(Follower(Arc::clone(&shared)));
+            shared.core.start();
+            runtime.spawn(Arc::clone(&shared).tell_people());
+            runtime.spawn(Arc::clone(&shared).tell_copying());
+        }
+        engine.delivery = Some(runtime.spawn(shared.deliver(listener)).abort_handle());
+        Ok(())
+    }
+
+    /// Tries the machine at once. Call it each time the app comes to the front.
+    ///
+    /// A phone freezes the whole app with its screen, so the wait between two attempts was measured
+    /// before that. A machine that answers is left alone.
+    pub fn resume(&self) {
+        self.shared.core.resume();
+        self.shared.people.notify_one();
+    }
+
+    /// Ends everything the session does, and lets go of the listener. Every later call that asks for
+    /// something fails with [`FaultKind::Closed`](crate::FaultKind::Closed).
+    ///
+    /// It returns when nothing is left. That is at once, or in a few seconds while a search for
+    /// machines runs. An app that is ending need not wait.
+    pub async fn close(&self) {
+        let Some(engine) = self.engine().take() else {
+            return;
+        };
+        let shared = Arc::clone(&self.shared);
+        let stopped = engine
+            .runtime()
+            .spawn(async move { shared.core.shutdown().await });
+        let _ = stopped.await;
+        // A runtime waits for its threads when it ends, so that is done on a thread of its own and
+        // never on the one that called.
+        let (told, ended) = tokio::sync::oneshot::channel();
+        std::thread::spawn(move || {
+            engine.end();
+            let _ = told.send(());
+        });
+        let _ = ended.await;
+        tracing::debug!("the session is closed");
+    }
+
+    // -- The machine ---------------------------------------------------------------------------
+
+    /// The machine in hand, and whether it answers.
+    pub fn connection(&self) -> Connection {
+        Connection::of(self.shared.flows.machine.connection(), self.locale())
+    }
+
+    /// Looks for machines on the network, and moves to one when the machine in hand does not
+    /// answer. It takes seconds.
+    pub async fn search(&self) -> Result<MachineSearch, SessionError> {
+        self.call(|shared| async move { shared.connect().rescan().await })
+            .await
+            .map(Into::into)
+    }
+
+    /// Uses the machine at an address that somebody typed, and stays with it.
+    pub async fn connect(&self, address: String) -> Result<(), SessionError> {
+        self.call(
+            |shared| async move { answered(shared.connect().connect_to(&address).await?.outcome) },
+        )
+        .await
+    }
+
+    /// Uses a machine that a search found.
+    pub async fn use_machine(&self, address: String) -> Result<(), SessionError> {
+        self.call(
+            |shared| async move { answered(shared.connect().use_found(&address).await?.outcome) },
+        )
+        .await
+    }
+
+    /// Asks the machine whether its song list changed, and copies it when it did. The progress
+    /// arrives as [`Update::Copying`].
+    pub async fn copy_songs(&self) -> Result<(), SessionError> {
+        self.call(|shared| async move { answered(shared.connect().refresh().await?.outcome) })
+            .await
+    }
+
+    // -- Songs ---------------------------------------------------------------------------------
+
+    /// One page of a list. It answers from this device, with the machine on or off.
+    pub async fn browse(&self, request: BrowseRequest) -> Result<Browse, SessionError> {
+        let request = browse::BrowseRequest::from(request);
+        self.call(|shared| async move {
+            let phone = shared.preferences.phone();
+            shared.flows.browse(&phone, &request).await
+        })
+        .await
+        .map(Into::into)
+    }
+
+    /// Keeps the place in the song list, for [`Self::place`]. Call it when the list goes out of
+    /// sight. `row` is the first row on the screen, counted from the top of the list.
+    pub async fn keep_place(&self, request: BrowseRequest, row: i32) -> Result<(), SessionError> {
+        let place = Place {
+            request: request.into(),
+            row: from_count(row),
+        };
+        self.call(|shared| async move {
+            shared.preferences.keep_place(&place);
+            Ok(())
+        })
+        .await
+    }
+
+    /// Where somebody left the song list in the last two hours.
+    pub fn place(&self) -> Option<ListPlace> {
+        self.shared.preferences.place().map(Into::into)
+    }
+
+    /// Adds a song, in one of the four ways.
+    ///
+    /// **`Ask` may answer with a question**, when the song is in the queue already. Send the same
+    /// call with `sure` when the person says yes.
+    pub async fn add_song(
+        &self,
+        number: i32,
+        action: SongAction,
+        sure: bool,
+    ) -> Result<SongAnswer, SessionError> {
+        let number = song(number);
+        self.call(|shared| async move {
+            let _singing = shared.singing.lock().await;
+            let phone = shared.preferences.phone();
+            let answer = shared
+                .flows
+                .add_song(&phone, number, action.into(), sure)
+                .await;
+            if let Some(kept) = &answer.kept {
+                shared.preferences.keep(kept);
+                shared.people.notify_one();
+            }
+            Ok(answer.outcome.into())
+        })
+        .await
+    }
+
+    // -- Now and the queue ---------------------------------------------------------------------
+
+    /// The player card.
+    pub async fn now(&self) -> Result<NowCard, SessionError> {
+        let locale = self.locale();
+        self.call(move |shared| async move { Ok(NowCard::of(shared.flows.player().await, locale)) })
+            .await
+    }
+
+    /// Presses a control.
+    pub async fn control(&self, control: Control) -> Result<ControlAnswer, SessionError> {
+        self.call(|shared| async move {
+            let phone = shared.preferences.phone();
+            let answer = shared.flows.control(&phone, control.into()).await;
+            Ok(ControlAnswer::of(answer, phone.locale))
+        })
+        .await
+    }
+
+    /// The songs that wait, first to last.
+    pub async fn queue(&self) -> Result<Vec<QueueRow>, SessionError> {
+        let locale = self.locale();
+        self.call(move |shared| async move {
+            Ok(QueueRow::all(shared.flows.queue_screen(locale).await.queue))
+        })
+        .await
+    }
+
+    /// Moves an entry one place, or removes it.
+    pub async fn change_queue(
+        &self,
+        entry: i64,
+        change: QueueMove,
+    ) -> Result<QueueAnswer, SessionError> {
+        self.call(|shared| async move {
+            let phone = shared.preferences.phone();
+            Ok(shared
+                .flows
+                .change_queue(&phone, from_id(entry), change.into())
+                .await
+                .into())
+        })
+        .await
+    }
+
+    // -- Singers -------------------------------------------------------------------------------
+
+    /// What this phone may do.
+    pub async fn access(&self) -> Result<AccessState, SessionError> {
+        self.call(|shared| async move {
+            let phone = shared.preferences.phone();
+            Ok(AccessState::of(
+                &shared.flows.access(&phone).await,
+                phone.locale,
+            ))
+        })
+        .await
+    }
+
+    /// The singers on this phone.
+    pub async fn singers(&self) -> Result<PhoneSingers, SessionError> {
+        self.call(|shared| async move { Ok(shared.singers().await) })
+            .await
+    }
+
+    /// The songs that this phone's singers asked for.
+    pub async fn my_songs(&self) -> Result<MySongs, SessionError> {
+        self.call(|shared| async move { Ok(shared.my_songs().await) })
+            .await
+    }
+
+    /// The songs that wait for their singer's turn.
+    pub async fn waiting(&self) -> Result<Vec<WaitingSong>, SessionError> {
+        let locale = self.locale();
+        self.call(move |shared| async move { Ok(shared.waiting(locale).await) })
+            .await
+    }
+
+    /// Takes back a song that a singer of this phone asked for.
+    pub async fn withdraw(&self, request: i64) -> Result<WithdrawAnswer, SessionError> {
+        self.call(|shared| async move {
+            let phone = shared.preferences.phone();
+            let answer = shared.flows.withdraw(&phone, from_id(request)).await;
+            if let Some(known) = &answer.mine.changed {
+                shared.preferences.keep_known(&phone.seats, known);
+            }
+            Ok(WithdrawAnswer {
+                mine: answer.mine.into(),
+                said: answer.said.map(Into::into),
+            })
+        })
+        .await
+    }
+
+    /// Names the singer who is singing, from the "singing as" box. An empty name clears the box.
+    pub async fn name_singer(&self, name: String) -> Result<NamingAnswer, SessionError> {
+        self.call(|shared| async move {
+            let _singing = shared.singing.lock().await;
+            let phone = shared.preferences.phone();
+            let answer = shared.flows.name_singer(&phone, &name).await;
+            Ok(shared.named(answer).await)
+        })
+        .await
+    }
+
+    /// Adds another singer to this phone, who then is the one singing.
+    pub async fn add_singer(&self, name: String) -> Result<NamingAnswer, SessionError> {
+        self.call(|shared| async move {
+            let _singing = shared.singing.lock().await;
+            let phone = shared.preferences.phone();
+            let answer = shared.flows.add_singer(&phone, &name).await;
+            Ok(shared.named(answer).await)
+        })
+        .await
+    }
+
+    // -- The host ------------------------------------------------------------------------------
+
+    /// The Host tab.
+    pub async fn host(&self) -> Result<HostAnswer, SessionError> {
+        self.call(|shared| async move {
+            let phone = shared.preferences.phone();
+            Ok(shared.flows.host_lists(&phone).await.into())
+        })
+        .await
+    }
+
+    /// The first songs that match, for the box that adds one for a singer.
+    pub async fn host_songs(&self, text: String) -> Result<Vec<SongRow>, SessionError> {
+        self.call(|shared| async move {
+            let phone = shared.preferences.phone();
+            let songs = shared.flows.host_songs(&phone, &text).await;
+            Ok(songs
+                .into_iter()
+                .map(|song| {
+                    km_remote_flows::model::SongRow {
+                        song,
+                        starred: false,
+                    }
+                    .into()
+                })
+                .collect())
+        })
+        .await
+    }
+
+    /// Adds a song for a singer by name, who need not have a phone.
+    pub async fn host_add(&self, number: i32, singer: String) -> Result<Said, SessionError> {
+        let number = song(number);
+        self.call(|shared| async move {
+            let phone = shared.preferences.phone();
+            Ok(shared.flows.host_add(&phone, number, &singer).await.into())
+        })
+        .await
+    }
+
+    /// Declines or accepts a request that waits.
+    pub async fn change_request(
+        &self,
+        request: i64,
+        change: RequestChange,
+    ) -> Result<HostAnswer, SessionError> {
+        self.call(|shared| async move {
+            let phone = shared.preferences.phone();
+            Ok(shared
+                .flows
+                .change_request(&phone, from_id(request), change.into())
+                .await
+                .into())
+        })
+        .await
+    }
+
+    /// Frees, removes or merges a singer.
+    pub async fn change_singer(
+        &self,
+        singer: i64,
+        change: SingerChange,
+    ) -> Result<HostAnswer, SessionError> {
+        self.call(|shared| async move {
+            let phone = shared.preferences.phone();
+            Ok(shared
+                .flows
+                .change_singer(&phone, from_id(singer), change.into())
+                .await
+                .into())
+        })
+        .await
+    }
+
+    /// Opens or closes the requests.
+    pub async fn accept_requests(&self, accepting: bool) -> Result<HostAnswer, SessionError> {
+        self.call(|shared| async move {
+            let phone = shared.preferences.phone();
+            Ok(shared.flows.accept_requests(&phone, accepting).await.into())
+        })
+        .await
+    }
+
+    /// Goes on with the evening that the machine kept.
+    pub async fn continue_evening(&self) -> Result<HostAnswer, SessionError> {
+        self.call(|shared| async move {
+            let phone = shared.preferences.phone();
+            Ok(shared.flows.continue_evening(&phone).await.into())
+        })
+        .await
+    }
+
+    /// Starts a new evening: every singer, request and waiting song goes.
+    pub async fn new_evening(&self) -> Result<HostAnswer, SessionError> {
+        self.call(|shared| async move {
+            let phone = shared.preferences.phone();
+            Ok(shared.flows.new_evening(&phone).await.into())
+        })
+        .await
+    }
+
+    // -- Words and choices ---------------------------------------------------------------------
+
+    /// The words, in the session's language. Ask again after [`Self::set_language`].
+    pub fn words(&self) -> Arc<Words> {
+        Arc::new(Words::new(self.locale()))
+    }
+
+    /// The tag of the language chosen in the app, or `None` while it follows the device.
+    pub fn chosen_language(&self) -> Option<String> {
+        self.shared
+            .preferences
+            .chosen_language()
+            .map(|locale| locale.tag().to_owned())
+    }
+
+    /// Chooses a language from [`languages`](crate::languages), or follows the device with `None`.
+    ///
+    /// Everything that holds a sentence is told again in it. A list of songs is read again by its
+    /// screen.
+    pub async fn set_language(&self, tag: Option<String>) -> Result<(), SessionError> {
+        self.call(|shared| async move {
+            shared.preferences.choose_language(tag.as_deref());
+            shared.tell_again();
+            Ok(())
+        })
+        .await
+    }
+}
+
+impl Session {
+    /// [`Self::open`] with another way of looking for machines, which is what a test needs.
+    pub async fn open_with(
+        config: SessionConfig,
+        locator: Arc<dyn Locator>,
+    ) -> Result<Arc<Self>, SessionError> {
+        crate::log::install();
+        let locale = locale_for(None, &config.languages);
+        let engine = Engine::new().map_err(|error| {
+            tracing::error!(%error, "could not start the runtime");
+            SessionError::broken(locale)
+        })?;
+        let opening = engine.runtime().spawn(async move {
+            let core = Core::open(
+                Config::new(&config.data_folder)
+                    .with_locator(locator)
+                    .with_machine(config.machine)
+                    .with_look_at_open(false),
+            )
+            .await?;
+            let preferences =
+                Preferences::open(config.data_folder.as_ref(), config.languages.clone());
+            anyhow::Ok((core, preferences))
+        });
+        let (core, preferences) = match opening.await {
+            Ok(Ok(opened)) => opened,
+            Ok(Err(error)) => {
+                tracing::error!("could not open the remote: {error:#}");
+                return Err(SessionError::broken(locale));
+            }
+            // The panic hook has logged where.
+            Err(_) => return Err(SessionError::broken(locale)),
+        };
+        let flows = Flows {
+            songs: core.songs(),
+            machine: core.machine(),
+            favorites: Some(core.favorites()),
+            connect: Some(core.connect()),
+        };
+        Ok(Arc::new(Self {
+            shared: Arc::new(Shared {
+                core,
+                flows,
+                preferences,
+                outbox: Outbox::default(),
+                latest: Mutex::default(),
+                people: Notify::new(),
+                singing: AsyncMutex::default(),
+            }),
+            engine: Mutex::new(Some(engine)),
+        }))
+    }
+
+    fn engine(&self) -> MutexGuard<'_, Option<Engine>> {
+        self.engine
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
+    fn locale(&self) -> Locale {
+        self.shared.preferences.locale()
+    }
+
+    /// Does one piece of work on the session's own threads.
+    ///
+    /// **Work that began always finishes**, also when the screen that asked is gone. *Play now* is
+    /// several calls to the machine, and half of them would leave the song at the wrong place. A
+    /// panic is an error here, and never crosses into Swift or Kotlin.
+    async fn call<T, F>(
+        &self,
+        work: impl FnOnce(Arc<Shared>) -> F + Send,
+    ) -> Result<T, SessionError>
+    where
+        T: Send + 'static,
+        F: Future<Output = Result<T, RemoteError>> + Send + 'static,
+    {
+        let working = match self.engine().as_ref() {
+            Some(engine) => engine.runtime().spawn(work(Arc::clone(&self.shared))),
+            None => return Err(SessionError::closed(self.locale())),
+        };
+        match working.await {
+            Ok(answer) => answer.map_err(|error| SessionError::of(&error, self.locale())),
+            // The panic hook has logged where.
+            Err(ended) if ended.is_panic() => Err(SessionError::broken(self.locale())),
+            Err(_) => Err(SessionError::closed(self.locale())),
+        }
+    }
+}
+
+impl Shared {
+    fn latest(&self) -> MutexGuard<'_, Latest> {
+        self.latest
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
+    fn connect(&self) -> Arc<dyn machine::Connect> {
+        self.core.connect()
+    }
+
+    async fn singers(&self) -> PhoneSingers {
+        let phone = self.preferences.phone();
+        let held = self.flows.phone_singers(&phone).await;
+        if let Some(known) = &held.changed {
+            self.preferences.keep_known(&phone.seats, known);
+        }
+        held.into()
+    }
+
+    async fn my_songs(&self) -> MySongs {
+        let phone = self.preferences.phone();
+        let mine = self.flows.my_songs(&phone).await;
+        if let Some(known) = &mine.changed {
+            self.preferences.keep_known(&phone.seats, known);
+        }
+        mine.into()
+    }
+
+    async fn waiting(&self, locale: Locale) -> Vec<WaitingSong> {
+        let waiting = self.flows.waiting_songs(locale).await;
+        waiting.into_iter().map(Into::into).collect()
+    }
+
+    /// Keeps what naming a singer changed.
+    async fn named(&self, answer: km_remote_flows::singers::NamingAnswer) -> NamingAnswer {
+        match answer.naming {
+            Naming::Unchanged => {}
+            Naming::Forget => self.preferences.keep_singer(None),
+            Naming::Remember { name } => self.preferences.keep_singer(Some(name)),
+            Naming::Named { name, kept } => {
+                self.preferences.keep_singer(Some(name));
+                self.preferences.keep(&kept);
+            }
+        }
+        self.people.notify_one();
+        NamingAnswer {
+            singers: self.singers().await,
+            said: answer.said.into(),
+        }
+    }
+
+    // -- What the screens are told ---------------------------------------------------------------
+
+    /// Puts everything that is known in the outbox, and asks for the rest.
+    fn tell_again(&self) {
+        let locale = self.preferences.locale();
+        let connection = self.flows.machine.connection();
+        self.outbox.put(Update::Connection {
+            connection: Connection::of(connection, locale),
+        });
+        let mut latest = self.latest();
+        latest.people = People::default();
+        if let Some(view) = latest.player.clone() {
+            self.outbox.put(Update::Now {
+                now: NowCard::of(view, locale),
+            });
+        }
+        if let Some(queue) = &latest.queue {
+            self.outbox.put(queue_update(queue, locale));
+        }
+        drop(latest);
+        let copying = self.core.copying();
+        self.outbox.put(Update::Copying {
+            progress: CopyProgress::of(&copying.borrow(), locale),
+        });
+        self.people.notify_one();
+    }
+
+    /// Hands the updates to the listener, one at a time.
+    async fn deliver(self: Arc<Self>, listener: Arc<dyn SessionListener>) {
+        loop {
+            let update = self.outbox.next().await;
+            // A task of its own for each, because an exception in Kotlin arrives as a panic, and
+            // one that a screen threw must not end the updates. The set ends it with this task.
+            let mut telling = JoinSet::new();
+            let listener = Arc::clone(&listener);
+            telling.spawn(async move { listener.changed(update).await });
+            if let Some(Err(error)) = telling.join_next().await {
+                tracing::error!(%error, "the listener failed on an update");
+            }
+        }
+    }
+
+    async fn tell_copying(self: Arc<Self>) {
+        let mut copying = self.core.copying();
+        while copying.changed().await.is_ok() {
+            let progress =
+                CopyProgress::of(&copying.borrow_and_update(), self.preferences.locale());
+            self.outbox.put(Update::Copying { progress });
+        }
+    }
+
+    /// Asks for this phone's level and the lists of singers and requests, whenever something that
+    /// they hold may have changed.
+    ///
+    /// **A machine that is away is not asked, and the screens keep what they have.** A connection
+    /// that drops for a second would otherwise empty the lists and hide the controls.
+    async fn tell_people(self: Arc<Self>) {
+        loop {
+            self.people.notified().await;
+            if !self.flows.machine.connection().online {
+                continue;
+            }
+            let phone = self.preferences.phone();
+            let locale = phone.locale;
+            let access = AccessState::of(&self.flows.access(&phone).await, locale);
+            let host = if access.offers.run_the_night {
+                Some(self.flows.host_lists(&phone).await.lists.into())
+            } else {
+                None
+            };
+            let singers = self.singers().await;
+            let mine = self.my_songs().await;
+            let waiting = self.waiting(locale).await;
+            // The machine went away, or somebody chose another language, while it was asked.
+            if !self.flows.machine.connection().online || self.preferences.locale() != locale {
+                continue;
+            }
+
+            let mut latest = self.latest();
+            let sent = &mut latest.people;
+            if replaced(&mut sent.access, &access) {
+                self.outbox.put(Update::Access { access });
+            }
+            if replaced(&mut sent.singers, &singers) {
+                self.outbox.put(Update::Singers { singers });
+            }
+            if replaced(&mut sent.mine, &mine) {
+                self.outbox.put(Update::MySongs { mine });
+            }
+            if replaced(&mut sent.waiting, &waiting) {
+                self.outbox.put(Update::Waiting { waiting });
+            }
+            if let Some(host) = host
+                && replaced(&mut sent.host, &host)
+            {
+                self.outbox.put(Update::Host { host });
+            }
+        }
+    }
+}
+
+/// Puts what the machine's events mean in the outbox.
+struct Follower(Arc<Shared>);
+
+impl Listener for Follower {
+    async fn hear(&mut self, update: feed::Update) {
+        let shared = &self.0;
+        let locale = shared.preferences.locale();
+        match update {
+            feed::Update::Player { view, .. } => {
+                let mut latest = shared.latest();
+                // A song that started or ended changes what this phone's own songs say.
+                let origin = |view: &PlayerView| view.now().map(|now| now.origin.clone());
+                if latest.player.as_ref().map(origin) != Some(origin(&view)) {
+                    shared.people.notify_one();
+                }
+                latest.position = Some(Position::of(&view));
+                latest.player = Some(view.clone());
+                drop(latest);
+                shared.outbox.put(Update::Now {
+                    now: NowCard::of(view, locale),
+                });
+            }
+            feed::Update::Position { view, due } => {
+                let mut latest = shared.latest();
+                let position = Position::of(&view);
+                latest.player = Some(view);
+                if due && replaced(&mut latest.position, &position) {
+                    drop(latest);
+                    shared.outbox.put(Update::Position { position });
+                }
+            }
+            feed::Update::Queue(queue) => {
+                shared.outbox.put(queue_update(&queue, locale));
+                shared.latest().queue = Some(queue);
+                shared.people.notify_one();
+            }
+            feed::Update::Connection(connection) => {
+                shared.outbox.put(Update::Connection {
+                    connection: Connection::of(connection, locale),
+                });
+                // The feed sends no requests and no singers after a gap.
+                shared.people.notify_one();
+            }
+            feed::Update::Requests(_) | feed::Update::Singers(_) => shared.people.notify_one(),
+        }
+    }
+}
+
+fn queue_update(queue: &feed::QueueView, locale: Locale) -> Update {
+    Update::Queue {
+        queue: QueueRow::all(QueueList::of(
+            &queue.entries,
+            queue.online,
+            queue.remaining_ms,
+            locale,
+        )),
+    }
+}
+
+/// Holds a value, and says whether it differs from the one held before.
+fn replaced<T: Clone + PartialEq>(held: &mut Option<T>, now: &T) -> bool {
+    let changed = held.as_ref() != Some(now);
+    if changed {
+        *held = Some(now.clone());
+    }
+    changed
+}
+
+/// A machine that did not answer is an error: the person asked for that machine.
+fn answered(outcome: CopyOutcome) -> Result<(), RemoteError> {
+    match outcome {
+        CopyOutcome::AlreadyCurrent(_) | CopyOutcome::Imported(_) => Ok(()),
+        CopyOutcome::NotAnswering => Err(RemoteError::Offline(codes::NOT_ANSWERING)),
+    }
+}
+
+/// A song's number, as an app sent it. A number that no song can have finds none.
+fn song(number: i32) -> SongCode {
+    SongCode::new(u32::try_from(number).unwrap_or(u32::MAX))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use km_remote_core::find::NoLocator;
+    use km_testkit::Scratch;
+
+    use crate::FaultKind;
+
+    #[tokio::test]
+    async fn a_panic_is_an_error_and_the_session_goes_on() {
+        let folder = Scratch::new("native-panic");
+        let session = Session::open_with(
+            SessionConfig {
+                data_folder: folder.path().to_string_lossy().into_owned(),
+                languages: Vec::new(),
+                machine: None,
+            },
+            Arc::new(NoLocator),
+        )
+        .await
+        .expect("opens");
+        let answer = session
+            .call(|_| async { if true { panic!("on purpose") } else { Ok(()) } })
+            .await;
+        assert!(matches!(
+            answer,
+            Err(SessionError::Failed {
+                kind: FaultKind::Broken,
+                ..
+            })
+        ));
+        assert!(session.browse(BrowseRequest::default()).await.is_ok());
+        // Dropped and not closed, as an app that the system ends does.
+        drop(session);
+    }
+}

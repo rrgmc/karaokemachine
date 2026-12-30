@@ -1,0 +1,64 @@
+[package]
+name = "km-remote-native"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+description = "The offline remote for screens written in Swift and Kotlin: one session object, called through generated bindings."
+
+# **`lib` alone, although both apps load something else.** An archive for Xcode and a `.so` for
+# Gradle are each asked for by name, with `cargo rustc --crate-type`, in
+# `tools/port/remote-native/`. Listed here they would be linked by every `cargo build --workspace`,
+# on computers that build no app.
+[lib]
+name = "km_remote_native"
+
+[lints]
+workspace = true
+
+[features]
+# **Nothing looks for a machine by default**, so a test cannot reach the network of whoever runs it.
+# Each app names its own way: `sweep` on iOS, where an app may not multicast, and `mdns` on Android
+# and macOS. With both, the sweep is used.
+default = []
+sweep = ["km-remote-core/sweep"]
+mdns = ["km-remote-core/mdns"]
+# The two generators under `src/bin/`. They run on the computer that builds, and are never in an app.
+bindgen = ["uniffi/cli"]
+
+[[bin]]
+name = "uniffi-bindgen"
+path = "src/bin/uniffi-bindgen.rs"
+required-features = ["bindgen"]
+
+[[bin]]
+name = "uniffi-bindgen-swift"
+path = "src/bin/uniffi-bindgen-swift.rs"
+required-features = ["bindgen"]
+
+[dependencies]
+km-remote-core = { workspace = true }
+km-remote-flows = { workspace = true }
+km-api = { workspace = true }
+km-songcode = { workspace = true }
+sm-locale = { workspace = true }
+
+uniffi = { workspace = true }
+async-trait = { workspace = true }
+tokio = { workspace = true, features = ["rt-multi-thread"] }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+anyhow = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+
+[target.'cfg(target_os = "android")'.dependencies]
+# `tracing` events into logcat, the only place where a line can be read on a device.
+sm-androidlog = { workspace = true }
+
+[dev-dependencies]
+km-testkit = { workspace = true }
+km-api = { workspace = true, features = ["testing"] }

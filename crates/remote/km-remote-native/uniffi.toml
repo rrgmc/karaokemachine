@@ -1,0 +1,20 @@
+# How `uniffi-bindgen` writes the Swift and the Kotlin. See `tools/port/remote-native/`.
+
+[bindings.swift]
+module_name = "KmRemoteNative"
+ffi_module_name = "KmRemoteNativeFFI"
+# A screen draws what it is given. It never edits a record.
+generate_immutable_records = true
+# A request is the exception: a screen builds one and changes a field.
+mutable_records = ["BrowseRequest"]
+
+[bindings.kotlin]
+# Not `…remotenative` itself, which is the app's own package and holds its `R`.
+package_name = "com.rrgmc.karaokemachine.remotenative.core"
+cdylib_name = "km_remote_native"
+generate_immutable_records = true
+mutable_records = ["BrowseRequest"]
+android = true
+# `java.lang.ref.Cleaner` needs API 33, and the app starts at 26.
+android_cleaner = false
+java_8_compatible = true

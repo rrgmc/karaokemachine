@@ -2299,6 +2299,81 @@ impl crate::power::Power for TestPower {
     }
 }
 
+/// A [`TestMachine`] that a remote reaches over HTTP, on a loopback port.
+///
+/// It runs on a runtime of its own, so that switching it off ends its open connections too, as a
+/// power cut does.
+#[derive(Debug)]
+pub struct Television {
+    runtime: tokio::runtime::Runtime,
+    address: std::net::SocketAddr,
+    machine: Arc<TestMachine>,
+}
+
+impl Television {
+    /// Switches a machine on, at any free port.
+    ///
+    /// # Panics
+    ///
+    /// If this computer has no free loopback port.
+    pub async fn on(machine: TestMachine) -> Self {
+        Self::on_at(
+            std::net::SocketAddr::from(([127, 0, 0, 1], 0)),
+            machine.shared(),
+        )
+        .await
+    }
+
+    /// Switches a machine on at the address where one was switched [`off`](Self::off).
+    ///
+    /// # Panics
+    ///
+    /// If something else took the port in the meantime.
+    pub async fn on_at(address: std::net::SocketAddr, machine: Arc<TestMachine>) -> Self {
+        let runtime = tokio::runtime::Builder::new_multi_thread()
+            .worker_threads(1)
+            .enable_all()
+            .build()
+            .expect("a runtime");
+        let (told, listening) = tokio::sync::oneshot::channel();
+        let served = Arc::clone(&machine);
+        runtime.spawn(async move {
+            let state = crate::ApiState::from_machine(
+                served,
+                crate::ApiConfig::default()
+                    .without_mdns()
+                    .on_ephemeral_port(),
+            );
+            let listener = tokio::net::TcpListener::bind(address)
+                .await
+                .expect("a loopback port");
+            let _ = told.send(listener.local_addr().expect("an address"));
+            let _ = axum::serve(listener, crate::routes::router(state)).await;
+        });
+        Self {
+            runtime,
+            address: listening.await.expect("the machine is listening"),
+            machine,
+        }
+    }
+
+    /// Its address, as a remote takes it.
+    pub fn url(&self) -> String {
+        format!("http://{}", self.address)
+    }
+
+    /// The machine itself, to change it and to read what it was told.
+    pub fn machine(&self) -> &Arc<TestMachine> {
+        &self.machine
+    }
+
+    /// Switches it off, connections and all. Returns what [`Self::on_at`] takes.
+    pub fn off(self) -> (std::net::SocketAddr, Arc<TestMachine>) {
+        self.runtime.shutdown_background();
+        (self.address, self.machine)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
