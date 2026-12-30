@@ -15,12 +15,13 @@ final class ScreenPictures: XCTestCase {
         }
         folder = URL(filePath: path, directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        defer { XCUIDevice.shared.appearance = .light }
+        XCUIDevice.shared.appearance = .light
 
         for look in ["light", "dark", "largest"] {
             self.look = look
-            XCUIDevice.shared.appearance = look == "dark" ? .dark : .light
             var arguments = ["-AppleLanguages", look == "dark" ? "(pt-BR)" : "(en)"]
+            // An iPad's simulator does not follow `XCUIDevice.appearance`.
+            if look == "dark" { arguments += ["-dark", "YES"] }
             if look == "largest" {
                 arguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
             }
@@ -57,14 +58,17 @@ final class ScreenPictures: XCTestCase {
         app.segmentedControls.buttons.element(boundBy: 1).tap()
         sleep(1)
         try save("artists")
-        app.scrollViews.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'artist-'")).firstMatch.tap()
+        app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'artist-'"))
+            .firstMatch.tap()
         try save("artist")
 
-        // The bar at the bottom of an iPhone, and at the top of an iPad.
-        let tabs = app.tabBars.firstMatch
-        tabs.buttons.element(boundBy: 1).tap()
+        // By its word, because the bar at the top of an iPad is not a tab bar to a test.
+        func tab(_ english: String, _ portuguese: String) {
+            app.buttons[look == "dark" ? portuguese : english].firstMatch.tap()
+        }
+        tab("Now", "Tocando")
         try save("not-ready")
-        tabs.buttons.element(boundBy: tabs.buttons.count - 1).tap()
+        tab("Setup", "Configuração")
         try save("setup")
         app.swipeUp()
         try save("setup-packages")

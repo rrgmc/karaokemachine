@@ -19,13 +19,21 @@ struct BrowseListView<Header: View>: View {
                 }
                 .padding(.bottom, 4)
                 .id(BrowseList.header)
-                Group {
-                    // By place and not by number: a list that is read again may have moved a song.
-                    ForEach(Array(list.songs.enumerated()), id: \.offset) { row, song in
-                        rowFrame(row) { SongLine(song: song, language: language(of: song)) }
+                // By place and not by number: a list that is read again may have moved a song. **One
+                // `ForEach` for every kind of row**, because a lazy stack takes two rows with one id for
+                // the same row, and goes on drawing the first.
+                ForEach(0..<list.count, id: \.self) { row in
+                    VStack(spacing: 0) {
+                        if list.songs.indices.contains(row) {
+                            SongLine(song: list.songs[row])
+                        } else if list.artists.indices.contains(row) {
+                            ArtistLine(artist: list.artists[row])
+                        }
+                        RowLine()
                     }
-                    ForEach(Array(list.artists.enumerated()), id: \.offset) { row, artist in
-                        rowFrame(row) { ArtistLine(artist: artist) }
+                    .onAppear {
+                        // A screen before the end, so that nobody meets it.
+                        if row >= list.count - 15 { Task { await list.more() } }
                     }
                 }
                 end
@@ -41,17 +49,6 @@ struct BrowseListView<Header: View>: View {
         #if os(iOS)
         .textInputAutocapitalization(.never)
         #endif
-    }
-
-    private func rowFrame<Row: View>(_ row: Int, @ViewBuilder _ content: () -> Row) -> some View {
-        VStack(spacing: 0) {
-            content()
-            RowLine()
-        }
-        .onAppear {
-            // A screen before the end, so that nobody meets it.
-            if row >= list.count - 15 { Task { await list.more() } }
-        }
     }
 
     /// The count, the packages that the machine refused, or why there is nothing.
@@ -103,11 +100,6 @@ struct BrowseListView<Header: View>: View {
         .automatic
         #endif
     }
-
-    /// The song's language, while the list holds several.
-    private func language(of song: SongRecord) -> String? {
-        list.page?.languages.first { $0.code == song.language }?.name
-    }
 }
 
 /// The language, the first letter and the tags, each only where there is a choice to make.
@@ -158,7 +150,6 @@ struct ListFilters: View {
 /// here.
 struct SongLine: View {
     let song: SongRecord
-    let language: String?
 
     @Environment(RemoteStore.self) private var store
 
@@ -167,7 +158,7 @@ struct SongLine: View {
         SongRow(
             song: .init(
                 title: song.title, artist: song.artist, number: "#\(song.number)", length: song.duration,
-                tags: [language].compactMap(\.self), isFavorite: song.starred),
+                isFavorite: song.starred),
             labels: .init(
                 queue: words("song-queue"), favorite: words("song-favorite"),
                 favorited: words("song-favorited"), more: words("row-actions-extra")),

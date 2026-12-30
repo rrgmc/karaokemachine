@@ -59,7 +59,7 @@ fi
 
 mkdir -p "$PORT/build"
 NATIVE_MACHINE_PID=""
-[ -n "${MACHINE:-}" ] || native_test_machine "$PORT/build/machine.log"
+[ -n "${MACHINE:-}" ] || native_test_machine "$PORT/build/machine.log" 300 # several pages
 if [[ "$line" != *"(Booted)"* ]]; then
   trap '[ -z "$NATIVE_MACHINE_PID" ] || kill "$NATIVE_MACHINE_PID" 2>/dev/null || true; xcrun simctl shutdown "$id" 2>/dev/null || true' EXIT
 fi

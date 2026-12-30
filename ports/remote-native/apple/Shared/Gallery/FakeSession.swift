@@ -48,7 +48,8 @@ final class FakeSession: Session, @unchecked Sendable {
         await listener?.changed(update: update)
     }
 
-    override func words() -> Words { Words.forLanguages(languages: ["en"]) }
+    var languages = ["en"]
+    override func words() -> Words { Words.forLanguages(languages: languages) }
     override func connection() -> Connection { held }
     override func follow(listener: any SessionListener) throws { lock.withLock { listenerHeld = listener } }
     override func resume() { lock.withLock { resumesHeld += 1 } }

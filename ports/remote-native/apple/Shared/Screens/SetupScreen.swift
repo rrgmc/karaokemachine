@@ -18,7 +18,7 @@ struct SetupScreen: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .background(Color(.screen))
-            .navigationTitle(Text(verbatim: store.words("tab-setup")))
+            .screenTitle(store.words("tab-setup"))
         }
     }
 }

@@ -71,7 +71,7 @@ struct NotReadyScreen: View {
                 .padding(16)
             }
             .background(Color(.screen))
-            .navigationTitle(Text(verbatim: tab.title(store.words)))
+            .screenTitle(tab.title(store.words))
         }
     }
 }

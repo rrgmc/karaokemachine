@@ -3,12 +3,13 @@ import KmRemoteNative
 import SwiftUI
 
 /// A moment of the app that a real machine does not bring about when it is wanted. `-stage <name>`
-/// opens one, and `screens.sh` saves a picture of each.
+/// opens one, and `UITests/ScreenPictures.swift` saves a picture of each.
 enum Stage: String, CaseIterable {
     case looking, none, several, denied, copying, failed
 
     @MainActor fileprivate func open(_ store: RemoteStore) async {
         let session = FakeSession()
+        session.languages = Locale.preferredLanguages
         let home = Connection(
             online: true, address: "http://192.168.1.5:8177", name: "Living Room", reason: nil,
             hasDemo: true, hasSongBook: false)
@@ -53,7 +54,7 @@ struct StageView: View {
 
     init(stage: Stage) {
         self.stage = stage
-        _store = State(initialValue: RemoteStore(languages: ["en"], network: stage.network))
+        _store = State(initialValue: RemoteStore(languages: Locale.preferredLanguages, network: stage.network))
     }
 
     var body: some View {
