@@ -128,6 +128,7 @@ with a sentence beside each. Neither a cargo alias file nor a directory of scrip
 | `task verify` | installs the built `.deb` and unpacks the tarball, each in a clean container |
 | `task deploy:linux HOST=user@box` | builds the `.deb`, sends it to the box over ssh, installs it and starts the service; `task deploy:linux:boot` is the once-per-box boot appearance |
 | `task build:android` | cross-compiles both ABIs, stages them, and builds the debug APK |
+| `task build:android:remote-native` | the native remote's APK, a trial with no release |
 | `task build:ios` | cross-compiles both slices, stages the assets, and compiles the `.app` — macOS only |
 | `task build:ios:remote-native` | the native remote's app, a trial with no release (macOS only) |
 | `task assets` / `task ffmpeg` | the two once-per-machine fetches |
@@ -2330,6 +2331,9 @@ task build:android RELEASE=1 | ARM64=1 | NO_VIDEO=1
 task build:android:quest              # the headset APK, out comes app-headset-debug.apk
 task build:android:native             # ...the cargo half, no Gradle and no JDK
 task build:android:remote             # the offline remote, a much smaller APK
+task build:android:remote-native      # the native remote, which is a trial
+task build:android:remote-native RELEASE=1 | ARM64=1 | NOAPP=1
+tools/port/remote-native/android/gallery.sh <folder> [avd...]   # a picture of each of its shared pieces
 task build:ios                        # the machine as an .app, assets and ffmpeg included
 task build:ios RELEASE=1 | DEVICE=1 | NOAPP=1 | NO_VIDEO=1
 task build:ios:native                 # ...the cargo half, no xcframework and no project

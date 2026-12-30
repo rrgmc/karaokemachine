@@ -142,13 +142,13 @@ jobs:
               - '!tools/setup/**'
               - '!Taskfile.yml'
             read:
-              - '{tools/dev/ci-version-bump.sh,tools/dev/km-*/**,tools/port/ndk.sh,tools/port/machine/android/build.sh,tools/port/machine/android/ffmpeg.sh,tools/port/remote/android/build.sh,tools/port/remote-native/common.sh,tools/port/remote-native/android/core.sh,tools/port/remote-native/android/test.sh,ports/remote-native/android/gradle/libs.versions.toml,tools/setup/ffmpeg-pin.sh,tools/dev/remote/**,tools/dist/portable-settings.example.json,tools/platform/linux/apt-deps.sh,tools/platform/linux/grub-appliance-edit.sh}'
+              - '{tools/dev/ci-version-bump.sh,tools/dev/km-*/**,tools/port/ndk.sh,tools/port/gradle.sh,tools/port/apk-pages.sh,tools/port/android-version.gradle,tools/port/machine/android/build.sh,tools/port/machine/android/ffmpeg.sh,tools/port/remote/android/build.sh,tools/port/remote-native/common.sh,tools/port/remote-native/android/core.sh,tools/port/remote-native/android/build.sh,tools/port/remote-native/android/test.sh,ports/remote-native/android/**,tools/setup/ffmpeg-pin.sh,tools/dev/remote/**,tools/dist/portable-settings.example.json,tools/platform/linux/apt-deps.sh,tools/platform/linux/grub-appliance-edit.sh}'
             deps:
               - '{**/Cargo.toml,**/Cargo.lock,deny.toml,.cargo/**,rust-toolchain.toml,.github/workflows/ci.yml}'
             assets:
               - '{tools/cmd/assets/**,rust-toolchain.toml,.github/workflows/ci.yml}'
             android:
-              - '{crates/**/*android*,crates/**/android/**,crates/remote/km-remote-native/**,ports/*/android/app/build.gradle,ports/remote-native/android/gradle/libs.versions.toml,tools/port/ndk.sh,tools/port/*/android/build.sh,tools/port/remote-native/common.sh,tools/port/remote-native/android/core.sh,tools/port/remote-native/android/test.sh,tools/port/machine/android/ffmpeg.sh,tools/setup/ffmpeg-pin.sh,**/Cargo.toml,**/Cargo.lock,rust-toolchain.toml,.github/workflows/ci.yml}'
+              - '{crates/**/*android*,crates/**/android/**,crates/remote/km-remote-native/**,ports/*/android/app/build.gradle,ports/remote-native/android/**,tools/port/ndk.sh,tools/port/gradle.sh,tools/port/apk-pages.sh,tools/port/android-version.gradle,tools/port/*/android/build.sh,tools/port/remote-native/common.sh,tools/port/remote-native/android/core.sh,tools/port/remote-native/android/test.sh,tools/port/machine/android/ffmpeg.sh,tools/setup/ffmpeg-pin.sh,**/Cargo.toml,**/Cargo.lock,rust-toolchain.toml,.github/workflows/ci.yml}'
 
       # Skipped when `read` moved: a change to this script, or to anything a build reads from a
       # skipped area, builds whatever else it carries. The file list is JSON, never interpolated.
@@ -336,7 +336,12 @@ jobs:
 
       - run: bash tools/port/machine/android/build.sh --arm64-only
       - run: bash tools/port/remote/android/build.sh --arm64-only
-      - run: bash tools/port/remote-native/android/core.sh --arm64-only
+      # The native remote's Compose asks for a newer platform than the other two apps do.
+      - name: The native remote
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" > /dev/null
+          bash tools/port/remote-native/android/build.sh --arm64-only
+          bash tools/port/gradle.sh ports/remote-native/android -Pabis=arm64-v8a testDebugUnitTest lintDebug
 
       # The native remote's bindings, called from Kotlin on the runner itself. Here and not in
       # `linux`, whose container has no JDK and no Gradle. This runner has both.

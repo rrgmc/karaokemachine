@@ -132,6 +132,7 @@ for d in \
   ports/remote-native/apple/KaraokeRemoteNative.xcodeproj \
   ports/remote-native/apple/iOS/Info.plist \
   ports/remote-native/android/.gradle \
+  ports/remote-native/android/.kotlin \
   ports/remote-native/android/build \
   ports/remote-native/android/app/build \
   ports/remote-native/android/app/src/main/jniLibs \
