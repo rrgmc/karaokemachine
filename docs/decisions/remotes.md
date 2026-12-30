@@ -2442,6 +2442,25 @@ None of the libraries may need Google Play services.
 reasons in [`Finding a machine without multicast`](#finding-a-machine-without-multicast) still hold:
 the search stays where the tests reach it.
 
+## The native remote's preferences are one file
+
+**What a browser keeps in cookies, the native remote keeps in `preferences.json` in its data
+folder**: the language, the singer's name, the singers on this phone, the hidden packages, the access
+token, and the place in the song list. The Rust core reads and writes it, with the limits that the
+pages apply to a cookie. Each platform has a store of its own for this, and two stores would be two
+sets of rules.
+
+**It is written whole or not at all**, through a second file that replaces the first. A phone that
+loses power keeps the old one.
+
+**A damaged file never stops the app.** The app starts with the defaults and keeps the file as
+`preferences.damaged.json`, because the singers in it cannot be typed again. A key that this version
+does not know is ignored.
+
+**The access token is in it, and only the app can read the file.** The token opens the machine at one
+level and ends by itself, so it is worth less than a password. It is never logged. The platform's
+keychain would be a second store with a second way to fail.
+
 ## What the native remote draws differently
 
 **The platform's own controls, with this remote's icons, colors and meanings.** Blue still means
