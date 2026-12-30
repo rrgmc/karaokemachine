@@ -173,7 +173,7 @@ app was run on a simulator or device against a real machine, not only compiled.
       Android starts.
 - [ ] The library builds for the iOS device and simulator, macOS, and both Android ABIs. Check that
       the Android libraries support 16 KB memory pages, UniFFI's JNA dependency included.
-- [ ] The icon and color tool, with its check.
+- [x] The icon and color tool, with its check.
 
 ### 3. iOS: find a machine and browse
 

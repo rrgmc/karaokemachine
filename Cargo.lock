@@ -2653,6 +2653,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "km-native-assets"
+version = "1.37.1"
+dependencies = [
+ "km-testkit",
+]
+
+[[package]]
 name = "km-pack"
 version = "1.37.1"
 dependencies = [

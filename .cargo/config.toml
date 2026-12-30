@@ -173,6 +173,8 @@ km-library = "run -p km-library --"
 # daily command; both are here because the rule above is *every* command, not *every frequent one*.
 km-carols = "run -p km-carols --"
 km-pick = "run -p km-pick --"
+# The native remote's icons and colors, for Xcode and Gradle. `--check` is in `task check`.
+km-native-assets = "run -p km-native-assets --"
 
 # **The windowed builds, asked for by name.** `desktop` is deliberately absent from the four
 # workspace aliases at the top -- that omission is what stops Linux being asked for libwebkit2gtk --
