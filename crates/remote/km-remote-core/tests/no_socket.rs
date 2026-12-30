@@ -6,12 +6,10 @@
 //! The machine is `km-api`'s double, on an ephemeral loopback port, and nothing is looked for on the
 //! network.
 
-use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::Duration;
 
-use km_api::testing::TestMachine;
-use km_api::{ApiConfig, ApiState};
+use km_api::testing::{Television, TestMachine};
 use km_remote_core::find::NoLocator;
 use km_remote_core::sync::{Copying, Outcome};
 use km_remote_core::{Config, Core};
@@ -22,50 +20,6 @@ use tokio::sync::mpsc;
 
 /// Longer than anything here takes, so that a slow computer does not fail a test.
 const PATIENCE: Duration = Duration::from_secs(30);
-
-/// A machine on a runtime of its own, so that switching it off ends its open connections too, as a
-/// power cut does.
-struct Television {
-    runtime: tokio::runtime::Runtime,
-    address: SocketAddr,
-}
-
-impl Television {
-    /// Switches one on at an address, or at any free port when that is 0.
-    async fn on(address: SocketAddr) -> Self {
-        let runtime = tokio::runtime::Builder::new_multi_thread()
-            .worker_threads(1)
-            .enable_all()
-            .build()
-            .expect("a runtime");
-        let (told, listening) = tokio::sync::oneshot::channel();
-        runtime.spawn(async move {
-            let state = ApiState::from_machine(
-                TestMachine::with_catalog(25).shared(),
-                ApiConfig::default().without_mdns().on_ephemeral_port(),
-            );
-            let listener = tokio::net::TcpListener::bind(address)
-                .await
-                .expect("a loopback port");
-            let _ = told.send(listener.local_addr().expect("an address"));
-            let _ = axum::serve(listener, km_api::routes::router(state)).await;
-        });
-        Self {
-            runtime,
-            address: listening.await.expect("the machine is listening"),
-        }
-    }
-
-    fn url(&self) -> String {
-        format!("http://{}", self.address)
-    }
-
-    /// Switches it off, connections and all.
-    fn off(self) -> SocketAddr {
-        self.runtime.shutdown_background();
-        self.address
-    }
-}
 
 /// A listener that passes on what it hears.
 struct Screen(mpsc::UnboundedSender<Update>);
@@ -92,10 +46,6 @@ async fn heard(
     })
     .await
     .unwrap_or_else(|_| panic!("never heard: {what}"));
-}
-
-fn anywhere() -> SocketAddr {
-    SocketAddr::from(([127, 0, 0, 1], 0))
 }
 
 fn online(wanted: bool) -> impl Fn(&Update) -> bool {
@@ -127,7 +77,7 @@ async fn a_remote_with_no_socket_follows_a_machine_and_stops() {
     // Connecting copies the catalog, and says how that went.
     let mut copying = core.copying();
     assert_eq!(*copying.borrow_and_update(), Copying::Idle);
-    let television = Television::on(anywhere()).await;
+    let television = Television::on(TestMachine::with_catalog(25)).await;
     let copied = core
         .connect()
         .connect_to(&television.url())
@@ -163,10 +113,10 @@ async fn a_remote_with_no_socket_follows_a_machine_and_stops() {
         .expect("a folder");
 
     // Switched off, the copy still answers. Switched on again, the machine is followed again.
-    let address = television.off();
+    let (address, machine) = television.off();
     heard(&mut updates, "the machine went away", online(false)).await;
     assert_eq!(core.songs().count().await, Ok(25));
-    let television = Television::on(address).await;
+    let television = Television::on_at(address, machine).await;
     core.resume();
     heard(&mut updates, "the machine is back", online(true)).await;
 
@@ -197,7 +147,7 @@ async fn a_remote_with_no_socket_follows_a_machine_and_stops() {
 /// A machine named at the start needs nobody to press anything: starting copies its catalog.
 #[tokio::test]
 async fn starting_copies_the_catalog_of_the_machine_in_hand() {
-    let television = Television::on(anywhere()).await;
+    let television = Television::on(TestMachine::with_catalog(25)).await;
     let folder = km_testkit::Scratch::new("no-socket-named");
     let config = Config::new(folder.path())
         .with_locator(Arc::new(NoLocator))

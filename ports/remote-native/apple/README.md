@@ -13,7 +13,8 @@ tools/port/remote-native/apple/build.sh         # ...the same
 open ports/remote-native/apple/KaraokeRemoteNative.xcodeproj
 ```
 
-It needs Xcode with the iOS platform, and `brew install xcodegen`. The script compiles the app for a
+It needs Xcode with the iOS platform, `brew install xcodegen`, and the three Rust targets that the
+script names. The script compiles the app for a
 device and for the simulator, and `Shared` for macOS 14. **It signs nothing.** To run on a device,
 press Run in Xcode, which signs with the team in `project.yml`.
 
@@ -29,7 +30,7 @@ press Run in Xcode, which signs with the team in `project.yml`.
 | `Shared/Generated/` | the icons and colors, from `cargo km-native-assets`. Never edit them |
 | `iOS/` | the app itself |
 | `GalleryTests/` | Apple's accessibility audit over the gallery |
-| `Frameworks/`, `Bindings/`, `rust.yml` | the Rust core and its Swift bindings. The build script writes them, and git ignores them |
+| `Frameworks/`, `Bindings/` | the Rust core and its Swift bindings. The build script writes them, and git ignores them |
 
 **`Shared` compiles for macOS too, so it has no UIKit.** `SharedMac` is the target that checks this.
 
@@ -62,13 +63,9 @@ targets, labels and traits.
 
 ## The Rust core
 
-The build script links `crates/remote/km-remote-native` when that crate is in the tree, and builds the
-Swift alone when it is not. It expects three things of the crate:
-
-- a `staticlib` target, whose archive is `libkm_remote_native.a`;
-- a binary `uniffi-bindgen-swift` that calls `uniffi::uniffi_bindgen_swift()`, behind a feature
-  `bindgen` that turns on `uniffi/cli`;
-- no feature needed for an ordinary build.
+`tools/port/remote-native/apple/core.sh` builds `crates/remote/km-remote-native` and its bindings, and
+`build.sh` calls it. The crate's documentation says how a screen uses the session:
+`cargo doc -p km-remote-native --open`.
 
 **The bindings are a Swift module of their own, `KmRemoteNative`, in the Swift 5 mode.** Everything
 else is in the Swift 6 mode. UniFFI 0.33 supports Swift 6 in part: its manual says that generated

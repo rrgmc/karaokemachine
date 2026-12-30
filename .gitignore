@@ -108,14 +108,13 @@ ports/remote/ios/build/
 ports/remote/ios/KaraokeRemote.xcodeproj/
 ports/remote/ios/KaraokeRemote/Info.plist
 
-# The native remote's Apple project: the same, plus the Swift bindings and `rust.yml`, which
-# `tools/port/remote-native/apple/build.sh` writes. `Shared/Generated/` is committed.
+# The native remote's Apple project: the same, plus the Swift bindings, which
+# `tools/port/remote-native/apple/core.sh` writes. `Shared/Generated/` is committed.
 ports/remote-native/apple/Frameworks/
 ports/remote-native/apple/Bindings/
 ports/remote-native/apple/build/
 ports/remote-native/apple/KaraokeRemoteNative.xcodeproj/
 ports/remote-native/apple/iOS/Info.plist
-ports/remote-native/apple/rust.yml
 
 # The machine's iOS application: the same four, plus the one the remote's port does not have. The
 # asset tree *is* staged here, because a bundle needs the bank, the wallpapers and the font as files
@@ -135,3 +134,16 @@ ports/machine/ios/ffmpeg.yml
 
 # Working folder for hand-run verification: sample videos, built packages, throwaway data dirs.
 /scratch/
+
+# The native remote on Android: the Rust core and its Kotlin bindings, which
+# `tools/port/remote-native/android/core.sh` writes, and what Gradle writes. The Kotlin test of the
+# bindings is a Gradle project too.
+ports/remote-native/android/app/src/main/jniLibs/
+ports/remote-native/android/app/build/
+ports/remote-native/android/build/
+ports/remote-native/android/.gradle/
+ports/remote-native/android/.kotlin/
+ports/remote-native/android/local.properties
+crates/remote/km-remote-native/tests/kotlin/.gradle/
+crates/remote/km-remote-native/tests/kotlin/.kotlin/
+crates/remote/km-remote-native/tests/kotlin/build/

@@ -152,6 +152,11 @@ pub struct Config {
 
     /// Re-read the whole catalog even when `catalog_version` says nothing has changed.
     pub force_refresh: bool,
+    /// Whether [`Core::open`] looks on the network when it was given no machine and remembers none.
+    ///
+    /// The look takes seconds. A server spends them before it is ready. An app has a screen to
+    /// draw, so it turns this off, and [`Core::start`] looks instead.
+    pub look_at_open: bool,
 
     /// How to look for a machine on the network. See [`find::Locator`] for why this is a field.
     pub locator: Arc<dyn Locator>,
@@ -191,6 +196,7 @@ impl Config {
             bind: SocketAddr::from(([127, 0, 0, 1], DEFAULT_PORT)),
             machine: None,
             force_refresh: false,
+            look_at_open: true,
             #[cfg(feature = "mdns")]
             locator: Arc::new(find::Mdns::new()),
             #[cfg(not(feature = "mdns"))]
@@ -231,6 +237,13 @@ impl Config {
     #[must_use]
     pub fn with_force_refresh(mut self, force: bool) -> Self {
         self.force_refresh = force;
+        self
+    }
+
+    /// Whether to look on the network before opening. See [`look_at_open`](Self::look_at_open).
+    #[must_use]
+    pub fn with_look_at_open(mut self, look: bool) -> Self {
+        self.look_at_open = look;
         self
     }
 
@@ -284,6 +297,8 @@ pub struct Core {
     opened: Opened,
     tasks: Tasks,
     started: AtomicBool,
+    /// Whether [`Core::start`] looks for a machine at once, because opening did not.
+    look_at_start: bool,
 }
 
 /// What [`Core::open`] found.
@@ -369,7 +384,10 @@ impl Core {
             km_api::discover::known::is_stale(known, std::time::SystemTime::now())
         });
 
-        let found = {
+        let look_at_start = !config.look_at_open && config.machine.is_none() && known.is_none();
+        let found = if look_at_start {
+            None
+        } else {
             let asked = config.machine.clone();
             let known = known.clone();
             let radar = Arc::clone(&radar);
@@ -428,6 +446,7 @@ impl Core {
             },
             tasks,
             started: AtomicBool::new(false),
+            look_at_start,
         })
     }
 
@@ -589,6 +608,7 @@ impl Core {
     /// being rewritten on every start and short-circuiting the browse for ever.
     fn machine_watch(&self) -> impl Future<Output = ()> + Send + 'static {
         let link = Arc::clone(&self.link);
+        let mut at_once = self.look_at_start;
         async move {
             let machine = link.machine().clone();
 
@@ -599,16 +619,19 @@ impl Core {
                 // stays for three reasons that are easy to miss: `Sweep` has nothing to push and
                 // must be polled, a watcher whose daemon would not open needs somebody to call
                 // `poke` on it, and a poll is how a host with no watcher looks at all.
-                let attention = machine.attention();
-                tokio::select! {
-                    () = link.radar().changed() => {}
-                    () = attention.notified() => {
-                        // Somebody is looking at a page again. On Android that means the multicast
-                        // lock has just been retaken, so this is the moment a query is worth
-                        // sending; see `MachineClient::wake`.
-                        link.radar().poke().await;
+                // An app that opened without looking has nothing to wait for.
+                if !std::mem::take(&mut at_once) {
+                    let attention = machine.attention();
+                    tokio::select! {
+                        () = link.radar().changed() => {}
+                        () = attention.notified() => {
+                            // Somebody is looking at a page again. On Android that means the multicast
+                            // lock has just been retaken, so this is the moment a query is worth
+                            // sending; see `MachineClient::wake`.
+                            link.radar().poke().await;
+                        }
+                        () = tokio::time::sleep(find::RECOVERY_INTERVAL) => {}
                     }
-                    () = tokio::time::sleep(find::RECOVERY_INTERVAL) => {}
                 }
 
                 let online = machine.connection().online;

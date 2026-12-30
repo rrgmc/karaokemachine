@@ -12,13 +12,10 @@
 # **Nothing here signs.** A simulator needs no signature, and a compile check must not depend on a
 # certificate. Xcode signs when somebody presses Run on a device, with the team in `project.yml`.
 #
-# **The Rust half waits for `crates/remote/km-remote-native`.** While that crate is not in the tree,
-# this script builds the Swift alone.
-#
 # Prerequisites, all of which this script checks before it builds anything:
 #   - Xcode, with the iOS platform installed (not just the Command Line Tools)
 #   - brew install xcodegen
-#   - with the crate: rustup target add aarch64-apple-ios aarch64-apple-ios-sim
+#   - rustup target add aarch64-apple-ios aarch64-apple-ios-sim aarch64-apple-darwin
 
 set -euo pipefail
 
@@ -28,13 +25,6 @@ cd "$(dirname "$0")/../../../.."
 DIST_SCRIPT=build
 
 PORT=ports/remote-native/apple
-CRATE=km-remote-native
-
-# **Must match `deploymentTarget` in project.yml.** `cc` compiles the SQLite that the core bundles
-# against these, and Xcode compiles the Swift against its own. A mismatch is a link error in Xcode
-# that names object files.
-MIN_IOS=17.0
-MIN_MACOS=14.0
 
 SLICES=("device" "sim")
 APP=1
@@ -86,113 +76,11 @@ fi
 
 # -- The Rust core -------------------------------------------------------------------------------
 #
-# Three slices when the crate is there: the two for iOS, and macOS for `SharedMac`.
+# The slices for iOS, and macOS for `SharedMac`. `core.sh` clears the output of an earlier run.
 
-triple_of() {
-  case "$1" in
-    device) echo "aarch64-apple-ios" ;;
-    sim) echo "aarch64-apple-ios-sim" ;;
-    mac) echo "aarch64-apple-darwin" ;;
-  esac
-}
-
-# `-create-xcframework` refuses an output that exists, so everything is cleared, and a checkout that
-# lost the crate cannot link last week's archive.
-rm -rf "$PORT/Frameworks" "$PORT/Bindings" "$PORT/build/lib"
-
-if [ -f "crates/remote/$CRATE/Cargo.toml" ]; then
-  slices=("${SLICES[@]}" "mac")
-  for slice in "${slices[@]}"; do
-    triple="$(triple_of "$slice")"
-    if ! rustup target list --installed | grep -qx "$triple"; then
-      echo "$DIST_SCRIPT: the $triple target is not installed." >&2
-      echo "       Run: rustup target add $triple" >&2
-      exit 1
-    fi
-  done
-
-  dist_step "building the Rust core for ${slices[*]} ($profile)"
-  cargo_args=()
-  [ "$profile" = "release" ] && cargo_args=(--release)
-  for slice in "${slices[@]}"; do
-    # For cargo alone: with both exported, `xcodebuild` refuses to start.
-    IPHONEOS_DEPLOYMENT_TARGET="$MIN_IOS" MACOSX_DEPLOYMENT_TARGET="$MIN_MACOS" \
-      cargo build --locked -p "$CRATE" --lib --target "$(triple_of "$slice")" \
-      ${cargo_args+"${cargo_args[@]}"}
-  done
-
-  # Asked of cargo rather than spelled `target/`, because a checkout may keep it elsewhere.
-  target_dir="$(dist_target_dir)"
-  archive_of() { echo "$target_dir/$(triple_of "$1")/$profile/lib${CRATE//-/_}.a"; }
-
-  # **The crate carries its own generator**, so the generator and the library are one version of
-  # UniFFI. It reads the bindings out of an archive, and every slice holds the same ones.
-  bindgen() {
-    cargo run --locked --quiet -p "$CRATE" --features bindgen --bin uniffi-bindgen-swift -- \
-      "$(archive_of mac)" "$@"
-  }
-  dist_step "generating the Swift bindings"
-  headers="$PORT/build/lib/headers"
-  mkdir -p "$PORT/Bindings" "$headers"
-  bindgen "$PORT/Bindings" --swift-sources
-  bindgen "$headers" --headers
-  # The module's name is said, because the generator would name it after the crate alone. The bindings
-  # import it with `canImport`, so a wrong name reads as "cannot find type 'RustBuffer'".
-  bindgen "$headers" --modulemap --module-name "${CRATE//-/_}FFI" --modulemap-filename module.modulemap
-
-  dist_step "assembling KmRemoteNative.xcframework"
-  mkdir -p "$PORT/Frameworks"
-  # One `-library` for each slice and never one fat archive: all are arm64, and a merged one could
-  # not be told apart by a linker.
-  args=()
-  for slice in "${slices[@]}"; do
-    args+=(-library "$(archive_of "$slice")" -headers "$headers")
-  done
-  xcodebuild -create-xcframework "${args[@]}" \
-    -output "$PORT/Frameworks/KmRemoteNative.xcframework" >/dev/null
-
-  # The bindings are a module of their own, in the Swift 5 mode; project.yml says why. `-liconv` is
-  # for SQLite, as in the current remote.
-  cat > "$PORT/rust.yml" <<'YML'
-# Written by tools/port/remote-native/apple/build.sh.
-targets:
-  KmRemoteNative:
-    type: library.static
-    platform: [iOS, macOS]
-    sources: [Bindings]
-    dependencies:
-      - framework: Frameworks/KmRemoteNative.xcframework
-        embed: false
-    settings:
-      base:
-        PRODUCT_NAME: KmRemoteNative
-        SWIFT_VERSION: "5.0"
-  KaraokeRemoteNative:
-    dependencies:
-      - target: KmRemoteNative_iOS
-      - framework: Frameworks/KmRemoteNative.xcframework
-        embed: false
-    settings:
-      base:
-        OTHER_LDFLAGS: -liconv
-  SharedMac:
-    dependencies:
-      - target: KmRemoteNative_macOS
-        # Said, because XcodeGen links a static library into an application alone.
-        link: true
-      - framework: Frameworks/KmRemoteNative.xcframework
-        embed: false
-    settings:
-      base:
-        OTHER_LDFLAGS: -liconv
-YML
-else
-  dist_step "no crates/remote/$CRATE yet, so the Swift is built without the Rust core"
-  cat > "$PORT/rust.yml" <<'YML'
-# Written by tools/port/remote-native/apple/build.sh, with no Rust core in the tree.
-targets: {}
-YML
-fi
+core_args=("${SLICES[@]}" mac)
+[ "$profile" = "release" ] && core_args+=(--release)
+bash tools/port/remote-native/apple/core.sh "${core_args[@]}"
 
 # -- The project ---------------------------------------------------------------------------------
 

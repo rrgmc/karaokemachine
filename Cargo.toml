@@ -34,6 +34,7 @@ members = [
     "crates/remote/km-remote",
     "crates/remote/km-remote-android",
     "crates/remote/km-remote-ios",
+    "crates/remote/km-remote-native",
     # What the operating system asks for, rather than what karaoke does.
     "crates/platform/km-console",
     "crates/platform/km-tray",
@@ -539,6 +540,10 @@ tokio-tungstenite = "0.29.0"
 # This is the whole reason for the dependency: it is a proc macro that rewrites those methods into
 # boxed futures, and nothing here uses it for anything else.
 async-trait = "0.1.92"
+# The Swift and Kotlin of `km-remote-native`, generated from its Rust. **An exact version**, because
+# the generator and the library must be one version: they compare it when an app starts, and refuse
+# to run when it differs. The generator is a program of that crate, so this line pins both.
+uniffi = { version = "=0.33.0", default-features = false, features = ["macro-scaffolding"] }
 
 # Storage + packages
 rusqlite = { version = "0.41.1", features = ["bundled"] }

@@ -1,0 +1,17 @@
+# Every version that the Android app pins, and the Kotlin test of the bindings in
+# `crates/remote/km-remote-native/tests/kotlin` too: the bindings are then tested with what the app
+# runs. Pinned on purpose: raise one in a change of its own.
+
+[versions]
+kotlin = "2.5.0"
+coroutines = "1.11.0"
+# What the generated Kotlin calls the library through. The app takes its `aar` and a desktop its
+# `jar`, which hold the same classes.
+jna = "5.19.1"
+
+[plugins]
+kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
+
+[libraries]
+coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
+jna = { module = "net.java.dev.jna:jna", version.ref = "jna" }

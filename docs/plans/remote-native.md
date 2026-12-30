@@ -54,18 +54,18 @@ rules out a second copy. So these move to `km-remote-flows`:
 has a cargo feature `pages`, on by default, for the server. `Core` opens the remote without a socket,
 and `Server` is a `Core` with one and the pages.
 
-**`km-remote-native` holds the bindings and one session object.**
+**`km-remote-native` holds the bindings and one session object.** Its crate documentation says how a
+screen uses it, and [`The bindings`](../architecture/remote.md#the-bindings-for-swift-and-kotlin) says
+how it works.
 
 - Calls are `async`. They become `async` functions in Swift and `suspend` functions in Kotlin.
-- One listener receives typed updates: player, position, queue, connection, requests and singers.
-  `km_remote_flows::feed` makes them, for the web pump and for this. A position goes out once a second
-  at most: the listener drops the ones that are not `due`. A gap in the events sends the player, the
-  queue and the connection again, and not the requests and singers, so the session asks for those two
-  when a connection arrives online.
+- One listener receives typed updates: player, position, queue, connection, access level, singers,
+  this phone's songs, waiting songs, the Host lists, and the copy of the song list.
 - `resume()` replaces the page's fresh stream. It is `Core::resume`, which makes the core try the
   machine at once when the app returns to the front.
 - Preferences that are cookies today (singer, seats, code, hidden packages, language) become one file
-  in the app's data folder. The core reads and writes it, so both languages share one implementation.
+  in the app's data folder. The session reads and writes it, so both languages share one
+  implementation.
 
 **The words stay in the Rust catalogs**, in English and Brazilian Portuguese, and the apps ask for
 them by key. Only text that the system shows itself, such as the camera permission, lives in a
@@ -168,13 +168,13 @@ app was run on a simulator or device against a real machine, not only compiled.
 
 ### 2. The bindings
 
-- [ ] `km-remote-native` with the session, the calls, the updates and the preferences file.
-- [ ] Rust tests against `km_api`'s `TestMachine`: start, queue a song, lose the machine, find it
+- [x] `km-remote-native` with the session, the calls, the updates and the preferences file.
+- [x] Rust tests against `km_api`'s `TestMachine`: start, queue a song, lose the machine, find it
       again.
-- [ ] One Swift test and one Kotlin test on the desktop that load the library, call it and receive an
+- [x] One Swift test and one Kotlin test on the desktop that load the library, call it and receive an
       update. The Kotlin test comes this early so that a fault in the bindings is found before
       Android starts.
-- [ ] The library builds for the iOS device and simulator, macOS, and both Android ABIs. Check that
+- [x] The library builds for the iOS device and simulator, macOS, and both Android ABIs. Check that
       the Android libraries support 16 KB memory pages, UniFFI's JNA dependency included.
 - [x] The icon and color tool, with its check.
 

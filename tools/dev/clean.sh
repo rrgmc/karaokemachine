@@ -101,7 +101,7 @@ done
 
 # -- the native shells -------------------------------------------------------------------------
 #
-# Everything .gitignore lists under `ports/`, and nothing else there. `local.properties` is
+# Everything .gitignore lists under `ports/`, and the Kotlin test beside the native remote's bindings. `local.properties` is
 # deliberately left: Gradle writes it, but it can also be where somebody put an `sdk.dir` by hand,
 # and it costs nothing to keep.
 
@@ -131,7 +131,13 @@ for d in \
   ports/remote-native/apple/build \
   ports/remote-native/apple/KaraokeRemoteNative.xcodeproj \
   ports/remote-native/apple/iOS/Info.plist \
-  ports/remote-native/apple/rust.yml
+  ports/remote-native/android/.gradle \
+  ports/remote-native/android/build \
+  ports/remote-native/android/app/build \
+  ports/remote-native/android/app/src/main/jniLibs \
+  crates/remote/km-remote-native/tests/kotlin/.gradle \
+  crates/remote/km-remote-native/tests/kotlin/.kotlin \
+  crates/remote/km-remote-native/tests/kotlin/build
 do
   take "$d"
 done

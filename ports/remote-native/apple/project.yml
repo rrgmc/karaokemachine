@@ -1,23 +1,17 @@
 # XcodeGen spec for the native remote's Apple apps. The iOS app is here; the macOS app joins it in
 # milestone 9 of docs/plans/remote-native.md.
 #
-# **Generate the project with `tools/port/remote-native/apple/build.sh`**, which passes the version
-# and writes `rust.yml`. The `.xcodeproj`, the `Info.plist` and `rust.yml` are generated and
-# git-ignored. **Edit this file, never the project in Xcode**: the next build discards the change.
+# **Generate the project with `tools/port/remote-native/apple/build.sh`**, which builds the
+# Rust core and passes the version. The `.xcodeproj`, the `Info.plist`, `Frameworks` and `Bindings`
+# are generated and git-ignored. **Edit this file, never the project in Xcode**: the next build discards the change.
 
 name: KaraokeRemoteNative
-
-# What the Rust core adds: its xcframework, and the module that holds its Swift bindings. The build
-# script writes an empty file while `crates/remote/km-remote-native` is not in the tree. xcodegen
-# concatenates arrays across an include, so the file adds to the targets below.
-include:
-  - rust.yml
 
 options:
   bundleIdPrefix: com.rrgmc
   developmentLanguage: en
   deploymentTarget:
-    # Must match `MIN_IOS` and `MIN_MACOS` in the build script: `cc` compiles the SQLite that the
+    # Must match `MIN_IOS` and `MIN_MACOS` in the build script's `core.sh`: `cc` compiles the SQLite that the
     # core bundles against those, and a mismatch is a link error in Xcode that names object files.
     iOS: "17.0"
     macOS: "14.0"
@@ -30,7 +24,7 @@ settings:
     CURRENT_PROJECT_VERSION: "1"
     # **Swift 6 for everything written here.** UniFFI's own support is partial: its manual says that
     # generated async code does not conform. So the bindings are a module of their own in the Swift 5
-    # mode, which `rust.yml` adds.
+    # mode, `KmRemoteNative` below.
     SWIFT_VERSION: "6.0"
     TARGETED_DEVICE_FAMILY: "1,2"
     # The core is built for arm64 alone, so no target may ask for an Intel slice of it.
@@ -45,9 +39,27 @@ settings:
     ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: action
 
 targets:
+  # **The Rust core's Swift bindings, a module of their own in the Swift 5 mode.** A screen says
+  # `import KmRemoteNative`.
+  KmRemoteNative:
+    type: library.static
+    platform: [iOS, macOS]
+    sources: [Bindings]
+    dependencies:
+      - framework: Frameworks/KmRemoteNative.xcframework
+        embed: false
+    settings:
+      base:
+        PRODUCT_NAME: KmRemoteNative
+        SWIFT_VERSION: "5.0"
+
   KaraokeRemoteNative:
     type: application
     platform: iOS
+    dependencies:
+      - target: KmRemoteNative_iOS
+      - framework: Frameworks/KmRemoteNative.xcframework
+        embed: false
     sources:
       - path: Shared
       - path: iOS
@@ -61,6 +73,8 @@ targets:
         # overrides the project's. The same team as `ports/remote/ios/project.yml`.
         DEVELOPMENT_TEAM: "5XV6P36QZR"
         CODE_SIGN_STYLE: Automatic
+        # For the core's SQLite, as in the current remote.
+        OTHER_LDFLAGS: -liconv
         # Or the app icon is not used, with no warning.
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     info:
@@ -89,11 +103,18 @@ targets:
   SharedMac:
     type: framework
     platform: macOS
+    dependencies:
+      - target: KmRemoteNative_macOS
+        # Said, because XcodeGen links a static library into an application alone.
+        link: true
+      - framework: Frameworks/KmRemoteNative.xcframework
+        embed: false
     sources:
       - path: Shared
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.rrgmc.karaokemachine.remotenative.sharedmac
+        OTHER_LDFLAGS: -liconv
         GENERATE_INFOPLIST_FILE: true
 
   # Opens the gallery and runs Apple's accessibility audit over it.

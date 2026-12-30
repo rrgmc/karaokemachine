@@ -178,6 +178,9 @@ crates/
     km-remote-core/        # the offline remote as a library: mirror, favorites, machine client,
                            # discovery. `Core` is all of it with no socket; the `pages` feature
                            # adds `Server`, with no `main` in it
+    km-remote-native/      # the offline remote for screens written in Swift and Kotlin: one session
+                           # object, one listener, the preferences file. The only crate that names
+                           # UniFFI, whose generators are two binaries of it behind a feature.
     km-remote-host/        # what a host has to drive: the four phases, the process-wide
                            # singleton, the non-blocking stop. No platform in any of it.
     km-remote/         # the desktop shell: clap, directories, km-console, tokio::signal
@@ -280,7 +283,9 @@ tools/                     # six folders and nothing loose -- see "How things he
     machine/webos/         # the build image, the SDL3 patch, build and run, the probe -- the machine as a .ipk
     remote/android/        # build, stage -- the offline remote as an APK
     remote/ios/            # build -- the xcframework and the generated Xcode project
-    remote-native/apple/   # build, gallery -- the native remote's app, and pictures of its pieces
+    remote-native/apple/   # core, build, gallery -- the native remote's library, its app, and pictures
+                           # of its pieces. test -- the bindings from Swift, on this computer
+    remote-native/android/ # core -- the native remote's library. test -- the bindings from Kotlin
   platform/                # what a platform asks for, rather than what karaoke does. The same word
                            # crates/platform/ uses, for the same reason.
     linux/                 # the .deb, the tarball, their verifiers, the build image, and deploy.sh
