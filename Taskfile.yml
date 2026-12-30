@@ -248,6 +248,12 @@ tasks:
       - cargo km-fmt
       - cargo km-fmt-assets
 
+  # Never part of `build`: what it writes is committed, and it changes only with its sources.
+  native-assets:
+    desc: 'Write the native remote''s icons and colors, for its Apple and Android projects'
+    cmds:
+      - cargo km-native-assets
+
   fmt:check:
     desc: '...check the formatting instead of applying it'
     cmds:
@@ -350,6 +356,15 @@ tasks:
     cmds:
       - '"{{.SH}}" tools/dist/changelog.sh check'
 
+  # The native remote's icons and colors are committed, because neither Xcode nor Gradle can run the
+  # program that writes them. This asserts they are what `icons.rs` and the color table say. The
+  # program has no dependency and builds in about a second. The standing decision is `What the native
+  # remote draws differently` in docs/decisions/remotes.md.
+  lint:native-assets:
+    desc: 'Check that the native remote''s committed icons and colors match their sources'
+    cmds:
+      - cargo km-native-assets --check
+
   # In the order a failure is cheapest to read: the text checks are a second each and say one
   # line, formatting says one thing, clippy says a few, and the test suite is the long one. `check:linux`
   # below is the part that only fails on Linux, and CI's `linux` job runs its equivalent.
@@ -359,7 +374,7 @@ tasks:
   # `task build:no-video` is how you confirm the video-less tree still compiles. CI's `linux` job runs
   # the same build; its Windows and macOS jobs run the `-no-video` twins.
   check:
-    desc: 'The pass before a push -- local refs, the two pins, the SDL Java, script modes, the daemon, cargo config, issue labels, the CI paths, the changelog entries, formatting, clippy, then the tests'
+    desc: 'The pass before a push -- local refs, the two pins, the SDL Java, script modes, the daemon, cargo config, issue labels, the CI paths, the changelog entries, the native remote''s icons and colors, formatting, clippy, then the tests'
     cmds:
       - task: lint:local
       - task: lint:pin
@@ -371,6 +386,7 @@ tasks:
       - task: lint:labels
       - task: lint:ci
       - task: lint:changelog
+      - task: lint:native-assets
       - task: fmt:check
       - task: lint
       - task: test

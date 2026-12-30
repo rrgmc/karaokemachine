@@ -65,6 +65,7 @@ replace.
 | `cargo km-library-desktop` | …with `--features desktop`, the icon in the bar and the window |
 | `cargo km-carols` | `run -p km-carols --` |
 | `cargo km-pick` | `run -p km-pick --` |
+| `cargo km-native-assets` | `run -p km-native-assets --`; `--check` compares instead of writing |
 | `cargo km-preview` | `run -p km-display --example preview` |
 | `cargo km-wallpapers` | `run -p km-display --example wallpapers` |
 | `cargo km-icon` | `run -p km-display --example icon` |
@@ -112,11 +113,12 @@ with a sentence beside each. Neither a cargo alias file nor a directory of scrip
 | `task test` | `cargo km-test`, video included; `task test:no-video` declines it |
 | `task lint` | `cargo km-lint` — clippy over every target, warnings denied, video included |
 | `task fmt` | formats both workspaces: this one's members, and the excluded `tools/cmd/assets` |
-| `task check` | `lint:local`, `lint:pin`, `lint:version`, `lint:sdl`, `lint:modes`, `lint:mdns`, `lint:cargo`, `lint:labels`, `lint:ci`, `fmt:check`, `lint`, then `test` — the pass before a push |
+| `task check` | `lint:local`, `lint:pin`, `lint:version`, `lint:sdl`, `lint:modes`, `lint:mdns`, `lint:cargo`, `lint:labels`, `lint:ci`, `lint:changelog`, `lint:native-assets`, `fmt:check`, `lint`, then `test` — the pass before a push |
 | `task lint:local` | asserts no tracked file names a local path, address or person |
 | `task lint:cargo` | asserts every value in `.cargo/config.toml` is a string, which is what a worktree can inherit without doubling it |
 | `task lint:labels` | asserts every platform and program the bug form offers has a label in `tools/dev/labels.sh` |
 | `task lint:ci` | asserts every file a CI build job reads is a file whose change starts that job |
+| `task native-assets` | writes the native remote's icons and colors for its two projects; `task lint:native-assets` asserts the committed ones match their sources |
 | `task check:linux` | what CI's Linux job runs, in Docker, on this machine |
 | `task dist` | stages every release this platform can carry — the machine, then all eight tools |
 | `task run` | starts the staged machine, at whatever version this workspace is on, and hands the prompt back |
@@ -886,6 +888,7 @@ workflow, is [`What CI runs`](CONTRIBUTING.md#what-ci-runs) in `CONTRIBUTING.md`
 | `tools/cmd/km-song-sync` | The page that starts the lyric sync editor: paste the words, browse to a MIDI file, press Start |
 | `tools/cmd/assets/km-wallpaper-pack` | Builds a wallpaper pack of photos that lyrics are easy to read over. **In the second workspace** — `tools/cmd/assets` is `exclude`d from this one, see the note in `Cargo.toml` |
 | `tools/dev/km-testkit` | What more than one crate's tests need: a scratch folder that removes itself, and a router driven with no socket. A dev-dependency only |
+| `tools/dev/km-native-assets` | Writes the native remote's icons and colors, from `icons.rs` and from its own color table. Run it after a change to either |
 
 ---
 

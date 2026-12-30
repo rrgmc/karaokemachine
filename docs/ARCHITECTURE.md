@@ -300,13 +300,16 @@ tools/                     # six folders and nothing loose -- see "How things he
                            # choice. Knows nothing of what it is listing.
     km-testkit/            # what more than one crate's tests need: a scratch folder that removes
                            # itself, and a router driven with no socket. A dev-dependency only.
+    km-native-assets/      # writes the native remote's icons and colors, for Xcode and Gradle, and
+                           # checks the committed ones. No dependency, so CI's `guards` can run it.
     remote/                # dev web remote: one static HTML page + curl/websocat scripts. Staged
                            # as `remote-dev/` beside an executable -- see the note on that name.
   setup/                   # what a build here needs, and where it comes from
     fetch-assets.sh fetch-ffmpeg.sh ffmpeg-pin.sh features.sh
     asset-cache.sh         # where the fetched things live -- one definition, four readers
 ports/                     # the native application shells: machine/android, machine/tizen, remote/android,
-                           # remote/ios. Gradle, Xcode and .NET projects only -- the Rust is in crates/.
+                           # remote/ios, remote-native/apple, remote-native/android. Gradle, Xcode
+                           # and .NET projects only -- the Rust is in crates/.
 icon/                      # generated application icons. NOT under assets/, because nothing reads
                            # them at run time.
 assets/

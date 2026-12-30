@@ -194,6 +194,11 @@ jobs:
           bash tools/dev/check-ci-paths.sh
           bash tools/dist/changelog.sh check
 
+      # The native remote's icons and colors, which Xcode and Gradle read from committed files. The
+      # program has no dependency, so this builds one small crate and nothing else.
+      - name: The native remote's icons and colors
+        run: cargo --locked km-native-assets --check
+
       # `-S error` is clean. `warning` adds SC2034 "appears unused" throughout the sourced libraries
       # -- `features.sh`, `common.sh` -- whose variables the caller reads.
       - name: Shellcheck
