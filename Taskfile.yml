@@ -379,6 +379,13 @@ tasks:
     cmds:
       - cargo km-native-assets --check
 
+  # The native apps draw the words of the web pages, by keys that neither Swift nor Kotlin can check.
+  # Reads the apps and one catalog, and says one line.
+  lint:native-words:
+    desc: 'Check that every word the native apps ask for is in the catalog'
+    cmds:
+      - '"{{.SH}}" tools/dev/check-native-words.sh'
+
   # In the order a failure is cheapest to read: the text checks are a second each and say one
   # line, formatting says one thing, clippy says a few, and the test suite is the long one. `check:linux`
   # below is the part that only fails on Linux, and CI's `linux` job runs its equivalent.
@@ -388,7 +395,7 @@ tasks:
   # `task build:no-video` is how you confirm the video-less tree still compiles. CI's `linux` job runs
   # the same build; its Windows and macOS jobs run the `-no-video` twins.
   check:
-    desc: 'The pass before a push -- local refs, the two pins, the SDL Java, script modes, the daemon, cargo config, issue labels, the CI paths, the changelog entries, the native remote''s icons and colors, formatting, clippy, then the tests'
+    desc: 'The pass before a push -- local refs, the two pins, the SDL Java, script modes, the daemon, cargo config, issue labels, the CI paths, the changelog entries, the native remote''s icons, colors and words, formatting, clippy, then the tests'
     cmds:
       - task: lint:local
       - task: lint:pin
@@ -401,6 +408,7 @@ tasks:
       - task: lint:ci
       - task: lint:changelog
       - task: lint:native-assets
+      - task: lint:native-words
       - task: fmt:check
       - task: lint
       - task: test
@@ -616,7 +624,7 @@ tasks:
       - 'cargo build -p km-remote-ios --lib --target aarch64-apple-ios-sim {{if .RELEASE}}--release{{end}}'
 
   build:ios:remote-native:
-    desc: 'Build the native remote for iOS: the Rust core when it is there, the Xcode project and the app (RELEASE=1, DEVICE=1, SIM=1, NOAPP=1) -- needs Xcode'
+    desc: 'Build the native remote for iOS: the Rust core, the Xcode project and the app (RELEASE=1, DEVICE=1, SIM=1, NOAPP=1) -- needs Xcode'
     platforms: [darwin]
     cmds:
       - '"{{.SH}}" tools/port/remote-native/apple/build.sh {{if .RELEASE}}--release{{end}} {{if .DEVICE}}--device-only{{end}} {{if .SIM}}--sim-only{{end}} {{if .NOAPP}}--no-app{{end}}'

@@ -127,6 +127,16 @@ const ALL_MESSAGE_IDS: &[&str] = &[
     "access-host",
     "access-admin",
     "access-request",
+    // Asked for by the native apps alone. `tools/dev/check-native-words.sh` compares both ways.
+    "native-copy-asking",
+    "native-copy-songs",
+    "native-copy-songs-of",
+    "native-network-denied",
+    "native-network-denied-hint",
+    "native-open-settings",
+    "native-try-again",
+    "native-not-ready",
+    "native-not-ready-hint",
     // Said by `km_remote_flows::settings`.
     "access-code-wrong",
     // Composed in Rust, because each puts a value or a count into a sentence.

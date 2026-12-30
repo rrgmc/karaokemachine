@@ -626,3 +626,18 @@ updates-checked-on = Last checked on { $date }.
 updates-check-now = Check now
 updates-automatic = Check once a day
 updates-declined = Automatic checks are turned off in this session, even if the box above is checked. You can still use Check now.
+
+## The native apps alone
+#
+# The web pages draw none of these. `tools/dev/check-native-words.sh` compares them with what the
+# apps in `ports/remote-native/` ask for.
+
+native-copy-asking = Checking the song list…
+native-copy-songs = Copying the songs: { $copied }
+native-copy-songs-of = Copying the songs: { $copied } of { $of }
+native-network-denied = This app is not allowed to use your local network.
+native-network-denied-hint = Without that permission, it cannot find or reach the karaoke machine. Turn on Local Network for this app in the system settings.
+native-open-settings = Open Settings
+native-try-again = Try again
+native-not-ready = This part is not in this app yet.
+native-not-ready-hint = Use the KM Remote app for it, or the machine's page in a web browser.

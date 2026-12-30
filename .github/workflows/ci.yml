@@ -192,6 +192,7 @@ jobs:
           bash tools/dev/check-cargo-config.sh
           bash tools/dev/labels.sh check
           bash tools/dev/check-ci-paths.sh
+          bash tools/dev/check-native-words.sh
           bash tools/dist/changelog.sh check
 
       # The native remote's icons and colors, which Xcode and Gradle read from committed files. The
