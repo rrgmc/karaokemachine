@@ -184,12 +184,15 @@ impl Session {
         self.shared.people.notify_one();
     }
 
-    /// Ends everything the session does, and lets go of the listener. Every later call that asks for
+    /// Closes the session: ends everything it does, and lets go of the listener. Every later call that asks for
     /// something fails with [`FaultKind::Closed`](crate::FaultKind::Closed).
     ///
     /// It returns when nothing is left. That is at once, or in a few seconds while a search for
     /// machines runs. An app that is ending need not wait.
-    pub async fn close(&self) {
+    ///
+    /// It is not called `close`, because every object of the bindings has one in Kotlin already. That
+    /// one only gives up the app's hold on the object.
+    pub async fn shutdown(&self) {
         let Some(engine) = self.engine().take() else {
             return;
         };

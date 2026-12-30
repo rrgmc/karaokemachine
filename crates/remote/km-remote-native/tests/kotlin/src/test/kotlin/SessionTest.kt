@@ -96,7 +96,7 @@ class SessionTest {
         assertEquals(Tone.GOOD, added.said.tone)
         store.wait { screen -> screen.queue.any { it.title == song.title } }
 
-        session.close()
+        session.shutdown()
         val closed = assertFailsWith<SessionException.Failed> { session.queue() }
         assertEquals(FaultKind.CLOSED, closed.kind)
         store.close()

@@ -86,7 +86,7 @@ func run(machine: String) async throws {
     let title = song.title
     try await store.wait(for: "the queue arrived") { $0.queue.contains { $0.title == title } }
 
-    await session.close()
+    await session.shutdown()
     do {
         _ = try await session.queue()
         throw Failed(description: "a closed session answered")

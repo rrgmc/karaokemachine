@@ -13,8 +13,8 @@
 //!    one store that every screen reads. A screen that appears needs no call for these.
 //! 3. **Call [`Session::resume`] each time the app comes to the front.** Nothing is needed when it
 //!    goes to the back: the system freezes the app, and the machine is tried again on return.
-//! 4. **Never close it** in an app that ends with its process. [`Session::close`] is for a test, and
-//!    for an app that opens another folder.
+//! 4. **Never shut it down** in an app that ends with its process. [`Session::shutdown`] is for a
+//!    test, and for an app that opens another folder.
 //!
 //! In Swift the store is a class on the main actor, and in Kotlin it moves to the main thread:
 //!

@@ -187,13 +187,13 @@ async fn an_evening() {
     told.online(true).await;
 
     // The next evening of the app begins with the same singer on the phone.
-    session.close().await;
+    session.shutdown().await;
     assert_eq!(kind(session.queue().await), FaultKind::Closed);
     let again = open(&folder).await;
     let told = Told::follow(&again);
     told.online(true).await;
     assert_eq!(again.singers().await.expect("singers").singing_as, "Ana");
-    again.close().await;
+    again.shutdown().await;
     television.off();
 }
 
@@ -270,7 +270,7 @@ async fn the_queue_and_the_player() {
         _ => None,
     })
     .await;
-    session.close().await;
+    session.shutdown().await;
     television.off();
 }
 
@@ -285,7 +285,7 @@ async fn the_song_list_opens_where_it_was_left() {
         ..BrowseRequest::default()
     };
     session.keep_place(request, 70).await.expect("kept");
-    session.close().await;
+    session.shutdown().await;
     let place = open(&folder).await.place().expect("a place");
     assert_eq!((place.row, place.request.count), (70, 100));
     assert_eq!(place.request.text, "love");
@@ -345,7 +345,7 @@ async fn a_busy_screen_is_not_told_everything_it_missed() {
         }
     }
     assert_eq!(queues, [10], "the present once, and no backlog");
-    session.close().await;
+    session.shutdown().await;
     television.off();
 }
 
@@ -374,7 +374,7 @@ async fn closing_leaves_nothing() {
     while told.try_recv().is_ok() {}
     assert!(told.is_closed());
 
-    session.close().await;
+    session.shutdown().await;
     let mut second = second.0.into_inner();
     while second.try_recv().is_ok() {}
     assert!(second.is_closed(), "the listener is let go");
@@ -384,10 +384,10 @@ async fn closing_leaves_nothing() {
         kind(session.follow(Arc::new(Screen(again)))),
         FaultKind::Closed
     );
-    session.close().await;
+    session.shutdown().await;
     session.resume();
     // Its files are free, so the app can open it again.
-    open(&folder).await.close().await;
+    open(&folder).await.shutdown().await;
     television.off();
 }
 
@@ -542,7 +542,7 @@ async fn an_access_code_opens_more_of_the_app() {
     assert!(access.offers.transport && access.offers.interrupt);
 
     // It lasts beyond the app, and not beyond an empty code.
-    session.close().await;
+    session.shutdown().await;
     let session = open(&folder).await;
     let told = Told::follow(&session);
     told.online(true).await;
@@ -550,7 +550,7 @@ async fn an_access_code_opens_more_of_the_app() {
         .await;
     let none = session.enter_code(String::new()).await.expect("forgets");
     assert_eq!(none.access.level, AccessLevel::View);
-    session.close().await;
+    session.shutdown().await;
     television.off();
 }
 
@@ -580,6 +580,6 @@ async fn a_phone_keeps_its_packages_and_its_singers() {
     assert_eq!(chosen.singing_as, "Ana");
     let stranger = session.choose_singer(-1).await.expect("answers");
     assert_eq!(stranger.singing_as, "Ana", "nobody else is on this phone");
-    session.close().await;
+    session.shutdown().await;
     television.off();
 }
