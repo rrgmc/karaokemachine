@@ -256,7 +256,7 @@ private fun StepRow(step: Player.Step, down: () -> Unit, up: () -> Unit, reset: 
             )
         }
         if (largeText) {
-            Column {
+            Column(horizontalAlignment = Alignment.End) {
                 Stepper(step, enabled, down, up)
                 back()
             }

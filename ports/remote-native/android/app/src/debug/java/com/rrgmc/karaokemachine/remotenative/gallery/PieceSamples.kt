@@ -1,5 +1,6 @@
 package com.rrgmc.karaokemachine.remotenative.gallery
 
+import androidx.compose.foundation.interaction.Interaction
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Arrangement
@@ -7,7 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -74,13 +74,20 @@ import com.rrgmc.karaokemachine.remotenative.pieces.show
 import com.rrgmc.karaokemachine.remotenative.theme.palette
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.MutableStateFlow
 
 /** A button that somebody holds, for as long as it is on the screen. */
 @Composable
-private fun pressed(): MutableInteractionSource {
-    val source = remember { MutableInteractionSource() }
-    LaunchedEffect(source) { source.emit(PressInteraction.Press(Offset.Zero)) }
-    return source
+private fun pressed(): MutableInteractionSource = remember {
+    object : MutableInteractionSource {
+        // Repeated for a button that starts to listen later.
+        override val interactions =
+            MutableStateFlow<Interaction>(PressInteraction.Press(Offset.Zero))
+
+        override suspend fun emit(interaction: Interaction) = Unit
+
+        override fun tryEmit(interaction: Interaction) = true
+    }
 }
 
 @Composable
@@ -199,7 +206,7 @@ internal fun QueueRowSamples() {
         // Every color a singer can have.
         FlowRow(Modifier.padding(16.dp), Arrangement.spacedBy(12.dp)) {
             repeat(8) { id ->
-                Text(buildAnnotatedString { append(Singer("Singer ${id + 1}", id.toULong())) })
+                Text(buildAnnotatedString { append(Singer("Singer ${id + 1}", id.toULong()), palette) })
             }
         }
     }
@@ -400,7 +407,7 @@ internal fun QrSamples() {
 /** Some of the pieces together, in Material's own bars and list, as a screen will hold them. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun ScreenSample(modifier: Modifier = Modifier.height(760.dp)) {
+internal fun ScreenSample(modifier: Modifier = Modifier) {
     val notices = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     LaunchedEffect(notices) { notices.show(Notice("Queued: Paper Lanterns", Notice.Level.Good)) }

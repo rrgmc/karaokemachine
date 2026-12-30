@@ -86,6 +86,8 @@ android {
             "OldTargetApi", "GradleDependency", "AndroidGradlePluginVersion", "NewerVersionAvailable",
             // A one-color icon is for the wallpaper's colors, which stay off.
             "MonochromeLauncherIcon",
+            // A phone and a tablet, whose processors are ARM.
+            "ChromeOsAbiSupport",
         )
     }
 }
@@ -114,6 +116,7 @@ dependencies {
     testImplementation(libs.junit)
 
     androidTestImplementation(platform(libs.compose.bom))
+    androidTestImplementation(libs.androidx.espresso)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.runner)
     androidTestImplementation(libs.compose.test.accessibility)

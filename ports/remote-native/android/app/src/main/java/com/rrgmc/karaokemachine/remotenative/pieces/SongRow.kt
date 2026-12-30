@@ -109,7 +109,7 @@ private fun SongDetails(song: Song, modifier: Modifier = Modifier) {
         if (song.singer != null || song.tags.isNotEmpty()) {
             Text(
                 buildAnnotatedString {
-                    song.singer?.let { append(it) }
+                    song.singer?.let { append(it, palette) }
                     if (song.singer != null && song.tags.isNotEmpty()) append(DOT)
                     append(song.tags.joinToString(", "))
                 },
@@ -139,9 +139,11 @@ private fun SongButtons(
 ) {
     // The last circle then ends where the number above it ends. Each stands in a larger area.
     val edge = if (largeText) (-4).dp else 4.dp
+    // Eight between the circles as they are drawn. A larger circle fills more of its area.
+    val gap = (40.dp.withText() - 40.dp).coerceAtMost(8.dp)
     Row(
         Modifier.offset(x = if (badge == null || largeText) edge else 0.dp),
-        horizontalArrangement = Arrangement.spacedBy(if (largeText) 8.dp else 0.dp),
+        horizontalArrangement = Arrangement.spacedBy(gap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (star != null) {

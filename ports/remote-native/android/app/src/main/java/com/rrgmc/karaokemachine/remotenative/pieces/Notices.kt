@@ -87,6 +87,8 @@ fun NoticeSnackbar(notice: Notice, modifier: Modifier = Modifier) {
         contentColor = colors.text,
     ) {
         Row(
+            // Material leaves less, which is tight around several lines.
+            Modifier.padding(vertical = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {

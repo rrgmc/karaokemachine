@@ -1,6 +1,9 @@
 package com.rrgmc.karaokemachine.remotenative.gallery
 
+import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 
 /**
  * Every shared piece with its samples.
@@ -20,5 +23,5 @@ internal enum class GalleryPage(val inset: Boolean = true, val samples: @Composa
     Bar(inset = false, { PlayerBarSamples() }),
     States(samples = { StateSamples() }),
     Qr(samples = { QrSamples() }),
-    Screen(inset = false, { ScreenSample() }),
+    Screen(inset = false, { ScreenSample(Modifier.height(760.dp)) }),
 }

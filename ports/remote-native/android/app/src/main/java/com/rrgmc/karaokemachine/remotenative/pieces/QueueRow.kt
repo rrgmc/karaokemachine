@@ -86,7 +86,7 @@ fun QueueRow(
                     buildAnnotatedString {
                         append(entry.artist.orEmpty())
                         if (entry.artist != null && entry.singer != null) append(DOT)
-                        entry.singer?.let { append(it) }
+                        entry.singer?.let { append(it, palette) }
                     },
                     color = palette.textDim,
                     style = MaterialTheme.typography.bodyMedium,

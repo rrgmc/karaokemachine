@@ -13,6 +13,7 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.tryPerformAccessibilityChecks
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -49,18 +50,27 @@ class GalleryAccessibilityTest(private val page: String, private val dark: Boole
         compose.enableAccessibilityChecks()
         show()
         compose.onRoot().tryPerformAccessibilityChecks()
+        eachControl { compose.onRoot().tryPerformAccessibilityChecks() }
+    }
+
+    /** One after the other on the screen: what is outside it has no size, and Android skips it. */
+    private fun eachControl(check: (SemanticsNode) -> Unit) {
+        val controls = compose.onAllNodes(hasClickAction())
+        repeat(controls.fetchSemanticsNodes().size) { index ->
+            controls[index].performScrollTo()
+            check(controls[index].fetchSemanticsNode())
+        }
     }
 
     @Test
     fun everyControlIsLargeEnoughAndHasWords() {
         show()
-        val controls = compose.onAllNodes(hasClickAction()).fetchSemanticsNodes()
-        val faults = controls.mapNotNull { node ->
+        val faults = mutableListOf<String>()
+        eachControl { node ->
             val size = with(compose.density) { node.touchBoundsInRoot.size.toDpSize() }
             when {
-                size.width < 47.9.dp || size.height < 47.9.dp -> "${node.words}: $size"
-                node.words.isEmpty() -> "no words at ${node.boundsInRoot}"
-                else -> null
+                size.width < 47.9.dp || size.height < 47.9.dp -> faults += "${node.words}: $size"
+                node.words.isEmpty() -> faults += "no words at ${node.boundsInRoot}"
             }
         }
         assertEquals(emptyList<String>(), faults)

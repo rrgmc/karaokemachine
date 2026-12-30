@@ -75,8 +75,9 @@ internal fun GalleryPictures(onDone: () -> Unit) {
 private fun Shot(page: GalleryPage, look: Look, onDrawn: suspend (Bitmap) -> Unit) {
     // Through a context, because Android enlarges a large text by less than a small one.
     val context = LocalContext.current
-    val configuration = remember(look) {
-        Configuration(context.resources.configuration).apply { fontScale = look.fontScale }
+    val device = LocalConfiguration.current
+    val configuration = remember(look, device) {
+        Configuration(device).apply { fontScale = look.fontScale }
     }
     val density = remember(configuration) { Density(context.createConfigurationContext(configuration)) }
     CompositionLocalProvider(LocalDensity provides density, LocalConfiguration provides configuration) {

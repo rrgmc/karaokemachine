@@ -52,6 +52,7 @@ class ControlsTest {
         }
         val slider = compose.onNodeWithContentDescription("Music")
         slider.performSemanticsAction(SemanticsActions.SetProgress) { set -> assertTrue(set(41f)) }
+        compose.waitForIdle()
         assertEquals(listOf<PlayerAction>(PlayerAction.Volume(40)), asked)
         // An update that the machine sent before it heard of the change.
         machine = 75
