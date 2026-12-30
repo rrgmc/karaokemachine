@@ -88,8 +88,23 @@ tools/port/remote-native/apple/gallery.sh <folder>                    # an iPhon
 tools/port/remote-native/apple/gallery.sh <folder> 'iPhone 17 Pro'    # ...or those named
 ```
 
-The accessibility audit is the scheme's test: Test in Xcode, on a simulator. It checks contrast, touch
-targets, labels and traits.
+The accessibility audit checks contrast, touch targets, labels and traits:
+`task test:ios:remote-native AUDIT=1`.
+
+## Testing the app
+
+```sh
+task test:ios:remote-native                                                 # after a build
+tools/port/remote-native/apple/app-test.sh 'iPad (A16)'                     # another simulator
+tools/port/remote-native/apple/app-test.sh --pictures <folder> [simulator]  # a picture of each screen
+```
+
+The unit tests need no machine. The other tests start `km-api`'s double on a loopback port, and `MACHINE`
+names another machine instead. **No test looks for a machine on the network**: each starts with an address.
+So the search over the subnet is tested in Rust, in `km_remote_core::find`, and tried by hand. The
+simulator never refuses the local network either, so that screen is drawn from a stage.
+
+A new screen gets a step in `UITests/ScreenPictures.swift`.
 
 ## The Rust core
 

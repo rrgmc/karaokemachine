@@ -180,7 +180,7 @@ app was run on a simulator or device against a real machine, not only compiled.
 
 ### 3. iOS: find a machine and browse
 
-- [ ] The XcodeGen project, the build script and `task build:ios:remote-native`.
+- [x] The XcodeGen project, the build script and `task build:ios:remote-native`.
 - [x] Colors, icons, rows, buttons, banner and badge as shared SwiftUI pieces, with a preview of each
       in light and dark.
 - [ ] First start: the local network permission, finding a machine, typing an address, the catalog

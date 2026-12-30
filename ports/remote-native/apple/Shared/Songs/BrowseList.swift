@@ -25,8 +25,11 @@ final class BrowseList {
     private(set) var page: Browse?
     /// Why the last question failed. The rows read before it are still there.
     private(set) var failure: String?
-    /// The row at the top of the screen, counted from the top of the list.
-    var top: Int?
+    /// The row at the top of the screen, counted from the top of the list. `header` is what stands
+    /// above the first row, and setting it scrolls there.
+    var top: Int? = header
+    /// The place above the first row.
+    nonisolated static let header = -1
 
     private let read: @MainActor (BrowseRequest) async throws -> Browse
     private let sentence: @MainActor (any Error) -> String
@@ -49,6 +52,9 @@ final class BrowseList {
 
     var count: Int { songs.count + artists.count }
 
+    /// The row to return to.
+    var row: Int32 { Int32(max(top ?? 0, 0)) }
+
     /// The question for the first rows of the list as it is narrowed now.
     var request: BrowseRequest {
         BrowseRequest(
@@ -63,7 +69,7 @@ final class BrowseList {
         change(&changed)
         guard changed != filters else { return }
         filters = changed
-        top = nil
+        top = Self.header
         ask()
     }
 
@@ -72,7 +78,7 @@ final class BrowseList {
         guard mode != self.mode else { return }
         self.mode = mode
         filters.initial = nil
-        top = nil
+        top = Self.header
         ask()
     }
 
@@ -90,7 +96,8 @@ final class BrowseList {
         filters = Filters(
             text: place.request.text, language: place.request.language, tags: place.request.tags,
             initial: place.request.initial)
-        top = Int(place.row)
+        // The first row is the top of the list, with everything above it.
+        top = place.row > 0 ? Int(place.row) : Self.header
         ask(rows: place.request.count)
     }
 
@@ -118,7 +125,7 @@ final class BrowseList {
                 songs = []
                 artists = []
                 take(answer)
-                if let row = top, row >= count { top = nil }
+                if let row = top, row >= count { top = Self.header }
             } catch {
                 if mine == turn { failure = sentence(error) }
             }

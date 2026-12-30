@@ -69,17 +69,21 @@ struct AddressField: View {
 /// The other machines that a search found, each with a button that moves to it.
 struct OtherMachines: View {
     let model: MachineModel
+    /// Whether this phone has a machine that the others stand beside.
+    var hasOne = true
 
     @Environment(RemoteStore.self) private var store
 
     var body: some View {
         if !model.others.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
-                Text(verbatim: store.words("machine-also-on-network"))
-                    .font(.subheadline.weight(.medium))
-                    .foregroundStyle(Color(.text))
-                    .padding(.bottom, 4)
-                    .accessibilityAddTraits(.isHeader)
+                if hasOne {
+                    Text(verbatim: store.words("machine-also-on-network"))
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(Color(.text))
+                        .padding(.bottom, 4)
+                        .accessibilityAddTraits(.isHeader)
+                }
                 ForEach(model.others, id: \.address) { machine in
                     row(machine)
                     RowLine()
@@ -91,12 +95,12 @@ struct OtherMachines: View {
     private func row(_ machine: FoundMachine) -> some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 8) {
-                MachineName(name: machine.name, address: machine.address)
+                MachineName(name: machine.name, address: place(machine))
                 Spacer(minLength: 0)
                 button(machine).fixedSize()
             }
             VStack(alignment: .leading, spacing: 8) {
-                MachineName(name: machine.name, address: machine.address)
+                MachineName(name: machine.name, address: place(machine))
                 button(machine)
             }
         }
@@ -105,12 +109,16 @@ struct OtherMachines: View {
 
     private func button(_ machine: FoundMachine) -> some View {
         Button { Task { await model.use(machine) } } label: {
-            Text(verbatim: store.words("machine-use-instead"))
+            Text(verbatim: use)
         }
         .buttonStyle(.remote(.soft, .field))
         .disabled(model.work != nil)
-        .accessibilityLabel("\(store.words("machine-use-instead")), \(machine.name ?? machine.address)")
+        .accessibilityLabel("\(use), \(machine.name ?? place(machine))")
     }
+
+    private var use: String { hasOne ? store.words("machine-use-instead") : store.words("machine-use") }
+
+    private func place(_ machine: FoundMachine) -> String { machine.address.withoutScheme }
 }
 
 /// A machine: the name that its owner gave it, and the address under it.

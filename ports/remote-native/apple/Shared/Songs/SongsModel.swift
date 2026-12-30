@@ -56,7 +56,7 @@ final class SongsModel {
         guard !isStarting else { return }
         let shown = artist ?? list
         // Not `ask`: a place that could not be kept is not worth a banner.
-        try? await store.session?.keepPlace(request: shown.request, row: Int32(shown.top ?? 0))
+        try? await store.session?.keepPlace(request: shown.request, row: shown.row)
     }
 
     private func openArtist() {

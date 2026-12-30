@@ -11,14 +11,15 @@ struct BrowseListView<Header: View>: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
+            LazyVStack(alignment: .leading, spacing: 0) {
                 VStack(alignment: .leading, spacing: 8) {
                     header
                     ListFilters(list: list)
                     around
                 }
                 .padding(.bottom, 4)
-                LazyVStack(spacing: 0) {
+                .id(BrowseList.header)
+                Group {
                     // By place and not by number: a list that is read again may have moved a song.
                     ForEach(Array(list.songs.enumerated()), id: \.offset) { row, song in
                         rowFrame(row) { SongLine(song: song, language: language(of: song)) }
@@ -27,9 +28,9 @@ struct BrowseListView<Header: View>: View {
                         rowFrame(row) { ArtistLine(artist: artist) }
                     }
                 }
-                .scrollTargetLayout()
                 end
             }
+            .scrollTargetLayout()
             .padding(.horizontal, 16)
         }
         .scrollPosition(id: $list.top, anchor: .top)
@@ -187,5 +188,6 @@ private struct ArtistLine: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
+        .accessibilityIdentifier("artist-\(artist.name)")
     }
 }

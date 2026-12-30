@@ -4,9 +4,9 @@ import SwiftUI
 /// The app before it holds a song list: it looks for a machine, offers to type an address, and shows
 /// the list arriving. The tabs take its place by themselves.
 struct FirstStartScreen: View {
-    /// How long the session looks by itself before this screen asks for an answer. The session says
-    /// nothing when it finds nobody, or several.
-    static let firstLook = Duration.seconds(3)
+    /// How long the session looks by itself before this screen searches. The session tells nobody that
+    /// it found nothing.
+    static let firstLook = 3
 
     @Environment(RemoteStore.self) private var store
     @State private var model: MachineModel?
@@ -19,7 +19,7 @@ struct FirstStartScreen: View {
                     VStack(spacing: 16) {
                         state(model)
                         if !isCopying {
-                            OtherMachines(model: model)
+                            OtherMachines(model: model, hasOne: store.connection.address != nil)
                             AddressField(model: model)
                         }
                     }
@@ -33,13 +33,21 @@ struct FirstStartScreen: View {
             .navigationTitle(Text(verbatim: store.words("tab-machine")))
         }
         .task {
-            let model = MachineModel(store: store)
+            let model = MachineModel(store: store, screenTells: true)
             self.model = model
             await model.read()
-            guard model.canSearch, store.connection.address == nil else { return hasLooked = true }
-            try? await Task.sleep(for: Self.firstLook)
-            if !Task.isCancelled, store.connection.address == nil { await model.search() }
-            hasLooked = true
+            hasLooked = !model.canSearch
+            // Until a machine is in hand. The session goes on looking, and tells nobody of several.
+            var seconds = 0
+            while store.connection.address == nil, !Task.isCancelled {
+                model.lookAround()
+                if seconds == Self.firstLook, model.canSearch, model.others.isEmpty {
+                    await model.search()
+                    hasLooked = true
+                }
+                seconds += 1
+                try? await Task.sleep(for: .seconds(1))
+            }
         }
     }
 
@@ -60,6 +68,12 @@ struct FirstStartScreen: View {
             CopyingState(progress: store.copying)
         } else if store.isNetworkDenied {
             NetworkDenied()
+        } else if connection.address == nil && !model.others.isEmpty && model.work == nil {
+            Text(verbatim: store.words("native-several-found"))
+                .font(.body)
+                .foregroundStyle(Color(.text))
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
         } else if model.work == .searching || (!hasLooked && connection.address == nil) {
             LoadingState(message: store.words("connection-looking"))
         } else if connection.online, case .failed(let said) = store.copying {

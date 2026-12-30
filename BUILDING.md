@@ -131,6 +131,7 @@ with a sentence beside each. Neither a cargo alias file nor a directory of scrip
 | `task build:android` | cross-compiles both ABIs, stages them, and builds the debug APK |
 | `task build:ios` | cross-compiles both slices, stages the assets, and compiles the `.app` — macOS only |
 | `task build:ios:remote-native` | the native remote's app, a trial with no release (macOS only) |
+| `task test:ios:remote-native` | its tests on a simulator, from the first start to a found song (macOS only) |
 | `task assets` / `task ffmpeg` | the two once-per-machine fetches |
 
 The two `run` tasks **do not wait for the app to exit**. `WAIT=1` is how you ask one to, and on
@@ -2337,6 +2338,8 @@ task build:ios:native                 # ...the cargo half, no xcframework and no
 tools/port/remote/ios/build.sh [--release] [--device-only] [--no-app]
 task build:ios:remote-native          # the native remote, which is a trial
 task build:ios:remote-native RELEASE=1 | DEVICE=1 | SIM=1 | NOAPP=1
+task test:ios:remote-native [AUDIT=1] # ...its tests on a simulator, after a build
+tools/port/remote-native/apple/app-test.sh --pictures <folder>   # a picture of each screen
 tools/port/remote-native/apple/gallery.sh <folder>   # a picture of each of its shared pieces
 ```
 

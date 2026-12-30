@@ -28,8 +28,10 @@ extension Offers {
 }
 
 extension Connection {
-    /// The address as a person writes it, with no `http://`.
-    var place: String? {
-        address.map { $0.hasPrefix("http://") ? String($0.dropFirst(7)) : $0 }
-    }
+    var place: String? { address?.withoutScheme }
+}
+
+extension String {
+    /// A machine's address as a person writes it, with no `http://`.
+    var withoutScheme: String { hasPrefix("http://") ? String(dropFirst(7)) : self }
 }

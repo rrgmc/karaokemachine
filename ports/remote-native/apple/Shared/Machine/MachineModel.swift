@@ -15,13 +15,24 @@ final class MachineModel {
     var address = ""
 
     private let store: RemoteStore
+    /// Whether the screen itself shows what a step came to, so that only a refusal needs the banner.
+    private let screenTells: Bool
 
-    init(store: RemoteStore) { self.store = store }
+    init(store: RemoteStore, screenTells: Bool = false) {
+        self.store = store
+        self.screenTells = screenTells
+    }
 
     var canSearch: Bool { card?.canSearch ?? false }
 
     func read() async {
         if let card = await store.ask({ try await $0.machine() }) { self.card = card }
+    }
+
+    /// Reads which machines the session has seen by itself. It takes none of several.
+    func lookAround() {
+        guard work == nil, let seen = store.session?.machinesInSight(), seen.count > 1 else { return }
+        others = seen
     }
 
     func search() async { await act(.searching) { try await $0.search() } }
@@ -46,6 +57,6 @@ final class MachineModel {
         guard let answer = await store.ask(step) else { return }
         card = answer.card
         others = answer.others
-        store.say(answer.said)
+        if !screenTells || answer.said.tone == .warn || answer.said.tone == .bad { store.say(answer.said) }
     }
 }

@@ -21,18 +21,11 @@ enum Stage: String, CaseIterable {
                     said: Said(tone: .info, text: "No machines answered on the network."))
             }
         case .several:
-            session.machineAnswer = {
-                $0.held = Connection(
-                    online: false, address: "http://192.168.1.5:8177", name: "Living Room", reason: nil,
-                    hasDemo: true, hasSongBook: false)
-                return MachineAnswer(
-                    card: $0.card,
-                    others: [
-                        FoundMachine(address: "http://192.168.1.6:8177", name: "Garage"),
-                        FoundMachine(address: "http://192.168.1.7:8177", name: nil),
-                    ],
-                    said: Said(tone: .good, text: "Found Living Room at http://192.168.1.5:8177. 2 more available."))
-            }
+            session.inSight = [
+                FoundMachine(address: "http://192.168.1.6:8177", name: "Garage"),
+                FoundMachine(address: "http://192.168.1.5:8177", name: "Living Room"),
+                FoundMachine(address: "http://192.168.1.7:8177", name: nil),
+            ]
         }
         await store.open { session }
         switch self {

@@ -15,6 +15,7 @@ final class FakeSession: Session, @unchecked Sendable {
         hasSongBook: false)
     var how: String?
     var canSearch = true
+    var inSight: [FoundMachine] = []
     var packageList: [PackageSetting] = []
     var startingPlace: ListPlace?
     var reader: Reader = { _ in Samples.browse(songs: []) }
@@ -63,6 +64,7 @@ final class FakeSession: Session, @unchecked Sendable {
         return Said(tone: .good, text: "Unchecked packages are hidden from your song list.")
     }
     override func machine() async throws -> MachineCard { card }
+    override func machinesInSight() -> [FoundMachine] { inSight }
     override func search() async throws -> MachineAnswer { try await answer() }
     override func connect(address: String) async throws -> MachineAnswer { try await answer() }
     override func useMachine(address: String) async throws -> MachineAnswer { try await answer() }

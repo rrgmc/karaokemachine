@@ -228,6 +228,13 @@ tasks:
     cmds:
       - '"{{.SH}}" tools/port/remote-native/apple/test.sh'
 
+  # Compiles the app and not the Rust core, which `task build:ios:remote-native SIM=1` builds.
+  test:ios:remote-native:
+    desc: 'Test the native remote''s iOS app on a simulator, from the first start to a found song (AUDIT=1 adds the accessibility audit) -- needs Xcode'
+    platforms: [darwin]
+    cmds:
+      - '"{{.SH}}" tools/port/remote-native/apple/app-test.sh {{if .AUDIT}}--audit{{end}} {{.CLI_ARGS}}'
+
   test:remote-native:kotlin:
     desc: 'Load the native remote''s library from Kotlin, call it and receive updates -- needs Gradle 9 and a JDK 17+'
     cmds:
