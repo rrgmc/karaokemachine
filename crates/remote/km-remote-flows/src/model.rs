@@ -12,6 +12,7 @@
 use std::fmt;
 
 use km_api::dto::{NowPlayingDto, QueueEntryDto, SettingsDto, SongDto, StateDto, TransportDto};
+use km_queue::Wait;
 use km_songcode::SongCode;
 use serde::{Deserialize, Serialize};
 
@@ -202,6 +203,23 @@ impl QueueRow {
     pub fn seat(&self) -> Option<u64> {
         self.entry.seat
     }
+}
+
+/// The wait each entry shows, which also decides whether the list is worth sending again.
+///
+/// `None` for an entry whose machine sent no figure to state one from, and for every entry while
+/// the playing song's time left is not known.
+#[must_use]
+pub fn queue_waits(entries: &[QueueEntryDto], remaining_ms: Option<u32>) -> Vec<Option<Wait>> {
+    entries
+        .iter()
+        .map(|entry| {
+            let remaining_ms = remaining_ms?;
+            entry
+                .ahead_ms
+                .map(|ahead_ms| Wait::of(remaining_ms, ahead_ms))
+        })
+        .collect()
 }
 
 /// Everything the player card draws.
