@@ -872,7 +872,7 @@ workflow, is [`What CI runs`](CONTRIBUTING.md#what-ci-runs) in `CONTRIBUTING.md`
 | `crates/playback/km-video` | Video decoding — **the only crate that names ffmpeg** |
 | `crates/machine/km-api` | HTTP + WebSocket control surface |
 | `crates/playback/km-display` | The SDL3 user interface |
-| `crates/remote/km-remote-flows` | The singer's remote without an interface: the traits it reaches a machine through, the models, the words, the folder codes and the backup file. Used by the pages, by `km-remote-core` and by `km-app` |
+| `crates/remote/km-remote-flows` | The singer's remote without an interface: the traits it reaches a machine through, the models, the words, the folder codes, the backup file, and the steps behind each button and screen. Used by the pages, by `km-remote-core` and by `km-app` |
 | `crates/remote/km-remote-pages` | The singer's remote — one template set, two modes. Linked into `km-app` for the reduced remote the machine serves at `/`, and into `km-remote` for the full one |
 | `crates/remote/km-remote-core` | The offline remote as a library — the catalog mirror, the favorites, the machine client, discovery and, with its `pages` feature, the web server. No command line, no data-directory guess, nothing that prints, no signal handler: the desktop, Android and iOS shells each supply those |
 | `crates/remote/km-remote` | The desktop shell over it: the standalone offline remote, in a window of its own on Windows and macOS |

@@ -18,13 +18,13 @@
     <div class="song-actions needs-control">
       <button class="icon-btn" aria-label="{{ "queue-move-up"|t }}" title="{{ "queue-move-up"|t }}"
               hx-post="/queue/{{ row.id() }}/up" hx-target="#queue" hx-swap="outerHTML"
-              {% if row.first || !online %}disabled{% endif %}>{{ crate::icons::UP|safe }}</button>
+              {% if !row.can_move_up %}disabled{% endif %}>{{ crate::icons::UP|safe }}</button>
       <button class="icon-btn" aria-label="{{ "queue-move-down"|t }}" title="{{ "queue-move-down"|t }}"
               hx-post="/queue/{{ row.id() }}/down" hx-target="#queue" hx-swap="outerHTML"
-              {% if row.last || !online %}disabled{% endif %}>{{ crate::icons::DOWN|safe }}</button>
+              {% if !row.can_move_down %}disabled{% endif %}>{{ crate::icons::DOWN|safe }}</button>
       <button class="icon-btn danger" aria-label="{{ "queue-remove"|t }}" title="{{ "queue-remove"|t }}"
               hx-post="/queue/{{ row.id() }}/remove" hx-target="#queue" hx-swap="outerHTML"
-              {% if !online %}disabled{% endif %}>{{ crate::icons::CLOSE|safe }}</button>
+              {% if !row.can_remove %}disabled{% endif %}>{{ crate::icons::CLOSE|safe }}</button>
     </div>
   </li>
   {% endfor %}

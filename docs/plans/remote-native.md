@@ -160,9 +160,9 @@ app was run on a simulator or device against a real machine, not only compiled.
 ### 1. `km-remote-flows`
 
 - [x] Move the traits, models, words, folder codes and backup file. No change in behavior.
-- [ ] Move the steps, one group for each pull request: songs and queue, singers and requests, host,
+- [x] Move the steps, one group for each pull request: songs and queue, singers and requests, host,
       favorites, sharing and backup, machine and settings. Each returns a typed result.
-- [ ] `km-remote-pages` calls them. Its page tests pass unchanged, which proves that the current
+- [x] `km-remote-pages` calls them. Its page tests pass unchanged, which proves that the current
       remote still behaves the same.
 - [x] `km-remote-core` opens without a socket, and builds without the `pages` feature.
 

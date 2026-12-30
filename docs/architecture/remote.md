@@ -102,6 +102,26 @@ Four traits are the seam:
 They are `async` and used as `dyn`, which is the whole reason `async-trait` is a dependency. The mode
 is a compile-time fact per binary, but making forty handlers generic over it would buy nothing.
 
+**The steps behind a button are in `km-remote-flows`, and a handler only calls them.** `Flows` holds
+the four traits, and each step is a method on it. *Play now*, for example, is `Flows::add_song`: it
+queues the song, moves it to the front, then skips or plays. The rules for a step are the same
+everywhere:
+
+- It takes plain typed input. `Phone` is what one phone holds: its language, its token, its singers
+  and the packages it hides. The pages read it from cookies.
+- It checks the phone's access level itself, through `Flows::permit`. `Offers::at` says what to draw
+  at a level.
+- It answers with a typed result, and the interface decides how to draw it. *Already in the queue*
+  is one of the results of `add_song`, not a page.
+- A sentence in a result is a finished `String` in the phone's language. `Said` is a sentence with
+  its tone, which the pages draw as a toast.
+- What a phone must keep, such as a singer that was just registered, comes back in the result as
+  `Kept`. The pages write it to a cookie.
+
+`handlers.rs` keeps what only a web page has: the query string, the cookies, the choice of fragment,
+and the pump that feeds the event stream. The steps are tested in `km-remote-flows` against one set
+of fakes, in `testing.rs`.
+
 **A hidden package reaches every catalog query as a list of ids.** `BrowseQuery::hidden_packages`
 and the `hidden` argument of `Songs::artists`, `languages` and `tags` come from the `km_hidden`
 cookie through `Prefs::read`, and never from a link. Both catalogs turn the list into
@@ -780,13 +800,18 @@ the `viewBox` the module count and the browser rasterizes at whatever the screen
 library's own `shape-rendering="crispEdges"` keeping the modules square. A 25-module code comes out
 33 units square, which is the quiet zone the standard requires being drawn rather than trimmed.
 
-`qrcode` takes `default-features = false, features = ["svg"]` here. The defaults are two renderers,
+**The step hands over the modules, and each interface paints them.** `Flows::folder_code` answers with
+a `CodePicture`: how many modules a side has, and which of them are dark. The pages turn that into the
+SVG, and a native app draws the squares itself. Both leave the four light modules around the code
+that a reader needs, because the picture does not hold them.
+
+`qrcode` takes `default-features = false, features = ["svg"]` in the pages. The defaults are two renderers,
 and the `image` one would pull that crate into a library compiled into the appliance's binary, an
 APK and an iOS app for a page none of them draws. The `svg` feature is string formatting with no
 dependency at all. The workspace entry had to lose its defaults for a member to be able to say that
 — cargo refuses `default-features = false` on a member whose workspace entry does not already
-declare it — which turned out to be an improvement: `km-display` and the machine use `QrCode::new`
-and `to_colors` and want neither renderer.
+declare it — which turned out to be an improvement: `km-display`, the machine and
+`km-remote-flows` use `QrCode::new` and `to_colors` and want neither renderer.
 
 **The end-to-end check is worth describing because it is the one nobody runs by accident.** Encode a
 folder, fetch `code.svg`, parse its one-rect-per-module path back into a bitmap, and hand that to
@@ -1063,9 +1088,9 @@ wires 24 templates.
 composed in Rust through `Catalog::msg_with` and arrives as a field, which is the rule `model.rs`
 already states about formatting: arithmetic in markup is where it stops being testable. `ListBlock`'s
 count, the empty-list table, every toast and badge, the per-row song counts and the machine card's
-copy count are all composed that way; `Mode::label_key`, `Mode::placeholder_key`,
-`PlayerView::title_key` and `MachineBlock::how_key` return a key for the markup to render, which is
-the same rule where the choice is a `match` rather than an interpolation.
+two sentences are all composed that way; `Mode::label_key`, `Mode::placeholder_key` and
+`PlayerView::title_key` return a key for the markup to render, which is the same rule where the
+choice is a `match` rather than an interpolation.
 
 ### Rendering a refusal
 

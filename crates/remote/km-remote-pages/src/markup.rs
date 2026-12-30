@@ -4,7 +4,6 @@
 
 use sm_locale::Locale;
 
-use crate::handlers::NO_CHOICE;
 use crate::words::{
     ERROR_FAILED, ERROR_NOT_ACKNOWLEDGED, ERROR_NOT_FOUND, ERROR_QUEUE_FULL, ERROR_UNAUTHORIZED,
     ERROR_UNAVAILABLE, messages,
@@ -128,9 +127,9 @@ const ALL_MESSAGE_IDS: &[&str] = &[
     "access-host",
     "access-admin",
     "access-request",
-    // Composed in `handlers::set_access`.
+    // Said by `km_remote_flows::settings`.
     "access-code-wrong",
-    // Composed in `handlers.rs`, because each puts a value or a count into a sentence.
+    // Composed in Rust, because each puts a value or a count into a sentence.
     "list-count-shown",
     "list-count-of",
     "empty-songs",
@@ -186,7 +185,7 @@ const ALL_MESSAGE_IDS: &[&str] = &[
     "machine-how-moved",
     "machine-how-adopted",
     "machine-how-chosen",
-    // Composed in `handlers.rs` — a toast, a badge, or a login page's one line.
+    // Said by a step in `km-remote-flows`: a toast, a badge, or a question.
     "queued-song",
     "playing-next-song",
     "playing-now-song",
@@ -197,7 +196,7 @@ const ALL_MESSAGE_IDS: &[&str] = &[
     "badge-next-up",
     "badge-playing",
     "badge-sent",
-    NO_CHOICE,
+    "machine-not-chooseable",
     "machine-type-address",
     "machine-offer-gone",
     "machine-found-named",
@@ -247,7 +246,7 @@ const ALL_MESSAGE_IDS: &[&str] = &[
     "backup-error-empty",
     "backup-error-too-large",
     "backup-error-no-file",
-    // Composed in `handlers.rs`, because each puts a folder's name or a count into a sentence.
+    // Composed in Rust, because each puts a folder's name or a count into a sentence.
     "share-title",
     "share-receive-sub",
     "share-one-way",
