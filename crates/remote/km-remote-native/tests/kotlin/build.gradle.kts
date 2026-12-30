@@ -8,7 +8,6 @@ val bindings: String by project
 val library: String by project
 
 kotlin {
-    compilerOptions { allWarningsAsErrors = false }
     sourceSets.main { kotlin.srcDir(bindings) }
 }
 

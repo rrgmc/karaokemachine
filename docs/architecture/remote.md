@@ -178,7 +178,13 @@ their own in the Swift 5 mode, and the app's code uses the Swift 6 mode. The Swi
 way.
 
 **Kotlin calls the library through JNA.** `java_8_compatible` keeps the generated code off
-`java.lang.ref.Cleaner`, which needs Android 13.
+`java.lang.ref.Cleaner`, which needs Android 13. Both ABIs of JNA's own library are aligned to
+16 KB pages, and `core.sh` refuses an `arm64-v8a` library of ours that is not. A 32-bit one stays at
+4 KB, because no device with larger pages runs it.
+
+**What it costs in a release build**: about 8 MB for each Android ABI after stripping, or 3.5 MB
+compressed. JNA adds less than 0.2 MB. An iOS archive is 20 MB before the linker drops what the app
+does not reach.
 
 ## The connection budget
 
