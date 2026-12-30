@@ -129,7 +129,7 @@ offline banner waits before it says anything.
 
 ## How the branch works
 
-- `remote-native` starts from `master` and is pushed once this plan is accepted.
+- `remote-native` starts from `master`.
 - Each piece of work has its own worktree and a pull request with `--base remote-native`. The
   existing CI runs on it, because `ci.yml` starts for a pull request into any branch.
 - `master` is merged into `remote-native` before each milestone starts, and after any large change to
@@ -148,10 +148,10 @@ app was run on a simulator or device against a real machine, not only compiled.
 
 ### 0. The decision and the branch
 
-- [ ] Push `remote-native`, with this plan as its first pull request.
-- [ ] Entries in [`remotes.md`](../decisions/remotes.md): the native remote and why it is a trial; the
+- [x] Push `remote-native`, with this plan as its first pull request.
+- [x] Entries in [`remotes.md`](../decisions/remotes.md): the native remote and why it is a trial; the
       Rust core behind native screens; dark mode for the native apps only; the sidebar and player bar.
-- [ ] An entry for the new dependencies. The current Android app has none by decision; Compose and
+- [x] An entry for the new dependencies. The current Android app has none by decision; Compose and
       UniFFI's runtime end that for this app only.
 
 ### 1. `km-remote-flows`

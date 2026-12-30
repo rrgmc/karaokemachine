@@ -152,6 +152,9 @@ somebody owns.
 
 ## The remote's palette
 
+The native remote differs; see
+[`What the native remote draws differently`](#what-the-native-remote-draws-differently).
+
 **Light, and pinned light — no dark palette and no `prefers-color-scheme` branch.** A phone set to
 dark mode still gets the light remote. That matches the owner's Go remote for a Videoke unit
 (`cookara-re`), which is the working reference for this product in this room. **The television is
@@ -534,6 +537,9 @@ edits a list somebody built up over weeks rather than an evening. And putting a 
 folder means finding it again.
 
 ## Where the extra row actions live
+
+The native remote differs; see
+[`What the native remote draws differently`](#what-the-native-remote-draws-differently).
 
 **A ⋯ toggle in the filter row reveals `↑ next` and `▶ now` on every row at once, remembered per
 phone. It is not a menu per row.**
@@ -1737,6 +1743,9 @@ disabled, per `Two remotes`.
 
 ## Setup is a fourth tab, and it is the narrow one
 
+The native remote differs; see
+[`What the native remote draws differently`](#what-the-native-remote-draws-differently).
+
 **The bar is Songs, Now, Queue and Setup. Setup is a gear with no word under it, at a fixed width
 while the other three share what is left.** Both remotes. The rule that the bar holds three items and no fourth
 is about what a *destination* is. It survives here as the reason this tab does not look like one.
@@ -2384,3 +2393,72 @@ catalog.
 the playing song plus the lengths ahead. Counting from a time left of zero made every row read
 "under a minute", which is wrong for every row. An entry the server sends with `ahead_ms: null`
 already shows no wait; this covers the playing song too.
+
+## The native remote is a trial beside the current one
+
+**`km-remote-native` is the offline remote with native screens: iOS, Android and macOS first.** It
+does what `km-remote` does. The current remote draws web pages in a web view, and those pages cannot
+follow each platform's own controls, gestures and accessibility settings.
+
+**The current remote stays and does not change for the person using it.** The native app has an app
+ID of its own, `com.rrgmc.karaokemachine.remotenative`, so both install on one device. The last part
+is not `native`, because Java reserves that word and Android refuses it in a package name. Whether
+the native app replaces the current one is decided for each platform at the end of the trial.
+
+**Favorites cross by the backup file.** An app cannot read another app's data. The current remote
+saves the file and the native one restores it; see
+[`The favorites travel as a file as well`](#the-favorites-travel-as-a-file-as-well-and-the-two-are-not-one-feature).
+Taking over the current app ID would keep the data, but then the two could not be compared on one
+device, and going back would risk the favorites.
+
+**The work is on the branch `remote-native`, and reaches `master` only when the trial is accepted.**
+Pull requests go into that branch, and CI checks them as it checks any other. During the trial there
+are local builds and no releases, so the app shows no notice about a newer one.
+
+## The native remote's screens call the Rust core
+
+**Swift and Kotlin draw the screens. The Rust core does everything else, through generated
+bindings.** The core holds the catalog copy, the favorites, the machine client, discovery, folder
+codes and the backup file. Writing those again in two languages would give three programs that can
+disagree about what a search finds or when a machine has gone.
+
+**What a button does is written once, in Rust, for the web pages and the native apps.** This is
+[`One implementation of each operation`](#one-implementation-of-each-operation) applied to the
+remote. *Play now* is several calls to the machine in an order that matters. The step returns a
+result, and each interface draws it.
+
+**There is no web server inside the native app.** A local JSON API was the alternative. It would keep
+a server running on the phone and add a second API to maintain.
+
+**The sentences come from the Rust catalogs too**, so both remotes say the same thing in the same
+languages. Only text that the system itself shows, such as a permission request, is in a platform
+file.
+
+**The Android app has dependencies, unlike the current one.** Compose, the bindings' runtime and a
+QR reader are libraries that Gradle downloads. The current app has none because it is one web view.
+None of the libraries may need Google Play services.
+
+**On iOS the native remote still sweeps the subnet.** The app now has more Swift in it, but the
+reasons in [`Finding a machine without multicast`](#finding-a-machine-without-multicast) still hold:
+the search stays where the tests reach it.
+
+## What the native remote draws differently
+
+**The platform's own controls, with this remote's icons, colors and meanings.** Blue still means
+*this can be pressed*, and amber still means *this is happening now*. Android's colors taken from the
+wallpaper stay off, because they would remove those meanings. A mark that the platform draws itself,
+such as the back button or the search field's glass, is the platform's.
+
+The entries above describe the web pages. The native remote follows them except for these:
+
+| Web pages | Native remote | Why |
+|---|---|---|
+| [Always light](#the-remotes-palette) | Follows the system, with a dark set built from the television's colors | Both platforms expect an app to follow the setting |
+| [One ⋯ switch shows the extra buttons on every row](#where-the-extra-row-actions-live) | A ⋯ menu on each row | It is each platform's usual place for them. The extra actions stay out of sight until somebody asks. The cost is one more tap for a host |
+| [Setup and Host are marks with no word](#setup-is-a-fourth-tab-and-it-is-the-narrow-one) | Every tab has a word | Both platforms ask for one, and their tab bars give each tab the same width |
+| One column at every size | A sidebar and a player bar on tablets and the Mac | There is room to keep what is playing in view |
+
+**The access level still decides what a menu offers**, as it decides which buttons a web page shows.
+
+**A gesture is never the only way to do something.** Swiping and dragging a row repeat what its
+buttons and menu offer, because nothing on the screen says that a gesture exists.
