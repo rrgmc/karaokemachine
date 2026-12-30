@@ -1,34 +1,35 @@
 //! Which machine this remote is talking to, and everything that can change that.
 //!
 //! **This is a struct because two callers need exactly these six things.**
-//! [`Server::machine_watch`](crate::Server::machine_watch) wants the client, the locator, the data
-//! directory, the mirror, the force-refresh flag and whether a machine was named — six separate
-//! `Server` fields cloned into one `async move` — and the pages want the same six. One value with a
-//! name beats a capture list written out twice.
+//! `Core::machine_watch` wants the client, the locator, the data directory, the mirror, the
+//! force-refresh flag and whether a machine was named — six separate `Core` fields cloned into one
+//! `async move` — and the machine card wants the same six. One value with a name beats a capture list
+//! written out twice.
 //!
 //! What it adds beyond the gathering is that **`pinned` can change while the program runs.** A
 //! command-line flag is not the only thing that pins a machine: a person typing an address into a
 //! page pins one too, and pressing *Rescan* is how they take it off again. So it is an
 //! [`AtomicBool`] read each tick rather than a `bool` captured once.
 //!
-//! `how` lives here for a related reason. [`Ready::machine`](crate::Ready) is documented as the
+//! `how` lives here for a related reason. [`Opened::machine`](crate::Opened) is documented as the
 //! *startup* report and is right to be a snapshot; a card on a live page needs the answer as it
 //! stands, and a shell polling the snapshot waits for ever.
 
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, RwLock};
 
-use km_remote_pages::machine::{
+use km_remote_flows::machine::{
     Connect, Copied, CopyOutcome, Machine, MachineStatus, Offer, RemoteError, Scan, Scanned, codes,
 };
 
 use km_api::discover::known::{self, Known, Why};
+use tokio::sync::watch;
 
 use crate::client::{Api, MachineClient};
 use crate::find;
 use crate::mirror::Mirror;
-use crate::sync;
+use crate::sync::{self, Copying};
 
 /// The machine in hand, and how it came to be that one.
 pub struct Link {
@@ -63,6 +64,10 @@ pub struct Link {
     /// which is the only thing that can mean a different machine at all — the same reasoning
     /// `Connection::name` already follows.
     answering_id: RwLock<Option<String>>,
+    /// Where the latest copy of the catalog is. See [`copy_from`](Self::copy_from).
+    copying: watch::Sender<Copying>,
+    /// How many copies have begun, which is what tells the latest one from an older one.
+    copies: AtomicU64,
 }
 
 /// How a run started out, as against what it holds.
@@ -105,6 +110,8 @@ impl Link {
             how: RwLock::new(how),
             known: RwLock::new(known),
             answering_id: RwLock::new(None),
+            copying: watch::Sender::new(Copying::Idle),
+            copies: AtomicU64::new(0),
         }
     }
 
@@ -121,11 +128,6 @@ impl Link {
     /// Where the address that answered is written down.
     pub fn data_dir(&self) -> &Path {
         &self.data_dir
-    }
-
-    /// Whether a refresh re-reads regardless of the version.
-    pub fn force_refresh(&self) -> bool {
-        self.force_refresh
     }
 
     /// Whether this machine is being kept whatever the network offers.
@@ -173,7 +175,7 @@ impl Link {
     /// Looks on the network, off the runtime's threads.
     ///
     /// [`Locator::look`](crate::find::Locator::look) is blocking by design, so [`find::Radar`] is the one place that knows to
-    /// get off the executor for it — the same reason [`crate::Server::open`] does.
+    /// get off the executor for it — the same reason [`crate::Core::open`] does.
     pub async fn look(&self) -> Vec<km_api::discover::Sighting> {
         self.radar.look().await
     }
@@ -312,30 +314,96 @@ impl Link {
             .unwrap_or(0)
     }
 
-    /// Brings the copy up to date from the machine in hand, and reports what happened.
+    /// Where the latest copy of the catalog is.
+    pub fn copying(&self) -> watch::Receiver<Copying> {
+        self.copying.subscribe()
+    }
+
+    /// Brings the copy up to date from one machine, and records what that machine said of itself.
     ///
-    /// **Facts, not a sentence.** Answering `Copied 1204 songs from the machine.` from here is US
-    /// English composed in a crate with no catalog and no viewer to ask, and it appears verbatim on
-    /// a page in any language. `km-remote-pages` writes the words; see [`Copied`].
-    async fn refresh_from(&self, api: &Api) -> Result<CopyOutcome, RemoteError> {
-        match sync::refresh(api, &self.mirror, self.force_refresh).await {
+    /// `/discover` names the machine, and this is the only place that asks. Recording it here is what
+    /// makes the name appear on a remote that was opened cold, rather than only after somebody
+    /// pressed Rescan. It is recorded on both outcomes: a refresh that found nothing to download
+    /// still asked, and recording the name only after a download would leave it absent on almost
+    /// every refresh there ever is.
+    ///
+    /// **Two copies can run at once**, because a change of machine does not wait for the copy of the
+    /// machine it leaves. [`copying`](Self::copying) follows the one that began last.
+    pub(crate) async fn copy_from(&self, api: &Api) -> Result<sync::Outcome, RemoteError> {
+        let mut telling = Telling::begin(self);
+        let copied = sync::refresh_telling(api, &self.mirror, self.force_refresh, |copied, of| {
+            telling.tell(Copying::Songs { copied, of });
+        })
+        .await;
+        match copied {
             Ok(refreshed) => {
-                // Recorded before the sentence is built, and on both outcomes: a refresh that found
-                // nothing to download still asked `/discover`, and that is the call that names the
-                // machine. Reporting the name only after a download would leave it absent on almost
-                // every refresh there ever is.
                 self.machine.set_machine_name(refreshed.name.clone());
                 self.machine.set_features(refreshed.features);
                 // The identity arrives on the same call, and this is what anchors the record on it.
                 if let Some(id) = &refreshed.id {
                     self.answered(id, refreshed.name);
                 }
-                Ok(match refreshed.outcome {
-                    sync::Outcome::AlreadyCurrent { songs } => CopyOutcome::AlreadyCurrent(songs),
-                    sync::Outcome::Imported { songs, .. } => CopyOutcome::Imported(songs),
-                })
+                telling.end(Copying::Done(refreshed.outcome.clone()));
+                Ok(refreshed.outcome)
             }
-            Err(error) => Err(error),
+            Err(error) => {
+                telling.end(Copying::Failed(error.clone()));
+                Err(error)
+            }
+        }
+    }
+
+    /// The same, reported as a page wants it.
+    ///
+    /// **Facts, not a sentence.** Answering `Copied 1204 songs from the machine.` from here is US
+    /// English composed in a crate with no catalog and no viewer to ask, and it appears verbatim on
+    /// a page in any language. The interface writes the words; see [`Copied`].
+    async fn refresh_from(&self, api: &Api) -> Result<CopyOutcome, RemoteError> {
+        Ok(match self.copy_from(api).await? {
+            sync::Outcome::AlreadyCurrent { songs } => CopyOutcome::AlreadyCurrent(songs),
+            sync::Outcome::Imported { songs, .. } => CopyOutcome::Imported(songs),
+        })
+    }
+}
+
+/// One copy of the catalog, reporting where it is.
+///
+/// **A copy can be given up half way**: the screen that asked for it closed, or the remote stopped.
+/// Its future is then dropped and says nothing more, so dropping this is what ends the report.
+struct Telling<'a> {
+    link: &'a Link,
+    mine: u64,
+    ended: bool,
+}
+
+impl<'a> Telling<'a> {
+    fn begin(link: &'a Link) -> Self {
+        let telling = Self {
+            link,
+            mine: link.copies.fetch_add(1, Ordering::Relaxed) + 1,
+            ended: false,
+        };
+        telling.tell(Copying::Asking);
+        telling
+    }
+
+    /// Says it, unless a later copy has begun.
+    fn tell(&self, now: Copying) {
+        if self.link.copies.load(Ordering::Relaxed) == self.mine {
+            self.link.copying.send_replace(now);
+        }
+    }
+
+    fn end(&mut self, how: Copying) {
+        self.ended = true;
+        self.tell(how);
+    }
+}
+
+impl Drop for Telling<'_> {
+    fn drop(&mut self) {
+        if !self.ended {
+            self.tell(Copying::Idle);
         }
     }
 }
@@ -1075,5 +1143,33 @@ mod tests {
     async fn refreshing_before_a_machine_is_found_says_so() {
         let (_dir, link) = linked("norefresh", Arc::new(find::NoLocator), false);
         assert!(matches!(link.refresh().await, Err(RemoteError::Offline(_))));
+    }
+
+    /// A copy whose caller gives up says so, and an older copy cannot speak over a later one.
+    #[tokio::test]
+    async fn a_copy_given_up_half_way_is_not_reported_as_running() {
+        // Accepts and never answers, so the copy waits for as long as it is let.
+        let silent = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("a loopback port");
+        let api = Api::new(format!("http://{}", silent.local_addr().expect("bound")));
+        let (_dir, link) = linked("copy-given-up", Arc::new(StubLocator::new(None)), false);
+        let copying = link.copying();
+
+        let gave_up =
+            tokio::time::timeout(std::time::Duration::from_millis(50), link.copy_from(&api)).await;
+        assert!(gave_up.is_err(), "the machine never answered");
+        assert_eq!(*copying.borrow(), Copying::Idle);
+
+        let older = Telling::begin(&link);
+        let later = Telling::begin(&link);
+        drop(older);
+        assert_eq!(
+            *copying.borrow(),
+            Copying::Asking,
+            "the later one is running"
+        );
+        drop(later);
+        assert_eq!(*copying.borrow(), Copying::Idle);
     }
 }

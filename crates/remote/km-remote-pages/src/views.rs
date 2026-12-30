@@ -19,16 +19,23 @@ use axum::http::StatusCode;
 use axum::response::{Html, IntoResponse, Response};
 
 use km_api::dto::QueueEntryDto;
-use km_queue::Wait;
+use km_remote_flows::access::access_key;
+use km_remote_flows::browse::{ArtistLine, FolderLine};
+use km_remote_flows::connecting::MachineCard;
+use km_remote_flows::favorites::FolderPicker;
+use km_remote_flows::host::{HostLists, HostSinger};
+use km_remote_flows::keeping::Restored;
+use km_remote_flows::player::NowCard;
+use km_remote_flows::queue::QueueList;
+use km_remote_flows::said::{Said, Tone};
+use km_remote_flows::settings::PackageSetting;
+use km_remote_flows::singers::{MySong, MySongs, PhoneSinger, WaitingSong, color_of};
 use km_songcode::SongCode;
 use sm_locale::Locale;
 
 use crate::Capabilities;
-use crate::machine::{
-    ArtistRow, Connection, FolderRow, LanguageRow, MachineStatus, RemoteError, TagRow,
-};
+use crate::machine::{Connection, FolderRow, LanguageRow, MachineStatus, RemoteError, TagRow};
 use crate::model::{Mode, PlayerView, QueueRow, SongRow};
-use crate::words;
 
 /// **What makes `{{ "tab-songs"|t }}` compile.** askama resolves a custom filter against a module
 /// called `filters` in the scope the template was derived in, which is this one — so this single
@@ -134,68 +141,15 @@ pub struct Failure {
     pub message: String,
 }
 
-/// Turns a failure into something a page can show.
+/// Turns a failure into a toast.
 ///
 /// Nothing here produces a status other than 200 for an ordinary refusal, and that is deliberate:
 /// htmx does not swap on an error response, so a red toast returned as a 500 would leave the button
 /// that produced it visually dead and the reason nowhere on screen.
 ///
-/// **Nothing the machine wrote reaches the page.** Every arm renders from this crate's own catalog,
-/// in the language the viewer asked for; the machine's sentence goes to the log, which is where
-/// whoever is diagnosing wants it and where its being English costs nobody anything.
-///
-/// **Nor does anything `km-remote-core` wrote.** In-process is not translated: that crate has no
-/// catalog and no viewer to ask, so a sentence it composes — `The karaoke machine is not
-/// answering.` — lands inside otherwise Portuguese pages. [`RemoteError::Offline`] therefore
-/// travels as one of [`crate::machine::codes`], and so do [`RemoteError::Refused`] and
-/// `Connection::reason`.
-///
-/// [`RemoteError::Rejected`] is the one arm that still carries prose, and it is not rendered. A 400
-/// is aimed at whatever built the request rather than at the person holding the phone, so it goes to
-/// the log and the page says the generic failure — the same treatment [`RemoteError::Unavailable`]'s
-/// message gets, for the same reason.
+/// The sentence is [`km_remote_flows::said::message_for`]'s, which every interface shares.
 pub fn message_for(error: &RemoteError, locale: Locale) -> Toast {
-    let words = crate::words::messages(locale);
-    match error {
-        RemoteError::NotAcknowledged => Toast::info(words.msg(words::ERROR_NOT_ACKNOWLEDGED)),
-        RemoteError::Offline(code) => Toast::bad(words.msg(coded(code))),
-        RemoteError::Refused(code) => Toast::warn(words.msg(coded(code))),
-        RemoteError::QueueFull => Toast::warn(words.msg(words::ERROR_QUEUE_FULL)),
-        RemoteError::Unavailable { code, message } => {
-            let key = words::refusal_key(code);
-            if key == words::ERROR_UNAVAILABLE && code != words::ERROR_UNAVAILABLE {
-                // Worth a line: it means this build met a refusal a newer machine has a name for,
-                // and the singer got the generic sentence. The machine's own words are here and
-                // nowhere else.
-                tracing::debug!(
-                    target: crate::LOG_TARGET,
-                    code,
-                    message,
-                    "a refusal code this build does not know"
-                );
-            }
-            Toast::warn(words.msg_with(key, &[("kind", words::refusal_kind(code).into())]))
-        }
-        RemoteError::Unauthorized => Toast::bad(words.msg(words::ERROR_UNAUTHORIZED)),
-        RemoteError::NotFound => Toast::bad(words.msg(words::ERROR_NOT_FOUND)),
-        // The machine's own words about a request it would not take. They go to the log for the
-        // same reason `Unavailable`'s do — they are English, aimed at whatever built the request,
-        // and the person reading this page is neither.
-        RemoteError::Rejected(why) => {
-            tracing::debug!(target: crate::LOG_TARGET, why, "the machine refused a request");
-            Toast::bad(words.msg(words::ERROR_FAILED))
-        }
-        RemoteError::Failed(_) => Toast::bad(words.msg(words::ERROR_FAILED)),
-    }
-}
-
-/// The message id for one of this device's own codes, or the generic failure.
-///
-/// A toast has to say *something*, so a code this build has no message for falls back to the
-/// sentence every refusal produced before any of them had a name — see [`crate::words::code_key`],
-/// whose other caller draws nothing instead.
-fn coded(code: &str) -> &'static str {
-    words::code_key(code).unwrap_or(words::ERROR_FAILED)
+    km_remote_flows::said::message_for(error, locale).into()
 }
 
 /// A line of text that appears over the page and goes away.
@@ -239,6 +193,17 @@ impl Toast {
         Self {
             level: "toast-bad",
             text: text.into(),
+        }
+    }
+}
+
+impl From<Said> for Toast {
+    fn from(said: Said) -> Self {
+        match said.tone {
+            Tone::Good => Self::good(said.text),
+            Tone::Info => Self::info(said.text),
+            Tone::Warn => Self::warn(said.text),
+            Tone::Bad => Self::bad(said.text),
         }
     }
 }
@@ -334,14 +299,7 @@ pub struct Chrome {
 impl Chrome {
     /// The message id naming this phone's level, for the line on the Setup tab.
     pub fn access_key(&self) -> &'static str {
-        match self.access.access {
-            km_api::Access::View => "access-view",
-            km_api::Access::Request => "access-request",
-            km_api::Access::Queue => "access-queue",
-            km_api::Access::Control => "access-control",
-            km_api::Access::Host => "access-host",
-            km_api::Access::Admin => "access-admin",
-        }
+        access_key(self.access.access)
     }
 }
 
@@ -415,6 +373,10 @@ pub struct BrowseBlock {
     pub artist: Option<String>,
     /// The folder being browsed inside, if any.
     pub folder: Option<FolderRow>,
+    /// Whether the A–Z filter belongs over this list, where this build has one.
+    pub offers_initials: bool,
+    /// Whether the rows are songs, and so have actions to reveal.
+    pub offers_song_actions: bool,
     /// Whether the extra row actions are revealed.
     ///
     /// Read by `browse.html` and by nothing else: it checks the `#extra-actions` box on arrival, and
@@ -465,23 +427,10 @@ impl BrowseBlock {
         }
     }
 
-    /// Whether the A–Z picker is worth drawing here.
-    ///
-    /// **The songs list and the artists list, and nowhere else.** The favorites folders are short —
-    /// an initial filter over twelve of them is furniture rather than a tool — and the artists list
-    /// was assumed to be short for the same reason, which a real corpus disagrees with: twelve
-    /// thousand songs are several thousand artists, and paging to `T` for Tom Jobim is the scroll the
-    /// songs list already had a letter for.
-    ///
-    /// `artist.is_none()` is why this is four terms and not three: *inside* an artist the mode is
-    /// still [`Mode::Artists`] but the rows are that artist's songs, which is a short list with a
-    /// heading, and where the chosen initial travels as a hidden field instead. That was true before
-    /// and is now load-bearing rather than incidental.
+    /// Whether the A–Z picker is drawn here. Where it is not, the chosen initial travels as a hidden
+    /// field instead.
     pub fn shows_initials(&self) -> bool {
-        self.capabilities.initial_filter
-            && (self.mode == Mode::Songs || self.mode == Mode::Artists)
-            && self.folder.is_none()
-            && self.artist.is_none()
+        self.capabilities.initial_filter && self.offers_initials
     }
 
     /// Whether the filter row has anything in it at all.
@@ -603,7 +552,7 @@ impl BrowseBlock {
     /// them — the songs list, inside an artist, inside a folder — and not over the artists or the
     /// folders, whose rows are links into another list and have no actions to reveal.
     pub fn shows_extras(&self) -> bool {
-        self.mode == Mode::Songs || self.artist.is_some() || self.folder.is_some()
+        self.offers_song_actions
     }
 
     /// Every mode this build offers, in tab order.
@@ -779,27 +728,6 @@ pub struct ListBlock {
     pub not_here: Vec<String>,
 }
 
-/// One artist's line: the row, and how many songs it holds said as a sentence.
-///
-/// Beside [`SongLine`] and for the same reason — the row is data out of a catalog, and the count
-/// under it is a plural, which is arithmetic and belongs in Rust. The markup used to write
-/// `{{ artist.songs }} song{% if artist.songs != 1 %}s{% endif %}`, an English plural spelled out in
-/// a template, which is exactly what the catalog rule forbids.
-pub struct ArtistLine {
-    /// The artist.
-    pub row: ArtistRow,
-    /// `12 songs`.
-    pub count: String,
-}
-
-/// One folder's line. See [`ArtistLine`].
-pub struct FolderLine {
-    /// The folder.
-    pub row: FolderRow,
-    /// `12 songs`.
-    pub count: String,
-}
-
 /// One song's line, with the two fragments that can be swapped independently of it.
 ///
 /// The star and the action buttons are built here rather than written out again inside the row
@@ -904,7 +832,7 @@ pub struct Badge {
     /// `badge`, `badge-good` or `badge-warn`.
     pub level: &'static str,
     /// One or two words: `queued`, `next up`, `sent`.
-    pub text: &'static str,
+    pub text: String,
 }
 
 /// The star, which opens the folder picker.
@@ -923,14 +851,8 @@ pub struct Star {
 #[derive(Template)]
 #[template(path = "_sheet.html")]
 pub struct Sheet {
-    /// Which song is being filed.
-    pub number: SongCode,
-    /// What it is called.
-    pub title: String,
-    /// Its artist, for telling two songs of one name apart.
-    pub artist: Option<String>,
-    /// Every folder, with whether this song is in it.
-    pub folders: Vec<(FolderRow, bool)>,
+    /// The song, and every folder.
+    pub picker: FolderPicker,
     /// Whether the sheet stays open after a tap.
     ///
     /// Rides on each request rather than being stored, so **every fresh opening starts in the
@@ -938,6 +860,17 @@ pub struct Sheet {
     pub multi: bool,
     /// What went wrong with the last thing tried in here, if anything.
     pub error: Option<String>,
+}
+
+impl Sheet {
+    /// The sheet over one song's folders.
+    pub fn of(picker: FolderPicker, multi: bool, error: Option<String>) -> Self {
+        Self {
+            picker,
+            multi,
+            error,
+        }
+    }
 }
 
 /// `GET /now`
@@ -1034,25 +967,6 @@ pub struct PackagesPage {
     pub packages: Vec<PackageSetting>,
 }
 
-/// One package on the Setup tab, and whether this phone shows it.
-pub struct PackageSetting {
-    /// The package id, which is what the form posts.
-    pub id: String,
-    /// What its packager named it.
-    pub name: String,
-    /// `120 songs`, in the viewer's language.
-    pub songs: String,
-    /// Whether its songs are in this phone's song list.
-    pub shown: bool,
-    /// Whether it was built straight from a folder, which the row marks with a badge.
-    ///
-    /// **One field per flag the page draws**, so each label is a key the template names and the
-    /// catalog parity tests can see.
-    pub uncurated: bool,
-    /// Whether it keeps its song files outside itself, which the row marks with a badge.
-    pub linked: bool,
-}
-
 /// The `#machine` block: which machine, how it was found, and what can be done about it.
 ///
 /// Republished by the pump, so that a card left open follows the background watch switching machines
@@ -1066,37 +980,31 @@ pub struct MachineBlock {
     /// needs nothing else for it: the address it prints and the address it hands to a browser are
     /// one field read twice, and cannot come apart.
     pub status: MachineStatus,
-    /// `394 songs in this copy`, in the language this card is being built for.
+    /// How this device arrived at the address, as words.
+    pub how: Option<String>,
+    /// `394 songs in this copy`.
     ///
-    /// **The one field that makes this card built per language rather than only rendered per
-    /// language.** It is a plural over a count, so it is composed in Rust through `msg_with` — the
-    /// rule the catalog states about anything that computes. Every other pushed fragment is one
-    /// struct rendered twice; see `handlers::everywhere`.
+    /// **This and [`Self::how`] make the card built per language rather than only rendered per
+    /// language**, because each is a finished sentence. Most other pushed fragments are one struct
+    /// rendered twice; see `handlers::everywhere`.
     pub songs_line: String,
+}
+
+impl From<MachineCard> for MachineBlock {
+    fn from(card: MachineCard) -> Self {
+        Self {
+            status: card.status,
+            how: card.how,
+            songs_line: card.songs,
+        }
+    }
 }
 
 impl MachineBlock {
     /// The card for one machine, worded for one reader.
     #[must_use]
     pub fn of(status: MachineStatus, locale: Locale) -> Self {
-        let songs_line = crate::words::messages(locale)
-            .msg_with(
-                "machine-songs-copied",
-                &[("count", (status.songs as i64).into())],
-            )
-            .into_owned();
-        Self { status, songs_line }
-    }
-
-    /// The message id for how this machine's address was arrived at.
-    ///
-    /// **The card gets a key, not the sentence the record holds.** `how` arrives as a stable code
-    /// from `km-remote-core`, exactly as a refusal does — see [`crate::words::how_key`]. It used to
-    /// arrive as English prose and go straight onto the card, so a Portuguese reader was told their
-    /// machine was `remembered`.
-    #[must_use]
-    pub fn how_key(&self) -> Option<&'static str> {
-        self.status.how.as_deref().and_then(crate::words::how_key)
+        MachineCard::of(status, locale).into()
     }
 
     /// What to prefill the address box with.
@@ -1199,16 +1107,13 @@ pub struct PositionBlock {
 impl PlayerBlock {
     /// The whole card for one state, in one language.
     pub fn of(view: PlayerView, locale: Locale) -> Self {
-        let words = crate::words::messages(locale);
-        let hint = |refusal: Option<(&str, &'static str)>| {
-            refusal.map(|(key, kind)| words.msg_with(key, &[("kind", kind.into())]).into_owned())
-        };
+        let card = NowCard::of(view, locale);
         Self {
-            key_hint: hint(view.key_refusal()),
-            tempo_hint: hint(view.tempo_refusal()),
-            melody_hint: hint(view.melody_refusal()),
-            position: PositionBlock::of(&view),
-            view,
+            position: PositionBlock::of(&card.view),
+            view: card.view,
+            key_hint: card.key_hint,
+            tempo_hint: card.tempo_hint,
+            melody_hint: card.melody_hint,
         }
     }
 
@@ -1231,11 +1136,6 @@ impl NowBar {
     pub fn of(view: PlayerView) -> Self {
         let transport = TransportBlock { view: view.clone() };
         Self { view, transport }
-    }
-
-    /// The bar for a machine that has not answered. See [`PlayerBlock::unreachable`].
-    pub fn unreachable() -> Self {
-        Self::of(PlayerView::unreachable())
     }
 }
 
@@ -1275,7 +1175,7 @@ pub struct HostPage {
     /// What is playing, with the transport always open.
     pub nowbar: NowBar,
     /// The singers and the requests that wait.
-    pub lists: HostLists,
+    pub lists: HostListsBlock,
     /// The queue, which is the same fragment the Queue tab draws.
     pub queue: QueueBlock,
     /// The song a host sent here from the Songs tab, drawn under the song box ready to add. Its
@@ -1298,7 +1198,7 @@ pub struct SentSong {
 /// [`crate::sse::REQUESTS`] or [`crate::sse::SINGERS`] arrives.
 #[derive(Template)]
 #[template(path = "_host_lists.html")]
-pub struct HostLists {
+pub struct HostListsBlock {
     /// Whether the machine holds an evening it kept across a restart, and waits for a choice.
     pub kept: bool,
     /// Whether a phone may ask for a song.
@@ -1306,35 +1206,18 @@ pub struct HostLists {
     /// The singers, in the order each registered.
     pub singers: Vec<HostSinger>,
     /// The requests that wait, oldest first.
-    pub waiting: Vec<HostRequest>,
+    pub waiting: Vec<WaitingSong>,
 }
 
-/// One singer, as the host's tab draws it.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct HostSinger {
-    /// The seat's id.
-    pub id: u64,
-    /// The name, or `Guest 4`.
-    pub label: String,
-    /// Whether a phone holds the seat.
-    pub phone: bool,
-    /// Whether the singer has a name, which a seat needs before a phone can take it.
-    pub named: bool,
-    /// The singer's songs, as one sentence: sung, in the queue and waiting.
-    pub counts: String,
-}
-
-/// One request that waits, as the host's tab draws it.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct HostRequest {
-    /// The request's id.
-    pub id: u64,
-    /// The song's title.
-    pub title: String,
-    /// The singer who asked, as a label.
-    pub singer: String,
-    /// The singer's id, which picks the singer's colour.
-    pub singer_id: u64,
+impl From<HostLists> for HostListsBlock {
+    fn from(lists: HostLists) -> Self {
+        Self {
+            kept: lists.kept,
+            accepting: lists.accepting,
+            singers: lists.singers,
+            waiting: lists.waiting,
+        }
+    }
 }
 
 /// The songs that wait for their singer's turn, below the queue on the Queue tab.
@@ -1346,19 +1229,13 @@ pub struct HostRequest {
 #[template(path = "_waiting.html")]
 pub struct WaitingBlock {
     /// The songs, in the order they wait.
-    pub rows: Vec<HostRequest>,
+    pub rows: Vec<WaitingSong>,
 }
 
-/// How many colours a singer's name is drawn in, as `.singer-c0` to `.singer-c7` in `app.css`.
-///
-/// The colour comes from the singer's id, so one singer keeps one colour on every list and every
-/// phone. Two singers whose ids differ by a multiple of this share a colour, and the name still
-/// tells them apart.
-pub const SINGER_COLOURS: u64 = 8;
-
-/// The class that draws singer `id`'s name in that singer's colour.
+/// The class that draws singer `id`'s name in that singer's color, `.singer-c0` to `.singer-c7` in
+/// `app.css`. See [`color_of`].
 pub fn singer_colour(id: impl std::borrow::Borrow<u64>) -> String {
-    format!("singer-c{}", id.borrow() % SINGER_COLOURS)
+    format!("singer-c{}", color_of(*id.borrow()))
 }
 
 /// The songs a host's search found, each with a button that adds it for the singer typed above.
@@ -1379,19 +1256,8 @@ pub struct HostSongs {
 pub struct AskAgain {
     /// Which song.
     pub number: SongCode,
-    /// The message id of the sentence: queued, or sung.
-    pub text: &'static str,
-}
-
-/// One singer this phone holds, as the Setup tab draws it.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct PhoneSinger {
-    /// The seat's id, which is what the choice posts.
-    pub id: u64,
-    /// The name, or `Guest 4` for a singer who gave none.
-    pub label: String,
-    /// Whether this is the one singing now.
-    pub current: bool,
+    /// The question.
+    pub text: String,
 }
 
 /// The songs this phone's singers asked for, from the asking to the singing.
@@ -1403,39 +1269,14 @@ pub struct PhoneSinger {
 #[template(path = "_mine.html")]
 pub struct MineBlock {
     /// The requests, oldest first.
-    pub rows: Vec<MineRow>,
+    pub rows: Vec<MySong>,
     /// Whether this phone holds several singers, which is when a row says whose song it is.
     pub several: bool,
     /// The seat ids this phone holds, for the rule that marks its rows in the queue.
     pub seats: Vec<u64>,
 }
 
-/// One song a singer of this phone asked for.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct MineRow {
-    /// The request's id, which is what taking it back posts.
-    pub id: u64,
-    /// The song's title.
-    pub title: String,
-    /// The singer who asked, as a label.
-    pub singer: String,
-    /// Where it stands, as a sentence in the reader's language.
-    pub state: String,
-    /// Whether its singer can still take it back: waiting, or in the queue.
-    pub open: bool,
-}
-
 impl MineBlock {
-    /// A phone with no singer, or one whose singers asked for nothing.
-    #[must_use]
-    pub fn empty() -> Self {
-        Self {
-            rows: Vec::new(),
-            several: false,
-            seats: Vec::new(),
-        }
-    }
-
     /// The CSS selector for this phone's rows in the queue, or `None` where it holds no singer.
     ///
     /// The queue list is one fragment for every phone, so it cannot say which rows are whose. Each
@@ -1452,35 +1293,13 @@ impl MineBlock {
     }
 }
 
-/// The label for a singer: the name, or `Guest 4` in the reader's language.
-#[must_use]
-pub fn singer_label(singer: &km_api::dto::SingerDto, locale: Locale) -> String {
-    match (&singer.name, singer.guest) {
-        (Some(name), _) => name.clone(),
-        (None, Some(number)) => crate::words::messages(locale)
-            .msg_with("singer-guest", &[("number", i64::from(number).into())])
-            .into_owned(),
-        (None, None) => crate::words::messages(locale)
-            .msg("singer-unnamed")
-            .into_owned(),
-    }
-}
-
-/// Where a request stands, as a sentence in the reader's language.
-#[must_use]
-pub fn request_state(request: &km_api::dto::RequestDto, locale: Locale) -> String {
-    use km_api::dto::RequestStateDto as State;
-    let words = crate::words::messages(locale);
-    match (request.state, request.position) {
-        (State::Queued, Some(position)) => words
-            .msg_with("request-queued", &[("place", (position as i64 + 1).into())])
-            .into_owned(),
-        // Accepted, and its entry is not in the queue this answer was read beside.
-        (State::Queued, None) => words.msg("request-accepted").into_owned(),
-        (State::Waiting, _) => words.msg("request-waiting").into_owned(),
-        (State::Played, _) => words.msg("request-played").into_owned(),
-        (State::Declined, _) => words.msg("request-declined").into_owned(),
-        (State::Withdrawn, _) => words.msg("request-withdrawn").into_owned(),
+impl From<MySongs> for MineBlock {
+    fn from(mine: MySongs) -> Self {
+        Self {
+            rows: mine.songs,
+            several: mine.several,
+            seats: mine.singers,
+        }
     }
 }
 
@@ -1490,8 +1309,12 @@ pub fn request_state(request: &km_api::dto::RequestDto, locale: Locale) -> Strin
 pub struct QueueBlock {
     /// Who is waiting.
     pub rows: Vec<QueueRow>,
-    /// Whether the machine is reachable, which decides whether the buttons do anything.
-    pub online: bool,
+}
+
+impl From<QueueList> for QueueBlock {
+    fn from(view: QueueList) -> Self {
+        Self { rows: view.rows }
+    }
 }
 
 impl QueueBlock {
@@ -1507,49 +1330,8 @@ impl QueueBlock {
         remaining_ms: Option<u32>,
         locale: Locale,
     ) -> Self {
-        let words = crate::words::messages(locale);
-        let last = entries.len().saturating_sub(1);
-        let sentence = |wait: Wait| match wait {
-            Wait::Soon => words.msg("queue-wait-soon").into_owned(),
-            Wait::Minutes(minutes) => words
-                .msg_with(
-                    "queue-wait-minutes",
-                    &[("minutes", i64::from(minutes).into())],
-                )
-                .into_owned(),
-        };
-        Self {
-            rows: entries
-                .iter()
-                .zip(queue_waits(entries, remaining_ms))
-                .enumerate()
-                .map(|(index, (entry, wait))| QueueRow {
-                    entry: entry.clone(),
-                    first: index == 0,
-                    last: index == last,
-                    wait: wait.map(&sentence),
-                })
-                .collect(),
-            online,
-        }
+        QueueList::of(entries, online, remaining_ms, locale).into()
     }
-}
-
-/// The wait each entry shows, which also decides whether the list is worth sending again.
-///
-/// `None` for an entry whose machine sent no figure to state one from, and for every entry while
-/// the playing song's time left is not known.
-#[must_use]
-pub fn queue_waits(entries: &[QueueEntryDto], remaining_ms: Option<u32>) -> Vec<Option<Wait>> {
-    entries
-        .iter()
-        .map(|entry| {
-            let remaining_ms = remaining_ms?;
-            entry
-                .ahead_ms
-                .map(|ahead_ms| Wait::of(remaining_ms, ahead_ms))
-        })
-        .collect()
 }
 
 // -- sharing a folder, and carrying the collection to a file -------------------------------------
@@ -1771,23 +1553,8 @@ pub struct RestoreDonePage {
     pub chrome: Chrome,
     /// The header.
     pub head: StepHead,
-    /// `142 songs added`.
-    pub added: String,
-    /// `168 read from 4 folders, 26 already here, 1 folder created`.
-    pub detail: String,
-    /// Songs this device's catalog cannot show, dropped before the write.
-    pub left_out: Option<String>,
-    /// Which of those were left out, and what would fix each — one line per remedy.
-    ///
-    /// Empty in the ordinary case. Beside [`Self::left_out`] rather than replacing it: that line
-    /// says how many went missing in total, these say which ones can be explained.
-    pub unplaced: Vec<String>,
-    /// Lines in the file that were not song numbers at all.
-    pub unreadable: Option<String>,
-    /// `That file was written by a newer version, and this one read what it could.`
-    ///
-    /// `None` normally — a format number is reported, never enforced.
-    pub format_note: Option<String>,
+    /// What came of it.
+    pub report: Restored,
 }
 
 /// The share root for a folder.
@@ -1943,6 +1710,8 @@ mod tests {
             initial: None,
             artist: None,
             folder: None,
+            offers_initials: true,
+            offers_song_actions: true,
             extra: false,
             package_problems: Vec::new(),
             list: ListBlock {
@@ -1977,63 +1746,5 @@ mod tests {
             !offline.contains("book.pdf"),
             "the offline remote has no machine to ask: {offline}"
         );
-    }
-
-    #[test]
-    fn a_refusal_is_said_in_the_language_the_page_is_in() {
-        let refusal = RemoteError::Unavailable {
-            code: "no_key_video".to_owned(),
-            message: "this machine does not change the key of a video song".to_owned(),
-        };
-        assert_eq!(
-            message_for(&refusal, Locale::English).text,
-            "Key change is not available for video songs."
-        );
-        // The article agrees with the noun, which is why the kind is an argument and not part of a
-        // sentence the machine composed.
-        assert_eq!(
-            message_for(&refusal, Locale::BrazilianPortuguese).text,
-            "Não é possível mudar o tom de músicas em vídeo."
-        );
-    }
-
-    #[test]
-    fn the_machines_own_words_never_reach_the_page() {
-        // The whole point of the code. A machine composes in English because it has no idea who is
-        // reading; putting its sentence on the page is how English ends up inside a Portuguese one.
-        for (code, message) in [
-            ("no_key_video", "a video song has no key to change"),
-            ("nothing_playing", "nothing is playing"),
-            ("invented_by_a_later_version", "some new sentence"),
-        ] {
-            let toast = message_for(
-                &RemoteError::Unavailable {
-                    code: code.to_owned(),
-                    message: message.to_owned(),
-                },
-                Locale::BrazilianPortuguese,
-            );
-            assert!(
-                !toast.text.contains(message),
-                "`{code}` put the machine's own words on the page: {}",
-                toast.text
-            );
-            assert!(!toast.text.is_empty(), "`{code}` said nothing at all");
-        }
-    }
-
-    #[test]
-    fn a_code_from_a_newer_machine_degrades_to_what_it_used_to_say() {
-        // Not a fault and not a blank: `error-unavailable` is the sentence every one of these had
-        // before any of them had a name, which is exactly what an older build should fall back to.
-        let toast = message_for(
-            &RemoteError::Unavailable {
-                code: "invented_by_a_later_version".to_owned(),
-                message: "whatever it said".to_owned(),
-            },
-            Locale::BrazilianPortuguese,
-        );
-        assert_eq!(toast.text, "A máquina não pode fazer isso agora.");
-        assert_eq!(toast.level, "toast-warn", "a refusal is not a red failure");
     }
 }

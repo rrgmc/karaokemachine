@@ -1,4 +1,4 @@
-//! The shapes the templates render.
+//! The shapes an interface of the remote draws.
 //!
 //! A thin layer over `km-api`'s DTOs rather than a replacement for them: a row is the API's
 //! [`SongDto`] plus the one thing only the remote knows — whether this phone has starred it.
@@ -12,6 +12,7 @@
 use std::fmt;
 
 use km_api::dto::{NowPlayingDto, QueueEntryDto, SettingsDto, SongDto, StateDto, TransportDto};
+use km_queue::Wait;
 use km_songcode::SongCode;
 use serde::{Deserialize, Serialize};
 
@@ -128,7 +129,7 @@ impl SongRow {
             .map(|query| {
                 format!(
                     "https://www.youtube.com/results?search_query={}",
-                    crate::prefs::encode(&query)
+                    crate::escape::encode(&query)
                 )
             })
             .unwrap_or_default()
@@ -156,15 +157,17 @@ fn youtube_query(title: &str, artist: Option<&str>) -> Option<String> {
     }
 }
 
-/// An entry in the queue, as the page draws it.
+/// An entry in the queue, as an interface draws it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct QueueRow {
     /// The API's entry.
     pub entry: QueueEntryDto,
-    /// Whether it is the first one, which cannot move up.
-    pub first: bool,
-    /// Whether it is the last one, which cannot move down.
-    pub last: bool,
+    /// Whether it can move up: the machine is reachable and this is not the first one.
+    pub can_move_up: bool,
+    /// Whether it can move down: the machine is reachable and this is not the last one.
+    pub can_move_down: bool,
+    /// Whether it can be removed: the machine is reachable.
+    pub can_remove: bool,
     /// How long until it starts, as a sentence in the reader's language.
     ///
     /// `None` where the machine sent no figure to state one from.
@@ -202,6 +205,23 @@ impl QueueRow {
     pub fn seat(&self) -> Option<u64> {
         self.entry.seat
     }
+}
+
+/// The wait each entry shows, which also decides whether the list is worth sending again.
+///
+/// `None` for an entry whose machine sent no figure to state one from, and for every entry while
+/// the playing song's time left is not known.
+#[must_use]
+pub fn queue_waits(entries: &[QueueEntryDto], remaining_ms: Option<u32>) -> Vec<Option<Wait>> {
+    entries
+        .iter()
+        .map(|entry| {
+            let remaining_ms = remaining_ms?;
+            entry
+                .ahead_ms
+                .map(|ahead_ms| Wait::of(remaining_ms, ahead_ms))
+        })
+        .collect()
 }
 
 /// Everything the player card draws.

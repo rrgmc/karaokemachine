@@ -10,7 +10,7 @@
 name: KaraokeRemote
 
 # The languages the shell's own five screens are in. The *page* carries its own catalogs and is not
-# affected by this — see `crates/remote/km-remote-pages/i18n/`.
+# affected by this — see `crates/remote/km-remote-flows/i18n/`.
 #
 # **Both `.lproj` folders have to be named here**, or the bundle ships one language and resolves
 # every key to itself. Apple's tooling infers the list from what is on disk only inside Xcode's UI,

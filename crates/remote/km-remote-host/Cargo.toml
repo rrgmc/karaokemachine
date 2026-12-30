@@ -18,8 +18,8 @@ name = "km_remote_host"
 workspace = true
 
 [dependencies]
-# The server itself, and **no locator implementation** -- the workspace entry turns that crate's
-# default off, and this one names nothing to turn it back on. So `find::Mdns` does not exist as far
+# The server itself, which is the `pages` feature, and **no locator implementation** -- the workspace
+# entry turns that crate's default off, and this one names nothing to turn `mdns` back on. So `find::Mdns` does not exist as far
 # as this code is concerned, which makes "the host chooses" a compile-time fact rather than a
 # convention: there is no default in here to fall back to.
 #
@@ -27,7 +27,7 @@ workspace = true
 # `sm-discover` unconditionally, so it is linked either way. What it buys is that no code path in
 # this crate can reach `ServiceDaemon::new()`, which is what matters on a platform that will not let
 # it work.
-km-remote-core = { workspace = true }
+km-remote-core = { workspace = true, features = ["pages"] }
 tokio = { workspace = true }
 tracing = { workspace = true }
 

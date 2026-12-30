@@ -42,9 +42,9 @@ use tracing_subscriber::util::SubscriberInitExt as _;
 
 /// This library's own tracing target, asked of cargo rather than typed out.
 ///
-/// `km_remote` today. Its two companions in the filter string cannot be derived here — see the
-/// note in [`Cli::log_filter`] — and export their own [`km_remote_core::LOG_TARGET`] and
-/// [`km_remote_core::PAGES_LOG_TARGET`] instead.
+/// `km_remote` today. Its three companions in the filter string cannot be derived here — see the
+/// note in [`Cli::log_filter`] — and export their own [`km_remote_core::LOG_TARGET`],
+/// [`km_remote_core::FLOWS_LOG_TARGET`] and [`km_remote_core::PAGES_LOG_TARGET`] instead.
 const SELF_TARGET: &str = env!("CARGO_CRATE_NAME");
 
 /// What this program calls itself to the ECAppLog viewer, which labels each connection with it.
@@ -151,13 +151,14 @@ impl Cli {
     /// seconds forever while the machine is switched off, which is the state this remote is built to
     /// be useful in.
     ///
-    /// **`-v` raises all three crates, and that grouping is the point.** `km_remote_pages` is the
-    /// templates and handlers and `km_remote_core` is now where every reconnect, import and
-    /// discovery message comes from — between them they are almost everything this program has to
-    /// say about itself — so raising only `km_remote` would make `-v` quieter than a reader asking
-    /// for it expects. The three rise together because all three are this one
-    /// program talking about itself; they are separate crates for the sake of Android and iOS, not
-    /// because a person watching a log cares where the boundary is.
+    /// **`-v` raises all four crates, and that grouping is the point.** `km_remote_pages` is the
+    /// templates and handlers, `km_remote_flows` is the steps behind them and what a machine's events mean, and
+    /// `km_remote_core` is where every reconnect, import and discovery message comes from. Between
+    /// them they are almost everything this program has to say about itself, so raising only
+    /// `km_remote` would make `-v` quieter than a reader asking for it expects. The four rise
+    /// together because all four are this one program talking about itself; they are separate crates
+    /// for the sake of Android and iOS, not because a person watching a log cares where the boundary
+    /// is.
     ///
     /// The `RUST_LOG` check is spelled out rather than deferred to
     /// `EnvFilter::try_from_default_env`, matching `km-app`: the two differ on a malformed filter,
@@ -166,19 +167,20 @@ impl Cli {
         if let Ok(filter) = std::env::var("RUST_LOG") {
             return filter;
         }
-        // Three crates named in one string, and only the first can be asked of cargo here:
-        // `CARGO_CRATE_NAME` answers for whoever is compiling. The other two export the name
+        // Four crates named in one string, and only the first can be asked of cargo here:
+        // `CARGO_CRATE_NAME` answers for whoever is compiling. The other three export the name
         // themselves, so a rename cannot leave this filter pointing at a target that is not there —
         // which is silence rather than an error, and therefore the kind of fault that survives.
-        let (own, core, pages) = (
+        let (own, core, flows, pages) = (
             SELF_TARGET,
             km_remote_core::LOG_TARGET,
+            km_remote_core::FLOWS_LOG_TARGET,
             km_remote_core::PAGES_LOG_TARGET,
         );
         match self.verbose {
             0 => "info".to_owned(),
-            1 => format!("info,{own}=debug,{core}=debug,{pages}=debug"),
-            _ => format!("debug,{own}=trace,{core}=trace,{pages}=trace"),
+            1 => format!("info,{own}=debug,{core}=debug,{flows}=debug,{pages}=debug"),
+            _ => format!("debug,{own}=trace,{core}=trace,{flows}=trace,{pages}=trace"),
         }
     }
 }
@@ -740,21 +742,21 @@ mod tests {
         };
         // The one that matters: a shipped build says nothing at `debug` unless asked.
         assert_eq!(filter(0), "info");
-        // And all three crates come up together — between them `km_remote_core` and `km_remote_pages` are
+        // And all four crates come up together — between them the three libraries are
         // almost everything this program has to say about itself, so raising only the shell would
         // make `-v` quieter than the old default in a way nobody asked for.
         assert_eq!(
             filter(1),
-            "info,km_remote=debug,km_remote_core=debug,km_remote_pages=debug"
+            "info,km_remote=debug,km_remote_core=debug,km_remote_flows=debug,km_remote_pages=debug"
         );
         assert_eq!(
             filter(2),
-            "debug,km_remote=trace,km_remote_core=trace,km_remote_pages=trace"
+            "debug,km_remote=trace,km_remote_core=trace,km_remote_flows=trace,km_remote_pages=trace"
         );
         // Beyond the ladder is the top of it, not a panic.
         assert_eq!(
             filter(5),
-            "debug,km_remote=trace,km_remote_core=trace,km_remote_pages=trace"
+            "debug,km_remote=trace,km_remote_core=trace,km_remote_flows=trace,km_remote_pages=trace"
         );
     }
 

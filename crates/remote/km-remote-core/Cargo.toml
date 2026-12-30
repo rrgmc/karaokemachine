@@ -1,6 +1,6 @@
 [package]
 name = "km-remote-core"
-description = "The offline karaoke remote as a library: the mirror, the favorites, the machine client, and a server with no command line in it"
+description = "The offline karaoke remote as a library: the mirror, the favorites, the machine client, and optionally a server with no command line in it"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -22,7 +22,16 @@ name = "km_remote_core"
 path = "src/lib.rs"
 
 [features]
-default = ["mdns"]
+default = ["mdns", "pages"]
+# The web pages, and the HTTP server that answers with them.
+#
+# **On for every host that opens a web view or a browser, and off for a native app**, which opens a
+# `Core` and draws its own screens. Without it neither `km-remote-pages` nor `askama` is compiled.
+# `axum` still is: `km-api` holds the DTOs and the machine's own server in one crate.
+#
+# `cargo km-lint-no-pages` and `cargo km-test-no-pages` build the crate without it. A workspace build
+# cannot: cargo joins the features every member asks for, and the current remote asks for this one.
+pages = ["dep:km-remote-pages", "dep:km-updates", "dep:axum"]
 # Finding a machine without anybody typing an address.
 #
 # **Default-on and separable**, and what the separability buys is the `Mdns` *implementation* rather
@@ -52,11 +61,13 @@ mdns = ["dep:mdns-sd"]
 sweep = ["dep:if-addrs"]
 
 [dependencies]
-# The pages. Everything a person sees comes from here; this crate is the half that knows where the
-# songs are kept and how to reach a machine.
-km-remote-pages = { workspace = true }
+# The pages. Everything a person sees in the current remote comes from here; this crate is the half
+# that knows where the songs are kept and how to reach a machine. Optional; see the `pages` feature.
+km-remote-pages = { workspace = true, optional = true }
+# The traits this crate implements, the types in their signatures, and the feed of updates.
+km-remote-flows = { workspace = true }
 # The daily check for a newer release, which an installed remote runs and hands to the pages.
-km-updates = { workspace = true }
+km-updates = { workspace = true, optional = true }
 # The DTOs on the wire, parsed rather than re-described. See the header of `km-api`'s `dto` module.
 km-api = { workspace = true }
 km-songcode = { workspace = true }
@@ -70,7 +81,7 @@ km-song = { workspace = true }
 # re-exports `SongKind` from it; named here because this crate uses it directly.
 km-kmpkg = { workspace = true }
 
-axum = { workspace = true }
+axum = { workspace = true, optional = true }
 tokio = { workspace = true }
 async-trait = { workspace = true }
 # Talking to a machine. No TLS, deliberately: this speaks to a box on the same home network over
@@ -109,6 +120,8 @@ tracing = { workspace = true }
 
 [dev-dependencies]
 km-testkit = { workspace = true }
+# Serving that machine double on a loopback port, whether or not `pages` is on.
+axum = { workspace = true }
 # A machine double served over the routes every host shares, for `tests/library_mode.rs`. The same
 # crate as the normal dependency, with the feature that builds the double.
 km-api = { workspace = true, features = ["testing"] }

@@ -102,6 +102,26 @@ Four traits are the seam:
 They are `async` and used as `dyn`, which is the whole reason `async-trait` is a dependency. The mode
 is a compile-time fact per binary, but making forty handlers generic over it would buy nothing.
 
+**The steps behind a button are in `km-remote-flows`, and a handler only calls them.** `Flows` holds
+the four traits, and each step is a method on it. *Play now*, for example, is `Flows::add_song`: it
+queues the song, moves it to the front, then skips or plays. The rules for a step are the same
+everywhere:
+
+- It takes plain typed input. `Phone` is what one phone holds: its language, its token, its singers
+  and the packages it hides. The pages read it from cookies.
+- It checks the phone's access level itself, through `Flows::permit`. `Offers::at` says what to draw
+  at a level.
+- It answers with a typed result, and the interface decides how to draw it. *Already in the queue*
+  is one of the results of `add_song`, not a page.
+- A sentence in a result is a finished `String` in the phone's language. `Said` is a sentence with
+  its tone, which the pages draw as a toast.
+- What a phone must keep, such as a singer that was just registered, comes back in the result as
+  `Kept`. The pages write it to a cookie.
+
+`handlers.rs` keeps what only a web page has: the query string, the cookies, the choice of fragment,
+and the pump that feeds the event stream. The steps are tested in `km-remote-flows` against one set
+of fakes, in `testing.rs`.
+
 **A hidden package reaches every catalog query as a list of ids.** `BrowseQuery::hidden_packages`
 and the `hidden` argument of `Songs::artists`, `languages` and `tags` come from the `km_hidden`
 cookie through `Prefs::read`, and never from a link. Both catalogs turn the list into
@@ -249,7 +269,7 @@ machine when it says no.
   `GET /access` when the connection dot turns on, replaces the `access-` class on `<body>`, and
   fires `km:requests` and `km:singers`.
 
-`Server::open` asks the network about a stale record in a task of its own. `Radar::poke` on a
+`Core::open` asks the network about a stale record in a task of its own. `Radar::poke` on a
 `Sweep` is the whole sweep, six seconds when nothing answers, and the host publishes its port only
 after `open` returns.
 
@@ -432,8 +452,10 @@ unless a rescan filled it, so nothing can leave a stale recommendation on screen
 
 ## The core, and why a `main` is not portable
 
-`km-remote-core` holds the mirror, the favorites database, the machine client, discovery, sync and
-the server. `km-remote` is the desktop's command line, data directory, banner and window.
+`km-remote-core` holds the mirror, the favorites database, the machine client, discovery and sync.
+`Core` is all of those, open. With the `pages` feature, on by default, the crate also holds `Server`:
+a `Core`, a socket, and the pages. `km-remote` is the desktop's command line, data directory, banner
+and window.
 
 **The rule the split enforces is one sentence: a `main` is the one part of a server that does not
 travel.** It reads `argv`, derives paths, installs a log subscriber, prints, and blocks on Ctrl-C, and
@@ -449,6 +471,23 @@ being a type of its own is what makes `bind: 0` answerable, which a phone needs 
 an app cannot argue over a fixed port; it is also why `Bound::url()` is the loopback form and not the
 bound address formatted, since `0.0.0.0:8179` is a fine thing to bind and not a thing anything can
 connect to.
+
+**A native app holds a `Core` and builds without `pages`.** Then `km-remote-pages`, `askama` and
+`km-updates` are not in the tree. `axum` still is, because `km-api` holds the DTOs and the machine's own
+server in one crate. It costs compile time and nothing in the app: in a release library for
+`aarch64-apple-ios` that opens a `Core`, the linker kept 1 KB of it out of 5.3 MB, and none of
+`km-api`'s routes, handlers or server.
+
+The four phases become three calls: `open`, `start` and `shutdown`. `follow` hands the updates to a
+listener, `copying` says how far a copy of the catalog is, and `resume` tries the machine at once when
+the app comes back to the front. A page opening its event stream calls the same function.
+
+**Every task the remote runs belongs to its `Core`.** `shutdown` ends them and waits for them, and
+dropping the `Core` ends them without waiting. A phone's process outlives the remote inside it, so a
+task that only the end of the process would stop is a second reconnecting client the next time the
+app opens. `tests/no_socket.rs` counts the tasks left. Two things are not tasks and do outlive it: a
+search that has begun runs to its own time limit on a blocking thread, and the mDNS daemon of a
+`find::Mdns` stays until the process ends, so a host keeps one locator and passes it again.
 
 **Discovery is a trait and could not have been a `cfg`.** An mDNS browse on Android sees nothing
 unless Java holds a multicast lock; on iOS it needs a prompt only the application can raise. The
@@ -510,6 +549,11 @@ Six things that each decided a piece of the design:
   *offline* remote has no machine to follow at all and needs the hub regardless; one hub means one set
   of renderers across both modes; and a page that opened its own socket to the machine would hold one
   of a browser's six connections per tab. Kept, with the reasoning corrected rather than the code.
+- **What an event means is decided once, in `km_remote_flows::feed`, and drawn twice.** `feed::run`
+  turns the machine's events into typed updates: player, position, queue, connection, requests and
+  singers. The web pump renders each into fragments, and a native app hands them to its screens. The
+  feed says a position is `due` once a second at most. The pump also looks at the ones between, because
+  it compares the card it rendered.
 - **The state event is split, and that is why nothing needs `hx-preserve`.** The player *card* is
   republished only when the song or the settings actually change; the elapsed time and progress bar are
   a separate fragment sent at most once a second. The reference implementation replaced the whole card
@@ -518,13 +562,13 @@ Six things that each decided a piece of the design:
 - **The latest value of every state-bearing event is replayed to a new subscriber**, and the queue
   *count* is a different event from the queue *list* — one event cannot be swapped into two places, and
   the badge is on every page while the list is on one.
-- **The pump holds the queue between two events, and sends the list again when a wait changes.** A
+- **The feed holds the queue between two events, and sends the list again when a wait changes.** A
   row's wait is `ahead_ms` plus the time left in the playing song, and the two arrive on two events.
-  `QueueFeed` keeps the entries from `queue_changed` and the time left from each `state`. Once a
+  `feed::Queue` keeps the entries from `queue_changed` and the time left from each `state`. Once a
   second it compares the waits with the ones it sent, as `km_queue::Wait` values. The list goes out
   only when one differs, because the list holds the row buttons. `QueueBlock` is built per language,
   because each wait is a sentence with a figure in it. `queue_changed` arrives before the first
-  `state` of a new song. So `QueueFeed::replace` takes the whole length of an entry that left the
+  `state` of a new song. So `Queue::replace` takes the whole length of an entry that left the
   head as the time left.
 - **A favorites folder is assembled in Rust, not in SQL.** It is a bounded personal list, so pushing
   an `id IN (...)` into the catalog would put the remote's furniture inside the machine's catalog
@@ -683,8 +727,8 @@ one without the other makes the remote answer every browse with `no such column`
 
 ## A folder as a code, and the collection as a file
 
-Two formats, one write. `km_remote_pages::share` encodes one folder as decimal digits;
-`km_remote_pages::backup` carries the whole collection as JSON; both end at
+Two formats, one write. `km_remote_flows::share` encodes one folder as decimal digits;
+`km_remote_flows::backup` carries the whole collection as JSON; both end at
 `Favorites::add_songs`, which is `INSERT OR IGNORE` in one transaction and cannot remove anything.
 The *why* of each is a decision entry — this is what the code does and what was measured doing it.
 
@@ -729,9 +773,9 @@ the mirror copies and nothing holds a copy of this, so the columns arrive by `AL
 empty. That is safe precisely because a null resolves exactly as every favorite did before the
 columns existed.
 
-**Both live in `km-remote-pages` rather than in `km-remote-core`, and the layering settles it rather
-than taste**: the core implements the traits this crate defines, so it depends on this one and never
-the reverse. The handlers are the only caller either has.
+**Both live in `km-remote-flows` rather than in `km-remote-core`, and the layering settles it rather
+than taste**: the core implements the traits `km-remote-flows` defines, so it depends on that crate
+and never the reverse.
 
 **They are entered from different places, which is the one thing about them that is not common.**
 Sharing is offered by a folder's own header in `_browse.html`; the backup is a `.big-choice` on
@@ -756,13 +800,18 @@ the `viewBox` the module count and the browser rasterizes at whatever the screen
 library's own `shape-rendering="crispEdges"` keeping the modules square. A 25-module code comes out
 33 units square, which is the quiet zone the standard requires being drawn rather than trimmed.
 
-`qrcode` takes `default-features = false, features = ["svg"]` here. The defaults are two renderers,
+**The step hands over the modules, and each interface paints them.** `Flows::folder_code` answers with
+a `CodePicture`: how many modules a side has, and which of them are dark. The pages turn that into the
+SVG, and a native app draws the squares itself. Both leave the four light modules around the code
+that a reader needs, because the picture does not hold them.
+
+`qrcode` takes `default-features = false, features = ["svg"]` in the pages. The defaults are two renderers,
 and the `image` one would pull that crate into a library compiled into the appliance's binary, an
 APK and an iOS app for a page none of them draws. The `svg` feature is string formatting with no
 dependency at all. The workspace entry had to lose its defaults for a member to be able to say that
 — cargo refuses `default-features = false` on a member whose workspace entry does not already
-declare it — which turned out to be an improvement: `km-display` and the machine use `QrCode::new`
-and `to_colors` and want neither renderer.
+declare it — which turned out to be an improvement: `km-display`, the machine and
+`km-remote-flows` use `QrCode::new` and `to_colors` and want neither renderer.
 
 **The end-to-end check is worth describing because it is the one nobody runs by accident.** Encode a
 folder, fetch `code.svg`, parse its one-rect-per-module path back into a bitmap, and hand that to
@@ -1039,9 +1088,9 @@ wires 24 templates.
 composed in Rust through `Catalog::msg_with` and arrives as a field, which is the rule `model.rs`
 already states about formatting: arithmetic in markup is where it stops being testable. `ListBlock`'s
 count, the empty-list table, every toast and badge, the per-row song counts and the machine card's
-copy count are all composed that way; `Mode::label_key`, `Mode::placeholder_key`,
-`PlayerView::title_key` and `MachineBlock::how_key` return a key for the markup to render, which is
-the same rule where the choice is a `match` rather than an interpolation.
+two sentences are all composed that way; `Mode::label_key`, `Mode::placeholder_key` and
+`PlayerView::title_key` return a key for the markup to render, which is the same rule where the
+choice is a `match` rather than an interpolation.
 
 ### Rendering a refusal
 

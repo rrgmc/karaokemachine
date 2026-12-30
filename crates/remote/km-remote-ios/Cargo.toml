@@ -31,6 +31,6 @@ km-remote-host = { workspace = true }
 # the discovery seam. Apple has required `com.apple.developer.networking.multicast` since iOS 14 and
 # grants it only after a manually reviewed request; without it an mDNS browse does not fail, it
 # finds nothing and reports success. `find::Sweep` asks each address on the subnet instead.
-km-remote-core = { workspace = true, features = ["sweep"] }
+km-remote-core = { workspace = true, features = ["sweep", "pages"] }
 tracing = { workspace = true }
 tracing-subscriber = { workspace = true }

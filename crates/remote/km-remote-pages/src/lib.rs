@@ -11,7 +11,7 @@
 //!   switched off, which is the reason it exists.
 //!
 //! The difference between them is [`Capabilities`] and the implementations behind
-//! [`machine`]'s three traits. **The templates branch on capabilities, never on a mode**, so moving
+//! `km_remote_flows::machine`'s traits. **The templates branch on capabilities, never on a mode**, so moving
 //! one feature between the modes is a line here rather than an edit to the markup.
 //!
 //! This is server-rendered HTML with htmx, not a JSON client — the same shape as
@@ -28,17 +28,20 @@
 /// having stopped working.
 pub const LOG_TARGET: &str = env!("CARGO_CRATE_NAME");
 
-pub mod backup;
 pub mod form;
 pub mod handlers;
 mod icons;
-pub mod machine;
-pub mod model;
+#[cfg(test)]
+mod markup;
 pub mod prefs;
-pub mod share;
 pub mod sse;
 pub mod views;
-pub mod words;
+
+/// The two file formats, whose routes this crate serves.
+pub use km_remote_flows::{backup, share};
+/// The rest of `km-remote-flows` that every module here draws from. Private, so another crate names
+/// `km_remote_flows` itself.
+use km_remote_flows::{feed, machine, model, words};
 
 use std::sync::Arc;
 
@@ -201,7 +204,7 @@ pub struct Remote {
     pub capabilities: Capabilities,
     // **There is no guard here and no `/login` page.** Nothing the singer's remote serves is an
     // admin action, and a phone opens at the room level. Each write handler checks the phone's
-    // level through `Machine::access` before it acts. See `handlers::permit`.
+    // level through `Machine::access` before it acts. See `Flows::permit`.
     /// What the browser tab shows, as PNG bytes served at `/static/icon.png`.
     ///
     /// Defaults to [`ICON_MACHINE_PNG`], so the mode that is *inside* the machine needs to say

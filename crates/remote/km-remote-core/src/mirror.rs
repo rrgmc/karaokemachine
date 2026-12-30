@@ -19,7 +19,7 @@ use km_api::dto::SongDto;
 use km_catalog::search::push_package_exclusion;
 use km_catalog::{escape_like, fts_match_query};
 pub(crate) use km_catalog::{has_column, has_table};
-use km_remote_pages::machine::{
+use km_remote_flows::machine::{
     ArtistFilter, ArtistRow, BrowseQuery, LanguageRow, Miss, Order, PackageRow, RemoteError,
     Resolution, SongPage, SongRef, Songs, TagRow,
 };

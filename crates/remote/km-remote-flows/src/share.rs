@@ -9,8 +9,7 @@
 //!
 //! **In this crate rather than in `km-remote-core`, and the layering decides it**: the core
 //! implements the traits this crate defines, so it depends on this one and never the other way
-//! about. The handlers are the only caller, and a fourth crate under `crates/remote/` to hold one
-//! file would be a crate nobody could place.
+//! about.
 //!
 //! # The format
 //!
@@ -27,7 +26,7 @@
 //! The sibling project picked an all-digit payload because `rsc.io/qr` selects one encoding mode
 //! for an entire string, so a single letter anywhere would push a payload of hundreds of characters
 //! out of QR's numeric mode — 3⅓ bits a character — into byte mode's 8, and cost roughly two and a
-//! half times the size. **That premise does not hold here.** [`qrcode::QrCode::new`] calls
+//! half times the size. **That premise does not hold here.** `qrcode::QrCode::new` calls
 //! `push_optimal_data`, which segments the payload and picks a mode per segment, so a name in byte
 //! mode beside its codes in numeric mode is what the library would produce on its own.
 //!

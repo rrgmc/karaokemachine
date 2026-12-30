@@ -133,6 +133,8 @@ km-songcode = { workspace = true }
 # differs is `Capabilities` and what stands behind its three traits -- here, the catalog and the
 # controller this process already owns. See `src/remote.rs`.
 km-remote-pages = { workspace = true }
+# Those traits and the types in their signatures, and the message id for each refusal code.
+km-remote-flows = { workspace = true }
 # The remote's three traits are `dyn` and `async`; implementing them needs the same macro they were
 # declared with.
 async-trait = { workspace = true }

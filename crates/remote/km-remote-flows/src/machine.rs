@@ -11,7 +11,7 @@
 //! * [`Machine`] is playback: the queue, the transport, the settings, and the event stream. This is
 //!   the one that can be *absent*, and [`Connection`] is how a page says so.
 //! * [`Favorites`] is the offline app's own collection. It has no online implementation at all —
-//!   see the `Capabilities` on [`Remote`](crate::Remote) — because a favorites list living on an
+//!   see the `Capabilities` on `km_remote_pages::Remote` — because a favorites list living on an
 //!   appliance under a television would be a shared list nobody owns.
 //! * [`Connect`] is *which* machine, and the three ways of changing it. Offline only too, and for a
 //!   stronger reason than the last one: online there is nothing to choose between, because the
@@ -183,7 +183,7 @@ pub mod codes {
 /// **Facts, not a sentence.** `Connect::connect_to`, `use_found` and `refresh` used to answer
 /// `Ok(String)` — `Now using {url}. Copied {n} songs from the machine.` — composed in a crate with
 /// no catalog, so that sentence appeared verbatim on a page in any language. The url and the count
-/// travel; [`crate::handlers`] writes the words.
+/// travel; `km-remote-pages`' handlers write the words.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Copied {
     /// The address now in use, where this was a move rather than a refresh of the one in hand.
@@ -259,7 +259,7 @@ pub enum Order {
 /// enough to need SQL's help.
 ///
 /// What *is* shared is the part that is subtle: both implementations turn `text` into an FTS5 MATCH
-/// string with [`km_catalog::fts_match_query`], so neither reinvents the escaping that stops
+/// string with `km_catalog::fts_match_query`, so neither reinvents the escaping that stops
 /// `AC/DC` being a syntax error and `rock 'n' roll` being three operators.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct BrowseQuery {
@@ -811,7 +811,7 @@ pub struct MachineStatus {
     /// Whether looking on the network is a thing this build can do at all.
     ///
     /// False under a locator that finds nothing by construction. A Rescan button that can only ever
-    /// answer "nothing found" is the grayed-out star [`Capabilities`](crate::Capabilities) exists to
+    /// answer "nothing found" is the grayed-out star `km_remote_pages::Capabilities` exists to
     /// avoid, so where this is false the button is **absent** rather than disabled.
     pub can_browse: bool,
 }
@@ -906,7 +906,7 @@ pub struct Offer {
 /// Which machine this device talks to, and the four ways of changing that.
 ///
 /// **Absent in the online mode**, where the machine is this process — see
-/// [`Capabilities::connection`](crate::Capabilities::connection). It is a fourth trait beside
+/// `km_remote_pages::Capabilities::connection`. It is a fourth trait beside
 /// [`Songs`], [`Machine`] and [`Favorites`] for the same reason those three are separate: this
 /// crate cannot see `km-remote-core`, where a locator, a mirror and a data directory live, and the
 /// online mode has none of them to lend it.

@@ -167,11 +167,17 @@ crates/
                            # km-remote-ios is one, and a shim crate so that the desktop and
                            # Android crate above keeps its two crate-types.
   remote/                  # the singer's remote: one set of pages, five hosts
+    km-remote-flows/       # the remote with no interface: the four traits, the models, the words
+                           # and their catalogs, the folder codes, the backup file, the steps behind
+                           # each button and screen, and the feed that turns a machine's events into
+                           # updates. No askama and no route, so a remote with native screens can
+                           # link it.
     km-remote-pages/       # askama templates + htmx handlers serving BOTH modes, with
                            # `Capabilities` as the seam. Linked into karaokemachine for the
                            # online remote at `/` and into km-remote for the offline one.
     km-remote-core/        # the offline remote as a library: mirror, favorites, machine client,
-                           # discovery, and a server with no `main` in it
+                           # discovery. `Core` is all of it with no socket; the `pages` feature
+                           # adds `Server`, with no `main` in it
     km-remote-host/        # what a host has to drive: the four phases, the process-wide
                            # singleton, the non-blocking stop. No platform in any of it.
     km-remote/         # the desktop shell: clap, directories, km-console, tokio::signal
@@ -333,7 +339,7 @@ crate here. `km-audio` rather than `km-engine`, an engine of what.
 alternatives — `song`, `api`, `audio` — are names other people's crates already have.
 
 **`crates/`' five folders are the dependency layering, written down.** The graph is six clean layers,
-and a flat listing of twenty-two peers says none of that. Worse, six of those names begin
+and a flat listing of twenty-two peers says none of that. Worse, seven of those names begin
 `km-remote-`, so an alphabetical listing reads as a third remote by volume. The folders are
 organizational and enforce nothing — `remote/km-remote-pages` depending on `machine/km-api` is
 correct.
@@ -378,12 +384,13 @@ They look identical in a grep, and only one of them is free to move.
 and a test asserting the string still passes; `-v` simply stops printing.
 
 So those names are derived rather than typed. A crate's own target is `env!("CARGO_CRATE_NAME")`.
-The ones named from elsewhere use an exported `LOG_TARGET` from `km-remote-pages`, `km-remote-core`
-and `km-api`. `CARGO_CRATE_NAME` answers only for whoever is compiling, and an example is its own
-crate.
+The ones named from elsewhere use an exported `LOG_TARGET` from `km-remote-flows`,
+`km-remote-pages`, `km-remote-core` and `km-api`. `CARGO_CRATE_NAME` answers only for whoever is
+compiling, and an example is its own crate.
 
-`km-remote-core` re-exports the pages' as `PAGES_LOG_TARGET`. None of the three mobile and desktop
-shells depends on that crate directly, and a dependency edge is too much to add for a string.
+`km-remote-core` re-exports the pages' as `PAGES_LOG_TARGET` and the flows' as `FLOWS_LOG_TARGET`.
+None of the three mobile and desktop shells depends on those crates directly, and a dependency edge is
+too much to add for a string.
 **The tests keep their literals on purpose.** With the name derived in the code and spelled in the
 test, a rename fails loudly in one place rather than silently in none.
 
