@@ -289,6 +289,12 @@ async fn the_queue_and_the_player() {
         .expect("moves");
     assert_eq!(moved.said, None);
     assert_eq!(moved.queue[1].id, queue[2].id);
+    let dragged = session
+        .change_queue(queue[2].id, QueueMove::To { place: 3 })
+        .await
+        .expect("moves");
+    assert_eq!(dragged.queue[2].id, queue[2].id);
+    assert_eq!(dragged.queue[2].place, 3);
     let gone = session
         .change_queue(-1, QueueMove::Remove)
         .await
@@ -303,6 +309,13 @@ async fn the_queue_and_the_player() {
         .await
         .expect("changes the volume");
     assert_eq!(louder.now.volume_percent, 40);
+
+    // Three quick presses are three steps, although each counts from what the machine has.
+    let up = || session.control(Control::KeyUp);
+    let (one, two, three) = tokio::join!(up(), up(), up());
+    let mut keys = [one, two, three].map(|answer| answer.expect("a step").now.key);
+    keys.sort();
+    assert_eq!(keys, ["+1", "+2", "+3"]);
 
     // Another language says everything again.
     session

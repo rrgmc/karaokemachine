@@ -116,6 +116,9 @@ struct Shared {
     /// Held while a step reads what this phone keeps and changes it. Two songs asked for at once
     /// would otherwise register two singers on a phone that has none.
     choosing: AsyncMutex<()>,
+    /// Held during a press on the player or on the queue. Most presses count from what the machine
+    /// has, such as one semitone up, and two of them at once would count from the same place.
+    pressing: AsyncMutex<()>,
 }
 
 /// What the screens were last told, without the words, so that another language can say it again.
@@ -554,9 +557,10 @@ impl Session {
             .await
     }
 
-    /// Presses a control.
+    /// Presses a control. Presses are done one after the other, so quick ones add up.
     pub async fn control(&self, control: Control) -> Result<ControlAnswer, SessionError> {
         self.call(|shared| async move {
+            let _pressing = shared.pressing.lock().await;
             let phone = shared.preferences.phone();
             let answer = shared.flows.control(&phone, control.into()).await;
             Ok(ControlAnswer::of(answer, phone.locale))
@@ -573,13 +577,14 @@ impl Session {
         .await
     }
 
-    /// Moves an entry one place, or removes it.
+    /// Moves an entry, or removes it.
     pub async fn change_queue(
         &self,
         entry: i64,
         change: QueueMove,
     ) -> Result<QueueAnswer, SessionError> {
         self.call(|shared| async move {
+            let _pressing = shared.pressing.lock().await;
             let phone = shared.preferences.phone();
             Ok(shared
                 .flows
@@ -844,6 +849,7 @@ impl Session {
                 latest: Mutex::default(),
                 people: Notify::new(),
                 choosing: AsyncMutex::default(),
+                pressing: AsyncMutex::default(),
             }),
             engine: Mutex::new(Some(engine)),
         }))

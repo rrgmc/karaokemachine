@@ -164,6 +164,14 @@ away, and the screens keep what they have. It sends only what differs from what 
 it sees and none of several, and that changes no connection. `Session::machines_in_sight` reads what the
 looks so far turned up, and asks nobody.
 
+**Presses on the player and the queue run one after another.** Each step reads the key, the tempo or the
+queue from the machine and then sends the next value. Three quick presses on *key up* at once would
+read the same key and move it once. `Session` therefore holds one lock over such a step.
+
+**A screen holds still while somebody changes it.** The machine tells its state four times a second, so
+an update that left before a press can arrive after its answer. An app shows the answer, and shows what
+the feed told in the meantime half a second later. In Swift that is `Held`.
+
 **The words are resolved before they cross.** `Session::set_language` sends everything again, from the
 last values it holds, so a new language needs no answer from the machine.
 
