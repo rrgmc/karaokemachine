@@ -3,8 +3,8 @@
 //! **This is a struct because two callers need exactly these six things.**
 //! `Core::machine_watch` wants the client, the locator, the data directory, the mirror, the
 //! force-refresh flag and whether a machine was named — six separate `Core` fields cloned into one
-//! `async move` — and the machine card wants the same six. One value with a
-//! name beats a capture list written out twice.
+//! `async move` — and the machine card wants the same six. One value with a name beats a capture list
+//! written out twice.
 //!
 //! What it adds beyond the gathering is that **`pinned` can change while the program runs.** A
 //! command-line flag is not the only thing that pins a machine: a person typing an address into a
@@ -330,15 +330,9 @@ impl Link {
     /// **Two copies can run at once**, because a change of machine does not wait for the copy of the
     /// machine it leaves. [`copying`](Self::copying) follows the one that began last.
     pub(crate) async fn copy_from(&self, api: &Api) -> Result<sync::Outcome, RemoteError> {
-        let mine = self.copies.fetch_add(1, Ordering::Relaxed) + 1;
-        let tell = |now: Copying| {
-            if self.copies.load(Ordering::Relaxed) == mine {
-                self.copying.send_replace(now);
-            }
-        };
-        tell(Copying::Asking);
+        let mut telling = Telling::begin(self);
         let copied = sync::refresh_telling(api, &self.mirror, self.force_refresh, |copied, of| {
-            tell(Copying::Songs { copied, of });
+            telling.tell(Copying::Songs { copied, of });
         })
         .await;
         match copied {
@@ -349,11 +343,11 @@ impl Link {
                 if let Some(id) = &refreshed.id {
                     self.answered(id, refreshed.name);
                 }
-                tell(Copying::Done(refreshed.outcome.clone()));
+                telling.end(Copying::Done(refreshed.outcome.clone()));
                 Ok(refreshed.outcome)
             }
             Err(error) => {
-                tell(Copying::Failed(error.clone()));
+                telling.end(Copying::Failed(error.clone()));
                 Err(error)
             }
         }
@@ -369,6 +363,48 @@ impl Link {
             sync::Outcome::AlreadyCurrent { songs } => CopyOutcome::AlreadyCurrent(songs),
             sync::Outcome::Imported { songs, .. } => CopyOutcome::Imported(songs),
         })
+    }
+}
+
+/// One copy of the catalog, reporting where it is.
+///
+/// **A copy can be given up half way**: the screen that asked for it closed, or the remote stopped.
+/// Its future is then dropped and says nothing more, so dropping this is what ends the report.
+struct Telling<'a> {
+    link: &'a Link,
+    mine: u64,
+    ended: bool,
+}
+
+impl<'a> Telling<'a> {
+    fn begin(link: &'a Link) -> Self {
+        let telling = Self {
+            link,
+            mine: link.copies.fetch_add(1, Ordering::Relaxed) + 1,
+            ended: false,
+        };
+        telling.tell(Copying::Asking);
+        telling
+    }
+
+    /// Says it, unless a later copy has begun.
+    fn tell(&self, now: Copying) {
+        if self.link.copies.load(Ordering::Relaxed) == self.mine {
+            self.link.copying.send_replace(now);
+        }
+    }
+
+    fn end(&mut self, how: Copying) {
+        self.ended = true;
+        self.tell(how);
+    }
+}
+
+impl Drop for Telling<'_> {
+    fn drop(&mut self) {
+        if !self.ended {
+            self.tell(Copying::Idle);
+        }
     }
 }
 
@@ -1107,5 +1143,33 @@ mod tests {
     async fn refreshing_before_a_machine_is_found_says_so() {
         let (_dir, link) = linked("norefresh", Arc::new(find::NoLocator), false);
         assert!(matches!(link.refresh().await, Err(RemoteError::Offline(_))));
+    }
+
+    /// A copy whose caller gives up says so, and an older copy cannot speak over a later one.
+    #[tokio::test]
+    async fn a_copy_given_up_half_way_is_not_reported_as_running() {
+        // Accepts and never answers, so the copy waits for as long as it is let.
+        let silent = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("a loopback port");
+        let api = Api::new(format!("http://{}", silent.local_addr().expect("bound")));
+        let (_dir, link) = linked("copy-given-up", Arc::new(StubLocator::new(None)), false);
+        let copying = link.copying();
+
+        let gave_up =
+            tokio::time::timeout(std::time::Duration::from_millis(50), link.copy_from(&api)).await;
+        assert!(gave_up.is_err(), "the machine never answered");
+        assert_eq!(*copying.borrow(), Copying::Idle);
+
+        let older = Telling::begin(&link);
+        let later = Telling::begin(&link);
+        drop(older);
+        assert_eq!(
+            *copying.borrow(),
+            Copying::Asking,
+            "the later one is running"
+        );
+        drop(later);
+        assert_eq!(*copying.borrow(), Copying::Idle);
     }
 }

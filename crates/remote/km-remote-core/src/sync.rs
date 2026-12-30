@@ -91,7 +91,7 @@ pub struct Refreshed {
 /// Where a copy of the catalog is, for somebody waiting for it.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub enum Copying {
-    /// No copy has begun in this run.
+    /// No copy has begun in this run, or the last one was given up before it ended.
     #[default]
     Idle,
     /// The machine has been asked whether anything changed.

@@ -341,9 +341,9 @@ impl Core {
     /// Opens the two databases and finds a machine. Starts nothing that follows it: see
     /// [`start`](Self::start).
     ///
-    /// The machine lookup runs under `spawn_blocking`: a [`Locator`] is a
-    /// blocking call by design, and looking for a television that is switched off would otherwise
-    /// stall the whole runtime for a second and a half.
+    /// The machine lookup runs under `spawn_blocking`: a [`Locator`] is a blocking call by design, and
+    /// looking for a television that is switched off would otherwise stall the whole runtime for a
+    /// second and a half.
     pub async fn open(config: Config) -> Result<Self> {
         std::fs::create_dir_all(&config.data_dir)
             .with_context(|| format!("creating {}", config.data_dir.display()))?;
