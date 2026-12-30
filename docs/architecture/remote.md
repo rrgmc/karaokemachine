@@ -160,6 +160,10 @@ requests or singers after a gap. The session therefore asks for them, and for th
 connection arrives online and when one of them may have changed. It asks nothing while the machine is
 away, and the screens keep what they have. It sends only what differs from what it sent before.
 
+**Several machines on a first start are told by nobody.** `Core::machine_watch` takes the only machine
+it sees and none of several, and that changes no connection. `Session::machines_in_sight` reads what the
+looks so far turned up, and asks nobody.
+
 **The words are resolved before they cross.** `Session::set_language` sends everything again, from the
 last values it holds, so a new language needs no answer from the machine.
 

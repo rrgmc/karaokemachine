@@ -641,3 +641,4 @@ native-open-settings = Open Settings
 native-try-again = Try again
 native-not-ready = This part is not in this app yet.
 native-not-ready-hint = Use the KM Remote app for it, or the machine's page in a web browser.
+native-several-found = More than one karaoke machine was found. Select yours.

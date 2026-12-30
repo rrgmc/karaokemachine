@@ -563,3 +563,4 @@ native-open-settings = Abrir os Ajustes
 native-try-again = Tentar de novo
 native-not-ready = Esta parte ainda não está neste aplicativo.
 native-not-ready-hint = Para isso, use o aplicativo KM Remote ou a página da máquina no navegador.
+native-several-found = Foi encontrada mais de uma máquina de karaokê. Escolha a sua.
