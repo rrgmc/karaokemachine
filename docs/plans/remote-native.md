@@ -171,10 +171,10 @@ app was run on a simulator or device against a real machine, not only compiled.
 - [x] `km-remote-native` with the session, the calls, the updates and the preferences file.
 - [x] Rust tests against `km_api`'s `TestMachine`: start, queue a song, lose the machine, find it
       again.
-- [ ] One Swift test and one Kotlin test on the desktop that load the library, call it and receive an
+- [x] One Swift test and one Kotlin test on the desktop that load the library, call it and receive an
       update. The Kotlin test comes this early so that a fault in the bindings is found before
       Android starts.
-- [ ] The library builds for the iOS device and simulator, macOS, and both Android ABIs. Check that
+- [x] The library builds for the iOS device and simulator, macOS, and both Android ABIs. Check that
       the Android libraries support 16 KB memory pages, UniFFI's JNA dependency included.
 - [x] The icon and color tool, with its check.
 
