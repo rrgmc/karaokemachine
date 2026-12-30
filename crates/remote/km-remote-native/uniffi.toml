@@ -14,7 +14,6 @@ package_name = "com.rrgmc.karaokemachine.remotenative.core"
 cdylib_name = "km_remote_native"
 generate_immutable_records = true
 mutable_records = ["BrowseRequest"]
-android = true
-# `java.lang.ref.Cleaner` needs API 33, and the app starts at 26.
-android_cleaner = false
+# The app starts at API 26, and `java.lang.ref.Cleaner` needs 33. JNA's own cleaner then frees what
+# an app forgot to. The same Kotlin runs on a desktop, which is where its test is.
 java_8_compatible = true

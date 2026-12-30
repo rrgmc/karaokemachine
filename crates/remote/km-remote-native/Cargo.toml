@@ -26,7 +26,7 @@ default = []
 sweep = ["km-remote-core/sweep"]
 mdns = ["km-remote-core/mdns"]
 # The two generators under `src/bin/`. They run on the computer that builds, and are never in an app.
-bindgen = ["uniffi/cli"]
+bindgen = ["uniffi/cli", "uniffi/cargo-metadata"]
 
 [[bin]]
 name = "uniffi-bindgen"

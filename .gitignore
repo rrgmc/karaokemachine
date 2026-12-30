@@ -126,3 +126,17 @@ ports/machine/ios/ffmpeg.yml
 
 # Working folder for hand-run verification: sample videos, built packages, throwaway data dirs.
 /scratch/
+
+# The native remote's Rust core and its bindings, which `tools/port/remote-native/*/core.sh` write.
+ports/remote-native/apple/Frameworks/
+ports/remote-native/apple/Bindings/
+ports/remote-native/apple/build/
+ports/remote-native/android/app/src/main/jniLibs/
+ports/remote-native/android/app/build/
+ports/remote-native/android/build/
+ports/remote-native/android/.gradle/
+ports/remote-native/android/.kotlin/
+ports/remote-native/android/local.properties
+crates/remote/km-remote-native/tests/kotlin/.gradle/
+crates/remote/km-remote-native/tests/kotlin/.kotlin/
+crates/remote/km-remote-native/tests/kotlin/build/
