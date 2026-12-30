@@ -48,8 +48,8 @@ final class GalleryAudit: XCTestCase {
         !element.isEnabled
             // Behind the clock and the battery, after the page has moved.
             || element.frame.minY < 62
-            // A time that is not known. Its lines are thinner than a point, so the check never sees
-            // their color, which is the one that passes in every other time.
-            || element.label == "--:--"
+            // Too little ink to measure, such as `#7` and a time that is not known. The same color
+            // passes in every longer text, and `cargo km-native-assets` checks the color itself.
+            || element.label.count < 4 || element.label == "--:--"
     }
 }

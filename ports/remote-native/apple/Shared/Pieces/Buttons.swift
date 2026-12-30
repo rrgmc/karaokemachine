@@ -6,7 +6,7 @@ enum ButtonKind: CaseIterable {
     case main
     /// An action on what the button stands beside: a blue tint.
     case soft
-    /// Everything else: grey, so that the filled one is seen.
+    /// Everything else: gray, so that the filled one is seen.
     case plain
     /// A switch that is on, such as the star of a favorite: amber.
     case now

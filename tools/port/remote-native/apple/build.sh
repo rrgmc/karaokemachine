@@ -178,6 +178,8 @@ targets:
   SharedMac:
     dependencies:
       - target: KmRemoteNative_macOS
+        # Said, because XcodeGen links a static library into an application alone.
+        link: true
       - framework: Frameworks/KmRemoteNative.xcframework
         embed: false
     settings:
