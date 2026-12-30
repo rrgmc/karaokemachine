@@ -15,7 +15,8 @@
 //! | [`browse`] | a page of songs, artists or folders, with its filters |
 //! | [`queue`] | the queue with its waits, moving an entry, and adding a song |
 //! | [`player`] | the song that plays, and every control over it |
-//! | [`singers`] | asking for a song as one of this phone's singers |
+//! | [`singers`] | the singers on this phone, and the songs each one asked for |
+//! | [`host`] | running the evening: the singers, the requests, and adding songs for people |
 //!
 //! **Nothing here names HTML, a cookie or a route.** An interface that is not a web page links this
 //! crate and gets none of the three. `axum` is in the dependency tree all the same, through `km-api`,
@@ -27,6 +28,7 @@ pub mod access;
 pub mod backup;
 pub mod browse;
 pub mod escape;
+pub mod host;
 pub mod machine;
 pub mod model;
 pub mod phone;

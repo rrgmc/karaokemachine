@@ -21,6 +21,7 @@ use axum::response::{Html, IntoResponse, Response};
 use km_api::dto::QueueEntryDto;
 use km_remote_flows::access::access_key;
 use km_remote_flows::browse::{ArtistLine, FolderLine};
+use km_remote_flows::host::{HostLists, HostSinger};
 use km_remote_flows::player::NowCard;
 use km_remote_flows::queue::QueueView;
 use km_remote_flows::said::{Said, Tone};
@@ -1190,7 +1191,7 @@ pub struct HostPage {
     /// What is playing, with the transport always open.
     pub nowbar: NowBar,
     /// The singers and the requests that wait.
-    pub lists: HostLists,
+    pub lists: HostListsBlock,
     /// The queue, which is the same fragment the Queue tab draws.
     pub queue: QueueBlock,
     /// The song a host sent here from the Songs tab, drawn under the song box ready to add. Its
@@ -1213,7 +1214,7 @@ pub struct SentSong {
 /// [`crate::sse::REQUESTS`] or [`crate::sse::SINGERS`] arrives.
 #[derive(Template)]
 #[template(path = "_host_lists.html")]
-pub struct HostLists {
+pub struct HostListsBlock {
     /// Whether the machine holds an evening it kept across a restart, and waits for a choice.
     pub kept: bool,
     /// Whether a phone may ask for a song.
@@ -1224,19 +1225,15 @@ pub struct HostLists {
     pub waiting: Vec<WaitingSong>,
 }
 
-/// One singer, as the host's tab draws it.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct HostSinger {
-    /// The seat's id.
-    pub id: u64,
-    /// The name, or `Guest 4`.
-    pub label: String,
-    /// Whether a phone holds the seat.
-    pub phone: bool,
-    /// Whether the singer has a name, which a seat needs before a phone can take it.
-    pub named: bool,
-    /// The singer's songs, as one sentence: sung, in the queue and waiting.
-    pub counts: String,
+impl From<HostLists> for HostListsBlock {
+    fn from(lists: HostLists) -> Self {
+        Self {
+            kept: lists.kept,
+            accepting: lists.accepting,
+            singers: lists.singers,
+            waiting: lists.waiting,
+        }
+    }
 }
 
 /// The songs that wait for their singer's turn, below the queue on the Queue tab.

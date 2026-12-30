@@ -26,8 +26,6 @@ sm-locale = { workspace = true, features = ["askama"] }
 # `Tag`, which reads the tags out of a link, and the check that a hidden package's id is one a build
 # makes.
 km-kmpkg = { workspace = true }
-# `text::fold`, which finds a singer by a name typed with no accents.
-km-song = { workspace = true }
 # The installed remote's notice that a newer release is out, drawn on the Setup tab. Only a host
 # that hands one over with `Remote::with_updates` has it; the machine's own remote does not.
 km-updates = { workspace = true }

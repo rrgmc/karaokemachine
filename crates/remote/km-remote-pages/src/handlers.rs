@@ -25,18 +25,18 @@ use axum::extract::{Path, Query, State};
 
 use axum::http::{HeaderMap, StatusCode, header};
 use axum::response::{Html, IntoResponse, Redirect, Response};
-use km_api::Access;
 use km_api::dto::QueueEntryDto;
 use km_queue::Wait;
 use km_remote_flows::Flows;
+use km_remote_flows::access::HOST;
 use km_remote_flows::browse::{BrowseRequest, BrowseRows, PAGE};
-use km_remote_flows::phone::{Kept, hidden_packages, tidy_singer};
+use km_remote_flows::host::{HostAnswer, RequestChange, SingerChange};
+use km_remote_flows::phone::{Kept, hidden_packages};
 use km_remote_flows::player::Control;
 use km_remote_flows::queue::{QueueMove, SongAction, SongMark, SongOutcome, queue_waits};
 use km_remote_flows::said::{Said, say};
 use km_remote_flows::sentences::{song_count, unplaced_lines};
-use km_remote_flows::singers::{Naming, WaitingSong, singer_label};
-use km_song::text::fold;
+use km_remote_flows::singers::Naming;
 use km_songcode::SongCode;
 use qrcode::EcLevel;
 use serde::Deserialize;
@@ -45,14 +45,12 @@ use tokio::sync::broadcast::error::RecvError;
 
 use crate::form;
 
-use crate::machine::{
-    BrowseQuery, Connection, FolderRow, Miss, RemoteError, Scanned, SongRef, Transport,
-};
+use crate::machine::{Connection, FolderRow, Miss, RemoteError, Scanned, SongRef};
 use crate::model::{Mode, PlayerView};
 use crate::prefs::{self, Prefs};
 use crate::views::{
-    self, AskAgain, BackupPage, Badge, Banner, BrowseBlock, BrowsePage, Chrome, Conn, HostLists,
-    HostPage, HostSinger, HostSongs, ListBlock, MachineBlock, MineBlock, NowBar, NowPage,
+    self, AskAgain, BackupPage, Badge, Banner, BrowseBlock, BrowsePage, Chrome, Conn,
+    HostListsBlock, HostPage, HostSongs, ListBlock, MachineBlock, MineBlock, NowBar, NowPage,
     PackageSetting, PackagesPage, PlayerBlock, PositionBlock, QueueBlock, QueueCount, QueuePage,
     RestoreDonePage, RestorePage, RowsBlock, SetupPage, ShareConfirmPage, ShareDonePage, SharePage,
     ShareReceivePage, ShareSendPage, Sheet, SingerName, SongActions, SongLine, Star, StepHead,
@@ -342,16 +340,6 @@ pub async fn access_level(State(state): State<Remote>, headers: HeaderMap) -> Re
         .access
         .to_string()
         .into_response()
-}
-
-/// Refuses unless this phone's level reaches `needed`. See [`Flows::permit`].
-async fn permit(state: &Remote, prefs: &Prefs, needed: Access) -> Result<(), RemoteError> {
-    flows(state).permit(&prefs.phone(), needed).await
-}
-
-/// [`permit`] for a page rather than a command: a machine that is away is not asked.
-async fn permit_to_draw(state: &Remote, prefs: &Prefs, needed: Access) -> Result<(), RemoteError> {
-    flows(state).permit_to_draw(&prefs.phone(), needed).await
 }
 
 /// Everything a full page needs around its content.
@@ -1447,82 +1435,6 @@ pub struct Sure {
 
 // -- the host's tab ------------------------------------------------------------------------------
 
-/// The host's two lists, as the machine holds them now.
-async fn host_lists(state: &Remote, locale: Locale) -> HostLists {
-    let words = crate::words::messages(locale);
-    let (singers, list) = if state.machine.answering().await {
-        let known = state.machine.singers().await;
-        (
-            known.map(|known| known.singers).unwrap_or_default(),
-            state.machine.requests().await.ok(),
-        )
-    } else {
-        (Vec::new(), None)
-    };
-    let requests = list
-        .as_ref()
-        .map(|list| list.requests.as_slice())
-        .unwrap_or_default();
-    let sung = list
-        .as_ref()
-        .map(|list| list.sung.as_slice())
-        .unwrap_or_default();
-    let label = |id: u64| {
-        singers
-            .iter()
-            .find(|singer| singer.id == id)
-            .map(|singer| singer_label(singer, locale))
-            .unwrap_or_default()
-    };
-    use km_api::dto::RequestStateDto as State;
-    let count = |id: u64, state: State| {
-        requests
-            .iter()
-            .filter(|request| request.singer == id && request.state == state)
-            .count() as i64
-    };
-    HostLists {
-        kept: list.as_ref().is_some_and(|list| list.waiting_for_host),
-        accepting: list.as_ref().is_none_or(|list| list.accepting),
-        singers: singers
-            .iter()
-            .map(|singer| HostSinger {
-                id: singer.id,
-                label: singer_label(singer, locale),
-                phone: singer.phone,
-                named: singer.name.is_some(),
-                counts: words
-                    .msg_with(
-                        "host-singer-counts",
-                        &[
-                            (
-                                "sung",
-                                (sung
-                                    .iter()
-                                    .filter(|sung| sung.singer == Some(singer.id))
-                                    .count() as i64)
-                                    .into(),
-                            ),
-                            ("queued", count(singer.id, State::Queued).into()),
-                            ("waiting", count(singer.id, State::Waiting).into()),
-                        ],
-                    )
-                    .into_owned(),
-            })
-            .collect(),
-        waiting: requests
-            .iter()
-            .filter(|request| request.state == State::Waiting)
-            .map(|request| WaitingSong {
-                id: request.id,
-                title: request.title.clone(),
-                singer: label(request.singer),
-                singer_id: request.singer,
-            })
-            .collect(),
-    }
-}
-
 /// `GET /waiting` — the songs that wait for their singer's turn, which the Queue tab asks for again
 /// when the requests change. Every phone reads it, as every phone reads the queue.
 pub async fn waiting(State(state): State<Remote>, headers: HeaderMap) -> Response {
@@ -1538,12 +1450,8 @@ async fn waiting_block(state: &Remote, locale: Locale) -> WaitingBlock {
 }
 
 /// The host's lists as an answer, with a toast where the machine refused.
-async fn host_answer(state: &Remote, locale: Locale, result: Result<(), RemoteError>) -> Response {
-    let lists = host_lists(state, locale).await;
-    match result {
-        Ok(()) => views::page(&lists, locale),
-        Err(error) => views::with_toast(&lists, views::message_for(&error, locale), locale),
-    }
+fn host_answer(answer: HostAnswer, locale: Locale) -> Response {
+    page_and_say(&HostListsBlock::from(answer.lists), answer.said, locale)
 }
 
 /// `GET /host` — the tab a host runs the night from.
@@ -1556,14 +1464,15 @@ pub async fn host(
 ) -> Response {
     let prefs = Prefs::read(&headers);
     let locale = prefs.locale;
-    if permit_to_draw(&state, &prefs, Access::Host).await.is_err() {
+    let steps = flows(&state);
+    if steps.permit_to_draw(&prefs.phone(), HOST).await.is_err() {
         return Redirect::to("/setup").into_response();
     }
     let chrome = chrome(&state, "host", &prefs).await;
-    let screen = flows(&state).queue_screen(locale).await;
+    let screen = steps.queue_screen(locale).await;
     let queue = QueueBlock::from(screen.queue);
     let nowbar = NowBar::of(screen.playing);
-    let lists = host_lists(&state, locale).await;
+    let lists = steps.host_lists(&prefs.phone()).await.lists.into();
     // A song sent from the Songs tab is looked up by its number, so the box holds that song and no
     // other with a similar title. A number that finds nothing opens the tab as usual.
     let sent = match sent.song {
@@ -1606,8 +1515,8 @@ pub struct HostSent {
 /// either changes.
 pub async fn host_lists_fragment(State(state): State<Remote>, headers: HeaderMap) -> Response {
     let prefs = Prefs::read(&headers);
-    let allowed = permit_to_draw(&state, &prefs, Access::Host).await;
-    host_answer(&state, prefs.locale, allowed).await
+    let answer = flows(&state).host_lists(&prefs.phone()).await;
+    host_answer(answer, prefs.locale)
 }
 
 /// What a host typed to find a song.
@@ -1618,9 +1527,6 @@ pub struct HostSearch {
     pub q: String,
 }
 
-/// How many songs a host's search shows. A host types more to narrow it.
-const HOST_SONGS: usize = 8;
-
 /// `GET /host/songs?q=` — the songs a host's search found.
 pub async fn host_songs(
     State(state): State<Remote>,
@@ -1628,25 +1534,11 @@ pub async fn host_songs(
     headers: HeaderMap,
 ) -> Response {
     let prefs = Prefs::read(&headers);
-    let text = search.q.trim();
-    let songs = if text.is_empty() || permit(&state, &prefs, Access::Host).await.is_err() {
-        Vec::new()
-    } else {
-        state
-            .songs
-            .search(&BrowseQuery {
-                text: Some(text.to_owned()),
-                limit: HOST_SONGS,
-                ..BrowseQuery::default()
-            })
-            .await
-            .map(|page| page.songs)
-            .unwrap_or_default()
-    };
+    let songs = flows(&state).host_songs(&prefs.phone(), &search.q).await;
     views::page(
         &HostSongs {
             songs,
-            asked: !text.is_empty(),
+            asked: !search.q.trim().is_empty(),
         },
         prefs.locale,
     )
@@ -1654,9 +1546,7 @@ pub async fn host_songs(
 
 /// `POST /host/add/{number}` — a song for the singer whose name is in the box.
 ///
-/// **Typing a name finds a singer first, and makes a new one when none matches.** The comparison
-/// is the machine's own: no case, no accents. A new one is a singer with no phone. The rule then
-/// gives the song that singer's turn, whatever order the host enters songs in.
+/// See [`Flows::host_add`] for how the name finds its singer.
 pub async fn host_add(
     State(state): State<Remote>,
     Path(number): Path<SongCode>,
@@ -1664,58 +1554,9 @@ pub async fn host_add(
     body: String,
 ) -> Response {
     let prefs = Prefs::read(&headers);
-    let locale = prefs.locale;
-    let words = crate::words::messages(locale);
-    if let Err(refused) = permit(&state, &prefs, Access::Host).await {
-        return views::toast_only(views::message_for(&refused, locale), locale);
-    }
-    let Some(name) = form::field(&body, "singer")
-        .as_deref()
-        .and_then(tidy_singer)
-    else {
-        return views::toast_only(Toast::warn(words.msg("host-needs-singer")), locale);
-    };
-    let key = fold(&name);
-    let found = state.machine.singers().await.ok().and_then(|known| {
-        known
-            .singers
-            .into_iter()
-            .find(|singer| singer.name.as_deref().is_some_and(|held| fold(held) == key))
-    });
-    let singer = match found {
-        Some(singer) => Ok(singer),
-        None => state.machine.create_singer(Some(&name)).await,
-    };
-    // The toast says the name the machine holds, which is how the screen will show it.
-    let name = singer
-        .as_ref()
-        .ok()
-        .and_then(|singer| singer.name.clone())
-        .unwrap_or(name);
-    let asked = match singer {
-        Ok(singer) => state.machine.request_for(singer.id, number).await,
-        Err(error) => Err(error),
-    };
-    match asked {
-        Ok(request) => {
-            let key = if request.state == km_api::dto::RequestStateDto::Waiting {
-                "host-added-waiting"
-            } else {
-                "host-added-queued"
-            };
-            views::toast_only(
-                Toast::good(words.msg_with(
-                    key,
-                    &[
-                        ("title", request.title.as_str().into()),
-                        ("name", name.as_str().into()),
-                    ],
-                )),
-                locale,
-            )
-        }
-        Err(error) => views::toast_only(views::message_for(&error, locale), locale),
-    }
+    let typed = form::field(&body, "singer").unwrap_or_default();
+    let said = flows(&state).host_add(&prefs.phone(), number, &typed).await;
+    views::toast_only(said.into(), prefs.locale)
 }
 
 /// `POST /host/requests/{request}/{action}` — `decline`, `accept` or `next`.
@@ -1725,16 +1566,16 @@ pub async fn host_request(
     headers: HeaderMap,
 ) -> Response {
     let prefs = Prefs::read(&headers);
-    let result = match permit(&state, &prefs, Access::Host).await {
-        Err(refused) => Err(refused),
-        Ok(()) => match action.as_str() {
-            "decline" => state.machine.decline(request).await.map(|_| ()),
-            "accept" => state.machine.accept(request, false).await.map(|_| ()),
-            "next" => state.machine.accept(request, true).await.map(|_| ()),
-            _ => return (StatusCode::NOT_FOUND, "no such action").into_response(),
-        },
+    let change = match action.as_str() {
+        "decline" => RequestChange::Decline,
+        "accept" => RequestChange::Accept,
+        "next" => RequestChange::AcceptNext,
+        _ => return (StatusCode::NOT_FOUND, "no such action").into_response(),
     };
-    host_answer(&state, prefs.locale, result).await
+    let answer = flows(&state)
+        .change_request(&prefs.phone(), request, change)
+        .await;
+    host_answer(answer, prefs.locale)
 }
 
 /// `POST /host/singers/{singer}/{action}` — `reissue`, `remove` or `merge`.
@@ -1747,19 +1588,17 @@ pub async fn host_singer(
     body: String,
 ) -> Response {
     let prefs = Prefs::read(&headers);
-    let result = match permit(&state, &prefs, Access::Host).await {
-        Err(refused) => Err(refused),
-        Ok(()) => match action.as_str() {
-            "reissue" => state.machine.reissue_singer(singer).await.map(|_| ()),
-            "remove" => state.machine.remove_singer(singer).await.map(|_| ()),
-            "merge" => match form::field(&body, "into").and_then(|id| id.trim().parse().ok()) {
-                Some(into) => state.machine.merge_singers(singer, into).await.map(|_| ()),
-                None => Err(RemoteError::NotFound),
-            },
-            _ => return (StatusCode::NOT_FOUND, "no such action").into_response(),
-        },
+    let into = form::field(&body, "into").and_then(|id| id.trim().parse().ok());
+    let change = match (action.as_str(), into) {
+        ("reissue", _) => SingerChange::Reissue,
+        ("remove", _) => SingerChange::Remove,
+        ("merge", Some(into)) => SingerChange::Merge { into },
+        _ => return (StatusCode::NOT_FOUND, "no such action").into_response(),
     };
-    host_answer(&state, prefs.locale, result).await
+    let answer = flows(&state)
+        .change_singer(&prefs.phone(), singer, change)
+        .await;
+    host_answer(answer, prefs.locale)
 }
 
 /// `POST /host/accepting/{switch}` — `on` or `off`.
@@ -1769,27 +1608,17 @@ pub async fn host_accepting(
     headers: HeaderMap,
 ) -> Response {
     let prefs = Prefs::read(&headers);
-    let result = match permit(&state, &prefs, Access::Host).await {
-        Err(refused) => Err(refused),
-        Ok(()) => state
-            .machine
-            .set_accepting(switch == "on")
-            .await
-            .map(|_| ()),
-    };
-    host_answer(&state, prefs.locale, result).await
+    let answer = flows(&state)
+        .accept_requests(&prefs.phone(), switch == "on")
+        .await;
+    host_answer(answer, prefs.locale)
 }
 
 /// `POST /host/continue` — play, for a machine that waits with an evening it kept.
-///
-/// The machine starts the first song of the kept queue, and its wait ends with that.
 pub async fn host_continue(State(state): State<Remote>, headers: HeaderMap) -> Response {
     let prefs = Prefs::read(&headers);
-    let result = match permit(&state, &prefs, Access::Host).await {
-        Err(refused) => Err(refused),
-        Ok(()) => state.machine.transport(Transport::Play).await.map(|_| ()),
-    };
-    host_answer(&state, prefs.locale, result).await
+    let answer = flows(&state).continue_evening(&prefs.phone()).await;
+    host_answer(answer, prefs.locale)
 }
 
 /// `POST /host/reset` — a new evening.
@@ -1798,14 +1627,9 @@ pub async fn host_continue(State(state): State<Remote>, headers: HeaderMap) -> R
 /// own singers are gone with the rest.
 pub async fn host_reset(State(state): State<Remote>, headers: HeaderMap) -> Response {
     let prefs = Prefs::read(&headers);
-    let locale = prefs.locale;
-    let result = match permit(&state, &prefs, Access::Host).await {
-        Err(refused) => Err(refused),
-        Ok(()) => state.machine.reset_evening().await.map(|_| ()),
-    };
-    match result {
-        Ok(()) => (StatusCode::OK, [("hx-refresh", "true")]).into_response(),
-        Err(error) => views::toast_only(views::message_for(&error, locale), locale),
+    match flows(&state).new_evening(&prefs.phone()).await.said {
+        None => (StatusCode::OK, [("hx-refresh", "true")]).into_response(),
+        Some(said) => views::toast_only(said.into(), prefs.locale),
     }
 }
 
