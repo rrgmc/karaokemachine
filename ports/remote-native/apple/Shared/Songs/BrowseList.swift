@@ -176,6 +176,9 @@ final class BrowseList {
                 take(answer)
                 if let row = top, row >= count { top = Self.header }
                 if let row = goal, row >= count { goal = nil }
+                // What stands above the rows can be higher than the screen. The first row is right below it,
+                // so this is no guess, and it brings rows onto the screen.
+                if goal != nil { top = 0 }
                 if let row = selected, row >= count { selected = nil }
             } catch {
                 if mine == turn { failure = sentence(error) }

@@ -164,7 +164,7 @@ final class ListTests: XCTestCase {
         await model.list.settled()
         XCTAssertEqual(model.list.filters.text, "lan")
         XCTAssertEqual(model.list.count, 150, "a page after the row, too")
-        XCTAssertEqual(model.list.top, BrowseList.header, "nothing scrolls before rows are drawn")
+        XCTAssertEqual(model.list.top, 0, "the first row comes first, and the place when rows are drawn")
         XCTAssertTrue(model.list.isOnItsWay)
         await model.keepPlace()
         XCTAssertEqual(session.places.last?.row, 98, "a place that is kept now is the same one")

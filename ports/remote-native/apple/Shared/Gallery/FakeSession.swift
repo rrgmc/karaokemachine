@@ -203,12 +203,13 @@ extension Samples {
     /// A page of a list. `nonisolated`, because the fake answers from any thread.
     nonisolated static func browse(
         songs: [SongRecord], more: Bool = false, summary: String = "", empty: String = "Nothing matches.",
-        languages: [LanguageChoice] = [], tags: [TagChoice] = [], initials: Bool = true
+        languages: [LanguageChoice] = [], tags: [TagChoice] = [], initials: Bool = true,
+        problems: [String] = []
     ) -> Browse {
         Browse(
             rows: .songs(songs: songs), more: more, total: nil, summary: summary, empty: empty,
             folderName: nil, notHere: [], languages: languages, tagChoices: tags, offersInitials: initials,
-            packageProblems: [])
+            packageProblems: problems)
     }
 
     nonisolated static func song(_ number: Int32, _ title: String) -> SongRecord {

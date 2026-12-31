@@ -73,6 +73,10 @@ struct BrowseListView<Header: View>: View {
         .scrollPosition(id: $list.top, anchor: .top)
         // Nobody sees the top of the list on the way to another place.
         .opacity(list.isOnItsWay ? 0 : 1)
+        // A list that is seen matters more than its place. This ends the wait if no row has appeared.
+        .task(id: list.isOnItsWay) {
+            if list.isOnItsWay, (try? await Task.sleep(for: .milliseconds(500))) != nil { list.drawn() }
+        }
     }
 
     /// The count, the packages that the machine refused, or why there is nothing.
