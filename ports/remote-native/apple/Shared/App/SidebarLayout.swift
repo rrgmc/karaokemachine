@@ -92,8 +92,6 @@ struct SidebarLayout: View {
                     title: entry.title(store.words), icon: entry.icon,
                     count: entry == .screen(.queue) ? store.queueCount : 0, isShown: entry == shown
                 )
-                // The entry that has a keyboard's focus is the one that is shown, and its blue says so.
-                .focusEffectDisabled()
                 .tag(entry)
                 .listRowBackground(
                     RoundedRectangle(cornerRadius: 12).fill(Color(.action)).opacity(entry == shown ? 1 : 0)

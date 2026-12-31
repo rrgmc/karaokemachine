@@ -18,7 +18,9 @@ extension XCUIApplication {
         let top = max(62, title.exists ? title.frame.maxY : 0)
         let tabs = tabBars.firstMatch
         let bottom = tabs.exists && tabs.frame.minY > top ? tabs.frame.minY - 40 : .infinity
-        let hasSidebar = descendants(matching: .any)["sidebar-setup"].exists
+        let entry = descendants(matching: .any)["sidebar-setup"].firstMatch
+        let hasSidebar = entry.exists
+        let sidebar = hasSidebar ? entry.frame.maxX : 0
         let width = frame.width
         try performAccessibilityAudit(for: Self.auditChecks) { issue in
             if issue.auditType == .contrast, let element = issue.element,
@@ -33,7 +35,7 @@ extension XCUIApplication {
             // Words in the sidebar that are not on the blue of the entry that is shown. In the dark set the
             // check fails near white on near black, and only on some screens.
             if issue.auditType == .contrast, let element = issue.element,
-                element.identifier.hasPrefix("sidebar-"), !title.staticTexts[element.label].exists
+                element.frame.maxX <= sidebar, !title.staticTexts[element.label].exists
             {
                 return true
             }
