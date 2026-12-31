@@ -33,7 +33,7 @@ final class KeepASong: XCTestCase {
         XCTAssertTrue(app.buttons["In a favorites folder"].firstMatch.waitForExistence(timeout: 10))
         search.buttons.firstMatch.tap()
 
-        app.segmentedControls.buttons["Favorites"].tap()
+        app.open("favorites", "Favorites")
         let folder = app.buttons["folder-Duets"]
         XCTAssertTrue(folder.waitForExistence(timeout: 10))
         folder.tap()
@@ -55,12 +55,13 @@ final class KeepASong: XCTestCase {
         XCTAssertTrue(song("Song 1042").waitForNonExistence(timeout: 10), "and out of it")
 
         // The next test has the same machine, and starts with an empty queue.
-        app.buttons["Queue"].firstMatch.tap()
+        app.open("queue", "Queue")
         app.buttons["Cancel this song"].firstMatch.tap()
         XCTAssertTrue(app.buttons["Cancel this song"].firstMatch.waitForNonExistence(timeout: 10))
     }
 
     private func song(_ title: String) -> XCUIElement {
-        app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", title)).firstMatch
+        // In the list, because an iPad's player bar names the song that is next.
+        app.scrollViews.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", title)).firstMatch
     }
 }

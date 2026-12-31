@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
 #
 # Tests the native remote's iOS app on a simulator: the store and the lists, the path from the
-# first start to a found song, and a song that is queued, moved and removed.
+# first start to a found song, a song that is queued, moved and removed, and the host's evening.
 #
 #   tools/port/remote-native/apple/app-test.sh                       # on an iPhone
 #   tools/port/remote-native/apple/app-test.sh 'iPad (A16)'          # ...or the simulator named
 #   tools/port/remote-native/apple/app-test.sh --audit [simulator]   # and the accessibility audit
 #   tools/port/remote-native/apple/app-test.sh --pictures <folder> [simulator]
 #                                                                    # a picture of each screen instead
+#
+# LOOKS="largest side" takes those pictures alone, of light, dark, largest and side.
 #
 # It compiles the Swift and not the Rust core, so run build.sh first. The machine it talks to is
 # `km-api`'s double on a loopback port, or the one that MACHINE names. A simulator that was off is
@@ -22,13 +24,14 @@ cd "$(dirname "$0")/../../../.."
 DIST_SCRIPT='app-test'
 
 PORT=ports/remote-native/apple
-tests=(-only-testing:UnitTests -only-testing:UITests/FindASong -only-testing:UITests/SingASong)
-tests+=(-only-testing:UITests/KeepASong)
+tests=(-only-testing:UnitTests -only-testing:UITests/FindASong -only-testing:UITests/SingASong
+       -only-testing:UITests/KeepASong -only-testing:UITests/HostAnEvening
+       -only-testing:UITests/NarrowWindow -only-testing:UITests/ChangeTheLanguage)
 name=""
 pictures=""
 while [ $# -gt 0 ]; do
   case "$1" in
-    --audit) tests+=(-only-testing:UITests/GalleryAudit) ;;
+    --audit) tests+=(-only-testing:UITests/GalleryAudit -only-testing:UITests/ScreenAudit) ;;
     --pictures)
       [ $# -gt 1 ] || { echo "$DIST_SCRIPT: --pictures needs a folder" >&2; exit 2; }
       mkdir -p "$2"
@@ -69,7 +72,8 @@ fi
 dist_step "testing the app on $name"
 log="$PORT/build/xcodebuild-test.log"
 # `TEST_RUNNER_` is how xcodebuild passes a variable to the tests.
-if ! TEST_RUNNER_MACHINE="$MACHINE" TEST_RUNNER_PICTURES="$pictures" xcodebuild \
+if ! TEST_RUNNER_MACHINE="$MACHINE" TEST_RUNNER_PICTURES="$pictures" \
+     TEST_RUNNER_LOOKS="${LOOKS:-}" xcodebuild \
       -project "$PORT/KaraokeRemoteNative.xcodeproj" \
       -scheme KaraokeRemoteNative \
       -destination "platform=iOS Simulator,id=$id" \

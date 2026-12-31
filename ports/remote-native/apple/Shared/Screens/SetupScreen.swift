@@ -1,8 +1,7 @@
 import KmRemoteNative
 import SwiftUI
 
-/// The machine, the singers, the access code, the packages and the backup. Milestone 6 adds the rest of
-/// Setup, a section each.
+/// The machine, the singers, the access code, the packages, the backup, the language and the version.
 struct SetupScreen: View {
     @Environment(RemoteStore.self) private var store
 
@@ -16,6 +15,8 @@ struct SetupScreen: View {
                         AccessSection()
                         PackagesSection()
                         BackupSection()
+                        LanguageSection()
+                        VersionLine()
                     }
                     .frame(maxWidth: 640, alignment: .leading)
                     .padding(16)

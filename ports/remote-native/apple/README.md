@@ -25,17 +25,18 @@ press Run in Xcode, which signs with the team in `project.yml`.
 | Path | Holds |
 |---|---|
 | `project.yml` | the targets: the app, `SharedMac`, `UnitTests` and `UITests` |
-| `Shared/App/` | the frame: the store, the tabs, the banner, the words and the local network permission |
+| `Shared/App/` | the frame: the store, the tabs, the sidebar with the player bar, the words and the local network permission |
 | `Shared/Screens/` | one file for each screen |
 | `Shared/Machine/`, `Shared/Songs/` | what those screens are made of |
 | `Shared/Favorites/` | the star and its folders, sharing a folder, the camera, and the backup |
 | `Shared/Sing/` | adding songs, the player card's values, the singers, the access code, and what a lost machine leaves |
+| `Shared/Host/` | the host's evening: the requests, the singers and the form that adds a song for one |
 | `Shared/Pieces/` | the buttons, rows, filters, banners, player and states that every screen is made of |
 | `Shared/Gallery/` | every piece with its samples, in a debug build |
 | `Shared/Generated/` | the icons and colors, from `cargo km-native-assets`. Never edit them |
 | `iOS/` | the app's start, and the two texts that the system shows |
-| `UnitTests/` | the store, the lists and singing, with a made-up session |
-| `UITests/` | the path from the first start to a found song, a song that is queued, moved and removed, and Apple's accessibility audit over the gallery |
+| `UnitTests/` | the store, the lists, singing and hosting, with a made-up session |
+| `UITests/` | the path from the first start to a found song, a song that is queued, moved and removed, the host's evening, Apple's accessibility audit over the gallery and the screens, and the pictures |
 | `Frameworks/`, `Bindings/` | the Rust core and its Swift bindings. The build script writes them, and git ignores them |
 
 **`Shared` compiles for macOS too, so it has no UIKit.** `SharedMac` is the target that checks this. Two
@@ -47,18 +48,26 @@ files are the exception, each with both systems in it: `CodeCamera.swift`, for t
 - **`RemoteStore` is the one store.** It holds the `Session`, is its listener, and has the newest of
   everything the session tells: `now`, `queue`, `singers`, `access` and the rest. A screen takes it with
   `@Environment(RemoteStore.self)`.
-- **A tab's screen is its file in `Shared/Screens/`.** Replace the `NotReadyScreen` in it. `AppTab` has the
-  tab's icon and title already. `.screenTitle(_:)` sets the title.
+- **A tab's screen is its file in `Shared/Screens/`.** `AppTab` has the tab's icon and title.
+  `.screenTitle(_:)` sets the title.
+- **A wide window has `SidebarLayout` in place of the tabs**: the screens in a sidebar, and `PlayerBar`
+  along the bottom. `RootView` chooses: an iPad with room for both, and the Mac at every width. A narrow
+  window of an iPad has the tabs, and so has an iPad with one of the five largest sizes of text. A screen
+  reads `\.hasSidebar` to leave out what the sidebar and the bar have already. `SidebarEntry` is the list
+  of entries.
+- **What a screen remembers on its own is in `ScreenModels`**, so it is still there when a window changes
+  between the two.
 - **An action goes through `store.ask { try await $0.pause() }`.** It answers `nil` after a failure, whose
   sentence is then in the banner. When an answer has a `said`, call `store.say(answer.said)`. The short
   answer on a song's row is `store.mark(number, …)`.
 - **A press on the player goes through `store.adjust`, and one on the queue through `store.change`.** Both
   hold what is shown until the machine has answered, so an update that left before the press does not take
-  it back.
+  it back. The host's presses do the same through `store.changeEvening`.
 - **What the machine tells is drawn only while `store.reach` is `.here`.** Otherwise the screen is
   `MachineAway`. *Songs* and *Setup* go on, because they are about this device.
 - **What the access level hides follows `store.offers`.** It offers nothing until the machine said what
-  this phone may do. The store asks again at each change of `store.tab`.
+  this phone may do. The store asks again at each change of `store.tab`, and `store.screenOpened()` is for
+  another screen on the same tab.
 - **What one screen alone shows is in a model of its own**, as `SongsModel` is. A list of songs reads its
   rows again when `store.songsVersion` changes. A step that changes them, such as a favorite, calls
   `store.songsChanged()`.
@@ -92,6 +101,8 @@ data alone, `-tab <name>` to open on a tab, and `-stage <name>` for a moment tha
   than the area that answers.
 - **A control that this phone may not use is not drawn. One that the song refuses is drawn, disabled
   and explained**, through `unavailable(_:)`.
+- **A text field that shares its line with a button takes `besideItsButton(_:)`.** Without it, a long text
+  moves the button under the field, and the keyboard goes away in the middle of a word.
 - **Its samples have a preview in light, in dark and with the largest text**, and a page in
   `GalleryPage`.
 
@@ -105,8 +116,8 @@ tools/port/remote-native/apple/gallery.sh <folder>                    # an iPhon
 tools/port/remote-native/apple/gallery.sh <folder> 'iPhone 17 Pro'    # ...or those named
 ```
 
-The accessibility audit checks contrast, touch targets, labels and traits:
-`task test:ios:remote-native AUDIT=1`.
+The accessibility audit checks contrast, touch targets, labels and traits, of the pieces and of every
+screen: `task test:ios:remote-native AUDIT=1`. `UITests/Audit.swift` says what it leaves out, and why.
 
 ## Testing the app
 
@@ -121,7 +132,10 @@ names another machine instead. **No test looks for a machine on the network**: e
 So the search over the subnet is tested in Rust, in `km_remote_core::find`, and tried by hand. The
 simulator never refuses the local network either, so that screen is drawn from a stage.
 
-A new screen gets a step in `UITests/ScreenPictures.swift`.
+The pictures are in light, in dark with Portuguese, with the largest text, and on the device's side.
+
+**A new screen gets a step in `UITests/ScreenPictures.swift` and one in `UITests/ScreenAudit.swift`.**
+A control that a test presses gets an identifier, because its label is another in each language.
 
 **The camera itself needs a device.** The tests read a picture of the code that the app draws, and enter
 codes through the box for a pasted one.

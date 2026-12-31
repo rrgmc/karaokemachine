@@ -30,9 +30,8 @@ final class SingASong: XCTestCase {
             search.buttons.firstMatch.tap()
         }
 
-        // On a phone the keyboard covers the tabs until the search is closed.
-        if app.buttons["Close"].exists { app.buttons["Close"].tap() }
-        app.buttons["Queue"].firstMatch.tap()
+        app.leaveSearch()
+        app.open("queue", "Queue")
         XCTAssertTrue(row(songs[3]).waitForExistence(timeout: 10), "the last song waits")
         XCTAssertTrue(stands(songs[2], above: songs[3]))
 
@@ -41,9 +40,11 @@ final class SingASong: XCTestCase {
         app.buttons["Move up"].tap()
         XCTAssertTrue(stands(songs[3], above: songs[2]), "the menu moved it up")
 
-        // Up again by dragging.
-        row(songs[3]).press(
-            forDuration: 0.8, thenDragTo: row(songs[1]), withVelocity: .slow, thenHoldForDuration: 0.3)
+        // Up again by dragging, over the upper edge of the row: its middle is where the two change places.
+        let middle = CGVector(dx: 0.5, dy: 0.5)
+        row(songs[3]).coordinate(withNormalizedOffset: middle).press(
+            forDuration: 0.8, thenDragTo: row(songs[1]).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0)),
+            withVelocity: .slow, thenHoldForDuration: 0.5)
         XCTAssertTrue(stands(songs[3], above: songs[1]), "the drag moved it up")
 
         // Out of the queue, by a swipe.

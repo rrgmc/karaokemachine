@@ -54,5 +54,30 @@ extension Samples {
                     color: Int32(index + 1))
             }, singingAs: names.isEmpty ? "" : names[Int(current) - 1])
     }
+
+    /// An evening as the host sees it: three singers, and a request for each number of `waiting`.
+    nonisolated static func evening(
+        waiting: [Int64] = [1, 2], accepting: Bool = true, kept: Bool = false
+    ) -> HostLists {
+        let titles = ["Second Hand Moon", "Neon Orchard", "Kite Season"]
+        return HostLists(
+            kept: kept, accepting: accepting,
+            singers: [
+                HostSinger(
+                    id: 1, label: "Ana", color: 1, phone: true, named: true,
+                    counts: "1 sung, 1 in the queue, 1 waiting"),
+                HostSinger(
+                    id: 2, label: "Otto", color: 2, phone: false, named: true,
+                    counts: "0 sung, 1 in the queue, 1 waiting"),
+                HostSinger(
+                    id: 3, label: "Guest 4", color: 3, phone: true, named: false,
+                    counts: "0 sung, 0 in the queue, 0 waiting"),
+            ],
+            waiting: waiting.map { id in
+                WaitingSong(
+                    id: id, title: titles[Int(id - 1) % titles.count], singer: id % 2 == 1 ? "Ana" : "Otto",
+                    singerId: id % 2 == 1 ? 1 : 2, singerColor: id % 2 == 1 ? 1 : 2)
+            })
+    }
 }
 #endif

@@ -10,7 +10,8 @@
 # change that merges untested. This fails on three faults:
 #
 #   - Rust names a file by relative path, the file is in a skipped area, and `read` does not hold it.
-#   - A build job runs a script that is in a skipped area, and `read` does not hold it.
+#   - A build job runs a script that is in a skipped area, and neither `read` nor a filter of the job's
+#     own name holds it.
 #   - A pattern in `read` matches no tracked file, which is what a move leaves behind.
 #
 # **It reads the two filters out of the workflow, so the list lives in one place.** It wants one
@@ -84,6 +85,22 @@ unbuilt() {
   matches "$1" "${SKIPPED[@]}" && ! matches "$1" "${READ[@]}"
 }
 
+# True when a job has a filter of its own name and that one holds the path. A change to it then starts
+# that job, and no other.
+in_own_filter() {
+  local job="$1" path="$2" pattern part parts
+  while IFS= read -r pattern; do
+    pattern="${pattern#\{}"
+    pattern="${pattern%\}}"
+    IFS=',' read -ra parts <<< "$pattern"
+    for part in "${parts[@]}"; do
+      # shellcheck disable=SC2053  # the right side is a pattern on purpose
+      [[ "$part" != '!'* && "$path" == $(shell_pattern "$part") ]] && return 0
+    done
+  done < <(patterns "$job")
+  return 1
+}
+
 # `a/b/../../c` as `c`, and empty when it climbs out of the repository.
 normalize() {
   local part out=()
@@ -144,13 +161,14 @@ done < <(git ls-files -z '*.rs' | xargs -0 grep -nE '"(\.\./)+[^"]*"' 2>/dev/nul
 # A script a build job runs. `guards` is left out: it never skips, so what it runs needs no rule.
 while IFS=$'\t' read -r job script; do
   [ -z "$script" ] && continue
-  if unbuilt "$script"; then
+  if unbuilt "$script" && ! in_own_filter "$job" "$script"; then
     printf '%s: the %s job runs %s\n' "$WORKFLOW" "$job" "$script"
     found=1
   fi
 done < <(awk '
   /^  [a-z-]+:[[:space:]]*$/ { job = $1; sub(/:$/, "", job); next }
-  job != "" && job != "guards" && $0 !~ /^[[:space:]]*#/ {
+  # A quoted line of a list is a pattern of `changes`, which runs nothing.
+  job != "" && job != "guards" && $0 !~ /^[[:space:]]*(#|- \047)/ {
     line = $0
     while (match(line, /tools\/[A-Za-z0-9_\/.-]+\.sh/)) {
       print job "\t" substr(line, RSTART, RLENGTH)
