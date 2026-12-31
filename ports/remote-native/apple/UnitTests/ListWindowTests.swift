@@ -39,6 +39,10 @@ final class ListWindowTests: XCTestCase {
         store.tab = tab
         let screens = ScreenModels(store: store)
         await store.open { [session] in session }
+        // A simulator that was just started runs the first test before the app has its scene.
+        for _ in 0..<100 where UIApplication.shared.connectedScenes.isEmpty {
+            try await Task.sleep(for: .milliseconds(100))
+        }
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene)
         let window = UIWindow(windowScene: scene)
         window.frame = CGRect(origin: .zero, size: size)
@@ -47,6 +51,11 @@ final class ListWindowTests: XCTestCase {
         window.makeKeyAndVisible()
         self.window = window
         await screens.openSongs()
+        // A busy computer needs longer to draw the first list than to settle it.
+        if tab == .songs, !fails {
+            let end = ContinuousClock.now + .seconds(20)
+            while foundList == nil, .now < end { try await Task.sleep(for: .milliseconds(100)) }
+        }
         try await Task.sleep(for: .seconds(2))
         return (store, try XCTUnwrap(screens.shownList))
     }
@@ -173,12 +182,19 @@ final class ListWindowTests: XCTestCase {
 
     // MARK: The system's list
 
-    private func systemList() throws -> UICollectionView {
+    private var foundList: UICollectionView? {
         func find(_ view: UIView) -> UICollectionView? {
-            (view as? UICollectionView) ?? view.subviews.lazy.compactMap(find).first
+            if let list = view as? UICollectionView { return list }
+            // Not `lazy.compactMap(find).first`: it asks each view twice, so each level of views doubles the time.
+            for child in view.subviews {
+                if let list = find(child) { return list }
+            }
+            return nil
         }
-        return try XCTUnwrap(window.flatMap(find))
+        return window.flatMap(find)
     }
+
+    private func systemList() throws -> UICollectionView { try XCTUnwrap(foundList) }
 
     /// The row stands right under the bars, to the point.
     private func assertAtTheTop(_ row: Int, _ list: BrowseList, line: UInt = #line) throws {

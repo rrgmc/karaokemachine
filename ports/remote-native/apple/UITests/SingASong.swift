@@ -83,7 +83,7 @@ final class SingASong: XCTestCase {
         XCTAssertTrue(song.waitForExistence(timeout: 10))
         let extra = app.extraSwitch
         XCTAssertTrue(extra.waitForExistence(timeout: 10))
-        XCTAssertFalse(extra.isSelected, "off at first")
+        XCTAssertEqual(extra.value as? String, "0", "off at first")
         noneSkips()
         song.press(forDuration: 1.5)
         noneSkips()
@@ -93,7 +93,7 @@ final class SingASong: XCTestCase {
         extra.tap()
         XCTAssertTrue(app.buttons["Play now"].firstMatch.waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Play next"].firstMatch.exists)
-        XCTAssertTrue(extra.isSelected)
+        XCTAssertEqual(extra.value as? String, "1")
         sleep(1)
 
         app.terminate()
