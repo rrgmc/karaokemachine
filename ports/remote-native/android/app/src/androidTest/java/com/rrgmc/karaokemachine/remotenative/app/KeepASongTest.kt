@@ -156,7 +156,7 @@ class KeepASongTest {
         press("Paste it instead")
         val box = compose.onNode(hasSetTextAction() and says("Open the backup file"))
         box.performScrollTo().performTextInput("no backup")
-        compose.onNode(hasClickAction() and hasText("Restore")).performScrollTo().performClick()
+        compose.pressAtRest(hasClickAction() and hasText("Restore"))
         compose.waitFor("That file could not be read.")
         compose.runOnUiThread { store.favorites.backup.back() }
         compose.waitForNo("That file could not be read.")

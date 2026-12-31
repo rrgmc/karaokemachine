@@ -108,7 +108,7 @@ private fun OneColumn(store: RemoteStore, now: NowCard, evening: HostLists) {
 private fun TwoColumns(store: RemoteStore, evening: HostLists) = Column {
     if (evening.kept) KeptEvening(Modifier.padding(16.dp, 8.dp))
     Parts(store)
-    Row(Modifier.weight(1f)) {
+    Row(Modifier.weight(1f), Arrangement.spacedBy(16.dp)) {
         val column = Modifier.weight(1f).fillMaxHeight()
         when (store.hosting.part) {
             Part.Queue -> {

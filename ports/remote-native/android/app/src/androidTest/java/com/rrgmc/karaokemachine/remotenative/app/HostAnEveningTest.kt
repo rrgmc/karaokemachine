@@ -1,11 +1,8 @@
 package com.rrgmc.karaokemachine.remotenative.app
 
-import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
@@ -15,7 +12,6 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import kotlin.random.Random
@@ -106,6 +102,8 @@ class HostAnEveningTest {
 
         choose("Move to another phone", names[0])
         compose.waitFor("Enter “${names[0]}” on the other phone.")
+        // On a phone it stands over the singer.
+        compose.waitForNo("on the other phone")
         choose("Merge into", names[0])
         menu(names[1])
         compose.waitUntil("one singer is left of the two", 10_000) { store.singerNames.none { it == names[0] } }
@@ -142,14 +140,14 @@ class HostAnEveningTest {
 
     /** Ends with the keyboard's own key: the page moves for the keyboard, and what is pressed next with it. */
     private fun type(box: String, text: String) {
-        val field = bring(hasSetTextAction() and hasText(box))
+        val field = compose.bring(hasSetTextAction() and hasText(box))
         field.performTextInput(text)
         field.performImeAction()
     }
 
     /** Presses what says exactly this, wherever it is in the list. */
     private fun press(words: String) {
-        bring(hasClickAction() and (hasText(words) or hasContentDescription(words))).performClick()
+        compose.pressAtRest(hasClickAction() and (hasText(words) or hasContentDescription(words)))
     }
 
     private fun dialog(words: String) {
@@ -165,17 +163,5 @@ class HostAnEveningTest {
     private fun menu(entry: String) {
         compose.onAllNodes(hasClickAction() and hasText(entry) and hasAnyAncestor(isPopup())).onFirst().performClick()
         compose.waitForIdle()
-    }
-
-    /** One of the lists of the screen holds it. A wide window has two. */
-    private fun bring(what: SemanticsMatcher): SemanticsNodeInteraction {
-        val there = compose.onAllNodes(what)
-        if (there.fetchSemanticsNodes().isEmpty()) {
-            val lists = compose.onAllNodes(hasScrollToNodeAction())
-            for (index in lists.fetchSemanticsNodes().indices) {
-                if (runCatching { lists[index].performScrollToNode(what) }.isSuccess) break
-            }
-        }
-        return there.onFirst()
     }
 }

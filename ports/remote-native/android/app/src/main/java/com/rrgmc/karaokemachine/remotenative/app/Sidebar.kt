@@ -37,7 +37,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.rrgmc.karaokemachine.remotenative.R
 import com.rrgmc.karaokemachine.remotenative.core.BrowseMode
@@ -173,7 +172,7 @@ private fun Rail(store: RemoteStore, entries: List<SidebarEntry>, shown: Sidebar
                     icon = {
                         BadgedBox({ store.countAt(entry)?.let { Count(it) } }) { Mark(entry.icon, size = 24.dp) }
                     },
-                    label = { Text(entry.title(store.words), textAlign = TextAlign.Center) },
+                    label = { TabName(entry.title(store.words)) },
                 )
             }
         }

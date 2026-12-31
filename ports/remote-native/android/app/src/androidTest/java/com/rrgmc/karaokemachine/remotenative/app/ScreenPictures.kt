@@ -66,11 +66,11 @@ class ScreenPictures {
         save("songs-search")
         Espresso.closeSoftKeyboard()
         // Before the song is asked for, because a question takes the place of the row's buttons.
-        compose.onAllNodes(hasContentDescription(word("row-actions-extra"))).onFirst().performClick()
+        compose.pressAtRest(hasContentDescription(word("row-actions-extra")))
         save("songs-menu")
         Espresso.pressBack()
         // The question, when the song is in the queue already, and else the answer.
-        compose.onAllNodes(hasContentDescription(word("song-queue"))).onFirst().performClick()
+        compose.pressAtRest(hasContentDescription(word("song-queue")))
         save("songs-added")
         compose.pass(6_000)
         search.performTextInput("zzz")
@@ -129,7 +129,7 @@ class ScreenPictures {
         tab("host-singers")
         save("host-singers")
         // It says the singer's name as well.
-        compose.onAllNodes(hasContentDescription(word("row-actions-extra"), substring = true)).onFirst().performClick()
+        compose.pressAtRest(hasContentDescription(word("row-actions-extra"), substring = true))
         save("host-menu")
         Espresso.pressBack()
         compose.runOnUiThread {
