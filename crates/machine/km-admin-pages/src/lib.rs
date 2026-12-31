@@ -556,6 +556,14 @@ pub fn router(state: Admin) -> Router {
         .route("/sound/level", post(handlers::use_level))
         .route("/sound/lyric-offset", post(handlers::use_lyric_offset))
         .route(
+            "/sound/recommended",
+            post(handlers::download_recommended_bank),
+        )
+        .route(
+            "/sound/recommended/not-now",
+            post(handlers::decline_recommended_bank),
+        )
+        .route(
             "/sound/{id}/remove",
             get(handlers::confirm_remove_bank).post(handlers::remove_bank),
         )

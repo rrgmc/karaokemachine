@@ -1108,6 +1108,22 @@ pub trait Sound: Send + Sync + 'static {
     /// **On Android this is 301 MiB no file manager can reach**, which is the case that makes this
     /// page's confirmation owed rather than a courtesy.
     async fn delete_bank(&self, id: &str) -> Result<(), AdminError>;
+
+    /// Download the bank in [`km_api::machine::SoundFontBanks::recommended`], and choose it once it
+    /// is in.
+    ///
+    /// The machine's own page alone. A tool fetches banks itself (`Capabilities::searching`), reads
+    /// no `recommended`, and draws no button for this.
+    async fn download_recommended_bank(&self) -> Result<(), AdminError> {
+        Err(AdminError::Refused(
+            "no sound bank is recommended here".into(),
+        ))
+    }
+
+    /// Answer the question the machine's screen asks about that bank with *Not now*.
+    async fn decline_recommended_bank(&self) -> Result<(), AdminError> {
+        Ok(())
+    }
 }
 
 /// A refusal, in the reader's language where it has a key and in the machine's words where it does not.

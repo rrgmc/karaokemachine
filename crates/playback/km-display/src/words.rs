@@ -166,6 +166,19 @@ pub const BADGE_LYRICS_HIDDEN: &str = "badge-lyrics-hidden";
 /// A number that is not a song number at all.
 pub const NUMBER_INVALID: &str = "number-invalid";
 
+/// The heading of the question about the recommended sound bank.
+pub const BANK_QUESTION_HEADING: &str = "bank-question-heading";
+/// That question, with the bank's name and its size.
+pub const BANK_QUESTION: &str = "bank-question";
+/// The bank's license.
+pub const BANK_QUESTION_LICENSE: &str = "bank-question-license";
+/// The answer that downloads.
+pub const BANK_QUESTION_DOWNLOAD: &str = "bank-question-download";
+/// The answer that does not.
+pub const BANK_QUESTION_NOT_NOW: &str = "bank-question-not-now";
+/// Where the download is later, after *Not now*.
+pub const BANK_QUESTION_LATER: &str = "bank-question-later";
+
 /// The frame meter's heading.
 pub const FRAMES_HEADING: &str = "frames-heading";
 /// What the frame meter says before it has enough samples.

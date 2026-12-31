@@ -17,6 +17,7 @@
 //!
 //! See `docs/ARCHITECTURE.md`.
 
+pub mod bank_question;
 pub mod bar;
 pub mod catalog;
 pub mod connect;
@@ -40,6 +41,7 @@ pub mod theme;
 pub mod wallpaper;
 pub mod words;
 
+pub use crate::bank_question::{BankAnswer, BankQuestion, BankQuestionWords};
 pub use crate::bar::{BarGlyph, BarHit, TransportBar, TransportBarState};
 pub use crate::catalog::CatalogSummary;
 pub use crate::connect::{ConnectInfo, ConnectPanel, ConnectProblem, QrMatrix};

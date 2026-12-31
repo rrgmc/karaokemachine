@@ -624,6 +624,7 @@ impl Sound for RemoteMachine {
             // Passing the machine's through would put two fetchers on one page.
             offers: Vec::new(),
             fetching: None,
+            recommended: None,
         })
     }
 

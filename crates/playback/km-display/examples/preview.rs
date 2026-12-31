@@ -1103,9 +1103,43 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         frame.menu = Some(menu);
         render(&out_dir, name, &fonts, &theme, &frame, theme_dim())?;
     }
+    // The question about the recommended bank, at each size it is asked in and in both languages.
+    for (name, locale, scale, selected) in [
+        (
+            "31a-bank-question-touch",
+            sm_locale::Locale::default(),
+            km_display::ui_scale(HEIGHT as f32, 1.6, km_display::UiMode::Touch),
+            km_display::BankAnswer::Download,
+        ),
+        (
+            "31b-bank-question-television",
+            sm_locale::Locale::BrazilianPortuguese,
+            km_display::ui_scale(HEIGHT as f32, 1.0, km_display::UiMode::Tv),
+            km_display::BankAnswer::NotNow,
+        ),
+    ] {
+        let question = km_display::BankQuestion::with_text(
+            (WIDTH as f32, HEIGHT as f32),
+            scale,
+            &km_display::BankQuestionWords::new(
+                km_display::words::messages(locale),
+                "ColomboGMGS2_Vanilla",
+                238,
+                "CC-BY-SA 4.0, claimed in the file; its credits name other banks among its sample \
+                 sources",
+            ),
+            selected,
+            None,
+            fonts.ui_for(scale),
+        );
+        let mut frame = Frame::idle(&empty_entry);
+        frame.locale = locale;
+        frame.bank_question = Some(&question);
+        render(&out_dir, name, &fonts, &theme, &frame, theme_dim())?;
+    }
     println!(
         "\nwrote {} frames to {}",
-        frames.len() + 11,
+        frames.len() + 13,
         out_dir.display()
     );
     Ok(())
@@ -1220,6 +1254,7 @@ fn playing<'a>(
         // A playing screen never draws it.
         version: None,
         menu: None,
+        bank_question: None,
         bar: None,
         songs_panel: None,
         queue_panel: None,

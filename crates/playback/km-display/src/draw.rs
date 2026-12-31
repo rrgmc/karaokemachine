@@ -21,6 +21,7 @@ use sm_locale::FluentValue;
 use unicode_segmentation::UnicodeSegmentation;
 use unicode_width::UnicodeWidthStr;
 
+use crate::bank_question::BankQuestion;
 use crate::bar::TransportBar;
 use crate::catalog::CatalogSummary;
 use crate::connect::{ConnectInfo, ConnectPanel, QrMatrix};
@@ -458,6 +459,10 @@ pub struct Frame<'a> {
     /// `None` draws nothing, which is every other platform and a mouse left still. Drawn over
     /// everything, the keypad included: it is what the mouse is reaching for this instant.
     pub menu: Option<&'a WindowMenu>,
+    /// The question whether to download the recommended sound bank, while it waits for an answer.
+    ///
+    /// Drawn over everything, because it takes every press until it is answered.
+    pub bank_question: Option<&'a BankQuestion>,
     /// The bottom transport bar on pointer and touch platforms while a song is playing.
     ///
     /// Replaces the transport strip and the static position bar whenever present.
@@ -534,6 +539,7 @@ impl<'a> Frame<'a> {
             song_stats: None,
             version: None,
             menu: None,
+            bank_question: None,
             bar: None,
             songs_panel: None,
             queue_panel: None,
@@ -953,6 +959,13 @@ fn draw_in_room<T: RenderTarget, C>(
     // Over the keypad too. The two never overlap, and the Menu is what the mouse is reaching for.
     if let Some(menu) = frame.menu {
         draw_menu(canvas, cache, fonts, theme, menu, frame.words());
+    }
+
+    if let Some(question) = frame.bank_question {
+        let ui_text = fonts.ui_for(question.scale());
+        let _ = question
+            .layer(theme.ui())
+            .draw_cached(canvas, cache, ui_text, question.pointer());
     }
 }
 

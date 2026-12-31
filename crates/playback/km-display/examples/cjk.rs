@@ -183,6 +183,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             // A playing screen never draws it.
             version: None,
             menu: None,
+            bank_question: None,
             bar: None,
             songs_panel: None,
             queue_panel: None,
