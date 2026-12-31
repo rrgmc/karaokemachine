@@ -5,7 +5,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -21,9 +23,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -41,6 +45,7 @@ import com.rrgmc.karaokemachine.remotenative.pieces.Singer
 import com.rrgmc.karaokemachine.remotenative.pieces.SingerMenu
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 /** Setup's part about the people on this phone: who is singing, and another singer. */
@@ -165,10 +170,14 @@ private fun OneFieldForm(
     var isSending by remember { mutableStateOf(false) }
     var isTyping by remember { mutableStateOf(false) }
     val form = remember { BringIntoViewRequester() }
+    val keyboard = WindowInsets.ime
+    val density = LocalDensity.current
     LaunchedEffect(isTyping) {
-        if (isTyping) {
-            // The box alone comes above the keyboard, and leaves its button under it.
-            delay(350.milliseconds)
+        if (!isTyping) return@LaunchedEffect
+        // The box alone comes above the keyboard, and leaves its button under it.
+        snapshotFlow { keyboard.getBottom(density) }.collectLatest {
+            // Until the keyboard and the page have stopped moving.
+            delay(100.milliseconds)
             form.bringIntoView()
         }
     }
