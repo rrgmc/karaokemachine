@@ -651,3 +651,6 @@ native-not-ready-hint = Use the KM Remote app for it, or the machine's page in a
 native-several-found = More than one karaoke machine was found. Select yours.
 native-copy-code = Copy
 native-code-copied = Copied
+native-backup-send = Send a backup
+native-backup-send-sub = Share the same file with another app or device
+native-backup-saved = The backup was saved.

@@ -573,3 +573,6 @@ native-not-ready-hint = Para isso, use o aplicativo KM Remote ou a página da m�
 native-several-found = Foi encontrada mais de uma máquina de karaokê. Escolha a sua.
 native-copy-code = Copiar
 native-code-copied = Copiado
+native-backup-send = Enviar um backup
+native-backup-send-sub = Compartilhar o mesmo arquivo com outro aplicativo ou aparelho
+native-backup-saved = O backup foi salvo.
