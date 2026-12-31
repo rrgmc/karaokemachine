@@ -107,7 +107,7 @@ row-actions-extra = Mostrar mais controles
 queue-move-up = Subir
 queue-move-down = Descer
 queue-remove = Remover
-queue-empty-hint = A fila está vazia. Ache uma música na aba Músicas e toque em
+queue-empty-hint = A fila está vazia. Ache uma música na aba Músicas e pressione
 queue-wait-minutes = ~{ $minutes } min
 queue-wait-soon = < 1 min
 singing-as = Cantando como
@@ -217,7 +217,7 @@ empty-artists = Nenhum artista. Algum pacote está instalado?
 empty-artists-search = Nenhum artista corresponde a “{ $query }”.
 empty-artists-initial = Nenhum artista começa com { $initial }.
 empty-artists-initial-search = Nenhum artista que comece com { $initial } corresponde a “{ $query }”.
-empty-folders = Nenhuma favorita ainda. Toque na ☆ de uma música para criar uma pasta.
+empty-folders = Nenhuma favorita ainda. Pressione a ☆ de uma música para criar uma pasta.
 empty-folders-search = Nenhuma pasta corresponde a “{ $query }”.
 
 ## O que está tocando
@@ -238,7 +238,7 @@ machine-how-chosen = escolhida
 machine-connected = Conectado
 machine-rescan-button = Procurar de novo na rede
 machine-refresh = Atualizar a lista de músicas
-machine-pin-hint = Um endereço digitado aqui fica salvo, mesmo com a máquina desligada. Para buscar na rede outra vez, toque em Procurar de novo na rede.
+machine-pin-hint = Um endereço digitado aqui fica salvo, mesmo com a máquina desligada. Para buscar na rede outra vez, pressione Procurar de novo na rede.
 banner-unreachable = A máquina de karaokê não está acessível.
 banner-retrying = tentando
 
