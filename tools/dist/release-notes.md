@@ -22,14 +22,15 @@ download, including the portable copies and the standalone remote.
 
 ## What changed
 
-- **The remote app opens right away when the karaoke machine is off.** It used to wait several
-  seconds on every page. When the machine comes on, the page you have open shows the right buttons
-  without being reloaded.
-- **The remote has a new look.** Buttons are solid or lightly tinted instead of outlined, icons look
-  the same on every phone, Pause, Restart, Skip and Stop are large labeled buttons, and Favorites
-  has its own amber color.
-- **Settings menu actions now work on Meta Quest.** Tapping *Install packages* or *Set up the
-  machine* in the bottom toolbar opens the file picker or the setup page over the screen.
+- **Long lyric lines stay large.** A line too wide for the screen is split in two between words,
+  instead of being shrunk.
+- **The apps ask before they download the recommended sound bank**, about 240 MB, and show its size
+  and license. This is on Android, Meta Quest, iPhone, iPad and Samsung televisions. The *Sound* tab
+  of the setup page offers the download on every machine.
+- **Android's backup keeps your settings and leaves out what it should not hold.** The PIN, the
+  password and the access codes stay on the device. Songs and sound banks are left out too, because
+  they can make the backup larger than Android allows.
+- **KM Remote keeps an access code** after you close it and open it again.
 
 ## Every file
 
