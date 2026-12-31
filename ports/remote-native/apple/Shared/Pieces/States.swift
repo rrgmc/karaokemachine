@@ -17,7 +17,7 @@ struct EmptyState: View {
             Mark(icon, size: 40).foregroundStyle(Color(.textDim))
             Text(verbatim: message).font(.body).foregroundStyle(Color(.text))
             if let hint {
-                Text(verbatim: hint).font(.subheadline).foregroundStyle(Color(.textDim))
+                Text(verbatim: hint).font(.label).foregroundStyle(Color(.textDim))
             }
             if let offer {
                 Button(action: offer.perform) { Text(verbatim: offer.title) }
@@ -50,7 +50,7 @@ struct LoadingState: View {
                 ProgressView().controlSize(.large)
             }
             Text(verbatim: message)
-                .font(.subheadline)
+                .font(.label)
                 .foregroundStyle(Color(.textDim))
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)

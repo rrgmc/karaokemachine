@@ -1,21 +1,24 @@
 #!/usr/bin/env bash
 #
-# Builds the native remote for iOS: the Rust core as an xcframework with its Swift bindings, the
-# Xcode project, and the app.
+# Builds the native remote for iOS and for macOS: the Rust core as an xcframework with its Swift
+# bindings, the Xcode project, and the two apps.
 #
-#   tools/port/remote-native/apple/build.sh               # device + simulator, debug
+#   tools/port/remote-native/apple/build.sh               # device, simulator and Mac, debug
 #   tools/port/remote-native/apple/build.sh --release     # ...release
-#   tools/port/remote-native/apple/build.sh --device-only # skip the simulator slice
-#   tools/port/remote-native/apple/build.sh --sim-only    # skip the device slice
+#   tools/port/remote-native/apple/build.sh --device-only # the device and the Mac, without the simulator
+#   tools/port/remote-native/apple/build.sh --sim-only    # the simulator and the Mac, without the device
+#   tools/port/remote-native/apple/build.sh --mac-only    # the Mac alone, which needs no iOS platform
 #   tools/port/remote-native/apple/build.sh --no-app      # stop at the project; do not compile it
 #
-# **Nothing here signs.** A simulator needs no signature, and a compile check must not depend on a
-# certificate. Xcode signs when somebody presses Run on a device, with the team in `project.yml`.
+# **Nothing here signs with a certificate**, because a compile check must not depend on one. Xcode signs
+# when somebody presses Run on a device, with the team in `project.yml`. The Mac app is signed ad hoc:
+# it runs on the Mac that built it, and is not a thing to give away.
 #
 # Prerequisites, all of which this script checks before it builds anything:
-#   - Xcode, with the iOS platform installed (not just the Command Line Tools)
+#   - Xcode, not just the Command Line Tools, with the iOS platform except for --mac-only
 #   - brew install xcodegen
-#   - rustup target add aarch64-apple-ios aarch64-apple-ios-sim aarch64-apple-darwin
+#   - rustup target add aarch64-apple-ios aarch64-apple-ios-sim aarch64-apple-darwin, or the
+#     last alone for --mac-only
 
 set -euo pipefail
 
@@ -33,6 +36,7 @@ for arg in "$@"; do
   case "$arg" in
     --device-only) SLICES=("device") ;;
     --sim-only) SLICES=("sim") ;;
+    --mac-only) SLICES=() ;;
     --no-app) APP=0 ;;
     --release) profile="release" ;;
     *) echo "$DIST_SCRIPT: unknown argument: $arg" >&2; exit 2 ;;
@@ -62,7 +66,7 @@ if ! sdks="$(xcodebuild -showsdks 2>&1)"; then
   echo "$sdks" >&2
   exit 1
 fi
-if ! grep -q -- '-sdk iphoneos' <<< "$sdks"; then
+if [ ${#SLICES[@]} -gt 0 ] && ! grep -q -- '-sdk iphoneos' <<< "$sdks"; then
   echo "$DIST_SCRIPT: no iOS platform in $XCODE." >&2
   echo "       Run: xcodebuild -downloadPlatform iOS" >&2
   exit 1
@@ -76,9 +80,11 @@ fi
 
 # -- The Rust core -------------------------------------------------------------------------------
 #
-# The slices for iOS, and macOS for `SharedMac`. `core.sh` clears the output of an earlier run.
+# `core.sh` clears the output of an earlier run. **The Mac is in every run**, because one project holds
+# both apps, and a change of the shared screens breaks either.
 
-core_args=("${SLICES[@]}" mac)
+SLICES+=(mac)
+core_args=("${SLICES[@]}")
 [ "$profile" = "release" ] && core_args+=(--release)
 bash tools/port/remote-native/apple/core.sh "${core_args[@]}"
 
@@ -92,8 +98,7 @@ export KM_MARKETING_VERSION="${KM_MARKETING_VERSION%%-*}"
 
 # -- The app -------------------------------------------------------------------------------------
 #
-# **Generating a project reads no Swift**, so the app is compiled here, once for each slice. The
-# shared pieces are then compiled for macOS too.
+# **Generating a project reads no Swift**, so the app is compiled here, once for each slice.
 #
 # `CODE_SIGNING_ALLOWED=NO` for a device alone. A simulator app is signed to run locally, with no
 # certificate, and an unsigned one does not start there.
@@ -123,19 +128,21 @@ if [ "$APP" = "1" ]; then
     case "$slice" in
       device) compile device KaraokeRemoteNative 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO ;;
       sim) compile simulator KaraokeRemoteNative 'generic/platform=iOS Simulator' ;;
+      mac) compile macos KaraokeRemoteNativeMac 'platform=macOS,arch=arm64' ;;
     esac
   done
-  compile macos SharedMac 'generic/platform=macOS' CODE_SIGNING_ALLOWED=NO
 
   echo
   echo "built:"
   products="$PORT/build/dd/Build/Products"
   for slice in "${SLICES[@]}"; do
+    name=KaraokeRemoteNative
     case "$slice" in
       device) folder="$configuration-iphoneos" note="unsigned; Xcode signs it on Run" ;;
       sim) folder="$configuration-iphonesimulator" note="for the simulator" ;;
+      mac) folder="$configuration" name='KM Native' note="signed ad hoc, for this Mac" ;;
     esac
-    app="$products/$folder/KaraokeRemoteNative.app"
+    app="$products/$folder/$name.app"
     printf '  %-10s %s\n' "$slice" "$(du -sh "$app" | cut -f1) $app ($note)"
   done
 fi

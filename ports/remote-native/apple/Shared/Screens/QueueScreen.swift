@@ -22,16 +22,12 @@ struct QueueScreen: View {
     }
 
     private func list(_ now: NowCard) -> some View {
-        List {
-            Group {
-                if !hasSidebar { playing(now) }
-                mine
-                QueueLines()
-                waiting
-            }
-            .plainRows()
+        QueueList {
+            if !hasSidebar { playing(now) }
+            mine
+            QueueLines()
+            waiting
         }
-        .plainList()
     }
 
     private func playing(_ now: NowCard) -> some View {

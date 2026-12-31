@@ -14,7 +14,7 @@ struct BigChoice: View {
             Mark(icon, size: 24).foregroundStyle(Color(.action))
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: name).font(.headline).foregroundStyle(Color(.text))
-                Text(verbatim: detail).font(.footnote).foregroundStyle(Color(.textDim))
+                Text(verbatim: detail).font(.detail).foregroundStyle(Color(.textDim))
             }
             .multilineTextAlignment(.leading)
             .fixedSize(horizontal: false, vertical: true)
@@ -30,6 +30,28 @@ struct BigChoice: View {
         .accessibilityElement(children: .combine)
     }
 }
+
+#if os(macOS)
+/// The title of a step and the way back. A sheet on a Mac has no title bar, so the system shows neither.
+struct StepHead: View {
+    let title: String
+    /// What VoiceOver says for the button.
+    let label: String
+    let isFirst: Bool
+    let back: () -> Void
+
+    var body: some View {
+        HStack(spacing: 8) {
+            if !isFirst { IconButton(label: label, icon: .left, action: back) }
+            Text(verbatim: title)
+                .font(.title3.weight(.semibold))
+                .foregroundStyle(Color(.text))
+                .accessibilityAddTraits(.isHeader)
+        }
+        .frame(minHeight: touchTarget)
+    }
+}
+#endif
 
 /// What a step did or read, beside a green check.
 struct Outcome: View {
@@ -48,7 +70,7 @@ struct Outcome: View {
                 if let name {
                     Text(verbatim: name).font(.title3.weight(.semibold)).foregroundStyle(Color(.text))
                 }
-                Text(verbatim: detail).font(.subheadline).foregroundStyle(Color(.textDim))
+                Text(verbatim: detail).font(.label).foregroundStyle(Color(.textDim))
             }
             .fixedSize(horizontal: false, vertical: true)
         }
@@ -65,7 +87,7 @@ struct StepNote: View {
 
     var body: some View {
         Text(verbatim: text)
-            .font(.subheadline)
+            .font(.label)
             .foregroundStyle(Color(isWarning ? .alert : .textDim))
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -115,7 +137,7 @@ struct PasteBox: View {
             StepNote(text: hint)
             TextEditor(text: $text)
                 .focused($isTyping)
-                .font(.footnote.monospaced())
+                .font(.detail.monospaced())
                 .foregroundStyle(Color(.text))
                 .scrollContentBackground(.hidden)
                 .autocorrectionDisabled()

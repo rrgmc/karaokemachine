@@ -6,7 +6,10 @@ struct MachineSection: View {
     @Environment(RemoteStore.self) private var store
     @State private var model: MachineModel
 
-    init(store: RemoteStore) { _model = State(initialValue: MachineModel(store: store)) }
+    /// `model` is for the Mac, whose menu bar searches too.
+    init(store: RemoteStore, model: MachineModel? = nil) {
+        _model = State(initialValue: model ?? MachineModel(store: store))
+    }
 
     var body: some View {
         let words = store.words
@@ -44,7 +47,7 @@ struct MachineSection: View {
                     .frame(width: 10, height: 10)
                     .accessibilityHidden(true)
                 Text(verbatim: connection.online ? words("machine-connected") : words("not-connected"))
-                    .font(.subheadline)
+                    .font(.label)
                     .foregroundStyle(Color(connection.online ? .good : .alert))
             }
             MachineName(name: connection.name, address: connection.place ?? words("machine-none"))
@@ -53,12 +56,12 @@ struct MachineSection: View {
                     Mark(.check, size: 14)
                     Text(verbatim: words("pinned"))
                 }
-                .font(.footnote)
+                .font(.detail)
                 .foregroundStyle(Color(.textDim))
             }
             if let card = model.card {
                 Text(verbatim: [card.how, card.songs].compactMap(\.self).joined(separator: " · "))
-                    .font(.footnote)
+                    .font(.detail)
                     .foregroundStyle(Color(.textDim))
                     .fixedSize(horizontal: false, vertical: true)
             }

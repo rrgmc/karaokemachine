@@ -23,7 +23,7 @@ struct NoticeBanner: View {
             case .plain, .now: EmptyView()
             }
             Text(verbatim: notice.text)
-                .font(.subheadline)
+                .font(.label)
                 .foregroundStyle(Color(.text))
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -75,7 +75,7 @@ struct ConnectionStrip: View {
                 }
             }
         }
-        .font(.footnote)
+        .font(.detail)
         .fixedSize(horizontal: false, vertical: true)
         .padding(.horizontal, 16)
         .padding(.vertical, 8)

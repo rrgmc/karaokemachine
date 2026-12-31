@@ -34,15 +34,15 @@ struct QueueRow: View {
             MoreMenu(label: moreLabel, actions: actions)
         }
         .padding(.vertical, 6)
-        .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: rowHeight, alignment: .leading)
         .overlay(alignment: .leading) {
             if entry.mine != nil {
                 // In the margin, so that every title starts at the same place.
                 Capsule().fill(Color(.nowMark)).frame(width: 3).padding(.vertical, 6).offset(x: -9)
             }
         }
-        // No menu by long press: that is how a row is picked up to drag it.
         .contentShape(.rect)
+        .pointerMenu(actions)
     }
 
     private var words: some View {
@@ -60,7 +60,7 @@ struct QueueRow: View {
                 .fixedSize(horizontal: false, vertical: true)
             if let secondLine {
                 secondLine
-                    .font(.footnote)
+                    .font(.detail)
                     .foregroundStyle(Color(.textDim))
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -78,7 +78,7 @@ struct QueueRow: View {
 
     private func waitText(_ wait: String) -> some View {
         Text(verbatim: wait)
-            .font(.footnote)
+            .font(.detail)
             .foregroundStyle(Color(.textDim))
             .accessibilityHidden(true)
     }
@@ -128,7 +128,7 @@ struct QueueRowSamples: View {
             // Every color a singer can have.
             FlowLayout(spacing: 12) {
                 ForEach(0..<8, id: \.self) { color in
-                    Singer(name: "Singer \(color + 1)", color: color).text.font(.footnote)
+                    Singer(name: "Singer \(color + 1)", color: color).text.font(.detail)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

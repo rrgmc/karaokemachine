@@ -54,17 +54,18 @@ struct RemoteButtonFace<Label: View>: View {
 
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @ScaledMetric private var side: CGFloat = 36
+    @ScaledMetric private var side = besideText(36)
 
     var body: some View {
         label
-            .font(form == .tile ? .caption.weight(.semibold) : .subheadline.weight(.semibold))
+            .font(form == .tile ? .caption.weight(.semibold) : .label.weight(.semibold))
             .multilineTextAlignment(.center)
             .foregroundStyle(ink)
             .padding(.horizontal, sidePadding)
             .padding(.vertical, form == .tile ? 10 : 4)
             .frame(minWidth: visibleSide, maxWidth: isWide ? .infinity : nil, minHeight: visibleSide)
             .background(tint, in: shape)
+            .pointed(in: shape)
             .opacity(isEnabled ? 1 : 0.4)
             .scaleEffect(isPressed && !reduceMotion ? 0.95 : 1)
             .animation(.easeOut(duration: 0.1), value: isPressed)
@@ -151,7 +152,7 @@ private struct Unavailable: ViewModifier {
                 .accessibilityHint(reason ?? "")
             if let reason {
                 Text(reason)
-                    .font(.footnote)
+                    .font(.detail)
                     .foregroundStyle(Color(.textDim))
                     .fixedSize(horizontal: false, vertical: true)
                     // The control's hint says it already.

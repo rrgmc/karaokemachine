@@ -11,7 +11,7 @@ struct AddressField: View {
         let words = store.words
         VStack(alignment: .leading, spacing: 8) {
             Text(verbatim: words("machine-address"))
-                .font(.subheadline.weight(.medium))
+                .font(.label.weight(.medium))
                 .foregroundStyle(Color(.text))
                 .accessibilityHidden(true)
             ViewThatFits(in: .horizontal) {
@@ -25,7 +25,7 @@ struct AddressField: View {
                 }
             }
             Text(verbatim: words("machine-pin-hint"))
-                .font(.footnote)
+                .font(.detail)
                 .foregroundStyle(Color(.textDim))
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -73,7 +73,7 @@ struct OtherMachines: View {
             VStack(alignment: .leading, spacing: 0) {
                 if hasOne {
                     Text(verbatim: store.words("machine-also-on-network"))
-                        .font(.subheadline.weight(.medium))
+                        .font(.label.weight(.medium))
                         .foregroundStyle(Color(.text))
                         .padding(.bottom, 4)
                         .accessibilityAddTraits(.isHeader)
@@ -127,7 +127,7 @@ struct MachineName: View {
             }
             if let address {
                 Text(verbatim: address)
-                    .font(name == nil ? .headline : .footnote)
+                    .font(name == nil ? .headline : .detail)
                     .foregroundStyle(Color(name == nil ? .text : .textDim))
             }
         }

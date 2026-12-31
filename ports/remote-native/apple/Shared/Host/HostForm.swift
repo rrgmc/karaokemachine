@@ -94,7 +94,7 @@ struct HostForm: View {
     private func field<Box: View>(_ label: String, @ViewBuilder _ box: () -> Box) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(verbatim: label)
-                .font(.subheadline.weight(.medium))
+                .font(.label.weight(.medium))
                 .foregroundStyle(Color(.text))
                 // The box says it.
                 .accessibilityHidden(true)

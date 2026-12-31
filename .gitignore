@@ -115,6 +115,7 @@ ports/remote-native/apple/Bindings/
 ports/remote-native/apple/build/
 ports/remote-native/apple/KaraokeRemoteNative.xcodeproj/
 ports/remote-native/apple/iOS/Info.plist
+ports/remote-native/apple/macOS/Info.plist
 
 # The machine's iOS application: the same four, plus the one the remote's port does not have. The
 # asset tree *is* staged here, because a bundle needs the bank, the wallpapers and the font as files

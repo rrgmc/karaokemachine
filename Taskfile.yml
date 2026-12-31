@@ -235,6 +235,12 @@ tasks:
     cmds:
       - '"{{.SH}}" tools/port/remote-native/apple/app-test.sh {{if .AUDIT}}--audit{{end}} {{.CLI_ARGS}}'
 
+  test:macos:remote-native:
+    desc: 'Test the native remote''s macOS app: the store, the lists, the menu bar and its folder, with no window on the screen'
+    platforms: [darwin]
+    cmds:
+      - '"{{.SH}}" tools/port/remote-native/apple/mac-test.sh {{.CLI_ARGS}}'
+
   test:remote-native:kotlin:
     desc: 'Load the native remote''s library from Kotlin, call it and receive updates -- needs Gradle 9 and a JDK 17+'
     cmds:
@@ -647,6 +653,12 @@ tasks:
     platforms: [darwin]
     cmds:
       - '"{{.SH}}" tools/port/remote-native/apple/build.sh {{if .RELEASE}}--release{{end}} {{if .DEVICE}}--device-only{{end}} {{if .SIM}}--sim-only{{end}} {{if .NOAPP}}--no-app{{end}}'
+
+  build:macos:remote-native:
+    desc: 'Build the native remote for macOS alone, signed ad hoc (RELEASE=1, NOAPP=1) -- needs Xcode'
+    platforms: [darwin]
+    cmds:
+      - '"{{.SH}}" tools/port/remote-native/apple/build.sh --mac-only {{if .RELEASE}}--release{{end}} {{if .NOAPP}}--no-app{{end}}'
 
   # The guard is its own task because three callers want it up front -- `build:android`, its headset
   # twin and the remote's -- so a wrong JDK fails before the cross-compile rather than after it. It

@@ -283,9 +283,10 @@ tools/                     # six folders and nothing loose -- see "How things he
     machine/webos/         # the build image, the SDL3 patch, build and run, the probe -- the machine as a .ipk
     remote/android/        # build, stage -- the offline remote as an APK
     remote/ios/            # build -- the xcframework and the generated Xcode project
-    remote-native/apple/   # core, build, gallery -- the native remote's library, its app, and pictures
+    remote-native/apple/   # core, build, gallery -- the native remote's library, its two apps, and pictures
                            # of its pieces. test -- the bindings from Swift, on this computer.
-                           # app-test -- the app on a simulator, and pictures of its screens
+                           # app-test -- the iOS app on a simulator, and pictures of its screens.
+                           # mac-test -- the same for the macOS app, with no window on the screen
     remote-native/android/ # core, build, gallery -- the native remote's library, its app, and pictures
                            # of its pieces. test -- the bindings from Kotlin, on this computer.
                            # app-test -- the app on a device, and pictures of its screens

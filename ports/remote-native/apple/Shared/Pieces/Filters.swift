@@ -102,7 +102,7 @@ struct FilterChips: View {
                 }
                 Button(action: removeAll) {
                     Text(verbatim: clear)
-                        .font(.footnote)
+                        .font(.detail)
                         .underline()
                         .foregroundStyle(Color(.textDim))
                         .padding(.horizontal, 6)
@@ -123,13 +123,14 @@ private struct FilterChip: View {
             Text(verbatim: text)
             Mark(.close, size: 12)
         }
-        .font(.footnote.weight(.medium))
+        .font(.detail.weight(.medium))
         .foregroundStyle(Color(.actionText))
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
         // Not a capsule, whose ends would cut into a tag that takes two lines.
         .background(Color(.actionSoft), in: .rect(cornerRadius: 16))
         .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Color(.action)))
+        .pointed(in: .rect(cornerRadius: 16))
         .frame(minHeight: touchTarget)
         .contentShape(.rect)
     }

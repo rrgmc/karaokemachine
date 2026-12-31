@@ -108,6 +108,15 @@ extension View {
             contextMenu { RowActionItems(actions: actions) }
         }
     }
+
+    /// The same, by a right click alone: in a list whose rows are dragged, a long press picks one up.
+    @ViewBuilder func pointerMenu(_ actions: [RowAction]) -> some View {
+        #if os(macOS)
+        rowMenu(actions)
+        #else
+        self
+        #endif
+    }
 }
 
 /// The answer to a press, in the place of the row's buttons.
@@ -126,7 +135,7 @@ struct RowBadge: View {
 
     var body: some View {
         Text(verbatim: answer.text)
-            .font(.footnote.weight(.semibold))
+            .font(.detail.weight(.semibold))
             .foregroundStyle(ink)
             .padding(.horizontal, 12)
             .padding(.vertical, 6)

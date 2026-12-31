@@ -9,8 +9,11 @@ struct ShareFlow: View {
     @Environment(RemoteStore.self) private var store
     @Environment(\.dismiss) private var dismiss
 
-    init(folder: Int64, name: String, store: RemoteStore) {
-        _model = State(initialValue: ShareModel(folder: folder, name: name, store: store))
+    /// `path` is for a picture of a later step.
+    init(folder: Int64, name: String, store: RemoteStore, path: [ShareModel.Step] = []) {
+        let model = ShareModel(folder: folder, name: name, store: store)
+        model.path = path
+        _model = State(initialValue: model)
     }
 
     var body: some View {
@@ -35,7 +38,15 @@ struct ShareFlow: View {
 
     private func step(_ title: String, @ViewBuilder content: () -> some View) -> some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) { content() }.stepColumn()
+            VStack(alignment: .leading, spacing: 16) {
+                #if os(macOS)
+                StepHead(title: title, label: store.words("native-back"), isFirst: model.path.isEmpty) {
+                    _ = model.path.popLast()
+                }
+                #endif
+                content()
+            }
+            .stepColumn()
         }
         .scrollDismissesKeyboard(.interactively)
         .background(Color(.screen))
@@ -45,9 +56,15 @@ struct ShareFlow: View {
         #endif
         .toolbar {
             ToolbarItem(placement: Self.closing) {
-                Button { dismiss() } label: { Mark(.close) }
-                    .accessibilityLabel(store.words("folder-close"))
-                    .accessibilityIdentifier("share-close")
+                Button { dismiss() } label: {
+                    #if os(macOS)
+                    Text(verbatim: store.words("folder-close"))
+                    #else
+                    Mark(.close)
+                    #endif
+                }
+                .accessibilityLabel(store.words("folder-close"))
+                .accessibilityIdentifier("share-close")
             }
         }
     }
@@ -147,7 +164,7 @@ private struct ShareSend: View {
         return VStack(alignment: .leading, spacing: 8) {
             StepNote(text: words("share-code-copy"))
             Text(verbatim: code)
-                .font(.footnote.monospaced())
+                .font(.detail.monospaced())
                 .foregroundStyle(Color(.text))
                 // Thousands of digits, for a full folder. The button takes all of them.
                 .lineLimit(4)
@@ -187,7 +204,7 @@ private struct ShareReceive: View {
                     missing: words("share-camera-none"), failed: words("share-camera-failed"),
                     openSettings: words("native-open-settings")),
                 picture: camera.picture, openSettings: { openURL(CodeCamera.settings) })
-            StepNote(text: words("share-point-at", ["folder": .text(text: model.name)]))
+            StepNote(text: words.pointAt(["folder": .text(text: model.name)]))
             Fallback(title: words("share-cant-scan"), isOpen: $isTyping) {
                 PasteBox(
                     hint: words("share-paste-hint"), button: words("share-continue"), problem: model.problem
