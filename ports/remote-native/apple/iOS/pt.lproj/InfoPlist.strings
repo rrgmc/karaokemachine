@@ -1,2 +1,3 @@
 /* `pt` and not `pt-BR`, so that a phone in any Portuguese reads it, as the Rust catalogs do. */
 "NSLocalNetworkUsageDescription" = "O KaraokeMachine Remote procura sua máquina de karaokê nesta rede e envia a ela as músicas que você pede.";
+"NSCameraUsageDescription" = "O KaraokeMachine Remote lê o código de uma pasta de favoritas mostrado na tela de outro aparelho, para copiar essas músicas para este.";

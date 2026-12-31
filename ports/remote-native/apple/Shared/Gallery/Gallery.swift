@@ -5,7 +5,7 @@ import SwiftUI
 ///
 /// **A new piece gets a case here**, and then the pictures and the accessibility audit include it.
 enum GalleryPage: String, CaseIterable, Identifiable {
-    case buttons, songs, queue, names, filters, banners, player, transport, bar, states, qr, screen
+    case buttons, songs, queue, names, filters, banners, player, transport, bar, states, qr, folders, steps, camera, screen
 
     var id: Self { self }
 
@@ -22,6 +22,9 @@ enum GalleryPage: String, CaseIterable, Identifiable {
         case .bar: PlayerBarSamples()
         case .states: StateSamples()
         case .qr: QRSamples()
+        case .folders: FolderPickerSamples()
+        case .steps: StepSamples()
+        case .camera: CameraSamples()
         case .screen: ScreenSample().frame(height: 640)
         }
     }
