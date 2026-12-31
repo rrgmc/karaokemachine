@@ -3006,8 +3006,8 @@ each. A listing states what the app does, so it changes with the app.
 ## Android's backup leaves out the codes and what can be made again
 
 **The machine app stays in Android's backup, and two rules files name what is left out.** They are
-`data_extraction_rules.xml` and `backup_rules.xml`. The same list covers the backup in the owner's
-Google account and the copy to a new device.
+`data_extraction_rules.xml` and `backup_rules.xml`. One list covers the backup in the owner's
+Google account and the copy to a new device, except for the last row, which is the backup alone.
 
 | Left out | Why |
 |---|---|
@@ -3017,6 +3017,7 @@ Google account and the copy to a new device.
 | the unpacked assets and the sound banks the app downloaded | Android refuses a backup over 25 MB whole, and either is larger than that |
 | the answer about the recommended bank | a restored device does not have the bank, so it asks again |
 | logs, streams, previews and staged files | they serve one run |
+| the owner's song packages and sound banks, from the backup alone | a collection is often over 25 MB, and the settings would be lost with it |
 
 **The codes are in a file of their own on Android, and in `settings.json` everywhere else.** The rules
 can leave out a file, not a key inside one. Only Android copies the folder without being told to, so
@@ -3027,10 +3028,14 @@ start: they are written to `codes/machine.json` first, and then removed from the
 id. The old device may still be on the same network, and a remote finds a machine by its id. The owner
 sets the password and the access codes again.
 
-**The owner's own sound banks and the song packages stay in.** They are the owner's files, and on
-Android the owner's banks are in the external folder, apart from the downloaded ones. Large ones take
-the whole backup over Android's limit, and then Android keeps none of it. Leaving the packages out
-would lose the small collection that does fit.
+**The backup keeps the settings rather than the songs.** Over 25 MB Android keeps nothing at all, and
+does not tell the owner. Leaving the songs and the owner's banks out loses the small collection that would
+have fitted, and in exchange the settings are kept whatever the owner adds. The songs are files that
+the owner has elsewhere, and the settings are not. A restored machine's catalog still names the
+packages, and its first start drops them, as it does for any package whose file is gone.
+
+**The copy to a new device keeps both**, because it has no such limit. Android 11 and earlier have one
+list for the two, so there the copy leaves them out as well.
 
 **The remote is not in the backup at all**, as before.
 

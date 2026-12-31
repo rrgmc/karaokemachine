@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- What Android 12 and later leaves out of the backup, and out of the copy to a new device.
-     Everything else is copied: the settings, the catalog, song packages and pictures, and the
-     external folder with the sound banks that the owner added.
+     Everything else is copied: the settings, the catalog and pictures.
 
      The codes: codes/ (settings/codes.rs), and settings.json.bad, which an older version may have
      written with the codes in it.
@@ -10,6 +9,9 @@
      What the app makes or downloads again: the bundled files that it unpacks, the sound banks that
      it downloads, and its working folders. Android refuses a backup over 25 MB whole, and one bank
      alone is larger. Without first-run-soundfont.json, a restored device asks about the bank again.
+     The owner's songs and sound banks, in the backup alone: a collection is often over the same
+     25 MB, and the settings would then be lost with it. The copy to a new device has no such limit
+     and keeps them. "external" is the folder that the owner can copy files into.
 
      backup_rules.xml says the same to older versions of Android. A test in settings/codes.rs
      compares the two files and looks for the names that the machine writes. -->
@@ -28,6 +30,9 @@
         <exclude domain="file" path="stream/" />
         <exclude domain="file" path="auditions/" />
         <exclude domain="file" path="incoming/" />
+        <exclude domain="file" path="packages/" />
+        <exclude domain="external" path="packages/" />
+        <exclude domain="external" path="soundfonts/" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="file" path="codes/" />

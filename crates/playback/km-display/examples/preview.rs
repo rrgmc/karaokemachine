@@ -1125,8 +1125,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 km_display::words::messages(locale),
                 "ColomboGMGS2_Vanilla",
                 238,
-                "CC-BY-SA 4.0, claimed in the file; its credits name other banks among its sample \
-                 sources",
+                "CC BY-SA 4.0",
             ),
             selected,
             None,

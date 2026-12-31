@@ -386,7 +386,9 @@ accepted for the one bank every setup program requests by default, and for no ot
 **Every row prints what its own file says about its terms.** §8 of the bank survey read that out of
 each file's own bytes. `license` carries the finding beside the name rather than behind anything. It
 is one of the handful of things somebody is choosing between sixty-odd banks on. The others are the
-size, the loudness spread and the one-line note.
+size, the loudness spread and the one-line note. **The recommended bank's row states its license
+alone**, because the app shows it in the question before the download. What its credits say is in the
+comment above the row, and in the paragraph above.
 
 **A row with no direct address gets no button, and that is not the same as hiding it.** Arachno is
 `manual`: arachnosoft.com serves the file through a page rather than a URL. So there is nothing to

@@ -202,8 +202,9 @@ downloaded only when somebody asks for it.
 Android copies the app's files to the owner's Google account, and to a new device. The rules in
 `res/xml/data_extraction_rules.xml`, and in `backup_rules.xml` for Android 11 and earlier, leave out
 the codes, the kept evening, a library's copy, and what the app unpacks or downloads. The settings, the
-catalog, song packages, pictures and the owner's own sound banks stay in. Android refuses a backup
-over 25 MB whole. The decision is `Android's backup leaves out the codes and what can be made again`
+catalog and pictures stay in. Song packages and the owner's own sound banks are left out of the
+backup, because Android refuses one over 25 MB whole. The copy to a new device keeps them on Android
+12 and later. The decision is `Android's backup leaves out the codes and what can be made again`
 in [`docs/decisions/distribution.md`](../../../docs/decisions/distribution.md).
 
 To try it, use Android's local transport on an emulator. It needs no account:
