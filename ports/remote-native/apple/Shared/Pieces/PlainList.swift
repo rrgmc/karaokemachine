@@ -26,4 +26,11 @@ extension View {
             .background(Color(.surface), in: .rect(cornerRadius: 12))
             .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color(.divider)))
     }
+
+    /// A text field that shares its line with a button when `ViewThatFits` finds room. The width it asks
+    /// for does not follow its text. Otherwise the choice would change while somebody types, and the
+    /// field of the other layout has neither the keyboard nor the key that was just pressed.
+    func besideItsButton(_ width: CGFloat) -> some View {
+        frame(minWidth: width, idealWidth: width, maxWidth: .infinity)
+    }
 }

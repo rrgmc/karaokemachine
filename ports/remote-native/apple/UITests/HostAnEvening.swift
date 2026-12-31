@@ -62,6 +62,21 @@ final class HostAnEvening: XCTestCase {
         try await machine.endTheEvening()
     }
 
+    /// With large text the box and its button share a line only while the box is narrow.
+    func testACodeIsTypedInLargeText() async throws {
+        let machine = try Machine.fromEnvironment()
+        try await machine.takeHostCode()
+        app.launchArguments = [
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
+            "-folder", "large-\(UUID().uuidString)", "-AppleLanguages", "(en)", "-machine", machine.address,
+        ]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["list-count"].waitForExistence(timeout: 60), "the songs are copied")
+        app.open("setup", "Setup")
+        app.enterHostCode()
+        try await machine.endTheEvening()
+    }
+
     /// A notice stands over the top of the screen for a few seconds. What is under it answers a finger.
     func testANoticeTakesNoTouch() async throws {
         let machine = try Machine.fromEnvironment()

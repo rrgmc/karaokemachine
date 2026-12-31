@@ -183,7 +183,7 @@ private struct OneFieldForm: View {
     var body: some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 8) {
-                field.frame(minWidth: 160)
+                field.besideItsButton(160)
                 submit
             }
             VStack(alignment: .leading, spacing: 8) {

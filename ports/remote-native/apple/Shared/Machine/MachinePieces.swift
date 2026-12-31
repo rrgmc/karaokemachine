@@ -16,7 +16,7 @@ struct AddressField: View {
                 .accessibilityHidden(true)
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 8) {
-                    field.frame(minWidth: 180)
+                    field.besideItsButton(180)
                     save
                 }
                 VStack(alignment: .leading, spacing: 8) {
