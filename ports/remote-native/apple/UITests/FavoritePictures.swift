@@ -67,7 +67,7 @@ extension ScreenPictures {
         for camera in ["refused", "starting"] {
             app.terminate()
             app.launchArguments = arguments + ["-camera", camera]
-            app.launch()
+            launch()
             XCTAssertTrue(app.buttons["share"].waitForExistence(timeout: 20))
             app.buttons["share"].tap()
             app.buttons["share-receive"].tap()
@@ -75,7 +75,7 @@ extension ScreenPictures {
         }
         app.terminate()
         app.launchArguments = arguments
-        app.launch()
+        launch()
         XCTAssertTrue(app.buttons["share"].waitForExistence(timeout: 20))
         back(app)
         open("songs", "Songs", "Músicas")

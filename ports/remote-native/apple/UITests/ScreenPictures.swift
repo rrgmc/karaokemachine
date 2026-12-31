@@ -24,7 +24,6 @@ final class ScreenPictures: XCTestCase {
         let looks = ProcessInfo.processInfo.environment["LOOKS"].flatMap { $0.isEmpty ? nil : $0 }
         for look in (looks ?? "light dark largest side").split(separator: " ").map(String.init) {
             self.look = look
-            XCUIDevice.shared.orientation = look == "side" ? .landscapeLeft : .portrait
             var arguments = ["-AppleLanguages", isPortuguese ? "(pt-BR)" : "(en)"]
             // An iPad's simulator does not follow `XCUIDevice.appearance`.
             if look == "dark" { arguments += ["-dark", "YES"] }
@@ -34,13 +33,13 @@ final class ScreenPictures: XCTestCase {
             try walk(arguments + ["-machine", machine.address, "-folder", "pictures-\(UUID().uuidString)"])
             for stage in ["looking", "none", "several", "denied", "copying", "failed"] {
                 app.launchArguments = arguments + ["-stage", stage]
-                app.launch()
+                launch()
                 // The first start searches after three seconds, and its answer is what counts.
                 if stage == "none" || stage == "several" { try await Task.sleep(for: .seconds(5)) }
                 try save("first-start-\(stage)")
             }
             app.launchArguments = arguments + ["-stage", "lost"]
-            app.launch()
+            launch()
             // The strip waits for five seconds.
             try await Task.sleep(for: .seconds(6))
             try save("lost")
@@ -48,9 +47,17 @@ final class ScreenPictures: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
     }
 
+    /// Starts the app upright and then turns the device. An iPhone's app that starts on its side gets no
+    /// touches from a test.
+    func launch() {
+        XCUIDevice.shared.orientation = .portrait
+        app.launch()
+        if look == "side" { XCUIDevice.shared.orientation = .landscapeLeft }
+    }
+
     private func walk(_ arguments: [String]) throws {
         app.launchArguments = arguments
-        app.launch()
+        launch()
         XCTAssertTrue(app.staticTexts["list-count"].waitForExistence(timeout: 60))
         try save("songs")
         app.swipeUp()
