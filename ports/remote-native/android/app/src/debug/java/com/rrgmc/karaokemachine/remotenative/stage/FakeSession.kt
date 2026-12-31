@@ -121,7 +121,7 @@ open class FakeSession(private val words: Words) : SessionInterface by unwritten
 /** Invented records. */
 object Made {
     val home = MachineConnection(true, "http://192.168.1.5:8177", "Living Room", null, true, false)
-    val gone = home.copy(online = false, reason = "The karaoke machine is not answering.")
+    val gone = home.copy(online = false, reason = null)
     val volumeOne = PackageSetting("volume-one", "Volume One", "120 songs", true, false, false)
 
     fun browse(

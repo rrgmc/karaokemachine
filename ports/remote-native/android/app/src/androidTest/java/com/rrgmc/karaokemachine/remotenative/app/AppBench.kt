@@ -101,6 +101,15 @@ fun ComposeTestRule.waitFor(what: SemanticsMatcher, seconds: Int = 20) =
         onAllNodes(what).fetchSemanticsNodes().isNotEmpty()
     }
 
+/**
+ * Lets time pass, for what a screen itself waits for. The clock of a screen in a test stands still while
+ * nothing asks for a frame.
+ */
+fun ComposeTestRule.pass(milliseconds: Long) = repeat((milliseconds / 100).toInt()) {
+    mainClock.advanceTimeBy(100)
+    Thread.sleep(100)
+}
+
 fun ComposeTestRule.waitForNo(words: String, seconds: Int = 20) =
     waitUntil("“$words” is gone", seconds * 1000L) {
         onAllNodes(says(words)).fetchSemanticsNodes().isEmpty()

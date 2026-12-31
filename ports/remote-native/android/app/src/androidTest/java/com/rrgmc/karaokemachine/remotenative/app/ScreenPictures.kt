@@ -6,6 +6,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
@@ -14,6 +15,8 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -57,6 +60,8 @@ class ScreenPictures {
         // The question, when the song is in the queue already, and else the answer.
         compose.onAllNodes(hasContentDescription(word("song-queue"))).onFirst().performClick()
         save("songs-added")
+        Espresso.closeSoftKeyboard()
+        compose.pass(6_000)
         compose.onAllNodes(hasContentDescription(word("row-actions-extra"))).onFirst().performClick()
         save("songs-menu")
         Espresso.pressBack()
@@ -87,6 +92,7 @@ class ScreenPictures {
         compose.onNodeWithText(word("access-level")).performScrollTo()
         save("setup-singers")
         compose.onNodeWithText(word("tab-packages")).performScrollTo()
+        compose.onNode(hasScrollAction()).performTouchInput { swipeUp() }
         save("setup-packages")
     }
 
@@ -101,7 +107,7 @@ class ScreenPictures {
             RootView(store)
         }
         // It searches after three seconds, and the strip waits for five.
-        Thread.sleep(6_000)
+        compose.pass(6_000)
         save(if (stage == Stage.Lost) "lost" else "first-start-${stage.name.lowercase()}")
     }
 
@@ -109,7 +115,7 @@ class ScreenPictures {
     private fun save(screen: String) {
         // Bars, menus and the keyboard settle.
         compose.waitForIdle()
-        Thread.sleep(1_200)
+        compose.pass(1_200)
         File(folder, "$screen-$look.png").outputStream().use {
             instrumentation.uiAutomation.takeScreenshot().compress(Bitmap.CompressFormat.PNG, 100, it)
         }

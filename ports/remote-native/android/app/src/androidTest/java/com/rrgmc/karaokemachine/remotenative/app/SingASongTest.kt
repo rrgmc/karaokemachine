@@ -2,14 +2,18 @@ package com.rrgmc.karaokemachine.remotenative.app
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.hasAnySibling
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
@@ -50,7 +54,7 @@ class SingASongTest {
         compose.waitUntil("the menu moved it up", 10_000) { store.stands(songs[3], songs[2]) }
 
         // Up again by dragging, once the press before has settled.
-        Thread.sleep(1_000)
+        compose.pass(1_000)
         row(store, songs[3]).performTouchInput {
             down(center)
             advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100)
@@ -63,11 +67,13 @@ class SingASongTest {
         compose.waitUntil("the drag moved it up", 10_000) { store.stands(songs[3], songs[1]) }
 
         // Out of the queue: the swipe shows the button, and removes nothing by itself.
-        Thread.sleep(1_000)
+        compose.pass(1_000)
+        val end = menu(store, songs[3]).fetchSemanticsNode().boundsInRoot.center
         row(store, songs[3]).performTouchInput { swipeLeft() }
         compose.waitForIdle()
         assertEquals(true, store.queue.any { it.title == songs[3] })
-        compose.onAllNodes(hasText("Remove")).onFirst().performTouchInput { down(center); up() }
+        // TalkBack has the menu for this, and does not hear of the button under the row.
+        compose.onAllNodes(isRoot()).onFirst().performTouchInput { click(end) }
         compose.waitUntil("it is gone", 10_000) { store.queue.none { it.title == songs[3] } }
         assertEquals("and only that one", true, store.queue.any { it.title == songs[2] })
     }
@@ -132,8 +138,16 @@ class SingASongTest {
         return hasContentDescription("$place, $song", substring = true)
     }
 
-    private fun row(store: RemoteStore, song: String) = compose.onNode(shown(store, song))
+    private fun row(store: RemoteStore, song: String): SemanticsNodeInteraction {
+        val shown = shown(store, song)
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(shown)
+        return compose.onNode(shown)
+    }
 
-    private fun menu(store: RemoteStore, song: String) =
-        compose.onNode(hasContentDescription("Show more controls") and hasAnySibling(shown(store, song)))
+    private fun menu(store: RemoteStore, song: String): SemanticsNodeInteraction {
+        // Its button is the one at the row's height.
+        val place = row(store, song).fetchSemanticsNode().boundsInRoot
+        val isBeside = SemanticsMatcher("is beside $song") { it.boundsInRoot.center.y in place.top..place.bottom }
+        return compose.onNode(hasContentDescription("Show more controls") and isBeside)
+    }
 }

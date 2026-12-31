@@ -61,7 +61,7 @@ class FindASongTest {
         compose.waitUntil(20_000) { first.songs.list.count > 100 }
         val row = first.songs.list.row
         // The place is kept a moment after the last move.
-        Thread.sleep(1000)
+        compose.pass(1000)
 
         bench.end()
         bench.road.cut()
