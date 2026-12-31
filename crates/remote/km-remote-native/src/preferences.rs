@@ -49,6 +49,9 @@ struct Stored {
     /// The packages left out of the song list.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     hidden_packages: Vec<String>,
+    /// Whether the song list shows the extra buttons on its rows.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    extra_actions: bool,
     /// What a typed code bought.
     #[serde(skip_serializing_if = "Option::is_none")]
     access: Option<StoredAccess>,
@@ -93,6 +96,7 @@ impl fmt::Debug for Stored {
         f.debug_struct("Stored")
             .field("language", &self.language)
             .field("hidden_packages", &self.hidden_packages.len())
+            .field("extra_actions", &self.extra_actions)
             .field("seats", &self.seats.is_some())
             .field("access", &self.access.is_some())
             .finish_non_exhaustive()
@@ -257,6 +261,16 @@ impl Preferences {
         self.change(|held| held.hidden_packages = ids);
     }
 
+    /// Whether the rows of a song list show their extra buttons, such as *play now*.
+    pub fn extra_actions(&self) -> bool {
+        self.held().extra_actions
+    }
+
+    /// Shows or hides the extra buttons.
+    pub fn show_extra_actions(&self, shown: bool) {
+        self.change(|held| held.extra_actions = shown);
+    }
+
     /// Keeps the access token that a code bought, for as long as the machine said.
     pub fn keep_access(&self, token: &str, lasts: Duration) {
         self.change(|held| {
@@ -374,6 +388,8 @@ mod tests {
             row: 120,
         };
         before.keep_place(&place);
+        assert!(!before.extra_actions(), "off until somebody asks");
+        before.show_extra_actions(true);
 
         let after = open(&folder);
         assert_eq!(
@@ -388,6 +404,9 @@ mod tests {
             }
         );
         assert_eq!(after.place(), Some(place));
+        assert!(after.extra_actions());
+        after.show_extra_actions(false);
+        assert!(!open(&folder).extra_actions());
         after.choose_language(None);
         assert_eq!(open(&folder).locale(), Locale::BrazilianPortuguese);
     }

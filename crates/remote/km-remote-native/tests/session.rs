@@ -358,6 +358,18 @@ async fn the_song_list_opens_where_it_was_left() {
     assert_eq!(place.request.text, "love");
 }
 
+/// The extra buttons are off on a new phone, and as somebody left them after that.
+#[tokio::test]
+async fn the_extra_buttons_of_the_rows_are_remembered() {
+    let folder = Scratch::new("native-extra-actions");
+    let session = open(&folder).await;
+    assert!(!session.extra_actions());
+    session.show_extra_actions(true).await.expect("kept");
+    assert!(session.extra_actions());
+    session.shutdown().await;
+    assert!(open(&folder).await.extra_actions());
+}
+
 /// A screen that is busy, as an app in the background is.
 struct Busy {
     told: mpsc::UnboundedSender<Update>,
