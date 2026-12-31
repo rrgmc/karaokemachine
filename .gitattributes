@@ -13,6 +13,7 @@
 *.js    text eol=lf
 *.svg   text eol=lf
 *.kt    text eol=lf
+*.kts   text eol=lf
 *.swift text eol=lf
 
 # Written by `cargo km-native-assets`, whose `--check` compares bytes, so the `eol=lf` rules above are
