@@ -9,7 +9,9 @@ cargo run -p km-display --example icon
 That writes this directory, **two** sets of Android launcher resources, and **one** iOS app icon. The
 machine's Android set is under `ports/machine/android/app/src/main/res/mipmap-*/` and the offline
 remote's under `ports/remote/android/app/src/main/res/mipmap-*/`. The iOS icon is the remote's, at
-`ports/remote/ios/KaraokeRemote/Assets.xcassets/AppIcon.appiconset/icon-1024.png`.
+`ports/remote/ios/KaraokeRemote/Assets.xcassets/AppIcon.appiconset/icon-1024.png`. It also writes the
+icon and the feature graphic of both Google Play listings, under `ports/machine/android/play/` and
+`ports/remote/android/play/`.
 
 The renderer is
 [`crates/playback/km-display/examples/icon.rs`](../crates/playback/km-display/examples/icon.rs), and
