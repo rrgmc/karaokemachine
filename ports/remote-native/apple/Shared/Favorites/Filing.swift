@@ -97,6 +97,10 @@ struct FilingSheet: View {
                         more: { model.isMany = true }, close: { dismiss() })
                 } else if let problem = model.problem {
                     EmptyState(icon: .close, message: problem)
+                } else {
+                    // Until the folders are read. A popover takes its side of the star by its first height, and
+                    // one that was empty then stays where only half of it fits.
+                    Color.clear.frame(height: 280)
                 }
             }
             .padding(16)
