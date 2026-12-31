@@ -43,7 +43,7 @@ private struct HostRequest: View {
             textSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 8))
         layout {
-            QueueRow(entry: .init(song, mine: store.ownSingers, words: store.words), moreLabel: "")
+            QueueRow(entry: .init(song, mine: store.ownSingers, words: store.words))
                 .accessibilityIdentifier("host-request")
             // Apart from each other: the one that declines stands beside the two that accept.
             HStack(spacing: 8) {

@@ -21,8 +21,8 @@ struct Singer: Equatable {
     }
 }
 
-/// One entry of a row's ⋯ menu. The access level decides which entries exist, so a phone is never
-/// shown one that it may not use. `unavailable` is for one that is refused now, and says why.
+/// One thing that a row offers, as a button on it or as an entry of a menu. The access level decides which
+/// ones exist, so a phone is never shown one that it may not use. `unavailable` is for one that is refused now, and says why.
 struct RowAction: Identifiable {
     /// What tells two entries of the same title apart, such as two guests with no name.
     var key: Int64?
@@ -41,7 +41,7 @@ struct RowAction: Identifiable {
     var id: String { key.map { "\($0)" } ?? title }
 }
 
-/// The entries themselves, for the ⋯ menu and for a long press or a right click.
+/// The entries themselves, for the ⋯ menu and for a right click.
 struct RowActionItems: View {
     let actions: [RowAction]
 
@@ -72,13 +72,15 @@ struct RowActionItems: View {
     }
 }
 
-/// What one of a row's buttons opens: a popover on a wide screen, and a sheet on a phone.
+/// What one of a row's buttons opens: a popover on a wide screen, and a sheet on a phone. **Only the row whose
+/// button was pressed gets one**: each row pays for a popover while it scrolls in, although nobody opens it.
 struct RowPopover {
     let isOpen: Binding<Bool>
     let content: () -> AnyView
 }
 
-/// The ⋯ at the end of a row. With nothing to offer, it is not drawn.
+/// The ⋯ menu of one singer in the host's list. With nothing to offer, it is not drawn. The rows of songs have
+/// none: see `ExtraSwitch`.
 struct MoreMenu: View {
     let label: String
     let actions: [RowAction]
@@ -88,11 +90,11 @@ struct MoreMenu: View {
             Menu {
                 RowActionItems(actions: actions)
             } label: {
-                Mark(.more)
+                ButtonMark(.more)
             }
             .menuStyle(.button)
             .menuIndicator(.hidden)
-            .buttonStyle(.remote(.plain, .round))
+            .buttonStyle(.round(.plain))
             .accessibilityLabel(label)
             .help(label)
         }
@@ -100,22 +102,82 @@ struct MoreMenu: View {
 }
 
 extension View {
-    /// The row's ⋯ menu, on a long press or a right click as well.
-    @ViewBuilder func rowMenu(_ actions: [RowAction]) -> some View {
-        if actions.isEmpty {
-            self
-        } else {
-            contextMenu { RowActionItems(actions: actions) }
-        }
-    }
-
-    /// The same, by a right click alone: in a list whose rows are dragged, a long press picks one up.
+    /// The row's actions by a right click. On a phone a long press opens nothing: in a list whose rows are
+    /// dragged, it picks one up.
     @ViewBuilder func pointerMenu(_ actions: [RowAction]) -> some View {
         #if os(macOS)
-        rowMenu(actions)
+        if actions.isEmpty { self } else { contextMenu { RowActionItems(actions: actions) } }
         #else
         self
         #endif
+    }
+}
+
+/// The second line of a row: what the row says as the first view, and its buttons after it, at the end of the
+/// line. Unless they stand `isTogether`, the buttons have a line of their own in a narrow row, and as many
+/// lines as they need.
+struct DetailsAndButtons: Layout {
+    var isTogether = true
+    /// With the largest text everything begins at the leading edge.
+    var isLeading = false
+    /// How far the first or the last circle goes over the edge, so that it is the circle that stands under the
+    /// words, and not the area around it.
+    var overhang: CGFloat = 4
+
+    /// The narrowest row that has many buttons beside the words.
+    private static let roomForAll: CGFloat = 480
+    private static let gap: CGFloat = 8
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.replacingUnspecifiedDimensions(by: CGSize(width: Self.roomForAll, height: 0)).width
+        return CGSize(width: width, height: arrange(subviews, width: width).height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for (subview, place) in zip(subviews, arrange(subviews, width: bounds.width).places) {
+            subview.place(
+                at: CGPoint(x: bounds.minX + place.minX, y: bounds.minY + place.minY),
+                proposal: ProposedViewSize(place.size))
+        }
+    }
+
+    private func arrange(_ subviews: Subviews, width: CGFloat) -> (places: [CGRect], height: CGFloat) {
+        guard let details = subviews.first else { return ([], 0) }
+        let buttons = subviews.dropFirst().map { $0.sizeThatFits(.unspecified) }
+        let all = buttons.map(\.width).reduce(0, +)
+        if isTogether || width >= Self.roomForAll {
+            let said = details.sizeThatFits(.init(width: max(width + overhang - all - Self.gap, 0), height: nil))
+            let height = max(said.height, buttons.map(\.height).max() ?? 0)
+            var places = [CGRect(origin: CGPoint(x: 0, y: (height - said.height) / 2), size: said)]
+            var x = width + overhang - all
+            for size in buttons {
+                places.append(CGRect(origin: CGPoint(x: x, y: (height - size.height) / 2), size: size))
+                x += size.width
+            }
+            return (places, height)
+        }
+        let said = details.sizeThatFits(.init(width: width, height: nil))
+        var places = [CGRect(origin: .zero, size: said)]
+        var y = said.height
+        var line = 0..<0
+        while line.upperBound < buttons.count {
+            // One at least, or a very narrow row would never end.
+            var end = line.upperBound + 1
+            var used = buttons[end - 1].width
+            while end < buttons.count, used + buttons[end].width <= width + 2 * overhang {
+                used += buttons[end].width
+                end += 1
+            }
+            line = line.upperBound..<end
+            let height = buttons[line].map(\.height).max() ?? 0
+            var x = isLeading ? -overhang : width + overhang - used
+            for size in buttons[line] {
+                places.append(CGRect(origin: CGPoint(x: x, y: y + (height - size.height) / 2), size: size))
+                x += size.width
+            }
+            y += height
+        }
+        return (places, y)
     }
 }
 

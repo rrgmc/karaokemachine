@@ -61,7 +61,7 @@ struct HostForm: View {
             song: .init(
                 title: song.title, artist: song.artist, number: "#\(song.number)", length: song.duration),
             labels: .init(
-                queue: words("host-add"), favorite: "", favorited: "", more: words("row-actions-extra")),
+                queue: words("host-add"), favorite: "", favorited: "", link: ""),
             queue: {
                 Task {
                     let isDone = await model.add(song.number)
@@ -81,11 +81,11 @@ struct HostForm: View {
                     Button { model.name = singer.label } label: { Text(verbatim: singer.label) }
                 }
             } label: {
-                Mark(.person)
+                ButtonMark(.person)
             }
             .menuStyle(.button)
             .menuIndicator(.hidden)
-            .buttonStyle(.remote(.soft, .round))
+            .buttonStyle(.round(.soft))
             .accessibilityLabel(store.words("host-singers"))
             .accessibilityIdentifier("host-names")
         }

@@ -87,7 +87,7 @@ final class MenuBarTests: XCTestCase {
         await app.screens.openSongs()
         await app.screens.songs?.list.settled()
         XCTAssertFalse(enabled(app).contains("Add to queue"), "no row is selected")
-        app.screens.songs?.list.select(by: 1)
+        app.screens.songs?.list.selected = 0
         let enabled = enabled(app)
         XCTAssertTrue(enabled.contains("Add to queue"))
         XCTAssertTrue(enabled.contains("Add to favorites…"))
@@ -105,8 +105,7 @@ final class MenuBarTests: XCTestCase {
         let app = await opened(.host)
         await app.screens.openSongs()
         await app.screens.songs?.list.settled()
-        app.screens.songs?.list.select(by: 1)
-        app.screens.songs?.list.select(by: 1)
+        app.screens.songs?.list.selected = 1
         try press("Play next", app)
         await eventually("a song is added") { app.store.badges[2] != nil }
         let all = await asked.all

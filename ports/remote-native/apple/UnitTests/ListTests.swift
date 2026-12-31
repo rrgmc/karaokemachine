@@ -126,13 +126,13 @@ final class ListTests: XCTestCase {
         await desk.questions(1)
         desk.answer(page("One", "Two", "Three"))
         await list.settled()
-        list.top = 2
+        await list.scroll.go(to: 2)
         list.again()
         await desk.questions(2)
         XCTAssertEqual(desk.asked[1].count, 3)
         desk.answer(page("One", "Two"))
         await list.settled()
-        XCTAssertEqual(list.top, BrowseList.header, "the row is gone, so the list is at its top")
+        XCTAssertEqual(list.scroll.top, ListScroll.header, "the row is gone, so the list is at its top")
     }
 
     func testAnotherModeKeepsTheSearchAndDropsTheLetter() {
@@ -164,16 +164,11 @@ final class ListTests: XCTestCase {
         await model.list.settled()
         XCTAssertEqual(model.list.filters.text, "lan")
         XCTAssertEqual(model.list.count, 150, "a page after the row, too")
-        XCTAssertEqual(model.list.top, 0, "the first row comes first, and the place when rows are drawn")
         XCTAssertTrue(model.list.isOnItsWay)
         await model.keepPlace()
         XCTAssertEqual(session.places.last?.row, 98, "a place that is kept now is the same one")
-        model.list.drawn()
-        XCTAssertEqual(model.list.top, 98)
-        XCTAssertFalse(model.list.isOnItsWay)
-        model.list.top = 40
-        model.list.drawn()
-        XCTAssertEqual(model.list.top, 40, "a row that is drawn later moves nothing")
+        await model.list.goToItsPlace()
+        XCTAssertFalse(model.list.isOnItsWay, "a list that nobody draws waits for nothing")
     }
 
     func testASearchIsNewerThanThePlace() async {
@@ -185,8 +180,8 @@ final class ListTests: XCTestCase {
         await desk.questions(2)
         desk.answer(page("One", "Two"))
         await list.settled()
-        list.drawn()
-        XCTAssertEqual(list.top, BrowseList.header)
+        XCTAssertFalse(list.isOnItsWay)
+        XCTAssertEqual(list.row, 0)
     }
 
     func testAPlaceThatIsGoneIsTheTopOfTheList() async {
@@ -196,8 +191,7 @@ final class ListTests: XCTestCase {
         desk.answer(page("One", "Two"))
         await list.settled()
         XCTAssertFalse(list.isOnItsWay)
-        list.drawn()
-        XCTAssertEqual(list.top, BrowseList.header)
+        XCTAssertEqual(list.row, 0)
     }
 
     func testAnOpenArtistIsAPlaceToo() async {
@@ -212,9 +206,7 @@ final class ListTests: XCTestCase {
         await model.keepPlace()
         XCTAssertEqual(session.places.last?.request.artist, "Copper Lake")
         model.path = []
-        model.list.top = 3
         await model.keepPlace()
         XCTAssertEqual(session.places.last?.request.artist, nil)
-        XCTAssertEqual(session.places.last?.row, 3)
     }
 }

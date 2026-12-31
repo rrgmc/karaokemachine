@@ -32,7 +32,7 @@ final class MacPictures: XCTestCase {
             try write(window, "macos-\(name)-\(look)")
         }
 
-        app.screens.songs?.list.select(by: 3)
+        app.screens.songs?.list.selected = 2
         try await save("songs")
         app.store.show(.artists)
         try await save("artists")

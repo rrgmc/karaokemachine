@@ -15,23 +15,32 @@ struct QueueRow: View {
     }
 
     let entry: Entry
-    let moreLabel: String
+    /// The buttons for somebody who corrects the queue now. With none, the row only says something.
     var actions: [RowAction] = []
 
     @Environment(\.dynamicTypeSize) private var textSize
     @ScaledMetric(relativeTo: .body) private var placeWidth: CGFloat = 24
 
+    private var isLarge: Bool { textSize.isAccessibilitySize }
+
     var body: some View {
         HStack(alignment: .center, spacing: 10) {
-            if let place = entry.place, !textSize.isAccessibilitySize {
+            if let place = entry.place, !isLarge {
                 placeText(place).frame(minWidth: placeWidth, alignment: .trailing)
             }
-            words
-            Spacer(minLength: 0)
-            if let wait = entry.wait, !textSize.isAccessibilitySize {
-                waitText(wait).fixedSize()
+            VStack(alignment: .leading, spacing: actions.isEmpty ? 2 : 0) {
+                title
+                if actions.isEmpty {
+                    details
+                } else {
+                    DetailsAndButtons(isTogether: !isLarge, isLeading: isLarge) {
+                        // Something at all times, because the first view is what the row says.
+                        ZStack { details }
+                        // Each names its song for VoiceOver, because every row has the same three.
+                        ForEach(actions) { ActionButton(action: $0, spoken: "\($0.title), \(entry.title)") }
+                    }
+                }
             }
-            MoreMenu(label: moreLabel, actions: actions)
         }
         .padding(.vertical, 6)
         .frame(maxWidth: .infinity, minHeight: rowHeight, alignment: .leading)
@@ -45,28 +54,37 @@ struct QueueRow: View {
         .pointerMenu(actions)
     }
 
-    private var words: some View {
+    /// The title with the wait after it, or under both at the largest sizes, which leave no room beside it. One
+    /// stop for VoiceOver, with everything the row says.
+    private var title: some View {
         VStack(alignment: .leading, spacing: 2) {
-            // At the largest sizes the place and the wait leave no room beside the title.
-            if textSize.isAccessibilitySize {
+            if isLarge {
                 FlowLayout(spacing: 12) {
                     if let place = entry.place { placeText(place) }
                     if let wait = entry.wait { waitText(wait) }
                 }
             }
-            Text(verbatim: entry.title)
-                .font(.headline)
-                .foregroundStyle(Color(.text))
-                .fixedSize(horizontal: false, vertical: true)
-            if let secondLine {
-                secondLine
-                    .font(.detail)
-                    .foregroundStyle(Color(.textDim))
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                Text(verbatim: entry.title)
+                    .font(.headline)
+                    .foregroundStyle(Color(.text))
                     .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                if let wait = entry.wait, !isLarge { waitText(wait).fixedSize() }
             }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spoken)
+    }
+
+    @ViewBuilder private var details: some View {
+        if let secondLine {
+            secondLine
+                .font(.detail)
+                .foregroundStyle(Color(.textDim))
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityHidden(true)
+        }
     }
 
     private func placeText(_ place: Int) -> some View {
@@ -123,8 +141,7 @@ struct QueueRowSamples: View {
             ListHead(text: "Waiting for a turn (1)", isOpen: .constant(true))
             // A request that waits for its turn, and a phone that may not change the queue.
             QueueRow(
-                entry: .init(title: "Glass Mountain", singer: Singer(name: "Nina", color: 5)),
-                moreLabel: "More actions")
+                entry: .init(title: "Glass Mountain", singer: Singer(name: "Nina", color: 5)))
             // Every color a singer can have.
             FlowLayout(spacing: 12) {
                 ForEach(0..<8, id: \.self) { color in
@@ -138,7 +155,7 @@ struct QueueRowSamples: View {
 
     private func row(_ entry: QueueRow.Entry) -> some View {
         VStack(spacing: 0) {
-            QueueRow(entry: entry, moreLabel: "More actions", actions: Samples.queueActions)
+            QueueRow(entry: entry, actions: entry.place == 1 ? [] : Samples.queueActions)
             RowLine()
         }
     }

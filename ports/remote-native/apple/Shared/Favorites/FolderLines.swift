@@ -7,14 +7,8 @@ struct FolderLine: View {
 
     var body: some View {
         NavigationLink(value: OpenedList.folder(folder.id, name: folder.name)) {
-            HStack(spacing: 8) {
-                NameRow(kind: .folder, name: folder.name, count: folder.count)
-                Mark(.right, size: 16).foregroundStyle(Color(.textDim))
-            }
-            .padding(.vertical, 4)
-            .contentShape(.rect)
+            NameRow(kind: .folder, name: folder.name, count: folder.count).padding(.vertical, 4)
         }
-        .buttonStyle(.plain)
         .accessibilityIdentifier("folder-\(folder.name)")
     }
 }

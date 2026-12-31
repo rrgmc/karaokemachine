@@ -76,6 +76,9 @@ final class RemoteStore {
     /// A song that somebody sent from the Songs tab to the host's form, which takes it from here.
     var songForHost: SongRecord?
 
+    /// Whether the rows of songs show their extra buttons, such as *play now*. The phone remembers it.
+    private(set) var showsExtras = false
+
     private(set) var notice: Notice?
     /// The strip at the top of the tabs, or none while the machine answers.
     private(set) var strip: ConnectionStrip.State?
@@ -109,6 +112,7 @@ final class RemoteStore {
             let session = try await opening()
             words = Wording(session.words())
             connection = session.connection()
+            showsExtras = session.extraActions()
             hasSongs = try await !session.packages().isEmpty
             self.session = session
             try session.follow(listener: self)
@@ -167,6 +171,12 @@ final class RemoteStore {
         guard let session, await ask({ try await $0.setLanguage(tag: tag) }) != nil else { return }
         words = Wording(session.words())
         songsChanged()
+    }
+
+    /// Shows the extra buttons on every row of songs, or hides them.
+    func showExtras(_ shown: Bool) {
+        showsExtras = shown
+        Task { await ask { try await $0.showExtraActions(shown: shown) } }
     }
 
     // MARK: Saying

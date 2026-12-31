@@ -133,6 +133,9 @@ final class FakeSession: Session, @unchecked Sendable {
         chosenTag = tag
         languages = [tag ?? "en"]
     }
+    var showsExtras = false
+    override func extraActions() -> Bool { showsExtras }
+    override func showExtraActions(shown: Bool) async throws { showsExtras = shown }
     override func place() -> ListPlace? { startingPlace }
     override func keepPlace(request: BrowseRequest, row: Int32) async throws {
         lock.withLock { placesHeld.append(ListPlace(request: request, row: row)) }

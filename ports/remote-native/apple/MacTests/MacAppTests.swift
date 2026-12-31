@@ -92,23 +92,66 @@ final class MacAppTests: XCTestCase {
 
     // MARK: The keyboard
 
-    func testTheArrowsGoThroughTheList() async {
-        let list = BrowseList(mode: .songs, sentence: { "\($0)" }) { _ in
-            Samples.browse(songs: (1...3).map { Samples.song($0, "Song \($0)") })
+    /// A window with 300 songs, and their table. The sidebar is a table too, with fewer rows.
+    private func songs(at row: Int32 = 0) async throws -> (MacWindow, BrowseList, NSTableView) {
+        let session = FakeSession()
+        session.packageList = [Samples.package]
+        session.startingPlace = ListPlace(
+            request: BrowseRequest(
+                mode: .songs, text: "", language: "", tags: [], initial: "", artist: nil, folder: nil, offset: 0,
+                count: 50), row: row)
+        let songs = (1...300).map { Samples.song(Int32($0), "Song \($0)") }
+        session.reader = { Samples.browse(songs: Array(songs.prefix(Int($0.offset + $0.count)).dropFirst(Int($0.offset)))) }
+        let app = MacModel(store: RemoteStore(languages: ["en"]))
+        await app.store.open { session }
+        let window = MacWindow(MainView(app: app))
+        await window.settle(.seconds(1))
+        let list = try XCTUnwrap(app.screens.songs?.list)
+        return (window, list, try XCTUnwrap(tables(window).last))
+    }
+
+    /// The tables of a window, the shortest first.
+    private func tables(_ window: MacWindow) -> [NSTableView] {
+        window.views(of: NSTableView.self).sorted { $0.numberOfRows < $1.numberOfRows }
+    }
+
+    private func press(_ key: Int, _ character: Int, in table: NSTableView) throws {
+        let text = String(UnicodeScalar(character)!)
+        table.window?.sendEvent(
+            try XCTUnwrap(
+                NSEvent.keyEvent(
+                    with: .keyDown, location: .zero, modifierFlags: [.numericPad, .function], timestamp: 0,
+                    windowNumber: table.window?.windowNumber ?? 0, context: nil, characters: text,
+                    charactersIgnoringModifiers: text, isARepeat: false, keyCode: UInt16(key))))
+    }
+
+    func testTheArrowsGoThroughTheList() async throws {
+        let (window, list, table) = try await songs()
+        defer { window.close() }
+        list.select(by: 1)
+        await window.settle()
+        for _ in 0..<30 {
+            try press(125, NSDownArrowFunctionKey, in: table)
+            await window.settle(.milliseconds(20))
         }
-        list.select(by: 1)
-        XCTAssertNil(list.selected, "there is no row yet")
-        list.start()
-        await list.settled()
-        list.select(by: 1)
-        XCTAssertEqual(list.selectedSong?.number, 1)
-        list.select(by: 8)
-        XCTAssertEqual(list.selectedSong?.number, 3)
-        list.select(by: -8)
-        XCTAssertEqual(list.selectedSong?.number, 1)
-        XCTAssertNil(list.selectedList)
+        await window.settle()
+        XCTAssertEqual(list.selectedSong?.number, 31)
+        XCTAssertTrue(table.visibleRect.contains(table.rect(ofRow: 31)), "the list follows the selection")
+        try press(126, NSUpArrowFunctionKey, in: table)
+        await window.settle()
+        XCTAssertEqual(list.selectedSong?.number, 30)
         list.narrow { $0.text = "x" }
         XCTAssertNil(list.selected, "another list")
+    }
+
+    func testTheListOpensAtItsRow() async throws {
+        let (window, list, table) = try await songs(at: 68)
+        defer { window.close() }
+        XCTAssertFalse(list.isOnItsWay)
+        XCTAssertEqual(list.scroll.top, 68)
+        // The first row is what stands above the songs.
+        let line = table.visibleRect.minY + (table.enclosingScrollView?.contentInsets.top ?? 0)
+        XCTAssertEqual(table.rect(ofRow: 69).minY, line, accuracy: 1)
     }
 
     func testTheKeyboardOpensAnArtist() async {
@@ -169,8 +212,7 @@ final class MacAppTests: XCTestCase {
         let window = MacWindow(MainView(app: evening.app))
         defer { window.close() }
         await window.settle()
-        let tables = window.views(of: NSTableView.self)
-        XCTAssertEqual(tables.first?.numberOfRows, 5, "songs, artists, favorites, queue and host")
+        XCTAssertEqual(tables(window).first?.numberOfRows, 5, "songs, artists, favorites, queue and host")
         evening.app.store.show(.favorites)
         await window.settle()
         XCTAssertEqual(window.window.title, "Favorites")
