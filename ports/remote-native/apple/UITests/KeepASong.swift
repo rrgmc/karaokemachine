@@ -1,7 +1,7 @@
 import XCTest
 
-/// Stars a song, files it in a new folder, finds it in Favorites, queues it there and takes it out again, in the real app
-/// against a machine on this computer.
+/// Stars a song, files it in a new folder, finds it in Favorites, queues it there and takes it out again, in
+/// the real app against a machine on this computer.
 @MainActor
 final class KeepASong: XCTestCase {
     private let app = XCUIApplication()

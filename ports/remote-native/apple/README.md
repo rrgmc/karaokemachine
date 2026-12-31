@@ -62,6 +62,10 @@ files are the exception, each with both systems in it: `CodeCamera.swift`, for t
 - **What one screen alone shows is in a model of its own**, as `SongsModel` is. A list of songs reads its
   rows again when `store.songsVersion` changes. A step that changes them, such as a favorite, calls
   `store.songsChanged()`.
+- **Another tab opens one of the song lists with `store.show(.favorites)`.** Over the list stands at most one
+  artist or folder, an `OpenedList` in `SongsModel.path`.
+- **A view that draws nothing yet starts no `.task`.** Put the task on a view that is always there: an empty
+  `Group` hands it to nobody.
 - **A word is `store.words("queue-empty-hint")`**, with the key written out. A sentence that no web page has
   gets a key that starts with `native-` in both catalogs, and a line in `km-remote-pages/src/markup.rs`.
   `task lint:native-words` checks them.

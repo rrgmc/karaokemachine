@@ -2503,7 +2503,7 @@ The entries above describe the web pages. The native remote follows them except 
 | The offline strip collapses after eight seconds of red | It turns into a quiet line, and stays until the machine answers | An app has no dot at the top that says the same |
 | [The ✕ of a share leaves to the list of folders](#sharing-is-reachable-only-from-inside-a-folder-a-backup-only-from-the-setup-tab) | It leaves to the folder | The steps are a sheet over the folder, and closing a sheet shows what was under it |
 | A button starts and stops the camera | The camera runs while its screen is open | Leaving the screen is what stops it, and a phone's own scanners have no such button |
-| The language and tag pickers stand over the list of folders | They stand over songs and artists | They never narrow a folder |
+| The language and tag pickers stand over the list of folders | They stand over songs, artists and the songs of a folder | They never narrow the list of folders |
 | *Now* and *Queue* keep the last song and queue under the strip | They say that the machine is not reachable, and show neither | Both are the machine's, and old ones look like the present. The songs are on the device, so *Songs* goes on |
 | The demo button is there at all times, and disabled while a song plays | It is there while nothing plays | A disabled control says why, and that sentence would stand over the key and the tempo of every song |
 | A song of the queue moves one place for each press | It can also be dragged to its place, and removed or taken back by a swipe | Both platforms use these gestures for a list. The ⋯ menu keeps every step, for whoever cannot drag |
