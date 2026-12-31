@@ -5,7 +5,7 @@
 #
 #   tools/port/remote-native/apple/mac-test.sh                       # every test
 #   tools/port/remote-native/apple/mac-test.sh --no-machine          # without the one that needs a machine
-#   tools/port/remote-native/apple/mac-test.sh --pictures <folder>   # a picture of each screen instead
+#   tools/port/remote-native/apple/mac-test.sh --pictures <folder>   # and a picture of each screen
 #
 # **No window comes to the screen, and nothing takes the mouse or the keyboard**, so somebody can go on
 # using this Mac. The windows of the tests are laid out and drawn in memory.
@@ -22,7 +22,6 @@ cd "$(dirname "$0")/../../../.."
 DIST_SCRIPT='mac-test'
 
 PORT=ports/remote-native/apple
-tests=(-skip-testing:MacTests/MacPictures)
 machine=1
 pictures=""
 while [ $# -gt 0 ]; do
@@ -32,8 +31,6 @@ while [ $# -gt 0 ]; do
       [ $# -gt 1 ] || { echo "$DIST_SCRIPT: --pictures needs a folder" >&2; exit 2; }
       mkdir -p "$2"
       pictures="$(cd "$2" && pwd)"
-      tests=(-only-testing:MacTests/MacPictures)
-      machine=0
       shift
       ;;
     *) echo "$DIST_SCRIPT: unknown argument: $1" >&2; exit 2 ;;
@@ -64,7 +61,6 @@ if ! TEST_RUNNER_MACHINE="${MACHINE:-}" TEST_RUNNER_PICTURES="$pictures" xcodebu
       -destination 'platform=macOS,arch=arm64' \
       -derivedDataPath "$PORT/build/dd" \
       -parallel-testing-enabled NO \
-      "${tests[@]}" \
       test > "$log" 2>&1; then
   echo "$DIST_SCRIPT: failed. The errors, from $log:" >&2
   grep -E 'error:' "$log" >&2 || tail -30 "$log" >&2

@@ -157,7 +157,7 @@ codes through the box for a pasted one.
 
 ```sh
 task test:macos:remote-native                                               # after a build
-tools/port/remote-native/apple/mac-test.sh --pictures <folder>              # a picture of each screen
+tools/port/remote-native/apple/mac-test.sh --pictures <folder>              # and a picture of each screen
 ```
 
 **No test opens a window on the screen**, so somebody can go on using the Mac. The panels for files, the

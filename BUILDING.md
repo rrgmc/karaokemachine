@@ -2351,7 +2351,7 @@ task test:ios:remote-native [AUDIT=1] # ...its tests on a simulator, after a bui
 tools/port/remote-native/apple/app-test.sh --pictures <folder>   # a picture of each screen
 task build:macos:remote-native [RELEASE=1 | NOAPP=1]   # its Mac app alone, with no iOS platform
 task test:macos:remote-native         # ...its tests, after a build
-tools/port/remote-native/apple/mac-test.sh --pictures <folder>   # a picture of each screen
+tools/port/remote-native/apple/mac-test.sh --pictures <folder>   # and a picture of each screen
 tools/port/remote-native/apple/gallery.sh <folder>   # a picture of each of its shared pieces
 ```
 

@@ -6,7 +6,7 @@ import XCTest
 
 /// Saves a picture of each screen of the Mac app, in light and in dark, with invented songs.
 ///
-/// `mac-test.sh --pictures <folder>` runs it. The windows are drawn in memory: this Mac's screen is not
+/// `mac-test.sh --pictures <folder>` names the folder. The windows are drawn in memory: this Mac's screen is not
 /// read, which would need a permission. **What the system draws behind a window, such as the glass of the
 /// sidebar, is a plain ground here.**
 @MainActor
