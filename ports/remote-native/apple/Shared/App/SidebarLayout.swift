@@ -86,11 +86,10 @@ struct SidebarLayout: View {
         let shown = SidebarEntry.shown(store.tab, screens.songs?.list.mode ?? .songs)
         return List(selection: Binding<SidebarEntry?> { shown } set: { if let entry = $0 { open(entry) } }) {
             ForEach(SidebarEntry.entries(store.tabs), id: \.self) { entry in
-                HStack(spacing: 8) {
-                    Label { Text(verbatim: entry.title(store.words)) } icon: { Image(entry.icon) }
-                    Spacer(minLength: 0)
-                    if entry == .screen(.queue), store.queueCount > 0 { CountBadge(count: store.queueCount) }
-                }
+                SidebarRow(
+                    title: entry.title(store.words), icon: entry.icon,
+                    count: entry == .screen(.queue) ? store.queueCount : 0
+                )
                 .tag(entry)
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("sidebar-\(entry.name)")
@@ -127,6 +126,30 @@ extension SidebarEntry {
         switch self {
         case .list(let mode): "\(mode)"
         case .screen(let tab): "\(tab)"
+        }
+    }
+}
+
+/// One entry. On the blue of the entry that is chosen, the words and the icon have the ink of every other
+/// blue button, which is dark in the dark set. The system's own is white in both.
+private struct SidebarRow: View {
+    let title: String
+    let icon: ImageResource
+    let count: Int
+
+    /// Increased on the blue. An entry that is chosen while somebody types elsewhere is gray.
+    @Environment(\.backgroundProminence) private var ground
+
+    var body: some View {
+        let isOnBlue = ground == .increased
+        HStack(spacing: 8) {
+            Label {
+                Text(verbatim: title).foregroundStyle(Color(isOnBlue ? .onAction : .text))
+            } icon: {
+                Image(icon).foregroundStyle(Color(isOnBlue ? .onAction : .action))
+            }
+            Spacer(minLength: 0)
+            if count > 0 { CountBadge(count: count) }
         }
     }
 }

@@ -8,7 +8,8 @@ struct HostRequests: View {
     @Environment(RemoteStore.self) private var store
 
     var body: some View {
-        ListHead(text: store.words("host-waiting"))
+        let count = waiting.isEmpty ? "" : " (\(waiting.count))"
+        ListHead(text: store.words("host-waiting") + count)
         if waiting.isEmpty {
             HostNothing(text: store.words("host-waiting-none"))
         } else {

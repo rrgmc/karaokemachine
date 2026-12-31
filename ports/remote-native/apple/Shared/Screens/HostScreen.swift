@@ -128,10 +128,8 @@ private struct HostEvening: View {
 
     private var parts: some View {
         let words = store.words
-        // The number is what a host looks for from the other half.
-        let waiting = evening.waiting.count
         return Picker(words("tab-host"), selection: $model.part) {
-            Text(verbatim: words("tab-queue") + (waiting > 0 ? " (\(waiting))" : "")).tag(HostModel.Part.queue)
+            Text(verbatim: words("tab-queue")).tag(HostModel.Part.queue)
             Text(verbatim: words("host-singers")).tag(HostModel.Part.singers)
         }
         .pickerStyle(.segmented)
