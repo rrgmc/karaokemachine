@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The gallery of the shared pieces, with an icon of its own in the launcher, and a check of the Rust
+     core. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <activity
+            android:name=".gallery.GalleryActivity"
+            android:exported="true"
+            android:label="@string/gallery">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- With no icon: `adb` starts it. -->
+        <activity
+            android:name=".gallery.CoreActivity"
+            android:exported="true" />
+    </application>
+</manifest>

@@ -583,6 +583,12 @@ tasks:
       - '"{{.SH}}" tools/port/gradle.sh ports/remote/android {{if .RELEASE}}assembleRelease{{else}}assembleDebug{{end}} {{.CLI_ARGS}}'
       - '{{if .RELEASE}}"{{.SH}}" tools/port/apk-signer.sh ports/remote/android/app/build/outputs/apk/release/app-release.apk{{else}}true{{end}}'
 
+  # One script does both halves, because `core.sh` puts the libraries where Gradle looks.
+  build:android:remote-native:
+    desc: 'Build the native remote as an APK: the Rust core, its Kotlin bindings and the app (RELEASE=1, ARM64=1, NOAPP=1) -- needs JAVA_HOME'
+    cmds:
+      - '"{{.SH}}" tools/port/remote-native/android/build.sh {{if .RELEASE}}--release{{end}} {{if .ARM64}}--arm64-only{{end}} {{if .NOAPP}}--no-app{{end}}'
+
   # **One task where Android has three, and `platforms: [darwin]` where Android has none.**
   #
   # The first difference is that there is nothing to stage: an `.xcframework` is what Xcode consumes

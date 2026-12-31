@@ -2438,6 +2438,13 @@ file.
 QR reader are libraries that Gradle downloads. The current app has none because it is one web view.
 None of the libraries may need Google Play services.
 
+**Every version is pinned in one catalog**, `ports/remote-native/android/gradle/libs.versions.toml`.
+Compose stays on the last one that compiles against Android 37.0, because the newer ones ask for the
+SDK's 37.1. Raising the SDK is a change of its own.
+
+**It targets Android 16.** An app that targets Android 17 must ask the person before it may reach the
+home network. That request belongs to the first start, and the target rises with it.
+
 **On iOS the native remote still sweeps the subnet.** The app now has more Swift in it, but the
 reasons in [`Finding a machine without multicast`](#finding-a-machine-without-multicast) still hold:
 the search stays where the tests reach it.
@@ -2507,9 +2514,14 @@ when it differs. The table names a color by its purpose, such as `action` or `no
 light and a dark value. The light values are the web page's. The dark ones are built from the
 television's.
 
-**Key and tempo keep the web page's shape on iOS**, two round buttons with the value between them.
-The system's stepper has no room for the value, and each half of it is 32 points high. A touch target
-here is at least 44.
+**Key and tempo keep the web page's shape**, two round buttons with the value between them. The iOS
+stepper has no room for the value, and each half of it is 32 points high. A touch target there is at
+least 44. Material has no such control.
+
+**On Android a press is a ripple**, which is Material's own, and the web page's darker colors for a
+pressed button are not used. A notice is Material's snackbar, in the colors of the other set: dark on
+a light screen. The buttons and the snackbar are the only pieces where the two apps differ in more
+than the platform's own shapes.
 
 **Every color is checked for contrast in both sets**: 4.5:1 for words, and 3:1 for marks and
 controls, on each ground that they stand on. The web page's amber misses that in two places, so the

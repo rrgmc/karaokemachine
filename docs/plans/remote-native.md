@@ -222,8 +222,8 @@ app was run on a simulator or device against a real machine, not only compiled.
 
 ### 7. Android: browse and sing
 
-- [ ] The Gradle project, the build script and `task build:android:remote-native`.
-- [ ] The shared Compose pieces, in light and dark.
+- [x] The Gradle project, the build script and `task build:android:remote-native`.
+- [x] The shared Compose pieces, in light and dark.
 - [ ] First start, with the multicast lock held while the app is visible.
 - [ ] Everything in milestones 3 and 4, with Android's back gesture and edge-to-edge drawing.
 - [ ] **Try it:** on a phone, with the current remote beside it.
