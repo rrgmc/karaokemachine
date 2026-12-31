@@ -8,15 +8,22 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.test.ext.junit.rules.ActivityScenarioRule
 import androidx.test.platform.app.InstrumentationRegistry
 import com.rrgmc.karaokemachine.remotenative.core.Session
@@ -50,6 +57,10 @@ class AppBench(private val compose: AppRule) : ExternalResource() {
     lateinit var road: Road
         private set
 
+    /** The machine as another phone sees it, on a road that no test cuts. */
+    lateinit var machine: Machine
+        private set
+
     override fun before() {
         val machine = arguments.getString("machine")
         assumeTrue("no machine", machine != null)
@@ -57,7 +68,8 @@ class AppBench(private val compose: AppRule) : ExternalResource() {
             instrumentation.uiAutomation.grantRuntimePermission(context.packageName, LocalNetwork.PERMISSION)
         }
         instrumentation.uiAutomation.grantRuntimePermission(context.packageName, Manifest.permission.CAMERA)
-        road = Road(checkNotNull(machine))
+        this.machine = Machine(checkNotNull(machine))
+        road = Road(machine)
         compose.runOnUiThread { compose.activity.enableEdgeToEdge() }
         compose.setContent { RemoteTheme { screen() } }
     }
@@ -124,6 +136,34 @@ private fun ComposeTestRule.allWords(): List<String> =
 fun ComposeTestRule.pass(milliseconds: Long) = repeat((milliseconds / 100).toInt()) {
     mainClock.advanceTimeBy(100)
     Thread.sleep(100)
+}
+
+/** Finds [what] in the lists of the screen, which hold only what is on it. A wide window has two of them. */
+fun ComposeTestRule.bring(what: SemanticsMatcher): SemanticsNodeInteraction {
+    val there = onAllNodes(what)
+    if (there.fetchSemanticsNodes().isEmpty()) {
+        val lists = onAllNodes(hasScrollToNodeAction())
+        for (index in lists.fetchSemanticsNodes().indices) {
+            if (runCatching { lists[index].performScrollToNode(what) }.isSuccess) break
+        }
+    }
+    return there.onFirst()
+}
+
+/**
+ * Presses something on a page that scrolls, once it stands still. After somebody typed, the page moves for
+ * the keyboard, and a press where the button was finds nothing.
+ */
+fun ComposeTestRule.pressAtRest(what: SemanticsMatcher) {
+    var before: Rect? = null
+    for (attempt in 0 until 20) {
+        // A list that moves can let go of it, so it is looked for each time.
+        val place = runCatching { bring(what).performScrollTo().fetchSemanticsNode().boundsInRoot }.getOrNull()
+        if (place != null && place == before) break
+        before = place
+        pass(300)
+    }
+    bring(what).performClick()
 }
 
 fun ComposeTestRule.waitForNo(words: String, seconds: Int = 20) =

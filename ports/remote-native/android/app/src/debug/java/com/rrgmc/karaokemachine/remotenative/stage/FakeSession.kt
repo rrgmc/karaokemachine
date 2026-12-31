@@ -8,6 +8,7 @@ import com.rrgmc.karaokemachine.remotenative.core.CodeAnswer
 import com.rrgmc.karaokemachine.remotenative.core.Control
 import com.rrgmc.karaokemachine.remotenative.core.ControlAnswer
 import com.rrgmc.karaokemachine.remotenative.core.FoundMachine
+import com.rrgmc.karaokemachine.remotenative.core.HostAnswer
 import com.rrgmc.karaokemachine.remotenative.core.LanguageChoice
 import com.rrgmc.karaokemachine.remotenative.core.ListPlace
 import com.rrgmc.karaokemachine.remotenative.core.MachineAnswer
@@ -17,10 +18,12 @@ import com.rrgmc.karaokemachine.remotenative.core.PackageSetting
 import com.rrgmc.karaokemachine.remotenative.core.PhoneSingers
 import com.rrgmc.karaokemachine.remotenative.core.QueueAnswer
 import com.rrgmc.karaokemachine.remotenative.core.QueueMove
+import com.rrgmc.karaokemachine.remotenative.core.RequestChange
 import com.rrgmc.karaokemachine.remotenative.core.Rows
 import com.rrgmc.karaokemachine.remotenative.core.Said
 import com.rrgmc.karaokemachine.remotenative.core.SessionInterface
 import com.rrgmc.karaokemachine.remotenative.core.SessionListener
+import com.rrgmc.karaokemachine.remotenative.core.SingerChange
 import com.rrgmc.karaokemachine.remotenative.core.SongAction
 import com.rrgmc.karaokemachine.remotenative.core.SongAnswer
 import com.rrgmc.karaokemachine.remotenative.core.TagChoice
@@ -60,6 +63,13 @@ open class FakeSession(private val words: Words) : SessionInterface by unwritten
     var named: suspend (String) -> NamingAnswer = { error("no answer to a name") }
     var chosen: suspend (Long) -> PhoneSingers = { error("no answer to a choice") }
     var coded: suspend (String) -> CodeAnswer = { error("no answer to a code") }
+    var hosted: suspend (HostPress) -> HostAnswer = { error("no answer to $it") }
+    var hostFound: suspend (String) -> List<SongRecord> = { error("no answer to a host's search") }
+    var hostAdded: suspend (Int, String) -> Said = { _, _ -> error("no answer to a host's song") }
+
+    /** The language that somebody chose. */
+    var language: String? = null
+        private set
 
     /** How often a screen was opened. */
     var opens = 0
@@ -117,8 +127,29 @@ open class FakeSession(private val words: Words) : SessionInterface by unwritten
     override suspend fun addSinger(name: String) = named(name)
     override suspend fun chooseSinger(id: Long) = chosen(id)
     override suspend fun enterCode(code: String) = coded(code)
+    override suspend fun changeRequest(request: Long, change: RequestChange) =
+        hosted(HostPress.Request(request, change))
+    override suspend fun changeSinger(singer: Long, change: SingerChange) = hosted(HostPress.Singer(singer, change))
+    override suspend fun acceptRequests(accepting: Boolean) = hosted(HostPress.Accept(accepting))
+    override suspend fun continueEvening() = hosted(HostPress.GoOn)
+    override suspend fun newEvening() = hosted(HostPress.New)
+    override suspend fun hostSongs(text: String) = hostFound(text)
+    override suspend fun hostAdd(number: Int, singer: String) = hostAdded(number, singer)
+    override fun chosenLanguage() = language
+    override suspend fun setLanguage(tag: String?) {
+        language = tag
+    }
 
     private suspend fun answer() = machineAnswer?.invoke() ?: awaitCancellation()
+}
+
+/** A press of the host's that changes the evening. */
+sealed interface HostPress {
+    data class Request(val id: Long, val change: RequestChange) : HostPress
+    data class Singer(val id: Long, val change: SingerChange) : HostPress
+    data class Accept(val accepting: Boolean) : HostPress
+    data object GoOn : HostPress
+    data object New : HostPress
 }
 
 /** Invented records. */

@@ -108,8 +108,9 @@ jobs:
       assets: ${{ env.FULL == 'true' || steps.filter.outputs.assets == 'true' && steps.bump.outputs.only != 'true' }}
       deps: ${{ env.FULL == 'true' || steps.filter.outputs.deps == 'true' && steps.bump.outputs.only != 'true' }}
       android: ${{ env.FULL == 'true' || steps.filter.outputs.android == 'true' && steps.bump.outputs.only != 'true' }}
-      # Not for a release, which carries no native remote and already holds five Macs. The push of the
-      # same commit to `master` has built it.
+      # Neither of the two is for a release, which carries no native remote. The push of the same commit
+      # to `master` has built both.
+      android-native: ${{ inputs.ref == '' && (env.FULL == 'true' || steps.filter.outputs.android-native == 'true' && steps.bump.outputs.only != 'true') }}
       apple: ${{ inputs.ref == '' && (env.FULL == 'true' || steps.filter.outputs.apple == 'true') }}
     steps:
       # Two commits: on a pull request HEAD is the merge into the base, and `HEAD^1` is the base.
@@ -148,13 +149,16 @@ jobs:
               - '!tools/setup/**'
               - '!Taskfile.yml'
             read:
-              - '{tools/dev/ci-version-bump.sh,tools/dev/km-*/**,tools/port/ndk.sh,tools/port/gradle.sh,tools/port/apk-pages.sh,tools/port/android-version.gradle,tools/port/machine/android/build.sh,tools/port/machine/android/ffmpeg.sh,tools/port/remote/android/build.sh,tools/port/remote-native/common.sh,tools/port/remote-native/android/core.sh,tools/port/remote-native/android/build.sh,tools/port/remote-native/android/test.sh,ports/remote-native/android/**,tools/setup/ffmpeg-pin.sh,tools/dev/remote/**,tools/dist/portable-settings.example.json,tools/platform/linux/apt-deps.sh,tools/platform/linux/grub-appliance-edit.sh}'
+              - '{tools/dev/ci-version-bump.sh,tools/dev/km-*/**,tools/port/ndk.sh,tools/port/gradle.sh,tools/port/apk-pages.sh,tools/port/android-version.gradle,tools/port/machine/android/build.sh,tools/port/machine/android/ffmpeg.sh,tools/port/remote/android/build.sh,tools/setup/ffmpeg-pin.sh,tools/dev/remote/**,tools/dist/portable-settings.example.json,tools/platform/linux/apt-deps.sh,tools/platform/linux/grub-appliance-edit.sh}'
             deps:
               - '{**/Cargo.toml,**/Cargo.lock,deny.toml,.cargo/**,rust-toolchain.toml,.github/workflows/ci.yml}'
             assets:
               - '{tools/cmd/assets/**,rust-toolchain.toml,.github/workflows/ci.yml}'
             android:
-              - '{crates/**/*android*,crates/**/android/**,crates/remote/km-remote-native/**,ports/*/android/app/build.gradle,ports/remote-native/android/**,tools/port/ndk.sh,tools/port/gradle.sh,tools/port/apk-pages.sh,tools/port/android-version.gradle,tools/port/*/android/build.sh,tools/port/remote-native/common.sh,tools/port/remote-native/android/core.sh,tools/port/remote-native/android/test.sh,tools/port/machine/android/ffmpeg.sh,tools/setup/ffmpeg-pin.sh,**/Cargo.toml,**/Cargo.lock,rust-toolchain.toml,.github/workflows/ci.yml}'
+              - '{crates/**/*android*,crates/**/android/**,ports/*/android/app/build.gradle,tools/port/ndk.sh,tools/port/gradle.sh,tools/port/apk-pages.sh,tools/port/android-version.gradle,tools/port/machine/android/build.sh,tools/port/remote/android/build.sh,tools/port/machine/android/ffmpeg.sh,tools/setup/ffmpeg-pin.sh,**/Cargo.toml,**/Cargo.lock,rust-toolchain.toml,.github/workflows/ci.yml}'
+            android-native:
+              - '{ports/remote-native/android/**,crates/remote/km-remote-native/**,crates/remote/km-remote-flows/**,crates/remote/km-remote-core/**,tools/port/remote-native/common.sh,tools/port/remote-native/android/**,tools/port/ndk.sh,tools/port/gradle.sh,tools/port/apk-pages.sh,tools/port/android-version.gradle,Cargo.toml,Cargo.lock,rust-toolchain.toml,.github/workflows/ci.yml}'
+              - '!**/*.md'
             apple:
               - '{ports/remote-native/apple/**,ports/remote/ios/KaraokeRemote/Assets.xcassets/**,icon/km-remote.icns,crates/remote/km-remote-native/**,crates/remote/km-remote-flows/**,crates/remote/km-remote-core/**,tools/port/remote-native/common.sh,tools/port/remote-native/apple/build.sh,tools/port/remote-native/apple/core.sh,tools/port/remote-native/apple/mac-test.sh,rust-toolchain.toml,.github/workflows/ci.yml}'
               - '!**/*.md'
@@ -347,21 +351,54 @@ jobs:
 
       - run: bash tools/port/machine/android/build.sh --arm64-only
       - run: bash tools/port/remote/android/build.sh --arm64-only
+
+  # **The native remote's app for Android**: compiled for arm64, with its unit tests and lint. The tests
+  # that need a device are compiled and never run, because an emulator takes longer than all the rest.
+  #
+  # Beside `android` and not in it: that job compiles ffmpeg and the machine first, and this app needs
+  # neither. A pull request runs it for the app's own files, the three crates that it calls and the
+  # scripts.
+  android-native:
+    needs: changes
+    if: needs.changes.outputs.android-native == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+
+      # The NDK as in `android`. Compose asks for a newer platform than the other two apps do.
+      - name: NDK and platform
+        run: |
+          ndk="$(sed -n 's/.*ndkVersion = "\([^"]*\)".*/\1/p' ports/remote-native/android/app/build.gradle.kts)"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$ndk" "platforms;android-37.0" > /dev/null
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$ndk" >> "$GITHUB_ENV"
+
+      - name: Rust
+        run: |
+          rustup toolchain install --no-self-update
+          rustup target add aarch64-linux-android
+          cargo install cargo-ndk --locked
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: android-native
+          save-if: ${{ github.ref == 'refs/heads/master' }}
+
       # Gradle takes a JDK 17 or 21, and the runner's own is newer. `release.yml` uses the same one.
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "17"
 
-      # The native remote's Compose asks for a newer platform than the other two apps do.
-      - name: The native remote
-        run: |
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" > /dev/null
-          bash tools/port/remote-native/android/build.sh --arm64-only
-          bash tools/port/gradle.sh ports/remote-native/android -Pabis=arm64-v8a testDebugUnitTest lintDebug
+      - run: bash tools/port/remote-native/android/build.sh --arm64-only
+      - run: >-
+          bash tools/port/gradle.sh ports/remote-native/android -Pabis=arm64-v8a
+          testDebugUnitTest lintDebug assembleDebugAndroidTest
 
-      # The native remote's bindings, called from Kotlin on the runner itself. Here and not in
-      # `linux`, whose container has no JDK and no Gradle. This runner has both.
+      # The bindings, called from Kotlin on the runner itself. Here and not in `linux`, whose container
+      # has no JDK and no Gradle. This runner has both.
       - run: bash tools/port/remote-native/android/test.sh
 
   # **The native remote's two apps, compiled for the simulator and for macOS.** Their Swift is in no
@@ -456,7 +493,7 @@ jobs:
   ci-ok:
     name: CI ok
     if: always()
-    needs: [changes, guards, linux, desktop, android, apple, assets, supply-chain]
+    needs: [changes, guards, linux, desktop, android, android-native, apple, assets, supply-chain]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

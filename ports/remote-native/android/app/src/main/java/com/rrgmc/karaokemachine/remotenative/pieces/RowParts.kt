@@ -32,6 +32,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -79,14 +80,18 @@ internal fun spoken(vararg parts: String?): String =
  * One entry of a row's ⋯ menu. The access level decides which entries exist, so a phone is never shown
  * one that it may not use. [unavailable] is for one that is refused now, and says why. [isEnabled] is
  * false for one that can do nothing here, where the row itself shows why: the first song cannot move up.
+ *
+ * [choices] take the menu's place when the entry is pressed, which then performs nothing itself. An entry
+ * that is a name has no [icon].
  */
 class RowAction(
     val title: String,
-    @param:DrawableRes val icon: Int,
+    @param:DrawableRes val icon: Int? = null,
     val isDestructive: Boolean = false,
     val isEnabled: Boolean = true,
     val unavailable: String? = null,
-    val perform: () -> Unit,
+    val choices: List<RowAction> = emptyList(),
+    val perform: () -> Unit = {},
 ) {
     internal val canPerform get() = isEnabled && unavailable == null
 }
@@ -130,7 +135,7 @@ internal fun Modifier.opens(menu: RowMenu, actions: List<RowAction>): Modifier =
 internal fun Modifier.rowWords(spoken: String, actions: List<RowAction>): Modifier =
     clearAndSetSemantics {
         contentDescription = spoken
-        customActions = actions.filter { it.canPerform }.map { action ->
+        customActions = actions.filter { it.canPerform && it.choices.isEmpty() }.map { action ->
             CustomAccessibilityAction(action.title) {
                 action.perform()
                 true
@@ -138,37 +143,64 @@ internal fun Modifier.rowWords(spoken: String, actions: List<RowAction>): Modifi
         }
     }
 
-/** The ⋯ at the end of a row. With nothing to offer, it is not drawn. */
+/**
+ * The ⋯ at the end of a row. With nothing to offer, it is not drawn. [spoken] is what TalkBack says, where
+ * the row itself does not offer the same.
+ */
 @Composable
-internal fun MoreMenu(label: String, actions: List<RowAction>, menu: RowMenu) {
+internal fun MoreMenu(
+    label: String,
+    actions: List<RowAction>,
+    menu: RowMenu = rememberRowMenu(),
+    spoken: String = label,
+) {
     if (actions.isEmpty()) return
+    // The entry whose choices are shown. A name in a list can change while the menu is open.
+    var chosen by remember(menu.isOpen) { mutableStateOf<String?>(null) }
+    val inside = actions.find { it.title == chosen }
     Box {
-        RoundButton(label, R.drawable.icon_more, onClick = { menu.isOpen = true })
+        RoundButton(label, R.drawable.icon_more, onClick = { menu.isOpen = true }, spoken = spoken)
         DropdownMenu(menu.isOpen, onDismissRequest = { menu.isOpen = false }) {
-            actions.forEach { action ->
-                DropdownMenuItem(
-                    text = {
-                        Column {
-                            Text(action.title)
-                            action.unavailable?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-                        }
-                    },
-                    onClick = {
+            if (inside != null) {
+                Text(
+                    inside.title,
+                    Modifier.padding(horizontal = 12.dp, vertical = 8.dp).semantics { heading() },
+                    color = palette.textDim,
+                    style = MaterialTheme.typography.titleSmall,
+                )
+            }
+            (inside?.choices ?: actions).forEach { action ->
+                MenuEntry(action) {
+                    if (action.choices.isEmpty()) {
                         menu.isOpen = false
                         action.perform()
-                    },
-                    leadingIcon = { Mark(action.icon) },
-                    enabled = action.canPerform,
-                    colors = if (action.isDestructive) {
-                        MenuDefaults.itemColors(textColor = palette.alert, leadingIconColor = palette.alert)
                     } else {
-                        MenuDefaults.itemColors()
-                    },
-                )
+                        chosen = action.title
+                    }
+                }
             }
         }
     }
 }
+
+@Composable
+private fun MenuEntry(action: RowAction, press: () -> Unit) = DropdownMenuItem(
+    text = {
+        Column {
+            Text(action.title)
+            action.unavailable?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+        }
+    },
+    onClick = press,
+    leadingIcon = action.icon?.let { { Mark(it) } },
+    trailingIcon = if (action.choices.isEmpty()) null else ({ Mark(R.drawable.icon_right, size = 14.dp) }),
+    enabled = action.canPerform,
+    colors = if (action.isDestructive) {
+        MenuDefaults.itemColors(textColor = palette.alert, leadingIconColor = palette.alert)
+    } else {
+        MenuDefaults.itemColors()
+    },
+)
 
 /** The answer to a press, in the place of the row's buttons. */
 data class RowAnswer(val text: String, val level: Level = Level.Good) {

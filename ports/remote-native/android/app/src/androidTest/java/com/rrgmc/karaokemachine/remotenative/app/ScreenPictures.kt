@@ -4,12 +4,13 @@ import android.graphics.Bitmap
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -24,6 +25,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.rrgmc.karaokemachine.remotenative.core.FolderCode
 import com.rrgmc.karaokemachine.remotenative.favorites.BackupModel
 import com.rrgmc.karaokemachine.remotenative.favorites.ShareModel
+import com.rrgmc.karaokemachine.remotenative.sing.enterCode
 import com.rrgmc.karaokemachine.remotenative.stage.FakeSession
 import com.rrgmc.karaokemachine.remotenative.stage.Stage
 import java.io.File
@@ -65,11 +67,11 @@ class ScreenPictures {
         save("songs-search")
         Espresso.closeSoftKeyboard()
         // Before the song is asked for, because a question takes the place of the row's buttons.
-        compose.onAllNodes(hasContentDescription(word("row-actions-extra"))).onFirst().performClick()
+        compose.pressAtRest(hasContentDescription(word("row-actions-extra")))
         save("songs-menu")
         Espresso.pressBack()
         // The question, when the song is in the queue already, and else the answer.
-        compose.onAllNodes(hasContentDescription(word("song-queue"))).onFirst().performClick()
+        compose.pressAtRest(hasContentDescription(word("song-queue")))
         save("songs-added")
         compose.pass(6_000)
         search.performTextInput("zzz")
@@ -84,9 +86,16 @@ class ScreenPictures {
         compose.waitUntil(20_000) { (store.songs.opened?.count ?: 0) > 0 }
         save("artist")
 
-        tab("tab-now")
         compose.waitUntil(20_000) { store.reach == RemoteStore.Reach.Here }
-        save("now")
+        val player = compose.onAllNodes(hasContentDescription(word("native-player-show")))
+        if (player.fetchSemanticsNodes().isEmpty()) {
+            tab("tab-now")
+            save("now")
+        } else {
+            player.onFirst().performClick()
+            save("player")
+            press("native-close")
+        }
         tab("tab-queue")
         save("queue")
         val transport = compose.onAllNodes(hasContentDescription(word("transport-show")))
@@ -99,8 +108,39 @@ class ScreenPictures {
         compose.onNodeWithText(word("access-level")).performScrollTo()
         save("setup-singers")
         compose.onNodeWithText(word("tab-packages")).performScrollTo()
-        compose.onNode(hasScrollAction()).performTouchInput { swipeUp() }
+        compose.onAllNodes(hasScrollAction()).onLast().performTouchInput { swipeUp() }
         save("setup-packages")
+        compose.onNodeWithText(word("language-picker")).performScrollTo()
+        save("setup-language")
+    }
+
+    /** A host's evening with two guests, in both halves of the tab. */
+    @Test
+    fun theHost() {
+        bench.machine.startAnEvening()
+        val store = bench.open(bench.road.address)
+        compose.waitUntil(60_000) { store.songs.list.count > 0 && store.reach == RemoteStore.Reach.Here }
+        runBlocking(Dispatchers.Main) { store.enterCode(Machine.HOST_CODE) }
+        compose.waitUntil(20_000) { AppTab.Host in store.tabs }
+        tab("tab-host")
+        compose.waitUntil(20_000) { store.host?.waiting?.isNotEmpty() == true }
+        // The notice about the code.
+        compose.pass(6_000)
+        save("host")
+        tab("host-singers")
+        save("host-singers")
+        // It says the singer's name as well.
+        compose.pressAtRest(hasContentDescription(word("row-actions-extra"), substring = true))
+        save("host-menu")
+        Espresso.pressBack()
+        compose.runOnUiThread {
+            store.hosting.name = store.host?.singers?.first()?.label.orEmpty()
+            store.hosting.type("moon")
+        }
+        compose.waitUntil(20_000) { store.hosting.found != null }
+        save("host-song")
+        tab("tab-setup")
+        save("setup-host")
     }
 
     private fun tab(title: String) =
@@ -180,7 +220,12 @@ class ScreenPictures {
         }
         // It searches after three seconds, and the strip waits for five.
         compose.pass(6_000)
-        save(if (stage == Stage.Lost) "lost" else "first-start-${stage.name.lowercase()}")
+        val name = when (stage) {
+            Stage.Lost -> "lost"
+            Stage.Evening -> "host-kept"
+            else -> "first-start-${stage.name.lowercase()}"
+        }
+        save(name)
     }
 
     /** The whole screen, with the system's bars. */

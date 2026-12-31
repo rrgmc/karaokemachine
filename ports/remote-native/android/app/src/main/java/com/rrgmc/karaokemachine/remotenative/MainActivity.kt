@@ -35,7 +35,7 @@ open class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         // Android may end the process of an app that is not on the screen, and then opens it again.
-        savedInstanceState?.getString(TAB)?.let { app.store.show(AppTab.valueOf(it)) }
+        savedInstanceState?.getString(TAB)?.let { app.store.restore(AppTab.valueOf(it)) }
         setContent {
             CompositionLocalProvider(LocalCodeCamera provides camera) {
                 RemoteTheme { RootView(app.store, openSettings = app.network::openSettings, retry = ::open) }

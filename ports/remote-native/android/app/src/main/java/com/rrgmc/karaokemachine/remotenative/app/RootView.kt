@@ -2,9 +2,12 @@ package com.rrgmc.karaokemachine.remotenative.app
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -14,21 +17,34 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationItemIconPosition
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ShortNavigationBar
+import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.rrgmc.karaokemachine.remotenative.R
 import com.rrgmc.karaokemachine.remotenative.favorites.FavoritesHost
 import com.rrgmc.karaokemachine.remotenative.machine.FirstStartScreen
@@ -37,7 +53,9 @@ import com.rrgmc.karaokemachine.remotenative.pieces.EmptyState
 import com.rrgmc.karaokemachine.remotenative.pieces.Mark
 import com.rrgmc.karaokemachine.remotenative.pieces.NoticeHost
 import com.rrgmc.karaokemachine.remotenative.pieces.Offer
+import com.rrgmc.karaokemachine.remotenative.pieces.largeText
 import com.rrgmc.karaokemachine.remotenative.pieces.show
+import com.rrgmc.karaokemachine.remotenative.screens.HostScreen
 import com.rrgmc.karaokemachine.remotenative.screens.NowScreen
 import com.rrgmc.karaokemachine.remotenative.screens.QueueScreen
 import com.rrgmc.karaokemachine.remotenative.screens.SetupScreen
@@ -60,38 +78,64 @@ fun RootView(store: RemoteStore, openSettings: () -> Unit = {}, retry: () -> Uni
         FavoritesHost(store)
         val isOpen = store.phase == RemoteStore.Phase.Open
         val hasTabs = isOpen && store.hasSongs
+        val hasSidebar = hasTabs && hasRoomForSidebar
+        var showsPlayer by rememberSaveable { mutableStateOf(false) }
+        // Without the sidebar the player is a tab.
+        val isPlayerOpen = hasSidebar && showsPlayer
         // The first start says it on the screen itself.
         ConnectionBanner(if (hasTabs) store.strip else null, Modifier.fillMaxSize()) {
             Scaffold(
-                bottomBar = { if (hasTabs) TabBar(store) },
+                bottomBar = {
+                    if (hasSidebar) PlayerAlong(store) { showsPlayer = true } else if (hasTabs) TabBar(store)
+                },
                 // Each screen draws up to the edges, and keeps its own words away from them.
                 contentWindowInsets = WindowInsets(),
             ) { inside ->
-                Box(Modifier.fillMaxSize().padding(inside).consumeWindowInsets(inside)) {
-                    when (val phase = store.phase) {
-                        // Opening takes no time worth a word.
-                        RemoteStore.Phase.Opening -> {}
-                        is RemoteStore.Phase.Failed -> EmptyState(
-                            R.drawable.icon_close,
-                            phase.sentence,
-                            Modifier
-                                .align(Alignment.Center)
-                                .windowInsetsPadding(WindowInsets.safeDrawing)
-                                .verticalScroll(rememberScrollState()),
-                            offer = Offer(store.words("native-try-again"), retry),
-                        )
-                        RemoteStore.Phase.Open -> if (hasTabs) TabScreen(store) else FirstStartScreen()
+                Row(Modifier.fillMaxSize().padding(inside).consumeWindowInsets(inside)) {
+                    if (hasSidebar) Sidebar(store)
+                    // The sidebar is between the screens and that edge.
+                    val edge = WindowInsets.safeDrawing.only(WindowInsetsSides.Start)
+                    val taken = if (hasSidebar) edge else WindowInsets()
+                    Box(Modifier.weight(1f).fillMaxHeight().consumeWindowInsets(taken)) {
+                        Content(store, hasTabs, hasSidebar, retry)
+                        if (!isPlayerOpen) Notices(store, Modifier.align(Alignment.BottomCenter))
                     }
-                    Notices(store, Modifier.align(Alignment.BottomCenter))
                 }
             }
+        }
+        if (isPlayerOpen) PlayerSheet(store) { showsPlayer = false }
+    }
+}
+
+/**
+ * What is beside the sidebar and above the bar. It stands at one place in both layouts, so a tablet that is
+ * turned keeps what is on its screen.
+ */
+@Composable
+private fun BoxScope.Content(store: RemoteStore, hasTabs: Boolean, hasSidebar: Boolean, retry: () -> Unit) {
+    when (val phase = store.phase) {
+        // Opening takes no time worth a word.
+        RemoteStore.Phase.Opening -> {}
+        is RemoteStore.Phase.Failed -> EmptyState(
+            R.drawable.icon_alert,
+            phase.sentence,
+            Modifier
+                .align(Alignment.Center)
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .verticalScroll(rememberScrollState()),
+            offer = Offer(store.words("native-try-again"), retry),
+        )
+        RemoteStore.Phase.Open -> if (hasTabs) {
+            CompositionLocalProvider(LocalHasSidebar provides hasSidebar) { TabScreen(store) }
+        } else {
+            FirstStartScreen()
         }
     }
 }
 
 /** The snackbar, above the navigation bar and above the keyboard: a refusal must be seen in a search. */
 @Composable
-private fun Notices(store: RemoteStore, modifier: Modifier) {
+internal fun Notices(store: RemoteStore, modifier: Modifier) {
     val notices = remember { SnackbarHostState() }
     val count = store.noticeCount
     LaunchedEffect(count) {
@@ -102,34 +146,72 @@ private fun Notices(store: RemoteStore, modifier: Modifier) {
     NoticeHost(notices, modifier.windowInsetsPadding(edges))
 }
 
+/** The tabs of a phone. On its side they are lower, with the names beside the icons. */
 @Composable
 private fun TabBar(store: RemoteStore) {
-    val count = if (store.reach == RemoteStore.Reach.Here) store.queue.size else 0
-    NavigationBar {
-        store.tabs.forEach { tab ->
-            NavigationBarItem(
-                selected = tab == store.tab,
-                onClick = { if (tab == store.tab && tab == AppTab.Songs) store.songs.home() else store.show(tab) },
-                icon = {
-                    BadgedBox({ if (tab == AppTab.Queue && count > 0) Count(count) }) {
-                        Mark(tab.icon, size = 24.dp)
-                    }
-                },
-                label = { Text(tab.title(store.words), textAlign = TextAlign.Center) },
-            )
+    val press = { tab: AppTab ->
+        if (tab == store.tab && tab == AppTab.Songs) store.songs.home() else store.show(tab)
+    }
+    val icon = @Composable { tab: AppTab ->
+        val count = store.queueCount
+        BadgedBox({ if (tab == AppTab.Queue && count > 0) Count(count) }) { Mark(tab.icon, size = 24.dp) }
+    }
+    val isLow = LocalWindowInfo.current.containerDpSize.height < 480.dp
+    if (isLow && !largeText) {
+        ShortNavigationBar {
+            store.tabs.forEach { tab ->
+                ShortNavigationBarItem(
+                    selected = tab == store.tab,
+                    onClick = { press(tab) },
+                    icon = { icon(tab) },
+                    label = { Text(tab.title(store.words)) },
+                    iconPosition = NavigationItemIconPosition.Start,
+                )
+            }
+        }
+    } else {
+        val tabs = store.tabs
+        val width = LocalWindowInfo.current.containerDpSize.width
+        // Material keeps eight between the tabs, and a name touches neither the next one nor the edge.
+        val room = (width - 8.dp * (tabs.size - 1)) / tabs.size - 10.dp
+        val style = nameStyle(tabs.map { it.title(store.words) }, room)
+        NavigationBar {
+            tabs.forEach { tab ->
+                NavigationBarItem(
+                    selected = tab == store.tab,
+                    onClick = { press(tab) },
+                    icon = { icon(tab) },
+                    label = { Text(tab.title(store.words), maxLines = 1, style = style) },
+                )
+            }
         }
     }
 }
 
+/**
+ * The style of names under icons, small enough that the longest of them has one line in [room]. They all
+ * have one size. A long name would break inside the word, because five tabs leave it less than its width.
+ */
+@Composable
+internal fun nameStyle(names: List<String>, room: Dp): TextStyle {
+    // Without the space that the style adds between letters, a long name keeps more of its size.
+    val style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.sp)
+    val measurer = rememberTextMeasurer()
+    val longest = names.maxOf { measurer.measure(it, style, maxLines = 1).size.width }
+    val share = with(LocalDensity.current) { room.toPx() / longest }.coerceAtMost(1f)
+    return style.copy(fontSize = style.fontSize * share)
+}
+
 /** How many songs are in the queue. In the app's color: red would say that something is wrong. */
 @Composable
-private fun Count(songs: Int) = Badge(containerColor = palette.action, contentColor = palette.onAction) {
+internal fun Count(songs: Int) = Badge(containerColor = palette.action, contentColor = palette.onAction) {
     Text(songs.toString())
 }
 
 @Composable
 private fun TabScreen(store: RemoteStore) {
-    val tab = store.tab
+    // The player bar and the queue stand in for *Now*, which only the tabs have.
+    val tab = if (store.tab == AppTab.Now && LocalHasSidebar.current) AppTab.Queue else store.tab
     // As in every Android app with such a bar: back leads to the first tab, and from there out.
     BackHandler(tab != AppTab.Songs) { store.show(AppTab.Songs) }
     // Each tab is where it was left.
@@ -139,7 +221,7 @@ private fun TabScreen(store: RemoteStore) {
             AppTab.Songs -> SongsScreen()
             AppTab.Now -> NowScreen()
             AppTab.Queue -> QueueScreen()
-            AppTab.Host -> NotReadyScreen(tab)
+            AppTab.Host -> HostScreen()
             AppTab.Setup -> SetupScreen()
         }
     }

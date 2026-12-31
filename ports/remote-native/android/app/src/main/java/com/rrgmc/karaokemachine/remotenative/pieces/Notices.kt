@@ -78,7 +78,7 @@ fun NoticeSnackbar(notice: Notice, modifier: Modifier = Modifier) {
     // A mark as well as a color for the two that matter most.
     val mark = when (notice.level) {
         Notice.Level.Good -> R.drawable.icon_check
-        Notice.Level.Alert -> R.drawable.icon_close
+        Notice.Level.Alert -> R.drawable.icon_alert
         else -> null
     }
     Snackbar(

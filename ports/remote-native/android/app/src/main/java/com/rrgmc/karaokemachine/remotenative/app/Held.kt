@@ -14,12 +14,15 @@ import androidx.compose.runtime.setValue
 class Held<Value>(value: Value) {
     var shown by mutableStateOf(value)
         private set
-    private var told: Value? = null
+    /** In a box of its own, because the machine can tell that there is nothing. */
+    private var told: Told<Value>? = null
     private var presses = 0
+
+    private class Told<Value>(val value: Value)
 
     /** The machine tells its present state. */
     fun hear(value: Value) {
-        if (presses > 0) told = value else shown = value
+        if (presses > 0) told = Told(value) else shown = value
     }
 
     /** A press begins. [expected] is what it leads to, where that is known already. */
@@ -37,7 +40,7 @@ class Held<Value>(value: Value) {
     fun release() {
         presses -= 1
         if (presses > 0) return
-        told?.let { shown = it }
+        told?.let { shown = it.value }
         told = null
     }
 }

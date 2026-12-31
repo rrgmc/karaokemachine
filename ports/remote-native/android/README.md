@@ -24,9 +24,9 @@ with the debug key when nothing names one.
 | Path | Holds |
 |---|---|
 | `gradle/libs.versions.toml` | every version, for the app and for the Kotlin test of the bindings |
-| `app/src/main/.../app/` | the frame: the store, the tabs, the strip, the snackbar, the words, the multicast lock and the network permission |
+| `app/src/main/.../app/` | the frame: the store, the tabs, the sidebar with the player bar, the strip, the snackbar, the words, the multicast lock and the network permission |
 | `app/src/main/.../screens/` | the screens of the tabs, except Songs |
-| `app/src/main/.../machine/`, `songs/`, `sing/` | what the screens are made of: the machine, the lists, and singing |
+| `app/src/main/.../machine/`, `songs/`, `sing/`, `host/` | what the screens are made of: the machine and the language, the lists, singing, and the host's evening |
 | `app/src/main/.../favorites/` | the star's sheet, the share of a folder with its camera, and the backup |
 | `app/src/main/.../pieces/` | the buttons, rows, filters, notices, player and states that every screen is made of |
 | `app/src/main/.../theme/` | the theme, over the generated `Palette.kt` |
@@ -46,9 +46,14 @@ It is the [Apple app's](../apple/README.md#the-frame-and-how-a-screen-joins-it),
   `LocalStore.current`. Nothing in the app ends the session, because Android ends the process.
 - **What must outlive a rotation is in the store**, as `SongsModel` is. A lambda that goes on after its
   screen is gone runs in `store.scope`.
-- **A tab's screen is one line in `TabScreen`**, which replaces its `NotReadyScreen`. `AppTab` has the
-  icon and the title. `TitledScreen` and `ColumnScreen` draw the title and keep the words away from the
-  system's bars, because the app draws from edge to edge.
+- **A tab's screen is one line in `TabScreen`.** `AppTab` has the icon and the title. `TitledScreen` and
+  `ColumnScreen` draw the title and keep the words away from the system's bars, because the app draws from
+  edge to edge. `ListWidth` keeps a list narrow enough to read on a tablet.
+- **A tablet's window has a sidebar and a player bar in place of the tabs**, and `LocalHasSidebar` says so.
+  A screen then draws no player of its own and no second way to the lists. `SidebarEntry` holds the
+  entries. A screen keeps what is on it when the window changes from one layout to the other.
+- **What the host's press leads to is shown at once** by `store.changeEvening(expected)`, and the machine's
+  answer takes its place.
 - **Pages over a tab are a `StepStack`**, whose back gesture shows the page under the one that leaves. Its
   steps are a list in the store, and `StepScreen` draws the title, the way back and the edges. The
   backup in Setup is the example.
@@ -116,9 +121,11 @@ tools/port/remote-native/android/app-test.sh --pictures <folder> [avd...]   # a 
 
 The tests on a device check every page of the gallery for contrast, touch targets and labels, and that
 the Rust core loads and calls back. `app/` in them is the real app against `km-api`'s double, from the
-first start to a song in the queue. `Road` stands between the two, so that a test can cut the
-connection. `MACHINE` names another machine than the double. A new screen gets a step in
-`ScreenPictures.kt`.
+first start to a song in the queue, and a host's evening with guests that `Machine` asks for over the API.
+`Road` stands between the two, so that a test can cut the connection. `MACHINE` names another machine than
+the double. `ScreenAccessibilityTest` does the checks of the gallery on every screen, with a made-up
+session, and `LayoutTest` gives the app a window of each size. A new screen gets a step in both that test
+and `ScreenPictures.kt`.
 
 **No test looks for a machine on the network**: each starts with an address. The search is tested in
 Rust, and tried by hand.

@@ -167,7 +167,7 @@ fun CopyingState(progress: CopyProgress) {
 fun NetworkDenied() {
     val words = LocalStore.current.words
     EmptyState(
-        R.drawable.icon_close,
+        R.drawable.icon_alert,
         words("native-network-denied"),
         hint = words("native-nearby-denied-hint"),
         offer = Offer(words("native-nearby-open-settings"), LocalOpenSettings.current),

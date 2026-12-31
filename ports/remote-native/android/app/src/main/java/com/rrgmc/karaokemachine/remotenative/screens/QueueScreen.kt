@@ -1,5 +1,6 @@
 package com.rrgmc.karaokemachine.remotenative.screens
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -13,9 +14,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.rrgmc.karaokemachine.remotenative.R
 import com.rrgmc.karaokemachine.remotenative.app.AppTab
+import com.rrgmc.karaokemachine.remotenative.app.ListWidth
+import com.rrgmc.karaokemachine.remotenative.app.LocalHasSidebar
 import com.rrgmc.karaokemachine.remotenative.app.LocalStore
 import com.rrgmc.karaokemachine.remotenative.app.QueueRecord
 import com.rrgmc.karaokemachine.remotenative.app.RemoteStore
@@ -23,59 +27,60 @@ import com.rrgmc.karaokemachine.remotenative.app.RemoteStore.Reach
 import com.rrgmc.karaokemachine.remotenative.app.TitledScreen
 import com.rrgmc.karaokemachine.remotenative.core.MySong
 import com.rrgmc.karaokemachine.remotenative.core.NowCard
-import com.rrgmc.karaokemachine.remotenative.core.QueueMove
-import com.rrgmc.karaokemachine.remotenative.core.WaitingSong
-import com.rrgmc.karaokemachine.remotenative.pieces.EmptyState
 import com.rrgmc.karaokemachine.remotenative.pieces.ListHead
 import com.rrgmc.karaokemachine.remotenative.pieces.MiniTransport
 import com.rrgmc.karaokemachine.remotenative.pieces.MySongRow
-import com.rrgmc.karaokemachine.remotenative.pieces.Offer
-import com.rrgmc.karaokemachine.remotenative.pieces.QueueEntry
 import com.rrgmc.karaokemachine.remotenative.pieces.QueueRow
-import com.rrgmc.karaokemachine.remotenative.pieces.Reorder
 import com.rrgmc.karaokemachine.remotenative.pieces.RowAction
 import com.rrgmc.karaokemachine.remotenative.pieces.RowLine
-import com.rrgmc.karaokemachine.remotenative.pieces.Singer
 import com.rrgmc.karaokemachine.remotenative.pieces.SwipeRow
 import com.rrgmc.karaokemachine.remotenative.pieces.rememberReorder
 import com.rrgmc.karaokemachine.remotenative.sing.MachineAway
 import com.rrgmc.karaokemachine.remotenative.sing.dragQueue
+import com.rrgmc.karaokemachine.remotenative.sing.everybodysQueue
 import com.rrgmc.karaokemachine.remotenative.sing.nowPlaying
 import com.rrgmc.karaokemachine.remotenative.sing.press
+import com.rrgmc.karaokemachine.remotenative.sing.shown
 import com.rrgmc.karaokemachine.remotenative.sing.transport
 import com.rrgmc.karaokemachine.remotenative.sing.withdraw
 import kotlinx.coroutines.launch
 
-/** What plays, this phone's own songs, everybody's queue, and the songs that wait for a turn. */
+/**
+ * What plays, this phone's own songs, everybody's queue, and the songs that wait for a turn. The player bar
+ * of a wide window has what plays already.
+ */
 @Composable
 fun QueueScreen() {
     val store = LocalStore.current
     TitledScreen(AppTab.Queue.title(store.words)) {
         val now = store.now
-        if (store.reach == Reach.Here && now != null) QueueList(store, now) else MachineAway()
+        if (store.reach == Reach.Here && now != null) ListWidth { QueueList(store, now, it) } else MachineAway()
     }
 }
 
 @Composable
-private fun QueueList(store: RemoteStore, now: NowCard) {
+private fun QueueList(store: RemoteStore, now: NowCard, side: Dp) {
     // The transport ends somebody's turn, so it is folded away again whenever the tab is left.
     var showsTransport by remember { mutableStateOf(false) }
     var showsWaiting by rememberSaveable { mutableStateOf(false) }
     val scroll = rememberLazyListState()
     val order = rememberReorder(scroll, store.queue, QueueRecord::id, store::dragQueue)
     val words = store.words
-    LazyColumn(Modifier.fillMaxSize(), scroll) {
-        item("now") {
-            MiniTransport(
-                now.nowPlaying(words),
-                now.transport(store.offers, words),
-                show = words("transport-show"),
-                hide = words("native-transport-hide"),
-                showsTransport,
-                { showsTransport = it },
-                store::press,
-                Modifier.padding(horizontal = 16.dp),
-            )
+    val hasSidebar = LocalHasSidebar.current
+    LazyColumn(Modifier.fillMaxSize(), scroll, PaddingValues(horizontal = side)) {
+        if (!hasSidebar) {
+            item("now") {
+                MiniTransport(
+                    now.nowPlaying(words),
+                    now.transport(store.offers, words),
+                    show = words("transport-show"),
+                    hide = words("native-transport-hide"),
+                    showsTransport,
+                    { showsTransport = it },
+                    store::press,
+                    Modifier.padding(horizontal = 16.dp),
+                )
+            }
         }
         ownSongs(store)
         everybodysQueue(store, order)
@@ -110,33 +115,6 @@ private fun OwnSongRow(store: RemoteStore, song: MySong, singer: String?) {
     }
 }
 
-private fun LazyListScope.everybodysQueue(store: RemoteStore, order: Reorder<QueueRecord>) {
-    if (store.queue.isEmpty()) {
-        item("empty") {
-            val words = store.words
-            EmptyState(
-                R.drawable.icon_queue,
-                "${words("queue-empty-hint")} +.",
-                offer = Offer(words("native-find-song")) { store.show(AppTab.Songs) },
-            )
-        }
-        return
-    }
-    items(order.rows, QueueRecord::id) { entry ->
-        val moves = if (store.offers.changeTheQueue) {
-            with(order) { Modifier.moves(this@items, entry.id) }
-        } else {
-            Modifier.animateItem()
-        }
-        val actions = store.actionsOn(entry)
-        // *Remove* is the last of them.
-        SwipeRow(actions.lastOrNull(), moves) {
-            QueueRow(entry.shown(store), store.words("row-actions-extra"), actions = actions)
-        }
-        RowLine()
-    }
-}
-
 private fun LazyListScope.waitingSongs(store: RemoteStore, isOpen: Boolean, setOpen: (Boolean) -> Unit) {
     if (store.waiting.isEmpty()) return
     item("waiting") {
@@ -148,36 +126,4 @@ private fun LazyListScope.waitingSongs(store: RemoteStore, isOpen: Boolean, setO
             RowLine()
         }
     }
-}
-
-private fun RemoteStore.mine(singer: Long?): String? =
-    if (singer != null && singer in mySongs?.singers.orEmpty()) words("mine-heading") else null
-
-private fun QueueRecord.shown(store: RemoteStore) =
-    QueueEntry(title, place, artist, singer?.let { Singer(it, singerColor) }, wait, store.mine(singerId))
-
-private fun WaitingSong.shown(store: RemoteStore) =
-    QueueEntry(title, singer = Singer(singer, singerColor), mine = store.mine(singerId))
-
-private fun RemoteStore.actionsOn(entry: QueueRecord): List<RowAction> {
-    if (!offers.changeTheQueue) return emptyList()
-    fun change(move: QueueMove): () -> Unit = { scope.launch { change(entry.id, move) } }
-    return listOf(
-        RowAction(
-            words("queue-move-up"), R.drawable.icon_up, isEnabled = entry.canMoveUp, perform = change(QueueMove.Up),
-        ),
-        RowAction(
-            words("queue-move-down"),
-            R.drawable.icon_down,
-            isEnabled = entry.canMoveDown,
-            perform = change(QueueMove.Down),
-        ),
-        RowAction(
-            words("queue-remove"),
-            R.drawable.icon_close,
-            isDestructive = true,
-            isEnabled = entry.canRemove,
-            perform = change(QueueMove.Remove),
-        ),
-    )
 }

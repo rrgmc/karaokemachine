@@ -1,0 +1,139 @@
+package com.rrgmc.karaokemachine.remotenative.app
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.WindowInfo
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isSelectable
+import androidx.compose.ui.test.isSelected
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
+import com.rrgmc.karaokemachine.remotenative.core.Words
+import com.rrgmc.karaokemachine.remotenative.host.HostModel
+import com.rrgmc.karaokemachine.remotenative.stage.FakeSession
+import com.rrgmc.karaokemachine.remotenative.stage.Stage
+import com.rrgmc.karaokemachine.remotenative.theme.RemoteTheme
+import kotlinx.coroutines.Dispatchers
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+
+/** Which layout a window has: tabs, a rail or a sidebar. The device draws each size smaller where it must. */
+class LayoutTest {
+    @get:Rule val compose = createComposeRule()
+
+    private var size by mutableStateOf(tablet)
+    private var fontScale by mutableFloatStateOf(1f)
+    private lateinit var store: RemoteStore
+
+    private fun open() {
+        val words = Words.forLanguages(listOf("en"))
+        store = RemoteStore(Dispatchers.Main.immediate) { Wording(words) }
+        compose.setContent {
+            LaunchedEffect(Unit) { Stage.Evening.open(store, FakeSession(words)) }
+            InWindow(size, fontScale) { RemoteTheme { RootView(store) } }
+        }
+        compose.waitUntil("the evening is there", 10_000) { store.host != null && store.tab == AppTab.Host }
+    }
+
+    private fun count(what: SemanticsMatcher) = compose.onAllNodes(what).fetchSemanticsNodes().size
+
+    private val artists = hasText("Artists") and isSelectable()
+    private val player = hasClickAction() and hasContentDescription("Show the player")
+    private val now = hasText("Now") and isSelectable()
+
+    private fun assertSidebar(isThere: Boolean, why: String) {
+        compose.waitForIdle()
+        assertEquals("$why: the lists are entries", if (isThere) 1 else 0, count(artists))
+        assertEquals("$why: the player bar", if (isThere) 1 else 0, count(player))
+        assertEquals("$why: the player is a tab", if (isThere) 0 else 1, count(now))
+    }
+
+    @Test
+    fun onlyATabletsWindowHasTheSidebar() {
+        open()
+        assertSidebar(true, "a tablet")
+        size = DpSize(700.dp, 1000.dp)
+        assertSidebar(true, "a tablet upright")
+        size = DpSize(923.dp, 411.dp)
+        assertSidebar(false, "a phone on its side")
+        size = DpSize(411.dp, 923.dp)
+        assertSidebar(false, "a phone")
+        size = tablet
+        fontScale = 2f
+        assertSidebar(false, "the largest text")
+    }
+
+    @Test
+    fun aWindowThatChangesKeepsWhatIsOnTheScreen() {
+        open()
+        store.hosting.part = HostModel.Part.Singers
+        store.hosting.name = "Otto"
+        compose.waitForIdle()
+        size = DpSize(411.dp, 923.dp)
+        compose.waitForIdle()
+        assertEquals(AppTab.Host, store.tab)
+        assertEquals(1, count(hasSetTextAction() and hasText("Otto")))
+    }
+
+    /** Only the tabs have *Now*. */
+    @Test
+    fun theQueueStandsInForThePlayersTab() {
+        size = DpSize(411.dp, 923.dp)
+        open()
+        compose.onAllNodes(now).onFirst().performClick()
+        size = tablet
+        compose.waitForIdle()
+        assertEquals(1, count(hasText("Queue") and isSelectable() and isSelected()))
+    }
+
+    @Test
+    fun thePlayerBarOpensTheWholeCard() {
+        open()
+        compose.onAllNodes(player).onFirst().performClick()
+        compose.waitFor("Music volume")
+        compose.onAllNodes(hasClickAction() and hasContentDescription("Close")).onFirst().performClick()
+        compose.waitForNo("Music volume")
+    }
+
+    private companion object {
+        val tablet = DpSize(1280.dp, 800.dp)
+    }
+}
+
+/** A window of this size, drawn as large as the device's own allows. */
+@Composable
+fun InWindow(
+    size: DpSize,
+    fontScale: Float,
+    content: @Composable () -> Unit,
+) = BoxWithConstraints(Modifier.fillMaxSize()) {
+    val density = minOf(constraints.maxWidth / size.width.value, constraints.maxHeight / size.height.value)
+    val real = LocalWindowInfo.current
+    val window = object : WindowInfo by real {
+        override val containerDpSize = size
+    }
+    CompositionLocalProvider(LocalDensity provides Density(density, fontScale), LocalWindowInfo provides window) {
+        Box(Modifier.size(size)) { content() }
+    }
+}

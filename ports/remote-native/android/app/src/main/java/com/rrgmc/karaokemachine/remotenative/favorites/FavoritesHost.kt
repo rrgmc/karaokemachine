@@ -55,7 +55,7 @@ private fun FilingSheet(model: FilingModel, store: RemoteStore) {
         val inside = Modifier.verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
         val picker = model.picker
         if (picker == null) {
-            EmptyState(R.drawable.icon_close, model.problem.orEmpty(), inside)
+            EmptyState(R.drawable.icon_alert, model.problem.orEmpty(), inside)
         } else {
             FolderPicker(
                 picker.title,

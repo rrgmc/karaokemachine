@@ -4,6 +4,7 @@ import com.rrgmc.karaokemachine.remotenative.Keys
 import com.rrgmc.karaokemachine.remotenative.closedStore
 import com.rrgmc.karaokemachine.remotenative.core.AccessLevel
 import com.rrgmc.karaokemachine.remotenative.core.AccessState
+import com.rrgmc.karaokemachine.remotenative.core.BrowseMode
 import com.rrgmc.karaokemachine.remotenative.core.CopyProgress
 import com.rrgmc.karaokemachine.remotenative.core.FaultKind
 import com.rrgmc.karaokemachine.remotenative.core.Said
@@ -18,6 +19,8 @@ import com.rrgmc.karaokemachine.remotenative.pieces.Notice
 import com.rrgmc.karaokemachine.remotenative.pieces.RowAnswer
 import com.rrgmc.karaokemachine.remotenative.stage.FakeSession
 import com.rrgmc.karaokemachine.remotenative.stage.Made
+import com.rrgmc.karaokemachine.remotenative.stage.now
+import com.rrgmc.karaokemachine.remotenative.stage.queue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 import org.junit.Assert.assertEquals
@@ -138,6 +141,68 @@ class StoreTest {
         assertEquals(AppTab.Host, store.tab)
         session.tell(Update.Access(access(runsTheNight = false)))
         assertEquals("a tab that is gone is left", AppTab.Songs, store.tab)
+    }
+
+    @Test
+    fun theHostTabIsThereAgainAfterAndroidEndedTheApp() = onMain {
+        val store = opened(session)
+        store.restore(AppTab.Host)
+        assertEquals("nobody said yet who may use it", AppTab.Host, store.tab)
+        assertTrue(AppTab.Host in store.tabs)
+        session.tell(Update.Access(access(runsTheNight = true)))
+        assertEquals(AppTab.Host, store.tab)
+    }
+
+    @Test
+    fun aHostTabThatIsBackIsLeftWhenTheMachineRefusesIt() = onMain {
+        val store = opened(session)
+        store.restore(AppTab.Host)
+        session.tell(Update.Access(access(runsTheNight = false)))
+        assertEquals(AppTab.Songs, store.tab)
+        assertFalse(AppTab.Host in store.tabs)
+    }
+
+    @Test
+    fun theSidebarHasTheListsAndNoEntryForThePlayer() {
+        assertEquals(
+            BrowseMode.entries.map { SidebarEntry.Songs(it) } +
+                listOf(AppTab.Queue, AppTab.Host, AppTab.Setup).map { SidebarEntry.Screen(it) },
+            SidebarEntry.of(AppTab.entries),
+        )
+        assertEquals(SidebarEntry.Songs(BrowseMode.ARTISTS), SidebarEntry.shown(AppTab.Songs, BrowseMode.ARTISTS))
+        assertEquals(SidebarEntry.Screen(AppTab.Queue), SidebarEntry.shown(AppTab.Now, BrowseMode.SONGS))
+    }
+
+    @Test
+    fun anotherListIsAnotherScreen() = onMain {
+        val store = opened(session)
+        store.show(BrowseMode.ARTISTS)
+        assertEquals(1, session.opens)
+        assertEquals(BrowseMode.ARTISTS, store.songs.list.mode)
+        store.show(AppTab.Setup)
+        store.show(BrowseMode.FAVORITES)
+        assertEquals(AppTab.Songs, store.tab)
+        assertEquals(3, session.opens)
+    }
+
+    @Test
+    fun theQueueIsNotCountedWhileTheMachineIsAway() = onMain {
+        val store = opened(session, RemoteStore.Waits(trying = 20.milliseconds))
+        session.tell(Update.Connection(Made.home))
+        session.tell(Update.Now(Made.now()))
+        session.tell(Update.Queue(Made.queue("One", "Two")))
+        assertEquals(2, store.queueCount)
+        session.tell(Update.Connection(Made.gone))
+        eventually("the count goes with the queue") { store.queueCount == 0 }
+    }
+
+    @Test
+    fun anotherLanguageReadsTheListsAgain() = onMain {
+        val store = opened(session)
+        val lists = store.songsVersion
+        store.setLanguage("pt-BR")
+        assertEquals("pt-BR", session.language)
+        assertTrue(store.songsVersion > lists)
     }
 
     @Test
