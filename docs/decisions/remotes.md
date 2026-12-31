@@ -2488,7 +2488,8 @@ from its state. What the browser finds is not used.
 **On Android the app asks for that permission when it opens**, because Android 17 lets no app reach the
 home network without it, and nothing works before. It asks once in each run, and Android stops asking
 after a second refusal. Older versions have no such question. The app looks at the permission again each
-time it returns to the screen, so a change in the system's settings counts at once.
+time it returns to the screen, so a change in the system's settings counts at once. Android calls the
+permission *Nearby devices*, so the sentence after a refusal does too.
 
 **On Android the search needs a multicast lock, and the app holds it only while it is on the screen.**
 Without the lock, Android drops the answers of the machines and reports no error. The lock costs battery,
@@ -2534,6 +2535,12 @@ least 44. Material has no such control.
 swipes sees the list under the page. From another tab it leads to Songs, and from there out of the app.
 Songs pressed again closes the artist's page, or goes to the top of the list. The search box stays above
 the list, because Android has no gesture that brings a hidden one back.
+
+**On Android a long press picks up a song of the queue**, so the menu there opens with its button alone.
+On a song in a list, a long press opens the menu.
+
+**On Android a swipe shows a button and does nothing by itself.** Material's own swipe removes the row at
+once. This row may be somebody else's turn, and nothing brings it back.
 
 **On Android a press is a ripple**, which is Material's own, and the web page's darker colors for a
 pressed button are not used. A notice is Material's snackbar, in the colors of the other set: dark on

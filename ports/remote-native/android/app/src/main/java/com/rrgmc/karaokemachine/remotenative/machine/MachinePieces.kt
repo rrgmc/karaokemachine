@@ -169,7 +169,7 @@ fun NetworkDenied() {
     EmptyState(
         R.drawable.icon_close,
         words("native-network-denied"),
-        hint = words("native-network-denied-hint"),
-        offer = Offer(words("native-open-settings"), LocalOpenSettings.current),
+        hint = words("native-nearby-denied-hint"),
+        offer = Offer(words("native-nearby-open-settings"), LocalOpenSettings.current),
     )
 }

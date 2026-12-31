@@ -17,10 +17,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import com.rrgmc.karaokemachine.remotenative.R
 import com.rrgmc.karaokemachine.remotenative.app.LocalStore
+import com.rrgmc.karaokemachine.remotenative.app.RemoteStore
 import com.rrgmc.karaokemachine.remotenative.app.SongRecord
+import com.rrgmc.karaokemachine.remotenative.core.SongAction
 import com.rrgmc.karaokemachine.remotenative.pieces.AddFilterMenu
 import com.rrgmc.karaokemachine.remotenative.pieces.EmptyState
 import com.rrgmc.karaokemachine.remotenative.pieces.FilterChips
@@ -29,12 +32,17 @@ import com.rrgmc.karaokemachine.remotenative.pieces.FilterOption
 import com.rrgmc.karaokemachine.remotenative.pieces.NameKind
 import com.rrgmc.karaokemachine.remotenative.pieces.NameRow
 import com.rrgmc.karaokemachine.remotenative.pieces.Offer
+import com.rrgmc.karaokemachine.remotenative.pieces.RowAction
 import com.rrgmc.karaokemachine.remotenative.pieces.RowLine
+import com.rrgmc.karaokemachine.remotenative.pieces.RowQuestion
 import com.rrgmc.karaokemachine.remotenative.pieces.Song
 import com.rrgmc.karaokemachine.remotenative.pieces.SongRow
 import com.rrgmc.karaokemachine.remotenative.pieces.SongRowLabels
 import com.rrgmc.karaokemachine.remotenative.pieces.TouchTarget
+import com.rrgmc.karaokemachine.remotenative.sing.add
+import com.rrgmc.karaokemachine.remotenative.sing.answerQuestion
 import com.rrgmc.karaokemachine.remotenative.theme.palette
+import kotlinx.coroutines.launch
 
 /** How far before the end the next page is read, so that nobody meets the end. */
 private const val AHEAD = 15
@@ -150,7 +158,7 @@ private fun ListFilters(list: BrowseList) {
     )
 }
 
-/** One song of a list. The star is milestone 8's: it is one lambda here. */
+/** One song of a list, with what this phone may do with it. The star is milestone 8's: `star` is its lambda. */
 @Composable
 private fun SongLine(song: SongRecord) {
     val store = LocalStore.current
@@ -161,5 +169,58 @@ private fun SongLine(song: SongRecord) {
             words("song-queue"), words("song-favorite"), words("song-favorited"), words("row-actions-extra"),
         ),
         badge = store.badges[song.number],
+        question = store.questions[song.number]?.let { question ->
+            RowQuestion(question, words("ask-again-anyway"), words("ask-again-no")) { isSure ->
+                store.answerQuestion(song.number, isSure)
+            }
+        },
+        queue = if (store.offers.askForSongs) store.adder(song, SongAction.ASK) else null,
+        actions = actions(song),
     )
+}
+
+private fun RemoteStore.adder(song: SongRecord, action: SongAction): () -> Unit =
+    { scope.launch { add(song.number, action) } }
+
+/** What the ⋯ menu offers, by what this phone may do. */
+@Composable
+private fun actions(song: SongRecord): List<RowAction> {
+    val store = LocalStore.current
+    val words = store.words
+    val links = LocalUriHandler.current
+    // The machine is asked by each of these. The link needs only the song.
+    val away = if (store.reach == RemoteStore.Reach.Lost) words("banner-unreachable") else null
+    return buildList {
+        if (store.offers.interrupt) {
+            add(
+                RowAction(
+                    words("song-play-next"),
+                    R.drawable.icon_up,
+                    unavailable = away,
+                    perform = store.adder(song, SongAction.NEXT),
+                ),
+            )
+            add(
+                RowAction(
+                    words("song-play-now"),
+                    R.drawable.icon_play,
+                    unavailable = away,
+                    perform = store.adder(song, SongAction.NOW),
+                ),
+            )
+        }
+        if (store.offers.addWithoutASinger) {
+            add(
+                RowAction(
+                    words("song-plain"),
+                    R.drawable.icon_plus_ring,
+                    unavailable = away,
+                    perform = store.adder(song, SongAction.PLAIN),
+                ),
+            )
+        }
+        song.youtubeUrl?.let { link ->
+            add(RowAction(words("youtube-link"), R.drawable.icon_youtube) { links.openUri(link) })
+        }
+    }
 }

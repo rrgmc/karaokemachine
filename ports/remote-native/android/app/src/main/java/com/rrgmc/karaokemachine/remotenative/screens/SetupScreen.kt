@@ -6,10 +6,14 @@ import com.rrgmc.karaokemachine.remotenative.app.ColumnScreen
 import com.rrgmc.karaokemachine.remotenative.app.LocalStore
 import com.rrgmc.karaokemachine.remotenative.machine.MachineSection
 import com.rrgmc.karaokemachine.remotenative.machine.PackagesSection
+import com.rrgmc.karaokemachine.remotenative.sing.AccessSection
+import com.rrgmc.karaokemachine.remotenative.sing.SingerSection
 
 /** Everything about this phone and its machine. Milestone 8 adds the rest, a section each. */
 @Composable
 fun SetupScreen() = ColumnScreen(LocalStore.current.words("tab-setup"), maxWidth = 640.dp, spacing = 28.dp) {
     MachineSection()
+    SingerSection()
+    AccessSection()
     PackagesSection()
 }

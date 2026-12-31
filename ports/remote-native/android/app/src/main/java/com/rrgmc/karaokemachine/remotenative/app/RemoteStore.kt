@@ -7,12 +7,14 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.rrgmc.karaokemachine.remotenative.core.AccessState
+import com.rrgmc.karaokemachine.remotenative.core.Control
 import com.rrgmc.karaokemachine.remotenative.core.CopyProgress
 import com.rrgmc.karaokemachine.remotenative.core.HostLists
 import com.rrgmc.karaokemachine.remotenative.core.MySongs
 import com.rrgmc.karaokemachine.remotenative.core.NowCard
 import com.rrgmc.karaokemachine.remotenative.core.Offers
 import com.rrgmc.karaokemachine.remotenative.core.PhoneSingers
+import com.rrgmc.karaokemachine.remotenative.core.QueueMove
 import com.rrgmc.karaokemachine.remotenative.core.Said
 import com.rrgmc.karaokemachine.remotenative.core.SessionException
 import com.rrgmc.karaokemachine.remotenative.core.SessionInterface
@@ -65,6 +67,16 @@ class RemoteStore(
         data object Open : Phase
     }
 
+    /** Whether *Now* and *Queue* have something true to show. */
+    enum class Reach {
+        /** The machine answers, or was silent for less than the strip's wait. */
+        Here,
+
+        /** Nothing is known yet, or it is tried again after it was lost. */
+        Trying,
+        Lost,
+    }
+
     /** How long things wait. */
     data class Waits(
         /**
@@ -75,6 +87,8 @@ class RemoteStore(
         /** The strip is red for this long, and quiet after it. */
         val lost: Duration = 8.seconds,
         val badge: Duration = RowAnswer.MILLISECONDS.milliseconds,
+        /** After the answer to a press, for the updates that were on their way. See [Held]. */
+        val settling: Duration = 500.milliseconds,
     )
 
     /** For work that goes on when the screen that asked is gone. */
@@ -95,12 +109,12 @@ class RemoteStore(
     // What the session tells, each the newest.
     var connection by mutableStateOf(MachineConnection(false, null, null, null, false, false))
         private set
-    var now by mutableStateOf<NowCard?>(null)
-        private set
+    private val card = Held<NowCard?>(null)
+    val now: NowCard? get() = card.shown
     var position by mutableStateOf<PositionRecord?>(null)
         private set
-    var queue by mutableStateOf<List<QueueRecord>>(emptyList())
-        private set
+    private val line = Held<List<QueueRecord>>(emptyList())
+    val queue: List<QueueRecord> get() = line.shown
     var waiting by mutableStateOf<List<WaitingSong>>(emptyList())
         private set
     var singers by mutableStateOf<PhoneSingers?>(null)
@@ -149,6 +163,15 @@ class RemoteStore(
     val badges: Map<Int, RowAnswer> get() = shownBadges
     private val shownBadges = mutableStateMapOf<Int, RowAnswer>()
     private val badgesEnd = mutableMapOf<Int, Job>()
+
+    /** The question on each row whose song is in the queue already. It stays until somebody answers. */
+    val questions = mutableStateMapOf<Int, String>()
+
+    /** The songs that are being added, so that a second tap on a row adds nothing twice. */
+    val adding = mutableSetOf<Int>()
+
+    /** From the moment the strip appears until the machine answers again. */
+    private var isLost by mutableStateOf(false)
 
     // -- Opening ---------------------------------------------------------------------------------
 
@@ -240,6 +263,29 @@ class RemoteStore(
         }
     }
 
+    // -- Pressing --------------------------------------------------------------------------------
+
+    /** A press on the key, the tempo, the volume or the melody. The card stands still until it is over. */
+    suspend fun adjust(control: Control) {
+        card.press()
+        val answer = ask { it.control(control) }
+        // A machine that did not answer sends an empty card. The strip says it better.
+        answer?.now?.takeIf { it.online }?.let(card::answer)
+        answer?.said?.let(::say)
+        after(waits.settling, card::release)
+    }
+
+    /** Moves or removes a song of the queue. [expected] is the queue as somebody dragged it. */
+    suspend fun change(entry: Long, change: QueueMove, expected: List<QueueRecord>? = null) {
+        val before = queue
+        line.press(expected)
+        val answer = ask { it.changeQueue(entry, change) }
+        // No answer, or one from a machine that is gone, leaves the queue as it was.
+        line.answer(answer?.queue?.takeIf { connection.online } ?: before)
+        answer?.said?.let(::say)
+        after(waits.settling, line::release)
+    }
+
     // -- What this phone may do ------------------------------------------------------------------
 
     val offers: Offers get() = access?.offers ?: NoOffers
@@ -248,10 +294,27 @@ class RemoteStore(
     val tabs: List<AppTab> get() = AppTab.entries.filter { it != AppTab.Host || offers.runTheNight }
 
     fun show(tab: AppTab) {
+        val before = this.tab
         this.tab = if (tab in tabs) tab else AppTab.Songs
+        // It asks the machine what this phone may do now.
+        if (this.tab != before) session?.screenOpened()
     }
 
     // -- The connection --------------------------------------------------------------------------
+
+    val reach: Reach
+        get() = when {
+            !isLost && now?.online == true -> Reach.Here
+            strip == null -> Reach.Trying
+            else -> Reach.Lost
+        }
+
+    /** *Try again*, on a screen that has nothing to show. */
+    fun tryAgain() {
+        settleStrip()
+        connectionChanged()
+        session?.resume()
+    }
 
     /** What Android says about the home network, after a question or a look at the settings. */
     fun networkIs(access: NetworkAccess) {
@@ -264,9 +327,11 @@ class RemoteStore(
     private fun connectionChanged() {
         if (connection.online) {
             settleStrip()
+            isLost = false
         } else if (stripMoves == null) {
             stripMoves = after(waits.trying) {
                 strip = lostStrip()
+                isLost = true
                 stripMoves = after(waits.lost) { strip = quietStrip() }
             }
         } else {
@@ -319,16 +384,19 @@ class RemoteStore(
     fun take(update: Update) {
         when (update) {
             is Update.Connection -> {
+                val isBack = update.connection.online && !connection.online
                 connection = update.connection
                 connectionChanged()
+                // The first copy failed while the machine was out of reach. Nobody else tries it again.
+                if (isBack && !hasSongs && copying is CopyProgress.Failed) machine.copySongs()
             }
             is Update.Now -> {
-                now = update.now
+                card.hear(update.now)
                 // The card holds a newer position than the last one told.
                 position = update.now.position
             }
             is Update.Position -> position = update.position
-            is Update.Queue -> queue = update.queue
+            is Update.Queue -> line.hear(update.queue)
             is Update.Waiting -> waiting = update.waiting
             is Update.Singers -> singers = update.singers
             is Update.MySongs -> mySongs = update.mine

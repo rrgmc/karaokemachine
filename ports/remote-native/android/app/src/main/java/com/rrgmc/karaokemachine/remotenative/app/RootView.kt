@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -35,8 +37,11 @@ import com.rrgmc.karaokemachine.remotenative.pieces.Mark
 import com.rrgmc.karaokemachine.remotenative.pieces.NoticeHost
 import com.rrgmc.karaokemachine.remotenative.pieces.Offer
 import com.rrgmc.karaokemachine.remotenative.pieces.show
+import com.rrgmc.karaokemachine.remotenative.screens.NowScreen
+import com.rrgmc.karaokemachine.remotenative.screens.QueueScreen
 import com.rrgmc.karaokemachine.remotenative.screens.SetupScreen
 import com.rrgmc.karaokemachine.remotenative.songs.SongsScreen
+import com.rrgmc.karaokemachine.remotenative.theme.palette
 
 /** The store, for every screen under [RootView]. */
 val LocalStore = staticCompositionLocalOf<RemoteStore> { error("no store") }
@@ -97,16 +102,27 @@ private fun Notices(store: RemoteStore, modifier: Modifier) {
 
 @Composable
 private fun TabBar(store: RemoteStore) {
+    val count = if (store.reach == RemoteStore.Reach.Here) store.queue.size else 0
     NavigationBar {
         store.tabs.forEach { tab ->
             NavigationBarItem(
                 selected = tab == store.tab,
                 onClick = { if (tab == store.tab && tab == AppTab.Songs) store.songs.home() else store.show(tab) },
-                icon = { Mark(tab.icon, size = 24.dp) },
+                icon = {
+                    BadgedBox({ if (tab == AppTab.Queue && count > 0) Count(count) }) {
+                        Mark(tab.icon, size = 24.dp)
+                    }
+                },
                 label = { Text(tab.title(store.words), textAlign = TextAlign.Center) },
             )
         }
     }
+}
+
+/** How many songs are in the queue. In the app's color: red would say that something is wrong. */
+@Composable
+private fun Count(songs: Int) = Badge(containerColor = palette.action, contentColor = palette.onAction) {
+    Text(songs.toString())
 }
 
 @Composable
@@ -119,8 +135,8 @@ private fun TabScreen(store: RemoteStore) {
     places.SaveableStateProvider(tab) {
         when (tab) {
             AppTab.Songs -> SongsScreen()
-            AppTab.Now -> NotReadyScreen(tab)
-            AppTab.Queue -> NotReadyScreen(tab)
+            AppTab.Now -> NowScreen()
+            AppTab.Queue -> QueueScreen()
             AppTab.Host -> NotReadyScreen(tab)
             AppTab.Setup -> SetupScreen()
         }
