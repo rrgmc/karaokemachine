@@ -286,6 +286,8 @@ linux|dist/portable/linux|karaokemachine-portable-$VERSION-linux-x86_64.tar.gz|=
 linux-arm64|dist/portable/linux|karaokemachine-portable-$VERSION-linux-aarch64.tar.gz|=|task dist:portable
 android|ports/machine/android/app/build/outputs/apk/flat/release|app-flat-release.apk|karaokemachine-$VERSION-android.apk|task build:android RELEASE=1
 android|ports/remote/android/app/build/outputs/apk/release|app-release.apk|km-remote-$VERSION-android.apk|task build:android:remote RELEASE=1
+android|ports/machine/android/app/build/outputs/bundle/flatRelease|app-flat-release.aab|karaokemachine-$VERSION-android.aab|task build:android:bundle
+android|ports/remote/android/app/build/outputs/bundle/release|app-release.aab|km-remote-$VERSION-android.aab|task build:android:remote:bundle
 quest|ports/machine/android/app/build/outputs/apk/headset/release|app-headset-release.apk|karaokemachine-$VERSION-quest.apk|task build:android:quest RELEASE=1
 ios|dist/karaokemachine/ios|karaokemachine-$VERSION-ios-unsigned.ipa|=|task build:ios RELEASE=1 DEVICE=1 IPA=1
 ios|dist/km-remote/ios|km-remote-$VERSION-ios-unsigned.ipa|=|task build:ios:remote RELEASE=1 DEVICE=1 IPA=1
@@ -379,9 +381,9 @@ if [ "$missing" -gt 0 ]; then
   exit 2
 fi
 
-# -- the key the APKs are signed with ----------------------------------------------------------------
+# -- the key the APKs and the bundles are signed with ----------------------------------------------------------------
 
-# **A debug-signed APK is refused here and nowhere else.** The build only reports which key it used,
+# **A debug-signed APK or App Bundle is refused here and nowhere else.** The build only reports which key it used,
 # because a build is a thing somebody watches; a release is a page people are sent, and the debug key
 # is per machine, so an APK signed with it installs over nothing and anybody's own debug key replaces
 # it. `KM_ANDROID_KEYSTORE` unset is the state that produces one -- see `How the Android applications
@@ -393,10 +395,10 @@ fi
 # certificate, which is the other way `--cn` fails.
 #
 # Through `bash`, because the script's executable bit does not survive a commit made on Windows.
-for apk in "$OUT"/*.apk; do
+for apk in "$OUT"/*.apk "$OUT"/*.aab; do
   [ -f "$apk" ] || continue
   if ! cn="$(bash tools/port/apk-signer.sh --cn "$apk")"; then
-    echo "dist-release: no apksigner, or none that named a certificate, so $(basename "$apk")" >&2
+    echo "dist-release: no apksigner or keytool, or none that named a certificate, so $(basename "$apk")" >&2
     echo "              was not checked for its signing key" >&2
     continue
   fi

@@ -52,6 +52,8 @@ download, including the portable copies and the standalone remote.
 | `karaokemachine-portable-@VERSION@-linux-aarch64.tar.gz` | Any 64-bit Linux on ARM. **A portable copy**, with the same contents as the one above. |
 | `karaokemachine-@VERSION@-android.apk` | The machine on Android and Google TV. One file covers 32-bit and 64-bit ARM. |
 | `km-remote-@VERSION@-android.apk` | The remote, for a phone. It also works when the machine cannot be reached. One file covers both ARM architectures. |
+| `karaokemachine-@VERSION@-android.aab` | The machine as an Android App Bundle, the format Google Play uses. It cannot be installed on a device directly; use the `.apk`. |
+| `km-remote-@VERSION@-android.aab` | The remote as an Android App Bundle, for Google Play in the same way. |
 | `karaokemachine-@VERSION@-quest.apk` | The machine on a Meta Quest, on a screen placed in your room, with the room still visible around it. It installs alongside the Android APK instead of replacing it. |
 | `karaokemachine-@VERSION@-ios-unsigned.ipa` | The machine on an iPhone or iPad. Sign it before installing it; see **Before you install** below. |
 | `km-remote-@VERSION@-ios-unsigned.ipa` | The remote on an iPhone or iPad. Sign it the same way. |

@@ -2861,6 +2861,7 @@ async fn drawing_a_page_asks_nothing_of_a_machine_that_is_off() {
         "/queue",
         "/setup",
         "/setup/packages",
+        "/setup/licenses",
         "/mine",
         "/waiting",
         "/host",
@@ -5697,6 +5698,20 @@ fn hide_request(body: String, cookie: Option<&str>) -> Request<Body> {
     request.body(Body::from(body)).expect("build")
 }
 
+/// Both remotes link to the licenses of what is in them, at the foot of the Setup tab.
+#[tokio::test]
+async fn setup_links_to_the_licenses_on_both_remotes() {
+    for capabilities in [Capabilities::offline(), Capabilities::online()] {
+        let harness = Harness::with(StubMachine::new(), capabilities);
+        let setup = harness.get("/setup").await;
+        assert!(setup.contains(r#"href="/setup/licenses""#), "{setup}");
+        let page = harness.get("/setup/licenses").await;
+        for name in ["KaraokeMachine (MIT)", "jsQR", "htmx"] {
+            assert!(page.contains(&format!("<summary>{name}")), "{name}");
+        }
+    }
+}
+
 /// Both remotes, because a hide is about the person holding the phone. The hidden package leaves the
 /// song list, the artists and the language picker, and a typed song number still finds its song.
 #[tokio::test]
@@ -6845,6 +6860,7 @@ fn checker_over(
         keeps_switch: true,
         downloads: km_updates::Downloads::ReleasePage,
         manifest_url: format!("http://{address}/update.json"),
+        from_store: false,
     });
     (checker, dir, release)
 }

@@ -87,7 +87,7 @@ jobs:
   # `code` lists the areas no build job reads, as exclusions. A new directory is code until listed,
   # and a move can only make a job run that could have skipped. `read` names the files inside those
   # areas that a build job does read, and a change to one builds like code. `deps` is what
-  # `cargo deny` reads. `assets`, `read` and `deps` are inclusions and can fail open after a move;
+  # `cargo deny` and the check of the license texts read. `assets`, `read` and `deps` are inclusions and can fail open after a move;
   # the push to `master` is their backstop.
   #
   # `tools/dev/check-ci-paths.sh` reads `code` and `read` from here and fails when Rust names a file
@@ -149,9 +149,9 @@ jobs:
               - '!tools/setup/**'
               - '!Taskfile.yml'
             read:
-              - '{tools/dev/ci-version-bump.sh,tools/dev/km-*/**,tools/port/ndk.sh,tools/port/gradle.sh,tools/port/apk-pages.sh,tools/port/android-version.gradle,tools/port/machine/android/build.sh,tools/port/machine/android/ffmpeg.sh,tools/port/remote/android/build.sh,tools/setup/ffmpeg-pin.sh,tools/dev/remote/**,tools/dist/portable-settings.example.json,tools/platform/linux/apt-deps.sh,tools/platform/linux/grub-appliance-edit.sh}'
+              - '{tools/dev/ci-version-bump.sh,tools/dev/km-*/**,tools/port/ndk.sh,tools/port/gradle.sh,tools/port/apk-pages.sh,tools/port/android-version.gradle,tools/port/machine/android/build.sh,tools/port/machine/android/ffmpeg.sh,tools/port/remote/android/build.sh,tools/setup/ffmpeg-pin.sh,tools/dev/remote/**,tools/dist/portable-settings.example.json,tools/platform/linux/apt-deps.sh,tools/platform/linux/grub-appliance-edit.sh,LICENSE-APACHE,LICENSE-MIT}'
             deps:
-              - '{**/Cargo.toml,**/Cargo.lock,deny.toml,.cargo/**,rust-toolchain.toml,.github/workflows/ci.yml}'
+              - '{**/Cargo.toml,**/Cargo.lock,deny.toml,.cargo/**,**/*LICENSE*,crates/platform/km-licenses/**,tools/dev/licenses.py,tools/setup/ffmpeg-pin.sh,rust-toolchain.toml,.github/workflows/ci.yml}'
             assets:
               - '{tools/cmd/assets/**,rust-toolchain.toml,.github/workflows/ci.yml}'
             android:
@@ -482,6 +482,9 @@ jobs:
         run: |
           cargo deny --locked check licenses sources bans
           cargo deny --locked --manifest-path tools/cmd/assets/Cargo.toml --config deny.toml check licenses sources bans
+      # The texts that the machine and the remote show. A new library needs its own there.
+      - name: License texts are up to date
+        run: python3 tools/dev/licenses.py --check
       - name: Security advisories (RustSec)
         if: github.workflow == 'CI' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
         run: |

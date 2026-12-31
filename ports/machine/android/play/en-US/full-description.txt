@@ -1,0 +1,28 @@
+KaraokeMachine turns this phone or tablet into a karaoke machine. It plays your own karaoke songs, shows the lyrics full screen, and highlights each syllable in time with the music.
+
+The app contains no songs and does not sell or stream any. You add your own songs as packages (.kmpkg files). You make a package on a computer with the free KaraokeMachine tools, from karaoke MIDI files, MP3+G pairs or karaoke videos that you own. To try the app first, download the free package of public domain Christmas carols from the project's website.
+
+SINGING
+- Lyrics that fill in syllable by syllable
+- Change the key and the tempo, and mute the guide melody
+- A queue with the singers' names, and an announcement before each song
+- A slideshow of photos behind the lyrics, with your own pictures if you like
+
+REQUESTS FROM ANY PHONE
+- Scan the QR code on the screen with a phone on the same Wi-Fi network. The song list opens in its browser, with nothing to install
+- Songs play in the order they are requested, or the singers take turns
+- You choose what a guest's phone can do: only look, request songs, or control the player
+- The separate KaraokeMachine Remote app adds favorites and works while the machine is off
+
+SOUND
+- MIDI songs play with a sound bank that comes with the app
+- The first time it starts, the app downloads a larger, recommended sound bank of about 240 MB, and shows its name, size and license. Use Wi-Fi for the first start
+- You can choose another sound bank or add your own .sf2 file
+
+GOOD TO KNOW
+- The screen is always in landscape
+- After the first start, the app plays without an internet connection. Phones that request songs need the same local network
+- Microphones are not connected to the app. Use a mixer or a speaker with a microphone input
+- There are no accounts, no ads and no tracking
+
+KaraokeMachine is free and open source: https://github.com/rrgmc/karaokemachine

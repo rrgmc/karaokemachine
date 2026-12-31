@@ -1,0 +1,12 @@
+[package]
+name = "km-licenses"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+description = "The licenses of the application, and of the libraries, fonts and sounds in it."
+
+[lints]
+workspace = true

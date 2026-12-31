@@ -2,9 +2,11 @@ package com.rrgmc.karaokemachine;
 
 import android.content.ClipData;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.media.AudioManager;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.provider.OpenableColumns;
 import android.util.Log;
@@ -110,6 +112,9 @@ public class MainActivity extends SDLActivity {
         Intent opened = getIntent();
         setIntent(new Intent(Intent.ACTION_MAIN));
         super.onCreate(savedInstanceState);
+        // After the libraries are loaded, and before the thread the machine runs on: SDL starts
+        // that one when the activity is resumed.
+        sayWhoInstalled();
         // The volume keys move the music, not the ringer, whether or not a song is playing.
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
         // After the libraries are loaded, because the listener it builds calls a native.
@@ -117,6 +122,42 @@ public class MainActivity extends SDLActivity {
         // After SDL has built its layout, because the controls go over it.
         shell = PhoneShell.attach(this);
         open(opened);
+    }
+
+    /**
+     * Tells the machine who installed the app, so a copy from Google Play leaves updates to it.
+     *
+     * <p>A library that failed to load leaves SDL showing its own error, and the native is then
+     * missing; that is logged rather than allowed to end the activity.
+     */
+    private void sayWhoInstalled() {
+        try {
+            nativeInstalledBy(installer());
+        } catch (UnsatisfiedLinkError error) {
+            Log.e(TAG, "the machine's library is not loaded; it was not told who installed it", error);
+        }
+    }
+
+    /** Takes an installer's package name, or null. In {@code libkm_app.so}, {@code updates.rs}. */
+    private static native void nativeInstalledBy(String installer);
+
+    /**
+     * The package name of whoever installed this app, or null where Android names nobody.
+     *
+     * <p>Google Play is {@code com.android.vending}. Which installers update the app themselves is
+     * decided in Rust, by {@code km_updates::updated_by_store}, where a test covers it.
+     */
+    private String installer() {
+        try {
+            PackageManager packages = getPackageManager();
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                return packages.getInstallSourceInfo(getPackageName()).getInstallingPackageName();
+            }
+            return packages.getInstallerPackageName(getPackageName());
+        } catch (PackageManager.NameNotFoundException | IllegalArgumentException error) {
+            Log.w(TAG, "Android does not say who installed this app", error);
+            return null;
+        }
     }
 
     /**

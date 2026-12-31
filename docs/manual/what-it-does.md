@@ -71,8 +71,8 @@ below it.</sub>
 - **KaraokeMachine Admin** (`km-admin`) finds photos that the lyrics stay readable over. It also
   offers General MIDI sound banks from a list of sixty-three. It sends either to the machine, and it
   can also send your own package, sound bank or photo.
-- **The machine does not download any of these itself**, because it may have no internet connection
-  and should not store your accounts. `km-admin` keeps a copy of everything it downloads, so you can
+- **The machine itself downloads only a few recommended sound banks**, because it may have no
+  internet connection and should not store your accounts. `km-admin` keeps a copy of everything it downloads, so you can
   send it to the machine later.
 - **Pictures come from Openverse by default.** Openverse needs no account, and its picture packs can
   be shared. Pixabay and Pexels need your own API key, and their terms do not allow sharing.

@@ -1,0 +1,23 @@
+Este aplicativo precisa de um KaraokeMachine na mesma rede Wi-Fi. Ele é um controle remoto: não toca músicas nem contém nenhuma. O KaraokeMachine é um aplicativo gratuito, à parte, que toca músicas de karaokê em um celular, tablet ou computador.
+
+Com o KaraokeMachine Remote, você encontra as músicas da máquina e faz os pedidos pelo seu celular. O aplicativo encontra a máquina na sua rede e copia a lista de músicas dela.
+
+ESCOLHA AS MÚSICAS
+- Busque por título, artista ou número, filtre por idioma e vá direto a uma letra na lista de A a Z
+- Veja a lista de músicas e os seus favoritos mesmo com a máquina desligada
+- Guarde os favoritos em pastas e salve um backup deles em um arquivo
+- Compartilhe uma pasta de favoritos com outro celular por QR code
+- Procure uma música no YouTube, que abre fora do aplicativo
+
+PEÇA E CONTROLE
+- Peça uma música com o nome de quem vai cantar. Um celular pode ter vários cantores
+- Veja a fila e quanto falta, mais ou menos, para cada música começar
+- Pause, pule e mude o tom, o andamento e o volume, se o dono da máquina permitir
+- Comande uma noite de karaokê na aba do anfitrião, com o código dele
+
+BOM SABER
+- O aplicativo se conecta só à máquina que você escolher, na sua rede local
+- A câmera é usada só para ler um QR code de favoritos, e só se você permitir
+- Não há contas, anúncios nem rastreamento
+
+O KaraokeMachine Remote é gratuito e de código aberto: https://github.com/rrgmc/karaokemachine

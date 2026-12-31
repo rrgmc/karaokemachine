@@ -64,7 +64,8 @@ a page nothing stages reaches no reader and breaks nothing that would say so.
 
   The links out stay English, because the repository and the documents behind them are. The script
   cannot see a paragraph that fell behind in words, and reading both pages is what finds one.
-- **The manual is English, flat and generated from one source.** Its chapters are the files directly
+- **The manual is English, flat and generated from one source.** The privacy policy alone has a
+  Portuguese page too, which the store listings link. Its chapters are the files directly
   in `docs/manual/`, and `SUMMARY.md` there orders them. A chapter reaches a picture as
   `../images/x.png`, which resolves on GitHub and on the site alike. `tools/dist/site.sh` refuses a
   chapter in a subfolder, a chapter `SUMMARY.md` does not name, and any mdBook warning. It holds the

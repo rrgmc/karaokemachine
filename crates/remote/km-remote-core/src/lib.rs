@@ -107,7 +107,7 @@ use crate::mirror::{Mirror, MirrorSongs};
 use crate::sync::Copying;
 
 #[cfg(feature = "pages")]
-pub use server::{Bound, DEFAULT_PORT, Ready, Server, Stop, run};
+pub use server::{Bound, DEFAULT_PORT, Ready, Server, Stop, run, updated_by_store};
 
 /// This crate's tracing target, for the shells that name it in a filter string.
 ///

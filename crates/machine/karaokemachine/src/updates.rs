@@ -11,9 +11,28 @@
 //! what the checker knows.
 
 use km_api::machine::{UpdateCheckEnd, UpdateDownload, UpdateRelease, Updates};
+use std::sync::atomic::{AtomicBool, Ordering};
+
 use km_updates::{Checker, Config, Downloads, Last, Platform, Status};
 
 use crate::settings::{Paths, Settings};
+
+/// Whether a store installed this copy, as the shell said before the machine was built.
+static FROM_STORE: AtomicBool = AtomicBool::new(false);
+
+/// Says who installed this copy: the package name Android gives, or `None` where it names nobody.
+///
+/// Called before the machine is built. Android's `MainActivity` calls it before SDL starts the
+/// thread the machine runs on, and no other shell has an answer to give.
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+fn installed_by(installer: Option<&str>) {
+    FROM_STORE.store(km_updates::updated_by_store(installer), Ordering::Relaxed);
+}
+
+/// Android's shell, saying who installed the app.
+#[cfg(target_os = "android")]
+#[path = "updates/android.rs"]
+mod android;
 
 /// The checker for this machine. Starts nothing; [`Checker::start`] does, from `run` only, so no
 /// test that builds a machine reaches the network.
@@ -27,6 +46,7 @@ pub fn checker(paths: &Paths, settings: &Settings) -> Checker {
         keeps_switch: false,
         downloads: downloads(),
         manifest_url: km_updates::manifest_url(),
+        from_store: FROM_STORE.load(Ordering::Relaxed),
     })
 }
 
@@ -63,7 +83,7 @@ pub fn api(status: Status) -> Updates {
         Last::Failed(why) => (UpdateCheckEnd::Failed, Some(why)),
     };
     Updates {
-        supported: true,
+        supported: status.supported,
         current: status.current,
         automatic: status.automatic,
         declined: status.declined,
@@ -108,6 +128,7 @@ mod tests {
     #[test]
     fn a_failed_check_now_carries_its_sentence_to_the_api() {
         let status = Status {
+            supported: true,
             current: "1.0.0".to_owned(),
             automatic: true,
             declined: false,

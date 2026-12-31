@@ -79,6 +79,124 @@ merger reports it only as `Error parsing AndroidManifest.xml`, with no line numb
 `app/src/main/jniLibs/` is gitignored: it holds build products, and the debug `libkm_app.so` is over
 150 MB.
 
+## Google Play
+
+Google Play takes an Android App Bundle (`.aab`), not an APK. This task writes it to
+`app/build/outputs/bundle/flatRelease/app-flat-release.aab`:
+
+```sh
+task build:android:bundle
+```
+
+It is always a release build with both processors. It comes from the same Gradle variant as the
+release APK, so the version, the libraries and the key are the same. The release workflow attaches it
+to each GitHub release as `karaokemachine-<version>-android.aab`. The decision is `Google Play takes a bundle of the phone app and of the remote` in
+[`docs/decisions/distribution.md`](../../../docs/decisions/distribution.md).
+
+**Uploading is a person's step.** Nothing in the repository or in CI talks to Google Play.
+
+**Use the existing key in Play App Signing.** Google signs every copy it hands out. When you create
+the app in Play Console, choose to use an existing key and upload the release key with the PEPK tool
+that Play Console offers. Copies from Google Play and from GitHub then install over each other. If
+Google generates a new key instead, somebody who changes from one to the other has to uninstall
+first, which deletes the songs and settings in the app.
+
+**A copy that Google Play installed never checks for a new version.** `MainActivity.installer()` asks
+Android who installed the app. For `com.android.vending` the app sends no request and shows no
+notice. To see that, install with that name and look at the **This machine** tab of the setup page.
+It then has no **Updates** card:
+
+```sh
+adb install -i com.android.vending app-flat-release.apk
+```
+
+**Check a bundle before you upload it.** Install the APKs that Google Play would make from it, with
+[bundletool](https://github.com/google/bundletool/releases):
+
+```sh
+java -jar bundletool-all.jar build-apks --bundle app-flat-release.aab --output app.apks --connected-device
+java -jar bundletool-all.jar install-apks --apks app.apks
+```
+
+bundletool signs with the debug key, so uninstall a release build first.
+
+### The store listing
+
+The texts and pictures are in [`play/`](play/): a folder of texts per language, `icon-512.png`,
+`feature-graphic.png` and `screenshots/`. `cargo run -p km-display --example icon` draws the icon and
+the feature graphic with the other icons. The screenshots show the real app with the project's own
+package of public domain carols.
+
+Google Play's limits are 30 characters for the title, 80 for the short description and 4000 for the
+full description. `wc -m play/*/*.txt` counts them, with one more for the line end.
+
+### The forms in Play Console
+
+These answers follow from what the app does. **Bold** marks a choice that only the owner can make.
+
+| Form | Answer | Why |
+|---|---|---|
+| Privacy policy | <https://rrgmc.github.io/karaokemachine/docs/privacy.html>, and [`privacy-pt-BR.html`](https://rrgmc.github.io/karaokemachine/docs/privacy-pt-BR.html) for the Portuguese listing | The page covers every program in this repository |
+| App access | Everything is available without an account or special access. Give the instructions below | The app has no sign-in. The setup page asks for a PIN that the app shows on its own screen |
+| Ads | No | There is no advertising code |
+| Content rating | Category "All other app types". No to violence, sexuality, language, controlled substances and gambling. No to users interacting, sharing their location and buying digital goods | The app contains no songs. Requests and singers' names stay on the local network |
+| Target audience | **Proposed: 13 and over** (13-15, 16-17, 18 and over) | Nothing in the app is made for children |
+| Data safety | No data collected, no data shared | The developer receives nothing. A download is a plain request with no user data. Singers' names and requests stay on the device and the local network |
+| Foreground service | None declared | The app plays only while it is on the screen |
+| Restricted permissions | None | `INTERNET`, `ACCESS_NETWORK_STATE` and `CHANGE_WIFI_MULTICAST_STATE` need no form. The microphone, the camera, storage and location are not requested |
+| Advertising ID | Not used | The permission is not in the bundle |
+| User-generated content | No | People add their own files for their own use. The app publishes nothing |
+| News, health, finance, government | No | |
+| App category | **Proposed: Music & Audio** | |
+| Contact email | **The owner's choice; Google Play shows it to everybody** | |
+| Android TV | **Optional.** The app has a television launcher and banner. It reaches televisions on Google Play only after the owner opts in, which needs television screenshots and a separate review | A phone listing works without it |
+
+**The instructions for the reviewer**, in the App access form:
+
+```
+No account is needed. The app contains no songs, so please add a free test package first:
+1. On the device, download christmas-carols-1.0.0.kmpkg from
+   https://github.com/rrgmc/karaokemachine/releases/latest
+   It contains public domain Christmas carols.
+2. Open KaraokeMachine and tap the screen. A toolbar appears. Tap the gear, then Install packages,
+   and choose the file.
+3. Tap the screen, then the music notes. Tap Queue next to a song. It starts to play, with its lyrics
+   on the screen.
+The setup page (gear > Set up the machine) asks for a PIN. The app shows this PIN on its idle screen.
+On the first start the app downloads an optional sound bank of about 240 MB. You do not have to wait
+for it.
+```
+
+### What the app contains and downloads
+
+**The app contains no songs, and it has no link to a place that offers songs.** People add their own
+packages. The remote's pages, which the machine serves, link each song to a YouTube search. The app
+contains:
+
+| Work | License | Where the text is |
+|---|---|---|
+| GeneralUser GS 2.0.3 by S. Christian Collins, the sound bank | GeneralUser GS License v2.0 | `soundfont/LICENSE.txt` in the app's assets |
+| Seven photographs, the default wallpapers | CC0 1.0 | `wallpapers/CREDITS.md` in the app's assets, with each photographer |
+| ffmpeg, as separate shared libraries | LGPL 2.1 or later | `ffmpeg-COPYING.LGPLv2.1.txt` in the app's assets |
+| SDL3 and SDL3_ttf, with FreeType and HarfBuzz | zlib; FreeType License; MIT | on the Licenses page |
+| hls.js, htmx and jsQR, for the pages the machine serves | Apache 2.0; Zero-Clause BSD; Apache 2.0 | beside each file, and served with it |
+| Rust crates | the licenses that [`deny.toml`](../../../deny.toml) allows | on the Licenses page |
+
+There is no font in it: the app draws with the device's own fonts.
+
+The Licenses page shows the text of each license: open the setup page, **This machine**, then
+**Licenses** beside the version.
+
+**It downloads sound banks, and nothing else that it keeps.** Each is a separate file. The Sound tab
+shows its name, size and license.
+
+- **ColomboGMGS2 Vanilla** 17.11 by Duwindu Tharinda Perera is the recommended bank. Its archive gives
+  the license as CC BY-SA 4.0. The app downloads it the first time it starts, 238 MB, as an unchanged
+  copy from a GitHub release of this project's author, and shows the name, size and license. It is
+  not in the app.
+- Seven more banks are downloaded only when the owner presses **Download**. Their addresses and
+  licenses are in [`tools/setup/soundfont-banks.conf`](../../../tools/setup/soundfont-banks.conf).
+
 ## What is copied from SDL, and what is ours
 
 The Java under `app/src/main/java/org/libsdl/app/` is **SDL's, verbatim** from the `android-project`

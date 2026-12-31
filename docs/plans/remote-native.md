@@ -249,6 +249,9 @@ app was run on a simulator or device against a real machine, not only compiled.
 - [ ] Decide for each platform, and record it in `docs/decisions/`.
 - [ ] If it stays: merge `remote-native` into `master` in one pull request, with release packaging,
       signing, `BUILDING.md`, `DEPLOYING.md`, the manual and the changelog.
+- [ ] If it stays: show the licenses of its own libraries, as
+      [`The machine and the remote show the licenses of what is in them`](../decisions/interface.md#the-machine-and-the-remote-show-the-licenses-of-what-is-in-them)
+      asks of a program that a store delivers. The page `/setup/licenses` has no counterpart here yet.
 - [ ] If it replaces the current app: decide how favorites move without a manual backup. Taking over
       the current app ID is one way.
 - [ ] Move what was found to `docs/architecture/`, and delete this plan.

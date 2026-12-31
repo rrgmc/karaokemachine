@@ -440,3 +440,7 @@ singers-max-per-device-hint = Deixe vazio para não limitar.
 singers-max-waiting-hint = Vale quando os cantores se revezam.
 action-from-library = Da biblioteca de músicas
 songs-from-library-hint = Estes vêm de uma biblioteca de músicas. Adicione, mova e remova lá.
+
+# The licenses of the application, and of the libraries, fonts and sounds in it.
+licenses-link = Licenças
+licenses-about = As licenças do KaraokeMachine e das bibliotecas, fontes e sons que ele contém. Toque em um nome para ler a licença.

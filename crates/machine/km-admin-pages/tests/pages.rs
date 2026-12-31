@@ -459,12 +459,14 @@ async fn the_bar_starts_with_this_machine_and_so_does_the_root() {
     ]
     .into_iter()
     .collect();
+    // The bar alone: the page itself links to other pages too.
+    let bar = &body[..body.find("</aside>").expect("the bar closes")];
     let mut at = 0;
     let mut seen = Vec::new();
-    while let Some(next) = body[at..].find(r#"<a href="/admin/"#) {
+    while let Some(next) = bar[at..].find(r#"<a href="/admin/"#) {
         let start = at + next + r#"<a href=""#.len();
-        let end = start + body[start..].find('"').expect("an href closes");
-        seen.push(&body[start..end]);
+        let end = start + bar[start..].find('"').expect("an href closes");
+        seen.push(&bar[start..end]);
         at = end;
     }
     assert_eq!(seen, order, "the tabs are in the wrong order");
@@ -644,6 +646,34 @@ async fn ending_a_song_on_silence_is_a_switch_on_the_machine_page() {
             post_form(&app, "/admin/machine/end-on-silence", "end_on_silence=yes").await;
         assert!(status.is_redirection(), "{surface}: {status}");
         assert!(state.controller().end_on_silence(), "{surface}");
+    }
+}
+
+/// The version on the machine's own page links to the licenses of what is in it. A tool shows the
+/// version of a machine elsewhere, so it has no link.
+#[tokio::test]
+async fn the_machine_shows_the_licenses_of_what_is_in_it() {
+    const LINK: &str = r#"href="/admin/machine/licenses""#;
+    for host in BOTH_HOSTS {
+        let surface = host.name();
+        let (app, _) = nested_as(
+            host,
+            TestMachine::with_catalog(6),
+            Arc::new(SpyGuard::default()),
+        );
+        let (_, body) = get(&app, "/admin/machine").await;
+        let own = !body.contains(r#"href="/admin/connect""#);
+        assert_eq!(body.contains(LINK), own, "{surface}");
+    }
+    let (app, _) = nested_as(
+        BOTH_HOSTS[0],
+        TestMachine::with_catalog(6),
+        Arc::new(SpyGuard::default()),
+    );
+    let (status, body) = get(&app, "/admin/machine/licenses").await;
+    assert_eq!(status, StatusCode::OK);
+    for name in ["KaraokeMachine (MIT)", "FFmpeg", "FreeType"] {
+        assert!(body.contains(&format!("<summary>{name}")), "{name}");
     }
 }
 
