@@ -17,9 +17,11 @@ extension XCUIApplication {
         let title = navigationBars.firstMatch
         let top = max(62, title.exists ? title.frame.maxY : 0)
         let tabs = tabBars.firstMatch
-        let bottom = tabs.exists && tabs.frame.minY > top ? tabs.frame.minY - 40 : .infinity
         let entry = descendants(matching: .any)["sidebar-setup"].firstMatch
         let hasSidebar = entry.exists
+        // With a sidebar, a list ends at the player bar, which cuts its last row. `GalleryAudit` has the bar.
+        let list = hasSidebar ? collectionViews.allElementsBoundByIndex.map(\.frame.maxY).max() : nil
+        let bottom = tabs.exists && tabs.frame.minY > top ? tabs.frame.minY - 40 : list ?? .infinity
         let sidebar = hasSidebar ? entry.frame.maxX : 0
         let width = frame.width
         try performAccessibilityAudit(for: Self.auditChecks) { issue in
