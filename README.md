@@ -246,9 +246,10 @@ from`](docs/decisions/repository.md#where-a-wallpaper-packs-photographs-may-come
 
 ## Privacy
 
-**No program sends telemetry, crash reports or usage data, and none checks for updates.** Crash
-reports are saved to a file on your computer and are not sent anywhere. A program connects to the
-internet only when you ask it to download something or search for pictures. The manual's
+**No program sends telemetry, crash reports or usage data.** Crash reports are saved to a file on
+your computer and are not sent anywhere. A program connects to the internet to check for a newer
+version once a day, which you can turn off, to download a sound bank, and when you search for
+pictures. A copy from Google Play does not check for a newer version. The manual's
 [Privacy](https://rrgmc.github.io/karaokemachine/docs/privacy.html) chapter lists each case.
 
 ## Author

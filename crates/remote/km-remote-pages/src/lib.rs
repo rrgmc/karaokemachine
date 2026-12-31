@@ -398,6 +398,7 @@ pub fn router(state: Remote) -> Router {
         .route("/queue", get(handlers::queue_page))
         .route("/setup", get(handlers::setup))
         .route("/setup/packages", get(handlers::setup_packages))
+        .route("/setup/licenses", get(handlers::setup_licenses))
         // The newer-release card. Registered unconditionally like `/machine/connect`; with no
         // checker each answers with an empty card.
         .route("/setup/updates", get(handlers::updates_card))

@@ -906,6 +906,16 @@ pub struct SetupPage {
     pub updates: UpdatesCard,
 }
 
+/// The licenses of the application and of what is in it, from a link at the foot of the Setup tab.
+#[derive(Template)]
+#[template(path = "setup_licenses.html")]
+pub struct LicensesPage {
+    /// Page chrome.
+    pub chrome: Chrome,
+    /// Every text, the application's own first.
+    pub licenses: Vec<km_licenses::License>,
+}
+
 /// The installed remote's newer-release card on the Setup tab, and every update action's answer.
 #[derive(Template, Default)]
 #[template(path = "_updates.html")]

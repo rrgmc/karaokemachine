@@ -34,6 +34,9 @@ km-updates = { workspace = true }
 # dependency at all.
 qrcode = { workspace = true, default-features = false, features = ["svg"] }
 
+# The texts of the Licenses page.
+km-licenses = { workspace = true }
+
 askama = { workspace = true }
 axum = { workspace = true }
 tokio = { workspace = true }

@@ -11,7 +11,7 @@
 //!
 //! | Java | What it answers |
 //! |---|---|
-//! | `start(dataDir, machine)` | begins a run; a no-op if one is going |
+//! | `start(dataDir, machine, installer)` | begins a run; a no-op if one is going |
 //! | `port()` | 0 until the server is answering, then the port |
 //! | `failure()` | why it stopped, or `null` while it is healthy |
 //! | `machine()` | the machine it found, or `null` — which is ordinary |
@@ -97,11 +97,13 @@ pub extern "system" fn Java_com_rrgmc_karaokemachine_remote_Native_start<'local>
     _class: JClass<'local>,
     data_dir: JString<'local>,
     machine: JString<'local>,
+    installer: JString<'local>,
 ) {
     let outcome = unowned
         .with_env(|env| -> jni::errors::Result<()> {
             let data_dir = read(env, &data_dir)?;
             let machine = read(env, &machine)?;
+            let installer = read(env, &installer)?;
 
             // The subscriber first, so that everything below — including a failure to start — has
             // somewhere to be read. Installing it here rather than in `JNI_OnLoad` keeps the loader
@@ -119,6 +121,7 @@ pub extern "system" fn Java_com_rrgmc_karaokemachine_remote_Native_start<'local>
                 std::path::PathBuf::from(data_dir),
                 machine,
                 crate::locator(),
+                crate::checks_for_updates(installer.as_deref()),
             );
             Ok(())
         })

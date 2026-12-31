@@ -778,6 +778,18 @@ pub struct ProblemsPage {
     pub faults: Vec<FaultRow>,
 }
 
+/// The licenses of the application and of what is in it, from the version on *This machine*.
+#[derive(Template)]
+#[template(path = "licenses.html")]
+pub struct LicensesPage {
+    /// The shared chrome.
+    pub chrome: Chrome,
+    /// Nothing here reports anything; the layout asks.
+    pub notice: Option<Notice>,
+    /// Every text, the application's own first.
+    pub licenses: Vec<km_licenses::License>,
+}
+
 /// The Library tab, on a song library's own page.
 ///
 /// **The summary is `Option`** for the chrome's reason: a host that cannot read it still draws the

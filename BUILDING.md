@@ -2341,6 +2341,8 @@ task build:android:remote-native RELEASE=1 | ARM64=1 | NOAPP=1
 task test:android:remote-native [-- avd...]                  # ...its tests on a device, after a build
 tools/port/remote-native/android/app-test.sh --pictures <folder> [avd...]   # a picture of each screen
 tools/port/remote-native/android/gallery.sh <folder> [avd...]   # a picture of each of its shared pieces
+task build:android:bundle             # the machine as an App Bundle, for Google Play
+task build:android:remote:bundle      # ...and the remote
 task build:ios                        # the machine as an .app, assets and ffmpeg included
 task build:ios RELEASE=1 | DEVICE=1 | NOAPP=1 | NO_VIDEO=1
 task build:ios:native                 # ...the cargo half, no xcframework and no project

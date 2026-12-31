@@ -2100,6 +2100,7 @@ dependencies = [
  "form_urlencoded",
  "km-api",
  "km-kmpkg",
+ "km-licenses",
  "km-songcode",
  "serde",
  "serde_json",
@@ -2201,6 +2202,10 @@ dependencies = [
  "sm-pkg",
  "thiserror 2.0.20",
 ]
+
+[[package]]
+name = "km-licenses"
+version = "1.37.1"
 
 [[package]]
 name = "km-logfile"

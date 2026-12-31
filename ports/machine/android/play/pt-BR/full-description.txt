@@ -1,0 +1,28 @@
+O KaraokeMachine transforma este celular ou tablet em uma máquina de karaokê. Ele toca as suas próprias músicas de karaokê, mostra a letra em tela cheia e destaca cada sílaba no tempo da música.
+
+O aplicativo não contém músicas, e não vende nem transmite nenhuma. Você adiciona as suas em pacotes (arquivos .kmpkg). Você cria um pacote no computador, com as ferramentas gratuitas do KaraokeMachine, a partir dos seus arquivos MIDI de karaokê, pares MP3+G ou vídeos de karaokê. Para experimentar antes, baixe no site do projeto o pacote gratuito de canções de Natal em domínio público.
+
+PARA CANTAR
+- Letra preenchida sílaba por sílaba
+- Mude o tom e o andamento, e silencie a melodia guia
+- Fila com os nomes dos cantores e um aviso antes de cada música
+- Fotos atrás da letra, com as suas próprias imagens se você quiser
+
+PEDIDOS DE QUALQUER CELULAR
+- Leia o QR code da tela com um celular na mesma rede Wi-Fi. A lista de músicas abre no navegador dele, sem instalar nada
+- As músicas tocam na ordem dos pedidos, ou os cantores se revezam
+- Você escolhe o que o celular de um convidado pode fazer: só olhar, pedir músicas ou controlar a reprodução
+- O aplicativo KaraokeMachine Remote, à parte, tem favoritos e funciona com a máquina desligada
+
+SOM
+- As músicas MIDI tocam com um banco de sons que vem no aplicativo
+- Na primeira vez que abre, o aplicativo baixa um banco de sons maior, recomendado, de cerca de 240 MB, e mostra o nome, o tamanho e a licença dele. Use Wi-Fi na primeira vez
+- Você pode escolher outro banco de sons ou adicionar o seu arquivo .sf2
+
+BOM SABER
+- A tela fica sempre na horizontal
+- Depois da primeira vez, o aplicativo toca sem conexão com a internet. Os celulares que pedem músicas precisam estar na mesma rede local
+- Os microfones não são ligados ao aplicativo. Use uma mesa de som ou uma caixa com entrada de microfone
+- Não há contas, anúncios nem rastreamento
+
+O KaraokeMachine é gratuito e de código aberto: https://github.com/rrgmc/karaokemachine

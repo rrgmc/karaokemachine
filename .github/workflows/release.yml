@@ -13,7 +13,7 @@ name: Release
 # | windows | windows        | the setup program, the remote's own, the portable copy    |
 # | linux   | ubuntu, Docker | both `.deb` files, the tarball, the portable copy         |
 # | linux-arm64 | ubuntu on arm64, Docker | the same four, for arm64                    |
-# | android | ubuntu         | the machine's APK, and the remote's                       |
+# | android | ubuntu         | the machine's APK and bundle, and the remote's            |
 # | macos-signing | ubuntu   | none: whether the Mac jobs below run at all               |
 # | macos-build | macos      | none: four parts that stage and sign the programs         |
 # | macos   | macos          | both notarized `.pkg` files                               |
@@ -447,18 +447,20 @@ jobs:
           bash tools/port/machine/android/build.sh --release
           bash tools/port/machine/android/stage.sh --release
           bash tools/port/machine/android/assets.sh
-          bash ports/machine/android/gradlew -p ports/machine/android assembleFlatRelease assembleHeadsetRelease
+          bash ports/machine/android/gradlew -p ports/machine/android assembleFlatRelease assembleHeadsetRelease bundleFlatRelease
           bash tools/port/apk-signer.sh ports/machine/android/app/build/outputs/apk/flat/release/app-flat-release.apk
           bash tools/port/apk-signer.sh ports/machine/android/app/build/outputs/apk/headset/release/app-headset-release.apk
+          bash tools/port/apk-signer.sh ports/machine/android/app/build/outputs/bundle/flatRelease/app-flat-release.aab
 
       - name: The remote
         run: |
           bash tools/port/remote/android/build.sh --release
           bash tools/port/remote/android/stage.sh --release
-          bash ports/remote/android/gradlew -p ports/remote/android assembleRelease
+          bash ports/remote/android/gradlew -p ports/remote/android assembleRelease bundleRelease
           bash tools/port/apk-signer.sh ports/remote/android/app/build/outputs/apk/release/app-release.apk
+          bash tools/port/apk-signer.sh ports/remote/android/app/build/outputs/bundle/release/app-release.aab
 
-      # Both are `app-release.apk`, so the artifact keeps the tree from `ports/` down and the
+      # Several share the name `app-release`, so the artifact keeps the tree from `ports/` down and the
       # `release` job restores it there.
       - uses: actions/upload-artifact@v7
         with:
@@ -466,7 +468,9 @@ jobs:
           path: |
             ports/machine/android/app/build/outputs/apk/flat/release/app-flat-release.apk
             ports/machine/android/app/build/outputs/apk/headset/release/app-headset-release.apk
+            ports/machine/android/app/build/outputs/bundle/flatRelease/app-flat-release.aab
             ports/remote/android/app/build/outputs/apk/release/app-release.apk
+            ports/remote/android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
 
       - if: always()
