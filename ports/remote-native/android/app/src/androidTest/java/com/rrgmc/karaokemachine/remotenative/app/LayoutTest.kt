@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.WindowInfo
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -105,6 +106,19 @@ class LayoutTest {
         size = tablet
         compose.waitForIdle()
         assertEquals(1, count(hasText("Queue") and isSelectable() and isSelected()))
+    }
+
+    /** The chosen tab names the screen for the eye, and this for TalkBack. */
+    @Test
+    fun aTabSaysItsNameWithoutATitleBar() {
+        size = DpSize(411.dp, 923.dp)
+        open()
+        for (tab in listOf("Now", "Queue", "Host", "Setup")) {
+            compose.onAllNodes(hasText(tab) and isSelectable()).onFirst().performClick()
+            compose.waitForIdle()
+            assertEquals(tab, 1, count(SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, tab)))
+            assertEquals("$tab stands on its tab alone", 1, count(hasText(tab)))
+        }
     }
 
     @Test

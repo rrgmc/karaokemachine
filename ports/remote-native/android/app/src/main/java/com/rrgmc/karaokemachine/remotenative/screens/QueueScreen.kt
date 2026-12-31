@@ -24,7 +24,7 @@ import com.rrgmc.karaokemachine.remotenative.app.LocalStore
 import com.rrgmc.karaokemachine.remotenative.app.QueueRecord
 import com.rrgmc.karaokemachine.remotenative.app.RemoteStore
 import com.rrgmc.karaokemachine.remotenative.app.RemoteStore.Reach
-import com.rrgmc.karaokemachine.remotenative.app.TitledScreen
+import com.rrgmc.karaokemachine.remotenative.app.TabPage
 import com.rrgmc.karaokemachine.remotenative.core.MySong
 import com.rrgmc.karaokemachine.remotenative.core.NowCard
 import com.rrgmc.karaokemachine.remotenative.pieces.ListHead
@@ -52,7 +52,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun QueueScreen() {
     val store = LocalStore.current
-    TitledScreen(AppTab.Queue.title(store.words)) {
+    TabPage(AppTab.Queue.title(store.words)) {
         val now = store.now
         if (store.reach == Reach.Here && now != null) ListWidth { QueueList(store, now, it) } else MachineAway()
     }

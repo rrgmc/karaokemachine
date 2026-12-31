@@ -30,7 +30,7 @@ import com.rrgmc.karaokemachine.remotenative.app.LocalStore
 import com.rrgmc.karaokemachine.remotenative.app.QueueRecord
 import com.rrgmc.karaokemachine.remotenative.app.RemoteStore
 import com.rrgmc.karaokemachine.remotenative.app.RemoteStore.Reach
-import com.rrgmc.karaokemachine.remotenative.app.TitledScreen
+import com.rrgmc.karaokemachine.remotenative.app.TabPage
 import com.rrgmc.karaokemachine.remotenative.core.HostLists
 import com.rrgmc.karaokemachine.remotenative.core.NowCard
 import com.rrgmc.karaokemachine.remotenative.host.HostDoor
@@ -62,7 +62,7 @@ import com.rrgmc.karaokemachine.remotenative.sing.transport
 @Composable
 fun HostScreen() {
     val store = LocalStore.current
-    TitledScreen(AppTab.Host.title(store.words)) {
+    TabPage(AppTab.Host.title(store.words)) {
         val now = store.now
         val evening = store.host
         when {

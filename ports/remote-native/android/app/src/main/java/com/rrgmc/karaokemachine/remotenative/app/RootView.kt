@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.add
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,6 +20,7 @@ import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationItemIconPosition
 import androidx.compose.material3.Scaffold
@@ -173,9 +175,10 @@ private fun TabBar(store: RemoteStore) {
         val tabs = store.tabs
         val width = LocalWindowInfo.current.containerDpSize.width
         // Material keeps eight between the tabs, and a name touches neither the next one nor the edge.
-        val room = (width - 8.dp * (tabs.size - 1)) / tabs.size - 10.dp
+        val room = (width - 12.dp - 8.dp * (tabs.size - 1)) / tabs.size - 10.dp
         val style = nameStyle(tabs.map { it.title(store.words) }, room)
-        NavigationBar {
+        // The names of the first and the last tab stand at the edges of the screen.
+        NavigationBar(windowInsets = NavigationBarDefaults.windowInsets.add(WindowInsets(left = 6.dp, right = 6.dp))) {
             tabs.forEach { tab ->
                 NavigationBarItem(
                     selected = tab == store.tab,
