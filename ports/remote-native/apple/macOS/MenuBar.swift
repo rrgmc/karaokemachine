@@ -265,11 +265,14 @@ struct RemoteCommands: Commands {
             Divider()
         }
         SidebarCommands()
-        CommandMenu(Text(verbatim: words("host-song"))) { MenuItems(app: app, menu: \.song) }
-        CommandMenu(Text(verbatim: words("tab-queue"))) { MenuItems(app: app, menu: \.queue) }
-        CommandMenu(Text(verbatim: words("native-menu-player"))) { MenuItems(app: app, menu: \.player) }
-        CommandMenu(Text(verbatim: words("tab-host"))) { MenuItems(app: app, menu: \.host) }
-        CommandMenu(Text(verbatim: words("tab-machine"))) { MenuItems(app: app, menu: \.machine) }
+        // A group, because Xcode 26 takes ten entries and no more.
+        Group {
+            CommandMenu(Text(verbatim: words("host-song"))) { MenuItems(app: app, menu: \.song) }
+            CommandMenu(Text(verbatim: words("tab-queue"))) { MenuItems(app: app, menu: \.queue) }
+            CommandMenu(Text(verbatim: words("native-menu-player"))) { MenuItems(app: app, menu: \.player) }
+            CommandMenu(Text(verbatim: words("tab-host"))) { MenuItems(app: app, menu: \.host) }
+            CommandMenu(Text(verbatim: words("tab-machine"))) { MenuItems(app: app, menu: \.machine) }
+        }
         // The menu stays for the system's own search through the commands. The app has no help book.
         CommandGroup(replacing: .help) {}
     }
