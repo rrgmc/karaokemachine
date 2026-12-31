@@ -114,9 +114,8 @@ final class ScreenPictures: XCTestCase {
         try save("host")
         scroll()
         try save("host-scrolled")
-        app.swipeDown(velocity: .fast)
-        app.swipeDown(velocity: .fast)
         let singers = app.buttons[isPortuguese ? "Cantores" : "Singers"].firstMatch
+        for _ in 0..<8 where !(singers.exists && singers.isHittable) { scroll(back: true) }
         singers.tap()
         try save("host-singers")
         scroll()
@@ -124,9 +123,10 @@ final class ScreenPictures: XCTestCase {
     }
 
     /// Not `swipeUp`, which starts on the tab bar of a phone that lies on its side.
-    private func scroll() {
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0.7))
-            .press(forDuration: 0.02, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0.25)))
+    private func scroll(back: Bool = false) {
+        let low = app.coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0.7))
+        let high = app.coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0.25))
+        (back ? high : low).press(forDuration: 0.02, thenDragTo: back ? low : high)
     }
 
     /// Opens a screen by its word, in the language of this look.
