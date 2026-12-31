@@ -626,3 +626,7 @@ updates-checked-on = Last checked on { $date }.
 updates-check-now = Check now
 updates-automatic = Check once a day
 updates-declined = Automatic checks are turned off in this session, even if the box above is checked. You can still use Check now.
+
+# The licenses of the application, and of the libraries, fonts and sounds in it.
+licenses-link = Licenses
+licenses-about = The licenses of KaraokeMachine, and of the libraries, fonts and sounds in it. Tap a name to read its license.

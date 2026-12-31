@@ -281,7 +281,9 @@ contains:
 | Work | License | Where the text is |
 |---|---|---|
 | htmx and jsQR, for its pages | Zero-Clause BSD; Apache 2.0 | served beside each at `/static/` |
-| Rust crates | the licenses that [`deny.toml`](../../../deny.toml) allows | in each crate |
+| Rust crates | the licenses that [`deny.toml`](../../../deny.toml) allows | on the Licenses page |
+
+The Licenses page shows the text of each license: open **Setup**, then **Licenses** at the foot.
 
 ## What has actually been run, and what has not
 

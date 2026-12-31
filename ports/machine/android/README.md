@@ -178,11 +178,14 @@ contains:
 | GeneralUser GS 2.0.3 by S. Christian Collins, the sound bank | GeneralUser GS License v2.0 | `soundfont/LICENSE.txt` in the app's assets |
 | Seven photographs, the default wallpapers | CC0 1.0 | `wallpapers/CREDITS.md` in the app's assets, with each photographer |
 | ffmpeg, as separate shared libraries | LGPL 2.1 or later | `ffmpeg-COPYING.LGPLv2.1.txt` in the app's assets |
-| SDL3 and SDL3_ttf, with FreeType and HarfBuzz | zlib; FreeType License; MIT | with their sources |
+| SDL3 and SDL3_ttf, with FreeType and HarfBuzz | zlib; FreeType License; MIT | on the Licenses page |
 | hls.js, htmx and jsQR, for the pages the machine serves | Apache 2.0; Zero-Clause BSD; Apache 2.0 | beside each file, and served with it |
-| Rust crates | the licenses that [`deny.toml`](../../../deny.toml) allows | in each crate |
+| Rust crates | the licenses that [`deny.toml`](../../../deny.toml) allows | on the Licenses page |
 
 There is no font in it: the app draws with the device's own fonts.
+
+The Licenses page shows the text of each license: open the setup page, **This machine**, then
+**Licenses** beside the version.
 
 **It downloads sound banks, and nothing else that it keeps.** Each is a separate file. The Sound tab
 shows its name, size and license.

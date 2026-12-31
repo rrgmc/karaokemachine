@@ -1108,6 +1108,16 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px soli
   font-size: 0.78rem;
 }
 
+/* The padding makes the link as tall as a finger, and the smaller margin makes up for it. */
+.setup-licenses { margin-top: 0; }
+.setup-licenses a { display: inline-block; padding: 0.7rem 1rem; color: inherit; }
+
+/* The Licenses page: a text for each entry, which opens with a tap on its names. */
+.license { border-top: 1px solid var(--line); }
+.license summary { padding: 0.7rem 0; overflow-wrap: anywhere; }
+.license-names { margin: 0 0 0.6rem; font-weight: 600; font-size: 0.85rem; overflow-wrap: anywhere; }
+.license-text { margin: 0 0 1rem; white-space: pre-line; font-size: 0.82rem; color: var(--text-dim); overflow-wrap: anywhere; }
+
 .machine-title { color: var(--text-dim); font-size: 0.85rem; margin-bottom: 0.45rem; }
 
 .machine-head { display: flex; align-items: center; gap: 0.5rem; }

@@ -552,3 +552,7 @@ updates-checked-on = Última verificação em { $date }.
 updates-check-now = Verificar agora
 updates-automatic = Verificar uma vez por dia
 updates-declined = A verificação automática está desligada nesta sessão, mesmo com a caixa acima marcada. Você ainda pode usar Verificar agora.
+
+# The licenses of the application, and of the libraries, fonts and sounds in it.
+licenses-link = Licenças
+licenses-about = As licenças do KaraokeMachine e das bibliotecas, fontes e sons que ele contém. Toque em um nome para ler a licença.

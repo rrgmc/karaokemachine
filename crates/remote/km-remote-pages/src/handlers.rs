@@ -1247,6 +1247,15 @@ pub async fn setup_packages(State(state): State<Remote>, headers: HeaderMap) -> 
     views::page(&PackagesPage { chrome, packages }, locale)
 }
 
+/// `GET /setup/licenses` — the licenses of the application and of what is in it.
+pub async fn setup_licenses(State(state): State<Remote>, headers: HeaderMap) -> Response {
+    let prefs = Prefs::read(&headers);
+    let locale = prefs.locale;
+    let chrome = chrome(&state, "setup", &prefs).await;
+    let licenses = km_licenses::all();
+    views::page(&views::LicensesPage { chrome, licenses }, locale)
+}
+
 // -- a newer release -----------------------------------------------------------------------------
 //
 // The installed remote's card. Four routes, one answer: the card as it now stands, swapped in place.

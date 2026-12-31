@@ -583,6 +583,19 @@ pub async fn songs_page(
     )
 }
 
+/// `GET /admin/machine/licenses` — the licenses of the application and of what is in it.
+pub async fn licenses_page(State(state): State<Admin>, headers: axum::http::HeaderMap) -> Response {
+    let locale = state.locale(&headers);
+    views::page(
+        &views::LicensesPage {
+            chrome: chrome(&state, Tab::Machine, locale).await,
+            notice: None,
+            licenses: km_licenses::all(),
+        },
+        locale,
+    )
+}
+
 /// `GET /admin/problems`.
 pub async fn problems_page(
     State(state): State<Admin>,

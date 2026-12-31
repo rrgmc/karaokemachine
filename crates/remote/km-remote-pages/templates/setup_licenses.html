@@ -1,0 +1,19 @@
+{% extends "layout.html" %}
+{% block title %}{{ "licenses-link"|t }}{% endblock %}
+{% block content %}
+
+<div class="modes setup-tabs">
+  <a class="mode-btn" href="/setup">{{ "tab-setup"|t }}</a>
+  <a class="mode-btn active" href="/setup/licenses" aria-current="page">{{ "licenses-link"|t }}</a>
+</div>
+
+<p class="hint">{{ "licenses-about"|t }}</p>
+{% for license in licenses %}
+<details class="license">
+  <summary>{{ license.title }}</summary>
+  {% if let Some(names) = license.names %}<p class="license-names">{{ names }}</p>{% endif %}
+  <p class="license-text">{{ license.text }}</p>
+</details>
+{% endfor %}
+
+{% endblock %}

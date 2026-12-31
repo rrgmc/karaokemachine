@@ -335,6 +335,17 @@ tasks:
     cmds:
       - '"{{.SH}}" tools/dev/check-ci-paths.sh'
 
+  # The texts of the Licenses pages. Cargo names the libraries, so a changed Cargo.lock can change them.
+  licenses:
+    desc: 'Collect the license texts that the machine and the remote show'
+    cmds:
+      - '{{if eq OS "windows"}}python{{else}}python3{{end}} tools/dev/licenses.py'
+
+  lint:licenses:
+    desc: 'Check that the license texts the machine and the remote show are up to date'
+    cmds:
+      - '{{if eq OS "windows"}}python{{else}}python3{{end}} tools/dev/licenses.py --check'
+
   # Unreleased changelog entries are a file each in `changelog.d/`, gathered into CHANGELOG.md only
   # when a release is cut, so two pull requests never conflict over the same lines. This asserts every
   # file there is named and shaped the way the release expects. The standing decision is `Unreleased
@@ -366,6 +377,7 @@ tasks:
       - task: lint:labels
       - task: lint:ci
       - task: lint:changelog
+      - task: lint:licenses
       - task: fmt:check
       - task: lint
       - task: test

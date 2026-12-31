@@ -619,3 +619,8 @@ table.banks td.note { font-size: 0.82rem; }
   border-radius: 10px;
   box-shadow: 0 12px 32px #000b;
 }
+
+/* The Licenses page: a text for each entry, which opens with a click on its names. */
+.license { border-top: 1px solid var(--line); }
+.license summary { padding: 0.6rem 0; cursor: pointer; overflow-wrap: anywhere; }
+.license-text { white-space: pre-line; overflow-wrap: anywhere; }
