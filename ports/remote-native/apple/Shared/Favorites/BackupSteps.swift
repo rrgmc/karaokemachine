@@ -151,26 +151,25 @@ private struct BackupStep: View {
 
     @ViewBuilder private var choices: some View {
         let words = store.words
-        Group {
-            if let contents = model.contents, contents.any {
-                let save = BigChoice(icon: .download, name: words("backup-save"), detail: contents.holds)
-                if let file = model.file {
-                    ShareLink(item: file) { save }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("backup-save")
-                } else {
-                    save
-                }
-            } else if model.contents != nil {
-                StepNote(text: words("backup-nothing"))
+        if let contents = model.contents, contents.any {
+            let save = BigChoice(icon: .download, name: words("backup-save"), detail: contents.holds)
+            if let file = model.file {
+                ShareLink(item: file) { save }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("backup-save")
+            } else {
+                save
             }
+        } else if model.contents != nil {
+            StepNote(text: words("backup-nothing"))
         }
-        .task(id: store.songsVersion) { await model.prepare() }
         NavigationLink(value: BackupModel.Step.restore) {
             BigChoice(icon: .upload, name: words("backup-restore"), detail: words("backup-restore-sub"))
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("backup-restore")
+        // Here, because this button is always drawn. A view that draws nothing yet starts no task.
+        .task(id: store.songsVersion) { await model.prepare() }
         StepNote(text: words("backup-add-only"))
     }
 

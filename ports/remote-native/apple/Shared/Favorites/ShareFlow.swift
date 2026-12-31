@@ -110,7 +110,8 @@ private struct ShareSend: View {
 
     var body: some View {
         let words = store.words
-        Group {
+        // Not a `Group`: a view that draws nothing yet starts no task.
+        VStack(alignment: .leading, spacing: 16) {
             switch model.code {
             case .ready(let code, let picture, let count):
                 StepNote(text: "\(count). \(words("share-code-hint"))")

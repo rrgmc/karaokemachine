@@ -23,7 +23,7 @@ final class KeepASong: XCTestCase {
         XCTAssertTrue(song("Song 1042").waitForExistence(timeout: 10))
         app.buttons["Add to favorites"].firstMatch.tap()
 
-        // There is no folder yet, so the box for a name is the way in.
+        // A new folder takes the song at once.
         let box = app.textFields["new-folder"]
         XCTAssertTrue(box.waitForExistence(timeout: 10), "the star asks for a folder")
         box.tap()
@@ -38,7 +38,11 @@ final class KeepASong: XCTestCase {
         XCTAssertTrue(folder.waitForExistence(timeout: 10))
         folder.tap()
         XCTAssertTrue(song("Song 1042").waitForExistence(timeout: 10), "the song is in its folder")
-        XCTAssertTrue(app.buttons["share"].exists)
+
+        app.buttons["share"].tap()
+        app.buttons["share-send"].tap()
+        XCTAssertTrue(app.buttons["fallback"].waitForExistence(timeout: 10), "the folder has a code")
+        app.buttons["share-close"].firstMatch.tap()
 
         app.buttons["Show more controls"].firstMatch.tap()
         app.buttons["Remove from this folder"].firstMatch.tap()
