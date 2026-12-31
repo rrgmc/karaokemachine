@@ -68,9 +68,9 @@ final class ScreenPictures: XCTestCase {
         try save("songs-scrolled")
         app.swipeDown(velocity: .fast)
         app.swipeDown(velocity: .fast)
-        app.buttons["extra-switch"].tap()
+        app.extraSwitch.tap()
         try save("songs-more")
-        app.buttons["extra-switch"].tap()
+        app.extraSwitch.tap()
 
         let search = app.searchFields.firstMatch
         search.tap()
@@ -113,7 +113,7 @@ final class ScreenPictures: XCTestCase {
             try save("queue-transport")
             transport.tap()
         }
-        app.buttons["edit-queue"].firstMatch.tap()
+        app.editQueue.tap()
         try save("queue-editing")
         scroll()
         try save("queue-scrolled")

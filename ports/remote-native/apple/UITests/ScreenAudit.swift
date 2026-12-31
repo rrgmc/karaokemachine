@@ -15,7 +15,7 @@ final class ScreenAudit: XCTestCase {
         app.launch()
         XCTAssertTrue(app.staticTexts["list-count"].waitForExistence(timeout: 60), "the songs are copied")
         try look("songs")
-        app.buttons["extra-switch"].tap()
+        app.extraSwitch.tap()
         try look("songs, with the extra buttons")
         app.open("artists", "Artists")
         try look("artists")
@@ -35,7 +35,7 @@ final class ScreenAudit: XCTestCase {
 
         app.open("queue", "Queue")
         try look("queue")
-        app.buttons["edit-queue"].firstMatch.tap()
+        app.editQueue.tap()
         // On a wide screen the four fold away by themselves.
         app.buttons["transport"].firstMatch.tap()
         try look("queue, with its buttons")

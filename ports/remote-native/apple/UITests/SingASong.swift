@@ -40,7 +40,7 @@ final class SingASong: XCTestCase {
         XCTAssertFalse(app.buttons["Remove"].exists, "a swipe uncovers nothing")
         XCTAssertFalse(button("Move up", songs[3]).exists)
 
-        app.buttons["edit-queue"].firstMatch.tap()
+        app.editQueue.tap()
         XCTAssertTrue(button("Move up", songs[3]).waitForExistence(timeout: 5), "every row has its buttons")
         button("Move up", songs[3]).tap()
         XCTAssertTrue(stands(songs[3], above: songs[2]), "the button moved it up")
@@ -81,7 +81,7 @@ final class SingASong: XCTestCase {
         let song = app.collectionViews.descendants(matching: .any).matching(
             NSPredicate(format: "label CONTAINS 'Song 1001'")).firstMatch
         XCTAssertTrue(song.waitForExistence(timeout: 10))
-        let extra = app.buttons["extra-switch"]
+        let extra = app.extraSwitch
         XCTAssertTrue(extra.waitForExistence(timeout: 10))
         XCTAssertFalse(extra.isSelected, "off at first")
         noneSkips()

@@ -34,6 +34,10 @@ extension XCUIApplication {
         XCTAssertTrue(buttons["code-forget"].waitForExistence(timeout: 10), "the code is taken")
     }
 
+    /// The ⋯ over a list of songs, and the one of the queue. The system calls a button that stays pressed a switch.
+    @MainActor var extraSwitch: XCUIElement { descendants(matching: .any)["extra-switch"].firstMatch }
+    @MainActor var editQueue: XCUIElement { descendants(matching: .any)["edit-queue"].firstMatch }
+
     /// Closes the search, whose keyboard covers a phone's tabs.
     @MainActor func leaveSearch() {
         if buttons["Close"].exists { buttons["Close"].tap() }
