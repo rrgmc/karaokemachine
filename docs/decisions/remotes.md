@@ -2442,8 +2442,8 @@ None of the libraries may need Google Play services.
 Compose stays on the last one that compiles against Android 37.0, because the newer ones ask for the
 SDK's 37.1. Raising the SDK is a change of its own.
 
-**It targets Android 16.** An app that targets Android 17 must ask the person before it may reach the
-home network. That request belongs to the first start, and the target rises with it.
+**It targets Android 17.** An app that does so must ask the person before it may reach the home
+network. [The first start](#the-native-remotes-first-start) asks.
 
 **On iOS the native remote still sweeps the subnet.** The app now has more Swift in it, but the
 reasons in [`Finding a machine without multicast`](#finding-a-machine-without-multicast) still hold:
@@ -2485,6 +2485,15 @@ every search finds nothing, and a quiet house looks the same. iOS has no call th
 chose. The app therefore keeps a Bonjour browser open while no machine answers, and reads the refusal
 from its state. What the browser finds is not used.
 
+**On Android the app asks for that permission when it opens**, because Android 17 lets no app reach the
+home network without it, and nothing works before. It asks once in each run, and Android stops asking
+after a second refusal. Older versions have no such question. The app looks at the permission again each
+time it returns to the screen, so a change in the system's settings counts at once.
+
+**On Android the search needs a multicast lock, and the app holds it only while it is on the screen.**
+Without the lock, Android drops the answers of the machines and reports no error. The lock costs battery,
+and an app in the background looks for nothing.
+
 ## What the native remote draws differently
 
 **The platform's own controls, with this remote's icons, colors and meanings.** Blue still means
@@ -2514,6 +2523,11 @@ television's.
 **Key and tempo keep the web page's shape**, two round buttons with the value between them. The iOS
 stepper has no room for the value, and each half of it is 32 points high. A touch target there is at
 least 44. Material has no such control.
+
+**On Android, back follows the platform.** From an artist's page it leads to the list, and the finger that
+swipes sees the list under the page. From another tab it leads to Songs, and from there out of the app.
+Songs pressed again closes the artist's page, or goes to the top of the list. The search box stays above
+the list, because Android has no gesture that brings a hidden one back.
 
 **On Android a press is a ripple**, which is Material's own, and the web page's darker colors for a
 pressed button are not used. A notice is Material's snackbar, in the colors of the other set: dark on
