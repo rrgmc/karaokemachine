@@ -93,6 +93,14 @@ removing a package is different and is written **immediately**. It is a delibera
 Losing it would mean the catalog silently shrinking on the next start, and hard-killing the process
 just after an install would otherwise produce exactly that.
 
+**On Android, the codes are parted from the settings.** `Paths::codes_dir` is `Some` there alone.
+`settings/codes.rs` moves the PIN, the hashes, the session number and the machine's id into
+`codes/machine.json` in `Settings::save`, and puts them back in `Settings::load`. The codes are
+written first, and a failure leaves `settings.json` as it was. Codes found in `settings.json` win,
+because an older version wrote them. A peek at `settings.json` therefore finds no codes there, and no
+peek asks for one. The decision is
+[`Android's backup leaves out the codes and what can be made again`](../decisions/distribution.md#androids-backup-leaves-out-the-codes-and-what-can-be-made-again).
+
 ## The evening a machine keeps
 
 **`evening.json` exists only while `singers.keep_evening` is on.** `evening_store` reads and writes

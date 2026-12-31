@@ -16,12 +16,12 @@ PEDIDOS DE QUALQUER CELULAR
 
 SOM
 - As músicas MIDI tocam com um banco de sons que vem no aplicativo
-- Na primeira vez que abre, o aplicativo baixa um banco de sons maior, recomendado, de cerca de 240 MB, e mostra o nome, o tamanho e a licença dele. Use Wi-Fi na primeira vez
+- Na primeira vez que abre, o aplicativo pergunta se deve baixar um banco de sons maior, recomendado, de cerca de 240 MB. Você também pode fazer isso depois
 - Você pode escolher outro banco de sons ou adicionar o seu arquivo .sf2
 
 BOM SABER
 - A tela fica sempre na horizontal
-- Depois da primeira vez, o aplicativo toca sem conexão com a internet. Os celulares que pedem músicas precisam estar na mesma rede local
+- O aplicativo toca sem conexão com a internet, com ou sem o banco de sons maior. Os celulares que pedem músicas precisam estar na mesma rede local
 - Os microfones não são ligados ao aplicativo. Use uma mesa de som ou uma caixa com entrada de microfone
 - Não há contas, anúncios nem rastreamento
 

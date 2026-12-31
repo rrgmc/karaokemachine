@@ -236,13 +236,12 @@ fn start(
         tracing::info!("mDNS will be tried; its outcome follows from the API");
     }
 
-    // Before `load`, which writes `settings.json` and so ends the first start.
-    crate::firstrun::request_on_a_fresh_install(&paths);
     let (settings, _) = Settings::load(&paths);
     let options = Options {
         api_bind,
         dev_remote: args.dev,
         frame_stats: args.stats,
+        ask_about_soundfont: true,
         ..Options::default()
     };
     let code = match crate::run(paths, settings, options) {

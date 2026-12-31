@@ -446,11 +446,10 @@ Three things keep that inside the four constraints:
   [`distribution.md`](distribution.md#what-setup-fetches) is unchanged, and that is the point of doing
   it this way rather than downloading during the install.
 
-**On the four app carriers, installing the app is the asking.** Android, Meta Quest, iOS and a
-Samsung television have no setup program to print an offer. The machine writes the same request on
-its first start there, and prints the bank's size and terms on the television as the download
-begins. That is a narrowing of "nothing is fetched unasked", accepted in
-[`An app requests the recommended bank on its first start`](distribution.md#an-app-requests-the-recommended-bank-on-its-first-start).
+**On the four app carriers, the screen asks.** Android, Meta Quest, iOS and a Samsung television have
+no setup program to print an offer. The machine asks there on its own screen, with the bank's size
+and terms, and downloads after a yes. See
+[`An app asks before it downloads the recommended bank`](distribution.md#an-app-asks-before-it-downloads-the-recommended-bank).
 The four constraints and the three-start limit are unchanged.
 
 **An owner's own choice wins over the tick box**, which is the other half of "nothing is fetched

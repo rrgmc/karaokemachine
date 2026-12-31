@@ -64,6 +64,14 @@ package-remove = Remover { $package }
 
 bank-add = Adicionar um banco de sons
 bank-add-hint = Um SoundFont define o som dos instrumentos. Um arquivo .sf2, de até 1 GB.
+recommended-bank-heading = Banco de sons recomendado
+recommended-bank-offer = { $bank } ({ $size } MB) soa melhor que o que vem com o app.
+recommended-bank-license = Licença: { $license }
+recommended-bank-download = Baixar e usar
+recommended-bank-not-now = Agora não
+recommended-bank-working = Baixando { $bank }: { $percent }%. Recarregue esta página para ver o andamento.
+recommended-bank-started = O download começou. A máquina usa o banco de sons quando ele termina.
+recommended-bank-declined = A máquina não pergunta mais sobre o banco de sons. Você pode baixar aqui quando quiser.
 banks-here = Bancos de sons nesta máquina
 bank-use = Usar este
 bank-bundled = incluído

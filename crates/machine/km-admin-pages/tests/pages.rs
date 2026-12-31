@@ -2933,6 +2933,7 @@ async fn a_removable_bank_asks_first_and_the_bundled_one_is_not_offered_at_all()
         selected: "bundled".to_owned(),
         offers: Vec::new(),
         fetching: None,
+        recommended: None,
     });
     let (app, _) = nested_on(machine, Arc::new(SpyGuard::default()));
 
@@ -2948,6 +2949,62 @@ async fn a_removable_bank_asks_first_and_the_bundled_one_is_not_offered_at_all()
     assert_eq!(status, StatusCode::OK);
     assert!(body.contains("103.0 MiB"), "the size is on the question");
     assert!(body.contains(r#"action="/admin/sound/sc55/remove""#));
+}
+
+/// The recommended bank is offered while the machine does not have it, *Not now* only while its
+/// screen asks, and neither while a download runs.
+#[tokio::test]
+async fn the_recommended_bank_can_be_downloaded_or_declined_from_the_sound_tab() {
+    let banks = |asking, fetching| km_api::machine::SoundFontBanks {
+        selected: "bundled".to_owned(),
+        fetching,
+        recommended: Some(km_api::machine::SoundFontRecommended {
+            id: "good".to_owned(),
+            name: "A good bank".to_owned(),
+            megabytes: 238,
+            license: "CC-BY-SA 4.0".to_owned(),
+            asking,
+        }),
+        ..Default::default()
+    };
+    let download = r#"action="/admin/sound/recommended?at=recommended-bank""#;
+    let not_now = r#"action="/admin/sound/recommended/not-now?at=recommended-bank""#;
+    let fetching = |state, problem| {
+        Some(km_api::machine::SoundFontFetch {
+            id: "good".to_owned(),
+            name: "A good bank".to_owned(),
+            state,
+            done: 43,
+            total: 100,
+            problem,
+        })
+    };
+    use km_api::machine::SoundFontFetchState::{Failed, Working};
+
+    for (asking, fetch, offered, words) in [
+        (true, None, true, "238 MB"),
+        (false, None, true, "CC-BY-SA 4.0"),
+        (false, fetching(Working, None), false, "43%"),
+        (
+            false,
+            fetching(Failed, Some("the network is down".to_owned())),
+            true,
+            "the network is down",
+        ),
+    ] {
+        let machine = TestMachine::with_catalog(6);
+        machine.set_soundfonts(banks(asking, fetch));
+        let (app, _) = nested_on(machine, Arc::new(SpyGuard::default()));
+        let (status, body) = get(&app, "/admin/sound").await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(body.contains(download), offered, "{words}");
+        assert_eq!(body.contains(not_now), asking, "{words}");
+        assert!(body.contains(words), "{words}");
+    }
+
+    let (app, _) = nested_on(TestMachine::with_catalog(6), Arc::new(SpyGuard::default()));
+    let (_, body) = get(&app, "/admin/sound").await;
+    assert!(!body.contains("recommended-bank"), "nothing to offer");
 }
 
 /// The Pictures tab lists files, offers Remove only where it would work, and asks first.
@@ -3010,6 +3067,7 @@ async fn a_package_larger_than_a_gibibyte_is_not_shown_in_mebibytes() {
         selected: "huge".to_owned(),
         offers: Vec::new(),
         fetching: None,
+        recommended: None,
     });
     let (app, _) = nested_on(machine, Arc::new(SpyGuard::default()));
 

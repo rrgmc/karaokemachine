@@ -262,8 +262,24 @@ impl Machine {
             self.forget_first_run_request();
             return;
         };
+        match request.standing {
+            crate::firstrun::Standing::Agreed => {}
+            // Asked by the screen. A build that no longer asks leaves it for one that does.
+            crate::firstrun::Standing::Asking => {
+                if let Ok(mut first_run) = self.first_run.lock() {
+                    first_run.question = first_run.asks.then_some(row);
+                }
+                return;
+            }
+            crate::firstrun::Standing::Answered => return,
+        }
 
-        if self.lock_settings().audio.soundfont.is_some() {
+        // On a machine that asks, only a bank that is here: a restored device has the setting and
+        // not the file.
+        let chosen = self.lock_settings().audio.soundfont.is_some()
+            && (!self.asks_about_soundfont()
+                || self.soundfont_banks().1 != crate::soundfont::BUNDLED_ID);
+        if chosen {
             tracing::info!(
                 bank = %row.id,
                 "a SoundFont is already chosen, so the first-start request is dropped"
@@ -272,6 +288,16 @@ impl Machine {
             return;
         }
 
+        self.carry_out_first_run_request(row, &request);
+    }
+
+    /// Chooses the requested bank where it is on this machine already, and downloads it where it is
+    /// not.
+    fn carry_out_first_run_request(
+        &self,
+        row: &'static crate::banks::CatalogBank,
+        request: &crate::firstrun::Request,
+    ) {
         if let Some(bank) = self.installed_bank_named(row.name) {
             match self.select_soundfont(&bank.id) {
                 Ok(()) => self.notify_first_run(crate::firstrun::Notice::Done(format!(
@@ -441,11 +467,130 @@ impl Machine {
         }
     }
 
-    /// Removes the request file. A request that cannot be removed is logged and not retried.
+    /// Retires the request. One that cannot be retired is logged and not retried.
+    ///
+    /// Removed where a setup program wrote it. A machine that asks on its screen keeps the file as
+    /// answered, because a missing one is what makes it ask.
     fn forget_first_run_request(&self) {
-        if let Err(error) = crate::firstrun::remove(&self.paths) {
-            tracing::warn!(%error, "could not remove the first-start SoundFont request");
+        let retired = if self.asks_about_soundfont() {
+            crate::firstrun::write(
+                &self.paths,
+                &crate::firstrun::Request::standing(
+                    crate::firstrun::RECOMMENDED,
+                    crate::firstrun::Standing::Answered,
+                ),
+            )
+        } else {
+            crate::firstrun::remove(&self.paths)
+        };
+        if let Err(error) = retired {
+            tracing::warn!(%error, "could not retire the first-start SoundFont request");
         }
+    }
+
+    /// Whether this machine asks about the recommended bank on its own screen.
+    fn asks_about_soundfont(&self) -> bool {
+        self.first_run.lock().is_ok_and(|first_run| first_run.asks)
+    }
+
+    /// Makes this a machine that asks on its screen whether to download the recommended bank, and
+    /// asks where nobody has answered yet.
+    ///
+    /// For the app carriers. A store or a sideloader installs them, with no page of its own to put
+    /// a tick box on. See `An app asks before it downloads the recommended bank` in
+    /// `docs/decisions/distribution.md`. Called before [`Machine::start_first_run_soundfont`], which
+    /// opens the question.
+    ///
+    /// **A missing file means that nobody was asked**, on a new install and on a device restored
+    /// from a backup, which leaves the file out with the bank. An app updated from a version that
+    /// did not ask has no file either, and is asked only where it plays the bundled bank.
+    pub fn ask_about_recommended_soundfont(&self) {
+        if let Ok(mut first_run) = self.first_run.lock() {
+            first_run.asks = true;
+        }
+        crate::firstrun::discard_unreadable(&self.paths);
+        if crate::firstrun::read(&self.paths).is_some() {
+            return;
+        }
+        let Some(row) = recommended_row() else {
+            return;
+        };
+        if self.installed_bank_named(row.name).is_some()
+            || self.soundfont_banks().1 != crate::soundfont::BUNDLED_ID
+        {
+            self.forget_first_run_request();
+            return;
+        }
+
+        // A restored setting still names the bank, with the level that goes with it. The bundled
+        // bank plays now, so it is chosen, and its own level comes back.
+        let restored = {
+            let settings = self.lock_settings();
+            settings.audio.soundfont.is_some()
+                && settings.audio.soundfont == crate::soundfont::bank_id(Path::new(row.name))
+        };
+        if restored && let Err(error) = self.select_soundfont(crate::soundfont::BUNDLED_ID) {
+            tracing::warn!(%error, "could not go back to the bundled SoundFont");
+        }
+
+        // The concrete id, as the installers write it, so a later build downloads the bank that
+        // was asked about.
+        let request = crate::firstrun::Request::standing(row.id, crate::firstrun::Standing::Asking);
+        if let Err(error) = crate::firstrun::write(&self.paths, &request) {
+            tracing::warn!(%error, "could not write the first-start SoundFont question");
+        }
+    }
+
+    /// The bank the screen is to ask about, until somebody answers.
+    pub fn soundfont_question(&self) -> Option<&'static crate::banks::CatalogBank> {
+        self.first_run.lock().ok()?.question
+    }
+
+    /// Ends the question with no download, and remembers that. Nothing where nothing is asked.
+    pub fn close_soundfont_question(&self) {
+        let asked = self
+            .first_run
+            .lock()
+            .is_ok_and(|mut first_run| first_run.question.take().is_some());
+        if asked {
+            tracing::info!("the recommended SoundFont was not asked for");
+            self.forget_first_run_request();
+        }
+    }
+
+    /// Downloads the recommended bank and chooses it once it is in: the yes to the question, and
+    /// the owner's page at any time after it.
+    ///
+    /// Written down as a request first, so a download cut short goes on at the next start.
+    pub fn download_recommended_soundfont(&self) -> Result<(), ControlError> {
+        let Some(row) = recommended_row() else {
+            return Err(ControlError::Rejected("no SoundFont is recommended".into()));
+        };
+        if self.downloader.status().busy() {
+            return Err(ControlError::Unavailable(
+                "a SoundFont is already being downloaded".into(),
+            ));
+        }
+        if let Ok(mut first_run) = self.first_run.lock() {
+            first_run.question = None;
+        }
+        self.carry_out_first_run_request(row, &crate::firstrun::Request::new(row.id));
+        Ok(())
+    }
+
+    /// The recommended bank for the owner's page, or `None` where it is on this machine.
+    pub(super) fn recommended_soundfont(&self) -> Option<km_api::machine::SoundFontRecommended> {
+        let row = recommended_row()?;
+        if self.installed_bank_named(row.name).is_some() {
+            return None;
+        }
+        Some(km_api::machine::SoundFontRecommended {
+            id: row.id.to_owned(),
+            name: crate::soundfont::bank_name(Path::new(row.name)),
+            megabytes: crate::firstrun::download_megabytes(row),
+            license: row.license.to_owned(),
+            asking: self.soundfont_question().is_some(),
+        })
     }
 
     /// The installed bank whose file has this name, which is the join between a row in the table and
@@ -886,4 +1031,9 @@ impl Machine {
             },
         }
     }
+}
+
+/// The row of the table this machine recommends.
+fn recommended_row() -> Option<&'static crate::banks::CatalogBank> {
+    crate::firstrun::Request::new(crate::firstrun::RECOMMENDED).resolve()
 }

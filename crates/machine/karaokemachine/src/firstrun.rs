@@ -6,8 +6,9 @@
 //! first start with [`crate::fetch`], which already verifies the digest and refuses a bank that will
 //! not play.
 //!
-//! **An app carrier has no setup program, so there the machine writes the file itself**, once, on
-//! the first start: [`request_on_a_fresh_install`].
+//! **An app carrier has no setup program, so there the machine asks on its own screen**, and this
+//! file holds how that question stands: [`Standing`]. See
+//! [`Machine::ask_about_recommended_soundfont`](crate::machine::Machine::ask_about_recommended_soundfont).
 //!
 //! # Why a file beside `settings.json` and not a key inside it
 //!
@@ -56,7 +57,24 @@ pub const RECOMMENDED: &str = "recommended";
 /// the "background refresh" `Nothing downloads` refuses, dressed as a retry.
 const MAX_ATTEMPTS: u32 = 3;
 
-/// What a setup program asked for.
+/// How a request stands.
+///
+/// Absent reads as [`Standing::Agreed`]: a setup program writes the file because somebody ticked
+/// its box, and it knows nothing of this field.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Standing {
+    /// Somebody asked for the bank, and a start downloads it.
+    #[default]
+    Agreed,
+    /// The app wants to know, and its screen asks until somebody answers.
+    Asking,
+    /// Nothing is left to ask or to download: somebody answered *Not now*, the bank is in, or
+    /// another bank was chosen.
+    Answered,
+}
+
+/// What a setup program or a person at the screen asked for.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Request {
     /// A bank id from the table, or [`RECOMMENDED`].
@@ -67,14 +85,23 @@ pub struct Request {
     /// exists, and a two-key file they would have to keep in step is a second thing to get wrong.
     #[serde(default)]
     pub attempts: u32,
+    /// Whether the bank was asked for, is being asked about, or neither any more.
+    #[serde(default)]
+    pub standing: Standing,
 }
 
 impl Request {
     /// A fresh request naming one bank.
     pub fn new(bank: impl Into<String>) -> Self {
+        Self::standing(bank, Standing::Agreed)
+    }
+
+    /// A request naming one bank, standing as given.
+    pub fn standing(bank: impl Into<String>, standing: Standing) -> Self {
         Self {
             bank: bank.into(),
             attempts: 0,
+            standing,
         }
     }
 
@@ -96,8 +123,14 @@ impl Request {
         (attempts <= MAX_ATTEMPTS).then(|| Self {
             bank: self.bank.clone(),
             attempts,
+            standing: self.standing,
         })
     }
+}
+
+/// What downloading a bank moves over the network, in megabytes: the archive, where it comes in one.
+pub fn download_megabytes(row: &CatalogBank) -> u64 {
+    row.archive_bytes.unwrap_or(row.bytes).div_ceil(1_000_000)
 }
 
 /// Where the request lives.
@@ -141,47 +174,6 @@ pub fn write(paths: &Paths, request: &Request) -> std::io::Result<()> {
     std::fs::create_dir_all(&paths.config_dir)?;
     let text = serde_json::to_string_pretty(request).map_err(std::io::Error::other)?;
     std::fs::write(file(paths), text)
-}
-
-/// Asks for the recommended bank on the first start of an app that had no setup program.
-///
-/// An APK, an iOS bundle and a `.tpk` are installed by a store or a sideloader, with no page of
-/// their own to put a tick box on. So the app writes the request a setup program would have, once,
-/// and the ordinary first-start path carries it out. See `An app requests the recommended bank on
-/// its first start` in `docs/decisions/distribution.md`.
-///
-/// **Called before [`crate::settings::Settings::load`], because that call is what ends the first
-/// start**: it writes `settings.json`. A missing settings file is therefore true exactly once per
-/// install, which is what keeps the three-start limit a limit. An install that already has
-/// settings is an upgrade, and is not talked over.
-///
-/// The concrete id is written rather than [`RECOMMENDED`], as the installers do, so a retry on a
-/// later build fetches the bank this start named. Returns whether a request was written.
-#[cfg_attr(
-    not(any(target_os = "android", target_os = "ios", feature = "tizen", test)),
-    expect(dead_code, reason = "called only from the app carriers' entry points")
-)]
-pub(crate) fn request_on_a_fresh_install(paths: &Paths) -> bool {
-    if paths.settings_file().exists() || file(paths).exists() {
-        return false;
-    }
-    let Some(row) = Request::new(RECOMMENDED).resolve() else {
-        return false;
-    };
-    match write(paths, &Request::new(row.id)) {
-        Ok(()) => {
-            tracing::info!(
-                bank = %row.id,
-                size = %row.size,
-                "a first start with no settings; asking for the recommended SoundFont"
-            );
-            true
-        }
-        Err(error) => {
-            tracing::warn!(%error, "could not write the first-start SoundFont request");
-            false
-        }
-    }
 }
 
 /// Removes it. A request that was not there is not an error — every path here ends by clearing one.
@@ -263,6 +255,7 @@ mod tests {
             .expect("an installer's file parses");
         assert_eq!(request.bank, "colombogmgs2");
         assert_eq!(request.attempts, 0);
+        assert_eq!(request.standing, Standing::Agreed, "the box was ticked");
     }
 
     #[test]
@@ -278,44 +271,6 @@ mod tests {
         remove(&paths).expect("the request is removed");
         assert!(read(&paths).is_none());
         remove(&paths).expect("removing a request that is not there is not an error");
-    }
-
-    /// An app with no settings yet asks for the recommended bank, by its own id.
-    #[test]
-    fn a_fresh_install_asks_for_the_recommended_bank() {
-        let scratch = Scratch::new("fresh-app");
-        let paths = paths_in(&scratch);
-
-        assert!(request_on_a_fresh_install(&paths));
-        let request = read(&paths).expect("a request was written");
-        assert_ne!(request.bank, RECOMMENDED, "the row is named outright");
-        assert!(request.resolve().expect("a known bank").recommended);
-    }
-
-    /// Settings already there means an upgrade, and somebody's install is left alone.
-    #[test]
-    fn an_install_with_settings_is_not_asked_for() {
-        let scratch = Scratch::new("upgraded-app");
-        let paths = paths_in(&scratch);
-        std::fs::create_dir_all(&paths.config_dir).expect("the config directory");
-        std::fs::write(paths.settings_file(), "{}").expect("a settings file");
-
-        assert!(!request_on_a_fresh_install(&paths));
-        assert!(read(&paths).is_none());
-    }
-
-    /// A request already counting its attempts is not replaced by a fresh one.
-    #[test]
-    fn a_request_already_there_keeps_its_attempts() {
-        let scratch = Scratch::new("retrying-app");
-        let paths = paths_in(&scratch);
-        let spent = Request::new("colombogmgs2")
-            .attempted()
-            .expect("one attempt");
-        write(&paths, &spent).expect("the request is written");
-
-        assert!(!request_on_a_fresh_install(&paths));
-        assert_eq!(read(&paths), Some(spent));
     }
 
     /// Bytes nobody can act on are deleted, not read again at every start for ever.

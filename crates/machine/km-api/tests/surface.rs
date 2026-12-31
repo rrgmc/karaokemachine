@@ -1919,6 +1919,7 @@ fn two_banks() -> SoundFontBanks {
         // This double answers about what is installed; what could be fetched is a different test.
         offers: Vec::new(),
         fetching: None,
+        recommended: None,
     }
 }
 

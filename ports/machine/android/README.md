@@ -163,8 +163,8 @@ No account is needed. The app contains no songs, so please add a free test packa
 3. Tap the screen, then the music notes. Tap Queue next to a song. It starts to play, with its lyrics
    on the screen.
 The setup page (gear > Set up the machine) asks for a PIN. The app shows this PIN on its idle screen.
-On the first start the app downloads an optional sound bank of about 240 MB. You do not have to wait
-for it.
+When it first starts, the app asks whether to download an optional sound bank of about 240 MB. Choose
+"Not now": the app works the same without it.
 ```
 
 ### What the app contains and downloads
@@ -187,15 +187,37 @@ There is no font in it: the app draws with the device's own fonts.
 The Licenses page shows the text of each license: open the setup page, **This machine**, then
 **Licenses** beside the version.
 
-**It downloads sound banks, and nothing else that it keeps.** Each is a separate file. The Sound tab
-shows its name, size and license.
+**It downloads sound banks, and nothing else that it keeps.** Each is a separate file, and each is
+downloaded only when somebody asks for it.
 
 - **ColomboGMGS2 Vanilla** 17.11 by Duwindu Tharinda Perera is the recommended bank. Its archive gives
-  the license as CC BY-SA 4.0. The app downloads it the first time it starts, 238 MB, as an unchanged
-  copy from a GitHub release of this project's author, and shows the name, size and license. It is
-  not in the app.
-- Seven more banks are downloaded only when the owner presses **Download**. Their addresses and
-  licenses are in [`tools/setup/soundfont-banks.conf`](../../../tools/setup/soundfont-banks.conf).
+  the license as CC BY-SA 4.0. The app asks once whether to download it, 238 MB, and shows the name,
+  size and license. The **Sound** tab offers it later too. The file is an unchanged copy on a GitHub
+  release of this project's author. It is not in the app.
+- The development console, which is off, can download the other banks of the survey. Their addresses
+  and licenses are in [`tools/setup/soundfont-banks.conf`](../../../tools/setup/soundfont-banks.conf).
+
+## What Android's backup keeps
+
+Android copies the app's files to the owner's Google account, and to a new device. The rules in
+`res/xml/data_extraction_rules.xml`, and in `backup_rules.xml` for Android 11 and earlier, leave out
+the codes, the kept evening, a library's copy, and what the app unpacks or downloads. The settings, the
+catalog, song packages, pictures and the owner's own sound banks stay in. Android refuses a backup
+over 25 MB whole. The decision is `Android's backup leaves out the codes and what can be made again`
+in [`docs/decisions/distribution.md`](../../../docs/decisions/distribution.md).
+
+To try it, use Android's local transport on an emulator. It needs no account:
+
+```sh
+adb shell bmgr enable true
+adb shell bmgr transport com.android.localtransport/.LocalTransport
+adb shell settings put secure backup_local_transport_parameters is_encrypted=true
+adb shell bmgr backupnow com.rrgmc.karaokemachine
+adb uninstall com.rrgmc.karaokemachine
+adb install app-flat-release.apk
+```
+
+The install restores the backup.
 
 ## What is copied from SDL, and what is ours
 

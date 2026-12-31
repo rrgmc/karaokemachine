@@ -46,6 +46,9 @@ mod paths;
 // already existed.
 pub use self::paths::*;
 
+/// The owner's codes in a file of their own, where the platform copies the settings elsewhere.
+mod codes;
+
 /// Where the songs come from: the machine's own folders, or one library.
 mod library;
 pub use self::library::*;
@@ -1520,6 +1523,7 @@ impl Settings {
 
         // Repairs on the way in, so the rest of the program can assume all of them.
         let mut changed = stepped;
+        changed |= codes::join(paths, &mut settings);
         if settings.machine.instance_id.is_empty() {
             settings.machine.instance_id = km_api::discover::new_instance_id();
             changed = true;
@@ -1632,10 +1636,11 @@ impl Settings {
     /// it would otherwise name a version below the current one and be set aside on the next start.
     pub fn save(&self, paths: &Paths) -> std::io::Result<()> {
         paths.create()?;
-        let stamped = Self {
+        let mut stamped = Self {
             settings_version: CURRENT_SETTINGS_VERSION,
             ..self.clone()
         };
+        codes::part(paths, &mut stamped)?;
         let mut text = serde_json::to_string_pretty(&stamped)
             .map_err(|error| std::io::Error::new(std::io::ErrorKind::InvalidData, error))?;
         text.push('\n');

@@ -15,8 +15,9 @@ use crate::settings::{Paths, Settings};
 /// never references it, and the failure is an undefined `_SDL_main` at the point Xcode links the
 /// app. So the shim crate defines its own and calls this, which is a symbol it cannot drop.
 ///
-/// There is no command line, so [`Options`] stays at its defaults: no `--play`, and windowed rather
-/// than headless. Everything else comes from the same `settings.json`, in the private directory
+/// There is no command line, so [`Options`] stays at its defaults but for the question about the
+/// recommended bank: no `--play`, and windowed rather than headless. Everything else comes from the
+/// same `settings.json`, in the private directory
 /// [`Paths::discover`] resolves — through SDL on Android, and from the pair Swift published
 /// on iOS.
 ///
@@ -42,10 +43,12 @@ pub fn run_on_phone() -> std::ffi::c_int {
     // remote out of the same directory. A bundle needs none of it: the tree is already files.
     #[cfg(target_os = "android")]
     crate::androidassets::unpack(&paths);
-    // Before `load`, which writes `settings.json` and so ends the first start.
-    crate::firstrun::request_on_a_fresh_install(&paths);
     let (settings, _) = Settings::load(&paths);
-    match crate::run(paths, settings, Options::default()) {
+    let options = Options {
+        ask_about_soundfont: true,
+        ..Options::default()
+    };
+    match crate::run(paths, settings, options) {
         Ok(()) => {
             // Said, because a clean return here ends the app — and on a device that looks
             // identical to a crash: the window simply vanishes.

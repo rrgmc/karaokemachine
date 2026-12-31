@@ -298,6 +298,8 @@ pub(crate) fn run(
             bar: None,
             songs_panel: None,
             queue_panel: None,
+            // A stream runs where the machine asks nothing, and its viewers could not answer.
+            bank_question: None,
             room: None,
             announcement: announced.as_ref().map(crate::display::announcement_for),
             // Every one of these is raised by somebody at the machine, and there is nobody there.

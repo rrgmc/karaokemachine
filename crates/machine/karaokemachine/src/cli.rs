@@ -1077,7 +1077,9 @@ pub fn main(shell: Shell) -> anyhow::Result<()> {
         // start that is about to spend several minutes downloading 261.8 MiB looks, from outside,
         // like a machine doing nothing in particular. Naming the file is also the way to call it off
         // — deleting it is the undo, and it is not a path anybody would guess.
-        if let Some(request) = crate::firstrun::read(&paths) {
+        if let Some(request) = crate::firstrun::read(&paths)
+            .filter(|request| request.standing == crate::firstrun::Standing::Agreed)
+        {
             say(format!(
                 "requested  {}   ({})",
                 crate::firstrun::file(&paths).display(),
@@ -1337,6 +1339,8 @@ pub fn main(shell: Shell) -> anyhow::Result<()> {
             frame_stats: cli.frame_stats,
             api_bind,
             dev_remote: cli.dev_remote,
+            // A tick box or `--first-run-soundfont` is the asking where there is a shell.
+            ask_about_soundfont: false,
         },
     );
     // **Logged as well as returned, because otherwise a failed double-click says nothing anywhere.**

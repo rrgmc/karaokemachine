@@ -64,6 +64,14 @@ package-remove = Remove { $package }
 
 bank-add = Add a sound bank
 bank-add-hint = A SoundFont sets how the instruments sound. An .sf2 file, up to 1 GB.
+recommended-bank-heading = Recommended sound bank
+recommended-bank-offer = { $bank } ({ $size } MB) sounds better than the one that comes with the app.
+recommended-bank-license = License: { $license }
+recommended-bank-download = Download and use it
+recommended-bank-not-now = Not now
+recommended-bank-working = Downloading { $bank }: { $percent }%. Reload this page to see how far it is.
+recommended-bank-started = The download started. The machine uses the sound bank when it is complete.
+recommended-bank-declined = The machine does not ask about the sound bank again. You can download it here at any time.
 banks-here = Sound banks on this machine
 bank-use = Use this one
 bank-bundled = built in

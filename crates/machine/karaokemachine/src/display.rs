@@ -617,6 +617,46 @@ impl NewEveningQuestion {
     }
 }
 
+/// How the question about the recommended bank is laid out before anybody touched the machine.
+///
+/// Android and iOS say how dense the screen is, so the touch size is right for a phone and for a
+/// television on Android alike. A Samsung television takes the size for the sofa.
+const QUESTION_MODE: km_display::UiMode = if cfg!(any(target_os = "android", target_os = "ios")) {
+    km_display::UiMode::Touch
+} else {
+    km_display::UiMode::Tv
+};
+
+/// Carries out an answer to the question about the recommended bank, and says what a *Not now*
+/// leaves open. The download says how it goes by itself.
+fn answer_bank_question(machine: &Machine, answer: km_display::BankAnswer) -> Option<Flashed> {
+    let (text, kind, lasts) = match answer {
+        km_display::BankAnswer::Download => match machine.download_recommended_soundfont() {
+            Ok(()) => return None,
+            Err(error) => (
+                error.to_string(),
+                km_display::FlashKind::Failed,
+                FLASH_FAILED,
+            ),
+        },
+        km_display::BankAnswer::NotNow => {
+            machine.close_soundfont_question();
+            (
+                km_display::words::messages(machine.locale())
+                    .msg(km_display::words::BANK_QUESTION_LATER)
+                    .into_owned(),
+                km_display::FlashKind::Done,
+                FLASH_DONE,
+            )
+        }
+    };
+    Some(Flashed {
+        text,
+        kind,
+        until: Some(Instant::now() + lasts),
+    })
+}
+
 /// The line a machine shows while it holds a kept evening and waits for somebody to choose.
 fn kept_evening_line(songs: usize, singers: usize, asked: bool) -> String {
     if asked {
@@ -2478,6 +2518,10 @@ fn run_with(
     let mut muted_from: Option<u32> = None;
     // The question before a key empties an evening the machine kept across a restart.
     let mut new_evening = NewEveningQuestion::default();
+    // The question about the recommended bank: the button the arrow keys are on, and the card the
+    // last frame drew, which is what a press is tested against. No card is no question on screen.
+    let mut bank_answer = km_display::BankAnswer::default();
+    let mut last_bank_question: Option<km_display::BankQuestion> = None;
     // What the window title was last built from, rather than the title itself. `SDL_SetWindowTitle`
     // is a round trip to the window manager, so it is worth making only when the song changes —
     // and comparing the two names a song is drawn from costs nothing, where composing the string to
@@ -2609,6 +2653,30 @@ fn run_with(
                     raw,
                     ..
                 } => {
+                    // The question about the recommended bank takes its own keys first: the arrows,
+                    // Enter and the two ways out. Every other key does what it always does.
+                    if last_bank_question.is_some() {
+                        let bound = action_for(key, Held::NONE);
+                        let answer = match bound {
+                            Some(DisplayAction::Focus(direction)) => {
+                                bank_answer = bank_answer.moved(direction);
+                                continue;
+                            }
+                            Some(DisplayAction::Submit) => Some(bank_answer),
+                            Some(DisplayAction::Escape | DisplayAction::Back) => {
+                                Some(km_display::BankAnswer::NotNow)
+                            }
+                            _ => None,
+                        };
+                        if let Some(answer) = answer {
+                            // A held key must not answer a question that came up under it.
+                            if !repeat {
+                                last_bank_question = None;
+                                flash = answer_bank_question(&machine, answer).or(flash);
+                            }
+                            continue;
+                        }
+                    }
                     // Copy, cut and paste in the search field. `sm-ui`'s field has no clipboard of
                     // its own, and only this loop holds SDL's.
                     if let Some(op) = crate::songs_panel::clipboard_key(key, keymod)
@@ -3340,6 +3408,13 @@ fn run_with(
                     let (x, y) = room.to_room(x, y);
                     pointer = Some((x, y));
                     pointer_seen = true;
+                    if let Some(question) = last_bank_question.as_ref() {
+                        if let Some(answer) = question.hit(x, y) {
+                            last_bank_question = None;
+                            flash = answer_bank_question(&machine, answer).or(flash);
+                        }
+                        continue;
+                    }
                     bar_mode = Some(pointer_mode(
                         bar_mode,
                         songs.is_open() || queue_panel.is_open(),
@@ -3540,6 +3615,14 @@ fn run_with(
                     position_until = Some(Instant::now() + POSITION_LINGER);
                     // Into the room, as the mouse's press is, after the scale to pixels.
                     let (x, y) = room.to_room(x * width as f32, y * height as f32);
+                    if let Some(question) = last_bank_question.as_ref() {
+                        top_swipe.cancel();
+                        if let Some(answer) = question.hit(x, y) {
+                            last_bank_question = None;
+                            flash = answer_bank_question(&machine, answer).or(flash);
+                        }
+                        continue;
+                    }
                     if last_songs_panel.is_none()
                         && last_queue_panel.is_none()
                         && machine.display_panels()
@@ -4482,6 +4565,39 @@ fn run_with(
         last_duration_ms = duration_ms;
         last_playing = playing;
 
+        // The question about the recommended bank: on the idle screen, while nothing else there has
+        // the keys. A song, an open panel, a number half typed and a kept evening come first, and
+        // it is back after them.
+        last_bank_question = machine
+            .soundfont_question()
+            .filter(|_| {
+                !playing
+                    && !songs.is_open()
+                    && !queue_panel.is_open()
+                    && !settings_open
+                    && entry.digits().is_empty()
+                    && machine.kept_evening_waiting().is_none()
+            })
+            .map(|bank| {
+                let mode = bar_mode.unwrap_or(QUESTION_MODE);
+                let scale = km_display::ui_scale(room.h as f32, display_scale, mode);
+                km_display::BankQuestion::with_text(
+                    (room.w as f32, room.h as f32),
+                    scale,
+                    &km_display::BankQuestionWords::new(
+                        km_display::words::messages(machine.locale()),
+                        &crate::soundfont::bank_name(std::path::Path::new(bank.name)),
+                        crate::firstrun::download_megabytes(bank),
+                        bank.license,
+                    ),
+                    bank_answer,
+                    (mode == km_display::UiMode::Mouse)
+                        .then_some(pointer)
+                        .flatten(),
+                    fonts.ui_for(scale),
+                )
+            });
+
         let frame = Frame {
             // Read per frame rather than off `config`, so the /admin/ picker takes effect on the
             // next frame rather than on the next start. `Machine::locale` exists for this.
@@ -4575,6 +4691,7 @@ fn run_with(
             // the only one that draws it.
             version: Some(VERSION),
             menu: None,
+            bank_question: last_bank_question.as_ref(),
             bar: transport_bar.as_ref(),
             songs_panel: songs_panel.as_ref(),
             queue_panel: built_queue_panel.as_ref(),

@@ -198,3 +198,12 @@ queue-panel-songs-tab = Músicas
 
 library-stopped-answering = A biblioteca de músicas não está respondendo
 library-fetching = Buscando a música { $number } na biblioteca de músicas
+
+## The question about the recommended sound bank
+
+bank-question-heading = Instrumentos com som melhor
+bank-question = Baixar o banco de sons { $bank } ({ $size } MB)? Ele soa melhor que o que vem com o app.
+bank-question-license = Licença: { $license }
+bank-question-download = Baixar
+bank-question-not-now = Agora não
+bank-question-later = Baixe depois: Configurar a máquina, depois Som

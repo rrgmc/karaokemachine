@@ -95,6 +95,38 @@
 {% when None %}
 {% endmatch %}
 
+{# The recommended bank, while the machine does not have it. The screen of a phone or a television
+   asks about it once, and this is where it can be downloaded after *Not now*. #}
+{% match recommended %}
+{% when Some with (bank) %}
+<section class="card" id="recommended-bank">
+  <h2>{{ "recommended-bank-heading"|t }}</h2>
+  {% match bank.failed %}
+  {% when Some with (why) %}
+  <p class="banner banner-warn">{{ why }}</p>
+  {% when None %}
+  {% endmatch %}
+  <div class="row">
+    <div class="what"><b>{{ bank.said }}</b>
+      {% match bank.license %}{% when Some with (license) %}<small>{{ license }}</small>{% when None %}{% endmatch %}
+    </div>
+    {% if bank.offered %}
+    <div class="how">
+      <form method="post" action="/admin/sound/recommended?at=recommended-bank" class="inline">
+        <button type="submit" class="primary">{{ "recommended-bank-download"|t }}</button>
+      </form>
+      {% if bank.asking %}
+      <form method="post" action="/admin/sound/recommended/not-now?at=recommended-bank" class="inline">
+        <button type="submit">{{ "recommended-bank-not-now"|t }}</button>
+      </form>
+      {% endif %}
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% when None %}
+{% endmatch %}
+
 {# The banks installed on the machine. **Absent where `installed_banks` is off**, the line the Songs
    table sits on: a surface that sends a `.sf2` is not the one that manages what is there. #}
 {% if chrome.capabilities.installed_banks %}
