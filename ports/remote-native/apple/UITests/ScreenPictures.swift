@@ -11,6 +11,11 @@ final class ScreenPictures: XCTestCase {
 
     private var isPortuguese: Bool { look == "dark" }
 
+    /// Also after a failure: the next test starts upright.
+    override func tearDown() async throws {
+        XCUIDevice.shared.orientation = .portrait
+    }
+
     func testTakePictures() async throws {
         guard let path = ProcessInfo.processInfo.environment["PICTURES"], !path.isEmpty else {
             throw XCTSkip("no folder for the pictures")
@@ -44,10 +49,9 @@ final class ScreenPictures: XCTestCase {
             try await Task.sleep(for: .seconds(6))
             try save("lost")
         }
-        XCUIDevice.shared.orientation = .portrait
     }
 
-    /// Starts the app upright and then turns the device. An iPhone's app that starts on its side gets no
+    /// Starts the app upright and then turns the device. An app that starts while the device turns gets no
     /// touches from a test.
     func launch() {
         XCUIDevice.shared.orientation = .portrait

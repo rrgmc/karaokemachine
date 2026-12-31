@@ -54,11 +54,12 @@ final class NarrowWindow: XCTestCase {
         XCTAssertTrue(back.waitForNonExistence(timeout: 10), "the entry leads back to its list")
 
         let entry = app.descendants(matching: .any)["sidebar-queue"].firstMatch
-        let toggle = app.buttons["ToggleSidebar"].firstMatch
+        // The system's own button, whose name changes with what it does.
+        let toggle = app.navigationBars.buttons.matching(NSPredicate(format: "label CONTAINS 'idebar'")).firstMatch
         XCTAssertTrue(toggle.exists, "the sidebar has its button")
         toggle.tap()
         XCTAssertTrue(entry.waitForNonExistence(timeout: 10), "the sidebar steps aside")
-        app.buttons["ToggleSidebar"].firstMatch.tap()
+        toggle.tap()
         XCTAssertTrue(entry.waitForExistence(timeout: 10), "and comes back")
     }
 

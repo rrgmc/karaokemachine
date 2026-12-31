@@ -90,14 +90,19 @@ struct SidebarLayout: View {
             ForEach(SidebarEntry.entries(store.tabs), id: \.self) { entry in
                 SidebarRow(
                     title: entry.title(store.words), icon: entry.icon,
-                    count: entry == .screen(.queue) ? store.queueCount : 0
+                    count: entry == .screen(.queue) ? store.queueCount : 0, isShown: entry == shown
                 )
                 .tag(entry)
+                .listRowBackground(
+                    RoundedRectangle(cornerRadius: 12).fill(Color(.action)).opacity(entry == shown ? 1 : 0)
+                )
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("sidebar-\(entry.name)")
             }
         }
         .listStyle(.sidebar)
+        // The entry that has a keyboard's focus is the one that is shown, and its blue says so.
+        .focusEffectDisabled()
         .navigationSplitViewColumnWidth(min: 200, ideal: 240, max: 320)
     }
 
@@ -132,23 +137,21 @@ extension SidebarEntry {
     }
 }
 
-/// One entry. On the blue of the entry that is chosen, the words and the icon have the ink of every other
-/// blue button, which is dark in the dark set. The system's own is white in both.
+/// One entry. On the blue of the entry that is shown, the words and the icon have the ink of every other
+/// blue button, which is dark in the dark set. The system's own is white in both, so the entry draws its
+/// ground as well: the system does not say which ground it draws.
 private struct SidebarRow: View {
     let title: String
     let icon: ImageResource
     let count: Int
-
-    /// Increased on the blue. An entry that is chosen while somebody types elsewhere is gray.
-    @Environment(\.backgroundProminence) private var ground
+    let isShown: Bool
 
     var body: some View {
-        let isOnBlue = ground == .increased
         HStack(spacing: 8) {
             Label {
-                Text(verbatim: title).foregroundStyle(Color(isOnBlue ? .onAction : .text))
+                Text(verbatim: title).foregroundStyle(Color(isShown ? .onAction : .text))
             } icon: {
-                Image(icon).foregroundStyle(Color(isOnBlue ? .onAction : .action))
+                Image(icon).foregroundStyle(Color(isShown ? .onAction : .action))
             }
             Spacer(minLength: 0)
             if count > 0 { CountBadge(count: count) }
