@@ -83,7 +83,7 @@ final class MacModel {
             store.say(
                 Said(
                     tone: .good,
-                    text: store.words("native-backup-saved", ["file": .text(text: place.lastPathComponent)])))
+                    text: store.words("native-backup-saved-as", ["file": .text(text: place.lastPathComponent)])))
         } catch {
             // The system's own sentence says what is wrong with the place.
             store.say(Said(tone: .bad, text: error.localizedDescription))

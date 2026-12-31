@@ -1,5 +1,6 @@
 package com.rrgmc.karaokemachine.remotenative.app
 
+import android.Manifest
 import android.os.Build
 import androidx.activity.ComponentActivity
 import androidx.activity.enableEdgeToEdge
@@ -8,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasContentDescription
@@ -54,6 +56,7 @@ class AppBench(private val compose: AppRule) : ExternalResource() {
         if (Build.VERSION.SDK_INT >= 37) {
             instrumentation.uiAutomation.grantRuntimePermission(context.packageName, LocalNetwork.PERMISSION)
         }
+        instrumentation.uiAutomation.grantRuntimePermission(context.packageName, Manifest.permission.CAMERA)
         road = Road(checkNotNull(machine))
         compose.runOnUiThread { compose.activity.enableEdgeToEdge() }
         compose.setContent { RemoteTheme { screen() } }
@@ -110,6 +113,7 @@ fun ComposeTestRule.waitFor(what: SemanticsMatcher, seconds: Int = 20) = try {
 private fun ComposeTestRule.allWords(): List<String> =
     onAllNodes(SemanticsMatcher("anything") { true }).fetchSemanticsNodes().flatMap { node ->
         node.config.getOrElse(SemanticsProperties.Text) { emptyList() }.map { it.text } +
+            listOfNotNull(node.config.getOrNull(SemanticsProperties.EditableText)?.let { "typed: ${it.text}" }) +
             node.config.getOrElse(SemanticsProperties.ContentDescription) { emptyList() }
     }
 

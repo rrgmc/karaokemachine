@@ -10,6 +10,7 @@ import com.rrgmc.karaokemachine.remotenative.core.ArtistRow
 import com.rrgmc.karaokemachine.remotenative.core.Browse
 import com.rrgmc.karaokemachine.remotenative.core.BrowseMode
 import com.rrgmc.karaokemachine.remotenative.core.BrowseRequest
+import com.rrgmc.karaokemachine.remotenative.core.FolderRow
 import com.rrgmc.karaokemachine.remotenative.core.ListPlace
 import com.rrgmc.karaokemachine.remotenative.core.Rows
 import kotlin.coroutines.cancellation.CancellationException
@@ -17,7 +18,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 /**
- * One list of songs or artists: its filters, the rows read so far, and the row at the top.
+ * One list of songs, artists or folders: its filters, the rows read so far, and the row at the top.
  *
  * **A newer request always wins.** One question is out at a time. When its answer comes and the filters
  * have changed since, the answer is dropped and the newest question is asked. So a list never shows an
@@ -27,6 +28,7 @@ import kotlinx.coroutines.launch
 class BrowseList(
     mode: BrowseMode,
     val artist: String? = null,
+    val folder: Long? = null,
     private val scope: CoroutineScope,
     private val sentence: (Throwable) -> String,
     private val read: suspend (BrowseRequest) -> Browse,
@@ -45,6 +47,9 @@ class BrowseList(
     var songs by mutableStateOf<List<SongRecord>>(emptyList())
         private set
     var artists by mutableStateOf<List<ArtistRow>>(emptyList())
+        private set
+
+    var folders by mutableStateOf<List<FolderRow>>(emptyList())
         private set
 
     /** The newest answer, for what stands around the rows: the choices, the count and the empty text. */
@@ -67,7 +72,10 @@ class BrowseList(
     /** How many rows to ask for, and the row to go to when they are there. */
     private class Question(val rows: Int, val row: Int?)
 
-    val count: Int get() = songs.size + artists.size
+    val count: Int get() = songs.size + artists.size + folders.size
+
+    /** Whether the folder that this lists is gone. The core then answers with every folder. */
+    val isGone: Boolean get() = folder != null && page != null && page?.folderName == null
 
     /** The row to return to: the first one on the screen. */
     val row: Int get() = (scroll.firstVisibleItemIndex - 1).coerceAtLeast(0)
@@ -81,6 +89,7 @@ class BrowseList(
             tags = filters.tags,
             initial = filters.initial,
             artist = artist,
+            folder = folder,
         )
 
     // -- Changing the list -----------------------------------------------------------------------
@@ -93,7 +102,7 @@ class BrowseList(
         ask()
     }
 
-    /** Shows songs or artists. The letter goes, and the rest of the filters stay. */
+    /** Shows songs, artists or folders. The letter goes, and the rest of the filters stay. */
     fun show(mode: BrowseMode) {
         if (mode == this.mode) return
         this.mode = mode
@@ -144,6 +153,7 @@ class BrowseList(
                 failure = null
                 songs = emptyList()
                 artists = emptyList()
+                folders = emptyList()
                 take(answer)
                 when {
                     // The first row is the top of the list, with everything above it.
@@ -185,8 +195,7 @@ class BrowseList(
         when (val rows = answer.rows) {
             is Rows.Songs -> songs += rows.songs
             is Rows.Artists -> artists += rows.artists
-            // The folders are milestone 8's.
-            is Rows.Folders -> {}
+            is Rows.Folders -> folders += rows.folders
         }
     }
 }
