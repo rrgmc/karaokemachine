@@ -229,7 +229,7 @@ pub struct Browse {
     pub more: bool,
     /// How many match altogether, where that is cheap to know.
     pub total: Option<i32>,
-    /// `112 shown`, or `50 of 112`.
+    /// `112 shown`, or `50 of 112`. It counts the rows before this page too.
     pub summary: String,
     /// What to say when there are no rows: which filter emptied the list.
     pub empty: String,

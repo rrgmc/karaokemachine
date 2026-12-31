@@ -137,7 +137,7 @@ pub struct Browse {
     pub more: bool,
     /// How many match altogether, where that is cheap to know.
     pub total: Option<usize>,
-    /// `112 shown`, or `50 of 112`.
+    /// `112 shown`, or `50 of 112`. It counts the rows before this page too.
     pub summary: String,
     /// What to say when there are no rows: which filter emptied the list.
     pub empty: String,
@@ -231,7 +231,12 @@ impl Flows {
 
         let nested = request.artist.is_some() || folder.is_some();
         Ok(Browse {
-            summary: list_summary(words::messages(phone.locale), part.rows.len(), part.total),
+            // Of the list so far, because the rows of a later page join those before them.
+            summary: list_summary(
+                words::messages(phone.locale),
+                request.offset + part.rows.len(),
+                part.total,
+            ),
             rows: part.rows,
             more: part.more,
             total: part.total,
@@ -572,6 +577,7 @@ mod tests {
             .await
             .expect("a page");
         assert_eq!(page.rows.len(), 1);
+        assert_eq!(page.summary, "3 shown", "with the rows before it");
         assert!(!page.more);
     }
 
