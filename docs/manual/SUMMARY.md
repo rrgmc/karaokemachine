@@ -35,3 +35,4 @@
 # About
 
 - [Privacy](privacy.md)
+  - [Política de privacidade (português)](privacy-pt-BR.md)

@@ -65,4 +65,4 @@ compile it.
 
 ## About
 
-- [Privacy](privacy.md)
+- [Privacy](privacy.md), also in [Portuguese](privacy-pt-BR.md)
