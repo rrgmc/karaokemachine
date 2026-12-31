@@ -626,6 +626,11 @@ pub trait Machine: Send + Sync + 'static {
         from: Option<std::net::IpAddr>,
     ) -> Result<AccessGrantDto, RemoteError>;
 
+    /// Forgets the token that a code bought, where this keeps one of its own.
+    ///
+    /// The machine's own remote keeps none: each phone sends its own with every page.
+    fn forget_access(&self) {}
+
     /// Put a song with no singer at the back. It takes no turn, so it needs the queue level.
     ///
     /// Playing something *next* is this followed by [`move_entry`](Machine::move_entry) to index 0,

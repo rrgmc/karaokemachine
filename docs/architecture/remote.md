@@ -606,8 +606,12 @@ that marks the phone's rows in the shared queue list.
 
 **The token rides in the `km_access` cookie**, set by `POST /access` from the code box on the Setup
 tab. `Prefs::token` reads it, and falls back to the owner's `km_token`. The answer is a full refresh,
-because a new level changes buttons on every part of the page. The offline client also keeps the
-token it bought and sends it on every request, because the machine checks again over HTTP.
+because a new level changes buttons on every part of the page.
+
+**The offline client keeps one token of its own and sends it with every request**, because the machine
+checks again over HTTP. `log_in` sets it. It lives in memory, and the cookie lasts longer. So `access`
+takes up a page's token while the client has none, as after a restart, if the machine raises somebody
+with it. An empty code forgets both: the cookie, and the client's through `Machine::forget_access`.
 
 **`<body>` carries `access-<level>`, and each button above `view` carries `needs-queue` or
 `needs-control`.** Three rules in `app.css` hide what the level does not reach. The event stream

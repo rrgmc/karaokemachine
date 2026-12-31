@@ -1931,6 +1931,7 @@ pub async fn set_access(
     let code = form::field(&body, "code").unwrap_or_default();
     let code = code.trim();
     if code.is_empty() {
+        state.machine.forget_access();
         let mut response = (StatusCode::OK, [("hx-refresh", "true")]).into_response();
         prefs::attach(response.headers_mut(), prefs::clear(prefs::TOKEN));
         return response;
