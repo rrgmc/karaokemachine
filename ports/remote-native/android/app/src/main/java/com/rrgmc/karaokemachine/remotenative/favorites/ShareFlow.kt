@@ -131,7 +131,7 @@ private fun Send(model: ShareModel, height: Dp) {
             Fallback(words("share-cant-scan"), model.isTyping, { model.isTyping = it }) { Digits(code.code) }
         }
         is FolderCode.Refused -> EmptyState(R.drawable.icon_folder, code.why)
-        null -> model.problem?.let { EmptyState(R.drawable.icon_close, it) }
+        null -> model.problem?.let { EmptyState(R.drawable.icon_alert, it) }
     }
 }
 

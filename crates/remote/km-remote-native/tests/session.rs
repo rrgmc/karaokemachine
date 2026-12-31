@@ -615,13 +615,24 @@ async fn an_access_code_opens_more_of_the_app() {
     assert!(access.offers.transport && access.offers.interrupt);
     assert!(!access.label.contains("above"), "{}", access.label);
 
-    // It lasts beyond the app, and not beyond an empty code.
+    // An empty code takes it back, and the machine then refuses a command as well.
+    let none = session.enter_code(String::new()).await.expect("forgets");
+    assert_eq!(none.access.level, AccessLevel::View);
+    let refused = session.control(Control::Play).await.expect("answers");
+    assert!(refused.said.is_some(), "{refused:?}");
+    let right = session.enter_code("a-control-code".to_owned()).await;
+    assert_eq!(right.expect("tries").refused, None);
+
+    // It lasts beyond the app, for a command too, and not beyond an empty code.
     session.shutdown().await;
     let session = open(&folder).await;
     let told = Told::follow(&session);
     told.online(true).await;
     told.find("the code again", level(AccessLevel::Control))
         .await;
+    let louder = session.control(Control::Volume { percent: 40 }).await;
+    let louder = louder.expect("answers");
+    assert_eq!(louder.said, None);
     let none = session.enter_code(String::new()).await.expect("forgets");
     assert_eq!(none.access.level, AccessLevel::View);
     session.shutdown().await;

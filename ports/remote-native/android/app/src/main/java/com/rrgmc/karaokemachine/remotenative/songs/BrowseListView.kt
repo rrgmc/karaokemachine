@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -18,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.rrgmc.karaokemachine.remotenative.R
 import com.rrgmc.karaokemachine.remotenative.app.LocalStore
@@ -28,6 +30,7 @@ import com.rrgmc.karaokemachine.remotenative.core.FolderRow
 import com.rrgmc.karaokemachine.remotenative.core.SongAction
 import com.rrgmc.karaokemachine.remotenative.favorites.NotHere
 import com.rrgmc.karaokemachine.remotenative.favorites.removal
+import com.rrgmc.karaokemachine.remotenative.host.addForSinger
 import com.rrgmc.karaokemachine.remotenative.pieces.AddFilterMenu
 import com.rrgmc.karaokemachine.remotenative.pieces.EmptyState
 import com.rrgmc.karaokemachine.remotenative.pieces.FilterChips
@@ -61,12 +64,13 @@ fun BrowseListView(
     openArtist: (String) -> Unit,
     openFolder: (FolderRow) -> Unit,
     modifier: Modifier = Modifier,
+    side: Dp = 0.dp,
     header: @Composable () -> Unit = {},
 ) {
     val focus = LocalFocusManager.current
     // The keyboard goes away when somebody looks through the rows.
     LaunchedEffect(list.scroll.isScrollInProgress) { if (list.scroll.isScrollInProgress) focus.clearFocus() }
-    LazyColumn(modifier.fillMaxSize(), list.scroll) {
+    LazyColumn(modifier.fillMaxSize(), list.scroll, PaddingValues(horizontal = side)) {
         item(contentType = "head") {
             Column(
                 Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp),
@@ -111,7 +115,7 @@ private fun End(list: BrowseList) {
     val failure = list.failure
     if (failure != null) {
         EmptyState(
-            R.drawable.icon_close,
+            R.drawable.icon_alert,
             failure,
             offer = Offer(LocalStore.current.words("native-try-again")) {
                 if (list.count > 0) list.more() else list.again()
@@ -229,6 +233,13 @@ private fun actions(song: SongRecord, folder: Long?): List<RowAction> {
                     unavailable = away,
                     perform = store.adder(song, SongAction.PLAIN),
                 ),
+            )
+        }
+        if (store.offers.runTheNight) {
+            add(
+                RowAction(words("song-for-singer"), R.drawable.icon_person, unavailable = away) {
+                    store.addForSinger(song)
+                },
             )
         }
         song.youtubeUrl?.let { link ->

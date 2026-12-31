@@ -5,7 +5,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -21,9 +23,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -40,6 +45,7 @@ import com.rrgmc.karaokemachine.remotenative.pieces.Singer
 import com.rrgmc.karaokemachine.remotenative.pieces.SingerMenu
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 /** Setup's part about the people on this phone: who is singing, and another singer. */
@@ -95,7 +101,14 @@ fun AccessSection() {
             SectionTitle(words("access-level"))
             Text(access.label, style = MaterialTheme.typography.bodyLarge)
         }
-        if (access.takesACode) {
+        if (access.level != access.room) {
+            // An empty code takes back what a code gave.
+            RemoteButton(
+                words("native-code-forget"),
+                { store.scope.launch { store.enterCode("") } },
+                kind = ButtonKind.Plain,
+            )
+        } else if (access.takesACode) {
             UnfoldingForm(words("access-code-open"), isEntering, { isEntering = it }) {
                 OneFieldForm(
                     words("access-code"), words("access-code-placeholder"), words("access-code-use"),
@@ -151,21 +164,28 @@ private fun OneFieldForm(
     send: suspend (String) -> Boolean,
 ) {
     val scope = LocalStore.current.scope
+    val focus = LocalFocusManager.current
     // Not kept for later: it may be a code.
     var text by remember { mutableStateOf(start) }
     var isSending by remember { mutableStateOf(false) }
     var isTyping by remember { mutableStateOf(false) }
     val form = remember { BringIntoViewRequester() }
+    val keyboard = WindowInsets.ime
+    val density = LocalDensity.current
     LaunchedEffect(isTyping) {
-        if (isTyping) {
-            // The box alone comes above the keyboard, and leaves its button under it.
-            delay(350.milliseconds)
+        if (!isTyping) return@LaunchedEffect
+        // The box alone comes above the keyboard, and leaves its button under it.
+        snapshotFlow { keyboard.getBottom(density) }.collectLatest {
+            // Until the keyboard and the page have stopped moving.
+            delay(100.milliseconds)
             form.bringIntoView()
         }
     }
     val act: () -> Unit = {
         if (!isSending) {
             isSending = true
+            // The keyboard would cover the answer and the tabs.
+            focus.clearFocus()
             scope.launch {
                 val isDone = send(text)
                 // A code is never shown, so one that was refused cannot be corrected, only typed again.

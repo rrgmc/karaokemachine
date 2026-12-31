@@ -14,12 +14,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.rrgmc.karaokemachine.remotenative.R
 import com.rrgmc.karaokemachine.remotenative.app.LocalStore
 import com.rrgmc.karaokemachine.remotenative.app.RemoteStore
 import com.rrgmc.karaokemachine.remotenative.app.SectionTitle
 import com.rrgmc.karaokemachine.remotenative.app.place
+import com.rrgmc.karaokemachine.remotenative.pieces.ButtonKind
+import com.rrgmc.karaokemachine.remotenative.pieces.Mark
 import com.rrgmc.karaokemachine.remotenative.pieces.RemoteButton
 import com.rrgmc.karaokemachine.remotenative.theme.palette
 
@@ -40,6 +44,11 @@ fun MachineSection() {
                 Step(words("machine-rescan-button"), MachineModel.Work.Searching, model, model::search)
             }
             Step(words("machine-refresh"), MachineModel.Work.Copying, model, model::copySongs)
+            // Both are the machine's own pages, so they need it to answer.
+            if (store.connection.online) {
+                Page(words("machine-open-browser"), model.card?.webPage)
+                Page(words("book-link"), model.card?.songBook)
+            }
         }
         CopyingState(store.copying)
         OtherMachines(model)
@@ -68,6 +77,15 @@ private fun MachineCard(store: RemoteStore, model: MachineModel) {
             )
         }
         MachineName(connection.name, connection.place ?: words("machine-none"))
+        if (model.card?.stays == true) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Mark(R.drawable.icon_check, size = 14.dp, tint = palette.textDim)
+                Text(words("pinned"), color = palette.textDim, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
         model.card?.let { card ->
             Text(
                 listOfNotNull(card.how, card.songs).joinToString(" · "),
@@ -76,6 +94,14 @@ private fun MachineCard(store: RemoteStore, model: MachineModel) {
             )
         }
     }
+}
+
+/** Opens one of the machine's pages in a browser. A machine that has no such page has no [address]. */
+@Composable
+private fun Page(title: String, address: String?) {
+    if (address == null) return
+    val links = LocalUriHandler.current
+    RemoteButton(title, { links.openUri(address) }, kind = ButtonKind.Plain)
 }
 
 @Composable

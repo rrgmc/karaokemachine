@@ -1542,12 +1542,18 @@ built only from a tag, as
 [`CI builds every release carrier, and a Mac can add the macOS packages`](distribution.md#ci-builds-every-release-carrier-and-a-mac-can-add-the-macos-packages)
 says: Gradle needs the staged assets, and the Java side has `check-sdl-java.sh`.
 
-**The native remote's app for iOS is compiled on `master`, and on a pull request that touches its own
-files, the crates that it calls or its scripts.** No release builds it during the trial, so nothing
-else would find that its Swift and the Rust core no longer fit. It is compiled for the simulator, with
-its shared half for macOS, and its tests stay local: a simulator takes longer to start than the app
-takes to build. A manifest or a lockfile alone starts it on `master` only, because it holds a Mac. It is the one job
-that a release's run leaves out: no release carries that app, and `master` has built the same commit.
+**The native remote's two apps are compiled on `master`, and on a pull request that touches their own
+files, the crates that they call or their scripts.** No release builds them during the trial, so nothing
+else would find that their Swift or Kotlin and the Rust core no longer fit. Each has a job of its own,
+`apple` and `android-native`. A release's run leaves both out: no release carries those apps, and
+`master` has built the same commit.
+
+- **`apple` compiles** for the simulator, with the shared half for macOS. Its tests stay local, because a
+  simulator takes longer to start than the app takes to build. A manifest or a lockfile alone starts it
+  on `master` only, because it holds a Mac.
+- **`android-native` compiles for arm64 and runs the unit tests, lint and the bindings' test.** The tests
+  that need an emulator are compiled there and run locally. It is not part of `android`, which compiles
+  ffmpeg and the machine first.
 
 ## A vulnerability is reported privately, through GitHub
 

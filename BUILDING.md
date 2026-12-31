@@ -131,7 +131,7 @@ with a sentence beside each. Neither a cargo alias file nor a directory of scrip
 | `task build:android` | cross-compiles both ABIs, stages them, and builds the debug APK |
 | `task build:android:remote-native` | the native remote's APK, a trial with no release |
 | `task build:ios` | cross-compiles both slices, stages the assets, and compiles the `.app` — macOS only |
-| `task test:android:remote-native` | its tests on a device, from the first start to a song in the queue |
+| `task test:android:remote-native` | its tests on a device: finding, singing, favorites, hosting and the accessibility checks |
 | `task build:ios:remote-native` | the native remote's app, a trial with no release (macOS only) |
 | `task test:ios:remote-native` | its tests on a simulator: finding, singing, favorites and hosting (macOS only) |
 | `task build:macos:remote-native` | the native remote's Mac app, signed for this Mac alone (macOS only) |

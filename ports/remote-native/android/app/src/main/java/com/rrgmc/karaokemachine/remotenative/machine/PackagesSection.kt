@@ -50,6 +50,8 @@ fun PackagesSection() {
         }
     }
 
+    // With one package there is nothing to choose.
+    if (packages.size < 2) return
     Column {
         SectionTitle(words("tab-packages"))
         Text(

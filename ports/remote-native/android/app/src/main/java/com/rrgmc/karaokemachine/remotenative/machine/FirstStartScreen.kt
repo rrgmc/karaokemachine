@@ -56,7 +56,7 @@ private fun FirstState(store: RemoteStore, model: MachineModel) {
         model.work == MachineModel.Work.Searching || (!model.hasLooked && connection.address == null) ->
             LoadingState(words("connection-looking"))
         failed != null -> EmptyState(
-            R.drawable.icon_close,
+            R.drawable.icon_alert,
             failed.said.text,
             offer = Offer(words("native-try-again"), model::copySongs),
         )
