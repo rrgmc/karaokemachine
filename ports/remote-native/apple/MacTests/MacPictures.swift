@@ -39,6 +39,7 @@ final class MacPictures: XCTestCase {
         app.store.show(.favorites)
         try await save("folders")
         app.screens.songs?.path = [.folder(1, name: "Duets")]
+        await window.settle(.seconds(1))
         try await save("favorites")
         app.store.tab = .queue
         app.screens.queueEntry = SelectedEntry(id: 11)
@@ -65,6 +66,20 @@ final class MacPictures: XCTestCase {
             settings.close()
         }
 
+        // A Mac with no camera says so, and still takes a code that is pasted. Not kept: `register` lasts as
+        // long as the tests.
+        UserDefaults.standard.register(defaults: ["camera": "missing"])
+        evening.session.codeAnswer = .ready(
+            code: "0123456789", picture: Evening.code(), count: songCount(4, isDark ? "pt-BR" : "en"))
+        for (step, name) in [(ShareModel.Step.receive, "no-camera"), (.send, "share")] {
+            let share = MacWindow(
+                ShareFlow(folder: 1, name: "Duets", store: app.store, path: [step]).environment(app.store),
+                size: CGSize(width: 460, height: 640), isDark: isDark)
+            await share.settle(.milliseconds(700))
+            try write(share, "macos-\(name)-\(look)")
+            share.close()
+        }
+
         let player = MacWindow(
             NowCardView().environment(app.store).tint(Color(.action)).background(Color(.screen)),
             size: CGSize(width: 480, height: 560), isDark: isDark)
@@ -79,6 +94,11 @@ final class MacPictures: XCTestCase {
     }
 }
 
+private func songCount(_ songs: Int, _ language: String) -> String {
+    let word = language == "en" ? "song" : "música"
+    return "\(songs) \(word)\(songs == 1 ? "" : "s")"
+}
+
 /// An evening that never was: invented songs, singers and folders.
 @MainActor
 struct Evening {
@@ -88,6 +108,11 @@ struct Evening {
     static let home = Connection(
         online: true, address: "http://192.168.1.5:8177", name: "Living Room", reason: nil, hasDemo: true,
         hasSongBook: true)
+
+    static func code() -> CodePicture {
+        let code = QRCode.sample(String(repeating: "0123456789", count: 6))
+        return CodePicture(side: Int32(code.side), modules: Data(code.squares.map { $0 ? 1 : 0 }))
+    }
 
     nonisolated private static let songs: [SongRecord] = [
         ("A Lantern for Tuesday", "Copper Lake", "3:41", "en"), ("Águas de Setembro", "Marina Valadão", "4:05", "pt"),
@@ -104,31 +129,28 @@ struct Evening {
     }
 
     nonisolated private static func answer(_ request: BrowseRequest, _ language: String) -> Browse {
-        func count(_ songs: Int) -> String {
-            let word = language == "en" ? "song" : "música"
-            return "\(songs) \(word)\(songs == 1 ? "" : "s")"
-        }
-        func browse(_ rows: Rows, _ summary: String) -> Browse {
+        func count(_ songs: Int) -> String { songCount(songs, language) }
+        func browse(_ rows: Rows, folder: String? = nil) -> Browse {
             Browse(
-                rows: rows, more: false, total: nil, summary: summary, empty: "", folderName: nil, notHere: [],
+                rows: rows, more: false, total: nil, summary: "", empty: "", folderName: folder, notHere: [],
                 languages: [], tagChoices: [], offersInitials: true, packageProblems: [])
         }
         switch request.mode {
-        case .songs: return browse(.songs(songs: songs), "")
+        case .songs: return browse(.songs(songs: songs))
         case .artists:
             let rows = Set(songs.compactMap(\.artist)).sorted().map { name in
                 ArtistRow(name: name, count: count(songs.filter { $0.artist == name }.count))
             }
-            return browse(.artists(artists: rows), "")
+            return browse(.artists(artists: rows))
         case .favorites:
             guard request.folder == nil else {
-                return browse(.songs(songs: songs.filter(\.starred)), "")
+                return browse(.songs(songs: songs.filter(\.starred)), folder: "Duets")
             }
             return browse(
                 .folders(folders: [
                     FolderRow(id: 1, name: "Duets", count: count(4)),
                     FolderRow(id: 2, name: "Sexta-feira", count: count(11)),
-                ]), "")
+                ]))
         }
     }
 
@@ -145,7 +167,11 @@ struct Evening {
         let app = MacModel(store: RemoteStore(languages: [language]))
         await app.store.open { session }
         await session.tell(.connection(connection: home))
-        await session.tell(.access(access: Samples.access(.host)))
+        await session.tell(
+            .access(
+                access: AccessState(
+                    level: .host, label: language == "en" ? "Host the evening" : "Ser o anfitrião da noite",
+                    room: .host, offers: Samples.offers(.host), takesACode: true)))
         await session.tell(.now(now: Samples.now("Paper Lanterns")))
         await session.tell(.queue(queue: Samples.queue("Harbor", "Kite Season", "Neon Orchard", "Half Past Summer")))
         await session.tell(.singers(singers: Samples.singers("Ana", "Otto")))

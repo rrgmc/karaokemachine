@@ -8,14 +8,17 @@ import SwiftUI
 final class MacWindow {
     let window: NSWindow
 
-    init(_ content: some View, size: CGSize = CGSize(width: 1040, height: 720), isDark: Bool = false) {
+    init(_ content: some View, size: CGSize? = CGSize(width: 1040, height: 720), isDark: Bool = false) {
         let host = NSHostingController(rootView: content)
         host.sceneBridgingOptions = [.title, .toolbars]
         window = NSWindow(contentViewController: host)
-        window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
+        // Without `fullSizeContentView`: the sidebar then has no glass, which `cacheDisplay` leaves out
+        // with everything that is on it.
+        window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
         window.isReleasedWhenClosed = false
         window.appearance = NSAppearance(named: isDark ? .darkAqua : .aqua)
-        window.setContentSize(size)
+        window.title = "KM Native"
+        if let size { window.setContentSize(size) }
         window.layoutIfNeeded()
     }
 
@@ -25,6 +28,11 @@ final class MacWindow {
     func settle(_ time: Duration = .milliseconds(300)) async {
         try? await Task.sleep(for: time)
         window.layoutIfNeeded()
+    }
+
+    func views<Kind: NSView>(of kind: Kind.Type) -> [Kind] {
+        func all(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(all) }
+        return window.contentView.map { all($0).compactMap { $0 as? Kind } } ?? []
     }
 
     /// The whole window with its title bar, at a Retina screen's scale.

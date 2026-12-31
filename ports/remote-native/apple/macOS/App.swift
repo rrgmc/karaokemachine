@@ -7,6 +7,10 @@ import SwiftUI
 enum Main {
     @MainActor static func main() {
         #if DEBUG
+        // **A test, and an app that was given its machine, open no mDNS socket.** The core opens one also when
+        // it was given an address, and macOS then asks whether the app may use the local network. The core
+        // reads this once, so it is set before anything else.
+        if Launch.isUnitTest || !Launch.looksAtNetwork { setenv("KM_NO_MDNS", "1", 1) }
         if Launch.isUnitTest {
             NSApplication.shared.setActivationPolicy(.prohibited)
             NSApplication.shared.run()
@@ -114,7 +118,14 @@ struct WindowPlace: NSViewRepresentable {
 
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
-            window?.setFrameAutosaveName(name)
+            window?.setFrameUsingName(name)
+            // SwiftUI puts a new window in the middle of the screen after this. With the name set already,
+            // the middle would be kept in place of what was there.
+            Task { [weak self] in
+                guard let self, let window else { return }
+                window.setFrameUsingName(name)
+                window.setFrameAutosaveName(name)
+            }
         }
     }
 }

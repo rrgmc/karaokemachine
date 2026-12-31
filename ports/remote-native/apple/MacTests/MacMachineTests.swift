@@ -11,6 +11,8 @@ final class MacMachineTests: XCTestCase {
         guard let address = ProcessInfo.processInfo.environment["MACHINE"], !address.isEmpty else {
             throw XCTSkip("no machine")
         }
+        // Without it, macOS would ask whether the app may use the local network.
+        XCTAssertNotNil(getenv("KM_NO_MDNS"))
         let folder = URL.temporaryDirectory.appending(path: "mac-tests-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: folder) }
         let app = MacModel(store: RemoteStore(languages: ["en"]))

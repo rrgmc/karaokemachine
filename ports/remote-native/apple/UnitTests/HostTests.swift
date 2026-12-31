@@ -117,9 +117,14 @@ final class HostTests: XCTestCase {
     // MARK: The sidebar
 
     func testTheSidebarHasTheListsAndNoEntryForThePlayer() {
-        XCTAssertEqual(
-            SidebarEntry.entries(store.tabs),
-            [.list(.songs), .list(.artists), .list(.favorites), .screen(.queue), .screen(.host), .screen(.setup)])
+        var entries: [SidebarEntry] = [
+            .list(.songs), .list(.artists), .list(.favorites), .screen(.queue), .screen(.host),
+        ]
+        #if os(iOS)
+        // On a Mac it is the Settings window.
+        entries.append(.screen(.setup))
+        #endif
+        XCTAssertEqual(SidebarEntry.entries(store.tabs), entries)
         XCTAssertEqual(SidebarEntry.shown(.songs, .artists), .list(.artists))
         XCTAssertEqual(SidebarEntry.shown(.now, .songs), .screen(.queue))
     }

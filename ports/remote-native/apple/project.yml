@@ -180,6 +180,9 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.rrgmc.karaokemachine.remotenative.mactests
+        # XcodeGen takes the target's name for the host, and the app is called KM Native.
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/KM Native.app/Contents/MacOS/KM Native
+        BUNDLE_LOADER: $(TEST_HOST)
         GENERATE_INFOPLIST_FILE: true
         FRAMEWORK_SEARCH_PATHS: $(BUILT_PRODUCTS_DIR)
         CODE_SIGN_STYLE: Manual

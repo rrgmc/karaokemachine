@@ -31,7 +31,7 @@ final class MacAppTests: XCTestCase {
         try FileManager.default.createDirectory(at: theirs, withIntermediateDirectories: true)
         for name in names { try Data(name.utf8).write(to: theirs.appending(path: name)) }
 
-        // A port where nothing listens, so that nobody is looked for on the network.
+        XCTAssertNotNil(getenv("KM_NO_MDNS"), "a test looks for nobody on the network")
         let session = try await Session.open(
             config: SessionConfig(
                 dataFolder: mine.path(percentEncoded: false), languages: ["en"], machine: "127.0.0.1:9"))
@@ -146,16 +146,36 @@ final class MacAppTests: XCTestCase {
     func testTheWindowComesBackWhereItWas() async {
         let name = "mac-tests-\(UUID().uuidString)"
         defer { NSWindow.removeFrame(usingName: name) }
-        let first = MacWindow(Color.clear.background(WindowPlace(name: name)))
+        let first = MacWindow(Color.clear.background(WindowPlace(name: name)), size: nil)
         await first.settle()
         let place = NSRect(x: 60, y: 80, width: 820, height: 610)
         first.window.setFrame(place, display: false)
         first.window.saveFrame(usingName: name)
+        // Two windows cannot have one name.
+        first.window.setFrameAutosaveName("")
         first.close()
         await first.settle()
-        let second = MacWindow(Color.clear.background(WindowPlace(name: name)))
+        let second = MacWindow(Color.clear.background(WindowPlace(name: name)), size: nil)
         defer { second.close() }
         await second.settle()
         XCTAssertEqual(second.window.frame, place)
+    }
+
+    // MARK: What a window shows
+
+    /// The rows of the sidebar, and the folder that a command opens over the list.
+    func testTheWindowHasItsSidebarAndOpensAFolder() async throws {
+        let evening = await Evening.open(language: "en")
+        let window = MacWindow(MainView(app: evening.app))
+        defer { window.close() }
+        await window.settle()
+        let tables = window.views(of: NSTableView.self)
+        XCTAssertEqual(tables.first?.numberOfRows, 5, "songs, artists, favorites, queue and host")
+        evening.app.store.show(.favorites)
+        await window.settle()
+        XCTAssertEqual(window.window.title, "Favorites")
+        evening.app.screens.songs?.path = [.folder(1, name: "Duets")]
+        for _ in 0..<30 where window.window.title != "Duets" { await window.settle(.milliseconds(100)) }
+        XCTAssertEqual(window.window.title, "Duets")
     }
 }
