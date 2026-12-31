@@ -126,6 +126,12 @@ tools/cmd/km-package-builder/debian-tools/* text eol=lf
 # ...and the library package's, a third line for the same reason.
 crates/machine/km-library/debian/* text eol=lf
 
+# The license texts that the apps show. `km-licenses` parts them at empty lines, and with CRLF it
+# finds none, so a Windows build would show an empty page.
+crates/platform/km-licenses/texts/*.txt text eol=lf
+LICENSE-MIT    text eol=lf
+LICENSE-APACHE text eol=lf
+
 # Dockerfiles. A trailing CR turns a line-continuation backslash into an argument, so the long
 # `RUN apt-get install … \` blocks in tools/platform/linux/Dockerfile fail on a CRLF checkout.
 Dockerfile   text eol=lf
