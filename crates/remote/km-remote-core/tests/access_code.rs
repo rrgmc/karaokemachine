@@ -5,6 +5,10 @@
 //! server, and `km-api`'s double of a machine.
 //!
 //! Both bind an ephemeral loopback port, by `No test binds a non-loopback address`.
+//!
+//! A build without the pages has no server and no cookie, and `km-remote-native` holds the same for it.
+
+#![cfg(feature = "pages")]
 
 use std::net::{Ipv4Addr, SocketAddr};
 use std::sync::Arc;
