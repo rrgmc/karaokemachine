@@ -79,7 +79,7 @@ final class FindASong: XCTestCase {
         // The rows stand still before one is read.
         sleep(2)
         let shown = try XCTUnwrap(
-            (1105...1149).first { rows("\($0)").firstMatch.exists && rows("\($0)").firstMatch.isHittable }
+            (1085...1149).first { rows("\($0)").firstMatch.exists && rows("\($0)").firstMatch.isHittable }
                 .map(String.init))
         let height = rows(shown).firstMatch.frame.minY
 
