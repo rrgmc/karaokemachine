@@ -156,6 +156,8 @@ private fun WideSidebar(store: RemoteStore, entries: List<SidebarEntry>, shown: 
 
 @Composable
 private fun Rail(store: RemoteStore, entries: List<SidebarEntry>, shown: SidebarEntry) {
+    // The rail is 80 wide.
+    val style = nameStyle(entries.map { it.title(store.words) }, room = 72.dp)
     NavigationRail(
         containerColor = palette.surface,
         windowInsets = barInsets.only(WindowInsetsSides.Vertical + WindowInsetsSides.Start),
@@ -172,7 +174,7 @@ private fun Rail(store: RemoteStore, entries: List<SidebarEntry>, shown: Sidebar
                     icon = {
                         BadgedBox({ store.countAt(entry)?.let { Count(it) } }) { Mark(entry.icon, size = 24.dp) }
                     },
-                    label = { TabName(entry.title(store.words)) },
+                    label = { Text(entry.title(store.words), maxLines = 1, style = style) },
                 )
             }
         }

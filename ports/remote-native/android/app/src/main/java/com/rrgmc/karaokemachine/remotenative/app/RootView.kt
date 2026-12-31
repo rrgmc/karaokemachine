@@ -14,11 +14,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationItemIconPosition
@@ -41,8 +40,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.rrgmc.karaokemachine.remotenative.R
 import com.rrgmc.karaokemachine.remotenative.favorites.FavoritesHost
 import com.rrgmc.karaokemachine.remotenative.machine.FirstStartScreen
@@ -168,26 +169,35 @@ private fun TabBar(store: RemoteStore) {
             }
         }
     } else {
+        val tabs = store.tabs
+        val width = LocalWindowInfo.current.containerDpSize.width
+        // Material keeps eight between the tabs, and a name does not touch the next one.
+        val room = (width - 8.dp * (tabs.size - 1)) / tabs.size - 4.dp
+        val style = nameStyle(tabs.map { it.title(store.words) }, room)
         NavigationBar {
-            store.tabs.forEach { tab ->
+            tabs.forEach { tab ->
                 NavigationBarItem(
                     selected = tab == store.tab,
                     onClick = { press(tab) },
                     icon = { icon(tab) },
-                    label = { TabName(tab.title(store.words)) },
+                    label = { Text(tab.title(store.words), maxLines = 1, style = style) },
                 )
             }
         }
     }
 }
 
-/** One line: five tabs leave a long name less than its width, and it would break inside the word. */
+/**
+ * The style of names under icons, small enough that the longest of them has one line in [room]. They all
+ * have one size. A long name would break inside the word, because five tabs leave it less than its width.
+ */
 @Composable
-internal fun TabName(name: String) {
-    val largest = LocalTextStyle.current.fontSize
-    val smallest = with(LocalDensity.current) { 10.dp.toSp() }
-    val size = TextAutoSize.StepBased(minOf(smallest.value, largest.value).sp, largest)
-    Text(name, Modifier.padding(horizontal = 4.dp), autoSize = size, maxLines = 1)
+internal fun nameStyle(names: List<String>, room: Dp): TextStyle {
+    val style = MaterialTheme.typography.labelMedium
+    val measurer = rememberTextMeasurer()
+    val longest = names.maxOf { measurer.measure(it, style, maxLines = 1).size.width }
+    val share = with(LocalDensity.current) { room.toPx() / longest }.coerceAtMost(1f)
+    return style.copy(fontSize = style.fontSize * share, letterSpacing = style.letterSpacing * share)
 }
 
 /** How many songs are in the queue. In the app's color: red would say that something is wrong. */
