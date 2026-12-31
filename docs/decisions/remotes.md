@@ -2563,16 +2563,16 @@ row push the song's words away. On a row the circle is 34 dp on Android, close t
 answers a finger is as large as the row allows without two of them touching. This holds for the apps on every
 platform.
 
-**A tab has no title bar.** The chosen tab says the name already, or the entry of the sidebar, and the height
-goes to the rows. A screen reader still hears the name when the screen opens. A screen that opens over a tab
+**On Android a tab has no title bar.** The chosen tab says the name already, or the entry of the sidebar, and
+the height goes to the rows. A screen reader still hears the name when the screen opens. A screen that opens over a tab
 has a small bar with its title and the way back.
 
 **On Android the top looks like the web page's**: the switch is a filled track, and the search box and the
 pickers are filled and rounded, with amber over the favorites. Material's own search bar and outlined boxes
 look like any other app. The iPhone, the iPad and the Mac keep their platform's controls there.
 
-**On Android Setup has no choice of packages.** One more list of switches makes Setup harder to read, and
-hardly anybody hides a package. The Rust core still keeps the choice.
+**On Android Setup has no choice of packages.** It is one more list to understand, and the search finds a song
+with every package in it. The Rust core still keeps the choice.
 
 **Key and tempo keep the web page's shape**, two round buttons with the value between them. The iOS
 stepper has no room for the value, and each half of it is 32 points high. A touch target there is at
