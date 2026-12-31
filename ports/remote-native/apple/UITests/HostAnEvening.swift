@@ -62,6 +62,64 @@ final class HostAnEvening: XCTestCase {
         try await machine.endTheEvening()
     }
 
+    /// The host closes the requests, moves one singer to another phone, merges two and removes the last.
+    func testTheHostKeepsTheSingersInOrder() async throws {
+        let machine = try Machine.fromEnvironment()
+        continueAfterFailure = false
+        try await machine.takeHostCode()
+        let names = ["Lia", "Theo"].map { "\($0) \(Int.random(in: 100...999))" }
+        for name in names {
+            let guest = try await machine.guest(name)
+            for number in ["1031", "1032"] { try await machine.ask(guest, for: number) }
+        }
+        app.launchArguments = [
+            "-folder", "singers-\(UUID().uuidString)", "-AppleLanguages", "(en)", "-machine", machine.address,
+        ]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["list-count"].waitForExistence(timeout: 60), "the songs are copied")
+        app.open("setup", "Setup")
+        app.enterHostCode()
+        app.open("host", "Host")
+        app.buttons["Singers"].firstMatch.tap()
+
+        app.buttons["host-accepting"].tap()
+        XCTAssertTrue(app.saying("Requests are closed.").waitForExistence(timeout: 10))
+        let refused = try? await machine.guest("Late")
+        if let refused {
+            let asked: Void? = try? await machine.ask(refused, for: "1033")
+            XCTAssertNil(asked, "a phone cannot ask")
+        }
+        app.buttons["host-accepting"].tap()
+        XCTAssertTrue(app.saying("Phones can ask for songs.").waitForExistence(timeout: 10))
+
+        choose("Move to another phone", for: names[0])
+        XCTAssertTrue(app.saying("Enter “\(names[0])” on the other phone.").waitForExistence(timeout: 10))
+
+        choose("Merge into", for: names[0])
+        app.buttons[names[1]].firstMatch.tap()
+        XCTAssertTrue(singer(names[0]).waitForNonExistence(timeout: 10), "one singer is left of the two")
+        XCTAssertTrue(app.saying("\(names[1]), 0 sung, 2 in the queue, 2 waiting").waitForExistence(timeout: 10))
+
+        choose("Remove", for: names[1])
+        XCTAssertTrue(app.saying("Remove \(names[1]) and their songs?").waitForExistence(timeout: 10))
+        app.buttons.matching(NSPredicate(format: "label == 'Remove'")).allElementsBoundByIndex
+            .last { $0.isHittable }?.tap()
+        XCTAssertTrue(singer(names[1]).waitForNonExistence(timeout: 10), "and then none")
+        try await machine.endTheEvening()
+    }
+
+    private func singer(_ name: String) -> XCUIElement {
+        app.collectionViews.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
+    }
+
+    /// Opens a singer's ⋯ menu, and presses one of its entries.
+    private func choose(_ action: String, for name: String) {
+        let row = app.collectionViews.cells.containing(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
+        for _ in 0..<6 where !(row.exists && row.isHittable) { app.swipeUp(velocity: .slow) }
+        row.buttons["Show more controls"].firstMatch.tap()
+        app.buttons[action].firstMatch.tap()
+    }
+
     /// With large text the box and its button share a line only while the box is narrow.
     func testACodeIsTypedInLargeText() async throws {
         let machine = try Machine.fromEnvironment()

@@ -23,7 +23,8 @@ DIST_SCRIPT='app-test'
 
 PORT=ports/remote-native/apple
 tests=(-only-testing:UnitTests -only-testing:UITests/FindASong -only-testing:UITests/SingASong
-       -only-testing:UITests/KeepASong -only-testing:UITests/HostAnEvening)
+       -only-testing:UITests/KeepASong -only-testing:UITests/HostAnEvening
+       -only-testing:UITests/NarrowWindow -only-testing:UITests/ChangeTheLanguage)
 name=""
 pictures=""
 while [ $# -gt 0 ]; do
