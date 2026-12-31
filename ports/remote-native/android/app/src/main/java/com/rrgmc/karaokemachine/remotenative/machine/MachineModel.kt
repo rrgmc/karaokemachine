@@ -14,6 +14,8 @@ import com.rrgmc.karaokemachine.remotenative.core.Tone
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /** Finding, naming and copying from the machine, for the first start and for the Setup screen. */
 @Stable
@@ -32,6 +34,11 @@ class MachineModel(private val store: RemoteStore) {
 
     /** What is typed in the address box. */
     var address by mutableStateOf("")
+
+    /** An address that somebody asked for, until its turn comes. */
+    private var wanted by mutableStateOf<String?>(null)
+    private val turn = Mutex()
+    val isConnecting: Boolean get() = work == Work.Connecting || wanted != null
 
     /** Whether the first start has looked for a machine, and may say that it found none. */
     var hasLooked by mutableStateOf(false)
@@ -73,12 +80,23 @@ class MachineModel(private val store: RemoteStore) {
 
     fun search() = start(Work.Searching) { it.search() }
 
-    /** Uses the address in the box, and empties the box when somebody answers there. */
+    /**
+     * Uses the address in the box, and empties the box when somebody answers there. **It waits for a step
+     * that is running**, because a search that ended later could move away from this address.
+     */
     fun connect() {
-        val typed = address
+        val isWaiting = wanted != null
+        wanted = address
+        if (isWaiting) return
         store.scope.launch {
-            act(Work.Connecting) { it.connect(typed) }
-            if (card?.connection?.online == true || store.hasSongs) address = ""
+            turn.withLock {
+                val typed = wanted ?: return@withLock
+                wanted = null
+                perform(Work.Connecting) { it.connect(typed) }
+                val isThere = card?.connection?.online == true || store.hasSongs
+                // Unless somebody typed another in the meantime.
+                if (isThere && address == typed) address = ""
+            }
         }
     }
 
@@ -91,8 +109,17 @@ class MachineModel(private val store: RemoteStore) {
         store.scope.launch { act(work, step) }
     }
 
+    /** Does nothing while another step is running. The buttons are off then. */
     private suspend fun act(work: Work, step: suspend (SessionInterface) -> MachineAnswer) {
-        if (this.work != null) return
+        if (!turn.tryLock()) return
+        try {
+            perform(work, step)
+        } finally {
+            turn.unlock()
+        }
+    }
+
+    private suspend fun perform(work: Work, step: suspend (SessionInterface) -> MachineAnswer) {
         this.work = work
         // The first start shows what a step came to, so that only a refusal needs the snackbar.
         val screenTells = !store.hasSongs
