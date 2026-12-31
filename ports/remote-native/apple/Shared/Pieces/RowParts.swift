@@ -3,12 +3,12 @@ import SwiftUI
 /// A singer's name, in the one color that this singer has everywhere.
 struct Singer: Equatable {
     let name: String
-    /// The singer's number at the machine, or none for a name with no singer behind it.
-    let id: UInt64?
+    /// Which of the eight colors, from 0, as the core says it. None for a name with no singer behind it.
+    let color: Int?
 
-    var color: Color {
-        guard let id else { return Color(.textDim) }
-        return Color(Self.colors[Int(id % UInt64(Self.colors.count))])
+    private var ink: Color {
+        guard let color, Self.colors.indices.contains(color) else { return Color(.textDim) }
+        return Color(Self.colors[color])
     }
 
     private static let colors: [ColorResource] = [
@@ -17,7 +17,7 @@ struct Singer: Equatable {
 
     /// The name as part of a longer line.
     var text: Text {
-        Text(verbatim: name).foregroundStyle(color).fontWeight(.semibold)
+        Text(verbatim: name).foregroundStyle(ink).fontWeight(.semibold)
     }
 }
 
@@ -27,6 +27,9 @@ struct RowAction: Identifiable {
     let title: String
     let icon: ImageResource
     var isDestructive = false
+    /// False for an entry that can do nothing here, where the row itself shows why: the first song cannot
+    /// move up.
+    var isEnabled = true
     var unavailable: String?
     let perform: () -> Void
 
@@ -45,7 +48,7 @@ struct RowActionItems: View {
                 if let reason = action.unavailable { Text(verbatim: reason) }
                 Image(action.icon)
             }
-            .disabled(action.unavailable != nil)
+            .disabled(!action.isEnabled || action.unavailable != nil)
         }
     }
 }

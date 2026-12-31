@@ -28,12 +28,13 @@ press Run in Xcode, which signs with the team in `project.yml`.
 | `Shared/App/` | the frame: the store, the tabs, the banner, the words and the local network permission |
 | `Shared/Screens/` | one file for each screen |
 | `Shared/Machine/`, `Shared/Songs/` | what those screens are made of |
+| `Shared/Sing/` | adding songs, the player card's values, the singers, the access code, and what a lost machine leaves |
 | `Shared/Pieces/` | the buttons, rows, filters, banners, player and states that every screen is made of |
 | `Shared/Gallery/` | every piece with its samples, in a debug build |
 | `Shared/Generated/` | the icons and colors, from `cargo km-native-assets`. Never edit them |
 | `iOS/` | the app's start, and the two texts that the system shows |
-| `UnitTests/` | the store and the lists, with a made-up session |
-| `UITests/` | the path from the first start to a found song, and Apple's accessibility audit over the gallery |
+| `UnitTests/` | the store, the lists and singing, with a made-up session |
+| `UITests/` | the path from the first start to a found song, a song that is queued, moved and removed, and Apple's accessibility audit over the gallery |
 | `Frameworks/`, `Bindings/` | the Rust core and its Swift bindings. The build script writes them, and git ignores them |
 
 **`Shared` compiles for macOS too, so it has no UIKit.** `SharedMac` is the target that checks this.
@@ -48,8 +49,13 @@ press Run in Xcode, which signs with the team in `project.yml`.
 - **An action goes through `store.ask { try await $0.pause() }`.** It answers `nil` after a failure, whose
   sentence is then in the banner. When an answer has a `said`, call `store.say(answer.said)`. The short
   answer on a song's row is `store.mark(number, …)`.
+- **A press on the player goes through `store.adjust`, and one on the queue through `store.change`.** Both
+  hold what is shown until the machine has answered, so an update that left before the press does not take
+  it back.
+- **What the machine tells is drawn only while `store.reach` is `.here`.** Otherwise the screen is
+  `MachineAway`. *Songs* and *Setup* go on, because they are about this device.
 - **What the access level hides follows `store.offers`.** It offers nothing until the machine said what
-  this phone may do.
+  this phone may do. The store asks again at each change of `store.tab`.
 - **What one screen alone shows is in a model of its own**, as `SongsModel` is. A list of songs reads its
   rows again when `store.songsVersion` changes. A step that changes them, such as a favorite, calls
   `store.songsChanged()`.
@@ -62,7 +68,8 @@ press Run in Xcode, which signs with the team in `project.yml`.
   override ends the app, so a screen adds the ones it makes.
 
 A debug build takes `-machine <address>` and `-folder <name>`, which leave the network and the app's own
-data alone, and `-stage <name>` for a moment that is hard to bring about. `iOS/App.swift` lists them.
+data alone, `-tab <name>` to open on a tab, and `-stage <name>` for a moment that is hard to bring about.
+`iOS/App.swift` lists them.
 
 ## Rules for a piece
 

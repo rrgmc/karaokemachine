@@ -2501,6 +2501,9 @@ The entries above describe the web pages. The native remote follows them except 
 | [Setup and Host are marks with no word](#setup-is-a-fourth-tab-and-it-is-the-narrow-one) | Every tab has a word | Both platforms ask for one, and their tab bars give each tab the same width |
 | Amber marks as bright as a shape can be | A darker amber for the star, a folder and the progress bar, in the light set | A mark needs 3:1 against what is behind it |
 | The offline strip collapses after eight seconds of red | It turns into a quiet line, and stays until the machine answers | An app has no dot at the top that says the same |
+| *Now* and *Queue* keep the last song and queue under the strip | They say that the machine is not reachable, and show neither | Both are the machine's, and old ones look like the present. The songs are on the device, so *Songs* goes on |
+| The demo button is there at all times, and disabled while a song plays | It is there while nothing plays | A disabled control says why, and that sentence would stand over the key and the tempo of every song |
+| A song of the queue moves one place for each press | It can also be dragged to its place, and removed or taken back by a swipe | Both platforms use these gestures for a list. The ⋯ menu keeps every step, for whoever cannot drag |
 | The row somebody was at is kept for an hour | It is kept for two, like the filters | One file holds both, so they have one age |
 | One column at every size | A sidebar and a player bar on tablets and the Mac | There is room to keep what is playing in view |
 

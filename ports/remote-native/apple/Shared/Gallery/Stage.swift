@@ -5,7 +5,7 @@ import SwiftUI
 /// A moment of the app that a real machine does not bring about when it is wanted. `-stage <name>`
 /// opens one, and `UITests/ScreenPictures.swift` saves a picture of each.
 enum Stage: String, CaseIterable {
-    case looking, none, several, denied, copying, failed
+    case looking, none, several, denied, copying, failed, lost
 
     @MainActor fileprivate func open(_ store: RemoteStore) async {
         let session = FakeSession()
@@ -27,10 +27,16 @@ enum Stage: String, CaseIterable {
                 FoundMachine(address: "http://192.168.1.5:8177", name: "Living Room"),
                 FoundMachine(address: "http://192.168.1.7:8177", name: nil),
             ]
+        case .lost:
+            session.packageList = [Samples.package]
+            session.held = Connection(
+                online: false, address: home.address, name: home.name,
+                reason: "The karaoke machine is not answering.", hasDemo: true, hasSongBook: false)
+            store.tab = .now
         }
         await store.open { session }
         switch self {
-        case .looking, .none, .several, .denied: break
+        case .looking, .none, .several, .denied, .lost: break
         case .copying:
             await session.tell(.connection(connection: home))
             await session.tell(.copying(progress: .songs(copied: 460, of: 1200)))
