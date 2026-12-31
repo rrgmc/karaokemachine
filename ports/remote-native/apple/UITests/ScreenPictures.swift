@@ -34,6 +34,12 @@ final class ScreenPictures: XCTestCase {
                 if stage == "none" || stage == "several" { sleep(5) }
                 try save("first-start-\(stage)")
             }
+            let app = XCUIApplication()
+            app.launchArguments = arguments + ["-stage", "lost"]
+            app.launch()
+            // The strip waits for five seconds.
+            sleep(6)
+            try save("lost")
         }
     }
 
@@ -67,7 +73,16 @@ final class ScreenPictures: XCTestCase {
             app.buttons[look == "dark" ? portuguese : english].firstMatch.tap()
         }
         tab("Now", "Tocando")
-        try save("not-ready")
+        try save("now")
+        tab("Queue", "Fila")
+        try save("queue")
+        let transport = app.collectionViews.buttons["transport"].firstMatch
+        if transport.exists {
+            transport.tap()
+            try save("queue-transport")
+        }
+        app.swipeUp()
+        try save("queue-scrolled")
         tab("Setup", "Configuração")
         try save("setup")
         app.swipeUp()

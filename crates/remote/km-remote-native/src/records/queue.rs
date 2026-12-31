@@ -1,7 +1,7 @@
 use km_remote_flows::queue;
 use km_remote_flows::singers::color_of;
 
-use super::{Said, count, id};
+use super::{Said, count, from_count, id};
 
 /// A song that waits in the queue.
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
@@ -58,6 +58,11 @@ pub enum QueueMove {
     Up,
     /// One place later.
     Down,
+    /// To this place, counted from 1 as [`QueueRow::place`] is. It is for a row that somebody drags.
+    To {
+        /// The place that the entry takes.
+        place: i32,
+    },
     /// Out of the queue.
     Remove,
 }
@@ -67,6 +72,7 @@ impl From<QueueMove> for queue::QueueMove {
         match change {
             QueueMove::Up => Self::Up,
             QueueMove::Down => Self::Down,
+            QueueMove::To { place } => Self::To(from_count(place.saturating_sub(1))),
             QueueMove::Remove => Self::Remove,
         }
     }

@@ -109,6 +109,7 @@ struct MiniTransport: View {
                     ) {
                         withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { isOpen.toggle() }
                     }
+                    .accessibilityIdentifier("transport")
                 }
             }
             if let transport, isOpen {
