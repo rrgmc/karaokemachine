@@ -58,7 +58,8 @@ class ScreenPictures {
         compose.onNode(hasScrollToIndexAction()).performScrollToIndex(12)
         save("songs-scrolled")
         val search = compose.onNode(hasSetTextAction())
-        search.performTextInput("lantern")
+        // Whatever songs the machine has: this one finds itself.
+        search.performTextInput(store.songs.list.songs.first().title)
         compose.waitUntil(20_000) { store.songs.list.count in 1..49 }
         save("songs-search")
         Espresso.closeSoftKeyboard()
