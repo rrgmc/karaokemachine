@@ -10,6 +10,7 @@ struct RootView: View {
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var width
     @Environment(\.verticalSizeClass) private var height
+    @Environment(\.dynamicTypeSize) private var textSize
     #endif
     @State private var screens: ScreenModels
 
@@ -53,9 +54,12 @@ struct RootView: View {
 
     /// Whether there is room for the sidebar. An iPad in a narrow split window has the tabs of a phone, and
     /// so has a large phone on its side, which is as wide and has no height for the player bar.
+    ///
+    /// The five largest sizes of text have the tabs too: a sidebar breaks each of its words there, and the
+    /// player bar takes a third of the screen.
     private var isWide: Bool {
         #if os(iOS)
-        width == .regular && height == .regular
+        width == .regular && height == .regular && !textSize.isAccessibilitySize
         #else
         true
         #endif
