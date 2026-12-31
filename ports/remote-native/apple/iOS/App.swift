@@ -65,8 +65,10 @@ struct KaraokeRemoteNativeApp: App {
         for layout in [
             bar.stackedLayoutAppearance, bar.inlineLayoutAppearance, bar.compactInlineLayoutAppearance,
         ] {
-            layout.normal.badgeBackgroundColor = UIColor(resource: .action)
-            layout.selected.badgeBackgroundColor = UIColor(resource: .action)
+            for state in [layout.normal, layout.selected] {
+                state.badgeBackgroundColor = UIColor(resource: .action)
+                state.badgeTextAttributes = [.foregroundColor: UIColor(resource: .onAction)]
+            }
         }
         UITabBar.appearance().standardAppearance = bar
     }

@@ -10,7 +10,8 @@
 #                                                                    # a picture of each screen instead
 #
 # It compiles the Swift and not the Rust core, so run build.sh first. The machine it talks to is
-# `km-api`'s double on a loopback port, or the one that MACHINE names. A simulator that was off is turned off again.
+# `km-api`'s double on a loopback port, or the one that MACHINE names. A simulator that was off is
+# turned off again.
 
 set -euo pipefail
 

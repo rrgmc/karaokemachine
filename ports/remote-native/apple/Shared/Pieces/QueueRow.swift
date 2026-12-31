@@ -41,8 +41,8 @@ struct QueueRow: View {
                 Capsule().fill(Color(.nowMark)).frame(width: 3).padding(.vertical, 6).offset(x: -9)
             }
         }
+        // No menu by long press: that is how a row is picked up to drag it.
         .contentShape(.rect)
-        .rowMenu(actions)
     }
 
     private var words: some View {
