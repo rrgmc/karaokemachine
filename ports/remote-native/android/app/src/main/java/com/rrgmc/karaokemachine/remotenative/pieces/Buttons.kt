@@ -3,6 +3,7 @@ package com.rrgmc.karaokemachine.remotenative.pieces
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonColors
@@ -144,7 +145,13 @@ fun Unavailable(
     Column(modifier) {
         control(reason == null)
         if (reason != null) {
-            Text(reason, color = palette.textDim, style = MaterialTheme.typography.bodyMedium)
+            Text(
+                reason,
+                // Off the area of the control above it, which a touch could otherwise miss at the edge.
+                Modifier.padding(top = 2.dp),
+                color = palette.textDim,
+                style = MaterialTheme.typography.bodyMedium,
+            )
         }
     }
 }
