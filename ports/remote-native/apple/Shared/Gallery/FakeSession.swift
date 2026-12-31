@@ -22,10 +22,20 @@ final class FakeSession: Session, @unchecked Sendable {
     /// What a search, an address or a copy answers with. Without one, the step never answers.
     var machineAnswer: (@Sendable (FakeSession) -> MachineAnswer)?
 
+    /// What the calls of singing answer with. Without one, the call ends the test.
+    var pressed: (@Sendable (Control) async throws -> ControlAnswer)!
+    var moved: (@Sendable (Int64, QueueMove) async throws -> QueueAnswer)!
+    var added: (@Sendable (Int32, SongAction, Bool) async throws -> SongAnswer)!
+    var withdrawn: (@Sendable (Int64) async throws -> WithdrawAnswer)!
+    var named: (@Sendable (String) async throws -> NamingAnswer)!
+    var chosen: (@Sendable (Int64) async throws -> PhoneSingers)!
+    var coded: (@Sendable (String) async throws -> CodeAnswer)!
+
     private let lock = NSLock()
     private var listenerHeld: (any SessionListener)?
     private var placesHeld: [ListPlace] = []
     private var resumesHeld = 0
+    private var opensHeld = 0
 
     init() { super.init(noHandle: NoHandle()) }
 
@@ -35,6 +45,8 @@ final class FakeSession: Session, @unchecked Sendable {
     /// Each place that was kept, oldest first.
     var places: [ListPlace] { lock.withLock { placesHeld } }
     var resumes: Int { lock.withLock { resumesHeld } }
+    /// How many times a screen was opened.
+    var opens: Int { lock.withLock { opensHeld } }
 
     var card: MachineCard {
         MachineCard(
@@ -53,6 +65,7 @@ final class FakeSession: Session, @unchecked Sendable {
     override func connection() -> Connection { held }
     override func follow(listener: any SessionListener) throws { lock.withLock { listenerHeld = listener } }
     override func resume() { lock.withLock { resumesHeld += 1 } }
+    override func screenOpened() { lock.withLock { opensHeld += 1 } }
     override func packages() async throws -> [PackageSetting] { packageList }
     override func showPackage(id: String, shown: Bool) async throws -> Said {
         packageList = packageList.map {
@@ -71,6 +84,18 @@ final class FakeSession: Session, @unchecked Sendable {
     override func useMachine(address: String) async throws -> MachineAnswer { try await answer() }
     override func copySongs() async throws -> MachineAnswer { try await answer() }
     override func browse(request: BrowseRequest) async throws -> Browse { try await reader(request) }
+    override func control(control: Control) async throws -> ControlAnswer { try await pressed(control) }
+    override func changeQueue(entry: Int64, change: QueueMove) async throws -> QueueAnswer {
+        try await moved(entry, change)
+    }
+    override func addSong(number: Int32, action: SongAction, sure: Bool) async throws -> SongAnswer {
+        try await added(number, action, sure)
+    }
+    override func withdraw(request: Int64) async throws -> WithdrawAnswer { try await withdrawn(request) }
+    override func nameSinger(name: String) async throws -> NamingAnswer { try await named(name) }
+    override func addSinger(name: String) async throws -> NamingAnswer { try await named(name) }
+    override func chooseSinger(id: Int64) async throws -> PhoneSingers { try await chosen(id) }
+    override func enterCode(code: String) async throws -> CodeAnswer { try await coded(code) }
     override func place() -> ListPlace? { startingPlace }
     override func keepPlace(request: BrowseRequest, row: Int32) async throws {
         lock.withLock { placesHeld.append(ListPlace(request: request, row: row)) }

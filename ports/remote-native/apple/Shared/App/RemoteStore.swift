@@ -17,6 +17,15 @@ final class RemoteStore {
         case open
     }
 
+    /// Whether *Now* and *Queue* have something true to show.
+    enum Reach {
+        /// The machine answers, or was silent for less than the strip's wait.
+        case here
+        /// Nothing is known yet, or it is tried again after it was lost.
+        case trying
+        case lost
+    }
+
     /// How long things wait. A test makes them short.
     struct Waits {
         /// Before a machine that does not answer is worth a word. A phone that comes back to the front
@@ -26,6 +35,8 @@ final class RemoteStore {
         var lost = Duration.seconds(8)
         var notice = NoticeBanner.duration
         var badge = Duration.seconds(3)
+        /// After the answer to a press, for the updates that were on their way. See `Held`.
+        var settling = Duration.milliseconds(500)
     }
 
     private(set) var phase = Phase.opening
@@ -35,9 +46,11 @@ final class RemoteStore {
     // What the session tells, each the newest.
     private(set) var connection = Connection(
         online: false, address: nil, name: nil, reason: nil, hasDemo: false, hasSongBook: false)
-    private(set) var now: NowCard?
+    private var card = Held<NowCard?>(nil)
+    var now: NowCard? { card.shown }
     private(set) var position: PositionRecord?
-    private(set) var queue: [QueueRecord] = []
+    private var line = Held<[QueueRecord]>([])
+    var queue: [QueueRecord] { line.shown }
     private(set) var waiting: [WaitingSong] = []
     private(set) var singers: PhoneSingers?
     private(set) var mySongs: MySongs?
@@ -53,7 +66,9 @@ final class RemoteStore {
     private(set) var isNetworkDenied = false
 
     /// The tab on the screen.
-    var tab = AppTab.songs
+    var tab = AppTab.songs {
+        didSet { if tab != oldValue { session?.screenOpened() } }
+    }
     /// The list that another tab wants on the Songs tab, until it is there.
     var askedMode: BrowseMode?
 
@@ -62,6 +77,12 @@ final class RemoteStore {
     private(set) var strip: ConnectionStrip.State?
     /// The answer on each row that was just pressed, by the song's number.
     private(set) var badges: [Int32: RowBadge.Answer] = [:]
+    /// The question on each row whose song is in the queue already. It stays until somebody answers.
+    var questions: [Int32: String] = [:]
+    /// The songs that are being added, so that a second tap on a row adds nothing twice.
+    var adding: Set<Int32> = []
+    /// From the moment the strip appears until the machine answers again.
+    private var isLost = false
 
     private let waits: Waits
     private let network: LocalNetwork?
@@ -152,6 +173,33 @@ final class RemoteStore {
         }
     }
 
+    // MARK: Pressing
+
+    /// A press on the key, the tempo, the volume or the melody. The card stands still until it is over.
+    func adjust(_ control: Control) async {
+        card.press()
+        let answer = await ask { try await $0.control(control: control) }
+        // A machine that did not answer sends an empty card. The strip says it better.
+        if let now = answer?.now, now.online { card.answer(now) }
+        if let said = answer?.said { say(said) }
+        release { $0.card.release() }
+    }
+
+    /// Moves or removes a song of the queue. `expected` is the queue as somebody dragged it.
+    func change(_ entry: Int64, _ change: QueueMove, expecting expected: [QueueRecord]? = nil) async {
+        let before = queue
+        line.press(expecting: expected)
+        let answer = await ask { try await $0.changeQueue(entry: entry, change: change) }
+        // No answer, or one from a machine that is gone, leaves the queue as it was.
+        line.answer(connection.online ? answer?.queue ?? before : before)
+        if let said = answer?.said { say(said) }
+        release { $0.line.release() }
+    }
+
+    private func release(_ held: @escaping @MainActor (RemoteStore) -> Void) {
+        _ = after(waits.settling, held)
+    }
+
     // MARK: What this phone may do
 
     var offers: Offers { access?.offers ?? .none }
@@ -161,9 +209,15 @@ final class RemoteStore {
 
     // MARK: The connection
 
+    var reach: Reach {
+        if isLost { return strip == nil ? .trying : .lost }
+        return now?.online == true ? .here : strip == nil ? .trying : .lost
+    }
+
     private func connectionChanged() {
         if connection.online {
             settleStrip()
+            isLost = false
             isNetworkDenied = false
             network?.stop()
             return
@@ -172,6 +226,7 @@ final class RemoteStore {
         if stripMoves == nil {
             stripMoves = after(waits.trying) { store in
                 store.strip = store.lostStrip
+                store.isLost = true
                 store.stripMoves = store.after(store.waits.lost) { $0.strip = $0.quietStrip }
             }
         } else if strip != nil {
@@ -227,11 +282,13 @@ extension RemoteStore: SessionListener {
             self.connection = connection
             connectionChanged()
         case .now(let now):
-            self.now = now
+            card.hear(now)
+            // The card holds a newer position than the last one told.
+            position = now.position
         case .position(let position):
             self.position = position
         case .queue(let queue):
-            self.queue = queue
+            line.hear(queue)
         case .waiting(let waiting):
             self.waiting = waiting
         case .singers(let singers):

@@ -90,12 +90,14 @@ impl Flows {
     /// Refuses unless this phone's level reaches `needed`.
     ///
     /// **The check that makes the level real.** The machine's own remote calls the machine
-    /// in-process, so the API's check never runs for it.
+    /// in-process, so the API's check never runs for it. A machine that is away says so, because
+    /// asking for a code would send the person to look for one.
     pub async fn permit(&self, phone: &Phone, needed: Access) -> Result<(), RemoteError> {
-        if self.access(phone).await.access >= needed {
-            Ok(())
-        } else {
-            Err(RemoteError::Unauthorized)
+        match self.machine.access(phone.token.as_deref()).await {
+            Ok(access) if access.access >= needed => Ok(()),
+            Err(away @ RemoteError::Offline(_)) => Err(away),
+            _ if needed == Access::View => Ok(()),
+            _ => Err(RemoteError::Unauthorized),
         }
     }
 
@@ -190,6 +192,16 @@ mod tests {
             Err(RemoteError::Offline(codes::NOT_ANSWERING))
         );
         assert_eq!(stage.machine.asked(), 0, "nothing was asked of it");
+    }
+
+    #[tokio::test]
+    async fn a_step_on_a_machine_that_is_away_is_not_asked_for_a_code() {
+        let away = RemoteError::Offline(codes::NOT_ANSWERING);
+        let stage = Stage::with(FakeMachine::default().refusing("access", away.clone()));
+        assert_eq!(
+            stage.flows.permit(&Phone::default(), Access::Request).await,
+            Err(away)
+        );
     }
 
     #[tokio::test]

@@ -21,6 +21,16 @@ extension Notice {
     }
 }
 
+extension QueueRecord {
+    /// The same entry in another place, for a row that somebody dragged.
+    func at(place: Int32) -> Self {
+        .init(
+            id: id, place: place, title: title, artist: artist, singer: singer, singerId: singerId,
+            singerColor: singerColor, wait: wait, canMoveUp: canMoveUp, canMoveDown: canMoveDown,
+            canRemove: canRemove)
+    }
+}
+
 extension Offers {
     /// A phone that has not heard from a machine yet.
     static let none = Offers(

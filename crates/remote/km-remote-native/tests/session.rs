@@ -289,6 +289,12 @@ async fn the_queue_and_the_player() {
         .expect("moves");
     assert_eq!(moved.said, None);
     assert_eq!(moved.queue[1].id, queue[2].id);
+    let dragged = session
+        .change_queue(queue[2].id, QueueMove::To { place: 3 })
+        .await
+        .expect("moves");
+    assert_eq!(dragged.queue[2].id, queue[2].id);
+    assert_eq!(dragged.queue[2].place, 3);
     let gone = session
         .change_queue(-1, QueueMove::Remove)
         .await
@@ -303,6 +309,13 @@ async fn the_queue_and_the_player() {
         .await
         .expect("changes the volume");
     assert_eq!(louder.now.volume_percent, 40);
+
+    // Three quick presses are three steps, although each counts from what the machine has.
+    let up = || session.control(Control::KeyUp);
+    let (one, two, three) = tokio::join!(up(), up(), up());
+    let mut keys = [one, two, three].map(|answer| answer.expect("a step").now.key);
+    keys.sort();
+    assert_eq!(keys, ["+1", "+2", "+3"]);
 
     // Another language says everything again.
     session
@@ -604,6 +617,76 @@ async fn an_access_code_opens_more_of_the_app() {
         .await;
     let none = session.enter_code(String::new()).await.expect("forgets");
     assert_eq!(none.access.level, AccessLevel::View);
+    session.shutdown().await;
+    television.off();
+}
+
+/// What the machine's owner does on the page of settings, with the answer's body.
+async fn owner(machine: &str, request: &str, token: &str, body: &str) -> String {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let host = machine.trim_start_matches("http://");
+    let mut line = tokio::net::TcpStream::connect(host)
+        .await
+        .expect("connects");
+    let request = format!(
+        "{request} HTTP/1.1\r\nHost: {host}\r\nConnection: close\r\nAuthorization: Bearer {token}\r\n\
+         Content-Type: application/json\r\nContent-Length: {}\r\n\r\n{body}",
+        body.len()
+    );
+    line.write_all(request.as_bytes()).await.expect("asks");
+    let mut answer = String::new();
+    line.read_to_string(&mut answer).await.expect("answers");
+    assert!(answer.starts_with("HTTP/1.1 200"), "{answer}");
+    answer
+}
+
+/// Nothing announces another level, so a screen that opens asks.
+#[tokio::test]
+async fn a_screen_that_opens_hears_of_another_access_level() {
+    let folder = Scratch::new("native-level");
+    let settings = ApiConfig::default()
+        .with_password("an-admin-password")
+        .expect("hashes")
+        .with_room_access(Access::Control);
+    let television = Television::on_with(
+        std::net::SocketAddr::from(([127, 0, 0, 1], 0)),
+        TestMachine::with_catalog(25).shared(),
+        settings,
+    )
+    .await;
+    let session = open(&folder).await;
+    let told = Told::follow(&session);
+    session.connect(television.url()).await.expect("connects");
+    let level = |wanted: AccessLevel| {
+        move |update| match update {
+            Update::Access { access } if access.level == wanted => Some(()),
+            _ => None,
+        }
+    };
+    told.find("the room", level(AccessLevel::Control)).await;
+
+    let answer = owner(
+        &television.url(),
+        "POST /api/v1/admin/login",
+        "",
+        r#"{"password":"an-admin-password"}"#,
+    )
+    .await;
+    let token = answer
+        .split_once(r#""token":""#)
+        .and_then(|(_, rest)| rest.split_once('"'))
+        .expect("a token")
+        .0;
+    owner(
+        &television.url(),
+        "PUT /api/v1/admin/access",
+        token,
+        r#"{"room":"request"}"#,
+    )
+    .await;
+    session.screen_opened();
+    told.find("the lower level", level(AccessLevel::Request))
+        .await;
     session.shutdown().await;
     television.off();
 }

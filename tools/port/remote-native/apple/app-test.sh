@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
-# Tests the native remote's iOS app on a simulator: the store and the lists, and the path from the
-# first start to a found song.
+# Tests the native remote's iOS app on a simulator: the store and the lists, the path from the
+# first start to a found song, and a song that is queued, moved and removed.
 #
 #   tools/port/remote-native/apple/app-test.sh                       # on an iPhone
 #   tools/port/remote-native/apple/app-test.sh 'iPad (A16)'          # ...or the simulator named
@@ -10,7 +10,8 @@
 #                                                                    # a picture of each screen instead
 #
 # It compiles the Swift and not the Rust core, so run build.sh first. The machine it talks to is
-# `km-api`'s double on a loopback port, or the one that MACHINE names. A simulator that was off is turned off again.
+# `km-api`'s double on a loopback port, or the one that MACHINE names. A simulator that was off is
+# turned off again.
 
 set -euo pipefail
 
@@ -21,7 +22,8 @@ cd "$(dirname "$0")/../../../.."
 DIST_SCRIPT='app-test'
 
 PORT=ports/remote-native/apple
-tests=(-only-testing:UnitTests -only-testing:UITests/FindASong -only-testing:UITests/KeepASong)
+tests=(-only-testing:UnitTests -only-testing:UITests/FindASong -only-testing:UITests/SingASong)
+tests+=(-only-testing:UITests/KeepASong)
 name=""
 pictures=""
 while [ $# -gt 0 ]; do

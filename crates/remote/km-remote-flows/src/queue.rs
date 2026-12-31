@@ -76,6 +76,8 @@ pub enum QueueMove {
     Up,
     /// One place later.
     Down,
+    /// To this place, counted from zero. It is for a row that somebody drags.
+    To(usize),
     /// Out of the queue.
     Remove,
 }
@@ -202,7 +204,7 @@ impl Flows {
         QueueList::of(&self.queue_entries().await, online, remaining_ms, locale)
     }
 
-    /// Moves an entry one place, or takes it out.
+    /// Moves an entry, or takes it out.
     ///
     /// The list comes back either way, and it comes back **from the machine** rather than from what
     /// this believes it did. A move that was refused then shows the order that actually holds.
@@ -221,23 +223,23 @@ impl Flows {
         if change == QueueMove::Remove {
             return self.machine.dequeue(entry).await.map(|_| ());
         }
-        // The index a move needs is the entry's own, plus or minus one, which means reading the
+        // A move of one place needs the entry's own index, plus or minus one, which means reading the
         // queue first. Doing it here keeps both machines free of a step the API does not have.
-        let position = self
+        let queue = self
             .machine
             .queue()
             .await
-            .ok()
-            .and_then(|queue| {
-                queue
-                    .entries
-                    .iter()
-                    .find(|e| e.id == entry)
-                    .map(|e| e.position)
-            })
+            .map_err(|_| RemoteError::NotFound)?;
+        let position = queue
+            .entries
+            .iter()
+            .find(|e| e.id == entry)
+            .map(|e| e.position)
             .ok_or(RemoteError::NotFound)?;
         let to = match change {
             QueueMove::Up => position.saturating_sub(1),
+            // The queue may have become shorter under the finger that dragged.
+            QueueMove::To(place) => place.min(queue.entries.len() - 1),
             _ => position + 1,
         };
         self.machine.move_entry(entry, to).await.map(|_| ())
@@ -640,7 +642,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn an_entry_moves_one_place_and_the_queue_comes_back() {
+    async fn an_entry_moves_and_the_queue_comes_back() {
         let stage = Stage::with(playing().queueing(&[SONG, OTHER]));
         let phone = Phone::default();
         let screen = stage.flows.queue_screen(Locale::English).await;
@@ -656,6 +658,19 @@ mod tests {
             .change_queue(&phone, second.id(), QueueMove::Up)
             .await;
         assert_eq!(answer.said, None);
+        assert_eq!(answer.queue.rows[0].entry.number, OTHER);
+
+        // Dragged past the end, because a song started in the meantime.
+        let answer = stage
+            .flows
+            .change_queue(&phone, second.id(), QueueMove::To(7))
+            .await;
+        assert_eq!(answer.said, None);
+        assert_eq!(answer.queue.rows[1].entry.number, OTHER);
+        let answer = stage
+            .flows
+            .change_queue(&phone, second.id(), QueueMove::To(0))
+            .await;
         assert_eq!(answer.queue.rows[0].entry.number, OTHER);
 
         let answer = stage

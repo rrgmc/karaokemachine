@@ -191,12 +191,12 @@ app was run on a simulator or device against a real machine, not only compiled.
 
 ### 4. iOS: sing
 
-- [ ] `+` with the *already in the queue* question, and the ⋯ menu.
-- [ ] Now: key, tempo, music volume, melody, position, demo song.
-- [ ] Queue: waits, this phone's own songs, waiting requests, move, remove, transport.
-- [ ] Singer names, several singers on one phone, and the access code. Controls appear by access
+- [x] `+` with the *already in the queue* question, and the ⋯ menu.
+- [x] Now: key, tempo, music volume, melody, position, demo song.
+- [x] Queue: waits, this phone's own songs, waiting requests, move, remove, transport.
+- [x] Singer names, several singers on one phone, and the access code. Controls appear by access
       level.
-- [ ] Coming back from the background shows the current state without a tap.
+- [x] Coming back from the background shows the current state without a tap.
 - [ ] **Try it:** use it for an evening beside the current remote.
 
 ### 5. iOS: favorites
@@ -222,8 +222,8 @@ app was run on a simulator or device against a real machine, not only compiled.
 
 ### 7. Android: browse and sing
 
-- [ ] The Gradle project, the build script and `task build:android:remote-native`.
-- [ ] The shared Compose pieces, in light and dark.
+- [x] The Gradle project, the build script and `task build:android:remote-native`.
+- [x] The shared Compose pieces, in light and dark.
 - [ ] First start, with the multicast lock held while the app is visible.
 - [ ] Everything in milestones 3 and 4, with Android's back gesture and edge-to-edge drawing.
 - [ ] **Try it:** on a phone, with the current remote beside it.

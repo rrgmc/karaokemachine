@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- `Palette.screen`, so that the first frame is already light or dark. PaletteTest compares them. -->
+<resources>
+    <color name="screen">#FFFFFFFF</color>
+</resources>

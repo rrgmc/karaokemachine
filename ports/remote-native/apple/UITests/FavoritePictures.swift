@@ -123,6 +123,6 @@ extension ScreenPictures {
 
     /// With the largest text, what comes next is often under the edge.
     private func reveal(_ element: XCUIElement, _ app: XCUIApplication) {
-        for _ in 0..<8 where !(element.exists && element.isHittable) { app.swipeUp(velocity: .slow) }
+        for _ in 0..<20 where !(element.exists && element.isHittable) { app.swipeUp(velocity: .slow) }
     }
 }

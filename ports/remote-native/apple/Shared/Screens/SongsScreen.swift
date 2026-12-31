@@ -48,6 +48,7 @@ private struct Songs: View {
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
+                chooser
             }
             .navigationTitle(Text(verbatim: words("tab-songs")))
             #if os(iOS)
@@ -56,7 +57,7 @@ private struct Songs: View {
             #endif
             .navigationDestination(for: OpenedList.self) { opened in
                 if let list = model.opened {
-                    BrowseListView(list: list) { EmptyView() }
+                    BrowseListView(list: list) { chooser }
                         .onAppear { list.start() }
                         .navigationTitle(Text(verbatim: title(opened, list)))
                         #if os(iOS)
@@ -82,6 +83,11 @@ private struct Songs: View {
         case .artist(let name): name
         case .folder(_, let name): list.page?.folderName ?? name
         }
+    }
+
+    /// Whom the `+` asks for, on a phone that may ask.
+    @ViewBuilder private var chooser: some View {
+        if store.offers.askForSongs { SingerChooser() }
     }
 
     private var mode: Binding<BrowseMode> {

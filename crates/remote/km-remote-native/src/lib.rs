@@ -66,7 +66,9 @@
 //!   never writes one of its own.
 //! - **An error is always a [`SessionError::Failed`]** with a sentence in it. It means that there is
 //!   no answer to draw.
-//! - **What to show follows [`Offers`]**, from [`Update::Access`]. An app compares no level itself.
+//! - **What to show follows [`Offers`]**, from [`Update::Access`]. An app compares no level itself. It
+//!   calls [`Session::screen_opened`] when somebody goes to another screen, because the machine does not
+//!   announce another access level.
 //! - **An action that began always finishes**, also when the screen that asked is gone and its Swift
 //!   task or Kotlin scope was canceled.
 //!

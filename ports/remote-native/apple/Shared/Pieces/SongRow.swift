@@ -28,6 +28,8 @@ struct SongRow: View {
     let labels: Labels
     /// The answer to the last press. It takes the place of `+` and ⋯ while it is there.
     var badge: RowBadge.Answer?
+    /// Asked after a press, until somebody answers. It takes the place of the whole second line.
+    var question: RowQuestion?
     /// None for a phone that may not add songs: the button is then not drawn.
     var queue: (() -> Void)?
     var star: (() -> Void)?
@@ -40,7 +42,9 @@ struct SongRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: textSize.isAccessibilitySize ? 8 : 0) {
             words
-            if textSize.isAccessibilitySize {
+            if let question {
+                question
+            } else if textSize.isAccessibilitySize {
                 details
                 buttons
             } else {
@@ -144,6 +148,29 @@ struct SongRow: View {
     }
 }
 
+/// *It is in the queue already*, with the two answers. A badge goes away by itself and a question must not:
+/// silence is no answer.
+struct RowQuestion: View {
+    let text: String
+    let yes: String
+    let no: String
+    let answer: (Bool) -> Void
+
+    var body: some View {
+        FlowLayout(spacing: 8) {
+            Text(verbatim: text)
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(Color(.now))
+                .frame(minHeight: touchTarget)
+            HStack(spacing: 4) {
+                Button { answer(true) } label: { Text(verbatim: yes) }.buttonStyle(.remote(.soft))
+                IconButton(label: no, icon: .close) { answer(false) }
+            }
+        }
+        .onAppear { AccessibilityNotification.Announcement(text).post() }
+    }
+}
+
 #if DEBUG
 struct SongRowSamples: View {
     @State private var isFavorite = true
@@ -165,14 +192,20 @@ struct SongRowSamples: View {
                     }
                 })
             row(.init(title: "Rua Sem Fim", artist: "Banda Maré Alta", number: "#2044", length: "3:52",
-                      tags: ["Português", "samba"], singer: Singer(name: "Marina", id: 3)))
+                      tags: ["Português", "samba"], singer: Singer(name: "Marina", color: 3)))
             row(.init(
                 title: "Quando a Chuva Voltar Pela Janela da Cozinha e Molhar Todas as Partituras (Ao Vivo)",
                 artist: "Orquestra Popular dos Amigos do Bairro de Cima e Convidados", number: "#10388",
                 length: "11:07", tags: ["Português", "romântica", "ao vivo", "anos 80"],
-                singer: Singer(name: "Maria Eduarda da Conceição", id: 0), isFavorite: true))
+                singer: Singer(name: "Maria Eduarda da Conceição", color: 0), isFavorite: true))
             row(.init(title: "Queued Song", artist: "The Tin Sparrows", number: "#7", length: "2:58"),
                 badge: .init(text: "é a próxima", level: .now))
+            SongRow(
+                song: .init(title: "Glass Mountain", artist: "Copper Lake", number: "#88", length: "4:02"),
+                labels: Samples.songLabels,
+                question: RowQuestion(
+                    text: "Already in the queue.", yes: "Ask anyway", no: "Leave it", answer: { _ in }))
+            RowLine()
             // No artist and no length, on a phone that may only look.
             SongRow(song: .init(title: "Harbor", number: "#12"), labels: Samples.songLabels)
         }

@@ -2438,6 +2438,13 @@ file.
 QR reader are libraries that Gradle downloads. The current app has none because it is one web view.
 None of the libraries may need Google Play services.
 
+**Every version is pinned in one catalog**, `ports/remote-native/android/gradle/libs.versions.toml`.
+Compose stays on the last one that compiles against Android 37.0, because the newer ones ask for the
+SDK's 37.1. Raising the SDK is a change of its own.
+
+**It targets Android 16.** An app that targets Android 17 must ask the person before it may reach the
+home network. That request belongs to the first start, and the target rises with it.
+
 **On iOS the native remote still sweeps the subnet.** The app now has more Swift in it, but the
 reasons in [`Finding a machine without multicast`](#finding-a-machine-without-multicast) still hold:
 the search stays where the tests reach it.
@@ -2497,6 +2504,9 @@ The entries above describe the web pages. The native remote follows them except 
 | [The ✕ of a share leaves to the list of folders](#sharing-is-reachable-only-from-inside-a-folder-a-backup-only-from-the-setup-tab) | It leaves to the folder | The steps are a sheet over the folder, and closing a sheet shows what was under it |
 | A button starts and stops the camera | The camera runs while its screen is open | Leaving the screen is what stops it, and a phone's own scanners have no such button |
 | The language and tag pickers stand over the list of folders | They stand over songs and artists | They never narrow a folder |
+| *Now* and *Queue* keep the last song and queue under the strip | They say that the machine is not reachable, and show neither | Both are the machine's, and old ones look like the present. The songs are on the device, so *Songs* goes on |
+| The demo button is there at all times, and disabled while a song plays | It is there while nothing plays | A disabled control says why, and that sentence would stand over the key and the tempo of every song |
+| A song of the queue moves one place for each press | It can also be dragged to its place, and removed or taken back by a swipe | Both platforms use these gestures for a list. The ⋯ menu keeps every step, for whoever cannot drag |
 | The row somebody was at is kept for an hour | It is kept for two, like the filters | One file holds both, so they have one age |
 | One column at every size | A sidebar and a player bar on tablets and the Mac | There is room to keep what is playing in view |
 
@@ -2507,9 +2517,14 @@ when it differs. The table names a color by its purpose, such as `action` or `no
 light and a dark value. The light values are the web page's. The dark ones are built from the
 television's.
 
-**Key and tempo keep the web page's shape on iOS**, two round buttons with the value between them.
-The system's stepper has no room for the value, and each half of it is 32 points high. A touch target
-here is at least 44.
+**Key and tempo keep the web page's shape**, two round buttons with the value between them. The iOS
+stepper has no room for the value, and each half of it is 32 points high. A touch target there is at
+least 44. Material has no such control.
+
+**On Android a press is a ripple**, which is Material's own, and the web page's darker colors for a
+pressed button are not used. A notice is Material's snackbar, in the colors of the other set: dark on
+a light screen. The buttons and the snackbar are the only pieces where the two apps differ in more
+than the platform's own shapes.
 
 **Every color is checked for contrast in both sets**: 4.5:1 for words, and 3:1 for marks and
 controls, on each ground that they stand on. The web page's amber misses that in two places, so the

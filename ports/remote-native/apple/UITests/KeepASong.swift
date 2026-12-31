@@ -1,6 +1,6 @@
 import XCTest
 
-/// Stars a song, files it in a new folder, finds it in Favorites and takes it out again, in the real app
+/// Stars a song, files it in a new folder, finds it in Favorites, queues it there and takes it out again, in the real app
 /// against a machine on this computer.
 @MainActor
 final class KeepASong: XCTestCase {
@@ -39,11 +39,16 @@ final class KeepASong: XCTestCase {
         folder.tap()
         XCTAssertTrue(song("Song 1042").waitForExistence(timeout: 10), "the song is in its folder")
 
+        app.buttons["Add to queue"].firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["queued"].waitForExistence(timeout: 10), "it is queued from its folder")
+
         app.buttons["share"].tap()
         app.buttons["share-send"].tap()
         XCTAssertTrue(app.buttons["fallback"].waitForExistence(timeout: 10), "the folder has a code")
         app.buttons["share-close"].firstMatch.tap()
 
+        // The answer to the press stands there until it goes.
+        XCTAssertTrue(app.buttons["Show more controls"].firstMatch.waitForExistence(timeout: 10))
         app.buttons["Show more controls"].firstMatch.tap()
         app.buttons["Remove from this folder"].firstMatch.tap()
         app.alerts.buttons["Remove from this folder"].tap()

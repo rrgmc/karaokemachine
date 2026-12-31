@@ -112,6 +112,8 @@ struct PlayerCard: View {
 
     struct Volume: Equatable {
         let label: String
+        /// What VoiceOver says for it, where the label is short for something.
+        var spoken: String?
         /// From 0 to 100.
         let value: Int
         var unavailable: String?
@@ -138,6 +140,9 @@ struct PlayerCard: View {
         var tempo: Step?
         var volume: Volume?
         var melody: Melody?
+        /// Why the key, the tempo and the melody do nothing now, with no song on. The card's title shows it,
+        /// so this is for VoiceOver alone.
+        var noSong: String?
     }
 
     let model: Model
@@ -158,23 +163,32 @@ struct PlayerCard: View {
             }
             if let key = model.key {
                 StepRow(step: key, down: { send(.keyDown) }, up: { send(.keyUp) }, reset: { send(.keyReset) })
+                    .needsSong(model.noSong)
             }
             if let tempo = model.tempo {
                 StepRow(
                     step: tempo, down: { send(.tempoDown) }, up: { send(.tempoUp) },
-                    reset: { send(.tempoReset) })
+                    reset: { send(.tempoReset) }
+                )
+                .needsSong(model.noSong)
             }
             if let volume = model.volume {
                 VolumeRow(volume: volume, act: act)
             }
             if let melody = model.melody {
-                MelodyRow(melody: melody, act: act)
+                MelodyRow(melody: melody, act: act).needsSong(model.noSong)
             }
         }
     }
 
     private func send(_ action: PlayerAction) {
         Task { await act(action) }
+    }
+}
+
+extension View {
+    @ViewBuilder fileprivate func needsSong(_ reason: String?) -> some View {
+        if let reason { disabled(true).accessibilityHint(reason) } else { self }
     }
 }
 
@@ -310,6 +324,8 @@ private struct VolumeRow: View {
     /// Where the finger has it. The machine's own updates must not pull the slider from under it.
     @State private var draft: Double?
     @State private var isDragging = false
+    /// Counts the levels sent, so that only the answer to the last one gives the slider back.
+    @State private var sent = 0
 
     @Environment(\.dynamicTypeSize) private var textSize
 
@@ -322,7 +338,7 @@ private struct VolumeRow: View {
                 : AnyLayout(HStackLayout(spacing: 12))
             layout {
                 ControlLabel(text: volume.label).accessibilityHidden(true)
-                Slider(value: value, in: 0...100) { Text(verbatim: volume.label) } onEditingChanged: {
+                Slider(value: value, in: 0...100) { Text(verbatim: volume.spoken ?? volume.label) } onEditingChanged: {
                     isDragging = $0
                     if !isDragging { commit() }
                 }
@@ -359,9 +375,11 @@ private struct VolumeRow: View {
     private func commit() {
         guard draft != nil else { return }
         let level = level
+        sent += 1
+        let mine = sent
         Task {
             await act(.volume(level))
-            if !isDragging { draft = nil }
+            if !isDragging, mine == sent { draft = nil }
         }
     }
 }
@@ -384,6 +402,8 @@ private struct MelodyRow: View {
                     .onTapGesture { isOn.wrappedValue.toggle() }
             }
             .toggleStyle(.switch)
+            // One press at a time: the machine has a switch and no *on*.
+            .allowsHitTesting(pending == nil)
             // Amber, because it is on now.
             .tint(Color(.nowMark))
             .unavailable(melody.unavailable)
@@ -432,7 +452,9 @@ struct PlayerSamples: View {
                 model: .init(
                     now: .init(title: "Nothing playing", warning: "The karaoke player is not connected."),
                     position: .init(fraction: 0, elapsed: "--:--", total: "--:--", label: "How much has played"),
-                    demo: .init(label: "Demo song", button: "Play something")),
+                    demo: .init(label: "Demo song", button: "Play something"),
+                    key: .init(label: "Key", value: "0", down: "Key down", up: "Key up", reset: "reset"),
+                    volume: .init(label: "Music", value: 80), noSong: "Nothing is playing."),
                 act: { _ in })
         }
     }

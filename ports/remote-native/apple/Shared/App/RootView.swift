@@ -49,9 +49,11 @@ private struct Tabs: View {
             ForEach(store.tabs, id: \.self) { tab in
                 tab.screen
                     .tabItem { Label { Text(verbatim: tab.title(store.words)) } icon: { Image(tab.icon) } }
+                    .badge(tab == .queue && store.reach == .here ? store.queue.count : 0)
                     .tag(tab)
             }
         }
+        .tint(Color(.action))
     }
 }
 
