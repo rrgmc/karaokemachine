@@ -677,6 +677,30 @@ async fn the_machine_shows_the_licenses_of_what_is_in_it() {
     }
 }
 
+/// Every host links to the privacy policy, in the page's language and in a window of its own. The
+/// sign-in page does too, so nobody needs the password to read it.
+#[tokio::test]
+async fn the_machine_page_links_to_the_privacy_policy() {
+    for host in BOTH_HOSTS {
+        let surface = host.name();
+        let (app, _) = nested_as(
+            host,
+            TestMachine::with_catalog(6),
+            Arc::new(SpyGuard::default()),
+        );
+        for (locale, page) in [("en", "privacy.html"), ("pt-BR", "privacy-pt-BR.html")] {
+            let cookie = format!("km_locale={locale}");
+            let (_, body) = get_with(&app, "/admin/machine", ("Cookie", &cookie)).await;
+            let link = format!(
+                r#"href="https://rrgmc.github.io/karaokemachine/docs/{page}" target="_blank""#
+            );
+            assert!(body.contains(&link), "{surface} {locale}: {body}");
+            let (_, body) = get_with(&app, "/admin/login", ("Cookie", &cookie)).await;
+            assert!(body.contains(&link), "{surface} {locale} sign-in: {body}");
+        }
+    }
+}
+
 /// A newer release is offered on the General pane with its download and its page, and the three
 /// controls reach the machine.
 #[tokio::test]

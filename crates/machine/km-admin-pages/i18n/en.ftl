@@ -504,3 +504,7 @@ songs-from-library-hint = These come from a song library. Add, move and remove t
 # The licenses of the application, and of the libraries, fonts and sounds in it.
 licenses-link = Licenses
 licenses-about = The licenses of KaraokeMachine, and of the libraries, fonts and sounds in it. Tap a name to read its license.
+
+# The address is the policy in this language, on the project's site.
+privacy-link = Privacy policy
+privacy-url = https://rrgmc.github.io/karaokemachine/docs/privacy.html

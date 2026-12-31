@@ -136,18 +136,18 @@ These answers follow from what the app does. **Bold** marks a choice that only t
 
 | Form | Answer | Why |
 |---|---|---|
-| Privacy policy | <https://rrgmc.github.io/karaokemachine/docs/privacy.html>, and [`privacy-pt-BR.html`](https://rrgmc.github.io/karaokemachine/docs/privacy-pt-BR.html) for the Portuguese listing | The page covers every program in this repository |
+| Privacy policy | <https://rrgmc.github.io/karaokemachine/docs/privacy.html>, and [`privacy-pt-BR.html`](https://rrgmc.github.io/karaokemachine/docs/privacy-pt-BR.html) for the Portuguese listing | The page covers every program in this repository. The app links to it: the setup page's sign-in, and **This machine**, beside the version |
 | App access | Everything is available without an account or special access. Give the instructions below | The app has no sign-in. The setup page asks for a PIN that the app shows on its own screen |
 | Ads | No | There is no advertising code |
 | Content rating | Category "All other app types". No to violence, sexuality, language, controlled substances and gambling. No to users interacting, sharing their location and buying digital goods | The app contains no songs. Requests and singers' names stay on the local network |
-| Target audience | **Proposed: 13 and over** (13-15, 16-17, 18 and over) | Nothing in the app is made for children |
+| Target audience | **13 and over** (13-15, 16-17, 18 and over) | Nothing in the app is made for children |
 | Data safety | No data collected, no data shared | The developer receives nothing. A download is a plain request with no user data. Singers' names and requests stay on the device and the local network |
 | Foreground service | None declared | The app plays only while it is on the screen |
 | Restricted permissions | None | `INTERNET`, `ACCESS_NETWORK_STATE` and `CHANGE_WIFI_MULTICAST_STATE` need no form. The microphone, the camera, storage and location are not requested |
 | Advertising ID | Not used | The permission is not in the bundle |
 | User-generated content | No | People add their own files for their own use. The app publishes nothing |
 | News, health, finance, government | No | |
-| App category | **Proposed: Music & Audio** | |
+| App category | **Music & Audio** | |
 | Contact email | **The owner's choice; Google Play shows it to everybody** | |
 | Android TV | **Optional.** The app has a television launcher and banner. It reaches televisions on Google Play only after the owner opts in, which needs television screenshots and a separate review | A phone listing works without it |
 
