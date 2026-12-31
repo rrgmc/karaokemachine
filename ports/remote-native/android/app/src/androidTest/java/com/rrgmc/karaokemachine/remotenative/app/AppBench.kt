@@ -1,5 +1,6 @@
 package com.rrgmc.karaokemachine.remotenative.app
 
+import android.Manifest
 import android.os.Build
 import androidx.activity.ComponentActivity
 import androidx.activity.enableEdgeToEdge
@@ -52,6 +53,7 @@ class AppBench(private val compose: AppRule) : ExternalResource() {
         if (Build.VERSION.SDK_INT >= 37) {
             instrumentation.uiAutomation.grantRuntimePermission(context.packageName, LocalNetwork.PERMISSION)
         }
+        instrumentation.uiAutomation.grantRuntimePermission(context.packageName, Manifest.permission.CAMERA)
         road = Road(checkNotNull(machine))
         compose.runOnUiThread { compose.activity.enableEdgeToEdge() }
         compose.setContent { RemoteTheme { screen() } }

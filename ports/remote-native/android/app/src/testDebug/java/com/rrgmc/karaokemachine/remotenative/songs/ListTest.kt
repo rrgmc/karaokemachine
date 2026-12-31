@@ -178,7 +178,7 @@ class ListTest {
         session.startingPlace = ListPlace(BrowseRequest(BrowseMode.ARTISTS, artist = "Copper Lake", count = 50), 0)
         val model = SongsModel(opened(session))
         model.start()
-        assertEquals("Copper Lake", model.artist?.artist)
+        assertEquals("Copper Lake", model.opened?.artist)
         assertEquals("the way back leads to the artists", BrowseMode.ARTISTS, model.list.mode)
         model.keepPlace()
         assertEquals("Copper Lake", session.places.last().request.artist)

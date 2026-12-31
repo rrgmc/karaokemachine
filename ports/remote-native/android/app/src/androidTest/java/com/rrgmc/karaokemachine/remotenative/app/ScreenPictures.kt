@@ -2,6 +2,7 @@ package com.rrgmc.karaokemachine.remotenative.app
 
 import android.graphics.Bitmap
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -20,10 +21,15 @@ import androidx.compose.ui.test.swipeUp
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.rrgmc.karaokemachine.remotenative.core.FolderCode
+import com.rrgmc.karaokemachine.remotenative.favorites.BackupModel
+import com.rrgmc.karaokemachine.remotenative.favorites.ShareModel
 import com.rrgmc.karaokemachine.remotenative.stage.FakeSession
 import com.rrgmc.karaokemachine.remotenative.stage.Stage
 import java.io.File
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
@@ -74,7 +80,7 @@ class ScreenPictures {
         compose.waitUntil(20_000) { store.songs.list.artists.isNotEmpty() }
         save("artists")
         compose.onNodeWithText(store.songs.list.artists.first().name).performClick()
-        compose.waitUntil(20_000) { (store.songs.artist?.count ?: 0) > 0 }
+        compose.waitUntil(20_000) { (store.songs.opened?.count ?: 0) > 0 }
         save("artist")
 
         tab("tab-now")
@@ -98,6 +104,72 @@ class ScreenPictures {
 
     private fun tab(title: String) =
         compose.onAllNodes(hasText(word(title)) and isSelectable()).onFirst().performClick()
+
+    /** Presses what says exactly [key]'s words, wherever it is on the page. */
+    private fun press(key: String, vararg values: Pair<String, Any>) {
+        val text = Wording(bench.words)(key, *values)
+        compose.onAllNodes(hasClickAction() and (hasText(text) or hasContentDescription(text)))
+            .onFirst().performClick()
+    }
+
+    @Test
+    fun theFavorites() {
+        val store = bench.open(bench.road.address)
+        compose.waitUntil(60_000) { store.songs.list.count > 0 }
+        val folder = word("mode-favorites")
+        val songs = store.songs.list.songs.take(5)
+        press("song-favorite")
+        compose.waitUntil(20_000) { store.favorites.filing?.picker != null }
+        save("favorites-star")
+        compose.runOnUiThread { store.favorites.closeFiling() }
+        // The rest of the folder, without a picture of each press.
+        runBlocking {
+            val session = checkNotNull(store.session)
+            songs.forEach { session.toggleFavorite(session.foldersFor(it.number).folders.first().id, it.number) }
+        }
+        compose.runOnUiThread { store.songsChanged() }
+        press("mode-favorites")
+        compose.waitUntil(20_000) { store.songs.list.folders.isNotEmpty() }
+        save("favorites")
+        compose.runOnUiThread { store.songs.openFolder(store.songs.list.folders.first()) }
+        compose.waitUntil(20_000) { store.songs.opened?.count == songs.size }
+        save("favorites-folder")
+        press("row-actions-extra")
+        save("favorites-menu")
+        press("song-unfavorite")
+        save("favorites-remove")
+        compose.runOnUiThread { store.favorites.keep() }
+
+        press("share-link")
+        save("share")
+        press("share-send")
+        compose.waitUntil(20_000) { store.songs.share?.code != null }
+        save("share-send")
+        val code = (store.songs.share?.code as FolderCode.Ready).code
+        compose.runOnUiThread { store.songs.shareBack() }
+        press("share-receive")
+        save("share-receive")
+        store.scope.launch { store.songs.share?.read(code) }
+        compose.waitUntil(20_000) { store.songs.share?.steps?.last() == ShareModel.Step.Confirm }
+        save("share-confirm")
+        press("share-confirm-add", "folder" to folder)
+        compose.waitUntil(20_000) { store.songs.share?.steps?.last() == ShareModel.Step.Done }
+        save("share-done")
+        compose.runOnUiThread { store.songs.closeShare() }
+
+        compose.runOnUiThread {
+            store.show(AppTab.Setup)
+            store.favorites.backup.open(BackupModel.Step.Choices)
+        }
+        compose.waitUntil(20_000) { store.favorites.backup.contents != null }
+        save("backup")
+        press("backup-restore")
+        save("backup-restore")
+        val file = runBlocking { checkNotNull(store.session).writeBackup() }
+        store.scope.launch { store.favorites.backup.restore(file.text) }
+        compose.waitUntil(20_000) { store.favorites.backup.steps.last() == BackupModel.Step.Done }
+        save("backup-done")
+    }
 
     @Test
     fun theMadeUpMoments() = Stage.entries.forEach { stage ->
