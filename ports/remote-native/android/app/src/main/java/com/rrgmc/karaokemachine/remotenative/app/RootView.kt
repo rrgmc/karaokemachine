@@ -187,7 +187,7 @@ internal fun TabName(name: String) {
     val largest = LocalTextStyle.current.fontSize
     val smallest = with(LocalDensity.current) { 10.dp.toSp() }
     val size = TextAutoSize.StepBased(minOf(smallest.value, largest.value).sp, largest)
-    Text(name, autoSize = size, maxLines = 1)
+    Text(name, Modifier.padding(horizontal = 4.dp), autoSize = size, maxLines = 1)
 }
 
 /** How many songs are in the queue. In the app's color: red would say that something is wrong. */
