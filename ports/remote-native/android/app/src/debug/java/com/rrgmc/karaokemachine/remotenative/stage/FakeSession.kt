@@ -101,10 +101,6 @@ open class FakeSession(private val words: Words) : SessionInterface by unwritten
         resumes += 1
     }
     override suspend fun packages() = packageList
-    override suspend fun showPackage(id: String, shown: Boolean): Said {
-        packageList = packageList.map { if (it.id == id) it.copy(shown = shown) else it }
-        return Said(Tone.GOOD, "Unchecked packages are hidden from your song list.")
-    }
     override suspend fun machine() = card
     override fun machinesInSight() = inSight
     override suspend fun search() = answer()
