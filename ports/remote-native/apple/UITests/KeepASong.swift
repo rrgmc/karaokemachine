@@ -27,8 +27,8 @@ final class KeepASong: XCTestCase {
         let box = app.textFields["new-folder"]
         XCTAssertTrue(box.waitForExistence(timeout: 10), "the star asks for a folder")
         box.tap()
-        box.typeText("Duets")
-        app.buttons["new-folder-add"].firstMatch.tap()
+        // Return and not the button, which moves up while the keyboard arrives.
+        box.typeText("Duets\n")
         XCTAssertTrue(box.waitForNonExistence(timeout: 10), "one tap is enough")
         XCTAssertTrue(app.buttons["In a favorites folder"].firstMatch.waitForExistence(timeout: 10))
         search.buttons.firstMatch.tap()
