@@ -44,12 +44,21 @@ struct ShareFlow: View {
         .navigationBarTitleDisplayMode(.inline)
         #endif
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
+            ToolbarItem(placement: Self.closing) {
                 Button { dismiss() } label: { Mark(.close) }
                     .accessibilityLabel(store.words("folder-close"))
                     .accessibilityIdentifier("share-close")
             }
         }
+    }
+
+    /// Away from the button back, which every step but the first has.
+    private static var closing: ToolbarItemPlacement {
+        #if os(iOS)
+        .topBarTrailing
+        #else
+        .cancellationAction
+        #endif
     }
 
     /// Which of the two devices this is comes first. A screen with both halves would never ask it.
