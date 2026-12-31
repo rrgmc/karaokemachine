@@ -2991,7 +2991,8 @@ to date, and `task licenses` writes it again.
 
 Google Play asks for the privacy policy inside the app, not only on the store page. Both programs
 link to it where they link to the licenses: the machine beside its version on **This machine**, and
-the remote at the foot of Setup. `km-admin` has the link too, because the policy covers every program.
+the remote at the foot of Setup. The machine's sign-in page has it as well, so nobody needs the
+password to read the policy. `km-admin` has the link too, because the policy covers every program.
 The address is a translated text, so each language opens its own page. The link asks for a new window,
 which every webview here hands to the browser.
 

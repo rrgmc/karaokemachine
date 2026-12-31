@@ -677,7 +677,8 @@ async fn the_machine_shows_the_licenses_of_what_is_in_it() {
     }
 }
 
-/// Every host links to the privacy policy, in the page's language and in a window of its own.
+/// Every host links to the privacy policy, in the page's language and in a window of its own. The
+/// sign-in page does too, so nobody needs the password to read it.
 #[tokio::test]
 async fn the_machine_page_links_to_the_privacy_policy() {
     for host in BOTH_HOSTS {
@@ -694,6 +695,8 @@ async fn the_machine_page_links_to_the_privacy_policy() {
                 r#"href="https://rrgmc.github.io/karaokemachine/docs/{page}" target="_blank""#
             );
             assert!(body.contains(&link), "{surface} {locale}: {body}");
+            let (_, body) = get_with(&app, "/admin/login", ("Cookie", &cookie)).await;
+            assert!(body.contains(&link), "{surface} {locale} sign-in: {body}");
         }
     }
 }

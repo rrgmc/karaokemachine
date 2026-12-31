@@ -136,7 +136,7 @@ These answers follow from what the app does. **Bold** marks a choice that only t
 
 | Form | Answer | Why |
 |---|---|---|
-| Privacy policy | <https://rrgmc.github.io/karaokemachine/docs/privacy.html>, and [`privacy-pt-BR.html`](https://rrgmc.github.io/karaokemachine/docs/privacy-pt-BR.html) for the Portuguese listing | The page covers every program in this repository. The app links to it: the setup page, **This machine**, beside the version |
+| Privacy policy | <https://rrgmc.github.io/karaokemachine/docs/privacy.html>, and [`privacy-pt-BR.html`](https://rrgmc.github.io/karaokemachine/docs/privacy-pt-BR.html) for the Portuguese listing | The page covers every program in this repository. The app links to it: the setup page's sign-in, and **This machine**, beside the version |
 | App access | Everything is available without an account or special access. Give the instructions below | The app has no sign-in. The setup page asks for a PIN that the app shows on its own screen |
 | Ads | No | There is no advertising code |
 | Content rating | Category "All other app types". No to violence, sexuality, language, controlled substances and gambling. No to users interacting, sharing their location and buying digital goods | The app contains no songs. Requests and singers' names stay on the local network |
