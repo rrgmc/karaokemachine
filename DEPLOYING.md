@@ -749,6 +749,8 @@ no login session, so none of the machine's `-t` caveat applies.
 | Machine → iOS | `task build:ios` | `ports/machine/ios/KaraokeMachine.xcodeproj` | `com.rrgmc.karaokemachine` |
 | Machine → Samsung TV | `tools/port/machine/tizen/package.sh` | `local/tizen/tpk/KmMachine1.KaraokeMachine-<version>.tpk` | `KmMachine1.KaraokeMachine` |
 | Remote → Android | `task build:android:remote` | `ports/remote/android/app/build/outputs/apk/debug/app-debug.apk` | `com.rrgmc.karaokemachine.remote` |
+| Machine → Google Play | `task build:android:bundle` | `ports/machine/android/app/build/outputs/bundle/flatRelease/app-flat-release.aab` | uploaded by a person, not installed |
+| Remote → Google Play | `task build:android:remote:bundle` | `ports/remote/android/app/build/outputs/bundle/release/app-release.aab` | uploaded by a person, not installed |
 | Remote → iOS | `task build:ios:remote` | `ports/remote/ios/KaraokeRemote.xcodeproj` | `com.rrgmc.karaokemachine.remote` |
 | Machine → Linux | `task deploy:linux HOST=user@box` | `dist/karaokemachine/linux/*.deb` | `/opt/karaokemachine`, `karaokemachine.service` |
 | …and its boot, once | `task deploy:linux:boot HOST=user@box` | nothing built | `/etc/default/grub`, the `karaokemachine` Plymouth theme |

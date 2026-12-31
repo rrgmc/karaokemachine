@@ -450,6 +450,18 @@ tasks:
       - task: build:android:gradle
         vars: { QUEST: '1' }
 
+  # **The App Bundle that Google Play takes, from the same project, key and native libraries.** Always
+  # a release build of both ABIs, because Play accepts nothing else and a television needs armv7. The
+  # headset has no bundle: Google Play does not list it.
+  build:android:bundle:
+    desc: 'Build, stage and package the App Bundle for Google Play -- needs JAVA_HOME'
+    cmds:
+      - task: _java-home
+      - task: build:android:native
+        vars: { RELEASE: '1' }
+      - '"{{.SH}}" tools/port/gradle.sh ports/machine/android bundleFlatRelease {{.CLI_ARGS}}'
+      - '"{{.SH}}" tools/port/apk-signer.sh ports/machine/android/app/build/outputs/bundle/flatRelease/app-flat-release.aab'
+
   build:android:native:
     desc: '...the cargo half alone: both ABIs, staged into jniLibs, with assets bundled (RELEASE=1, ARM64=1, NO_VIDEO=1)'
     cmds:
@@ -502,6 +514,16 @@ tasks:
       - task: _java-home
       - task: build:android:remote:native
       - task: build:android:remote:gradle
+
+  # The machine's bundle, for the remote. See `build:android:bundle`.
+  build:android:remote:bundle:
+    desc: 'Build, stage and package the offline remote as an App Bundle for Google Play -- needs JAVA_HOME'
+    cmds:
+      - task: _java-home
+      - task: build:android:remote:native
+        vars: { RELEASE: '1' }
+      - '"{{.SH}}" tools/port/gradle.sh ports/remote/android bundleRelease {{.CLI_ARGS}}'
+      - '"{{.SH}}" tools/port/apk-signer.sh ports/remote/android/app/build/outputs/bundle/release/app-release.aab'
 
   build:android:remote:native:
     desc: '...the cargo half alone: both ABIs, staged into the remote APK''s jniLibs (RELEASE=1, ARM64=1)'
