@@ -13,9 +13,19 @@ enum SidebarEntry: Hashable {
             switch tab {
             case .songs: [.list(.songs), .list(.artists), .list(.favorites)]
             case .now: []
-            case .queue, .host, .setup: [.screen(tab)]
+            case .queue, .host: [.screen(tab)]
+            case .setup: hasSettingsWindow ? [] : [.screen(tab)]
             }
         }
+    }
+
+    /// Whether *Setup* is the Mac's Settings window.
+    private static var hasSettingsWindow: Bool {
+        #if os(macOS)
+        true
+        #else
+        false
+        #endif
     }
 
     /// The entry of the screen that is shown. The queue stands in for *Now*, which only the tabs have.
@@ -58,9 +68,8 @@ extension BrowseMode {
 /// full card one tap away. It is the iPad's layout and the Mac's.
 struct SidebarLayout: View {
     let store: RemoteStore
-    let screens: ScreenModels
+    @Bindable var screens: ScreenModels
 
-    @State private var showsPlayer = false
     /// The system's button in the bar hides the sidebar and brings it back.
     @State private var columns = NavigationSplitViewVisibility.all
 
@@ -72,14 +81,14 @@ struct SidebarLayout: View {
                 (store.tab == .now ? AppTab.queue : store.tab).screen(screens)
             }
             .navigationSplitViewStyle(.balanced)
-            if store.reach == .here, let now = store.now { player(now) }
+            player
         }
         // The keyboard covers the player bar, which would take a sixth of what is left above it. The
         // screens move out of the keyboard's way on their own.
         .ignoresSafeArea(.keyboard, edges: .bottom)
         .environment(\.hasSidebar, true)
         .tint(Color(.action))
-        .sheet(isPresented: $showsPlayer) {
+        .sheet(isPresented: $screens.showsPlayer) {
             PlayerSheet().environment(store)
         }
     }
@@ -101,6 +110,9 @@ struct SidebarLayout: View {
             }
         }
         .listStyle(.sidebar)
+        #if os(macOS)
+        .safeAreaInset(edge: .bottom) { SetupLink(title: store.words("tab-setup")) }
+        #endif
         .navigationSplitViewColumnWidth(min: 200, ideal: 240, max: 320)
     }
 
@@ -115,15 +127,60 @@ struct SidebarLayout: View {
         }
     }
 
+    @ViewBuilder private var player: some View {
+        if store.reach == .here, let now = store.now {
+            player(now)
+        } else {
+            #if os(macOS)
+            PlayerAwayBar()
+            #endif
+        }
+    }
+
     private func player(_ now: NowCard) -> some View {
         let words = store.words
         return PlayerBar(
             now: NowPlaying(now, next: store.queue.first, words: words),
             position: Position(store.position ?? now.position, words: words),
             transport: Transport(now, offers: store.offers, words: words),
-            openLabel: words("native-player-show"), open: { showsPlayer = true }, act: store.press)
+            openLabel: words("native-player-show"), open: { screens.showsPlayer = true }, act: store.press)
     }
 }
+
+#if os(macOS)
+/// The player bar while there is nothing to play on. **A Mac's window keeps the bar**, so that the lists
+/// above it do not change their height each time the machine goes away.
+private struct PlayerAwayBar: View {
+    @Environment(RemoteStore.self) private var store
+
+    var body: some View {
+        let words = store.words
+        PlayerBar(
+            now: NowPlaying(title: store.reach == .lost ? words("banner-unreachable") : words("reconnecting")),
+            position: Position(fraction: 0, elapsed: "--:--", total: "--:--", label: words("song-position")),
+            openLabel: words("native-player-show"), act: { _ in })
+    }
+}
+
+/// The way to the Settings window for somebody who does not look in the menu bar.
+private struct SetupLink: View {
+    let title: String
+
+    var body: some View {
+        SettingsLink {
+            Label { Text(verbatim: title) } icon: { Mark(.gear).foregroundStyle(Color(.action)) }
+                .frame(maxWidth: .infinity, minHeight: touchTarget, alignment: .leading)
+                .padding(.horizontal, 10)
+                .contentShape(.rect(cornerRadius: 8))
+                .pointed(in: .rect(cornerRadius: 8))
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(Color(.text))
+        .padding(10)
+        .accessibilityIdentifier("sidebar-setup")
+    }
+}
+#endif
 
 extension SidebarEntry {
     /// For a test.
@@ -164,7 +221,7 @@ private struct CountBadge: View {
 
     var body: some View {
         Text(verbatim: "\(count)")
-            .font(.footnote.weight(.semibold).monospacedDigit())
+            .font(.detail.weight(.semibold).monospacedDigit())
             .foregroundStyle(Color(.onAction))
             .padding(.horizontal, 8)
             .padding(.vertical, 2)

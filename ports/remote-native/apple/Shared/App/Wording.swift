@@ -22,3 +22,21 @@ struct Wording {
 extension WordValue {
     static func count(_ number: some BinaryInteger) -> WordValue { .number(number: Int64(number)) }
 }
+
+/// Sentences that name the phone or its camera, and their other form on a Mac.
+extension Wording {
+    #if os(macOS)
+    var accessLevel: String { words("native-access-level") }
+    var addASinger: String { words("native-singer-add") }
+    var packagesHint: String { words("native-packages-hint") }
+    func pointAt(_ folder: [String: WordValue]) -> String { words("native-camera-hold", folder) }
+    #else
+    var accessLevel: String { words("access-level") }
+    var addASinger: String { words("singer-add") }
+    var packagesHint: String { words("packages-shown-hint") }
+    func pointAt(_ folder: [String: WordValue]) -> String { words("share-point-at", folder) }
+    #endif
+
+    /// Itself, so that the check finds the keys above.
+    private var words: Wording { self }
+}

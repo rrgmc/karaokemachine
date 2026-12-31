@@ -33,7 +33,7 @@ struct VersionLine: View {
         if let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String {
             // A name and a number, the same in every language.
             Text(verbatim: "KaraokeMachine \(version)")
-                .font(.footnote)
+                .font(.detail)
                 .foregroundStyle(Color(.textDim))
                 .accessibilityIdentifier("version")
         }

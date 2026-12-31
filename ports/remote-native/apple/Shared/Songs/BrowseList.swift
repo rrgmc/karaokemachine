@@ -30,6 +30,12 @@ final class BrowseList {
     /// The row at the top of the screen, counted from the top of the list. `header` is what stands
     /// above the first row, and setting it scrolls there.
     var top: Int? = header
+    /// The row that the keyboard and the menu bar act on, on the Mac.
+    var selected: Int?
+    /// The song whose folders are asked for from the menu bar, away from its own star.
+    var filing: SongRecord?
+    /// The song that somebody takes out of this folder, while the app asks.
+    var removing: SongRecord?
     /// The place above the first row.
     nonisolated static let header = -1
 
@@ -55,6 +61,24 @@ final class BrowseList {
 
     var count: Int { songs.count + artists.count + folders.count }
 
+    var selectedSong: SongRecord? { selected.flatMap { songs.indices.contains($0) ? songs[$0] : nil } }
+
+    /// What the selected row opens: an artist or a folder.
+    var selectedList: OpenedList? {
+        guard let selected else { return nil }
+        if artists.indices.contains(selected) { return .artist(artists[selected].name) }
+        if folders.indices.contains(selected) {
+            return .folder(folders[selected].id, name: folders[selected].name)
+        }
+        return nil
+    }
+
+    /// Selects the row that is `step` rows on, or the first one.
+    func select(by step: Int) {
+        guard count > 0 else { return }
+        selected = selected.map { min(max($0 + step, 0), count - 1) } ?? 0
+    }
+
     /// Whether the folder that this lists is gone. The core then answers with every folder.
     var isGone: Bool { folder != nil && page != nil && page?.folderName == nil }
 
@@ -76,6 +100,7 @@ final class BrowseList {
         guard changed != filters else { return }
         filters = changed
         top = Self.header
+        selected = nil
         ask()
     }
 
@@ -85,6 +110,7 @@ final class BrowseList {
         self.mode = mode
         filters.initial = nil
         top = Self.header
+        selected = nil
         ask()
     }
 
@@ -134,6 +160,7 @@ final class BrowseList {
                 folders = []
                 take(answer)
                 if let row = top, row >= count { top = Self.header }
+                if let row = selected, row >= count { selected = nil }
             } catch {
                 if mine == turn { failure = sentence(error) }
             }

@@ -14,7 +14,7 @@ struct BigChoice: View {
             Mark(icon, size: 24).foregroundStyle(Color(.action))
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: name).font(.headline).foregroundStyle(Color(.text))
-                Text(verbatim: detail).font(.footnote).foregroundStyle(Color(.textDim))
+                Text(verbatim: detail).font(.detail).foregroundStyle(Color(.textDim))
             }
             .multilineTextAlignment(.leading)
             .fixedSize(horizontal: false, vertical: true)
@@ -48,7 +48,7 @@ struct Outcome: View {
                 if let name {
                     Text(verbatim: name).font(.title3.weight(.semibold)).foregroundStyle(Color(.text))
                 }
-                Text(verbatim: detail).font(.subheadline).foregroundStyle(Color(.textDim))
+                Text(verbatim: detail).font(.label).foregroundStyle(Color(.textDim))
             }
             .fixedSize(horizontal: false, vertical: true)
         }
@@ -65,7 +65,7 @@ struct StepNote: View {
 
     var body: some View {
         Text(verbatim: text)
-            .font(.subheadline)
+            .font(.label)
             .foregroundStyle(Color(isWarning ? .alert : .textDim))
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -115,7 +115,7 @@ struct PasteBox: View {
             StepNote(text: hint)
             TextEditor(text: $text)
                 .focused($isTyping)
-                .font(.footnote.monospaced())
+                .font(.detail.monospaced())
                 .foregroundStyle(Color(.text))
                 .scrollContentBackground(.hidden)
                 .autocorrectionDisabled()

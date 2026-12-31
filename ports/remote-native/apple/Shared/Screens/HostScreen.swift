@@ -54,26 +54,22 @@ private struct HostEvening: View {
     }
 
     private var narrow: some View {
-        List {
-            Group {
-                player
-                kept
-                parts
-                switch model.part {
-                case .queue:
-                    ListHead(text: store.words("tab-queue"))
-                    QueueLines()
-                    HostRequests(waiting: evening.waiting)
-                case .singers:
-                    HostForm(model: model, singers: evening.singers)
-                    HostDoor(accepting: evening.accepting)
-                    HostSingers(model: model, singers: evening.singers)
-                    HostReset()
-                }
+        QueueList {
+            player
+            kept
+            parts
+            switch model.part {
+            case .queue:
+                ListHead(text: store.words("tab-queue"))
+                QueueLines()
+                HostRequests(waiting: evening.waiting)
+            case .singers:
+                HostForm(model: model, singers: evening.singers)
+                HostDoor(accepting: evening.accepting)
+                HostSingers(model: model, singers: evening.singers)
+                HostReset()
             }
-            .plainRows()
         }
-        .plainList()
     }
 
     private var wide: some View {
@@ -104,7 +100,7 @@ private struct HostEvening: View {
     }
 
     private func column<Rows: View>(@ViewBuilder _ rows: () -> Rows) -> some View {
-        List { Group { rows() }.plainRows() }.plainList()
+        QueueList { rows() }
     }
 
     /// It never folds here: a host skips and stops all night. The sidebar's player bar has it.
@@ -175,14 +171,25 @@ struct NewEveningButton: View {
         Button { isAsking = true } label: { Text(verbatim: words("host-reset")) }
             .buttonStyle(.remote(.destructive, .field))
             .accessibilityIdentifier("new-evening")
-            .confirmationDialog(words("host-reset"), isPresented: $isAsking, titleVisibility: .visible) {
-                Button(role: .destructive) { Task { await store.startNewEvening() } } label: {
-                    Text(verbatim: words("host-reset-confirm"))
-                }
-                Button(role: .cancel) {} label: { Text(verbatim: words("native-cancel")) }
-            } message: {
-                Text(verbatim: words("host-reset-hint"))
+            .modifier(NewEveningQuestion(isAsking: $isAsking))
+    }
+}
+
+struct NewEveningQuestion: ViewModifier {
+    @Binding var isAsking: Bool
+
+    @Environment(RemoteStore.self) private var store
+
+    func body(content: Content) -> some View {
+        let words = store.words
+        content.confirmationDialog(words("host-reset"), isPresented: $isAsking, titleVisibility: .visible) {
+            Button(role: .destructive) { Task { await store.startNewEvening() } } label: {
+                Text(verbatim: words("host-reset-confirm"))
             }
+            Button(role: .cancel) {} label: { Text(verbatim: words("native-cancel")) }
+        } message: {
+            Text(verbatim: words("host-reset-hint"))
+        }
     }
 }
 
@@ -192,7 +199,7 @@ private struct HostReset: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(verbatim: store.words("host-reset-hint"))
-                .font(.footnote)
+                .font(.detail)
                 .foregroundStyle(Color(.textDim))
                 .fixedSize(horizontal: false, vertical: true)
             NewEveningButton()

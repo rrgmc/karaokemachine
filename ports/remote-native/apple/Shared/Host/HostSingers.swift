@@ -11,7 +11,7 @@ struct HostDoor: View {
         let words = store.words
         VStack(alignment: .leading, spacing: 8) {
             Text(verbatim: accepting ? words("host-accepting-on") : words("host-accepting-off"))
-                .font(.subheadline)
+                .font(.label)
                 .foregroundStyle(Color(accepting ? .textDim : .now))
                 .fixedSize(horizontal: false, vertical: true)
             Button { Task { await store.acceptRequests(!accepting) } } label: {
@@ -71,7 +71,9 @@ private struct HostSingerRow: View {
             MoreMenu(label: words("row-actions-extra"), actions: actions)
         }
         .padding(.vertical, 6)
-        .frame(minHeight: 56)
+        .frame(minHeight: rowHeight)
+        .contentShape(.rect)
+        .pointerMenu(actions)
         .confirmationDialog(question, isPresented: $isAsking, titleVisibility: .visible) {
             Button(role: .destructive) { Task { await store.changeSinger(singer.id, .remove) } } label: {
                 Text(verbatim: words("host-remove"))
@@ -89,7 +91,7 @@ private struct HostSingerRow: View {
             Singer(name: singer.label, color: Int(singer.color)).text.font(.headline)
             Text(verbatim: [singer.phone ? nil : store.words("host-no-phone"), singer.counts]
                 .compactMap(\.self).joined(separator: " · "))
-                .font(.footnote)
+                .font(.detail)
                 .foregroundStyle(Color(.textDim))
         }
         .multilineTextAlignment(.leading)

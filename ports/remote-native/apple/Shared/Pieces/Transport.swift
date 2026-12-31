@@ -129,7 +129,8 @@ struct PlayerBar: View {
     var transport: Transport?
     /// The button that opens the whole card.
     let openLabel: String
-    let open: () -> Void
+    /// None while there is no card to open.
+    var open: (() -> Void)?
     let act: PlayerHandler
 
     @Environment(\.dynamicTypeSize) private var textSize
@@ -193,7 +194,7 @@ struct PlayerBar: View {
     }
 
     private var openButton: some View {
-        IconButton(label: openLabel, icon: .unfolded, kind: .soft, action: open)
+        IconButton(label: openLabel, icon: .unfolded, kind: .soft) { open?() }.disabled(open == nil)
     }
 }
 

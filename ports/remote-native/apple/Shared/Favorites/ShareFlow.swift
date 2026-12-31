@@ -147,7 +147,7 @@ private struct ShareSend: View {
         return VStack(alignment: .leading, spacing: 8) {
             StepNote(text: words("share-code-copy"))
             Text(verbatim: code)
-                .font(.footnote.monospaced())
+                .font(.detail.monospaced())
                 .foregroundStyle(Color(.text))
                 // Thousands of digits, for a full folder. The button takes all of them.
                 .lineLimit(4)
@@ -187,7 +187,7 @@ private struct ShareReceive: View {
                     missing: words("share-camera-none"), failed: words("share-camera-failed"),
                     openSettings: words("native-open-settings")),
                 picture: camera.picture, openSettings: { openURL(CodeCamera.settings) })
-            StepNote(text: words("share-point-at", ["folder": .text(text: model.name)]))
+            StepNote(text: words.pointAt(["folder": .text(text: model.name)]))
             Fallback(title: words("share-cant-scan"), isOpen: $isTyping) {
                 PasteBox(
                     hint: words("share-paste-hint"), button: words("share-continue"), problem: model.problem

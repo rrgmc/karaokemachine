@@ -45,7 +45,7 @@ struct FolderPicker: View {
             heading
             if let problem {
                 Text(verbatim: problem)
-                    .font(.subheadline)
+                    .font(.label)
                     .foregroundStyle(Color(.alert))
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -69,7 +69,7 @@ struct FolderPicker: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: title).font(.headline).foregroundStyle(Color(.text))
                 if let artist {
-                    Text(verbatim: artist).font(.subheadline).foregroundStyle(Color(.textDim))
+                    Text(verbatim: artist).font(.label).foregroundStyle(Color(.textDim))
                 }
             }
             .fixedSize(horizontal: false, vertical: true)
@@ -92,7 +92,7 @@ struct FolderPicker: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Text(verbatim: "\(folder.songs)")
-                    .font(.footnote.monospacedDigit())
+                    .font(.detail.monospacedDigit())
                     .foregroundStyle(Color(.textDim))
             }
             .padding(.vertical, 6)

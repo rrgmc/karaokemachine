@@ -16,7 +16,7 @@ struct MySongRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: title).font(.headline).foregroundStyle(Color(.text))
                 Text(verbatim: [singer, state].compactMap(\.self).joined(separator: " · "))
-                    .font(.footnote)
+                    .font(.detail)
                     .foregroundStyle(Color(.textDim))
             }
             .fixedSize(horizontal: false, vertical: true)
@@ -27,7 +27,9 @@ struct MySongRow: View {
             }
         }
         .padding(.vertical, 6)
-        .frame(minHeight: 56)
+        .frame(minHeight: rowHeight)
+        .contentShape(.rect)
+        .pointerMenu(cancel.map { [RowAction(title: cancelLabel, icon: .close, isDestructive: true, perform: $0)] } ?? [])
     }
 }
 
@@ -60,7 +62,7 @@ struct ListHead: View {
 
     private var words: some View {
         Text(verbatim: text)
-            .font(.subheadline.weight(.semibold))
+            .font(.label.weight(.semibold))
             .foregroundStyle(Color(.textDim))
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityAddTraits(.isHeader)

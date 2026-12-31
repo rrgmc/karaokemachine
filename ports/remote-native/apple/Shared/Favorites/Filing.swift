@@ -117,25 +117,26 @@ struct FilingSheet: View {
 
 /// Taking a song out of the folder that lists it, after a question.
 struct Unfiling: ViewModifier {
-    let song: SongRecord
-    let folder: Int64?
-    @Binding var isAsking: Bool
+    let list: BrowseList
 
     @Environment(RemoteStore.self) private var store
 
     func body(content: Content) -> some View {
-        content.alert(question, isPresented: $isAsking) {
-            Button(store.words("song-unfavorite"), role: .destructive) { Task { await remove() } }
+        content.alert(
+            question, isPresented: Binding { list.removing != nil } set: { if !$0 { list.removing = nil } },
+            presenting: list.removing
+        ) { song in
+            Button(store.words("song-unfavorite"), role: .destructive) { Task { await remove(song) } }
             Button(store.words("ask-again-no"), role: .cancel) {}
         }
     }
 
     private var question: Text {
-        Text(verbatim: isAsking ? store.session?.removeFavoriteQuestion(title: song.title) ?? "" : "")
+        Text(verbatim: list.removing.flatMap { store.session?.removeFavoriteQuestion(title: $0.title) } ?? "")
     }
 
-    private func remove() async {
-        guard let folder else { return }
+    private func remove(_ song: SongRecord) async {
+        guard let folder = list.folder else { return }
         let answer = await store.ask { try await $0.removeFavorite(folder: folder, number: song.number) }
         if let answer {
             store.say(answer.said)

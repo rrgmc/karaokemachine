@@ -39,7 +39,7 @@ private struct Songs: View {
     var body: some View {
         let words = store.words
         NavigationStack(path: $model.path) {
-            BrowseListView(list: model.list) {
+            BrowseListView(list: model.list, open: { model.path = [$0] }) {
                 if !hasSidebar {
                     Picker(words("tab-songs"), selection: mode) {
                         ForEach([BrowseMode.songs, .artists, .favorites], id: \.self) {

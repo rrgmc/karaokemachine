@@ -1,5 +1,27 @@
 import SwiftUI
 
+/// A song of the queue, as a list selects it. It is a type of its own, so that no other row of the same
+/// list can be selected.
+struct SelectedEntry: Hashable {
+    let id: Int64
+}
+
+/// A list that holds the queue. On the Mac one of its songs can be selected, for the menu bar.
+struct QueueList<Rows: View>: View {
+    @ViewBuilder let rows: Rows
+
+    #if os(macOS)
+    @Environment(ScreenModels.self) private var screens
+
+    var body: some View {
+        @Bindable var screens = screens
+        List(selection: $screens.queueEntry) { Group { rows }.plainRows() }.plainList()
+    }
+    #else
+    var body: some View { List { Group { rows }.plainRows() }.plainList() }
+    #endif
+}
+
 extension View {
     /// A list on the app's own ground. The rows bring their own space above and below.
     func plainList() -> some View {

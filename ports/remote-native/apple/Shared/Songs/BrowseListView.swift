@@ -5,11 +5,26 @@ import SwiftUI
 /// list says. It scrolls on by itself.
 struct BrowseListView<Header: View>: View {
     @Bindable var list: BrowseList
+    /// Opens the artist or the folder of the selected row.
+    var open: (OpenedList) -> Void = { _ in }
     @ViewBuilder let header: Header
 
     @Environment(RemoteStore.self) private var store
 
     var body: some View {
+        rows
+            .modifier(ListKeys(list: list, open: open))
+            .modifier(Unfiling(list: list))
+            .scrollDismissesKeyboard(.immediately)
+            .background(Color(.screen))
+            .searchable(text: text, placement: placement, prompt: Text(verbatim: prompt))
+            .autocorrectionDisabled()
+            #if os(iOS)
+            .textInputAutocapitalization(.never)
+            #endif
+    }
+
+    private var rows: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
                 VStack(alignment: .leading, spacing: 8) {
@@ -25,7 +40,7 @@ struct BrowseListView<Header: View>: View {
                 ForEach(0..<list.count, id: \.self) { row in
                     VStack(spacing: 0) {
                         if list.songs.indices.contains(row) {
-                            SongLine(song: list.songs[row], folder: list.folder)
+                            SongLine(song: list.songs[row], list: list)
                         } else if list.artists.indices.contains(row) {
                             ArtistLine(artist: list.artists[row])
                         } else if list.folders.indices.contains(row) {
@@ -33,6 +48,7 @@ struct BrowseListView<Header: View>: View {
                         }
                         RowLine()
                     }
+                    .modifier(SelectableRow(list: list, row: row))
                     .onAppear {
                         // A screen before the end, so that nobody meets it.
                         if row >= list.count - 15 { Task { await list.more() } }
@@ -44,13 +60,6 @@ struct BrowseListView<Header: View>: View {
             .padding(.horizontal, 16)
         }
         .scrollPosition(id: $list.top, anchor: .top)
-        .scrollDismissesKeyboard(.immediately)
-        .background(Color(.screen))
-        .searchable(text: text, placement: placement, prompt: Text(verbatim: prompt))
-        .autocorrectionDisabled()
-        #if os(iOS)
-        .textInputAutocapitalization(.never)
-        #endif
     }
 
     /// The count, the packages that the machine refused, or why there is nothing.
@@ -58,14 +67,14 @@ struct BrowseListView<Header: View>: View {
         if let page = list.page {
             ForEach(page.packageProblems, id: \.self) { problem in
                 Text(verbatim: problem)
-                    .font(.footnote)
+                    .font(.detail)
                     .foregroundStyle(Color(.now))
                     .fixedSize(horizontal: false, vertical: true)
             }
             NotHere(lines: page.notHere)
             if list.count > 0 {
                 Text(verbatim: page.summary)
-                    .font(.footnote)
+                    .font(.detail)
                     .foregroundStyle(Color(.textDim))
                     .accessibilityIdentifier("list-count")
             } else if list.failure == nil {
@@ -156,13 +165,11 @@ struct ListFilters: View {
 /// One song of a list, with what this phone may do with it.
 struct SongLine: View {
     let song: SongRecord
-    /// The folder that lists it, which it can be taken out of.
-    var folder: Int64?
+    let list: BrowseList
 
     @Environment(RemoteStore.self) private var store
     @Environment(\.openURL) private var openURL
     @State private var isFiling = false
-    @State private var isRemoving = false
 
     var body: some View {
         let words = store.words
@@ -179,49 +186,24 @@ struct SongLine: View {
                     store.answerQuestion(song.number, $0)
                 }
             },
-            queue: store.offers.askForSongs ? { add(.ask) } : nil,
+            queue: store.offers.askForSongs ? { Task { await store.add(song.number) } } : nil,
             star: { isFiling = true },
             filing: RowPopover(isOpen: $isFiling) {
                 AnyView(FilingSheet(number: song.number, store: store).environment(store))
             },
             actions: actions
         )
-        .modifier(Unfiling(song: song, folder: folder, isAsking: $isRemoving))
     }
 
-    private func add(_ action: SongAction) { Task { await store.add(song.number, action) } }
-
     private var actions: [RowAction] {
-        let words = store.words
-        // The machine is asked by each of these. The link needs only the song.
-        let away = store.reach == .lost ? words("banner-unreachable") : nil
-        var actions: [RowAction] = []
-        if store.offers.interrupt {
-            actions += [
-                RowAction(title: words("song-play-next"), icon: .up, unavailable: away) { add(.next) },
-                RowAction(title: words("song-play-now"), icon: .play, unavailable: away) { add(.now) },
-            ]
+        SongPress.allCases.filter { store.offers($0, for: song, in: list.folder) }.map { press in
+            RowAction(
+                title: press.title(store.words), icon: press.icon, isDestructive: press == .unfile,
+                unavailable: store.refusal(of: press)
+            ) {
+                store.press(press, on: song, in: list) { openURL($0) }
+            }
         }
-        if store.offers.addWithoutASinger {
-            actions.append(
-                RowAction(title: words("song-plain"), icon: .plusRing, unavailable: away) { add(.plain) })
-        }
-        if store.offers.runTheNight {
-            actions.append(
-                RowAction(title: words("song-for-singer"), icon: .person, unavailable: away) {
-                    store.addForSinger(song)
-                })
-        }
-        if let link = song.youtubeUrl.flatMap(URL.init) {
-            actions.append(RowAction(title: words("youtube-link"), icon: .youtube) { openURL(link) })
-        }
-        if folder != nil {
-            actions.append(
-                RowAction(title: words("song-unfavorite"), icon: .close, isDestructive: true) {
-                    isRemoving = true
-                })
-        }
-        return actions
     }
 }
 
