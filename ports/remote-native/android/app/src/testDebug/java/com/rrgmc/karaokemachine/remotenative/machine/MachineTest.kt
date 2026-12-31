@@ -12,6 +12,7 @@ import com.rrgmc.karaokemachine.remotenative.onMain
 import com.rrgmc.karaokemachine.remotenative.opened
 import com.rrgmc.karaokemachine.remotenative.stage.FakeSession
 import com.rrgmc.karaokemachine.remotenative.stage.Made
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -83,5 +84,35 @@ class MachineTest {
         session.held = Made.home
         model.connect()
         eventually("the box is empty") { model.address == "" }
+    }
+
+    @Test
+    fun anAddressThatIsAskedForDuringASearchComesAfterIt() = onMain {
+        val steps = mutableListOf<String>()
+        val found = CompletableDeferred<Unit>()
+        val busy = object : FakeSession(Keys) {
+            override suspend fun search(): MachineAnswer {
+                found.await()
+                steps += "searched"
+                return answer
+            }
+            override suspend fun connect(address: String): MachineAnswer {
+                steps += address
+                return answer
+            }
+            private val answer get() = MachineAnswer(card, emptyList(), Said(Tone.INFO, "Not yet."))
+        }
+        val model = opened(busy).machine
+        model.search()
+        eventually("the search runs") { model.work == MachineModel.Work.Searching }
+        model.address = "192.168.1.8"
+        model.connect()
+        assertTrue("the button turns at once", model.isConnecting)
+        // Pressed again, with a better address.
+        model.address = "192.168.1.9"
+        model.connect()
+        found.complete(Unit)
+        eventually("both are done") { !model.isConnecting && model.work == null }
+        assertEquals(listOf("searched", "192.168.1.9"), steps)
     }
 }

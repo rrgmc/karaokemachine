@@ -64,14 +64,15 @@ class ScreenPictures {
         search.performTextInput("lantern")
         compose.waitUntil(20_000) { store.songs.list.count in 1..49 }
         save("songs-search")
-        // The question, when the song is in the queue already, and else the answer.
-        compose.onAllNodes(hasContentDescription(word("song-queue"))).onFirst().performClick()
-        save("songs-added")
         Espresso.closeSoftKeyboard()
-        compose.pass(6_000)
+        // Before the song is asked for, because a question takes the place of the row's buttons.
         compose.onAllNodes(hasContentDescription(word("row-actions-extra"))).onFirst().performClick()
         save("songs-menu")
         Espresso.pressBack()
+        // The question, when the song is in the queue already, and else the answer.
+        compose.onAllNodes(hasContentDescription(word("song-queue"))).onFirst().performClick()
+        save("songs-added")
+        compose.pass(6_000)
         search.performTextInput("zzz")
         compose.waitUntil(20_000) { store.songs.list.count == 0 }
         save("songs-nothing")
