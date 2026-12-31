@@ -95,6 +95,26 @@ final class ListScroll {
     }
     #endif
 
+    #if os(iOS)
+    /// Keeps every row in its place while something above the list comes or goes.
+    ///
+    /// The system then measures rows that it had only guessed, and now and then the list stands half a row off
+    /// afterwards. A list that a finger moves is left alone.
+    func stay() {
+        guard goal == nil, let view, top > Self.header else { return }
+        let row = top + 1
+        guard let before = view.distance(to: row) else { return }
+        Task { [weak self, weak view] in
+            // Until the strip has moved in.
+            try? await Task.sleep(for: .milliseconds(400))
+            guard let self, goal == nil, let view, !view.isTracking, !view.isDragging, !view.isDecelerating,
+                let now = view.distance(to: row), abs(now - before) >= 1
+            else { return }
+            view.contentOffset.y += now - before
+        }
+    }
+    #endif
+
     /// Keeps the row at the top there while the space around the list changes.
     func hold() {
         guard goal == nil, last > Self.header else { return }
@@ -203,6 +223,12 @@ extension ListFinder: UIViewRepresentable {
 extension UICollectionView {
     /// Where the rows begin that no bar covers, in this view's own points.
     private var line: CGFloat { contentOffset.y + adjustedContentInset.top }
+
+    /// How far under that line a row begins.
+    fileprivate func distance(to row: Int) -> CGFloat? {
+        guard numberOfSections > 0, row < numberOfItems(inSection: 0) else { return nil }
+        return layoutAttributesForItem(at: IndexPath(item: row, section: 0)).map { $0.frame.minY - line }
+    }
 
     fileprivate var topRow: Int? {
         guard numberOfSections > 0, bounds.height > 0 else { return nil }

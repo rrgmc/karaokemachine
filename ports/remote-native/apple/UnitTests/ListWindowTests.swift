@@ -180,6 +180,24 @@ final class ListWindowTests: XCTestCase {
         XCTAssertEqual(back, here)
     }
 
+    /// What the system does now and then on an iPad, when it measures the rows above. Only half a row, so that
+    /// no other row is the one at the top.
+    func testAListThatTheStripMovedGoesBack() async throws {
+        let (store, list) = try await open(at: 68)
+        await store.changed(update: .now(now: Samples.now(online: false)))
+        let view = try systemList()
+        // Not the offset: it changes with the heights that are measured above.
+        func place() -> CGFloat? {
+            view.layoutAttributesForItem(at: IndexPath(item: 69, section: 0)).map { $0.frame.minY - view.contentOffset.y }
+        }
+        let before = try XCTUnwrap(place())
+        list.scroll.stay()
+        view.contentOffset.y -= 40
+        try await Task.sleep(for: .milliseconds(700))
+        XCTAssertEqual(try XCTUnwrap(place()), before, accuracy: 1)
+        XCTAssertEqual(list.scroll.top, 68)
+    }
+
     // MARK: The system's list
 
     private var foundList: UICollectionView? {
