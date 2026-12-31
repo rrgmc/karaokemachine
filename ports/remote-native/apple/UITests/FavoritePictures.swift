@@ -19,7 +19,7 @@ extension ScreenPictures {
         name("Friday night", app)
         sleep(5)
 
-        app.segmentedControls.buttons.element(boundBy: 2).tap()
+        open("favorites", "Favorites", "Favoritas")
         sleep(1)
         try save("favorites")
         app.buttons["folder-Duets"].tap()
@@ -67,7 +67,7 @@ extension ScreenPictures {
         for camera in ["refused", "starting"] {
             app.terminate()
             app.launchArguments = arguments + ["-camera", camera]
-            app.launch()
+            launch()
             XCTAssertTrue(app.buttons["share"].waitForExistence(timeout: 20))
             app.buttons["share"].tap()
             app.buttons["share-receive"].tap()
@@ -75,10 +75,10 @@ extension ScreenPictures {
         }
         app.terminate()
         app.launchArguments = arguments
-        app.launch()
+        launch()
         XCTAssertTrue(app.buttons["share"].waitForExistence(timeout: 20))
         back(app)
-        app.segmentedControls.buttons.element(boundBy: 0).tap()
+        open("songs", "Songs", "Músicas")
         sleep(1)
     }
 

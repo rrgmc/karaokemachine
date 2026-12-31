@@ -16,7 +16,7 @@ struct AddressField: View {
                 .accessibilityHidden(true)
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 8) {
-                    field.frame(minWidth: 180)
+                    field.besideItsButton(180)
                     save
                 }
                 VStack(alignment: .leading, spacing: 8) {
@@ -36,19 +36,13 @@ struct AddressField: View {
             store.words("machine-address"), text: $model.address,
             prompt: Text(verbatim: store.words("machine-address-example")).foregroundStyle(Color(.textDim))
         )
-        .textFieldStyle(.plain)
-        .autocorrectionDisabled()
         #if os(iOS)
         .textInputAutocapitalization(.never)
         .keyboardType(.URL)
         #endif
         .submitLabel(.go)
         .onSubmit(connect)
-        .foregroundStyle(Color(.text))
-        .padding(.horizontal, 12)
-        .frame(minHeight: touchTarget)
-        .background(Color(.surface), in: .rect(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color(.divider)))
+        .fieldBox()
         .accessibilityIdentifier("machine-address")
     }
 
@@ -172,7 +166,7 @@ struct NetworkDenied: View {
 
     var body: some View {
         EmptyState(
-            icon: .close, message: store.words("native-network-denied"),
+            icon: .alert, message: store.words("native-network-denied"),
             hint: store.words("native-network-denied-hint"),
             offer: .init(title: store.words("native-open-settings")) { open(LocalNetwork.settings) })
     }

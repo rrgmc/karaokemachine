@@ -19,6 +19,11 @@ struct MachineSection: View {
                     button(words("machine-rescan-button"), .searching) { await model.search() }
                 }
                 button(words("machine-refresh"), .copying) { await model.copySongs() }
+                // Both are the machine's own pages, so they need it to answer.
+                if store.connection.online {
+                    link(words("machine-open-browser"), model.card?.webPage)
+                    link(words("book-link"), model.card?.songBook)
+                }
             }
             CopyingState(progress: store.copying)
             OtherMachines(model: model)
@@ -43,6 +48,14 @@ struct MachineSection: View {
                     .foregroundStyle(Color(connection.online ? .good : .alert))
             }
             MachineName(name: connection.name, address: connection.place ?? words("machine-none"))
+            if model.card?.stays == true {
+                HStack(spacing: 6) {
+                    Mark(.check, size: 14)
+                    Text(verbatim: words("pinned"))
+                }
+                .font(.footnote)
+                .foregroundStyle(Color(.textDim))
+            }
             if let card = model.card {
                 Text(verbatim: [card.how, card.songs].compactMap(\.self).joined(separator: " · "))
                     .font(.footnote)
@@ -51,6 +64,12 @@ struct MachineSection: View {
             }
         }
         .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder private func link(_ title: String, _ address: String?) -> some View {
+        if let address = address.flatMap(URL.init(string:)) {
+            Link(destination: address) { Text(verbatim: title) }.buttonStyle(.remote(.plain, .field))
+        }
     }
 
     private func button(_ title: String, _ work: MachineModel.Work, _ act: @escaping () async -> Void)

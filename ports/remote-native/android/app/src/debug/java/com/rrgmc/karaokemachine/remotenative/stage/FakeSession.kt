@@ -71,7 +71,10 @@ open class FakeSession(private val words: Words) : SessionInterface by unwritten
         private set
     private var listener: SessionListener? = null
 
-    val card get() = MachineCard(held, how, false, "394 songs saved on this device", canSearch)
+    val card
+        get() = MachineCard(
+            held, how, false, "394 songs saved on this device", canSearch, webPage = held.address, songBook = null,
+        )
 
     /** Tells the store something, as the core does. */
     suspend fun tell(update: Update) {

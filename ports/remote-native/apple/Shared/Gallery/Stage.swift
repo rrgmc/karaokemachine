@@ -36,7 +36,14 @@ enum Stage: String, CaseIterable {
         }
         await store.open { session }
         switch self {
-        case .looking, .none, .several, .denied, .lost: break
+        case .looking, .none, .several, .denied: break
+        case .lost:
+            // It was there a moment ago, so the store holds a song and a queue that it must not show.
+            let away = session.held
+            await session.tell(.connection(connection: home))
+            await session.tell(.now(now: Samples.now()))
+            await session.tell(.queue(queue: Samples.queue("Kite Season", "Harbor")))
+            await session.tell(.connection(connection: away))
         case .copying:
             await session.tell(.connection(connection: home))
             await session.tell(.copying(progress: .songs(copied: 460, of: 1200)))

@@ -230,7 +230,7 @@ tasks:
 
   # Compiles the app and not the Rust core, which `task build:ios:remote-native SIM=1` builds.
   test:ios:remote-native:
-    desc: 'Test the native remote''s iOS app on a simulator, from the first start to a found song (AUDIT=1 adds the accessibility audit) -- needs Xcode'
+    desc: 'Test the native remote''s iOS app on a simulator: finding, singing, favorites and hosting (AUDIT=1 adds the accessibility audit) -- needs Xcode'
     platforms: [darwin]
     cmds:
       - '"{{.SH}}" tools/port/remote-native/apple/app-test.sh {{if .AUDIT}}--audit{{end}} {{.CLI_ARGS}}'

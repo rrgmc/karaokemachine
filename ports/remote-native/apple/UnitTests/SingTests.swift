@@ -259,6 +259,14 @@ final class SingTests: XCTestCase {
         .init(now, position: now.position, offers: Samples.offers(level), words: store.words)
     }
 
+    func testWithNoSongTheCardNamesTheNextOne() {
+        let next = Samples.queue("One", "Two").first
+        let playing = NowPlaying(Samples.now(), next: next, words: store.words)
+        XCTAssertEqual(playing.artist, Samples.now().playing?.artist)
+        let quiet = NowPlaying(Samples.now(""), next: next, words: store.words)
+        XCTAssertEqual(quiet.artist, "One")
+    }
+
     func testAPhoneThatMayNotAdjustSeesTheSongAlone() {
         for level in [AccessLevel.view, .request] {
             let model = model(Samples.now(), level)

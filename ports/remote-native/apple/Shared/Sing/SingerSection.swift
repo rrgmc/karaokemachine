@@ -34,7 +34,7 @@ struct SingerSection: View {
             }
             SingerChooser()
             if store.singers?.singers.isEmpty == false {
-                UnfoldingForm(title: words("singer-add"), isOpen: $isAdding) {
+                UnfoldingForm(title: words("singer-add"), identifier: "singer-open", isOpen: $isAdding) {
                     OneFieldForm(
                         label: words("singer-add"), example: words("singer-add-placeholder"),
                         button: words("singer-add-use"), kind: .name
@@ -66,8 +66,15 @@ struct AccessSection: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("access-level")
                 }
-                if access.takesACode {
-                    UnfoldingForm(title: words("access-code-open"), isOpen: $isEntering) {
+                if access.level != access.room {
+                    // An empty code takes back what a code gave.
+                    Button { Task { _ = await store.enterCode("") } } label: {
+                        Text(verbatim: words("native-code-forget"))
+                    }
+                    .buttonStyle(.remote(.plain, .field))
+                    .accessibilityIdentifier("code-forget")
+                } else if access.takesACode {
+                    UnfoldingForm(title: words("access-code-open"), identifier: "code-open", isOpen: $isEntering) {
                         OneFieldForm(
                             label: words("access-code"), example: words("access-code-placeholder"),
                             button: words("access-code-use"), kind: .code
@@ -132,6 +139,7 @@ struct SingerChooser: View {
 /// A form that few people need, behind a button that says what it is for.
 private struct UnfoldingForm<Form: View>: View {
     let title: String
+    let identifier: String
     @Binding var isOpen: Bool
     @ViewBuilder let form: Form
 
@@ -148,6 +156,7 @@ private struct UnfoldingForm<Form: View>: View {
                 }
             }
             .buttonStyle(.remote(.plain, .field))
+            .accessibilityIdentifier(identifier)
             if isOpen { form }
         }
     }
@@ -174,7 +183,7 @@ private struct OneFieldForm: View {
     var body: some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 8) {
-                field.frame(minWidth: 160)
+                field.besideItsButton(160)
                 submit
             }
             VStack(alignment: .leading, spacing: 8) {
@@ -207,16 +216,10 @@ private struct OneFieldForm: View {
                 SecureField(label, text: $text, prompt: prompt)
             }
         }
-        .textFieldStyle(.plain)
         .focused($isTyping)
-        .autocorrectionDisabled()
         .submitLabel(.done)
         .onSubmit(act)
-        .foregroundStyle(Color(.text))
-        .padding(.horizontal, 12)
-        .frame(minHeight: touchTarget)
-        .background(Color(.surface), in: .rect(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color(.divider)))
+        .fieldBox()
         .accessibilityLabel(label)
         .accessibilityIdentifier(kind == .name ? "singer-name" : "access-code")
     }
