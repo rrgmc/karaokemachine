@@ -53,13 +53,17 @@ final class SingASong: XCTestCase {
         XCTAssertTrue(row(songs[2]).exists, "and only that one")
     }
 
+    /// The row in the queue. This phone's own songs are above it, and their words start with no place.
     private func row(_ song: String) -> XCUIElement {
-        app.collectionViews.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", song)).firstMatch
+        app.collectionViews.otherElements.matching(inTheQueue(song)).firstMatch
     }
 
     private func more(_ song: String) -> XCUIElement {
-        app.collectionViews.cells.containing(NSPredicate(format: "label CONTAINS %@", song)).firstMatch
-            .buttons["Show more controls"].firstMatch
+        app.collectionViews.cells.containing(inTheQueue(song)).firstMatch.buttons["Show more controls"].firstMatch
+    }
+
+    private func inTheQueue(_ song: String) -> NSPredicate {
+        NSPredicate(format: "label MATCHES %@", "[0-9]+, \(song),.*")
     }
 
     /// Waits, because the machine answers first.

@@ -11,7 +11,6 @@ struct KaraokeRemoteNativeApp: App {
     init() {
         GalleryPictures.runIfAsked()
         Look.apply()
-        if let tab = Launch.tab { store.tab = tab }
     }
     #else
     init() { Look.apply() }
@@ -44,6 +43,9 @@ struct KaraokeRemoteNativeApp: App {
     }
 
     private func open() async {
+        #if DEBUG
+        if let tab = Launch.tab { store.tab = tab }
+        #endif
         let folder = Launch.folder ?? RemoteFolder.standard
         await store.open {
             let session = try await Session.open(
@@ -59,7 +61,8 @@ struct KaraokeRemoteNativeApp: App {
 /// What SwiftUI has no word for.
 @MainActor private enum Look {
     static func apply() {
-        // The queue's length is not the system's red, which here means that something is wrong.
+        // The queue's length is not the system's red, which here means that something is wrong. The bar at
+        // the top of an iPad stays red, because it follows no appearance.
         let bar = UITabBarAppearance()
         bar.configureWithDefaultBackground()
         for layout in [
