@@ -72,6 +72,9 @@ struct SidebarLayout: View {
             .navigationSplitViewStyle(.balanced)
             if store.reach == .here, let now = store.now { player(now) }
         }
+        // The keyboard covers the player bar, which would take a sixth of what is left above it. The
+        // screens move out of the keyboard's way on their own.
+        .ignoresSafeArea(.keyboard, edges: .bottom)
         .environment(\.hasSidebar, true)
         .tint(Color(.action))
         .sheet(isPresented: $showsPlayer) {
@@ -111,7 +114,7 @@ struct SidebarLayout: View {
     private func player(_ now: NowCard) -> some View {
         let words = store.words
         return PlayerBar(
-            now: NowPlaying(now, words: words),
+            now: NowPlaying(now, next: store.queue.first, words: words),
             position: Position(store.position ?? now.position, words: words),
             transport: Transport(now, offers: store.offers, words: words),
             openLabel: words("native-player-show"), open: { showsPlayer = true }, act: store.press)

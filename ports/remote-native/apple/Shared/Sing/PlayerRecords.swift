@@ -3,9 +3,11 @@ import KmRemoteNative
 // The core's player card, as the pieces that draw it take it.
 
 extension NowPlaying {
-    init(_ now: NowCard, words: Wording) {
+    /// `next` is the song that the queue starts with. Without a song the heading is *Up next*, which says
+    /// little on a screen that does not show the queue.
+    init(_ now: NowCard, next: QueueRecord? = nil, words: Wording) {
         self.init(
-            title: now.heading, artist: now.playing?.artist,
+            title: now.heading, artist: now.playing.map(\.artist) ?? next?.title,
             singer: now.playing?.singer.map { "\(words("now-singer-for")) \($0)" },
             hint: now.playing?.demo == true ? words("demo-hint") : nil,
             warning: now.playerAway ? words("error-player-offline") : nil)
@@ -21,8 +23,10 @@ extension Position {
 }
 
 extension PlayerCard.Model {
-    init(_ now: NowCard, position: PositionRecord, offers: Offers, words: Wording) {
-        self.init(now: NowPlaying(now, words: words), position: Position(position, words: words))
+    init(
+        _ now: NowCard, next: QueueRecord? = nil, position: PositionRecord, offers: Offers, words: Wording
+    ) {
+        self.init(now: NowPlaying(now, next: next, words: words), position: Position(position, words: words))
         if now.offersDemo, now.playing == nil, offers.transport {
             demo = .init(
                 label: words("nobody-singing"), button: words("play-something"),

@@ -25,8 +25,8 @@ struct NowCardView: View {
             ScrollView {
                 PlayerCard(
                     model: .init(
-                        now, position: store.position ?? now.position, offers: store.offers,
-                        words: store.words),
+                        now, next: store.queue.first, position: store.position ?? now.position,
+                        offers: store.offers, words: store.words),
                     act: store.press
                 )
                 .frame(maxWidth: 560)
