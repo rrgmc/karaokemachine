@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What Android 11 and earlier leaves out of the backup: data_extraction_rules.xml says why. -->
+<full-backup-content>
+    <exclude domain="file" path="codes/" />
+    <exclude domain="file" path="settings.json.bad" />
+    <exclude domain="file" path="evening.json" />
+    <exclude domain="file" path="evening.previous.json" />
+    <exclude domain="file" path="evening.json.bad" />
+    <exclude domain="file" path="library/" />
+    <exclude domain="file" path="logs/" />
+    <exclude domain="file" path="soundfonts/" />
+    <exclude domain="file" path="first-run-soundfont.json" />
+    <exclude domain="file" path="assets/" />
+    <exclude domain="file" path="stream/" />
+    <exclude domain="file" path="auditions/" />
+    <exclude domain="file" path="incoming/" />
+</full-backup-content>

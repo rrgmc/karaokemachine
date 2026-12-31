@@ -61,9 +61,12 @@ ele roda.
   arquivos, e desligar a opção também. Nenhum deles é enviado a lugar algum.
 
 **No Android**, desinstalar um aplicativo apaga o que ele salvou no armazenamento privado. Se você
-ligou o backup do Android, o Google pode guardar uma cópia das configurações do aplicativo da máquina
-na sua conta do Google. O aplicativo do controle remoto fica fora desse backup. Por isso, os
-favoritos só saem do aparelho quando você mesmo os compartilha ou salva um backup deles.
+ligou o backup do Android, o Google pode guardar na sua conta do Google uma cópia das configurações
+do aplicativo da máquina, dos pacotes de músicas e dos arquivos que você adicionou. Ficam fora da
+cópia o PIN, a senha, os códigos de acesso, os nomes dos cantores de uma noite guardada e os bancos de
+sons que o aplicativo baixou. O mesmo fica de fora quando você copia seus aplicativos para um aparelho
+novo. O aplicativo do controle remoto fica fora desse backup. Por isso, os favoritos só saem do
+aparelho quando você mesmo os compartilha ou salva um backup deles.
 
 ## Câmera
 

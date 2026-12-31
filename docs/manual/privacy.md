@@ -58,9 +58,11 @@ its pages, accepts connections only from the device it runs on.
   and so does turning the setting off. Neither file is sent anywhere.
 
 **On Android**, uninstalling an app deletes what it saved in its private storage. If you turned on
-Android's backup, Google may keep a copy of the machine app's settings in your Google account. The
-remote app is excluded from that backup, so its favorites leave the device only when you share or
-back them up yourself.
+Android's backup, Google may keep a copy of the machine app's settings, song packages and the files
+you added in your Google account. The copy leaves out the PIN, the password, the access codes, the
+singers' names of a kept evening, and the sound banks that the app downloaded. The same is left out
+when you copy your apps to a new device. The remote app is excluded from that backup, so its favorites
+leave the device only when you share or back them up yourself.
 
 ## Camera
 

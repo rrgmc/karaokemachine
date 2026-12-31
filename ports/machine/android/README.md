@@ -197,6 +197,28 @@ downloaded only when somebody asks for it.
 - The development console, which is off, can download the other banks of the survey. Their addresses
   and licenses are in [`tools/setup/soundfont-banks.conf`](../../../tools/setup/soundfont-banks.conf).
 
+## What Android's backup keeps
+
+Android copies the app's files to the owner's Google account, and to a new device. The rules in
+`res/xml/data_extraction_rules.xml`, and in `backup_rules.xml` for Android 11 and earlier, leave out
+the codes, the kept evening, a library's copy, and what the app unpacks or downloads. The settings, the
+catalog, song packages, pictures and the owner's own sound banks stay in. Android refuses a backup
+over 25 MB whole. The decision is `Android's backup leaves out the codes and what can be made again`
+in [`docs/decisions/distribution.md`](../../../docs/decisions/distribution.md).
+
+To try it, use Android's local transport on an emulator. It needs no account:
+
+```sh
+adb shell bmgr enable true
+adb shell bmgr transport com.android.localtransport/.LocalTransport
+adb shell settings put secure backup_local_transport_parameters is_encrypted=true
+adb shell bmgr backupnow com.rrgmc.karaokemachine
+adb uninstall com.rrgmc.karaokemachine
+adb install app-flat-release.apk
+```
+
+The install restores the backup.
+
 ## What is copied from SDL, and what is ours
 
 The Java under `app/src/main/java/org/libsdl/app/` is **SDL's, verbatim** from the `android-project`

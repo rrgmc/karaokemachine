@@ -3003,6 +3003,37 @@ key that Google generates, the change would need an uninstall, which deletes the
 `ports/machine/android/play/` and `ports/remote/android/play/`, with the answers in the README beside
 each. A listing states what the app does, so it changes with the app.
 
+## Android's backup leaves out the codes and what can be made again
+
+**The machine app stays in Android's backup, and two rules files name what is left out.** They are
+`data_extraction_rules.xml` and `backup_rules.xml`. The same list covers the backup in the owner's
+Google account and the copy to a new device.
+
+| Left out | Why |
+|---|---|
+| `codes/`: the PIN, the hashes of the password and of the access codes, the session number, the machine's id | a token is signed with the password's hash, so the hash is a key |
+| the kept evening | it has the singers' names, and the numbers that prove a seat |
+| `library/` | it has the library's read token, and the rest is copied from the library again |
+| the unpacked assets and the sound banks the app downloaded | Android refuses a backup over 25 MB whole, and either is larger than that |
+| the answer about the recommended bank | a restored device does not have the bank, so it asks again |
+| logs, streams, previews and staged files | they serve one run |
+
+**The codes are in a file of their own on Android, and in `settings.json` everywhere else.** The rules
+can leave out a file, not a key inside one. Only Android copies the folder without being told to, so
+only Android has the second file. An older `settings.json` with codes in it gives them up at the first
+start: they are written to `codes/machine.json` first, and then removed from the settings.
+
+**A restored device is another machine with the same settings.** It makes itself a new PIN and a new
+id. The old device may still be on the same network, and a remote finds a machine by its id. The owner
+sets the password and the access codes again.
+
+**The owner's own sound banks and the song packages stay in.** They are the owner's files, and on
+Android the owner's banks are in the external folder, apart from the downloaded ones. Large ones take
+the whole backup over Android's limit, and then Android keeps none of it. Leaving the packages out
+would lose the small collection that does fit.
+
+**The remote is not in the backup at all**, as before.
+
 ## A release page carries the platforms the machine cutting it can build
 
 **`bash tools/dist/release.sh --platforms windows,linux,android,quest` names what a cut carries**, and the rows

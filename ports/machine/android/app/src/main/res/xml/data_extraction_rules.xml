@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What Android 12 and later leaves out of the backup, and out of the copy to a new device.
+     Everything else is copied: the settings, the catalog, song packages and pictures, and the
+     external folder with the sound banks that the owner added.
+
+     The codes: codes/ (settings/codes.rs), and settings.json.bad, which an older version may have
+     written with the codes in it.
+     The singers: the kept evening, with its names and the numbers that prove a seat.
+     A library's copy: library/ holds the read token, and the rest of it is copied again.
+     What the app makes or downloads again: the bundled files that it unpacks, the sound banks that
+     it downloads, and its working folders. Android refuses a backup over 25 MB whole, and one bank
+     alone is larger. Without first-run-soundfont.json, a restored device asks about the bank again.
+
+     backup_rules.xml says the same to older versions of Android. A test in settings/codes.rs
+     compares the two files and looks for the names that the machine writes. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="codes/" />
+        <exclude domain="file" path="settings.json.bad" />
+        <exclude domain="file" path="evening.json" />
+        <exclude domain="file" path="evening.previous.json" />
+        <exclude domain="file" path="evening.json.bad" />
+        <exclude domain="file" path="library/" />
+        <exclude domain="file" path="logs/" />
+        <exclude domain="file" path="soundfonts/" />
+        <exclude domain="file" path="first-run-soundfont.json" />
+        <exclude domain="file" path="assets/" />
+        <exclude domain="file" path="stream/" />
+        <exclude domain="file" path="auditions/" />
+        <exclude domain="file" path="incoming/" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path="codes/" />
+        <exclude domain="file" path="settings.json.bad" />
+        <exclude domain="file" path="evening.json" />
+        <exclude domain="file" path="evening.previous.json" />
+        <exclude domain="file" path="evening.json.bad" />
+        <exclude domain="file" path="library/" />
+        <exclude domain="file" path="logs/" />
+        <exclude domain="file" path="soundfonts/" />
+        <exclude domain="file" path="first-run-soundfont.json" />
+        <exclude domain="file" path="assets/" />
+        <exclude domain="file" path="stream/" />
+        <exclude domain="file" path="auditions/" />
+        <exclude domain="file" path="incoming/" />
+    </device-transfer>
+</data-extraction-rules>
