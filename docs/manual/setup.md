@@ -24,7 +24,7 @@ Change it on **This machine**, in the **Access** pane. Until you do, every tab s
 | **This machine** | Five panes: **General**, **Access**, **Singers and queue**, **Playback** and **Developer**. General starts with the machine's name and its address. |
 | **Songs** | Choose where the songs come from: this machine's own packages or a [song library](song-library.md). See the packages, how many songs each one has, and the block of numbers it uses. Add or remove a package. Choose whether to allow linked packages, and the folder they play from. When the machine uses a library, the tab lists only the library's packages, and they are changed on the library. |
 | **Pictures** | See the pictures in the slideshow and the one on screen, and add more. Your own pictures replace the default pictures. |
-| **Sound** | Choose the sound bank and the audio output, and add a `.sf2` file. |
+| **Sound** | Choose the sound bank and the audio output, download the recommended sound bank, and add a `.sf2` file. |
 | **Problems** | See packages the machine could not load, and any other problems, each with the control that fixes it. The tab shows how many problems there are. |
 
 **The tabs are on the left, or across the top on a phone.** Each setting is on its own row, with

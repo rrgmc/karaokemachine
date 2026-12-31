@@ -16,12 +16,12 @@ REQUESTS FROM ANY PHONE
 
 SOUND
 - MIDI songs play with a sound bank that comes with the app
-- The first time it starts, the app downloads a larger, recommended sound bank of about 240 MB, and shows its name, size and license. Use Wi-Fi for the first start
+- When it first starts, the app asks whether to download a larger, recommended sound bank of about 240 MB. You can also do that later
 - You can choose another sound bank or add your own .sf2 file
 
 GOOD TO KNOW
 - The screen is always in landscape
-- After the first start, the app plays without an internet connection. Phones that request songs need the same local network
+- The app plays without an internet connection, with or without the larger sound bank. Phones that request songs need the same local network
 - Microphones are not connected to the app. Use a mixer or a speaker with a microphone input
 - There are no accounts, no ads and no tracking
 

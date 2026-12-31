@@ -21,9 +21,10 @@ conecta à internet só nos casos listados abaixo.
   ferramenta que precisa dele e o computador não o tiver.
 - **A máquina baixa um banco de sons**, um arquivo com os sons dos instrumentos, quando você pede.
   Ela também baixa um na primeira vez que inicia, se você deixou essa opção marcada no instalador.
-  **No Android, no Meta Quest, no iOS e em uma TV Samsung**, ela baixa o banco de sons recomendado,
-  de cerca de 240 MB, na primeira vez que o aplicativo abre, e mostra na tela o nome, o tamanho e a
-  licença do banco. Os bancos de sons vêm de servidores públicos de arquivos: GitHub, Hugging Face,
+  **No Android, no Meta Quest, no iOS e em uma TV Samsung**, o aplicativo pergunta uma vez se deve
+  baixar o banco de sons recomendado, de cerca de 240 MB, e mostra o nome, o tamanho e a licença do
+  banco. Ele só baixa o banco se você concordar. Você também pode baixar depois, na aba **Som**. Os
+  bancos de sons vêm de servidores públicos de arquivos: GitHub, Hugging Face,
   Internet Archive e Oregon State University Open Source Lab.
 - **O KM Admin baixa um banco de sons** quando você clica em **Baixar**.
 - **O KM Admin e o `km-wallpaper-pack` pesquisam no Openverse, no Pixabay ou no Pexels** quando você

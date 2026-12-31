@@ -1038,30 +1038,36 @@ that is `manual`, or for a table with two recommendations.
 appliance is the one install where somebody is at a shell anyway. `--first-run-soundfont` writes the
 same request, and `task soundfont BANK=…` is there.
 
-## An app requests the recommended bank on its first start
+## An app asks before it downloads the recommended bank
 
-**On Android, Meta Quest, iOS and a Samsung television, the machine writes the request itself the
-first time it starts, and nobody is asked.** An APK, an iOS bundle and a `.tpk` are installed by a
-store or a sideloader. None has a page of its own to put a tick box on. Without this, the four
-carriers that have no shell and no installer are the four that never get the bank judged best.
+**On Android, Meta Quest, iOS and a Samsung television, the machine's own screen asks once whether to
+download the recommended bank.** An APK, an iOS bundle and a `.tpk` are installed by a store or a
+sideloader. None has a page of its own to put a tick box on, so the question has to come from the app.
+It gives the size and the license, and says that the bank sounds better than the one in the app. The
+answers are *Download* and *Not now*, and the bundled bank plays meanwhile.
 
-**Installing the app is the asking.** That is the one thing this changes in
-[`Nothing downloads`](repository.md#nothing-downloads), and it is changed for these four carriers
-only. Everything else there holds: one bank, named, from its pinned address against its pinned
-digests.
+**This replaces a download that nobody was asked about.** Installing the app was taken as the asking,
+and a fresh install on a phone moved 238 MB over whatever network it was on. The cost that was avoided
+then was a question that touch, a pointer, arrow keys and a controller can answer. It is one card with
+two buttons, and `km-display` lays it out for all four.
 
 | | |
 |---|---|
-| When | a start that finds no `settings.json`. Loading settings writes one, so this is true once per install |
-| What is written | the same `first-run-soundfont.json` a setup program writes, naming the recommended row by its id |
-| An upgrade | has settings already, and gets nothing. The bank is on the SoundFont page |
-| Where the terms are printed | on the television, in the line that says the download has started: the bank's name, size and license |
-| Limits | the setup programs': three starts, and a bank the owner chose wins |
+| When | a start where nobody has answered, the recommended bank is not here, and the bundled bank is the one in use |
+| Where | on the idle screen. A song, an open panel, a number half typed and a kept evening come first, and the question is back after them |
+| *Not now* | the button, Back, Escape and a press beside the card. All are remembered |
+| *Download* | the same request a setup program writes, with its three starts, so a download cut short goes on |
+| Later | the **Sound** tab of the owner's page, on every machine that does not have the bank |
+| An update from a version that did not ask | a download under way goes on. An app that has the bank, or plays one of its owner's, is asked nothing |
+| A device restored from a backup | asks again, because the backup holds neither the bank nor the answer |
 
-**The cost that was accepted is a phone on mobile data.** A fresh install on one fetches 262 MiB
-without being asked. Asking on screen first was the alternative. It needs a question the display can
-draw and four kinds of input can answer, tested on each carrier. A television, a headset and a
-streaming box are on a home network, and they are most of what these carriers run on.
+**A machine that nobody can answer at its screen is answered from a phone.** The **Sound** tab shows
+the same offer with the same two answers, and choosing any bank there closes the question. Until then
+it stands on the idle screen and stops nothing: a song requested from a phone plays.
+
+**The answer is in `first-run-soundfont.json`, not in the settings.** The file already says that a
+bank was asked for. A setup program writes it with no word on the answer, which reads as a yes,
+because its tick box was the question.
 
 **Not the `.deb`, still.** That one has a shell, and `--first-run-soundfont` in it.
 
