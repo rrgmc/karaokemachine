@@ -22,14 +22,17 @@ run-name: >-
 # |           |                                 | and `km-remote-core` without its web pages          |
 # | desktop   | windows, macos                  | the `-no-video` twins                               |
 # | android   | ubuntu, the NDK                 | the machine's and the remote's native halves, arm64 |
+# | apple     | macos                           | the native remote's app, for the simulator, and its |
+# |           |                                 | shared half for macOS                               |
 # | assets    | ubuntu                          | `tools/cmd/assets`, the second workspace            |
 # | supply-chain | ubuntu                       | `cargo deny` over both lockfiles                    |
 #
 # Linux carries the video build because Debian 13 is the ffmpeg the appliance links, and the other
 # two platforms find ffmpeg through a download that `tools/setup/fetch-ffmpeg.sh` owns and that
 # finds nothing the Linux job does not. Android's native halves are built on `master` and on a pull
-# request that touches Android's own files or what every platform reads; its APKs, and iOS, are
-# built by `release.yml`, from a tag.
+# request that touches Android's own files or what every platform reads. The native remote's app is
+# built the same way, because no release builds it yet. The APKs and the other two iOS apps are built
+# by `release.yml`, from a tag.
 
 on:
   push:
@@ -105,6 +108,7 @@ jobs:
       assets: ${{ env.FULL == 'true' || steps.filter.outputs.assets == 'true' && steps.bump.outputs.only != 'true' }}
       deps: ${{ env.FULL == 'true' || steps.filter.outputs.deps == 'true' && steps.bump.outputs.only != 'true' }}
       android: ${{ env.FULL == 'true' || steps.filter.outputs.android == 'true' && steps.bump.outputs.only != 'true' }}
+      apple: ${{ env.FULL == 'true' || steps.filter.outputs.apple == 'true' }}
     steps:
       # Two commits: on a pull request HEAD is the merge into the base, and `HEAD^1` is the base.
       - uses: actions/checkout@v7
@@ -149,6 +153,9 @@ jobs:
               - '{tools/cmd/assets/**,rust-toolchain.toml,.github/workflows/ci.yml}'
             android:
               - '{crates/**/*android*,crates/**/android/**,crates/remote/km-remote-native/**,ports/*/android/app/build.gradle,ports/remote-native/android/**,tools/port/ndk.sh,tools/port/gradle.sh,tools/port/apk-pages.sh,tools/port/android-version.gradle,tools/port/*/android/build.sh,tools/port/remote-native/common.sh,tools/port/remote-native/android/core.sh,tools/port/remote-native/android/test.sh,tools/port/machine/android/ffmpeg.sh,tools/setup/ffmpeg-pin.sh,**/Cargo.toml,**/Cargo.lock,rust-toolchain.toml,.github/workflows/ci.yml}'
+            apple:
+              - '{ports/remote-native/apple/**,ports/remote/ios/KaraokeRemote/Assets.xcassets/**,crates/remote/km-remote-native/**,crates/remote/km-remote-flows/**,crates/remote/km-remote-core/**,tools/port/remote-native/common.sh,tools/port/remote-native/apple/build.sh,tools/port/remote-native/apple/core.sh,rust-toolchain.toml,.github/workflows/ci.yml}'
+              - '!**/*.md'
 
       # Skipped when `read` moved: a change to this script, or to anything a build reads from a
       # skipped area, builds whatever else it carries. The file list is JSON, never interpolated.
@@ -355,6 +362,40 @@ jobs:
       # `linux`, whose container has no JDK and no Gradle. This runner has both.
       - run: bash tools/port/remote-native/android/test.sh
 
+  # **The native remote's app, compiled for the simulator and never run.** Its Swift is in no other
+  # job: a call of the Rust core that changed its shape is found here. The same script compiles the
+  # shared screens for macOS. Its tests start a simulator, and that costs more time than the build.
+  #
+  # A pull request runs it for that app's own files, the three crates that it calls, and the scripts. A
+  # manifest or a lockfile alone does not start it, because a Mac's minute is the expensive one:
+  # `master` builds it on every push. The Xcode is the runner image's own, as for `desktop`.
+  apple:
+    needs: changes
+    if: needs.changes.outputs.apple == 'true'
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+      - name: Tools
+        run: |
+          rustup toolchain install --no-self-update
+          rustup target add aarch64-apple-ios-sim aarch64-apple-darwin
+          brew install xcodegen
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: apple
+          save-if: ${{ github.ref == 'refs/heads/master' }}
+      - run: bash tools/port/remote-native/apple/build.sh --sim-only
+      # The errors alone are in the log above. This is the whole of what Xcode said.
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: apple-xcodebuild
+          path: ports/remote-native/apple/build/*.log
+          if-no-files-found: ignore
+
   assets:
     needs: changes
     if: needs.changes.outputs.assets == 'true'
@@ -411,7 +452,7 @@ jobs:
   ci-ok:
     name: CI ok
     if: always()
-    needs: [changes, guards, linux, desktop, android, assets, supply-chain]
+    needs: [changes, guards, linux, desktop, android, apple, assets, supply-chain]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

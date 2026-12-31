@@ -1497,9 +1497,9 @@ script and the Linux job runs the other.
 
 **`task lint:ci` keeps `read` true.** `tools/dev/check-ci-paths.sh` reads both filters out of the
 workflow. It fails when Rust names a file in a skipped area that `read` does not hold. It fails when
-a build job runs such a script. It fails when a `read` pattern matches no tracked file, which is
-what a move leaves behind. It sees a string literal that starts with `../`, and cannot see a path
-built at run time.
+a build job runs such a script, unless a filter of that job's own name holds it. It fails when a
+`read` pattern matches no tracked file, which is what a move leaves behind. It sees a string literal
+that starts with `../`, and cannot see a path built at run time.
 
 **A release's version bump builds nothing on its pull request.** It moves one number in the two
 workspace manifests, and cargo moves the members in the two lockfiles, so every build job would
@@ -1537,9 +1537,16 @@ files or what every platform reads**: a manifest, a lockfile, the toolchain or t
 the machine's and the remote's libraries, for arm64, in debug. Code only Android compiles sits behind
 `cfg(target_os = "android")`, where no desktop job looks, so a dependency only it names can vanish
 unseen. Moving the mobile glue to songmachine-lib dropped the machine's `jni`, and 1.30.0's release
-build was the first thing to notice (2026-12-10). The APKs and iOS are still built only from a tag, as
+build was the first thing to notice (2026-12-10). The APKs and the two released iOS apps are still
+built only from a tag, as
 [`CI builds every release carrier, and a Mac can add the macOS packages`](distribution.md#ci-builds-every-release-carrier-and-a-mac-can-add-the-macos-packages)
 says: Gradle needs the staged assets, and the Java side has `check-sdl-java.sh`.
+
+**The native remote's app for iOS is compiled on `master`, and on a pull request that touches its own
+files, the crates that it calls or its scripts.** No release builds it during the trial, so nothing
+else would find that its Swift and the Rust core no longer fit. It is compiled for the simulator, with
+its shared half for macOS, and its tests stay local: a simulator takes longer to start than the app
+takes to build. A manifest or a lockfile alone starts it on `master` only, because it holds a Mac.
 
 ## A vulnerability is reported privately, through GitHub
 
