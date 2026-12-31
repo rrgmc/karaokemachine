@@ -77,7 +77,9 @@ class HostAnEveningTest {
         press("Start a new evening")
         compose.waitFor("Clear everything")
         dialog("Clear everything")
-        compose.waitFor("Nobody has asked for a song.")
+        compose.waitUntil("nobody is left of the evening", 10_000) { store.host != null && store.singerNames.isEmpty() }
+        // The keyboard is open for the next slip, and on a phone it covers the end of the list.
+        compose.bring(says("Nobody has asked for a song.")).assertExists()
     }
 
     /** The host closes the requests, moves one singer to another phone, merges two and removes the last. */
