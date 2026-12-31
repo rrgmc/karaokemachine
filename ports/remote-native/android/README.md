@@ -26,7 +26,7 @@ with the debug key when nothing names one.
 | `gradle/libs.versions.toml` | every version, for the app and for the Kotlin test of the bindings |
 | `app/src/main/.../app/` | the frame: the store, the tabs, the strip, the snackbar, the words, the multicast lock and the network permission |
 | `app/src/main/.../screens/` | the screens of the tabs, except Songs |
-| `app/src/main/.../machine/`, `songs/` | what the first start, Setup and Songs are made of |
+| `app/src/main/.../machine/`, `songs/`, `sing/` | what the screens are made of: the machine, the lists, and singing |
 | `app/src/main/.../favorites/` | the star's sheet, the share of a folder with its camera, and the backup |
 | `app/src/main/.../pieces/` | the buttons, rows, filters, notices, player and states that every screen is made of |
 | `app/src/main/.../theme/` | the theme, over the generated `Palette.kt` |
@@ -57,6 +57,8 @@ It is the [Apple app's](../apple/README.md#the-frame-and-how-a-screen-joins-it),
   goes must not ask for them.
 - **An action goes through `store.ask { it.skip() }`**, which answers null after a failure and puts its
   sentence in the snackbar. `store.say(answer.said)` shows any other one.
+- **What the machine tells is drawn only while `store.reach` is `Here`**, and else the screen is
+  `MachineAway`.
 - **A word is `words("queue-empty-hint")` with `val words = store.words`**, and the key written out.
   `task lint:native-words` looks for that spelling.
 - **`SongRow`, `QueueRow`, `Position` and `Connection` are the pieces here.** The core's are `SongRecord`,
