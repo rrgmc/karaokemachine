@@ -8,6 +8,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
@@ -98,9 +100,19 @@ fun says(words: String): SemanticsMatcher =
 
 fun ComposeTestRule.waitFor(words: String, seconds: Int = 20) = waitFor(says(words), seconds)
 
-fun ComposeTestRule.waitFor(what: SemanticsMatcher, seconds: Int = 20) =
+fun ComposeTestRule.waitFor(what: SemanticsMatcher, seconds: Int = 20) = try {
     waitUntil("${what.description} is on the screen", seconds * 1000L) {
         onAllNodes(what).fetchSemanticsNodes().isNotEmpty()
+    }
+} catch (late: ComposeTimeoutException) {
+    throw AssertionError("The screen says: ${allWords()}", late)
+}
+
+/** Every word on the screen, for a test that failed. */
+private fun ComposeTestRule.allWords(): List<String> =
+    onAllNodes(SemanticsMatcher("anything") { true }).fetchSemanticsNodes().flatMap { node ->
+        node.config.getOrElse(SemanticsProperties.Text) { emptyList() }.map { it.text } +
+            node.config.getOrElse(SemanticsProperties.ContentDescription) { emptyList() }
     }
 
 /**

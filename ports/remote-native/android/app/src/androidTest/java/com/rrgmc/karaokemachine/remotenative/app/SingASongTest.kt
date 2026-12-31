@@ -48,6 +48,9 @@ class SingASongTest {
         compose.waitUntil("the last song waits", 10_000) { store.queue.any { it.title == songs[3] } }
         assertStands(store, songs[2], songs[3])
 
+        // The last answer is over the end of the list until its time is up.
+        compose.waitUntil("no answer is shown", 10_000) { store.notice == null }
+
         // Up by the menu.
         menu(store, songs[3]).performClick()
         compose.onNodeWithText("Move up").performClick()
