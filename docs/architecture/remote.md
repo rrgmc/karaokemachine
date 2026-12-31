@@ -174,6 +174,12 @@ when somebody goes to another tab, and the level comes to the listener. Until th
 answered there is no level at all. Android can end the app and start it again on its Host tab, so that tab
 stays until the first level says whether this phone has it.
 
+**The offline remote holds a code's token twice.** The phone's own, in the cookie or in the app's
+preferences, lasts beyond the app. `MachineClient` sends the other with every command, and starts
+without one each time the app starts and each time it is pointed at a machine. It therefore takes up the
+phone's token when it asks the machine for the level, and only when that machine raises the phone with it.
+An empty code clears both.
+
 **A screen holds still while somebody changes it.** The machine tells its state four times a second, so
 an update that left before a press can arrive after its answer. An app shows the answer, and shows what
 the feed told in the meantime half a second later. That is `Held` in both apps.

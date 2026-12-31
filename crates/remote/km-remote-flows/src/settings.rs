@@ -114,6 +114,7 @@ impl Flows {
     ) -> CodeAnswer {
         let code = typed.trim();
         if code.is_empty() {
+            self.machine.forget_access();
             return CodeAnswer::Forget;
         }
         match self.machine.log_in(code, from).await {

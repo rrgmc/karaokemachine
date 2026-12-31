@@ -532,18 +532,38 @@ impl Machine for MachineClient {
 
     /// The token a page's cookie holds wins over the one this client keeps, so a code typed on
     /// one page of the app is not undone by a stale cookie on another.
+    ///
+    /// **This client keeps a token that it is asked about, while it has none.** It starts without one
+    /// each time the app starts and each time it is pointed at a machine, and the phone's own token
+    /// lasts longer. Only a token that this machine raises somebody with is kept, because another
+    /// machine's is refused with every command.
     async fn access(&self, token: Option<&str>) -> Result<AccessDto, RemoteError> {
         let token = token.map(str::to_owned);
         self.with_api(|api| async move {
             let request = api.http.get(api.url("/access"));
-            let request = match token.or_else(|| api.token()) {
+            let asked = token.or_else(|| api.token());
+            let request = match &asked {
                 Some(token) => request.bearer_auth(token),
                 None => request,
             };
             let response = request.send().await.map_err(transport_error)?;
-            check(response).await?.json().await.map_err(transport_error)
+            let access: AccessDto = check(response)
+                .await?
+                .json()
+                .await
+                .map_err(transport_error)?;
+            if access.access > access.room && api.token().is_none() {
+                api.set_token(asked);
+            }
+            Ok(access)
         })
         .await
+    }
+
+    fn forget_access(&self) {
+        if let Some(api) = self.api() {
+            api.set_token(None);
+        }
     }
 
     async fn log_in(

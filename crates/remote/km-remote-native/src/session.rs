@@ -322,11 +322,12 @@ impl Session {
     pub async fn enter_code(&self, code: String) -> Result<CodeAnswer, SessionError> {
         self.call(|shared| async move {
             let locale = shared.preferences.locale();
+            // First, or a question that is asked meanwhile would take the code up again.
+            if code.trim().is_empty() {
+                shared.preferences.forget_access();
+            }
             let refused = match shared.flows.enter_code(&code, None, locale).await {
-                settings::CodeAnswer::Forget => {
-                    shared.preferences.forget_access();
-                    None
-                }
+                settings::CodeAnswer::Forget => None,
                 settings::CodeAnswer::Granted {
                     token,
                     expires_in_secs,
