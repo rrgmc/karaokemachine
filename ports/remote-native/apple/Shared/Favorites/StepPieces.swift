@@ -102,15 +102,19 @@ struct Fallback<Content: View>: View {
 struct PasteBox: View {
     let hint: String
     let button: String
+    /// Why the last text was refused.
+    var problem: String?
     /// The text stays in the box, so one that is refused can be corrected.
     let send: (String) -> Void
 
     @State private var text = ""
+    @FocusState private var isTyping: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             StepNote(text: hint)
             TextEditor(text: $text)
+                .focused($isTyping)
                 .font(.footnote.monospaced())
                 .foregroundStyle(Color(.text))
                 .scrollContentBackground(.hidden)
@@ -124,10 +128,17 @@ struct PasteBox: View {
                 .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color(.divider)))
                 .accessibilityLabel(hint)
                 .accessibilityIdentifier("paste-box")
-            Button { send(text) } label: { Text(verbatim: button) }
-                .buttonStyle(.remote(.main, .field))
-                .disabled(text.isEmpty)
-                .accessibilityIdentifier("paste-send")
+            if let problem { StepNote(text: problem, isWarning: true) }
+            Button {
+                // The keyboard would cover the answer.
+                isTyping = false
+                send(text)
+            } label: {
+                Text(verbatim: button)
+            }
+            .buttonStyle(.remote(.main, .field))
+            .disabled(text.isEmpty)
+            .accessibilityIdentifier("paste-send")
         }
     }
 }

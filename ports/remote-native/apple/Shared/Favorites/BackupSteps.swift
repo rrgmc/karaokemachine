@@ -175,7 +175,7 @@ private struct BackupStep: View {
 
     @ViewBuilder private var restore: some View {
         let words = store.words
-        if let problem = model.problem { StepNote(text: problem, isWarning: true) }
+        if let problem = model.problem, !isPasting { StepNote(text: problem, isWarning: true) }
         StepNote(text: words("backup-choose-hint"))
         Button { isChoosing = true } label: { Text(verbatim: words("backup-restore")) }
             .buttonStyle(.remote(.main, .wide))
@@ -185,7 +185,9 @@ private struct BackupStep: View {
                 if case .success(let file) = chosen { Task { await model.restore(from: file) } }
             }
         Fallback(title: words("backup-paste"), isOpen: $isPasting) {
-            PasteBox(hint: words("backup-paste-hint"), button: words("backup-restore-button")) { text in
+            PasteBox(
+                hint: words("backup-paste-hint"), button: words("backup-restore-button"), problem: model.problem
+            ) { text in
                 Task { await model.restore(text) }
             }
         }

@@ -178,7 +178,8 @@ private struct ShareReceive: View {
     var body: some View {
         let words = store.words
         VStack(alignment: .leading, spacing: 16) {
-            if let problem = model.problem { StepNote(text: problem, isWarning: true) }
+            // With the box open, it stands there.
+            if let problem = model.problem, !isTyping { StepNote(text: problem, isWarning: true) }
             CameraPanel(
                 state: camera.state,
                 labels: .init(
@@ -188,7 +189,9 @@ private struct ShareReceive: View {
                 picture: camera.picture, openSettings: { openURL(CodeCamera.settings) })
             StepNote(text: words("share-point-at", ["folder": .text(text: model.name)]))
             Fallback(title: words("share-cant-scan"), isOpen: $isTyping) {
-                PasteBox(hint: words("share-paste-hint"), button: words("share-continue")) { code in
+                PasteBox(
+                    hint: words("share-paste-hint"), button: words("share-continue"), problem: model.problem
+                ) { code in
                     Task { await model.read(code) }
                 }
             }
