@@ -67,6 +67,10 @@ final class ScreenPictures: XCTestCase {
         scroll()
         try save("songs-scrolled")
         app.swipeDown(velocity: .fast)
+        app.swipeDown(velocity: .fast)
+        app.buttons["extra-switch"].tap()
+        try save("songs-more")
+        app.buttons["extra-switch"].tap()
 
         let search = app.searchFields.firstMatch
         search.tap()
@@ -107,7 +111,10 @@ final class ScreenPictures: XCTestCase {
         if transport.exists {
             transport.tap()
             try save("queue-transport")
+            transport.tap()
         }
+        app.buttons["edit-queue"].firstMatch.tap()
+        try save("queue-editing")
         scroll()
         try save("queue-scrolled")
         open("host", "Host", "Anfitrião")

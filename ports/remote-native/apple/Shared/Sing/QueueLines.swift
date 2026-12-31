@@ -1,9 +1,12 @@
 import KmRemoteNative
 import SwiftUI
 
-/// Everybody's queue, as rows of a list. A phone that may change it drags a row, swipes it, or opens its
-/// ⋯ menu.
+/// Everybody's queue, as rows of a list. While `isEditing`, a phone that may change the queue has the buttons for
+/// it on every row, and can drag a row or swipe it. Otherwise a row only says something, so that a finger that
+/// slips changes nobody's turn.
 struct QueueLines: View {
+    let isEditing: Bool
+
     @Environment(RemoteStore.self) private var store
 
     var body: some View {
@@ -18,15 +21,16 @@ struct QueueLines: View {
             ForEach(store.queue, id: \.id) {
                 row($0).tag(SelectedEntry(id: $0.id)).modifier(EntryGround(id: $0.id))
             }
-                .onMove(perform: store.offers.changeTheQueue ? { store.dragQueue(from: $0, to: $1) } : nil)
+            .onMove(perform: canChange ? { store.dragQueue(from: $0, to: $1) } : nil)
         }
     }
+
+    private var canChange: Bool { isEditing && store.offers.changeTheQueue }
 
     private func row(_ entry: QueueRecord) -> some View {
         let actions = actions(entry)
         return QueueRow(
-            entry: .init(entry, mine: store.ownSingers, words: store.words),
-            moreLabel: store.words("row-actions-extra"), actions: actions
+            entry: .init(entry, mine: store.ownSingers, words: store.words), actions: actions
         )
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             // Not on a full swipe: this may be somebody else's turn.
@@ -38,7 +42,7 @@ struct QueueLines: View {
 
     /// *Remove* is the last of them.
     private func actions(_ entry: QueueRecord) -> [RowAction] {
-        guard store.offers.changeTheQueue else { return [] }
+        guard canChange else { return [] }
         let words = store.words
         func change(_ change: QueueMove) -> () -> Void {
             { Task { await store.change(entry.id, change) } }

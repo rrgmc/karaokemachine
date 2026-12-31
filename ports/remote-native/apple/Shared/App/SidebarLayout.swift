@@ -155,8 +155,7 @@ struct SidebarLayout: View {
         return PlayerBar(
             now: NowPlaying(now, next: store.queue.first, words: words),
             position: Position(store.position ?? now.position, words: words),
-            transport: Transport(now, offers: store.offers, words: words),
-            openLabel: words("native-player-show"), open: { screens.showsPlayer = true }, act: store.press)
+            openLabel: words("native-player-show"), open: { screens.showsPlayer = true })
     }
 }
 

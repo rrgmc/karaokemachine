@@ -47,9 +47,7 @@ final class KeepASong: XCTestCase {
         XCTAssertTrue(app.buttons["fallback"].waitForExistence(timeout: 10), "the folder has a code")
         app.buttons["share-close"].firstMatch.tap()
 
-        // The answer to the press stands there until it goes.
-        XCTAssertTrue(app.buttons["Show more controls"].firstMatch.waitForExistence(timeout: 10))
-        app.buttons["Show more controls"].firstMatch.tap()
+        // It is there with the ⋯ off, and asks first.
         app.buttons["Remove from this folder"].firstMatch.tap()
         app.alerts.buttons["Remove from this folder"].tap()
         XCTAssertTrue(song("Song 1042").waitForNonExistence(timeout: 10), "and out of it")
@@ -62,6 +60,6 @@ final class KeepASong: XCTestCase {
 
     private func song(_ title: String) -> XCUIElement {
         // In the list, because an iPad's player bar names the song that is next.
-        app.scrollViews.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", title)).firstMatch
+        app.collectionViews.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", title)).firstMatch
     }
 }
