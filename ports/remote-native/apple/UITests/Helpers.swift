@@ -54,15 +54,33 @@ struct Machine {
 
     static let hostCode = "for-one-night"
 
-    /// Gives the machine the code above, as its owner. A real machine in a trial has the code already, and
-    /// another password.
+    /// Gives the machine the code above, and a venue's queue: one song for each singer, and the rest wait.
+    /// A real machine in a trial has both already, and another owner's password.
     func takeHostCode() async throws {
         let access = try await call("GET", "/access")
-        if access["host_code"] as? Bool == true { return }
-        let answer = try await call("POST", "/admin/login", ["password": "test-owner"])
-        try await call(
-            "PUT", "/admin/access/host-code", ["code": Self.hostCode],
-            token: try XCTUnwrap(answer["token"] as? String))
+        let rules = try await call("GET", "/singers/rules")
+        if access["host_code"] as? Bool == true, rules["queue_order"] as? String == "turns" { return }
+        let owner = try await logIn("/admin/login", "test-owner")
+        try await call("PUT", "/admin/access/host-code", ["code": Self.hostCode], token: owner)
+        try await queueSongs(by: "turns", owner)
+    }
+
+    /// Empties the queue and the requests, and queues each song at once again, because the next test has
+    /// the same machine.
+    func endTheEvening() async throws {
+        try await call("POST", "/evening/reset", token: logIn("/login", Self.hostCode))
+        try await queueSongs(by: "arrival", logIn("/admin/login", "test-owner"))
+    }
+
+    private func queueSongs(by order: String, _ owner: String) async throws {
+        var rules = try await call("GET", "/singers/rules")
+        rules["queue_order"] = order
+        try await call("PUT", "/admin/singers/rules", rules, token: owner)
+    }
+
+    private func logIn(_ path: String, _ password: String) async throws -> String {
+        let answer = try await call("POST", path, ["password": password])
+        return try XCTUnwrap(answer["token"] as? String)
     }
 
     /// An evening with a queue, two guests, and requests that wait for a turn.
@@ -75,12 +93,6 @@ struct Machine {
             guard let guest = try? await guest(name) else { continue }
             for song in songs[first..<first + 3] { try await ask(guest, for: song) }
         }
-    }
-
-    /// Empties the queue and the requests, because the next test has the same machine.
-    func endTheEvening() async throws {
-        let answer = try await call("POST", "/login", ["password": Self.hostCode])
-        try await call("POST", "/evening/reset", token: try XCTUnwrap(answer["token"] as? String))
     }
 
     @discardableResult

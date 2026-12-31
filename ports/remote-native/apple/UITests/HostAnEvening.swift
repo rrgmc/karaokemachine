@@ -59,6 +59,7 @@ final class HostAnEvening: XCTestCase {
         end.tap()
         app.buttons["Clear everything"].firstMatch.tap()
         XCTAssertTrue(app.saying("Nobody has asked for a song.").waitForExistence(timeout: 10))
+        try await machine.endTheEvening()
     }
 
     /// A notice stands over the top of the screen for a few seconds. What is under it answers a finger.
