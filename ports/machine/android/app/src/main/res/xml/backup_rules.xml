@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- What Android 11 and earlier leaves out of the backup: data_extraction_rules.xml says why. -->
+<!-- What Android 11 and earlier leaves out of the backup: data_extraction_rules.xml says why.
+     These versions have one list for the backup and for the copy to a new device. -->
 <full-backup-content>
     <exclude domain="file" path="codes/" />
     <exclude domain="file" path="settings.json.bad" />
@@ -14,4 +15,7 @@
     <exclude domain="file" path="stream/" />
     <exclude domain="file" path="auditions/" />
     <exclude domain="file" path="incoming/" />
+    <exclude domain="file" path="packages/" />
+    <exclude domain="external" path="packages/" />
+    <exclude domain="external" path="soundfonts/" />
 </full-backup-content>

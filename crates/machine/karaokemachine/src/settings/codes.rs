@@ -290,26 +290,38 @@ mod tests {
     }
 
     /// Every file of the machine's that must stay out of Android's backup is named in all three
-    /// lists: the cloud backup, the copy to a new device, and the one older versions read.
+    /// lists: the cloud backup, the copy to a new device, and the one older versions read. The
+    /// owner's songs and banks are left out of the backup, whose limit is 25 MB, and stay in the
+    /// copy, whose limit is 2 GB.
     #[test]
     fn the_android_backup_rules_leave_out_every_file_they_must() {
         let folder = Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../../../ports/machine/android/app/src/main/res/xml");
         let read = |name: &str| std::fs::read_to_string(folder.join(name)).expect("a rules file");
-        let excluded = |text: &str| -> Vec<String> {
+        let excluded = |text: &str, domain: &str| -> Vec<String> {
+            let start = format!("<exclude domain=\"{domain}\" path=\"");
             text.lines()
-                .filter_map(|line| line.trim().strip_prefix("<exclude domain=\"file\" path=\""))
+                .filter_map(|line| line.trim().strip_prefix(&start))
                 .filter_map(|rest| rest.strip_suffix("\" />"))
                 .map(str::to_owned)
                 .collect()
         };
         let newer = read("data_extraction_rules.xml");
         let (cloud, transfer) = newer.split_once("<device-transfer>").expect("two lists");
-        let cloud = excluded(cloud);
-        assert_eq!(cloud, excluded(transfer));
-        assert_eq!(cloud, excluded(&read("backup_rules.xml")));
+        let older = read("backup_rules.xml");
+        for domain in ["file", "external"] {
+            assert_eq!(excluded(cloud, domain), excluded(&older, domain));
+        }
 
         let paths = Paths::rooted_at(Path::new(""));
+        let songs = format!("{}/", paths.packages_dir().display());
+        let banks = format!("{}/", paths.soundfonts_dir().display());
+        assert_eq!(excluded(cloud, "external"), [songs.clone(), banks]);
+        assert!(excluded(transfer, "external").is_empty());
+        let mut kept_from_both = excluded(cloud, "file");
+        assert_eq!(kept_from_both.pop(), Some(songs));
+        assert_eq!(kept_from_both, excluded(transfer, "file"));
+
         let files = [
             paths.evening_file(),
             paths.evening_file().with_extension("json.bad"),
@@ -327,9 +339,9 @@ mod tests {
         let name = |path: &PathBuf| path.to_string_lossy().into_owned();
         let wanted = (files.iter().map(name)).chain(folders.iter().map(|at| name(at) + "/"));
         for path in wanted {
-            assert!(cloud.contains(&path), "{path} is not left out");
+            assert!(kept_from_both.contains(&path), "{path} is not left out");
         }
-        assert!(!cloud.contains(&"settings.json".to_owned()));
+        assert!(!kept_from_both.contains(&"settings.json".to_owned()));
     }
 
     /// Everywhere but on such a platform, one file holds everything.

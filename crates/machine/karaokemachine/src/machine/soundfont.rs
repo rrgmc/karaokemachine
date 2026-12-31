@@ -344,11 +344,13 @@ impl Machine {
                     attempt = attempted.attempts,
                     "fetching the SoundFont a setup program was asked for"
                 );
-                // The license too, because on an app carrier this line is the only place the
-                // terms are printed before the bank arrives.
+                // The license too: a setup program's request never went through the question that
+                // shows it.
                 self.notify_first_run(crate::firstrun::Notice::Working(format!(
                     "downloading {} — {} — {}",
-                    row.name, row.size, row.license
+                    row.name,
+                    row.size,
+                    crate::firstrun::license_name(row)
                 )));
             }
             Err(error) => {
@@ -588,7 +590,7 @@ impl Machine {
             id: row.id.to_owned(),
             name: crate::soundfont::bank_name(Path::new(row.name)),
             megabytes: crate::firstrun::download_megabytes(row),
-            license: row.license.to_owned(),
+            license: crate::firstrun::license_name(row),
             asking: self.soundfont_question().is_some(),
         })
     }
