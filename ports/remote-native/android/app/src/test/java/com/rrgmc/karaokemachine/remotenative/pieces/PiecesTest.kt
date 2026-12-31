@@ -9,7 +9,7 @@ class PiecesTest {
     @Test
     fun `a song says what it has and skips what it lacks`() {
         val song = Song(
-            "Rua Sem Fim", "Banda Maré Alta", "#2044", "3:52", listOf("Português", "samba"), Singer("Marina", 3u),
+            "Rua Sem Fim", "Banda Maré Alta", "#2044", "3:52", listOf("Português", "samba"), Singer("Marina", 3),
         )
         assertEquals("Rua Sem Fim, Banda Maré Alta, 3:52, Marina, Português, samba, #2044", song.spoken)
         assertEquals("Harbor, #12", Song("Harbor", artist = "", number = "#12").spoken)
@@ -19,16 +19,15 @@ class PiecesTest {
 
     @Test
     fun `a queue row says its place first and its wait last`() {
-        val entry = QueueEntry("Harbor", 3, "Copper Lake", Singer("Beto", 2u), "~10 min", "Your songs")
+        val entry = QueueEntry("Harbor", 3, "Copper Lake", Singer("Beto", 2), "~10 min", "Your songs")
         assertEquals("3, Harbor, Copper Lake, Beto, Your songs, ~10 min", entry.spoken)
     }
 
     @Test
     fun `a singer keeps one color of eight, and a name alone has none`() {
-        assertEquals(LightPalette.singer3, Singer("Marina", 3u).color(LightPalette))
-        assertEquals(LightPalette.singer3, Singer("Marina", 11u).color(LightPalette))
-        assertEquals(LightPalette.singer7, Singer("Marina", ULong.MAX_VALUE).color(LightPalette))
-        assertEquals(LightPalette.textDim, Singer("Marina", null).color(LightPalette))
+        assertEquals(LightPalette.singer3, Singer("Marina", 3).ink(LightPalette))
+        assertEquals(LightPalette.singer7, Singer("Marina", 7).ink(LightPalette))
+        assertEquals(LightPalette.textDim, Singer("Marina", null).ink(LightPalette))
     }
 
     @Test

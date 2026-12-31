@@ -24,11 +24,48 @@ with the debug key when nothing names one.
 | Path | Holds |
 |---|---|
 | `gradle/libs.versions.toml` | every version, for the app and for the Kotlin test of the bindings |
+| `app/src/main/.../app/` | the frame: the store, the tabs, the strip, the snackbar, the words, the multicast lock and the network permission |
+| `app/src/main/.../screens/` | the screens of the tabs, except Songs |
+| `app/src/main/.../machine/`, `songs/`, `sing/` | what the screens are made of: the machine, the lists, and singing |
 | `app/src/main/.../pieces/` | the buttons, rows, filters, notices, player and states that every screen is made of |
 | `app/src/main/.../theme/` | the theme, over the generated `Palette.kt` |
 | `app/src/main/res/drawable/icon_*.xml`, `theme/Palette.kt` | the icons and colors, from `cargo km-native-assets`. Never edit them |
 | `app/src/debug/.../gallery/` | every piece with its samples and previews, in a debug build |
+| `app/src/debug/.../stage/` | a made-up session, the moments that are hard to bring about, and `TryActivity` |
+| `app/src/testDebug/`, `app/src/test/` | the tests of the store, the lists and the pieces, with no device |
+| `app/src/androidTest/` | the tests on a device |
 | `app/build/generated/km/`, `app/src/main/jniLibs/` | the Kotlin bindings and the Rust core. The build script writes them, and git ignores them |
+
+## The frame, and how a screen joins it
+
+It is the [Apple app's](../apple/README.md#the-frame-and-how-a-screen-joins-it), with these names:
+
+- **`RemoteApp` holds the one `RemoteStore` of the process, and the store holds the `Session`.** Two
+  sessions never share a folder, and a rotation makes a new activity. A screen reads the store with
+  `LocalStore.current`. Nothing in the app ends the session, because Android ends the process.
+- **What must outlive a rotation is in the store**, as `SongsModel` is. A lambda that goes on after its
+  screen is gone runs in `store.scope`.
+- **A tab's screen is one line in `TabScreen`**, which replaces its `NotReadyScreen`. `AppTab` has the
+  icon and the title. `TitledScreen` and `ColumnScreen` draw the title and keep the words away from the
+  system's bars, because the app draws from edge to edge.
+- **An action goes through `store.ask { it.skip() }`**, which answers null after a failure and puts its
+  sentence in the snackbar. `store.say(answer.said)` shows any other one.
+- **What the machine tells is drawn only while `store.reach` is `Here`**, and else the screen is
+  `MachineAway`.
+- **A word is `words("queue-empty-hint")` with `val words = store.words`**, and the key written out.
+  `task lint:native-words` looks for that spelling.
+- **`SongRow`, `QueueRow`, `Position` and `Connection` are the pieces here.** The core's are `SongRecord`,
+  `QueueRecord`, `PositionRecord` and `MachineConnection`, from `Records.kt`.
+- **`FakeSession` stands in for the core** in a test and a picture. A call that it does not override fails
+  with its name.
+
+Two activities of a debug build help with a look at a screen. The second one is the real app, with a
+folder of its own and a machine on this computer:
+
+```sh
+adb shell am start -n com.rrgmc.karaokemachine.remotenative/.stage.StageActivity --es stage Several
+adb shell am start -S -n com.rrgmc.karaokemachine.remotenative/.stage.TryActivity --es machine 10.0.2.2:<port> --es folder <name>
+```
 
 ## Rules for a piece
 
@@ -62,11 +99,19 @@ tools/port/remote-native/android/gallery.sh <folder> <avd> <avd>     # ...or the
 
 ```sh
 tools/port/gradle.sh ports/remote-native/android testDebugUnitTest lintDebug
-tools/port/gradle.sh ports/remote-native/android connectedDebugAndroidTest    # with a device connected
+task test:android:remote-native                       # on the device that is connected, after core.sh
+task test:android:remote-native -- <avd> <avd>        # ...or on these virtual devices
+tools/port/remote-native/android/app-test.sh --pictures <folder> [avd...]   # a picture of each screen
 ```
 
-The tests on a device check every page of the gallery for contrast, touch targets and labels. They
-also check that the Rust core loads and calls back.
+The tests on a device check every page of the gallery for contrast, touch targets and labels, and that
+the Rust core loads and calls back. `app/` in them is the real app against `km-api`'s double, from the
+first start to a song in the queue. `Road` stands between the two, so that a test can cut the
+connection. `MACHINE` names another machine than the double. A new screen gets a step in
+`ScreenPictures.kt`.
+
+**No test looks for a machine on the network**: each starts with an address. The search is tested in
+Rust, and tried by hand.
 
 **R8 runs on a release only, and what it removes fails only on a device.** `-Pshrink` gives a debug
 build the same rules. `CoreActivity` then shows whether the bindings still work, against a machine on

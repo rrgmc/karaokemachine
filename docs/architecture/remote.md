@@ -174,7 +174,7 @@ when somebody goes to another tab, and the level comes to the listener.
 
 **A screen holds still while somebody changes it.** The machine tells its state four times a second, so
 an update that left before a press can arrive after its answer. An app shows the answer, and shows what
-the feed told in the meantime half a second later. In Swift that is `Held`.
+the feed told in the meantime half a second later. That is `Held` in both apps.
 
 **The words are resolved before they cross.** `Session::set_language` sends everything again, from the
 last values it holds, so a new language needs no answer from the machine.

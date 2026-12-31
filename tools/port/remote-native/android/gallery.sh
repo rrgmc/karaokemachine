@@ -23,33 +23,20 @@ mkdir -p "$1"
 out="$(cd "$1" && pwd)"
 shift
 
-APP=com.rrgmc.karaokemachine.remotenative
+. tools/port/remote-native/android/device.sh
+
 APK=ports/remote-native/android/app/build/outputs/apk/debug/app-debug.apk
 if [ ! -f "$APK" ]; then
   echo "gallery: no debug app -- run tools/port/remote-native/android/build.sh" >&2
   exit 1
 fi
-ADB="$(sdk_adb)"
-[ -n "$ADB" ] || { echo "gallery: no adb in the Android SDK or on PATH" >&2; exit 1; }
-
-# The serial of a running virtual device, or nothing.
-serial_of() { # <avd>
-  local serial
-  for serial in $("$ADB" devices | awk '/^emulator-.*device$/ { print $1 }'); do
-    if [ "$("$ADB" -s "$serial" emu avd name 2>/dev/null | head -1 | tr -d '\r')" = "$1" ]; then
-      echo "$serial"
-      return
-    fi
-  done
-}
 
 pictures() { # <name> [adb option...]
   local name="$1" folder="$out/$1"
   shift
   echo "== $name"
   "$ADB" "$@" install -r "$APK" >/dev/null
-  # Awake and unlocked, or nothing is drawn.
-  "$ADB" "$@" shell "input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard"
+  wake_device "$@"
   "$ADB" "$@" shell "run-as $APP rm -rf files/pictures"
   "$ADB" "$@" shell "am start -W -S -n $APP/.gallery.GalleryActivity --ez pictures true" >/dev/null
   local tries=0
@@ -72,26 +59,5 @@ if [ $# -eq 0 ]; then
   exit
 fi
 
-started=""
-trap '[ -z "$started" ] || "$ADB" -s "$started" emu kill >/dev/null 2>&1 || true' EXIT
-for avd in "$@"; do
-  serial="$(serial_of "$avd")"
-  if [ -z "$serial" ]; then
-    # `-gpu host`: without it, Android is drawn in software and can show black.
-    "$(android_sdk)/emulator/emulator" -avd "$avd" -no-window -no-audio -no-boot-anim -gpu host >/dev/null 2>&1 &
-    for _ in $(seq 180); do
-      serial="$(serial_of "$avd")"
-      [ -n "$serial" ] && [ "$("$ADB" -s "$serial" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break
-      sleep 1
-    done
-    [ -n "$serial" ] || { echo "gallery: $avd did not start" >&2; exit 1; }
-    started="$serial"
-  fi
-  pictures "$avd" -s "$serial"
-  if [ -n "$started" ]; then
-    "$ADB" -s "$started" emu kill >/dev/null
-    # The next one would find this one still listed.
-    while "$ADB" devices | grep -q "^$started"; do sleep 1; done
-    started=""
-  fi
-done
+trap stop_device EXIT
+for avd in "$@"; do with_device "$avd" pictures; done
