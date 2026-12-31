@@ -244,7 +244,7 @@ app was run on a simulator or device against a real machine, not only compiled.
 - [x] What the first try on a phone asked for: one ⋯ for each list, smaller buttons on the rows, a top that
       stays and looks like the current remote's, no title bar on a tab, no choice of packages, and the
       transport on the Queue screen of a tablet.
-- [ ] **iPhone, iPad and Mac:** the same ⋯, buttons, fixed top and transport.
+- [ ] **iPhone, iPad and Mac:** the same ⋯, buttons, fixed top and transport, and no choice of packages.
 
 ### 9. macOS
 
