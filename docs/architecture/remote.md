@@ -217,6 +217,12 @@ record the screen. What the system draws behind a window is missing from such a 
 **The menu bar is made from values.** `MenuBar` returns each command with its title, its shortcut and
 whether it can be used, and SwiftUI draws them. A test therefore reads the same list as the menus.
 
+**A list goes back to its row after its first rows are drawn.** `LazyVStack` guesses the height of rows that
+it has not drawn. A `scrollPosition` that is set together with the rows stops up to forty rows away on iOS,
+and still names the right one. `BrowseList` therefore keeps the row as `goal` until a row appears, and the
+list is invisible until then. It scrolls to the first row meanwhile, because what stands above the rows can
+be higher than the screen. After half a second the list is shown in any case.
+
 **SwiftUI cannot put the keyboard in a search field before macOS 15.** `SearchField` therefore asks AppKit's
 own toolbar item, which is under SwiftUI's.
 

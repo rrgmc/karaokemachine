@@ -41,9 +41,12 @@ final class SingASong: XCTestCase {
         XCTAssertTrue(stands(songs[3], above: songs[2]), "the menu moved it up")
 
         // Up again by dragging, over the upper edge of the row: its middle is where the two change places.
+        // **The finger moves when the row has lifted, as a person's does.** The first drag after a start of
+        // the device waits for the system's drag service, which took up to 1.2 seconds here, and a finger
+        // that is up again by then moves nothing.
         let middle = CGVector(dx: 0.5, dy: 0.5)
         row(songs[3]).coordinate(withNormalizedOffset: middle).press(
-            forDuration: 0.8, thenDragTo: row(songs[1]).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0)),
+            forDuration: 2.5, thenDragTo: row(songs[1]).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0)),
             withVelocity: .slow, thenHoldForDuration: 0.5)
         XCTAssertTrue(stands(songs[3], above: songs[1]), "the drag moved it up")
 

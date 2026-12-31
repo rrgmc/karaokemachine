@@ -60,6 +60,7 @@ struct BrowseListView<Header: View>: View {
                     }
                     .modifier(SelectableRow(list: list, row: row))
                     .onAppear {
+                        list.drawn()
                         // A screen before the end, so that nobody meets it.
                         if row >= list.count - 15 { Task { await list.more() } }
                     }
@@ -70,6 +71,12 @@ struct BrowseListView<Header: View>: View {
             .padding(.horizontal, 16)
         }
         .scrollPosition(id: $list.top, anchor: .top)
+        // Nobody sees the top of the list on the way to another place.
+        .opacity(list.isOnItsWay ? 0 : 1)
+        // A list that is seen matters more than its place. This ends the wait if no row has appeared.
+        .task(id: list.isOnItsWay) {
+            if list.isOnItsWay, (try? await Task.sleep(for: .milliseconds(500))) != nil { list.drawn() }
+        }
     }
 
     /// The count, the packages that the machine refused, or why there is nothing.
