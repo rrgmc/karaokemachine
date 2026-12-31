@@ -1,6 +1,6 @@
 import XCTest
 
-/// An iPad's window that is made narrow has the tabs in place of the sidebar, and keeps the list.
+/// The iPad's sidebar. A window that is made narrow has the tabs in its place, and keeps the list.
 @MainActor
 final class NarrowWindow: XCTestCase {
     private let app = XCUIApplication()
@@ -30,6 +30,36 @@ final class NarrowWindow: XCTestCase {
         let narrow = app.windows.firstMatch.frame
         drag(from: CGPoint(x: narrow.maxX - 8, y: narrow.maxY - 8), to: CGPoint(x: window.maxX, y: window.maxY))
         XCTAssertTrue(app.descendants(matching: .any)["sidebar-queue"].waitForExistence(timeout: 10))
+    }
+
+    func testTheSidebarLeadsBackAndStepsAside() async throws {
+        let machine = try Machine.fromEnvironment()
+        continueAfterFailure = false
+        try XCTSkipIf(UIDevice.current.userInterfaceIdiom != .pad, "a phone has no sidebar")
+        app.launchArguments = [
+            "-folder", "sidebar-\(UUID().uuidString)", "-AppleLanguages", "(en)", "-machine", machine.address,
+        ]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["list-count"].waitForExistence(timeout: 60), "the songs are copied")
+        app.open("artists", "Artists")
+        let artist = app.descendants(matching: .any).matching(
+            NSPredicate(format: "identifier BEGINSWITH 'artist-'")
+        ).firstMatch
+        XCTAssertTrue(artist.waitForExistence(timeout: 10))
+        artist.tap()
+        let back = app.navigationBars.buttons["BackButton"].firstMatch
+        XCTAssertTrue(back.waitForExistence(timeout: 10), "the artist is open")
+        // The entry that is chosen already.
+        app.open("artists", "Artists")
+        XCTAssertTrue(back.waitForNonExistence(timeout: 10), "the entry leads back to its list")
+
+        let entry = app.descendants(matching: .any)["sidebar-queue"].firstMatch
+        let toggle = app.buttons["ToggleSidebar"].firstMatch
+        XCTAssertTrue(toggle.exists, "the sidebar has its button")
+        toggle.tap()
+        XCTAssertTrue(entry.waitForNonExistence(timeout: 10), "the sidebar steps aside")
+        app.buttons["ToggleSidebar"].firstMatch.tap()
+        XCTAssertTrue(entry.waitForExistence(timeout: 10), "and comes back")
     }
 
     private func drag(from: CGPoint, to: CGPoint) {

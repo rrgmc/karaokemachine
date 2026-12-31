@@ -52,8 +52,9 @@ files are the exception, each with both systems in it: `CodeCamera.swift`, for t
   `.screenTitle(_:)` sets the title.
 - **A wide window has `SidebarLayout` in place of the tabs**: the screens in a sidebar, and `PlayerBar`
   along the bottom. `RootView` chooses: an iPad with room for both, and the Mac at every width. A narrow
-  window of an iPad has the tabs, and so has an iPad with one of the five largest sizes of text. A screen reads `\.hasSidebar` to leave out what the sidebar and the bar
-  have already. `SidebarEntry` is the list of entries.
+  window of an iPad has the tabs, and so has an iPad with one of the five largest sizes of text. A screen
+  reads `\.hasSidebar` to leave out what the sidebar and the bar have already. `SidebarEntry` is the list
+  of entries.
 - **What a screen remembers on its own is in `ScreenModels`**, so it is still there when a window changes
   between the two.
 - **An action goes through `store.ask { try await $0.pause() }`.** It answers `nil` after a failure, whose

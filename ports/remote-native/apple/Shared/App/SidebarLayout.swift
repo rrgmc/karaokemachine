@@ -61,10 +61,12 @@ struct SidebarLayout: View {
     let screens: ScreenModels
 
     @State private var showsPlayer = false
+    /// The system's button in the bar hides the sidebar and brings it back.
+    @State private var columns = NavigationSplitViewVisibility.all
 
     var body: some View {
         VStack(spacing: 0) {
-            NavigationSplitView(columnVisibility: .constant(.all)) {
+            NavigationSplitView(columnVisibility: $columns) {
                 sidebar
             } detail: {
                 (store.tab == .now ? AppTab.queue : store.tab).screen(screens)

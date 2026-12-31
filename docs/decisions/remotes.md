@@ -2508,8 +2508,9 @@ The entries above describe the web pages. The native remote follows them except 
 | The demo button is there at all times, and disabled while a song plays | It is there while nothing plays | A disabled control says why, and that sentence would stand over the key and the tempo of every song |
 | A song of the queue moves one place for each press | It can also be dragged to its place, and removed or taken back by a swipe | Both platforms use these gestures for a list. The ⋯ menu keeps every step, for whoever cannot drag |
 | The row somebody was at is kept for an hour | It is kept for two, like the filters | One file holds both, so they have one age |
-| One column at every size | A sidebar and a player bar on tablets and the Mac | There is room to keep what is playing in view |
+| One column at every size | A sidebar and a player bar on tablets and the Mac. A tablet has a phone's tabs in a narrow window and with the five largest sizes of text | There is room to keep what is playing in view. The largest text breaks each word of a sidebar |
 | [A new evening is behind a fold, with no dialog](#the-hosts-tab-is-in-the-singers-remote) | The system asks before a new evening, and before a singer is removed | An app can show a dialog, and it is each platform's usual question before something that cannot be taken back |
+| *Up next* stands alone while no song plays | The title of the next song is under it | The player bar and *Now* do not show the queue |
 | The host's transport is above the host's lists at every width | The player bar has it on a tablet and the Mac | It is on every screen there, so the host's screen needs no second one |
 | A seat handed to a phone says nothing more | A notice says which name the guest types on the other phone | The next step is on a phone that the host does not hold |
 | *All of the above* in the line about the access level | A sentence that names what the phone may do | One level stands alone on the screen, with nothing above it |
