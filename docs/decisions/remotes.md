@@ -2516,6 +2516,7 @@ The entries above describe the web pages. The native remote follows them except 
 | *All of the above* in the line about the access level | A sentence that names what the phone may do | One level stands alone on the screen, with nothing above it |
 | Packages are on a tab beside Setup | They are a part of Setup | A platform's settings are one list |
 | Setup shows a card for a newer release | It shows none | The trial has no releases |
+| Setup is a tab | On the Mac it is the Settings window | That is where every Mac app has its settings |
 
 **The icons and the colors are generated.** `cargo km-native-assets` writes them for Xcode and Gradle
 from two sources: `km-remote-pages/src/icons.rs`, and the table in
@@ -2542,3 +2543,45 @@ amber words on a pressed button, which are just below 4.5:1. The web page keeps 
 
 **A gesture is never the only way to do something.** Swiping and dragging a row repeat what its
 buttons and menu offer, because nothing on the screen says that a gesture exists.
+
+## The native remote on the Mac
+
+**It is the tablet's app with a Mac's own ways around it**: a menu bar, a Settings window, a right click,
+the keyboard, and the panels for files. The screens are the shared ones. macOS 14 is the minimum.
+
+**There is one window, and closing it ends the app.** Two windows would show one queue twice. Its size and
+place are kept.
+
+**Setup is the Settings window (`⌘,`)**, with a pane for each part of the phone's long screen: the machine
+with the language, the singers with the access code, the packages, and the backup. An entry at the bottom
+of the sidebar opens it too.
+
+**The player bar stays when the machine is away.** It says so in place of the song and has no buttons. A
+tablet drops the bar, because its room is worth more.
+
+**Every command of the app is in the menu bar and has a shortcut.** A command that can do nothing now is
+disabled and stays in its place. The *Song* and *Queue* menus act on the selected row, which the arrow keys
+move. Return queues the selected song, or opens the selected artist or folder.
+
+| Menu | Shortcuts |
+|---|---|
+| File | `⇧⌘S` save a backup, `⌘O` restore one |
+| Edit | `⌘F` find a song |
+| View | `⌘1` to `⌘5` songs, artists, favorites, queue and host, `⌘[` back, `⇧⌘P` the player, `⌃⌘S` the sidebar |
+| Song | `⌘↩` queue, `⌥⌘↩` next, `⌃⌘↩` now, `⇧⌘↩` no singer, `⌥⇧⌘↩` for a singer, `⌘D` favorites, `⇧⌘D` take out of the folder, `⌘Y` YouTube |
+| Queue | `⌥⌘↑` and `⌥⌘↓` move, `⌥⌘⌫` remove |
+| Player | `⌘P` play or pause, `⌃⌘←` restart, `⌃⌘→` skip, `⌃⌘.` stop, `⌃⌘G` demo song, `⌃⌘↑` `⌃⌘↓` `⌃⌘K` key, `⌃⌘=` `⌃⌘-` `⌃⌘0` tempo, `⌃⌘]` `⌃⌘[` volume, `⌃⌘M` guide melody |
+| Host | `⌥⌘R` requests, `⌥⌘E` continue the evening, `⌥⌘N` new evening |
+| Machine | `⌘R` refresh the songs, `⇧⌘R` rescan, `⇧⌘B` the web page, `⇧⌘L` the song book |
+
+**No shortcut is a key that edits text, and the space bar plays nothing.** The menu bar answers before a
+text field, so a correction in the search box would skip somebody's song. A stray press of the space bar
+would stop the television.
+
+**A pointer gets smaller targets than a finger**: 28 points in place of 44. The rows are lower too.
+
+**It has a data folder of its own**, `km-remote-native` beside the current remote's `km-remote` under
+Application Support. Both run at once, and neither reads the other's files.
+
+**The app is not in the App Store's sandbox**, like the current remote. During the trial it is signed for
+the Mac that built it.

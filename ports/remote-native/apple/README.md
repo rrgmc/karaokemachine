@@ -1,22 +1,23 @@
 # The native remote, as Apple applications
 
-The offline remote drawn with SwiftUI: iOS now, and macOS in milestone 9 of
-[the plan](../../../docs/plans/remote-native.md). It is a trial beside the current remote, and the
+The offline remote drawn with SwiftUI, as an iOS app and a macOS app;
+[the plan](../../../docs/plans/remote-native.md) says where the work stands. It is a trial beside the current remote, and the
 reasons are in
 [`The native remote is a trial beside the current one`](../../../docs/decisions/remotes.md#the-native-remote-is-a-trial-beside-the-current-one).
 
 ## Building
 
 ```sh
-task build:ios:remote-native                    # RELEASE=1, DEVICE=1, SIM=1, NOAPP=1
+task build:ios:remote-native                    # both apps; RELEASE=1, DEVICE=1, SIM=1, NOAPP=1
+task build:macos:remote-native                  # the Mac app alone; RELEASE=1, NOAPP=1
 tools/port/remote-native/apple/build.sh         # ...the same
 open ports/remote-native/apple/KaraokeRemoteNative.xcodeproj
 ```
 
-It needs Xcode with the iOS platform, `brew install xcodegen`, and the three Rust targets that the
-script names. The script compiles the app for a
-device and for the simulator, and `Shared` for macOS 14. **It signs nothing.** To run on a device,
-press Run in Xcode, which signs with the team in `project.yml`.
+It needs Xcode, `brew install xcodegen`, and the Rust targets that the script names. The iOS app also
+needs Xcode's iOS platform. **The script signs nothing with a certificate.** To run on a device, press Run
+in Xcode, which signs with the team in `project.yml`. The Mac app is signed ad hoc, for the Mac that built
+it.
 
 **The project is generated, so edit `project.yml` and never the project.**
 
@@ -24,7 +25,7 @@ press Run in Xcode, which signs with the team in `project.yml`.
 
 | Path | Holds |
 |---|---|
-| `project.yml` | the targets: the app, `SharedMac`, `UnitTests` and `UITests` |
+| `project.yml` | the targets: the two apps, `UnitTests`, `UITests` and `MacTests` |
 | `Shared/App/` | the frame: the store, the tabs, the sidebar with the player bar, the words and the local network permission |
 | `Shared/Screens/` | one file for each screen |
 | `Shared/Machine/`, `Shared/Songs/` | what those screens are made of |
@@ -35,13 +36,14 @@ press Run in Xcode, which signs with the team in `project.yml`.
 | `Shared/Gallery/` | every piece with its samples, in a debug build |
 | `Shared/Generated/` | the icons and colors, from `cargo km-native-assets`. Never edit them |
 | `iOS/` | the app's start, and the two texts that the system shows |
-| `UnitTests/` | the store, the lists, singing and hosting, with a made-up session |
+| `macOS/` | the same for the Mac, with the menu bar, the Settings window and the file panels |
+| `UnitTests/` | the store, the lists, singing and hosting, with a made-up session. Both apps run them |
+| `MacTests/` | the Mac's menu bar, folder, panels, codes and window, and the pictures of its screens |
 | `UITests/` | the path from the first start to a found song, a song that is queued, moved and removed, the host's evening, Apple's accessibility audit over the gallery and the screens, and the pictures |
 | `Frameworks/`, `Bindings/` | the Rust core and its Swift bindings. The build script writes them, and git ignores them |
 
-**`Shared` compiles for macOS too, so it has no UIKit.** `SharedMac` is the target that checks this. Two
-files are the exception, each with both systems in it: `CodeCamera.swift`, for the camera's picture, and
-`Pasteboard.swift`.
+**`Shared` is compiled for both systems, so it has no UIKit.** Two files are the exception, each with both
+systems in it: `CodeCamera.swift`, for the camera's picture, and `Pasteboard.swift`.
 
 ## The frame, and how a screen joins it
 
@@ -85,7 +87,7 @@ files are the exception, each with both systems in it: `CodeCamera.swift`, for t
 
 A debug build takes `-machine <address>` and `-folder <name>`, which leave the network and the app's own
 data alone, `-tab <name>` to open on a tab, and `-stage <name>` for a moment that is hard to bring about.
-`iOS/App.swift` lists them.
+`Shared/App/Launch.swift` lists them. The Mac app takes them too, except `-gallery`.
 
 `-camera <what>` puts a stand-in in front of the camera, which a simulator does not have: `refused`,
 `missing` or `failed` for that state, or the path of a picture of a code, which is then read.
@@ -97,8 +99,12 @@ data alone, `-tab <name>` to open on a tab, and `-stage <name>` for a moment tha
   the samples have words of their own.
 - **A color or an icon is a generated name**: `Color(.action)`, `Mark(.plus)`. A wrong name does not
   compile.
-- **Anything that can be touched is at least 44 points on each side.** A button is drawn smaller
-  than the area that answers.
+- **Anything that can be pressed is at least `touchTarget` on each side**: 44 points, and 28 for a Mac's
+  pointer. A button is drawn smaller than the area that answers. A size drawn for a phone goes through
+  `besideText(_:)`, and small words are `.detail` or `.label`, because a Mac's own small sizes are too
+  small to read.
+- **A row's actions are one list**, given to the ⋯ menu and to `rowMenu` or `pointerMenu`, which a right
+  click opens.
 - **A control that this phone may not use is not drawn. One that the song refuses is drawn, disabled
   and explained**, through `unavailable(_:)`.
 - **A text field that shares its line with a button takes `besideItsButton(_:)`.** Without it, a long text
@@ -139,6 +145,30 @@ A control that a test presses gets an identifier, because its label is another i
 
 **The camera itself needs a device.** The tests read a picture of the code that the app draws, and enter
 codes through the box for a pasted one.
+
+## The Mac app
+
+- **`MenuBar.swift` holds every command**, with its shortcut and whether it can be used. A new action of a
+  screen gets a line there, and one in the table of
+  [`The native remote on the Mac`](../../../docs/decisions/remotes.md#the-native-remote-on-the-mac).
+- **`MacModel` is what the window, the Settings window and the menu bar share.** The screens' own models are
+  in it, so a command reaches the list that is on the screen.
+- **A list's selected row is `BrowseList.selected`**, and the queue's is `ScreenModels.queueEntry`.
+
+```sh
+task test:macos:remote-native                                               # after a build
+tools/port/remote-native/apple/mac-test.sh --pictures <folder>              # a picture of each screen
+```
+
+**No test opens a window on the screen**, so somebody can go on using the Mac. The panels for files, the
+camera and the search on the network ask the system for something, so they are tried by hand.
+
+To start it beside the current remote with a folder of its own:
+
+```sh
+open -g "ports/remote-native/apple/build/dd/Build/Products/Debug/KM Native.app" \
+  --args -machine 127.0.0.1:8177 -folder "$PWD/local/km-native"
+```
 
 ## The Rust core
 
