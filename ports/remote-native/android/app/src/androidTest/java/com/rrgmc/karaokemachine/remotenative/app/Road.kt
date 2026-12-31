@@ -14,7 +14,7 @@ import kotlin.concurrent.thread
  * loopback address and passes every byte on to [machine], such as `10.0.2.2:8251`.
  */
 class Road(private val machine: String) : Closeable {
-    private val loopback = InetAddress.getLoopbackAddress()
+    private val loopback = InetAddress.getByName("127.0.0.1")
     private val open = CopyOnWriteArrayList<Closeable>()
     private var port = 0
 
