@@ -2987,6 +2987,14 @@ that a package builds, FFmpeg, the browser scripts, the font and the sound bank.
 platform, so a program can name a library that only another one has. CI fails when the file is not up
 to date, and `task licenses` writes it again.
 
+## The machine and the remote link to the privacy policy
+
+Google Play asks for the privacy policy inside the app, not only on the store page. Both programs
+link to it where they link to the licenses: the machine beside its version on **This machine**, and
+the remote at the foot of Setup. `km-admin` has the link too, because the policy covers every program.
+The address is a translated text, so each language opens its own page. The link asks for a new window,
+which every webview here hands to the browser.
+
 ## The window title says what is playing
 
 **The one fact about this machine an operating system will draw for a window nobody is looking at.**
