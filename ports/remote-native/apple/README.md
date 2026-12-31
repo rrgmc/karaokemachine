@@ -34,8 +34,8 @@ press Run in Xcode, which signs with the team in `project.yml`.
 | `Shared/Gallery/` | every piece with its samples, in a debug build |
 | `Shared/Generated/` | the icons and colors, from `cargo km-native-assets`. Never edit them |
 | `iOS/` | the app's start, and the two texts that the system shows |
-| `UnitTests/` | the store, the lists and singing, with a made-up session |
-| `UITests/` | the path from the first start to a found song, a song that is queued, moved and removed, and Apple's accessibility audit over the gallery |
+| `UnitTests/` | the store, the lists, singing and hosting, with a made-up session |
+| `UITests/` | the path from the first start to a found song, a song that is queued, moved and removed, the host's evening, Apple's accessibility audit over the gallery and the screens, and the pictures |
 | `Frameworks/`, `Bindings/` | the Rust core and its Swift bindings. The build script writes them, and git ignores them |
 
 **`Shared` compiles for macOS too, so it has no UIKit.** `SharedMac` is the target that checks this.
@@ -103,8 +103,8 @@ tools/port/remote-native/apple/gallery.sh <folder>                    # an iPhon
 tools/port/remote-native/apple/gallery.sh <folder> 'iPhone 17 Pro'    # ...or those named
 ```
 
-The accessibility audit checks contrast, touch targets, labels and traits:
-`task test:ios:remote-native AUDIT=1`.
+The accessibility audit checks contrast, touch targets, labels and traits, of the pieces and of every
+screen: `task test:ios:remote-native AUDIT=1`. `UITests/Audit.swift` says what it leaves out, and why.
 
 ## Testing the app
 
@@ -119,7 +119,10 @@ names another machine instead. **No test looks for a machine on the network**: e
 So the search over the subnet is tested in Rust, in `km_remote_core::find`, and tried by hand. The
 simulator never refuses the local network either, so that screen is drawn from a stage.
 
-A new screen gets a step in `UITests/ScreenPictures.swift`.
+The pictures are in light, in dark with Portuguese, with the largest text, and on the device's side.
+
+**A new screen gets a step in `UITests/ScreenPictures.swift` and one in `UITests/ScreenAudit.swift`.**
+A control that a test presses gets an identifier, because its label is another in each language.
 
 ## The Rust core
 
