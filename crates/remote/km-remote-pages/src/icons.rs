@@ -32,7 +32,8 @@ macro_rules! icon {
 pub const PLUS: &str = icon!("plus", r#"<path d="M12 5v14M5 12h14"/>"#);
 pub const MINUS: &str = icon!("minus", r#"<path d="M5 12h14"/>"#);
 pub const CLOSE: &str = icon!("close", r#"<path d="M6 6l12 12M18 6L6 18"/>"#);
-/// Something failed. The native remote's empty screens draw it, and no page of the web remote does.
+/// Something failed.
+#[expect(dead_code, reason = "only the native remote draws it")]
 pub const ALERT: &str = icon!(
     "alert",
     r#"<path d="M12 4L21.5 20h-19zM12 10v4.5M12 17.2v.1"/>"#
