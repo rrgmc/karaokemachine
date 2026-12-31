@@ -22,15 +22,8 @@ download, including the portable copies and the standalone remote.
 
 ## What changed
 
-- **Long lyric lines stay large.** A line too wide for the screen is split in two between words,
-  instead of being shrunk.
-- **The apps ask before they download the recommended sound bank**, about 240 MB, and show its size
-  and license. This is on Android, Meta Quest, iPhone, iPad and Samsung televisions. The *Sound* tab
-  of the setup page offers the download on every machine.
-- **Android's backup keeps your settings and leaves out what it should not hold.** The PIN, the
-  password and the access codes stay on the device. Songs and sound banks are left out too, because
-  they can make the backup larger than Android allows.
-- **KM Remote keeps an access code** after you close it and open it again.
+- **The apps link to the privacy policy**, in English and Portuguese. In KaraokeMachine, the link is on
+  the setup page's sign-in and under *This machine*. In the remote, it is at the foot of *Setup*.
 
 ## Every file
 

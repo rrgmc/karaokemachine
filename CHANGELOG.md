@@ -15,6 +15,14 @@ Changes for the next release are kept as one file per change in [`changelog.d/`]
 that two pull requests never edit the same lines here. A release collects them into a section below;
 see [`RELEASE.md`](RELEASE.md). `bash tools/dist/changelog.sh preview` prints that section now.
 
+## [1.39.0] - 2026-12-31
+
+### Added
+
+- **The apps link to the privacy policy.** In KaraokeMachine, the link is on the setup page's sign-in
+  and under **This machine**, beside the version. In the remote, it is at the foot of the **Setup**
+  tab. It opens in your browser, in English or Portuguese.
+
 ## [1.38.0] - 2026-12-31
 
 ### Added
