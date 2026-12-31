@@ -1,10 +1,20 @@
 import XCTest
 
 extension XCUIApplication {
-    /// Opens a screen by its tab, or by its entry in the sidebar of an iPad. `word` is the tab's.
+    /// Opens a screen by its tab, or by its entry in the sidebar of an iPad. `word` is what stands on it.
+    /// On a phone, one of the three lists opens from the Songs tab.
     @MainActor func open(_ entry: String, _ word: String) {
         let inSidebar = descendants(matching: .any)["sidebar-\(entry)"].firstMatch
-        if inSidebar.exists { inSidebar.tap() } else { buttons[word].firstMatch.tap() }
+        if inSidebar.exists {
+            inSidebar.tap()
+        } else if ["songs", "artists", "favorites"].contains(entry) {
+            // An artist or a folder stands over the lists.
+            let back = navigationBars.buttons["BackButton"].firstMatch
+            if back.exists { back.tap() }
+            segmentedControls.buttons[word].tap()
+        } else {
+            buttons[word].firstMatch.tap()
+        }
     }
 
     /// Everything that holds these words.
@@ -44,15 +54,20 @@ struct Machine {
 
     static let hostCode = "for-one-night"
 
-    /// Gives the machine the code above. The double has no owner's password, so this needs none. A real
-    /// machine in a trial has the code already, and refuses.
-    func takeHostCode() async {
-        _ = try? await call("PUT", "/admin/access/host-code", ["code": Self.hostCode])
+    /// Gives the machine the code above, as its owner. A real machine in a trial has the code already, and
+    /// another password.
+    func takeHostCode() async throws {
+        let access = try await call("GET", "/access")
+        if access["host_code"] as? Bool == true { return }
+        let answer = try await call("POST", "/admin/login", ["password": "test-owner"])
+        try await call(
+            "PUT", "/admin/access/host-code", ["code": Self.hostCode],
+            token: try XCTUnwrap(answer["token"] as? String))
     }
 
     /// An evening with a queue, two guests, and requests that wait for a turn.
     func startAnEvening() async throws {
-        await takeHostCode()
+        try await takeHostCode()
         let answer = try await call("GET", "/songs?limit=20")
         let songs = try XCTUnwrap(answer["songs"] as? [[String: Any]]).compactMap { $0["number"] as? String }
         for (name, first) in [("Ana", 0), ("Beto", 3)] {

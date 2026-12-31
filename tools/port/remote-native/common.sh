@@ -38,13 +38,14 @@ native_bindgen() { # <uniffi-bindgen|uniffi-bindgen-swift> <args...>
 }
 
 # Starts `km-api`'s double on a loopback port, and sets MACHINE to its address. It ends with the
-# script. **Nothing is told to the network**: `KM_NO_MDNS` stops the advertisement.
+# script. **Nothing is told to the network**: `KM_NO_MDNS` stops the advertisement. The password is the
+# one that a test logs in with, as the machine's owner, to give the machine a host's code.
 native_test_machine() { # <log> [songs]
   local log="$1" server
   dist_step "starting a machine for the test"
   cargo build --locked --quiet -p km-api --example dev_server --features testing
   server="$(dist_target_dir)/debug/examples/dev_server"
-  KM_NO_MDNS=1 "$server" --port 0 --songs "${2:-60}" > "$log" 2>&1 &
+  KM_NO_MDNS=1 "$server" --port 0 --songs "${2:-60}" --password test-owner > "$log" 2>&1 &
   NATIVE_MACHINE_PID=$!
   trap 'kill "$NATIVE_MACHINE_PID" 2>/dev/null || true' EXIT
   MACHINE=""

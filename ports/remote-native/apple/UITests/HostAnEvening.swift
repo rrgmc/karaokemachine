@@ -9,7 +9,7 @@ final class HostAnEvening: XCTestCase {
     func testARequestFromAnotherPhoneIsAccepted() async throws {
         let machine = try Machine.fromEnvironment()
         continueAfterFailure = false
-        await machine.takeHostCode()
+        try await machine.takeHostCode()
         try await machine.call("DELETE", "/queue")
 
         app.launchArguments = [
