@@ -14,7 +14,7 @@ final class MenuBarTests: XCTestCase {
         hasSongBook: false)
 
     private func opened(_ level: AccessLevel? = nil, hasSongs: Bool = true) async -> MacModel {
-        if hasSongs { session.packageList = [Samples.package] }
+        if hasSongs { session.isCopied = true }
         session.reader = { _ in Samples.browse(songs: [Samples.song(1, "One"), Samples.song(2, "Two")]) }
         let app = MacModel(store: RemoteStore(languages: ["en"]))
         await app.store.open { [session] in session }

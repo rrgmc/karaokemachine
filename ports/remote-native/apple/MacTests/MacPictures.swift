@@ -57,7 +57,7 @@ final class MacPictures: XCTestCase {
         await evening.session.tell(.connection(connection: Evening.home))
 
         for (pane, name) in [
-            (MacModel.Pane.machine, "machine"), (.singers, "singers"), (.packages, "packages"), (.backup, "backup"),
+            (MacModel.Pane.machine, "machine"), (.singers, "singers"), (.backup, "backup"),
         ] {
             app.pane = pane
             let settings = MacWindow(MacSettings(app: app), size: MacSettings.size, isDark: isDark)
@@ -157,11 +157,7 @@ struct Evening {
     static func open(language: String) async -> Evening {
         let session = FakeSession()
         session.languages = [language]
-        session.packageList = [
-            Samples.package,
-            PackageSetting(
-                id: "roda", name: "Roda de Sábado", songs: "86", shown: true, uncurated: false, linked: false),
-        ]
+        session.isCopied = true
         session.choices = [FolderChoice(id: 1, name: "Duets", holds: true, songs: 4)]
         session.reader = { answer($0, language) }
         let app = MacModel(store: RemoteStore(languages: [language]))

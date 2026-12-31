@@ -28,9 +28,7 @@ pub use favorites::{
     FolderCode, FolderPicker, MergeAnswer, RestoreAnswer,
 };
 pub use host::{HostAnswer, HostLists, HostSinger, RequestChange, SingerChange};
-pub use machine::{
-    Connection, CopyProgress, FoundMachine, MachineAnswer, MachineCard, PackageSetting,
-};
+pub use machine::{Connection, CopyProgress, FoundMachine, MachineAnswer, MachineCard};
 pub use player::{Control, ControlAnswer, NowCard, Playing, Position};
 pub use queue::{QueueAnswer, QueueMove, QueueRow, SongAction, SongAnswer, SongMark};
 pub use said::{Said, Tone};

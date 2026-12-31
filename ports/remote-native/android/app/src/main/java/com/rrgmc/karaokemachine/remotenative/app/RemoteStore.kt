@@ -193,7 +193,7 @@ class RemoteStore(
         phase = Phase.Opening
         try {
             val session = opening()
-            hasSongs = session.packages().isNotEmpty()
+            hasSongs = session.hasSongs()
             sessionWords = Wording(session.words())
             connection = session.connection()
             showsExtras = session.extraActions()
@@ -245,10 +245,7 @@ class RemoteStore(
     fun sentence(error: Throwable): Said =
         (error as? SessionException.Failed)?.said ?: Said(Tone.BAD, words("error-failed"))
 
-    /**
-     * Makes every list of songs read its rows again: after another package choice, a favorite or a
-     * language.
-     */
+    /** Makes every list of songs read its rows again: after another favorite or language. */
     fun songsChanged() {
         songsVersion += 1
     }

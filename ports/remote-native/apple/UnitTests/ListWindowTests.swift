@@ -25,9 +25,7 @@ final class ListWindowTests: XCTestCase {
     ) async throws -> (RemoteStore, BrowseList) {
         window?.isHidden = true
         session = FakeSession()
-        session.packageList = [
-            PackageSetting(id: "a", name: "A", songs: "300", shown: true, uncurated: false, linked: false)
-        ]
+        session.isCopied = true
         session.startingPlace = ListPlace(
             request: BrowseRequest(mode: folder == nil ? .songs : .favorites, folder: folder, count: 100), row: row)
         let songs = (1...300).map { Samples.song(Int32($0), titled($0)) }

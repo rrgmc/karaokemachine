@@ -26,9 +26,9 @@ use crate::records::{
     AccessState, BackupContents, BackupFile, Browse, BrowseRequest, CodeAnswer, CodeReading,
     Connection, Control, ControlAnswer, CopyProgress, FilingAnswer, FolderAnswer, FolderCode,
     FolderPicker, FoundMachine, HostAnswer, HostLists, ListPlace, MachineAnswer, MachineCard,
-    MergeAnswer, MySongs, NamingAnswer, NowCard, PackageSetting, PhoneSingers, Position,
-    QueueAnswer, QueueMove, QueueRow, RequestChange, RestoreAnswer, Said, SingerChange, SongAction,
-    SongAnswer, SongRow, WaitingSong, WithdrawAnswer, from_count, from_id,
+    MergeAnswer, MySongs, NamingAnswer, NowCard, PhoneSingers, Position, QueueAnswer, QueueMove,
+    QueueRow, RequestChange, RestoreAnswer, Said, SingerChange, SongAction, SongAnswer, SongRow,
+    WaitingSong, WithdrawAnswer, from_count, from_id,
 };
 use crate::updates::{Outbox, SessionListener, Update};
 use crate::words::{Words, locale_for};
@@ -294,26 +294,12 @@ impl Session {
 
     // -- What this phone shows and may do --------------------------------------------------------
 
-    /// Every package of the song list.
-    pub async fn packages(&self) -> Result<Vec<PackageSetting>, SessionError> {
+    /// Whether this device has a copy of the song list, so that an app opens on its songs and not on the
+    /// search for a machine.
+    pub async fn has_songs(&self) -> Result<bool, SessionError> {
         self.call(|shared| async move {
             let phone = shared.preferences.phone();
-            let packages = shared.flows.packages(&phone).await;
-            Ok(packages.into_iter().map(Into::into).collect())
-        })
-        .await
-    }
-
-    /// Shows a package's songs on this phone, or hides them. A list of songs is read again by its
-    /// screen.
-    pub async fn show_package(&self, id: String, shown: bool) -> Result<Said, SessionError> {
-        self.call(move |shared| async move {
-            let _choosing = shared.choosing.lock().await;
-            let listed = [id];
-            let ticked: &[String] = if shown { &listed } else { &[] };
-            let answer = settings::choose_packages(&shared.preferences.phone(), &listed, ticked);
-            shared.preferences.hide_packages(answer.hidden);
-            Ok(answer.said.into())
+            Ok(!shared.flows.packages(&phone).await.is_empty())
         })
         .await
     }

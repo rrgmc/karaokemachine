@@ -16,7 +16,8 @@ final class FakeSession: Session, @unchecked Sendable {
     var how: String?
     var canSearch = true
     var inSight: [FoundMachine] = []
-    var packageList: [PackageSetting] = []
+    /// Whether this device has the songs.
+    var isCopied = false
     var startingPlace: ListPlace?
     var reader: Reader = { _ in Samples.browse(songs: []) }
     /// What a search, an address or a copy answers with. Without one, the step never answers.
@@ -80,17 +81,7 @@ final class FakeSession: Session, @unchecked Sendable {
     override func follow(listener: any SessionListener) throws { lock.withLock { listenerHeld = listener } }
     override func resume() { lock.withLock { resumesHeld += 1 } }
     override func screenOpened() { lock.withLock { opensHeld += 1 } }
-    override func packages() async throws -> [PackageSetting] { packageList }
-    override func showPackage(id: String, shown: Bool) async throws -> Said {
-        packageList = packageList.map {
-            $0.id != id
-                ? $0
-                : PackageSetting(
-                    id: id, name: $0.name, songs: $0.songs, shown: shown, uncurated: $0.uncurated,
-                    linked: $0.linked)
-        }
-        return Said(tone: .good, text: "Unchecked packages are hidden from your song list.")
-    }
+    override func hasSongs() async throws -> Bool { isCopied }
     override func machine() async throws -> MachineCard { card }
     override func machinesInSight() -> [FoundMachine] { inSight }
     override func search() async throws -> MachineAnswer { try await answer() }
@@ -200,9 +191,6 @@ final class FakeSession: Session, @unchecked Sendable {
 }
 
 extension Samples {
-    static let package = PackageSetting(
-        id: "volume-one", name: "Volume One", songs: "120 songs", shown: true, uncurated: false, linked: false)
-
     /// A page of a list. `nonisolated`, because the fake answers from any thread.
     nonisolated static func browse(
         songs: [SongRecord], more: Bool = false, summary: String = "", empty: String = "Nothing matches.",

@@ -14,7 +14,6 @@ import com.rrgmc.karaokemachine.remotenative.core.ListPlace
 import com.rrgmc.karaokemachine.remotenative.core.MachineAnswer
 import com.rrgmc.karaokemachine.remotenative.core.MachineCard
 import com.rrgmc.karaokemachine.remotenative.core.NamingAnswer
-import com.rrgmc.karaokemachine.remotenative.core.PackageSetting
 import com.rrgmc.karaokemachine.remotenative.core.PhoneSingers
 import com.rrgmc.karaokemachine.remotenative.core.QueueAnswer
 import com.rrgmc.karaokemachine.remotenative.core.QueueMove
@@ -48,7 +47,10 @@ open class FakeSession(private val words: Words) : SessionInterface by unwritten
     var how: String? = null
     var canSearch = true
     var inSight: List<FoundMachine> = emptyList()
-    var packageList: List<PackageSetting> = emptyList()
+
+    /** Whether this device has the songs. */
+    var isCopied = false
+
     var startingPlace: ListPlace? = null
     var reader: suspend (BrowseRequest) -> Browse = { Made.browse() }
 
@@ -102,7 +104,7 @@ open class FakeSession(private val words: Words) : SessionInterface by unwritten
     override fun resume() {
         resumes += 1
     }
-    override suspend fun packages() = packageList
+    override suspend fun hasSongs() = isCopied
     override suspend fun machine() = card
     override fun machinesInSight() = inSight
     override suspend fun search() = answer()
@@ -159,7 +161,6 @@ sealed interface HostPress {
 object Made {
     val home = MachineConnection(true, "http://192.168.1.5:8177", "Living Room", null, true, false)
     val gone = home.copy(online = false, reason = null)
-    val volumeOne = PackageSetting("volume-one", "Volume One", "120 songs", true, false, false)
 
     fun browse(
         songs: List<SongRecord> = emptyList(),

@@ -42,7 +42,7 @@ class MachineTest {
 
     @Test
     fun aStepShowsItsSentenceAndTheOthers() = onMain {
-        session.packageList = listOf(Made.volumeOne)
+        session.isCopied = true
         answers(Said(Tone.GOOD, "Found Garage."), attic)
         val store = opened(session)
         store.machine.search()

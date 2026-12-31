@@ -15,7 +15,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use km_remote_flows::browse::BrowseRequest;
 use km_remote_flows::model::Mode;
-use km_remote_flows::phone::{Kept, Phone, PhoneSeats, hidden_packages, is_word, tidy_singer};
+use km_remote_flows::phone::{Kept, Phone, PhoneSeats, is_word, tidy_singer};
 use serde::{Deserialize, Serialize};
 use sm_locale::Locale;
 
@@ -46,9 +46,6 @@ struct Stored {
     /// [`PhoneSeats`], as its own text.
     #[serde(skip_serializing_if = "Option::is_none")]
     seats: Option<String>,
-    /// The packages left out of the song list.
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    hidden_packages: Vec<String>,
     /// Whether the song list shows the extra buttons on its rows.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     extra_actions: bool,
@@ -95,7 +92,6 @@ impl fmt::Debug for Stored {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("Stored")
             .field("language", &self.language)
-            .field("hidden_packages", &self.hidden_packages.len())
             .field("extra_actions", &self.extra_actions)
             .field("seats", &self.seats.is_some())
             .field("access", &self.access.is_some())
@@ -204,7 +200,8 @@ impl Preferences {
                 .filter(|access| access.until > now())
                 .map(|access| access.token.clone())
                 .filter(|token| !token.is_empty()),
-            hidden_packages: hidden_packages(held.hidden_packages.iter().map(String::as_str)),
+            // Only the web remote offers the choice.
+            hidden_packages: Vec::new(),
             singer: held.singer.as_deref().and_then(tidy_singer),
             device: held.device.clone().filter(|id| is_word(id)),
             seats: held
@@ -254,11 +251,6 @@ impl Preferences {
                 held.seats = known.to_text();
             }
         });
-    }
-
-    /// Hides these packages from the song list, and shows every other one.
-    pub fn hide_packages(&self, ids: Vec<String>) {
-        self.change(|held| held.hidden_packages = ids);
     }
 
     /// Whether the rows of a song list show their extra buttons, such as *play now*.
@@ -377,7 +369,6 @@ mod tests {
         before.keep_singer(Some("Ana".to_owned()));
         before.keep_access("t0t0", Duration::from_secs(60));
         before.choose_language(Some("en"));
-        before.hide_packages(vec!["0123456789abcdef".to_owned(), "not an id".to_owned()]);
         let place = Place {
             request: BrowseRequest {
                 mode: Mode::Artists,
@@ -397,7 +388,7 @@ mod tests {
             Phone {
                 locale: Locale::English,
                 token: Some("t0t0".to_owned()),
-                hidden_packages: vec!["0123456789abcdef".to_owned()],
+                hidden_packages: Vec::new(),
                 singer: Some("Ana".to_owned()),
                 device: Some("d0d0".to_owned()),
                 seats,
@@ -430,7 +421,7 @@ mod tests {
         let folder = Scratch::new("preferences-newer");
         folder.write(
             FILE,
-            br#"{"future": [1], "device": "not a word", "seats": "?", "hidden_packages": ["x"]}"#,
+            br#"{"future": [1], "device": "not a word", "seats": "?"}"#,
         );
         assert_eq!(
             open(&folder).phone(),
@@ -439,6 +430,23 @@ mod tests {
                 ..Phone::default()
             }
         );
+    }
+
+    /// A file may still name packages to hide. Every package is shown, and the rest of the file counts.
+    #[test]
+    fn a_file_that_hides_packages_hides_nothing() {
+        let folder = Scratch::new("preferences-packages");
+        folder.write(
+            FILE,
+            br#"{"singer": "Ana", "hidden_packages": ["0123456789abcdef"], "extra_actions": true}"#,
+        );
+        let preferences = open(&folder);
+        assert!(preferences.phone().hidden_packages.is_empty());
+        assert_eq!(preferences.phone().singer.as_deref(), Some("Ana"));
+        assert!(preferences.extra_actions());
+        preferences.show_extra_actions(false);
+        let written = std::fs::read_to_string(folder.path().join(FILE)).expect("written");
+        assert!(!written.contains("hidden_packages"), "{written}");
     }
 
     #[test]

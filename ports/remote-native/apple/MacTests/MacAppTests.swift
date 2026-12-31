@@ -95,7 +95,7 @@ final class MacAppTests: XCTestCase {
     /// A window with 300 songs, and their table. The sidebar is a table too, with fewer rows.
     private func songs(at row: Int32 = 0) async throws -> (MacWindow, BrowseList, NSTableView) {
         let session = FakeSession()
-        session.packageList = [Samples.package]
+        session.isCopied = true
         session.startingPlace = ListPlace(
             request: BrowseRequest(
                 mode: .songs, text: "", language: "", tags: [], initial: "", artist: nil, folder: nil, offset: 0,
@@ -172,7 +172,7 @@ final class MacAppTests: XCTestCase {
 
     func testTheSearchFieldTakesTheKeyboard() async throws {
         let session = FakeSession()
-        session.packageList = [Samples.package]
+        session.isCopied = true
         let app = MacModel(store: RemoteStore(languages: ["en"]))
         await app.store.open { session }
         let window = MacWindow(MainView(app: app))

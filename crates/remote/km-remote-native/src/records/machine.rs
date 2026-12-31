@@ -1,7 +1,7 @@
 use km_remote_core::sync::{Copying, Outcome};
 use km_remote_flows::said::say;
 use km_remote_flows::words::code_key;
-use km_remote_flows::{connecting, machine, settings};
+use km_remote_flows::{connecting, machine};
 use sm_locale::Locale;
 
 use super::{Said, count};
@@ -162,34 +162,4 @@ pub struct MachineAnswer {
     pub others: Vec<FoundMachine>,
     /// What came of it.
     pub said: Said,
-}
-
-/// One package of the song list, and whether this phone shows it.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct PackageSetting {
-    /// Which, for [`Session::show_package`](crate::Session::show_package).
-    pub id: String,
-    /// Its name.
-    pub name: String,
-    /// How many songs it has, as a sentence.
-    pub songs: String,
-    /// Whether this phone shows its songs.
-    pub shown: bool,
-    /// Whether it was built straight from a folder, which a row marks with a badge.
-    pub uncurated: bool,
-    /// Whether its song files are outside it, which a row marks with a badge.
-    pub linked: bool,
-}
-
-impl From<settings::PackageSetting> for PackageSetting {
-    fn from(package: settings::PackageSetting) -> Self {
-        Self {
-            id: package.id,
-            name: package.name,
-            songs: package.songs,
-            shown: package.shown,
-            uncurated: package.uncurated,
-            linked: package.linked,
-        }
-    }
 }

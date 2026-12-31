@@ -58,7 +58,7 @@ class SwitchesTest {
     private lateinit var store: RemoteStore
 
     private fun open(level: AccessLevel = AccessLevel.CONTROL) {
-        session.packageList = listOf(Made.volumeOne)
+        session.isCopied = true
         session.reader = { Made.browse(List(60) { Made.song(1001 + it, "Song ${1001 + it}") }) }
         store = RemoteStore(Dispatchers.Main.immediate) { Wording(words) }
         compose.setContent {

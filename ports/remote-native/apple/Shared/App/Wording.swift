@@ -28,12 +28,10 @@ extension Wording {
     #if os(macOS)
     var accessLevel: String { words("native-access-level") }
     var addASinger: String { words("native-singer-add") }
-    var packagesHint: String { words("native-packages-hint") }
     func pointAt(_ folder: [String: WordValue]) -> String { words("native-camera-hold", folder) }
     #else
     var accessLevel: String { words("access-level") }
     var addASinger: String { words("singer-add") }
-    var packagesHint: String { words("packages-shown-hint") }
     func pointAt(_ folder: [String: WordValue]) -> String { words("share-point-at", folder) }
     #endif
 

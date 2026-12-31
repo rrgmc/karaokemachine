@@ -7,7 +7,7 @@ import UniformTypeIdentifiers
 @MainActor @Observable
 final class MacModel {
     /// The parts of the Settings window.
-    enum Pane: Hashable { case machine, singers, packages, backup }
+    enum Pane: Hashable { case machine, singers, backup }
 
     let store: RemoteStore
     let screens: ScreenModels

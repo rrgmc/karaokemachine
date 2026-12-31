@@ -166,7 +166,6 @@ const ALL_MESSAGE_IDS: &[&str] = &[
     "native-backup-saved-as",
     "native-access-level",
     "native-singer-add",
-    "native-packages-hint",
     "native-camera-hold",
     // Said by `km_remote_flows::settings`.
     "access-code-wrong",

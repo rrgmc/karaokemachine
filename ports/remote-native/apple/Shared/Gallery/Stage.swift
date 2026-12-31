@@ -28,7 +28,7 @@ enum Stage: String, CaseIterable {
                 FoundMachine(address: "http://192.168.1.7:8177", name: nil),
             ]
         case .lost:
-            session.packageList = [Samples.package]
+            session.isCopied = true
             session.held = Connection(
                 online: false, address: home.address, name: home.name,
                 reason: "The karaoke machine is not answering.", hasDemo: true, hasSongBook: false)

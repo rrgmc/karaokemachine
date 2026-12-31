@@ -56,7 +56,7 @@ enum class Stage(val open: suspend (RemoteStore, FakeSession) -> Unit) {
 
     /** On the Queue tab. The strip is red after five seconds. */
     Lost({ store, session ->
-        session.packageList = listOf(Made.volumeOne)
+        session.isCopied = true
         store.open { session }
         store.show(AppTab.Queue)
         session.tell(Update.Connection(Made.home))
@@ -66,7 +66,7 @@ enum class Stage(val open: suspend (RemoteStore, FakeSession) -> Unit) {
 
     /** A host whose machine kept the last evening, on the Host tab. */
     Evening({ store, session ->
-        session.packageList = listOf(Made.volumeOne)
+        session.isCopied = true
         session.reader = { Made.browse(listOf(Made.song(1001, "Paper Lanterns"), Made.song(1002, "Glass Harbor"))) }
         store.open { session }
         session.tellAnEvening(Made.evening(kept = true))

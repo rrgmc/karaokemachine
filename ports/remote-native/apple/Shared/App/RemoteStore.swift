@@ -113,7 +113,7 @@ final class RemoteStore {
             words = Wording(session.words())
             connection = session.connection()
             showsExtras = session.extraActions()
-            hasSongs = try await !session.packages().isEmpty
+            hasSongs = try await session.hasSongs()
             self.session = session
             try session.follow(listener: self)
             phase = .open
@@ -155,8 +155,7 @@ final class RemoteStore {
         return Said(tone: .bad, text: words("error-failed"))
     }
 
-    /// Makes every list of songs read its rows again: after another package choice, a favorite or a
-    /// language.
+    /// Makes every list of songs read its rows again: after another favorite or language.
     func songsChanged() { songsVersion += 1 }
 
     /// Goes to one of the lists of the Songs tab.

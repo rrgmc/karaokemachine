@@ -723,23 +723,17 @@ async fn a_screen_that_opens_hears_of_another_access_level() {
     television.off();
 }
 
-/// What a phone hides and who sings on it are that phone's own.
+/// Who sings on a phone is that phone's own.
 #[tokio::test]
-async fn a_phone_keeps_its_packages_and_its_singers() {
+async fn a_phone_keeps_its_singers() {
     let folder = Scratch::new("native-phone");
     let television = Television::on(TestMachine::with_catalog(25)).await;
     let session = open(&folder).await;
+    assert!(!session.has_songs().await.expect("answers"));
     let there = session.connect(television.url()).await.expect("connects");
     assert!(there.others.is_empty() && !there.card.can_search);
     session.copy_songs().await.expect("copies");
-    let packages = session.packages().await.expect("lists");
-    assert_eq!(packages.len(), 1);
-    assert!(packages[0].shown);
-
-    let id = "0123456789abcdef";
-    let hidden = session.show_package(id.to_owned(), false).await;
-    let shown = session.show_package(id.to_owned(), true).await;
-    assert_ne!(hidden.expect("hides").text, shown.expect("shows").text);
+    assert!(session.has_songs().await.expect("answers"));
 
     session.add_singer("Ana".to_owned()).await.expect("adds");
     let two = session.add_singer("Bia".to_owned()).await.expect("adds");

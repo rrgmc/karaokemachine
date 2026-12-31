@@ -49,7 +49,7 @@ class StoreTest {
 
     @Test
     fun aListOnTheDeviceNeedsNoMachine() = onMain {
-        session.packageList = listOf(Made.volumeOne)
+        session.isCopied = true
         assertTrue(opened(session).hasSongs)
     }
 
