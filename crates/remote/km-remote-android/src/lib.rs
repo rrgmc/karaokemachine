@@ -76,6 +76,16 @@ mod ffi;
 #[cfg(target_os = "android")]
 mod log;
 
+/// Whether this copy looks for a newer release itself, given who installed it.
+///
+/// **Not when Google Play did**, because Play updates what it installs and allows no other way. A
+/// copy from the release page has nobody else to tell it. Outside the target gate for
+/// [`locator`]'s reason: a desktop build compiles this line.
+#[must_use]
+pub fn checks_for_updates(installer: Option<&str>) -> bool {
+    !km_remote_core::updated_by_store(installer)
+}
+
 /// Which [`Locator`](km_remote_core::find::Locator) this shell hands to the core.
 ///
 /// **Outside the target gate on purpose, and it is the only line of this crate's decisions that is.**

@@ -40,8 +40,10 @@ final class Native {
      *     the network. <b>Naming one pins it</b> — the server never wanders away from a machine it
      *     was told about, however long that machine stays silent — so anything offering this must
      *     also offer a way to clear it.
+     * @param installer the package name of whoever installed this app, or {@code null}. A copy that
+     *     Google Play installed does not check the release page for a newer version.
      */
-    static native void start(String dataDir, String machine);
+    static native void start(String dataDir, String machine, String installer);
 
     /** The port the server is answering on, or 0 until it is. */
     static native int port();
