@@ -36,19 +36,13 @@ struct AddressField: View {
             store.words("machine-address"), text: $model.address,
             prompt: Text(verbatim: store.words("machine-address-example")).foregroundStyle(Color(.textDim))
         )
-        .textFieldStyle(.plain)
-        .autocorrectionDisabled()
         #if os(iOS)
         .textInputAutocapitalization(.never)
         .keyboardType(.URL)
         #endif
         .submitLabel(.go)
         .onSubmit(connect)
-        .foregroundStyle(Color(.text))
-        .padding(.horizontal, 12)
-        .frame(minHeight: touchTarget)
-        .background(Color(.surface), in: .rect(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color(.divider)))
+        .fieldBox()
         .accessibilityIdentifier("machine-address")
     }
 

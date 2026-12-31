@@ -1,0 +1,95 @@
+import XCTest
+
+/// The host's evening in the real app: a code opens the Host tab, a guest on another phone asks for songs,
+/// and the host lets one into the queue, declines one, and adds one for somebody with no phone.
+@MainActor
+final class HostAnEvening: XCTestCase {
+    private let app = XCUIApplication()
+
+    func testARequestFromAnotherPhoneIsAccepted() async throws {
+        let machine = try Machine.fromEnvironment()
+        continueAfterFailure = false
+        await machine.takeHostCode()
+        try await machine.call("DELETE", "/queue")
+
+        app.launchArguments = [
+            "-folder", "host-\(UUID().uuidString)", "-AppleLanguages", "(en)", "-machine", machine.address,
+        ]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["list-count"].waitForExistence(timeout: 60), "the songs are copied")
+        XCTAssertFalse(app.buttons["Host"].exists, "a room never reaches the host's level")
+
+        app.open("setup", "Setup")
+        app.enterHostCode("Enter code")
+        app.open("host", "Host")
+        XCTAssertTrue(app.words("Nothing is waiting.").waitForExistence(timeout: 10))
+
+        // The first of a guest's songs has its turn at once, and the others wait for theirs.
+        let nina = try await machine.guest("Nina \(Int.random(in: 100...999))")
+        for number in [1021, 1022, 1023] { try await machine.ask(nina, for: number) }
+        XCTAssertTrue(request("Song 1022").waitForExistence(timeout: 10), "the request arrives by itself")
+        XCTAssertTrue(request("Song 1023").exists)
+
+        app.buttons.matching(identifier: "host-accept").firstMatch.tap()
+        XCTAssertTrue(queued("Song 1022").waitForExistence(timeout: 10), "it is in the queue")
+        XCTAssertTrue(request("Song 1022").waitForNonExistence(timeout: 5), "and waits no more")
+        let queue = try await machine.call("GET", "/queue")
+        XCTAssertTrue("\(queue)".contains("Song 1022"), "on the machine as well")
+
+        app.buttons.matching(identifier: "host-decline").firstMatch.tap()
+        XCTAssertTrue(app.words("Nothing is waiting.").waitForExistence(timeout: 10), "the other is declined")
+
+        // A slip of paper for somebody with no phone.
+        app.buttons["Singers"].firstMatch.tap()
+        let name = app.textFields["host-name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        name.tap()
+        name.typeText("Otto\n")
+        app.textFields["host-song"].typeText("Song 1031")
+        let add = app.buttons["Add for this singer"].firstMatch
+        XCTAssertTrue(add.waitForExistence(timeout: 10), "the song is found")
+        add.tap()
+        XCTAssertTrue(app.words("Queued Song 1031 for Otto.").waitForExistence(timeout: 10))
+        XCTAssertEqual(name.value as? String, "Otto", "the name stays for the next slip")
+
+        // A new evening takes two presses.
+        app.swipeDown()
+        let end = app.buttons["new-evening"].firstMatch
+        for _ in 0..<6 where !end.isHittable { app.swipeUp() }
+        end.tap()
+        app.buttons["Clear everything"].firstMatch.tap()
+        XCTAssertTrue(app.words("Nobody has asked for a song.").waitForExistence(timeout: 10))
+    }
+
+    /// A notice stands over the top of the screen for a few seconds. What is under it answers a finger.
+    func testANoticeTakesNoTouch() async throws {
+        let machine = try Machine.fromEnvironment()
+        continueAfterFailure = false
+        app.launchArguments = [
+            "-folder", "notice-\(UUID().uuidString)", "-AppleLanguages", "(en)", "-machine", machine.address,
+        ]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["list-count"].waitForExistence(timeout: 60), "the songs are copied")
+        app.buttons["Add to queue"].firstMatch.tap()
+        let notice = app.descendants(matching: .any)["notice"].firstMatch
+        XCTAssertTrue(notice.waitForExistence(timeout: 5))
+        let search = app.searchFields.firstMatch
+        XCTAssertTrue(notice.frame.intersects(search.frame), "it covers the search field")
+        let middle = notice.frame.intersection(search.frame)
+        app.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: middle.midX, dy: middle.midY)).tap()
+        XCTAssertTrue(notice.exists, "it is still there")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "and the field took the touch")
+    }
+
+    private func request(_ song: String) -> XCUIElement {
+        // Words that start with the title: a song in the queue starts with its place.
+        app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", song)).firstMatch
+    }
+
+    private func queued(_ song: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(
+            NSPredicate(format: "label MATCHES %@", "[0-9]+, \(song),.*")
+        ).firstMatch
+    }
+}

@@ -214,16 +214,10 @@ private struct OneFieldForm: View {
                 SecureField(label, text: $text, prompt: prompt)
             }
         }
-        .textFieldStyle(.plain)
         .focused($isTyping)
-        .autocorrectionDisabled()
         .submitLabel(.done)
         .onSubmit(act)
-        .foregroundStyle(Color(.text))
-        .padding(.horizontal, 12)
-        .frame(minHeight: touchTarget)
-        .background(Color(.surface), in: .rect(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color(.divider)))
+        .fieldBox()
         .accessibilityLabel(label)
         .accessibilityIdentifier(kind == .name ? "singer-name" : "access-code")
     }

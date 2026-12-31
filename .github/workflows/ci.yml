@@ -108,7 +108,9 @@ jobs:
       assets: ${{ env.FULL == 'true' || steps.filter.outputs.assets == 'true' && steps.bump.outputs.only != 'true' }}
       deps: ${{ env.FULL == 'true' || steps.filter.outputs.deps == 'true' && steps.bump.outputs.only != 'true' }}
       android: ${{ env.FULL == 'true' || steps.filter.outputs.android == 'true' && steps.bump.outputs.only != 'true' }}
-      apple: ${{ env.FULL == 'true' || steps.filter.outputs.apple == 'true' }}
+      # Not for a release, which carries no native remote and already holds five Macs. The push of the
+      # same commit to `master` has built it.
+      apple: ${{ inputs.ref == '' && (env.FULL == 'true' || steps.filter.outputs.apple == 'true') }}
     steps:
       # Two commits: on a pull request HEAD is the merge into the base, and `HEAD^1` is the base.
       - uses: actions/checkout@v7

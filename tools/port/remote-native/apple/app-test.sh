@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # Tests the native remote's iOS app on a simulator: the store and the lists, the path from the
-# first start to a found song, and a song that is queued, moved and removed.
+# first start to a found song, a song that is queued, moved and removed, and the host's evening.
 #
 #   tools/port/remote-native/apple/app-test.sh                       # on an iPhone
 #   tools/port/remote-native/apple/app-test.sh 'iPad (A16)'          # ...or the simulator named
@@ -22,12 +22,13 @@ cd "$(dirname "$0")/../../../.."
 DIST_SCRIPT='app-test'
 
 PORT=ports/remote-native/apple
-tests=(-only-testing:UnitTests -only-testing:UITests/FindASong -only-testing:UITests/SingASong)
+tests=(-only-testing:UnitTests -only-testing:UITests/FindASong -only-testing:UITests/SingASong
+       -only-testing:UITests/HostAnEvening)
 name=""
 pictures=""
 while [ $# -gt 0 ]; do
   case "$1" in
-    --audit) tests+=(-only-testing:UITests/GalleryAudit) ;;
+    --audit) tests+=(-only-testing:UITests/GalleryAudit -only-testing:UITests/ScreenAudit) ;;
     --pictures)
       [ $# -gt 1 ] || { echo "$DIST_SCRIPT: --pictures needs a folder" >&2; exit 2; }
       mkdir -p "$2"

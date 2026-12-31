@@ -1546,7 +1546,8 @@ says: Gradle needs the staged assets, and the Java side has `check-sdl-java.sh`.
 files, the crates that it calls or its scripts.** No release builds it during the trial, so nothing
 else would find that its Swift and the Rust core no longer fit. It is compiled for the simulator, with
 its shared half for macOS, and its tests stay local: a simulator takes longer to start than the app
-takes to build. A manifest or a lockfile alone starts it on `master` only, because it holds a Mac.
+takes to build. A manifest or a lockfile alone starts it on `master` only, because it holds a Mac. It is the one job
+that a release's run leaves out: no release carries that app, and `master` has built the same commit.
 
 ## A vulnerability is reported privately, through GitHub
 

@@ -1,0 +1,99 @@
+import XCTest
+
+extension XCUIApplication {
+    /// Opens a screen by its tab, or by its entry in the sidebar of an iPad. `word` is the tab's.
+    @MainActor func open(_ entry: String, _ word: String) {
+        let inSidebar = descendants(matching: .any)["sidebar-\(entry)"].firstMatch
+        if inSidebar.exists { inSidebar.tap() } else { buttons[word].firstMatch.tap() }
+    }
+
+    /// Everything that holds these words.
+    @MainActor func words(_ text: String) -> XCUIElement {
+        descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+    }
+
+    /// Enters the code that opens the Host tab. Setup is on the screen.
+    @MainActor func enterHostCode(_ button: String) {
+        let unfold = buttons[button]
+        for _ in 0..<8 where !unfold.isHittable { swipeUp(velocity: .slow) }
+        unfold.tap()
+        let code = secureTextFields["access-code"]
+        XCTAssertTrue(code.waitForExistence(timeout: 5))
+        code.tap()
+        code.typeText("\(Machine.hostCode)\n")
+        XCTAssertTrue(buttons["code-forget"].waitForExistence(timeout: 10), "the code is taken")
+    }
+
+    /// Closes the search, whose keyboard covers a phone's tabs.
+    @MainActor func leaveSearch() {
+        if buttons["Close"].exists { buttons["Close"].tap() }
+    }
+}
+
+/// The karaoke machine of a test, asked over its API as another phone does.
+struct Machine {
+    let address: String
+
+    /// The address that `app-test.sh` gives.
+    static func fromEnvironment() throws -> Machine {
+        guard let address = ProcessInfo.processInfo.environment["MACHINE"] else {
+            throw XCTSkip("no MACHINE -- run task test:ios:remote-native")
+        }
+        return Machine(address: address)
+    }
+
+    static let hostCode = "for-one-night"
+
+    /// Gives the machine the code above. The double has no owner's password, so this needs none. A real
+    /// machine in a trial has the code already, and refuses.
+    func takeHostCode() async {
+        _ = try? await call("PUT", "/admin/access/host-code", ["code": Self.hostCode])
+    }
+
+    /// An evening with a queue, two guests, and requests that wait for a turn.
+    func startAnEvening() async throws {
+        await takeHostCode()
+        let answer = try await call("GET", "/songs?limit=20")
+        let songs = try XCTUnwrap(answer["songs"] as? [[String: Any]]).compactMap { $0["number"] as? Int }
+        for (name, first) in [("Ana", 0), ("Beto", 3)] {
+            // The guest is there already when another look is pictured.
+            guard let guest = try? await guest(name) else { continue }
+            for song in songs[first..<first + 3] { try await ask(guest, for: song) }
+        }
+    }
+
+    @discardableResult
+    func call(_ method: String, _ path: String, _ body: [String: Any]? = nil) async throws -> [String: Any] {
+        let base = address.hasPrefix("http") ? address : "http://\(address)"
+        var request = URLRequest(url: try XCTUnwrap(URL(string: "\(base)/api/v1\(path)")), timeoutInterval: 10)
+        request.httpMethod = method
+        if let body {
+            request.httpBody = try JSONSerialization.data(withJSONObject: body)
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        }
+        let (data, response) = try await URLSession.shared.data(for: request)
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        guard (200..<300).contains(status) else {
+            throw Refused(description: "\(method) \(path): \(status) \(String(decoding: data, as: UTF8.self))")
+        }
+        return (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
+    }
+
+    struct Refused: Error, CustomStringConvertible { let description: String }
+
+    /// A guest on another phone.
+    struct Guest {
+        let id: Int
+        let token: String
+    }
+
+    func guest(_ name: String) async throws -> Guest {
+        let answer = try await call("POST", "/singers", ["device": UUID().uuidString, "name": name])
+        let singer = try XCTUnwrap(answer["singer"] as? [String: Any])
+        return Guest(id: try XCTUnwrap(singer["id"] as? Int), token: try XCTUnwrap(answer["token"] as? String))
+    }
+
+    func ask(_ guest: Guest, for number: Int) async throws {
+        try await call("POST", "/requests", ["singer": guest.id, "token": guest.token, "number": number])
+    }
+}

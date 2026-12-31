@@ -2506,6 +2506,12 @@ The entries above describe the web pages. The native remote follows them except 
 | A song of the queue moves one place for each press | It can also be dragged to its place, and removed or taken back by a swipe | Both platforms use these gestures for a list. The ⋯ menu keeps every step, for whoever cannot drag |
 | The row somebody was at is kept for an hour | It is kept for two, like the filters | One file holds both, so they have one age |
 | One column at every size | A sidebar and a player bar on tablets and the Mac | There is room to keep what is playing in view |
+| [A new evening is behind a fold, with no dialog](#the-hosts-tab-is-in-the-singers-remote) | The system asks before a new evening, and before a singer is removed | An app can show a dialog, and it is each platform's usual question before something that cannot be taken back |
+| The host's transport is above the host's lists at every width | The player bar has it on a tablet and the Mac | It is on every screen there, so the host's screen needs no second one |
+| A seat handed to a phone says nothing more | A notice says which name the guest types on the other phone | The next step is on a phone that the host does not hold |
+| *All of the above* in the line about the access level | A sentence that names what the phone may do | One level stands alone on the screen, with nothing above it |
+| Packages are on a tab beside Setup | They are a part of Setup | A platform's settings are one list |
+| Setup shows a card for a newer release | It shows none | The trial has no releases |
 
 **The icons and the colors are generated.** `cargo km-native-assets` writes them for Xcode and Gradle
 from two sources: `km-remote-pages/src/icons.rs`, and the table in
