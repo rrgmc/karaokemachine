@@ -216,7 +216,8 @@ fun RowButton(
     spoken: String = label,
 ) {
     var showsLabel by remember { mutableStateOf(false) }
-    val colors = kind.iconColors()
+    // Blue means that it can be pressed, so one that cannot is gray.
+    val colors = (if (enabled) kind else ButtonKind.Plain).iconColors()
     Box(
         modifier
             .semantics {

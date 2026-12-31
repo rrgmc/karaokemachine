@@ -36,7 +36,7 @@ struct QueueScreen: View {
         let label = store.words("row-actions")
         return Toggle(isOn: $isEditing) { ButtonMark(.more) }
             .toggleStyle(.button)
-            .tint(Color(.nowMark))
+            .tint(Color(isEditing ? .nowMark : .textDim))
             .accessibilityLabel(label)
             .accessibilityIdentifier("edit-queue")
             .help(label)
