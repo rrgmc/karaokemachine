@@ -44,6 +44,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.rrgmc.karaokemachine.remotenative.R
 import com.rrgmc.karaokemachine.remotenative.favorites.FavoritesHost
 import com.rrgmc.karaokemachine.remotenative.machine.FirstStartScreen
@@ -171,8 +172,8 @@ private fun TabBar(store: RemoteStore) {
     } else {
         val tabs = store.tabs
         val width = LocalWindowInfo.current.containerDpSize.width
-        // Material keeps eight between the tabs, and a name does not touch the next one.
-        val room = (width - 8.dp * (tabs.size - 1)) / tabs.size - 4.dp
+        // Material keeps eight between the tabs, and a name touches neither the next one nor the edge.
+        val room = (width - 8.dp * (tabs.size - 1)) / tabs.size - 10.dp
         val style = nameStyle(tabs.map { it.title(store.words) }, room)
         NavigationBar {
             tabs.forEach { tab ->
@@ -193,11 +194,12 @@ private fun TabBar(store: RemoteStore) {
  */
 @Composable
 internal fun nameStyle(names: List<String>, room: Dp): TextStyle {
-    val style = MaterialTheme.typography.labelMedium
+    // Without the space that the style adds between letters, a long name keeps more of its size.
+    val style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.sp)
     val measurer = rememberTextMeasurer()
     val longest = names.maxOf { measurer.measure(it, style, maxLines = 1).size.width }
     val share = with(LocalDensity.current) { room.toPx() / longest }.coerceAtMost(1f)
-    return style.copy(fontSize = style.fontSize * share, letterSpacing = style.letterSpacing * share)
+    return style.copy(fontSize = style.fontSize * share)
 }
 
 /** How many songs are in the queue. In the app's color: red would say that something is wrong. */
