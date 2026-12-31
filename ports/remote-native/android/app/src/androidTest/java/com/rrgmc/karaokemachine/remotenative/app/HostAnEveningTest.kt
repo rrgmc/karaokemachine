@@ -72,7 +72,8 @@ class HostAnEveningTest {
         assertEquals("the name stays for the next slip", "Otto", store.hosting.name)
         assertEquals("", store.hosting.text)
 
-        // A new evening takes two presses.
+        // A new evening takes two presses. The notice stands over the first on a phone.
+        compose.waitForNo("Queued Song 1031")
         press("Start a new evening")
         compose.waitFor("Clear everything")
         dialog("Clear everything")

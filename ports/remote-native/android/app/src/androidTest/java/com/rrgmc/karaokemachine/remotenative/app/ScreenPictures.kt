@@ -10,6 +10,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -107,7 +108,7 @@ class ScreenPictures {
         compose.onNodeWithText(word("access-level")).performScrollTo()
         save("setup-singers")
         compose.onNodeWithText(word("tab-packages")).performScrollTo()
-        compose.onNode(hasScrollAction()).performTouchInput { swipeUp() }
+        compose.onAllNodes(hasScrollAction()).onLast().performTouchInput { swipeUp() }
         save("setup-packages")
         compose.onNodeWithText(word("language-picker")).performScrollTo()
         save("setup-language")
