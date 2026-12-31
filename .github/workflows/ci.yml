@@ -289,7 +289,8 @@ jobs:
   # **Android's native halves, for arm64, in debug.** Code only Android compiles hides behind
   # `cfg(target_os = "android")`, so no other job sees it, and a dependency it alone names can go
   # missing unnoticed: 1.30.0's release build was the first to find `jni` gone. The APKs are left to
-  # `release.yml`, because Gradle needs the staged assets, and the Java side has its own guard.
+  # `release.yml`, because Gradle needs the staged assets, and the Java side has its own guard. The
+  # native remote's APK is built here: it needs no assets, and no release builds it.
   #
   # On a pull request it runs when Android's own files move, or what every platform reads: a
   # manifest, a lockfile, the toolchain or this workflow. `master` builds it on every push.
@@ -337,6 +338,12 @@ jobs:
 
       - run: bash tools/port/machine/android/build.sh --arm64-only
       - run: bash tools/port/remote/android/build.sh --arm64-only
+      # Gradle takes a JDK 17 or 21, and the runner's own is newer. `release.yml` uses the same one.
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+
       # The native remote's Compose asks for a newer platform than the other two apps do.
       - name: The native remote
         run: |
