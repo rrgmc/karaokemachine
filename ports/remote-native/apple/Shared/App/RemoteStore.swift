@@ -69,6 +69,8 @@ final class RemoteStore {
     var tab = AppTab.songs {
         didSet { if tab != oldValue { session?.screenOpened() } }
     }
+    /// The list that another tab wants on the Songs tab, until it is there.
+    var askedMode: BrowseMode?
 
     private(set) var notice: Notice?
     /// The strip at the top of the tabs, or none while the machine answers.
@@ -145,6 +147,12 @@ final class RemoteStore {
     /// Makes every list of songs read its rows again: after another package choice, a favorite or a
     /// language.
     func songsChanged() { songsVersion += 1 }
+
+    /// Goes to one of the lists of the Songs tab.
+    func show(_ mode: BrowseMode) {
+        askedMode = mode
+        tab = .songs
+    }
 
     // MARK: Saying
 

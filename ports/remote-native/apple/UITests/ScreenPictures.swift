@@ -61,6 +61,7 @@ final class ScreenPictures: XCTestCase {
         try save("songs-nothing")
         search.buttons.firstMatch.tap()
 
+        try favorites(app, arguments)
         app.segmentedControls.buttons.element(boundBy: 1).tap()
         sleep(1)
         try save("artists")
@@ -87,9 +88,10 @@ final class ScreenPictures: XCTestCase {
         try save("setup")
         app.swipeUp()
         try save("setup-packages")
+        try backup(app)
     }
 
-    private func save(_ screen: String) throws {
+    func save(_ screen: String) throws {
         // Bars and menus settle, and the keyboard arrives.
         Thread.sleep(forTimeInterval: 1.2)
         try XCUIScreen.main.screenshot().pngRepresentation.write(

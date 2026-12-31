@@ -142,6 +142,8 @@ const ALL_MESSAGE_IDS: &[&str] = &[
     "native-transport-hide",
     "native-not-ready",
     "native-not-ready-hint",
+    "native-copy-code",
+    "native-code-copied",
     // Said by `km_remote_flows::settings`.
     "access-code-wrong",
     // Composed in Rust, because each puts a value or a count into a sentence.

@@ -1,6 +1,6 @@
 use km_remote_flows::{favorites, keeping, sharing};
 
-use super::Said;
+use super::{Said, count};
 
 /// A folder, and whether it holds a song.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
@@ -11,6 +11,8 @@ pub struct FolderChoice {
     pub name: String,
     /// Whether the song is in it.
     pub holds: bool,
+    /// How many songs it holds.
+    pub songs: i32,
 }
 
 /// Every folder, for filing one song.
@@ -39,6 +41,7 @@ impl From<favorites::FolderPicker> for FolderPicker {
                     id: choice.folder.id,
                     name: choice.folder.name,
                     holds: choice.holds,
+                    songs: count(choice.folder.songs),
                 })
                 .collect(),
         }
@@ -109,6 +112,8 @@ pub enum FolderCode {
         code: String,
         /// The picture, or `None` where the folder is too large for one. The digits still work.
         picture: Option<CodePicture>,
+        /// How many songs it carries, as a sentence.
+        count: String,
     },
     /// There is none.
     Refused {
@@ -117,11 +122,12 @@ pub enum FolderCode {
     },
 }
 
-impl From<sharing::FolderCode> for FolderCode {
-    fn from(code: sharing::FolderCode) -> Self {
+impl FolderCode {
+    pub(crate) fn of(code: sharing::FolderCode, count: String) -> Self {
         match code {
             sharing::FolderCode::Ready { code, picture } => Self::Ready {
                 code,
+                count,
                 picture: picture.map(|picture| CodePicture {
                     side: i32::try_from(picture.side).unwrap_or(0),
                     modules: picture.dark.into_iter().map(u8::from).collect(),
