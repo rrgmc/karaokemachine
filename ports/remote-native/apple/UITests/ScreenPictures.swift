@@ -35,13 +35,13 @@ final class ScreenPictures: XCTestCase {
                 app.launchArguments = arguments + ["-stage", stage]
                 app.launch()
                 // The first start searches after three seconds, and its answer is what counts.
-                if stage == "none" || stage == "several" { sleep(5) }
+                if stage == "none" || stage == "several" { try await Task.sleep(for: .seconds(5)) }
                 try save("first-start-\(stage)")
             }
             app.launchArguments = arguments + ["-stage", "lost"]
             app.launch()
             // The strip waits for five seconds.
-            sleep(6)
+            try await Task.sleep(for: .seconds(6))
             try save("lost")
         }
         XCUIDevice.shared.orientation = .portrait
@@ -73,7 +73,7 @@ final class ScreenPictures: XCTestCase {
 
         open("setup", "Setup", "Configuração")
         try save("setup")
-        app.enterHostCode(isPortuguese ? "Digitar código" : "Enter code")
+        app.enterHostCode()
         try save("setup-singer")
         for _ in 0..<(look == "largest" ? 8 : 3) { app.swipeUp() }
         try save("setup-end")

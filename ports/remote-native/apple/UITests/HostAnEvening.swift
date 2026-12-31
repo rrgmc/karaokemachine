@@ -20,13 +20,13 @@ final class HostAnEvening: XCTestCase {
         XCTAssertFalse(app.buttons["Host"].exists, "a room never reaches the host's level")
 
         app.open("setup", "Setup")
-        app.enterHostCode("Enter code")
+        app.enterHostCode()
         app.open("host", "Host")
-        XCTAssertTrue(app.words("Nothing is waiting.").waitForExistence(timeout: 10))
+        XCTAssertTrue(app.saying("Nothing is waiting.").waitForExistence(timeout: 10))
 
         // The first of a guest's songs has its turn at once, and the others wait for theirs.
         let nina = try await machine.guest("Nina \(Int.random(in: 100...999))")
-        for number in [1021, 1022, 1023] { try await machine.ask(nina, for: number) }
+        for number in ["1021", "1022", "1023"] { try await machine.ask(nina, for: number) }
         XCTAssertTrue(request("Song 1022").waitForExistence(timeout: 10), "the request arrives by itself")
         XCTAssertTrue(request("Song 1023").exists)
 
@@ -37,7 +37,7 @@ final class HostAnEvening: XCTestCase {
         XCTAssertTrue("\(queue)".contains("Song 1022"), "on the machine as well")
 
         app.buttons.matching(identifier: "host-decline").firstMatch.tap()
-        XCTAssertTrue(app.words("Nothing is waiting.").waitForExistence(timeout: 10), "the other is declined")
+        XCTAssertTrue(app.saying("Nothing is waiting.").waitForExistence(timeout: 10), "the other is declined")
 
         // A slip of paper for somebody with no phone.
         app.buttons["Singers"].firstMatch.tap()
@@ -49,7 +49,7 @@ final class HostAnEvening: XCTestCase {
         let add = app.buttons["Add for this singer"].firstMatch
         XCTAssertTrue(add.waitForExistence(timeout: 10), "the song is found")
         add.tap()
-        XCTAssertTrue(app.words("Queued Song 1031 for Otto.").waitForExistence(timeout: 10))
+        XCTAssertTrue(app.saying("Queued Song 1031 for Otto.").waitForExistence(timeout: 10))
         XCTAssertEqual(name.value as? String, "Otto", "the name stays for the next slip")
 
         // A new evening takes two presses.
@@ -58,14 +58,16 @@ final class HostAnEvening: XCTestCase {
         for _ in 0..<6 where !end.isHittable { app.swipeUp() }
         end.tap()
         app.buttons["Clear everything"].firstMatch.tap()
-        XCTAssertTrue(app.words("Nobody has asked for a song.").waitForExistence(timeout: 10))
+        XCTAssertTrue(app.saying("Nobody has asked for a song.").waitForExistence(timeout: 10))
     }
 
     /// A notice stands over the top of the screen for a few seconds. What is under it answers a finger.
     func testANoticeTakesNoTouch() async throws {
         let machine = try Machine.fromEnvironment()
         continueAfterFailure = false
+        // With large text the notice is as high as the title and the search field together.
         app.launchArguments = [
+            "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL",
             "-folder", "notice-\(UUID().uuidString)", "-AppleLanguages", "(en)", "-machine", machine.address,
         ]
         app.launch()
@@ -73,6 +75,8 @@ final class HostAnEvening: XCTestCase {
         app.buttons["Add to queue"].firstMatch.tap()
         let notice = app.descendants(matching: .any)["notice"].firstMatch
         XCTAssertTrue(notice.waitForExistence(timeout: 5))
+        // It has slid in.
+        try await Task.sleep(for: .milliseconds(600))
         let search = app.searchFields.firstMatch
         XCTAssertTrue(notice.frame.intersects(search.frame), "it covers the search field")
         let middle = notice.frame.intersection(search.frame)

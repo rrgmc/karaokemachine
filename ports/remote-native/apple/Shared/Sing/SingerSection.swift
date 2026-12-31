@@ -34,7 +34,7 @@ struct SingerSection: View {
             }
             SingerChooser()
             if store.singers?.singers.isEmpty == false {
-                UnfoldingForm(title: words("singer-add"), isOpen: $isAdding) {
+                UnfoldingForm(title: words("singer-add"), identifier: "singer-open", isOpen: $isAdding) {
                     OneFieldForm(
                         label: words("singer-add"), example: words("singer-add-placeholder"),
                         button: words("singer-add-use"), kind: .name
@@ -74,7 +74,7 @@ struct AccessSection: View {
                     .buttonStyle(.remote(.plain, .field))
                     .accessibilityIdentifier("code-forget")
                 } else if access.takesACode {
-                    UnfoldingForm(title: words("access-code-open"), isOpen: $isEntering) {
+                    UnfoldingForm(title: words("access-code-open"), identifier: "code-open", isOpen: $isEntering) {
                         OneFieldForm(
                             label: words("access-code"), example: words("access-code-placeholder"),
                             button: words("access-code-use"), kind: .code
@@ -139,6 +139,7 @@ struct SingerChooser: View {
 /// A form that few people need, behind a button that says what it is for.
 private struct UnfoldingForm<Form: View>: View {
     let title: String
+    let identifier: String
     @Binding var isOpen: Bool
     @ViewBuilder let form: Form
 
@@ -155,6 +156,7 @@ private struct UnfoldingForm<Form: View>: View {
                 }
             }
             .buttonStyle(.remote(.plain, .field))
+            .accessibilityIdentifier(identifier)
             if isOpen { form }
         }
     }

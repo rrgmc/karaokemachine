@@ -8,13 +8,13 @@ extension XCUIApplication {
     }
 
     /// Everything that holds these words.
-    @MainActor func words(_ text: String) -> XCUIElement {
+    @MainActor func saying(_ text: String) -> XCUIElement {
         descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
     }
 
     /// Enters the code that opens the Host tab. Setup is on the screen.
-    @MainActor func enterHostCode(_ button: String) {
-        let unfold = buttons[button]
+    @MainActor func enterHostCode() {
+        let unfold = buttons["code-open"]
         for _ in 0..<8 where !unfold.isHittable { swipeUp(velocity: .slow) }
         unfold.tap()
         let code = secureTextFields["access-code"]
@@ -54,7 +54,7 @@ struct Machine {
     func startAnEvening() async throws {
         await takeHostCode()
         let answer = try await call("GET", "/songs?limit=20")
-        let songs = try XCTUnwrap(answer["songs"] as? [[String: Any]]).compactMap { $0["number"] as? Int }
+        let songs = try XCTUnwrap(answer["songs"] as? [[String: Any]]).compactMap { $0["number"] as? String }
         for (name, first) in [("Ana", 0), ("Beto", 3)] {
             // The guest is there already when another look is pictured.
             guard let guest = try? await guest(name) else { continue }
@@ -93,7 +93,7 @@ struct Machine {
         return Guest(id: try XCTUnwrap(singer["id"] as? Int), token: try XCTUnwrap(answer["token"] as? String))
     }
 
-    func ask(_ guest: Guest, for number: Int) async throws {
+    func ask(_ guest: Guest, for number: String) async throws {
         try await call("POST", "/requests", ["singer": guest.id, "token": guest.token, "number": number])
     }
 }

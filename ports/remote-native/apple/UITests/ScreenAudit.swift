@@ -27,7 +27,7 @@ final class ScreenAudit: XCTestCase {
             app.swipeUp()
             try look("setup, part \(part)")
         }
-        app.enterHostCode("Enter code")
+        app.enterHostCode()
 
         app.open("queue", "Queue")
         if app.buttons["transport"].firstMatch.exists { app.buttons["transport"].firstMatch.tap() }
@@ -46,7 +46,7 @@ final class ScreenAudit: XCTestCase {
             app.launchArguments = ["-AppleLanguages", "(en)", "-stage", stage]
             app.launch()
             // The first start searches after three seconds, and the strip waits for five.
-            sleep(6)
+            try await Task.sleep(for: .seconds(6))
             try app.audit("stage \(stage)")
         }
     }
