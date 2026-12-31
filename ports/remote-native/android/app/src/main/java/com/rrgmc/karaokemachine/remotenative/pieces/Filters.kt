@@ -232,7 +232,8 @@ fun FilterChips(
     FlowRow(
         modifier,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        // So that the chips of two lines answer a finger on 48 dp each.
+        verticalArrangement = Arrangement.spacedBy(TouchTarget - ChipHeight),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         tags.forEach { tag -> Chip(tag, "$removeLabel, $tag") { remove(tag) } }
@@ -246,6 +247,8 @@ fun FilterChips(
     }
 }
 
+private val ChipHeight = 32.dp
+
 /** A tag that is on. The whole chip is the button, because its ✕ alone would be too small to touch. */
 @Composable
 private fun Chip(tag: String, spoken: String, remove: () -> Unit) {
@@ -253,7 +256,7 @@ private fun Chip(tag: String, spoken: String, remove: () -> Unit) {
     Row(
         Modifier
             .semantics { contentDescription = spoken }
-            .heightIn(min = 32.dp)
+            .heightIn(min = ChipHeight)
             .clip(CircleShape)
             .background(colors.narrowed)
             .border(1.dp, colors.edge, CircleShape)
