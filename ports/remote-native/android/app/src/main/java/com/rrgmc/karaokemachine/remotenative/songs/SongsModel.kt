@@ -8,20 +8,28 @@ import androidx.compose.runtime.snapshotFlow
 import com.rrgmc.karaokemachine.remotenative.app.RemoteStore
 import com.rrgmc.karaokemachine.remotenative.core.BrowseMode
 import com.rrgmc.karaokemachine.remotenative.core.BrowseRequest
+import com.rrgmc.karaokemachine.remotenative.core.FolderRow
 import com.rrgmc.karaokemachine.remotenative.core.ListPlace
 import com.rrgmc.karaokemachine.remotenative.core.SessionException
+import com.rrgmc.karaokemachine.remotenative.favorites.ShareModel
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
 
-/** The Songs tab: the list of songs or artists, the artist that is open, and the place to return to. */
+/**
+ * The Songs tab: the list of songs, artists or folders, what is open over it, and the place to return to.
+ */
 @Stable
 class SongsModel(private val store: RemoteStore) {
     val list = list(BrowseMode.SONGS)
 
-    /** The songs of the artist that is open. */
-    var artist by mutableStateOf<BrowseList?>(null)
+    /** The songs of the artist or the folder that is open. */
+    var opened by mutableStateOf<BrowseList?>(null)
+        private set
+
+    /** Handing the open folder to another device, or taking one in. */
+    var share by mutableStateOf<ShareModel?>(null)
         private set
 
     /** Set until the place was read, so that the empty list of a new screen does not overwrite it. */
@@ -36,11 +44,11 @@ class SongsModel(private val store: RemoteStore) {
         }
         songsRead = store.songsVersion
         store.session?.place()?.let { place ->
-            val name = place.request.artist
-            if (name != null) {
-                list.show(BrowseMode.ARTISTS)
-                artist = list(BrowseMode.ARTISTS, name).also { it.restore(place) }
-            } else if (place.request.mode != BrowseMode.FAVORITES) {
+            val request = place.request
+            if (request.artist != null || request.folder != null) {
+                list.show(request.mode)
+                opened = list(request.mode, request.artist, request.folder).also { it.restore(place) }
+            } else {
                 list.restore(place)
             }
         }
@@ -48,17 +56,51 @@ class SongsModel(private val store: RemoteStore) {
         isStarting = false
     }
 
-    fun open(name: String) {
-        artist = list(BrowseMode.ARTISTS, name).also(BrowseList::start)
+    fun openArtist(name: String) {
+        opened = list(BrowseMode.ARTISTS, name).also(BrowseList::start)
+    }
+
+    fun openFolder(folder: FolderRow) {
+        opened = list(BrowseMode.FAVORITES, folder = folder.id).also(BrowseList::start)
     }
 
     fun close() {
-        artist = null
+        opened = null
+        share = null
+    }
+
+    /** Shows one of the three lists, with nothing open over it. */
+    fun show(mode: BrowseMode) {
+        close()
+        // Somebody asked for this list, so the place that was kept is not wanted.
+        if (isStarting) songsRead = store.songsVersion
+        isStarting = false
+        list.show(mode)
+        list.start()
+    }
+
+    // -- The share of a folder -------------------------------------------------------------------
+
+    fun openShare() {
+        val folder = opened?.folder ?: return
+        share = ShareModel(folder, opened?.page?.folderName.orEmpty(), store)
+    }
+
+    fun shareBack() {
+        if (share?.back() == false) share = null
+    }
+
+    fun closeShare() {
+        share = null
     }
 
     /** The Songs tab was pressed while it was on the screen. */
     fun home() {
-        if (artist != null) close() else list.scroll.requestScrollToItem(0)
+        when {
+            share != null -> closeShare()
+            opened != null -> close()
+            else -> list.scroll.requestScrollToItem(0)
+        }
     }
 
     /** Reads the lists again, when the songs on this device changed since they were read. */
@@ -66,10 +108,10 @@ class SongsModel(private val store: RemoteStore) {
         if (isStarting || songsRead == store.songsVersion) return
         songsRead = store.songsVersion
         list.again()
-        artist?.again()
+        opened?.again()
     }
 
-    private val place: ListPlace get() = (artist ?: list).let { ListPlace(it.request, it.row) }
+    private val place: ListPlace get() = (opened ?: list).let { ListPlace(it.request, it.row) }
 
     /**
      * Keeps the place a moment after the last change of it, for as long as the screen is there. A list
@@ -90,9 +132,10 @@ class SongsModel(private val store: RemoteStore) {
         }
     }
 
-    private fun list(mode: BrowseMode, artist: String? = null) = BrowseList(
+    private fun list(mode: BrowseMode, artist: String? = null, folder: Long? = null) = BrowseList(
         mode,
         artist,
+        folder,
         store.scope,
         sentence = { store.sentence(it).text },
         // The tabs are drawn only while there is a session.

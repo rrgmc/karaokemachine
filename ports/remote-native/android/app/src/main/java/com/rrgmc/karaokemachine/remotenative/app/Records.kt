@@ -9,6 +9,7 @@ import com.rrgmc.karaokemachine.remotenative.pieces.Notice
 // piece.
 typealias SongRecord = com.rrgmc.karaokemachine.remotenative.core.SongRow
 typealias QueueRecord = com.rrgmc.karaokemachine.remotenative.core.QueueRow
+typealias FolderPickerRecord = com.rrgmc.karaokemachine.remotenative.core.FolderPicker
 typealias PositionRecord = com.rrgmc.karaokemachine.remotenative.core.Position
 typealias MachineConnection = com.rrgmc.karaokemachine.remotenative.core.Connection
 

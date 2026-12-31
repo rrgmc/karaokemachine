@@ -105,11 +105,15 @@ dependencies {
     implementation(libs.coroutines.android)
     // For the bindings. The `aar` holds the library for each ABI.
     implementation(variantOf(libs.jna) { artifactType("aar") })
+    // For the code of a favorites folder.
+    implementation(libs.camera.camera2)
+    implementation(libs.camera.compose)
+    implementation(libs.camera.lifecycle)
+    implementation(libs.zxing)
 
     // The gallery and the previews.
     debugImplementation(libs.compose.tooling)
     debugImplementation(libs.compose.tooling.preview)
-    debugImplementation(libs.zxing)
     debugImplementation(libs.compose.test.manifest)
 
     testImplementation(libs.junit)

@@ -65,4 +65,13 @@ private fun StatesPreview() = Page(GalleryPage.States)
 private fun QrPreview() = Page(GalleryPage.Qr)
 
 @Looks @Composable
+private fun FoldersPreview() = Page(GalleryPage.Folders)
+
+@Looks @Composable
+private fun StepsPreview() = Page(GalleryPage.Steps)
+
+@Looks @Composable
+private fun CameraPreview() = Page(GalleryPage.Camera)
+
+@Looks @Composable
 private fun ScreenPreview() = Page(GalleryPage.Screen)

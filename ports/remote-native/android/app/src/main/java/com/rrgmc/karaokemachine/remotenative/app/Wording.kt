@@ -16,7 +16,11 @@ class Wording(private val catalog: WordsInterface) {
 
     operator fun invoke(key: String): String = asked.getOrPut(key) { catalog.text(key) }
 
-    /** With a count for each name in the sentence. The language picks the plural. */
-    operator fun invoke(key: String, vararg counts: Pair<String, Int>): String =
-        catalog.textWith(key, counts.associate { (name, count) -> name to WordValue.Number(count.toLong()) })
+    /** With a value for each name in the sentence: a text, or a count, whose plural the language picks. */
+    operator fun invoke(key: String, vararg values: Pair<String, Any>): String = catalog.textWith(
+        key,
+        values.associate { (name, value) ->
+            name to if (value is Int) WordValue.Number(value.toLong()) else WordValue.Text(value.toString())
+        },
+    )
 }

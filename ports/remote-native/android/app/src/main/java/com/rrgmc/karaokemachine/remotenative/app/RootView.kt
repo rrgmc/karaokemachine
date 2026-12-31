@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.rrgmc.karaokemachine.remotenative.R
+import com.rrgmc.karaokemachine.remotenative.favorites.FavoritesHost
 import com.rrgmc.karaokemachine.remotenative.machine.FirstStartScreen
 import com.rrgmc.karaokemachine.remotenative.pieces.ConnectionBanner
 import com.rrgmc.karaokemachine.remotenative.pieces.EmptyState
@@ -56,6 +57,7 @@ val LocalOpenSettings = staticCompositionLocalOf<() -> Unit> { {} }
 @Composable
 fun RootView(store: RemoteStore, openSettings: () -> Unit = {}, retry: () -> Unit = {}) {
     CompositionLocalProvider(LocalStore provides store, LocalOpenSettings provides openSettings) {
+        FavoritesHost(store)
         val isOpen = store.phase == RemoteStore.Phase.Open
         val hasTabs = isOpen && store.hasSongs
         // The first start says it on the screen itself.
