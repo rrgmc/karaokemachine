@@ -15,7 +15,9 @@ struct QueueLines: View {
             )
             .listRowSeparator(.hidden)
         } else {
-            ForEach(store.queue, id: \.id) { row($0).tag(SelectedEntry(id: $0.id)) }
+            ForEach(store.queue, id: \.id) {
+                row($0).tag(SelectedEntry(id: $0.id)).modifier(EntryGround(id: $0.id))
+            }
                 .onMove(perform: store.offers.changeTheQueue ? { store.dragQueue(from: $0, to: $1) } : nil)
         }
     }

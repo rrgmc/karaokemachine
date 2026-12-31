@@ -2577,12 +2577,14 @@ place are kept.
 with the language, the singers with the access code, the packages, and the backup. An entry at the bottom
 of the sidebar opens it too.
 
-**The player bar stays when the machine is away.** It says so in place of the song and has no buttons. A
-tablet drops the bar, because its room is worth more.
+**The player bar's place stays when the machine is away**, and says what the red strip says on a phone. A
+strip at the top would push the window's title and search field down. A tablet drops the bar, because its
+room is worth more.
 
 **Every command of the app is in the menu bar and has a shortcut.** A command that can do nothing now is
-disabled and stays in its place. The *Song* and *Queue* menus act on the selected row, which the arrow keys
-move. Return queues the selected song, or opens the selected artist or folder.
+disabled and stays in its place. While a sheet is open, a command only beeps, because it would change the
+screen beneath. The player card is the exception. The *Song* and *Queue* menus act on the selected row, which
+the arrow keys move. Return queues the selected song, or opens the selected artist or folder.
 
 | Menu | Shortcuts |
 |---|---|
@@ -2599,7 +2601,7 @@ move. Return queues the selected song, or opens the selected artist or folder.
 text field, so a correction in the search box would skip somebody's song. A stray press of the space bar
 would stop the television.
 
-**A pointer gets smaller targets than a finger**: 28 points in place of 44. The rows are lower too.
+**A pointer gets smaller targets than a finger**: 32 points in place of 44. The rows are lower too.
 
 **It has a data folder of its own**, `km-remote-native` beside the current remote's `km-remote` under
 Application Support. Both run at once, and neither reads the other's files.

@@ -93,6 +93,16 @@ struct SidebarLayout: View {
         }
     }
 
+    /// The ground of the entry that is shown. A Mac draws its own under it, 10 points from the edges, and this
+    /// one covers it.
+    private static var ground: (corner: CGFloat, margin: CGFloat) {
+        #if os(macOS)
+        (6, 9)
+        #else
+        (12, 0)
+        #endif
+    }
+
     private var sidebar: some View {
         let shown = SidebarEntry.shown(store.tab, screens.songs?.list.mode ?? .songs)
         return List(selection: Binding<SidebarEntry?> { shown } set: { if let entry = $0 { open(entry) } }) {
@@ -103,7 +113,10 @@ struct SidebarLayout: View {
                 )
                 .tag(entry)
                 .listRowBackground(
-                    RoundedRectangle(cornerRadius: 12).fill(Color(.action)).opacity(entry == shown ? 1 : 0)
+                    RoundedRectangle(cornerRadius: Self.ground.corner)
+                        .fill(Color(.action))
+                        .opacity(entry == shown ? 1 : 0)
+                        .padding(.horizontal, Self.ground.margin)
                 )
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("sidebar-\(entry.name)")
@@ -148,17 +161,38 @@ struct SidebarLayout: View {
 }
 
 #if os(macOS)
-/// The player bar while there is nothing to play on. **A Mac's window keeps the bar**, so that the lists
-/// above it do not change their height each time the machine goes away.
+/// What stands in the player bar's place while there is nothing to play on: the strip that a phone has at
+/// the top. **There it would push the title bar's own controls down**, and a window that kept no bar would
+/// change the height of its lists each time the machine goes away.
 private struct PlayerAwayBar: View {
     @Environment(RemoteStore.self) private var store
 
     var body: some View {
-        let words = store.words
-        PlayerBar(
-            now: NowPlaying(title: store.reach == .lost ? words("banner-unreachable") : words("reconnecting")),
-            position: Position(fraction: 0, elapsed: "--:--", total: "--:--", label: words("song-position")),
-            openLabel: words("native-player-show"), act: { _ in })
+        let state = store.strip ?? .trying(store.words("reconnecting"))
+        HStack(spacing: 12) {
+            switch state {
+            case .trying(let text):
+                ProgressView().controlSize(.small)
+                Text(verbatim: text).foregroundStyle(Color(.textDim))
+            case .lost(let reason, let detail):
+                Mark(.alert, size: 24).foregroundStyle(Color(.alert))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: reason).fontWeight(.semibold).foregroundStyle(Color(.text))
+                    if let detail { Text(verbatim: detail).font(.detail).foregroundStyle(Color(.textDim)) }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
+        .padding(.horizontal, 16)
+        .background(Color(.raised))
+        .overlay(alignment: .top) { RowLine() }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("player-away")
+        .onChange(of: store.strip, initial: true) {
+            if case .lost(let reason, _) = store.strip {
+                AccessibilityNotification.Announcement(reason).post()
+            }
+        }
     }
 }
 

@@ -103,6 +103,10 @@ struct FilingSheet: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .frame(minWidth: 320, idealWidth: 380)
+        #if os(macOS)
+        // The menu bar opens it as a sheet, which has no height of its own.
+        .frame(minHeight: 300, idealHeight: 380)
+        #endif
         .background(Color(.raised))
         .presentationDetents([.medium, .large])
         .presentationBackground(Color(.raised))

@@ -9,8 +9,11 @@ struct ShareFlow: View {
     @Environment(RemoteStore.self) private var store
     @Environment(\.dismiss) private var dismiss
 
-    init(folder: Int64, name: String, store: RemoteStore) {
-        _model = State(initialValue: ShareModel(folder: folder, name: name, store: store))
+    /// `path` is for a picture of a later step.
+    init(folder: Int64, name: String, store: RemoteStore, path: [ShareModel.Step] = []) {
+        let model = ShareModel(folder: folder, name: name, store: store)
+        model.path = path
+        _model = State(initialValue: model)
     }
 
     var body: some View {
@@ -35,7 +38,15 @@ struct ShareFlow: View {
 
     private func step(_ title: String, @ViewBuilder content: () -> some View) -> some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) { content() }.stepColumn()
+            VStack(alignment: .leading, spacing: 16) {
+                #if os(macOS)
+                StepHead(title: title, label: store.words("native-back"), isFirst: model.path.isEmpty) {
+                    _ = model.path.popLast()
+                }
+                #endif
+                content()
+            }
+            .stepColumn()
         }
         .scrollDismissesKeyboard(.interactively)
         .background(Color(.screen))
@@ -45,9 +56,15 @@ struct ShareFlow: View {
         #endif
         .toolbar {
             ToolbarItem(placement: Self.closing) {
-                Button { dismiss() } label: { Mark(.close) }
-                    .accessibilityLabel(store.words("folder-close"))
-                    .accessibilityIdentifier("share-close")
+                Button { dismiss() } label: {
+                    #if os(macOS)
+                    Text(verbatim: store.words("folder-close"))
+                    #else
+                    Mark(.close)
+                    #endif
+                }
+                .accessibilityLabel(store.words("folder-close"))
+                .accessibilityIdentifier("share-close")
             }
         }
     }

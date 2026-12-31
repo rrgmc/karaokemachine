@@ -32,6 +32,19 @@ final class MacModel {
         asksForSettings = true
     }
 
+    // MARK: The menu bar
+
+    /// Does what a command says. **Not under a sheet**, whose folder or song another screen would take away
+    /// from it. The player card alone is about no screen, so the commands go on over it.
+    func run(_ command: MenuCommand) {
+        let isBusy = NSApp.windows.contains { $0.isVisible && $0.attachedSheet != nil }
+        guard !isBusy || screens.showsPlayer else {
+            NSSound.beep()
+            return
+        }
+        command.perform()
+    }
+
     // MARK: Finding a song
 
     /// Puts the keyboard in the search field, from whatever screen is open.

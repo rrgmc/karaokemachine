@@ -99,7 +99,7 @@ data alone, `-tab <name>` to open on a tab, and `-stage <name>` for a moment tha
   the samples have words of their own.
 - **A color or an icon is a generated name**: `Color(.action)`, `Mark(.plus)`. A wrong name does not
   compile.
-- **Anything that can be pressed is at least `touchTarget` on each side**: 44 points, and 28 for a Mac's
+- **Anything that can be pressed is at least `touchTarget` on each side**: 44 points, and 32 for a Mac's
   pointer. A button is drawn smaller than the area that answers. A size drawn for a phone goes through
   `besideText(_:)`, and small words are `.detail` or `.label`, because a Mac's own small sizes are too
   small to read.

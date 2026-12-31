@@ -31,6 +31,28 @@ struct BigChoice: View {
     }
 }
 
+#if os(macOS)
+/// The title of a step and the way back. A sheet on a Mac has no title bar, so the system shows neither.
+struct StepHead: View {
+    let title: String
+    /// What VoiceOver says for the button.
+    let label: String
+    let isFirst: Bool
+    let back: () -> Void
+
+    var body: some View {
+        HStack(spacing: 8) {
+            if !isFirst { IconButton(label: label, icon: .left, action: back) }
+            Text(verbatim: title)
+                .font(.title3.weight(.semibold))
+                .foregroundStyle(Color(.text))
+                .accessibilityAddTraits(.isHeader)
+        }
+        .frame(minHeight: touchTarget)
+    }
+}
+#endif
+
 /// What a step did or read, beside a green check.
 struct Outcome: View {
     let name: String?

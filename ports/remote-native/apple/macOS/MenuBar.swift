@@ -243,7 +243,7 @@ struct MenuItems: View {
         ForEach(groups.indices, id: \.self) { index in
             if index > 0 { Divider() }
             ForEach(groups[index]) { command in
-                Button(action: command.perform) { Text(verbatim: command.title) }
+                Button { app.run(command) } label: { Text(verbatim: command.title) }
                     .keyboardShortcut(command.shortcut)
                     .disabled(!command.isEnabled)
             }

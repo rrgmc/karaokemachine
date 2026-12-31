@@ -7,7 +7,7 @@ struct MacSettings: View {
 
     static let size = CGSize(width: 580, height: 500)
 
-    @State private var hasPackages = false
+    @State private var packages: [PackageSetting] = []
 
     var body: some View {
         let store = app.store
@@ -25,8 +25,10 @@ struct MacSettings: View {
                         AccessSection()
                     }
                     // With one package there is nothing to choose.
-                    if hasPackages {
-                        pane(.packages, words("tab-packages"), .folder) { PackagesSection() }
+                    if packages.count > 1 {
+                        pane(.packages, words("tab-packages"), .folder) {
+                            PackagesSection(packages: packages)
+                        }
                     }
                     pane(.backup, words("backup-title"), .download) { BackupPane(app: app) }
                 }
@@ -41,7 +43,7 @@ struct MacSettings: View {
         .environment(store)
         .task(id: store.songsVersion) {
             // Not `ask`: the pane itself says why it cannot be read.
-            hasPackages = ((try? await store.session?.packages()) ?? []).count > 1
+            packages = (try? await store.session?.packages()) ?? []
         }
     }
 

@@ -4,7 +4,10 @@ import SwiftUI
 /// Setup's part about the packages: which of them this phone's lists show.
 struct PackagesSection: View {
     @Environment(RemoteStore.self) private var store
-    @State private var packages: [PackageSetting] = []
+    @State private var packages: [PackageSetting]
+
+    /// `packages` for a caller that has read them.
+    init(packages: [PackageSetting] = []) { _packages = State(initialValue: packages) }
 
     var body: some View {
         let words = store.words

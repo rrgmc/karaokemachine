@@ -5,7 +5,7 @@ import SwiftUI
 /// The smallest side of anything that can be pressed, in points: a finger's on iOS, and a pointer's on
 /// the Mac.
 #if os(macOS)
-let touchTarget: CGFloat = 28
+let touchTarget: CGFloat = 32
 #else
 let touchTarget: CGFloat = 44
 #endif

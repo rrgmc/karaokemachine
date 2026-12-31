@@ -24,6 +24,15 @@ struct BrowseListView<Header: View>: View {
             #endif
     }
 
+    /// A Mac's title bar has a line under it, and no room of its own.
+    private var headerSpace: CGFloat {
+        #if os(macOS)
+        12
+        #else
+        0
+        #endif
+    }
+
     private var rows: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
@@ -32,6 +41,7 @@ struct BrowseListView<Header: View>: View {
                     ListFilters(list: list)
                     around
                 }
+                .padding(.top, headerSpace)
                 .padding(.bottom, 4)
                 .id(BrowseList.header)
                 // By place and not by number: a list that is read again may have moved a song. **One
