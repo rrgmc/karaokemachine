@@ -37,6 +37,7 @@ import com.rrgmc.karaokemachine.remotenative.pieces.QueueRow
 import com.rrgmc.karaokemachine.remotenative.pieces.RowAction
 import com.rrgmc.karaokemachine.remotenative.pieces.RowLine
 import com.rrgmc.karaokemachine.remotenative.pieces.SwipeRow
+import com.rrgmc.karaokemachine.remotenative.pieces.WideMiniTransport
 import com.rrgmc.karaokemachine.remotenative.pieces.rememberReorder
 import com.rrgmc.karaokemachine.remotenative.sing.MachineAway
 import com.rrgmc.karaokemachine.remotenative.sing.dragQueue
@@ -50,8 +51,7 @@ import com.rrgmc.karaokemachine.remotenative.theme.palette
 import kotlinx.coroutines.launch
 
 /**
- * What plays, this phone's own songs, everybody's queue, and the songs that wait for a turn. The player bar
- * of a wide window has what plays already.
+ * What plays with what ends it, this phone's own songs, everybody's queue, and the songs that wait for a turn.
  */
 @Composable
 fun QueueScreen() {
@@ -74,18 +74,16 @@ private fun QueueList(store: RemoteStore, now: NowCard, side: Dp) {
     val words = store.words
     val hasSidebar = LocalHasSidebar.current
     LazyColumn(Modifier.fillMaxSize(), scroll, PaddingValues(horizontal = side)) {
-        if (!hasSidebar) {
-            item("now") {
-                MiniTransport(
-                    now.nowPlaying(words),
-                    now.transport(store.offers, words),
-                    show = words("transport-show"),
-                    hide = words("native-transport-hide"),
-                    showsTransport,
-                    { showsTransport = it },
-                    store::press,
-                    Modifier.padding(horizontal = 16.dp),
-                )
+        item("now") {
+            val card = now.nowPlaying(words)
+            val transport = now.transport(store.offers, words)
+            val show = words("transport-show")
+            val hide = words("native-transport-hide")
+            val place = Modifier.padding(horizontal = 16.dp)
+            if (hasSidebar) {
+                WideMiniTransport(card, transport, show, hide, showsTransport, { showsTransport = it }, store::press, place)
+            } else {
+                MiniTransport(card, transport, show, hide, showsTransport, { showsTransport = it }, store::press, place)
             }
         }
         ownSongs(store)

@@ -108,6 +108,26 @@ class LayoutTest {
         assertEquals(1, count(hasText("Queue") and isSelectable() and isSelected()))
     }
 
+    /** The bar is on every screen, so nothing on it ends a song. The transport is on two screens alone. */
+    @Test
+    fun onlyTheQueueAndTheHostHaveTheTransport() {
+        open()
+        transport.forEach { assertEquals("a host has $it open", 1, count(hasContentDescription(it))) }
+        compose.onAllNodes(hasText("Songs") and isSelectable()).onFirst().performClick()
+        compose.waitForIdle()
+        transport.forEach { assertEquals("$it over the songs", 0, count(hasContentDescription(it))) }
+        val queue = compose.onAllNodes(hasText("Queue") and isSelectable()).onFirst()
+        queue.performClick()
+        compose.waitForIdle()
+        transport.forEach { assertEquals("$it is folded away", 0, count(hasContentDescription(it))) }
+        compose.onNode(hasContentDescription("Show controls")).performClick()
+        transport.forEach { assertEquals("$it over the queue", 1, count(hasContentDescription(it))) }
+        compose.onAllNodes(hasText("Setup") and isSelectable()).onFirst().performClick()
+        queue.performClick()
+        compose.waitForIdle()
+        transport.forEach { assertEquals("$it went with the screen", 0, count(hasContentDescription(it))) }
+    }
+
     /** The chosen tab names the screen for the eye, and this for TalkBack. */
     @Test
     fun aTabSaysItsNameWithoutATitleBar() {
@@ -132,6 +152,7 @@ class LayoutTest {
 
     private companion object {
         val tablet = DpSize(1280.dp, 800.dp)
+        val transport = listOf("Pause", "Start this song again", "Skip to the next song", "Stop")
     }
 }
 

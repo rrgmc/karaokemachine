@@ -42,6 +42,7 @@ import com.rrgmc.karaokemachine.remotenative.host.hostRequests
 import com.rrgmc.karaokemachine.remotenative.host.hostSingers
 import com.rrgmc.karaokemachine.remotenative.pieces.ListHead
 import com.rrgmc.karaokemachine.remotenative.pieces.NowPlayingText
+import com.rrgmc.karaokemachine.remotenative.pieces.OpenTransport
 import com.rrgmc.karaokemachine.remotenative.pieces.Reorder
 import com.rrgmc.karaokemachine.remotenative.pieces.RowLine
 import com.rrgmc.karaokemachine.remotenative.pieces.SegmentSwitch
@@ -72,7 +73,7 @@ fun HostScreen() {
             // above the columns would leave them no height.
             else -> BoxWithConstraints {
                 if (LocalHasSidebar.current && maxWidth >= 700.dp) {
-                    TwoColumns(store, evening)
+                    TwoColumns(store, now, evening)
                 } else {
                     ListWidth { OneColumn(store, now, evening, it) }
                 }
@@ -85,11 +86,9 @@ fun HostScreen() {
 private fun OneColumn(store: RemoteStore, now: NowCard, evening: HostLists, side: Dp) {
     val scroll = rememberLazyListState()
     val order = rememberReorder(scroll, store.queue, QueueRecord::id, store::dragQueue)
-    val hasSidebar = LocalHasSidebar.current
-    BringForm(scroll, before = listOf(!hasSidebar, evening.kept, true).count { it })
+    BringForm(scroll, before = if (evening.kept) 3 else 2)
     LazyColumn(Modifier.fillMaxSize(), scroll, PaddingValues(horizontal = side)) {
-        // It never folds here: a host skips and stops all night. The player bar of a wide window has it.
-        if (!hasSidebar) item("now") { Playing(store, now) }
+        item("now") { Playing(store, now) }
         if (evening.kept) item("kept") { KeptEvening(Modifier.padding(16.dp, 8.dp)) }
         item("parts") { Parts(store) }
         when (store.hosting.part) {
@@ -108,7 +107,8 @@ private fun OneColumn(store: RemoteStore, now: NowCard, evening: HostLists, side
 }
 
 @Composable
-private fun TwoColumns(store: RemoteStore, evening: HostLists) = Column {
+private fun TwoColumns(store: RemoteStore, now: NowCard, evening: HostLists) = Column {
+    Playing(store, now)
     if (evening.kept) KeptEvening(Modifier.padding(16.dp, 8.dp))
     Parts(store)
     Row(Modifier.weight(1f).padding(horizontal = 16.dp), Arrangement.spacedBy(16.dp)) {
@@ -147,9 +147,21 @@ private fun LazyListScope.queue(store: RemoteStore, order: Reorder<QueueRecord>)
     everybodysQueue(store, order, isEditing = true)
 }
 
+/** What plays, and the transport. It never folds here: a host skips and stops all night. */
 @Composable
 private fun Playing(store: RemoteStore, now: NowCard) {
     Column(Modifier.padding(horizontal = 16.dp), Arrangement.spacedBy(8.dp)) {
+        if (LocalHasSidebar.current) {
+            // One line, because the lists under it have less height.
+            OpenTransport(
+                now.nowPlaying(store.words),
+                now.transport(store.offers, store.words),
+                store::press,
+                Modifier.padding(top = 8.dp),
+            )
+            RowLine()
+            return@Column
+        }
         NowPlayingText(
             now.nowPlaying(store.words),
             Modifier.padding(top = 8.dp),

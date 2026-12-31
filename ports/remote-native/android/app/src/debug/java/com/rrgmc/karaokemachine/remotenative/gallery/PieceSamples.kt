@@ -56,6 +56,7 @@ import com.rrgmc.karaokemachine.remotenative.pieces.NoticeHost
 import com.rrgmc.karaokemachine.remotenative.pieces.NoticeSnackbar
 import com.rrgmc.karaokemachine.remotenative.pieces.NowPlaying
 import com.rrgmc.karaokemachine.remotenative.pieces.Offer
+import com.rrgmc.karaokemachine.remotenative.pieces.OpenTransport
 import com.rrgmc.karaokemachine.remotenative.pieces.PickerLines
 import com.rrgmc.karaokemachine.remotenative.pieces.Player
 import com.rrgmc.karaokemachine.remotenative.pieces.PlayerAction
@@ -80,6 +81,7 @@ import com.rrgmc.karaokemachine.remotenative.pieces.SongRow
 import com.rrgmc.karaokemachine.remotenative.pieces.TopTheme
 import com.rrgmc.karaokemachine.remotenative.pieces.Transport
 import com.rrgmc.karaokemachine.remotenative.pieces.Unavailable
+import com.rrgmc.karaokemachine.remotenative.pieces.WideMiniTransport
 import com.rrgmc.karaokemachine.remotenative.pieces.append
 import com.rrgmc.karaokemachine.remotenative.pieces.show
 import com.rrgmc.karaokemachine.remotenative.theme.palette
@@ -438,13 +440,18 @@ internal fun MiniTransportSamples() {
 @Composable
 internal fun PlayerBarSamples() {
     Column(Modifier.padding(vertical = 16.dp), Arrangement.spacedBy(24.dp)) {
-        listOf(
-            Samples.playing to Samples.transport(true),
-            Samples.playingLong to Samples.transportPortuguese,
-            NowPlaying("Rua Sem Fim", "Banda Maré Alta") to null,
-        ).forEach { (now, transport) ->
-            PlayerBar(now, Samples.position, transport, "Show the player", {}, {}, windowInsets = WindowInsets())
+        listOf(Samples.playing, Samples.playingLong, NowPlaying("Rua Sem Fim", "Banda Maré Alta")).forEach { now ->
+            PlayerBar(now, Samples.position, "Show the player", {}, windowInsets = WindowInsets())
         }
+        // Above the queue of the same window.
+        var isOpen by remember { mutableStateOf(true) }
+        val place = Modifier.padding(horizontal = 16.dp)
+        WideMiniTransport(
+            Samples.playing, Samples.transport(true), "Show controls", "Hide controls", isOpen, { isOpen = it }, {},
+            // It would fold before the picture is taken.
+            place, isHeard = true,
+        )
+        OpenTransport(Samples.playingLong, Samples.transportPortuguese, {}, place)
     }
 }
 
