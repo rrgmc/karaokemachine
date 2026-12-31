@@ -1,5 +1,6 @@
 package com.rrgmc.karaokemachine.remotenative.gallery
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.Interaction
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
@@ -12,13 +13,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,12 +33,14 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.unit.dp
 import com.rrgmc.karaokemachine.remotenative.R
+import com.rrgmc.karaokemachine.remotenative.app.isWide
 import com.rrgmc.karaokemachine.remotenative.pieces.AddFilterMenu
 import com.rrgmc.karaokemachine.remotenative.pieces.ButtonKind
 import com.rrgmc.karaokemachine.remotenative.pieces.Connection
 import com.rrgmc.karaokemachine.remotenative.pieces.ConnectionBanner
 import com.rrgmc.karaokemachine.remotenative.pieces.ConnectionStrip
 import com.rrgmc.karaokemachine.remotenative.pieces.EmptyState
+import com.rrgmc.karaokemachine.remotenative.pieces.ExtraSwitch
 import com.rrgmc.karaokemachine.remotenative.pieces.FilterChips
 import com.rrgmc.karaokemachine.remotenative.pieces.FilterMenu
 import com.rrgmc.karaokemachine.remotenative.pieces.FilterOption
@@ -54,6 +56,8 @@ import com.rrgmc.karaokemachine.remotenative.pieces.NoticeHost
 import com.rrgmc.karaokemachine.remotenative.pieces.NoticeSnackbar
 import com.rrgmc.karaokemachine.remotenative.pieces.NowPlaying
 import com.rrgmc.karaokemachine.remotenative.pieces.Offer
+import com.rrgmc.karaokemachine.remotenative.pieces.OpenTransport
+import com.rrgmc.karaokemachine.remotenative.pieces.PickerLines
 import com.rrgmc.karaokemachine.remotenative.pieces.Player
 import com.rrgmc.karaokemachine.remotenative.pieces.PlayerAction
 import com.rrgmc.karaokemachine.remotenative.pieces.PlayerBar
@@ -63,17 +67,21 @@ import com.rrgmc.karaokemachine.remotenative.pieces.QrCard
 import com.rrgmc.karaokemachine.remotenative.pieces.QueueEntry
 import com.rrgmc.karaokemachine.remotenative.pieces.QueueRow
 import com.rrgmc.karaokemachine.remotenative.pieces.RemoteButton
+import com.rrgmc.karaokemachine.remotenative.pieces.RemoteField
 import com.rrgmc.karaokemachine.remotenative.pieces.RoundButton
 import com.rrgmc.karaokemachine.remotenative.pieces.RowAnswer
 import com.rrgmc.karaokemachine.remotenative.pieces.RowLine
 import com.rrgmc.karaokemachine.remotenative.pieces.RowQuestion
 import com.rrgmc.karaokemachine.remotenative.pieces.SearchField
+import com.rrgmc.karaokemachine.remotenative.pieces.SegmentSwitch
 import com.rrgmc.karaokemachine.remotenative.pieces.Singer
 import com.rrgmc.karaokemachine.remotenative.pieces.SingerMenu
 import com.rrgmc.karaokemachine.remotenative.pieces.Song
 import com.rrgmc.karaokemachine.remotenative.pieces.SongRow
+import com.rrgmc.karaokemachine.remotenative.pieces.TopTheme
 import com.rrgmc.karaokemachine.remotenative.pieces.Transport
 import com.rrgmc.karaokemachine.remotenative.pieces.Unavailable
+import com.rrgmc.karaokemachine.remotenative.pieces.WideMiniTransport
 import com.rrgmc.karaokemachine.remotenative.pieces.append
 import com.rrgmc.karaokemachine.remotenative.pieces.show
 import com.rrgmc.karaokemachine.remotenative.theme.palette
@@ -125,7 +133,8 @@ internal fun ButtonSamples() {
 
 @Composable
 internal fun SongRowSamples() {
-    // The first one answers, so that the star and the badge can be tried.
+    // The switch is the one above a list. The first row answers, so that the star and the badge can be tried.
+    var showsExtras by remember { mutableStateOf(true) }
     var isFavorite by remember { mutableStateOf(true) }
     var badge by remember { mutableStateOf<RowAnswer?>(null) }
     val scope = rememberCoroutineScope()
@@ -138,12 +147,15 @@ internal fun SongRowSamples() {
             badge = badge,
             queue = queue,
             star = star,
-            actions = Samples.songActions,
+            link = {},
+            extras = if (showsExtras) Samples.songExtras else emptyList(),
+            removal = if (song.isFavorite) Samples.songRemoval else null,
         )
         RowLine()
     }
 
     Column {
+        ExtraSwitch("Show more controls", showsExtras, { showsExtras = it }, Modifier.padding(16.dp, 8.dp))
         row(
             Song("Paper Lanterns", "The Tin Sparrows", "#1001", "4:29", listOf("English"), isFavorite = isFavorite),
             badge,
@@ -189,6 +201,11 @@ internal fun SongRowSamples() {
         RowLine()
         // No artist and no length, on a phone that may only look.
         SongRow(Song("Harbor", number = "#12"), Samples.songLabels)
+        RowLine()
+        // Under a ⋯ that is off.
+        SongRow(
+            Song("Paper Moon", "Copper Lake", "#90", "3:12"), Samples.songLabels, queue = {}, star = {}, link = {},
+        )
     }
 }
 
@@ -196,7 +213,7 @@ internal fun SongRowSamples() {
 internal fun QueueRowSamples() {
     @Composable
     fun row(entry: QueueEntry) {
-        QueueRow(entry, Samples.MORE, actions = Samples.queueActions)
+        QueueRow(entry, actions = Samples.queueActions)
         RowLine()
     }
 
@@ -219,7 +236,7 @@ internal fun QueueRowSamples() {
         MySongRow("Harbor", "Playing now", "Cancel this song")
         ListHead("Waiting for a turn (1)", setOpen = {})
         // A request that waits for its turn, and a phone that may not change the queue.
-        QueueRow(QueueEntry("Glass Mountain", singer = Singer("Nina", 5)), Samples.MORE)
+        QueueRow(QueueEntry("Glass Mountain", singer = Singer("Nina", 5)))
         // Every color a singer can have.
         FlowRow(Modifier.padding(16.dp), Arrangement.spacedBy(12.dp)) {
             repeat(8) { id ->
@@ -247,9 +264,20 @@ internal fun FilterSamples() {
     var language by remember { mutableStateOf<String?>("pt") }
     var letter by remember { mutableStateOf<String?>(null) }
     var singer by remember { mutableIntStateOf(0) }
+    var mode by remember { mutableStateOf("Songs") }
+    var showsExtras by remember { mutableStateOf(false) }
     val tags = remember { mutableStateListOf("samba", "anos 80", "música para cantar com a família inteira") }
-    Column {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    @Composable
+    fun switch() = SegmentSwitch(
+        listOf("Songs", "Artists", "Favorites").map { it to it }, mode, { mode = it }, starred = "Favorites",
+    )
+
+    @Composable
+    fun filters() {
+        PickerLines(
+            fills = !isWide,
+            switch = { ExtraSwitch("Show more controls", showsExtras, { showsExtras = it }) },
+        ) {
             FilterMenu(
                 "Language",
                 "All",
@@ -260,10 +288,22 @@ internal fun FilterSamples() {
             FilterMenu("First letter", "All", listOf("A", "B", "C").map { FilterOption(it, it) }, letter, { letter = it })
             AddFilterMenu("Adicionar tag", listOf(FilterOption("rock", "rock (12)")), { tags += it })
         }
+        FilterChips(tags, "Remover tag", "Limpar tudo", { tags -= it }, { tags.clear() })
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        switch()
+        filters()
         SingerMenu(
             "Quem está cantando", listOf(Singer("Marina", 3), Singer("Beto", 2)), singer, { singer = it },
         )
-        FilterChips(tags, "Remover tag", "Limpar tudo", { tags -= it }, { tags.clear() })
+        // The same over the favorites.
+        TopTheme(isFavorites = true) {
+            Column(Modifier.background(palette.nowSoft).padding(16.dp), Arrangement.spacedBy(8.dp)) {
+                switch()
+                filters()
+            }
+        }
     }
 }
 
@@ -273,6 +313,7 @@ internal fun SearchSamples() {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SearchField(text, "Song or number", "Clear search", { text = it })
         SearchField("", "Música ou número", "Limpar busca", {})
+        RemoteField("", {}, Modifier.fillMaxWidth(), "Endereço da máquina", "karaoke.example:8177")
     }
 }
 
@@ -399,13 +440,18 @@ internal fun MiniTransportSamples() {
 @Composable
 internal fun PlayerBarSamples() {
     Column(Modifier.padding(vertical = 16.dp), Arrangement.spacedBy(24.dp)) {
-        listOf(
-            Samples.playing to Samples.transport(true),
-            Samples.playingLong to Samples.transportPortuguese,
-            NowPlaying("Rua Sem Fim", "Banda Maré Alta") to null,
-        ).forEach { (now, transport) ->
-            PlayerBar(now, Samples.position, transport, "Show the player", {}, {}, windowInsets = WindowInsets())
+        listOf(Samples.playing, Samples.playingLong, NowPlaying("Rua Sem Fim", "Banda Maré Alta")).forEach { now ->
+            PlayerBar(now, Samples.position, "Show the player", {}, windowInsets = WindowInsets())
         }
+        // Above the queue of the same window.
+        var isOpen by remember { mutableStateOf(true) }
+        val place = Modifier.padding(horizontal = 16.dp)
+        WideMiniTransport(
+            Samples.playing, Samples.transport(true), "Show controls", "Hide controls", isOpen, { isOpen = it }, {},
+            // It would fold before the picture is taken.
+            place, isHeard = true,
+        )
+        OpenTransport(Samples.playingLong, Samples.transportPortuguese, {}, place)
     }
 }
 
@@ -446,13 +492,7 @@ internal fun ScreenSample(modifier: Modifier = Modifier) {
     LaunchedEffect(notices) { notices.show(Notice("Queued: Paper Lanterns", Notice.Level.Good)) }
     ConnectionBanner(Connection.Lost("The karaoke machine cannot be reached."), modifier) {
         Scaffold(
-            topBar = {
-                LargeTopAppBar(
-                    { Text("Songs") },
-                    // The strip above it does not change its color, so neither does the bar.
-                    colors = TopAppBarDefaults.topAppBarColors(scrolledContainerColor = palette.screen),
-                )
-            },
+            topBar = { TopAppBar({ Text("Songs") }) },
             bottomBar = {
                 NavigationBar {
                     listOf(
@@ -475,7 +515,7 @@ internal fun ScreenSample(modifier: Modifier = Modifier) {
                         Samples.songLabels,
                         queue = { scope.launch { notices.show(Notice("The queue is full.", Notice.Level.Alert)) } },
                         star = {},
-                        actions = Samples.songActions,
+                        link = {},
                     )
                     RowLine()
                 }
@@ -486,7 +526,7 @@ internal fun ScreenSample(modifier: Modifier = Modifier) {
                         badge = RowAnswer("na fila"),
                         queue = {},
                         star = {},
-                        actions = Samples.songActions,
+                        link = {},
                     )
                     RowLine()
                 }

@@ -380,6 +380,24 @@ impl Session {
         self.shared.preferences.place().map(Into::into)
     }
 
+    /// Whether the rows of a song list show their extra buttons: play next, play now, add with no
+    /// singer, add for a singer. This phone remembers it, and it is off at first.
+    ///
+    /// They are hidden so that a slip of a finger does not skip the line.
+    /// [`Offers`](crate::Offers) still says which of them this phone may use.
+    pub fn extra_actions(&self) -> bool {
+        self.shared.preferences.extra_actions()
+    }
+
+    /// Shows or hides the extra buttons, on every row at once.
+    pub async fn show_extra_actions(&self, shown: bool) -> Result<(), SessionError> {
+        self.call(|shared| async move {
+            shared.preferences.show_extra_actions(shown);
+            Ok(())
+        })
+        .await
+    }
+
     /// Adds a song, in one of the four ways.
     ///
     /// **`Ask` may answer with a question**, when the song is in the queue already. Send the same

@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -33,6 +32,7 @@ import com.rrgmc.karaokemachine.remotenative.pieces.EmptyState
 import com.rrgmc.karaokemachine.remotenative.pieces.LoadingState
 import com.rrgmc.karaokemachine.remotenative.pieces.Offer
 import com.rrgmc.karaokemachine.remotenative.pieces.RemoteButton
+import com.rrgmc.karaokemachine.remotenative.pieces.RemoteField
 import com.rrgmc.karaokemachine.remotenative.pieces.RowLine
 import com.rrgmc.karaokemachine.remotenative.pieces.largeText
 import com.rrgmc.karaokemachine.remotenative.theme.palette
@@ -47,13 +47,13 @@ fun AddressField(model: MachineModel) {
         model.connect()
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedTextField(
+        RemoteField(
             model.address,
             { model.address = it },
             Modifier.fillMaxWidth(),
-            label = { Text(words("machine-address")) },
-            placeholder = { Text(words("machine-address-example")) },
-            supportingText = { Text(words("machine-pin-hint")) },
+            label = words("machine-address"),
+            placeholder = words("machine-address-example"),
+            hint = words("machine-pin-hint"),
             keyboardOptions = KeyboardOptions(
                 KeyboardCapitalization.None,
                 autoCorrectEnabled = false,
@@ -61,8 +61,6 @@ fun AddressField(model: MachineModel) {
                 imeAction = ImeAction.Go,
             ),
             keyboardActions = KeyboardActions { connect() },
-            singleLine = true,
-            shape = MaterialTheme.shapes.medium,
         )
         RemoteButton(
             words("machine-save"),

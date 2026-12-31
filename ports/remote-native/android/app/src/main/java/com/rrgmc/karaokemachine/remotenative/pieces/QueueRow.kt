@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.toggleable
@@ -46,18 +45,11 @@ data class QueueEntry(
 }
 
 /**
- * A song in the queue: its place, whose it is, and how long until its turn.
- *
- * No menu by long press, as on a song's row: that is how a row is picked up to drag it.
+ * A song in the queue: its place, whose it is, and how long until its turn. The [actions] are buttons, for
+ * somebody who corrects the queue now. With none, the row only says something.
  */
 @Composable
-fun QueueRow(
-    entry: QueueEntry,
-    moreLabel: String,
-    modifier: Modifier = Modifier,
-    actions: List<RowAction> = emptyList(),
-) {
-    val menu = rememberRowMenu()
+fun QueueRow(entry: QueueEntry, modifier: Modifier = Modifier, actions: List<RowAction> = emptyList()) {
     val mark = palette.nowMark
     Row(
         modifier
@@ -74,13 +66,13 @@ fun QueueRow(
                     )
                 }
             }
-            .heightIn(min = 64.dp)
+            .heightIn(min = 60.dp)
             .padding(horizontal = 16.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (entry.place != null && !largeText) Place(entry.place)
-        Column(Modifier.weight(1f).rowWords(entry.spoken, actions)) {
+        Column(Modifier.weight(1f)) {
             // At the largest sizes the place and the wait leave no room beside the title.
             if (largeText) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -88,24 +80,41 @@ fun QueueRow(
                     entry.wait?.let { Wait(it) }
                 }
             }
-            Text(entry.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
-            if (entry.artist != null || entry.singer != null) {
+            Row(Modifier.rowWords(entry.spoken), Arrangement.spacedBy(12.dp)) {
                 Text(
-                    buildAnnotatedString {
-                        append(entry.artist.orEmpty())
-                        if (entry.artist != null && entry.singer != null) append(DOT)
-                        entry.singer?.let { append(it, palette) }
-                    },
-                    color = palette.textDim,
-                    style = MaterialTheme.typography.bodyMedium,
+                    entry.title,
+                    Modifier.weight(1f).alignByBaseline(),
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.SemiBold,
                 )
+                if (entry.wait != null && !largeText) Wait(entry.wait, Modifier.alignByBaseline())
+            }
+            if (actions.isEmpty()) {
+                QueueDetails(entry)
+            } else {
+                DetailsAndButtons({ QueueDetails(entry) }, isTogether = !largeText) {
+                    // Each names its song for TalkBack, because every row has the same three.
+                    actions.forEach { ActionButton(it, "${it.title}, ${entry.title}") }
+                }
             }
         }
-        if (entry.wait != null && !largeText) Wait(entry.wait)
-        if (actions.isNotEmpty()) {
-            Row(Modifier.offset(x = 4.dp)) { MoreMenu(moreLabel, actions, menu) }
-        }
     }
+}
+
+/** Under the title. TalkBack has all of it from the title's line. */
+@Composable
+private fun QueueDetails(entry: QueueEntry) {
+    if (entry.artist == null && entry.singer == null) return
+    Text(
+        buildAnnotatedString {
+            append(entry.artist.orEmpty())
+            if (entry.artist != null && entry.singer != null) append(DOT)
+            entry.singer?.let { append(it, palette) }
+        },
+        Modifier.clearAndSetSemantics {},
+        color = palette.textDim,
+        style = MaterialTheme.typography.bodyMedium,
+    )
 }
 
 /**
@@ -135,9 +144,7 @@ fun MySongRow(
             )
         }
         if (cancel != null) {
-            RoundButton(
-                cancelLabel, R.drawable.icon_close, cancel, Modifier.offset(x = 4.dp), ButtonKind.Destructive,
-            )
+            RowButton(cancelLabel, R.drawable.icon_close, cancel, kind = ButtonKind.Destructive)
         }
     }
 }
@@ -190,10 +197,10 @@ private fun Place(place: Int) {
 }
 
 @Composable
-private fun Wait(wait: String) {
+private fun Wait(wait: String, modifier: Modifier = Modifier) {
     Text(
         wait,
-        Modifier.clearAndSetSemantics {},
+        modifier.clearAndSetSemantics {},
         color = palette.textDim,
         style = MaterialTheme.typography.bodyMedium,
     )

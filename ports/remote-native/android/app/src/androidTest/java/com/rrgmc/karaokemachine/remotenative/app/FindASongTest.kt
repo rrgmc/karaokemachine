@@ -1,7 +1,11 @@
 package com.rrgmc.karaokemachine.remotenative.app
 
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
@@ -71,5 +75,26 @@ class FindASongTest {
         compose.waitForIdle()
         assertEquals(row, second.songs.list.row)
         compose.waitForNo("Song 1001,")
+    }
+
+    /** The ⋯ over the songs is off on a new phone, and stays as somebody left it. */
+    @Test
+    fun theSwitchIsRemembered() {
+        val folder = bench.newFolder()
+        val first = bench.open(bench.road.address, folder)
+        compose.waitFor("Song 1001")
+        compose.waitUntil("this phone may interrupt", 20_000) { first.offers.interrupt }
+        val switch = hasContentDescription("Show more controls")
+        compose.onNode(switch).assertIsOff()
+        compose.waitForNo("Play now")
+        compose.onNode(switch).performClick()
+        compose.waitFor("Play now")
+        // It is written after the press.
+        compose.pass(1000)
+
+        bench.end()
+        bench.open(bench.road.address, folder)
+        compose.waitFor("Play now")
+        compose.onNode(switch).assertIsOn()
     }
 }

@@ -532,14 +532,15 @@ page's dialogs**, which is what keeps the Songs tab's folder ✕ working.
 On top of that, a confirm behind a ⋯ is the second tap the transport decision already argued
 against. And queueing your own song again undoes taking it out of a queue.
 
+**The native remote follows this**, with dragging and swiping behind the same ⋯, so a thumb that scrolls
+moves nobody's song. It closes when the tab is left. The host's own screen shows the buttons at all times,
+because a host changes the queue all evening. This phone's own songs keep their ✕ without the ⋯.
+
 **The folder ✕ still asks, and that is not an inconsistency.** Nothing is folded in front of it. It
 edits a list somebody built up over weeks rather than an evening. And putting a song back into a
 folder means finding it again.
 
 ## Where the extra row actions live
-
-The native remote differs; see
-[`What the native remote draws differently`](#what-the-native-remote-draws-differently).
 
 **A ⋯ toggle in the filter row reveals `↑ next` and `▶ now` on every row at once, remembered per
 phone. It is not a menu per row.**
@@ -549,6 +550,12 @@ no new markup and keep every row to two buttons. It was declined, because the qu
 raise is not *which song* but *whether this phone does this sort of thing at all*. Somebody who wants
 to cut ahead wants it for the evening, and somebody who does not should never meet the control. One
 answer, given once, is the shape of that.
+
+**The native remote has the same one ⋯**, at the end of its row of pickers, with one more action behind it:
+*add with no singer*. A host's phone has *add for a singer* there too. While the ⋯ is off, nothing on a row
+skips the line: no button, no long press, and no action that a screen reader offers. A ⋯ menu on each row was
+tried there and declined, because it stands beside the `+` on every row, and a finger that misses the `+`
+opens it.
 
 The toggle is a parameter on the browse route rather than a route of its own. A route of its own
 would be a route on this page that reaches no machine at all, and every other one does.
@@ -2453,7 +2460,7 @@ the search stays where the tests reach it.
 
 **What a browser keeps in cookies, the native remote keeps in `preferences.json` in its data
 folder**: the language, the singer's name, the singers on this phone, the hidden packages, the access
-token, and the place in the song list. The Rust core reads and writes it, with the limits that the
+token, whether the song lists show their extra buttons, and the place in the song list. The Rust core reads and writes it, with the limits that the
 pages apply to a cookie. Each platform has a store of its own for this, and two stores would be two
 sets of rules.
 
@@ -2507,7 +2514,6 @@ The entries above describe the web pages. The native remote follows them except 
 | Web pages | Native remote | Why |
 |---|---|---|
 | [Always light](#the-remotes-palette) | Follows the system, with a dark set built from the television's colors | Both platforms expect an app to follow the setting |
-| [One ⋯ switch shows the extra buttons on every row](#where-the-extra-row-actions-live) | A ⋯ menu on each row | It is each platform's usual place for them. The extra actions stay out of sight until somebody asks. The cost is one more tap for a host |
 | [Setup and Host are marks with no word](#setup-is-a-fourth-tab-and-it-is-the-narrow-one) | Every tab has a word | Both platforms ask for one, and their tab bars give each tab the same width |
 | Amber marks as bright as a shape can be | A darker amber for the star, a folder and the progress bar, in the light set | A mark needs 3:1 against what is behind it |
 | The offline strip collapses after eight seconds of red | It turns into a quiet line, and stays until the machine answers | An app has no dot at the top that says the same |
@@ -2516,12 +2522,12 @@ The entries above describe the web pages. The native remote follows them except 
 | The language and tag pickers stand over the list of folders | They stand over songs, artists and the songs of a folder | They never narrow the list of folders |
 | *Now* and *Queue* keep the last song and queue under the strip | They say that the machine is not reachable, and show neither | Both are the machine's, and old ones look like the present. The songs are on the device, so *Songs* goes on |
 | The demo button is there at all times, and disabled while a song plays | It is there while nothing plays | A disabled control says why, and that sentence would stand over the key and the tempo of every song |
-| A song of the queue moves one place for each press | It can also be dragged to its place, and removed or taken back by a swipe | Both platforms use these gestures for a list. The ⋯ menu keeps every step, for whoever cannot drag |
+| A song of the queue moves one place for each press | While the ⋯ of the queue is on, it can also be dragged to its place and removed by a swipe | Both platforms use these gestures for a list. The buttons keep every step, for whoever cannot drag |
 | The row somebody was at is kept for an hour | It is kept for two, like the filters | One file holds both, so they have one age |
 | One column at every size | A sidebar and a player bar on tablets and the Mac. A tablet has a phone's tabs in a narrow window and with the largest sizes of text | There is room to keep what is playing in view. The largest text breaks each word of a sidebar |
 | [A new evening is behind a fold, with no dialog](#the-hosts-tab-is-in-the-singers-remote) | The system asks before a new evening, and before a singer is removed | An app can show a dialog, and it is each platform's usual question before something that cannot be taken back |
 | *Up next* stands alone while no song plays | The title of the next song is under it | The player bar and *Now* do not show the queue |
-| The host's transport is above the host's lists at every width | The player bar has it on a tablet and the Mac | It is on every screen there, so the host's screen needs no second one |
+| [The transport on the Queue tab stays open](#the-transport-is-folded-away-and-only-on-the-queue-tab) until somebody folds it or leaves | On a tablet and the Mac it also folds away by itself, five seconds after the last press on it | A tablet stands on the table with the Queue screen open. The next touch must not find *stop* |
 | A seat handed to a phone says nothing more | A notice says which name the guest types on the other phone | The next step is on a phone that the host does not hold |
 | *All of the above* in the line about the access level | A sentence that names what the phone may do | One level stands alone on the screen, with nothing above it |
 | Packages are on a tab beside Setup | They are a part of Setup | A platform's settings are one list |
@@ -2535,17 +2541,49 @@ when it differs. The table names a color by its purpose, such as `action` or `no
 light and a dark value. The light values are the web page's. The dark ones are built from the
 television's.
 
+**The transport is on the Queue screen and on the Host screen alone, at every width.** The player bar of a
+tablet and of the Mac is on every screen, so it has none of the four: not even pause. It shows what plays, and
+opens the player's card, which has none either. The Host screen has them open and without a fold, because a
+host skips and stops all night.
+
+**On a wide Queue screen the four stand on the line of the title, before the chevron.** Opening and folding
+them moves no row of the queue, and does not move the chevron, so two quick presses on it only open and fold.
+Where the largest text leaves no room beside the title, they stand under it. They stay open while a screen
+reader is on, and while the keyboard is on one of them. A new song does not fold them.
+
+**The top of a song list stays while the songs scroll**: the switch between the lists, the search box, the
+pickers, the chips and the choice of the singer. Finding a song is what the screen is for, and the ⋯ is there
+too. The count and the notices scroll with the songs. In a window with no room for about three songs under the
+top, it scrolls away with them, and comes back with the first pull down. That is a phone on its side, a phone
+with the largest text, or one with its keyboard open.
+
+**A round button keeps its size at every text size of the system.** The text on the screen grows, and a button
+with words grows with them. A mark in a circle is as easy to find at any text size, and larger ones on every
+row push the song's words away. On a row the circle is 34 dp on Android, close to the web page's, and what
+answers a finger is as large as the row allows without two of them touching. This holds for the apps on every
+platform.
+
+**On Android a tab has no title bar.** The chosen tab says the name already, or the entry of the sidebar, and
+the height goes to the rows. A screen reader still hears the name when the screen opens. A screen that opens over a tab
+has a small bar with its title and the way back.
+
+**On Android the top looks like the web page's**: the switch is a filled track, and the search box and the
+pickers are filled and rounded, with amber over the favorites. Material's own search bar and outlined boxes
+look like any other app. The iPhone, the iPad and the Mac keep their platform's controls there.
+
+**On Android Setup has no choice of packages.** It is one more list to understand, and the search finds a song
+with every package in it. The Rust core still keeps the choice.
+
 **Key and tempo keep the web page's shape**, two round buttons with the value between them. The iOS
 stepper has no room for the value, and each half of it is 32 points high. A touch target there is at
 least 44. Material has no such control.
 
 **On Android, back follows the platform.** From an artist's page it leads to the list, and the finger that
 swipes sees the list under the page. From another tab it leads to Songs, and from there out of the app.
-Songs pressed again closes the artist's page, or goes to the top of the list. The search box stays above
-the list, because Android has no gesture that brings a hidden one back.
+Songs pressed again closes the artist's page, or goes to the top of the list.
 
-**On Android a long press picks up a song of the queue**, so the menu there opens with its button alone.
-On a song in a list, a long press opens the menu.
+**On Android a long press picks up a song of the queue** while the ⋯ of the queue is on. On a song in a list,
+a long press does nothing.
 
 **On Android a swipe shows a button and does nothing by itself.** Material's own swipe removes the row at
 once. This row may be somebody else's turn, and nothing brings it back.
@@ -2576,10 +2614,11 @@ controls, on each ground that they stand on. The web page's amber misses that in
 native light set is darker there: its star, folder and progress bar, which are below 3:1, and its
 amber words on a pressed button, which are just below 4.5:1. The web page keeps its own values.
 
-**The access level still decides what a menu offers**, as it decides which buttons a web page shows.
+**The access level still decides which buttons there are**, as on the web page. A phone that may do nothing
+behind a ⋯ has no ⋯.
 
 **A gesture is never the only way to do something.** Swiping and dragging a row repeat what its
-buttons and menu offer, because nothing on the screen says that a gesture exists.
+buttons offer, because nothing on the screen says that a gesture exists.
 
 ## The native remote on the Mac
 

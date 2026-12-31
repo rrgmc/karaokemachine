@@ -13,6 +13,7 @@ import com.rrgmc.karaokemachine.remotenative.core.BrowseRequest
 import com.rrgmc.karaokemachine.remotenative.core.FolderRow
 import com.rrgmc.karaokemachine.remotenative.core.ListPlace
 import com.rrgmc.karaokemachine.remotenative.core.Rows
+import com.rrgmc.karaokemachine.remotenative.pieces.TopScroll
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -60,8 +61,11 @@ class BrowseList(
     var failure by mutableStateOf<String?>(null)
         private set
 
-    /** Where the list is scrolled to. Everything above the first row is one item, so row 0 is item 1. */
+    /** Where the list is scrolled to. What is said above the first row is one item, so row 0 is item 1. */
     val scroll = LazyListState()
+
+    /** How much of what stands above the list is scrolled away, in a window with no room for it. */
+    val top = TopScroll()
 
     /** Counts the questions, so that an answer knows whether it is still wanted. */
     private var turn = 0
@@ -73,6 +77,9 @@ class BrowseList(
     private class Question(val rows: Int, val row: Int?)
 
     val count: Int get() = songs.size + artists.size + folders.size
+
+    /** Whether the rows are songs, and not artists or folders. */
+    val isOfSongs: Boolean get() = mode == BrowseMode.SONGS || artist != null || folder != null
 
     /** Whether the folder that this lists is gone. The core then answers with every folder. */
     val isGone: Boolean get() = folder != null && page != null && page?.folderName == null
@@ -92,13 +99,19 @@ class BrowseList(
             folder = folder,
         )
 
+    /** Goes to the first row, with everything that stands above it. */
+    fun toTop() {
+        top.show()
+        scroll.requestScrollToItem(0)
+    }
+
     // -- Changing the list -----------------------------------------------------------------------
 
     fun narrow(change: (Filters) -> Filters) {
         val changed = change(filters)
         if (changed == filters) return
         filters = changed
-        scroll.requestScrollToItem(0)
+        toTop()
         ask()
     }
 
@@ -107,7 +120,7 @@ class BrowseList(
         if (mode == this.mode) return
         this.mode = mode
         filters = filters.copy(initial = null)
-        scroll.requestScrollToItem(0)
+        toTop()
         ask()
     }
 

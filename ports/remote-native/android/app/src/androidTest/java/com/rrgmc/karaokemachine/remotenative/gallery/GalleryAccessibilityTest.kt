@@ -10,13 +10,13 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.tryPerformAccessibilityChecks
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import com.rrgmc.karaokemachine.remotenative.enableAndroidsChecks
 import com.rrgmc.karaokemachine.remotenative.theme.RemoteTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -47,7 +47,7 @@ class GalleryAccessibilityTest(private val page: String, private val dark: Boole
 
     @Test
     fun passesAndroidsChecks() {
-        compose.enableAccessibilityChecks()
+        compose.enableAndroidsChecks()
         show()
         compose.onRoot().tryPerformAccessibilityChecks()
         eachControl { compose.onRoot().tryPerformAccessibilityChecks() }

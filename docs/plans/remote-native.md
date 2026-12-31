@@ -102,24 +102,25 @@ under the icon is *KM Native* during the trial.
 | Today | iPhone | Android phone | iPad, Android tablet, Mac |
 |---|---|---|---|
 | Tab bar: Songs, Now, Queue, Host, Setup | Tab bar | Navigation bar | Sidebar. On the Mac, Setup is the Settings window (`⌘,`) |
-| Songs, Artists, Favorites switch | Segmented control | Segmented buttons | Sidebar entries |
-| Search box | `.searchable` | Search bar | Search field in the toolbar, `⌘F` on the Mac |
-| Language, A–Z and tag pickers | Menus and removable chips | Filter chips with menus | The same, in one row |
+| Songs, Artists, Favorites switch | Segmented control | A filled track with three parts | Sidebar entries |
+| Search box | `.searchable` | A filled field above the list | Search field in the toolbar, `⌘F` on the Mac |
+| Language, A–Z and tag pickers | Menus and removable chips | Filled buttons with menus, and removable chips | The same, in one row |
 | `+` and the star on a song | Buttons on the row | Buttons on the row | Buttons on the row |
-| ⋯ shows *next*, *now*, *no singer* on every row | ⋯ menu on the row, also by long press | The same | The same, also by right click |
+| ⋯ shows *next*, *now*, *no singer* on every row | One ⋯ in the row of pickers | The same | The same |
+| The list scrolls under a fixed top | The same | The same | The same |
 | Folder sheet for the star | Sheet | Bottom sheet | Popover |
-| Player card on Now | Native slider and switch. The stepper is the app's: two round buttons with the value between | Material controls | Player bar, with the full card one click away |
-| Transport folded away on Queue | Folded, one tap to open | Folded, one tap to open | In the player bar |
+| Player card on Now | Native slider and switch. The stepper is the app's: two round buttons with the value between | Material controls | Player bar with no transport, and the full card one click away |
+| Transport folded away on Queue | Folded, one tap to open | Folded, one tap to open | The same, on one line. It folds away by itself after five seconds |
 | Toast and row badge | Banner at the top, and the row badge | Snackbar, and the row badge | Banner, and the row badge |
-| Reordering and removing in the queue | ⋯ menu, plus drag and swipe | ⋯ menu, plus drag and swipe | ⋯ menu, plus drag |
+| ⋯ shows the buttons that move and remove, on every row of the queue | The same, plus drag and swipe while it is on | The same | The same, without the swipe on the Mac |
 | QR code for a folder | Drawn natively; read by the camera | The same | The same, with the Mac's camera |
 | Backup file | Files picker and share sheet | System file picker and share sheet | Save and open panels |
 
 **These differ from today on purpose:**
 
-- The ⋯ is a menu on each row. Today it is one switch that shows extra buttons on all rows.
+- The queue can be dragged and swiped, while its ⋯ is on.
 - Every tab has a word under its icon, as both platforms ask. Host and Setup have none today.
-- Swipe and drag are extra ways in. Nothing is reachable only by a gesture.
+- Nothing is reachable only by a gesture.
 - Dark mode.
 - No notice about a newer release, because the trial has no releases.
 
@@ -129,6 +130,12 @@ the background, controls that the song refuses are drawn and disabled with the r
 offline banner waits before it says anything.
 
 **Left out of the trial:** widgets, Live Activities, lock-screen controls, watch apps, app stores.
+
+**The Android app follows this table, and the Apple apps still have to.** Until then, the iPhone, the iPad
+and the Mac have a ⋯ menu on each row of the songs and of the queue, and the transport in the player bar.
+They keep their platform's own controls at the top. What they take over is the one ⋯ for each list, the top
+that stays, the transport on the Queue screen, and
+[round buttons of one size at every text size](../decisions/remotes.md#what-the-native-remote-draws-differently).
 
 ## How the branch works
 
@@ -191,7 +198,7 @@ app was run on a simulator or device against a real machine, not only compiled.
 
 ### 4. iOS: sing
 
-- [x] `+` with the *already in the queue* question, and the ⋯ menu.
+- [x] `+` with the *already in the queue* question, and the extra steps.
 - [x] Now: key, tempo, music volume, melody, position, demo song.
 - [x] Queue: waits, this phone's own songs, waiting requests, move, remove, transport.
 - [x] Singer names, several singers on one phone, and the access code. Controls appear by access
@@ -234,6 +241,10 @@ app was run on a simulator or device against a real machine, not only compiled.
 - [x] Host, and the rest of Setup.
 - [x] The tablet layout, TalkBack, large text, rotation, Portuguese.
 - [x] A CI job that compiles the app.
+- [x] What the first try on a phone asked for: one ⋯ for each list, smaller buttons on the rows, a top that
+      stays and looks like the current remote's, no title bar on a tab, no choice of packages, and the
+      transport on the Queue screen of a tablet.
+- [ ] **iPhone, iPad and Mac:** the same ⋯, buttons, fixed top and transport, and no choice of packages.
 
 ### 9. macOS
 

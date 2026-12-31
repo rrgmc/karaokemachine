@@ -54,6 +54,16 @@ class StoreTest {
     }
 
     @Test
+    fun theExtraButtonsAreAsThePhoneRemembersThem() = onMain {
+        val store = opened(session)
+        assertFalse("none on a new phone", store.showsExtras)
+        store.showExtras(true)
+        assertTrue(store.showsExtras)
+        eventually("the phone keeps it") { session.showsExtras }
+        assertTrue("and has it when the app opens again", opened(session).showsExtras)
+    }
+
+    @Test
     fun aSessionThatDoesNotOpenSaysWhy() = onMain {
         val store = closedStore()
         store.open { throw SessionException.Failed(FaultKind.BROKEN, Said(Tone.BAD, "No room.")) }

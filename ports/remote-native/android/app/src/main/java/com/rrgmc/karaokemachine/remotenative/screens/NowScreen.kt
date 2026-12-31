@@ -8,11 +8,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.rrgmc.karaokemachine.remotenative.app.AppTab
-import com.rrgmc.karaokemachine.remotenative.app.ColumnScreen
 import com.rrgmc.karaokemachine.remotenative.app.LocalStore
 import com.rrgmc.karaokemachine.remotenative.app.RemoteStore
 import com.rrgmc.karaokemachine.remotenative.app.RemoteStore.Reach
-import com.rrgmc.karaokemachine.remotenative.app.TitledScreen
+import com.rrgmc.karaokemachine.remotenative.app.ScrollingColumn
+import com.rrgmc.karaokemachine.remotenative.app.TabPage
 import com.rrgmc.karaokemachine.remotenative.core.NowCard
 import com.rrgmc.karaokemachine.remotenative.pieces.PlayerCard
 import com.rrgmc.karaokemachine.remotenative.sing.MachineAway
@@ -26,12 +26,13 @@ import com.rrgmc.karaokemachine.remotenative.sing.press
 @Composable
 fun NowScreen() {
     val store = LocalStore.current
-    val title = AppTab.Now.title(store.words)
     val now = store.now
-    if (store.reach == Reach.Here && now != null) {
-        ColumnScreen(title, maxWidth = 560.dp) { Card(store, now) }
-    } else {
-        TitledScreen(title) { MachineAway() }
+    TabPage(AppTab.Now.title(store.words)) {
+        if (store.reach == Reach.Here && now != null) {
+            ScrollingColumn(maxWidth = 560.dp) { Card(store, now) }
+        } else {
+            MachineAway()
+        }
     }
 }
 

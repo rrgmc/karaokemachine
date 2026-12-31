@@ -1,25 +1,28 @@
 package com.rrgmc.karaokemachine.remotenative.pieces
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
-import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
 import com.rrgmc.karaokemachine.remotenative.R
 import com.rrgmc.karaokemachine.remotenative.theme.RemoteTheme
 import kotlinx.coroutines.CompletableDeferred
@@ -97,43 +100,95 @@ class ControlsTest {
     }
 
     @Test
-    fun aLongPressOpensTheMenuOfTheRow() {
+    fun aRowsButtonsNameTheirSongForTalkBack() {
         var moved = false
-        compose.setContent {
-            RemoteTheme {
-                SongRow(
-                    Song("Harbor", number = "#12"),
-                    SongRowLabels("", "", "", "More actions"),
-                    actions = listOf(RowAction("Play next", R.drawable.icon_up) { moved = true }),
-                )
-            }
-        }
-        compose.onNodeWithContentDescription("Harbor, #12").performTouchInput { longClick() }
-        compose.onNodeWithText("Play next").performClick()
-        compose.onNodeWithText("Play next").assertDoesNotExist()
-        assertTrue(moved)
-    }
-
-    @Test
-    fun aRowOffersItsMenuToTalkBackWithoutWhatIsRefused() {
         compose.setContent {
             RemoteTheme {
                 QueueRow(
                     QueueEntry("Harbor", 3),
-                    "More actions",
                     actions = listOf(
-                        RowAction("Move up", R.drawable.icon_up) {},
+                        RowAction("Move up", R.drawable.icon_up) { moved = true },
                         RowAction("Move down", R.drawable.icon_down, isEnabled = false) {},
                         RowAction("Remove", R.drawable.icon_close, unavailable = "It plays already.") {},
                     ),
                 )
             }
         }
-        compose.onNodeWithContentDescription("3, Harbor").assert(
-            SemanticsMatcher("offers to move up alone") { node ->
-                node.config.getOrNull(SemanticsActions.CustomActions)?.map { it.label } == listOf("Move up")
-            },
-        )
+        compose.onNodeWithContentDescription("3, Harbor").assertExists()
+        compose.onNodeWithContentDescription("Move down, Harbor").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Remove, Harbor").assertIsNotEnabled().assert(says("It plays already."))
+        compose.onNodeWithContentDescription("Move up, Harbor").performClick()
+        assertTrue(moved)
+    }
+
+    // -- The transport over the queue of a wide window ---------------------------------------------
+
+    private var isOpen by mutableStateOf(false)
+    private var isHeard by mutableStateOf(false)
+    private var title by mutableStateOf("Paper Lanterns")
+
+    private fun showTransport() {
+        compose.mainClock.autoAdvance = false
+        val word = { short: String -> Transport.Words(short, short) }
+        val transport = Transport(true, word("Play"), word("Pause"), word("Restart"), word("Skip"), word("Stop"))
+        compose.setContent {
+            RemoteTheme {
+                Column(Modifier.requiredWidth(720.dp)) {
+                    WideMiniTransport(
+                        NowPlaying(title, "The Tin Sparrows"), transport, "Show", "Hide", isOpen, { isOpen = it }, {},
+                        isHeard = isHeard,
+                    )
+                    Text("Under it")
+                }
+            }
+        }
+        compose.mainClock.advanceTimeBy(100)
+    }
+
+    private fun press(label: String) {
+        compose.onNodeWithContentDescription(label).performClick()
+        compose.mainClock.advanceTimeBy(100)
+    }
+
+    private fun buttons() = listOf("Pause", "Restart", "Skip", "Stop").map { label ->
+        compose.onAllNodes(hasContentDescription(label)).fetchSemanticsNodes().size
+    }
+
+    @Test
+    fun theTransportFoldsAwayByItselfAfterTheLastPress() {
+        showTransport()
+        assertEquals(listOf(0, 0, 0, 0), buttons())
+        press("Show")
+        assertEquals(listOf(1, 1, 1, 1), buttons())
+        compose.mainClock.advanceTimeBy(4_000)
+        press("Skip")
+        // A new song is no press.
+        title = "Glass Harbor"
+        compose.mainClock.advanceTimeBy(4_000)
+        assertEquals("the press started the time again", listOf(1, 1, 1, 1), buttons())
+        compose.mainClock.advanceTimeBy(1_500)
+        assertEquals(listOf(0, 0, 0, 0), buttons())
+    }
+
+    @Test
+    fun theTransportStaysForAScreenReader() {
+        isHeard = true
+        showTransport()
+        press("Show")
+        compose.mainClock.advanceTimeBy(60_000)
+        assertEquals(listOf(1, 1, 1, 1), buttons())
+        press("Hide")
+        assertEquals(listOf(0, 0, 0, 0), buttons())
+    }
+
+    @Test
+    fun theTransportMovesNothing() {
+        showTransport()
+        val under = { compose.onNodeWithText("Under it").fetchSemanticsNode().boundsInRoot }
+        val chevron = { label: String -> compose.onNodeWithContentDescription(label).fetchSemanticsNode().boundsInRoot }
+        val before = under() to chevron("Show")
+        press("Show")
+        assertEquals("so a second press on the chevron only folds it", before, under() to chevron("Hide"))
     }
 
     @Test

@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.WindowInfo
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -107,6 +108,39 @@ class LayoutTest {
         assertEquals(1, count(hasText("Queue") and isSelectable() and isSelected()))
     }
 
+    /** The bar is on every screen, so nothing on it ends a song. The transport is on two screens alone. */
+    @Test
+    fun onlyTheQueueAndTheHostHaveTheTransport() {
+        open()
+        transport.forEach { assertEquals("a host has $it open", 1, count(hasContentDescription(it))) }
+        compose.onAllNodes(hasText("Songs") and isSelectable()).onFirst().performClick()
+        compose.waitForIdle()
+        transport.forEach { assertEquals("$it over the songs", 0, count(hasContentDescription(it))) }
+        val queue = compose.onAllNodes(hasText("Queue") and isSelectable()).onFirst()
+        queue.performClick()
+        compose.waitForIdle()
+        transport.forEach { assertEquals("$it is folded away", 0, count(hasContentDescription(it))) }
+        compose.onNode(hasContentDescription("Show controls")).performClick()
+        transport.forEach { assertEquals("$it over the queue", 1, count(hasContentDescription(it))) }
+        compose.onAllNodes(hasText("Setup") and isSelectable()).onFirst().performClick()
+        queue.performClick()
+        compose.waitForIdle()
+        transport.forEach { assertEquals("$it went with the screen", 0, count(hasContentDescription(it))) }
+    }
+
+    /** The chosen tab names the screen for the eye, and this for TalkBack. */
+    @Test
+    fun aTabSaysItsNameWithoutATitleBar() {
+        size = DpSize(411.dp, 923.dp)
+        open()
+        for (tab in listOf("Now", "Queue", "Host", "Setup")) {
+            compose.onAllNodes(hasText(tab) and isSelectable()).onFirst().performClick()
+            compose.waitForIdle()
+            assertEquals(tab, 1, count(SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, tab)))
+            assertEquals("$tab stands on its tab alone", 1, count(hasText(tab)))
+        }
+    }
+
     @Test
     fun thePlayerBarOpensTheWholeCard() {
         open()
@@ -118,6 +152,7 @@ class LayoutTest {
 
     private companion object {
         val tablet = DpSize(1280.dp, 800.dp)
+        val transport = listOf("Pause", "Start this song again", "Skip to the next song", "Stop")
     }
 }
 

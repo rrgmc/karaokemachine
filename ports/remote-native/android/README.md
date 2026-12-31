@@ -46,11 +46,12 @@ It is the [Apple app's](../apple/README.md#the-frame-and-how-a-screen-joins-it),
   `LocalStore.current`. Nothing in the app ends the session, because Android ends the process.
 - **What must outlive a rotation is in the store**, as `SongsModel` is. A lambda that goes on after its
   screen is gone runs in `store.scope`.
-- **A tab's screen is one line in `TabScreen`.** `AppTab` has the icon and the title. `TitledScreen` and
-  `ColumnScreen` draw the title and keep the words away from the system's bars, because the app draws from
-  edge to edge. `ListWidth` keeps a list narrow enough to read on a tablet.
+- **A tab's screen is one line in `TabScreen`.** `AppTab` has the icon and the title. `TabPage` says the
+  title to TalkBack and keeps the words away from the system's bars, because the app draws from edge to edge.
+  `ScrollingColumn` is one page of text and fields. `ListWidth` keeps a list narrow enough to read on a tablet.
 - **A tablet's window has a sidebar and a player bar in place of the tabs**, and `LocalHasSidebar` says so.
-  A screen then draws no player of its own and no second way to the lists. `SidebarEntry` holds the
+  A screen then draws no second way to the lists. The transport is on the Queue and the Host screen alone,
+  and never in the bar, which is on every screen. `SidebarEntry` holds the
   entries. A screen keeps what is on it when the window changes from one layout to the other.
 - **What the host's press leads to is shown at once** by `store.changeEvening(expected)`, and the machine's
   answer takes its place.
@@ -92,7 +93,15 @@ They are the [Apple app's](../apple/README.md#rules-for-a-piece), with these nam
 - **A color is a generated name**, `palette.action`, or a Material role that `RemoteTheme` fills from
   the palette. **An icon is `Mark(R.drawable.icon_plus)`.**
 - **Anything that can be touched is at least 48 dp on each side.** A button is drawn smaller than the
-  area that answers.
+  area that answers. The one exception is a round button on a row, a `RowButton`: its area is 40 dp wide and
+  48 dp high, so that six of them fit on a phone and no two overlap.
+- **A round button keeps its size at every text size.** `RoundButton` and `RowButton` take a size in dp and
+  never `withText()`. A button with words grows with them.
+- **What could end or skip somebody's turn is behind a switch.** A row has no menu and no long press. Its
+  extra buttons are drawn while the `ExtraSwitch` over the list is on.
+- **The top of a list is `FixedTop`.** It stays while the rows scroll. Under 200 dp of room for them, it
+  scrolls away with them. That line grows with the text, up to one and a half times.
+- **A tab has no title bar.** A page over a tab is a `StepScreen`, with a small bar.
 - **A control that this phone may not use is not drawn. One that the song refuses is drawn, disabled
   and explained.**
 - **A row stacks its parts from font scale 1.5**, where they no longer fit side by side.
@@ -101,8 +110,14 @@ They are the [Apple app's](../apple/README.md#rules-for-a-piece), with these nam
 
 ## Looking at the pieces
 
-A debug build has a second icon in the launcher, *KM Gallery*. To save a picture of every page in all
-three looks:
+A debug build has a gallery of them. It has no icon in the launcher, so `adb` opens it, with a page or
+with the list of all pages:
+
+```sh
+adb shell am start -n com.rrgmc.karaokemachine.remotenative/.gallery.GalleryActivity --es page Songs
+```
+
+To save a picture of every page in all three looks:
 
 ```sh
 tools/port/remote-native/android/build.sh --arm64-only

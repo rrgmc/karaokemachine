@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,6 +34,7 @@ import com.rrgmc.karaokemachine.remotenative.R
 import com.rrgmc.karaokemachine.remotenative.pieces.ButtonKind
 import com.rrgmc.karaokemachine.remotenative.pieces.Mark
 import com.rrgmc.karaokemachine.remotenative.pieces.RemoteButton
+import com.rrgmc.karaokemachine.remotenative.pieces.RemoteField
 import com.rrgmc.karaokemachine.remotenative.pieces.largeText
 import com.rrgmc.karaokemachine.remotenative.pieces.withText
 import com.rrgmc.karaokemachine.remotenative.theme.palette
@@ -129,13 +129,13 @@ fun PasteBox(
     val focus = LocalFocusManager.current
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         StepNote(hint)
-        OutlinedTextField(
+        RemoteField(
             text,
             onChange,
             Modifier.fillMaxWidth().height(144.dp).semantics { contentDescription = hint },
-            textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
+            style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
             keyboardOptions = KeyboardOptions(KeyboardCapitalization.None, autoCorrectEnabled = false),
-            shape = MaterialTheme.shapes.medium,
+            singleLine = false,
         )
         if (problem != null) StepNote(problem, isWarning = true)
         RemoteButton(

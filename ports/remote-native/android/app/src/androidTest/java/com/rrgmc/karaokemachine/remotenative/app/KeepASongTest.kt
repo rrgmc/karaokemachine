@@ -81,8 +81,6 @@ class KeepASongTest {
         press("Close")
         compose.waitForNo("Code for Duets")
 
-        press("Show more controls")
-        compose.waitFor("Remove from this folder")
         press("Remove from this folder")
         compose.waitFor("Remove “Song 1001” from this folder?")
         compose.onAllNodes(hasClickAction() and hasText("Remove from this folder")).onLast().performClick()

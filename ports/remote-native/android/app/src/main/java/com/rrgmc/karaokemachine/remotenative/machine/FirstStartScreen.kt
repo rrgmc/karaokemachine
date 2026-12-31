@@ -6,9 +6,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.unit.dp
 import com.rrgmc.karaokemachine.remotenative.R
-import com.rrgmc.karaokemachine.remotenative.app.ColumnScreen
 import com.rrgmc.karaokemachine.remotenative.app.LocalStore
 import com.rrgmc.karaokemachine.remotenative.app.RemoteStore
+import com.rrgmc.karaokemachine.remotenative.app.ScrollingColumn
+import com.rrgmc.karaokemachine.remotenative.app.SectionTitle
+import com.rrgmc.karaokemachine.remotenative.app.TabPage
 import com.rrgmc.karaokemachine.remotenative.app.place
 import com.rrgmc.karaokemachine.remotenative.core.CopyProgress
 import com.rrgmc.karaokemachine.remotenative.pieces.EmptyState
@@ -24,15 +26,19 @@ fun FirstStartScreen() {
     val store = LocalStore.current
     val model = store.machine
     LaunchedEffect(model) { model.lookForFirst() }
-    ColumnScreen(store.words("tab-machine"), maxWidth = 480.dp) {
-        val connection = store.connection
-        if (store.isCopying) {
-            (connection.name ?: connection.place)?.let { MachineName(it, null) }
-            CopyingState(store.copying)
-        } else {
-            FirstState(store, model)
-            OtherMachines(model, hasOne = connection.address != null)
-            AddressField(model)
+    // No tab names this screen yet, so its first line does.
+    TabPage(store.words("tab-machine")) {
+        ScrollingColumn(maxWidth = 480.dp) {
+            SectionTitle(store.words("tab-machine"))
+            val connection = store.connection
+            if (store.isCopying) {
+                (connection.name ?: connection.place)?.let { MachineName(it, null) }
+                CopyingState(store.copying)
+            } else {
+                FirstState(store, model)
+                OtherMachines(model, hasOne = connection.address != null)
+                AddressField(model)
+            }
         }
     }
 }

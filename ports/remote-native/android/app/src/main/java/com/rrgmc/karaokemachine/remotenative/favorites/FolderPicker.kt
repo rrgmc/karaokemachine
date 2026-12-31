@@ -10,7 +10,6 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -29,6 +28,7 @@ import com.rrgmc.karaokemachine.remotenative.R
 import com.rrgmc.karaokemachine.remotenative.pieces.ButtonKind
 import com.rrgmc.karaokemachine.remotenative.pieces.Mark
 import com.rrgmc.karaokemachine.remotenative.pieces.RemoteButton
+import com.rrgmc.karaokemachine.remotenative.pieces.RemoteField
 import com.rrgmc.karaokemachine.remotenative.pieces.RoundButton
 import com.rrgmc.karaokemachine.remotenative.pieces.RowLine
 import com.rrgmc.karaokemachine.remotenative.pieces.TouchTarget
@@ -146,13 +146,11 @@ private fun NewFolder(
     labels: FolderPickerLabels,
     make: () -> Unit,
     modifier: Modifier = Modifier,
-) = OutlinedTextField(
+) = RemoteField(
     name,
     onName,
     modifier.fillMaxWidth().semantics { contentDescription = labels.newFolderName },
-    placeholder = { Text(labels.newFolder) },
+    placeholder = labels.newFolder,
     keyboardOptions = KeyboardOptions(KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
     keyboardActions = KeyboardActions { make() },
-    singleLine = true,
-    shape = MaterialTheme.shapes.medium,
 )

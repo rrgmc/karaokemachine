@@ -46,9 +46,7 @@ import com.rrgmc.karaokemachine.remotenative.pieces.RoundButton
 import com.rrgmc.karaokemachine.remotenative.pieces.largeText
 import com.rrgmc.karaokemachine.remotenative.screens.NowSheet
 import com.rrgmc.karaokemachine.remotenative.sing.nowPlaying
-import com.rrgmc.karaokemachine.remotenative.sing.press
 import com.rrgmc.karaokemachine.remotenative.sing.shown
-import com.rrgmc.karaokemachine.remotenative.sing.transport
 import com.rrgmc.karaokemachine.remotenative.songs.title
 import com.rrgmc.karaokemachine.remotenative.theme.palette
 
@@ -197,10 +195,8 @@ fun PlayerAlong(store: RemoteStore, open: () -> Unit) {
     PlayerBar(
         now.nowPlaying(words, store.queue.firstOrNull()),
         (store.position ?: now.position).shown(words),
-        now.transport(store.offers, words),
         openLabel = words("native-player-show"),
         open = open,
-        act = store::press,
         windowInsets = barInsets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
     )
 }

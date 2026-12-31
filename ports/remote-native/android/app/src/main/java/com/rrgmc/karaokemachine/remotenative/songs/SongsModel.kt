@@ -99,7 +99,7 @@ class SongsModel(private val store: RemoteStore) {
         when {
             share != null -> closeShare()
             opened != null -> close()
-            else -> list.scroll.requestScrollToItem(0)
+            else -> list.toTop()
         }
     }
 

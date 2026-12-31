@@ -14,7 +14,6 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -41,6 +40,7 @@ import com.rrgmc.karaokemachine.remotenative.app.LocalStore
 import com.rrgmc.karaokemachine.remotenative.app.SectionTitle
 import com.rrgmc.karaokemachine.remotenative.pieces.ButtonKind
 import com.rrgmc.karaokemachine.remotenative.pieces.RemoteButton
+import com.rrgmc.karaokemachine.remotenative.pieces.RemoteField
 import com.rrgmc.karaokemachine.remotenative.pieces.Singer
 import com.rrgmc.karaokemachine.remotenative.pieces.SingerMenu
 import kotlin.time.Duration.Companion.milliseconds
@@ -195,12 +195,12 @@ private fun OneFieldForm(
         }
     }
     Column(Modifier.bringIntoViewRequester(form), Arrangement.spacedBy(8.dp)) {
-        OutlinedTextField(
+        RemoteField(
             text,
             { text = it },
             Modifier.fillMaxWidth().onFocusChanged { isTyping = it.isFocused },
-            label = { Text(label) },
-            placeholder = { Text(example) },
+            label = label,
+            placeholder = example,
             visualTransformation = if (isSecret) PasswordVisualTransformation() else VisualTransformation.None,
             keyboardOptions = KeyboardOptions(
                 if (isSecret) KeyboardCapitalization.None else KeyboardCapitalization.Words,
@@ -209,8 +209,6 @@ private fun OneFieldForm(
                 imeAction = ImeAction.Done,
             ),
             keyboardActions = KeyboardActions { act() },
-            singleLine = true,
-            shape = MaterialTheme.shapes.medium,
         )
         RemoteButton(button, act, kind = ButtonKind.Main, enabled = !isSending, isBusy = isSending)
     }
