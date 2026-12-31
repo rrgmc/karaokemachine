@@ -116,7 +116,6 @@ class ScreenPictures {
     fun theFavorites() {
         val store = bench.open(bench.road.address)
         compose.waitUntil(60_000) { store.songs.list.count > 0 }
-        val folder = word("mode-favorites")
         val songs = store.songs.list.songs.take(5)
         press("song-favorite")
         compose.waitUntil(20_000) { store.favorites.filing?.picker != null }
@@ -152,7 +151,7 @@ class ScreenPictures {
         store.scope.launch { store.songs.share?.read(code) }
         compose.waitUntil(20_000) { store.songs.share?.steps?.last() == ShareModel.Step.Confirm }
         save("share-confirm")
-        press("share-confirm-add", "folder" to folder)
+        press("share-confirm-add", "folder" to checkNotNull(store.songs.share).name)
         compose.waitUntil(20_000) { store.songs.share?.steps?.last() == ShareModel.Step.Done }
         save("share-done")
         compose.runOnUiThread { store.songs.closeShare() }
