@@ -1,5 +1,6 @@
 package com.rrgmc.karaokemachine.remotenative.screens
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -13,9 +14,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.rrgmc.karaokemachine.remotenative.R
 import com.rrgmc.karaokemachine.remotenative.app.AppTab
+import com.rrgmc.karaokemachine.remotenative.app.ListWidth
 import com.rrgmc.karaokemachine.remotenative.app.LocalHasSidebar
 import com.rrgmc.karaokemachine.remotenative.app.LocalStore
 import com.rrgmc.karaokemachine.remotenative.app.QueueRecord
@@ -51,12 +54,12 @@ fun QueueScreen() {
     val store = LocalStore.current
     TitledScreen(AppTab.Queue.title(store.words)) {
         val now = store.now
-        if (store.reach == Reach.Here && now != null) QueueList(store, now) else MachineAway()
+        if (store.reach == Reach.Here && now != null) ListWidth { QueueList(store, now, it) } else MachineAway()
     }
 }
 
 @Composable
-private fun QueueList(store: RemoteStore, now: NowCard) {
+private fun QueueList(store: RemoteStore, now: NowCard, side: Dp) {
     // The transport ends somebody's turn, so it is folded away again whenever the tab is left.
     var showsTransport by remember { mutableStateOf(false) }
     var showsWaiting by rememberSaveable { mutableStateOf(false) }
@@ -64,7 +67,7 @@ private fun QueueList(store: RemoteStore, now: NowCard) {
     val order = rememberReorder(scroll, store.queue, QueueRecord::id, store::dragQueue)
     val words = store.words
     val hasSidebar = LocalHasSidebar.current
-    LazyColumn(Modifier.fillMaxSize(), scroll) {
+    LazyColumn(Modifier.fillMaxSize(), scroll, PaddingValues(horizontal = side)) {
         if (!hasSidebar) {
             item("now") {
                 MiniTransport(

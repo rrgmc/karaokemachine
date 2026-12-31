@@ -1,6 +1,7 @@
 package com.rrgmc.karaokemachine.remotenative.songs
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -16,6 +17,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.rrgmc.karaokemachine.remotenative.app.BackButton
+import com.rrgmc.karaokemachine.remotenative.app.ListWidth
 import com.rrgmc.karaokemachine.remotenative.app.LocalHasSidebar
 import com.rrgmc.karaokemachine.remotenative.app.LocalStore
 import com.rrgmc.karaokemachine.remotenative.app.StepStack
@@ -78,20 +80,24 @@ private fun ListPage(
                 actions = { if (list.page?.folderName != null) ShareButton(model::openShare) },
             )
         }
-        Column((if (back == null) Modifier.windowInsetsPadding(top) else Modifier).windowInsetsPadding(edges)) {
-            SearchField(
-                list.filters.text,
-                when {
-                    list.artist != null || list.folder != null -> words("search-placeholder-songs")
-                    list.mode == BrowseMode.ARTISTS -> words("search-placeholder-artists")
-                    list.mode == BrowseMode.FAVORITES -> words("search-placeholder-favorites")
-                    else -> words("search-placeholder-songs")
-                },
-                words("search-clear"),
-                { text -> list.narrow { it.copy(text = text) } },
-                Modifier.padding(16.dp, 8.dp),
-            )
-            BrowseListView(list, model::openArtist, model::openFolder, header = header)
+        Box((if (back == null) Modifier.windowInsetsPadding(top) else Modifier).windowInsetsPadding(edges)) {
+            ListWidth { side ->
+                Column {
+                    SearchField(
+                        list.filters.text,
+                        when {
+                            list.artist != null || list.folder != null -> words("search-placeholder-songs")
+                            list.mode == BrowseMode.ARTISTS -> words("search-placeholder-artists")
+                            list.mode == BrowseMode.FAVORITES -> words("search-placeholder-favorites")
+                            else -> words("search-placeholder-songs")
+                        },
+                        words("search-clear"),
+                        { text -> list.narrow { it.copy(text = text) } },
+                        Modifier.padding(side + 16.dp, 8.dp),
+                    )
+                    BrowseListView(list, model::openArtist, model::openFolder, side = side, header = header)
+                }
+            }
         }
     }
 }

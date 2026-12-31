@@ -140,8 +140,11 @@ class HostAnEveningTest {
         compose.waitForIdle()
     }
 
+    /** Ends with the keyboard's own key: the page moves for the keyboard, and what is pressed next with it. */
     private fun type(box: String, text: String) {
-        bring(hasSetTextAction() and hasText(box)).performTextInput(text)
+        val field = bring(hasSetTextAction() and hasText(box))
+        field.performTextInput(text)
+        field.performImeAction()
     }
 
     /** Presses what says exactly this, wherever it is in the list. */

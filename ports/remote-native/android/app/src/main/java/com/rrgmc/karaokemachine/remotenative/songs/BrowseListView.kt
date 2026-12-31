@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -18,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.rrgmc.karaokemachine.remotenative.R
 import com.rrgmc.karaokemachine.remotenative.app.LocalStore
@@ -62,12 +64,13 @@ fun BrowseListView(
     openArtist: (String) -> Unit,
     openFolder: (FolderRow) -> Unit,
     modifier: Modifier = Modifier,
+    side: Dp = 0.dp,
     header: @Composable () -> Unit = {},
 ) {
     val focus = LocalFocusManager.current
     // The keyboard goes away when somebody looks through the rows.
     LaunchedEffect(list.scroll.isScrollInProgress) { if (list.scroll.isScrollInProgress) focus.clearFocus() }
-    LazyColumn(modifier.fillMaxSize(), list.scroll) {
+    LazyColumn(modifier.fillMaxSize(), list.scroll, PaddingValues(horizontal = side)) {
         item(contentType = "head") {
             Column(
                 Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp),

@@ -1,6 +1,7 @@
 package com.rrgmc.karaokemachine.remotenative.app
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
@@ -83,6 +84,15 @@ fun ColumnScreen(title: String, maxWidth: Dp, spacing: Dp = 16.dp, content: @Com
             content = content,
         )
     }
+}
+
+/**
+ * A list no wider than is easy to read, because a title and its buttons are at the two ends of a row. The
+ * [content] is told what is free at each side, and keeps it inside itself: a finger scrolls there too.
+ */
+@Composable
+fun ListWidth(content: @Composable (side: Dp) -> Unit) = BoxWithConstraints {
+    content(((maxWidth - 840.dp) / 2).coerceAtLeast(0.dp))
 }
 
 /** The heading of one part of a screen. */
