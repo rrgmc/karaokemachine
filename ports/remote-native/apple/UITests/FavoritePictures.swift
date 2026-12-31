@@ -47,8 +47,11 @@ extension ScreenPictures {
         app.buttons["fallback"].tap()
         paste("12345", app)
         try save("share-receive-refused")
-        app.textViews["paste-box"].tap()
-        app.textViews["paste-box"].typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 5))
+        // Another visit has an empty box.
+        back(app)
+        app.buttons["share-receive"].tap()
+        reveal(app.buttons["fallback"], app)
+        app.buttons["fallback"].tap()
         paste(code, app)
         XCTAssertTrue(app.buttons["share-add"].waitForExistence(timeout: 10))
         try save("share-confirm")

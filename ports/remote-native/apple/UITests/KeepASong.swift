@@ -53,6 +53,11 @@ final class KeepASong: XCTestCase {
         app.buttons["Remove from this folder"].firstMatch.tap()
         app.alerts.buttons["Remove from this folder"].tap()
         XCTAssertTrue(song("Song 1042").waitForNonExistence(timeout: 10), "and out of it")
+
+        // The next test has the same machine, and starts with an empty queue.
+        app.buttons["Queue"].firstMatch.tap()
+        app.buttons["Cancel this song"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Cancel this song"].firstMatch.waitForNonExistence(timeout: 10))
     }
 
     private func song(_ title: String) -> XCUIElement {
