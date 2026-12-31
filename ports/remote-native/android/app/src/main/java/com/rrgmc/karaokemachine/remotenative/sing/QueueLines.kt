@@ -21,10 +21,11 @@ import com.rrgmc.karaokemachine.remotenative.pieces.SwipeRow
 import kotlinx.coroutines.launch
 
 /**
- * Everybody's queue, as rows of a list. A phone that may change it drags a row, swipes it, or opens its ⋯
- * menu.
+ * Everybody's queue, as rows of a list. While [isEditing], a phone that may change the queue has the buttons
+ * for it on every row, and can drag a row or swipe it. Otherwise a row only says something, so that a finger
+ * that slips changes nobody's turn.
  */
-fun LazyListScope.everybodysQueue(store: RemoteStore, order: Reorder<QueueRecord>) {
+fun LazyListScope.everybodysQueue(store: RemoteStore, order: Reorder<QueueRecord>, isEditing: Boolean) {
     if (store.queue.isEmpty()) {
         item("empty") {
             val words = store.words
@@ -36,16 +37,17 @@ fun LazyListScope.everybodysQueue(store: RemoteStore, order: Reorder<QueueRecord
         }
         return
     }
+    val canChange = isEditing && store.offers.changeTheQueue
     items(order.rows, QueueRecord::id) { entry ->
-        val moves = if (store.offers.changeTheQueue) {
+        val moves = if (canChange) {
             with(order) { Modifier.moves(this@items, entry.id) }
         } else {
             Modifier.animateItem()
         }
-        val actions = store.actionsOn(entry)
+        val actions = if (canChange) store.actionsOn(entry) else emptyList()
         // *Remove* is the last of them.
         SwipeRow(actions.lastOrNull(), moves) {
-            QueueRow(entry.shown(store), store.words("row-actions-extra"), actions = actions)
+            QueueRow(entry.shown(store), actions = actions)
         }
         RowLine()
     }
@@ -62,7 +64,6 @@ fun WaitingSong.shown(store: RemoteStore) =
     QueueEntry(title, singer = Singer(singer, singerColor), mine = store.mine(singerId))
 
 private fun RemoteStore.actionsOn(entry: QueueRecord): List<RowAction> {
-    if (!offers.changeTheQueue) return emptyList()
     fun change(move: QueueMove): () -> Unit = { scope.launch { change(entry.id, move) } }
     return listOf(
         RowAction(

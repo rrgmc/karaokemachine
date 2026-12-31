@@ -3,8 +3,6 @@ package com.rrgmc.karaokemachine.remotenative.pieces
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
@@ -51,18 +49,15 @@ fun SingerMenu(
             style = MaterialTheme.typography.bodyMedium,
         )
         Box {
-            Button(
-                onClick = { isOpen = true },
+            Picker(
+                name(shown),
+                { isOpen = true },
                 Modifier.semantics {
                     contentDescription = label
                     stateDescription = shown.name
                     role = Role.DropdownList
                 },
-                colors = ButtonKind.Plain.colors(),
-            ) {
-                Text(name(shown))
-                Mark(R.drawable.icon_folded, Modifier.padding(start = 6.dp), size = 14.dp)
-            }
+            )
             DropdownMenu(isOpen, onDismissRequest = { isOpen = false }) {
                 singers.forEachIndexed { index, singer ->
                     DropdownMenuItem(

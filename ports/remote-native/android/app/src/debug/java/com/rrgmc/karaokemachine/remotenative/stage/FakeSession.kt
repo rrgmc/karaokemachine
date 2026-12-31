@@ -27,7 +27,6 @@ import com.rrgmc.karaokemachine.remotenative.core.SingerChange
 import com.rrgmc.karaokemachine.remotenative.core.SongAction
 import com.rrgmc.karaokemachine.remotenative.core.SongAnswer
 import com.rrgmc.karaokemachine.remotenative.core.TagChoice
-import com.rrgmc.karaokemachine.remotenative.core.Tone
 import com.rrgmc.karaokemachine.remotenative.core.Update
 import com.rrgmc.karaokemachine.remotenative.core.Words
 import java.lang.reflect.Proxy
@@ -71,6 +70,9 @@ open class FakeSession(private val words: Words) : SessionInterface by unwritten
     var language: String? = null
         private set
 
+    /** Whether the song lists show the extra buttons, as the phone remembers it. */
+    var showsExtras = false
+
     /** How often a screen was opened. */
     var opens = 0
         private set
@@ -111,6 +113,11 @@ open class FakeSession(private val words: Words) : SessionInterface by unwritten
     override fun place() = startingPlace
     override suspend fun keepPlace(request: BrowseRequest, row: Int) {
         places += ListPlace(request, row)
+    }
+
+    override fun extraActions() = showsExtras
+    override suspend fun showExtraActions(shown: Boolean) {
+        showsExtras = shown
     }
 
     override fun screenOpened() {

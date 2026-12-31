@@ -13,7 +13,6 @@ import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.isRoot
-import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performTouchInput
@@ -24,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import com.rrgmc.karaokemachine.remotenative.core.BrowseMode
 import com.rrgmc.karaokemachine.remotenative.core.Words
+import com.rrgmc.karaokemachine.remotenative.enableAndroidsChecks
 import com.rrgmc.karaokemachine.remotenative.host.HostModel
 import com.rrgmc.karaokemachine.remotenative.stage.FakeSession
 import com.rrgmc.karaokemachine.remotenative.stage.Stage
@@ -48,6 +48,10 @@ class ScreenAccessibilityTest(
 ) {
     enum class Screen(val open: (RemoteStore) -> Unit) {
         Songs({ it.show(BrowseMode.SONGS) }),
+        SongsWithEveryButton({
+            it.showExtras(true)
+            it.show(BrowseMode.SONGS)
+        }),
         Now({ it.show(AppTab.Now) }),
         Queue({ it.show(AppTab.Queue) }),
         Host({ it.hosting.part = HostModel.Part.Queue }),
@@ -92,7 +96,7 @@ class ScreenAccessibilityTest(
 
     @Test
     fun passesAndroidsChecks() {
-        compose.enableAccessibilityChecks()
+        compose.enableAndroidsChecks()
         show()
         eachPage { compose.onAllNodes(isRoot()).onFirst().tryPerformAccessibilityChecks() }
     }

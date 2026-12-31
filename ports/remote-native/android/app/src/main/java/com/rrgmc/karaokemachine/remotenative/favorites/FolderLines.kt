@@ -37,7 +37,7 @@ fun NotHere(lines: List<String>) {
     }
 }
 
-/** The entry of a song's ⋯ menu that takes it out of the [folder] that lists it. */
+/** The button of a song that takes it out of the [folder] that lists it. */
 fun RemoteStore.removal(song: SongRecord, folder: Long) =
     RowAction(words("song-unfavorite"), R.drawable.icon_close, isDestructive = true) {
         favorites.askToRemove(song, folder)

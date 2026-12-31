@@ -3,7 +3,6 @@ package com.rrgmc.karaokemachine.remotenative.host
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
@@ -19,9 +18,10 @@ import com.rrgmc.karaokemachine.remotenative.app.RemoteStore
 import com.rrgmc.karaokemachine.remotenative.core.RequestChange
 import com.rrgmc.karaokemachine.remotenative.core.WaitingSong
 import com.rrgmc.karaokemachine.remotenative.pieces.ButtonKind
+import com.rrgmc.karaokemachine.remotenative.pieces.CircleGap
 import com.rrgmc.karaokemachine.remotenative.pieces.ListHead
 import com.rrgmc.karaokemachine.remotenative.pieces.QueueRow
-import com.rrgmc.karaokemachine.remotenative.pieces.RoundButton
+import com.rrgmc.karaokemachine.remotenative.pieces.RowButton
 import com.rrgmc.karaokemachine.remotenative.pieces.RowLine
 import com.rrgmc.karaokemachine.remotenative.pieces.largeText
 import com.rrgmc.karaokemachine.remotenative.sing.shown
@@ -59,7 +59,7 @@ fun HostNothing(text: String) = Text(
 private fun HostRequest(song: WaitingSong) {
     val store = LocalStore.current
     val words = store.words
-    val row = @Composable { modifier: Modifier -> QueueRow(song.shown(store), "", modifier) }
+    val row = @Composable { modifier: Modifier -> QueueRow(song.shown(store), modifier) }
     val answers = @Composable {
         Answer(song, words("host-accept-next"), R.drawable.icon_up, ButtonKind.Soft, RequestChange.ACCEPT_NEXT)
         Answer(song, words("host-accept"), R.drawable.icon_plus, ButtonKind.Main, RequestChange.ACCEPT)
@@ -68,12 +68,12 @@ private fun HostRequest(song: WaitingSong) {
     if (largeText) {
         Column(Modifier.padding(bottom = 8.dp)) {
             row(Modifier)
-            Row(Modifier.padding(horizontal = 12.dp), Arrangement.spacedBy(8.dp)) { answers() }
+            Row(Modifier.padding(horizontal = 16.dp), Arrangement.spacedBy(CircleGap)) { answers() }
         }
     } else {
         Row(verticalAlignment = Alignment.CenterVertically) {
             row(Modifier.weight(1f))
-            Row(Modifier.padding(end = 16.dp).offset(x = 4.dp)) { answers() }
+            Row(Modifier.padding(end = 16.dp), Arrangement.spacedBy(CircleGap)) { answers() }
         }
     }
 }
@@ -82,7 +82,7 @@ private fun HostRequest(song: WaitingSong) {
 @Composable
 private fun Answer(song: WaitingSong, label: String, icon: Int, kind: ButtonKind, change: RequestChange) {
     val store = LocalStore.current
-    RoundButton(
+    RowButton(
         label,
         icon,
         { store.scope.launch { store.decide(song.id, change) } },

@@ -143,7 +143,8 @@ private fun BringForm(scroll: LazyListState, before: Int) {
 
 private fun LazyListScope.queue(store: RemoteStore, order: Reorder<QueueRecord>) {
     item("queue") { ListHead(store.words("tab-queue")) }
-    everybodysQueue(store, order)
+    // Always, and with no switch for it: to correct the queue is what this tab is for.
+    everybodysQueue(store, order, isEditing = true)
 }
 
 @Composable

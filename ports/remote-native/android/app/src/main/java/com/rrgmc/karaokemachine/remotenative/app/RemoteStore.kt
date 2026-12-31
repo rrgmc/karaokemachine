@@ -145,6 +145,10 @@ class RemoteStore(
         private set
     val isNetworkDenied: Boolean get() = network == NetworkAccess.Refused
 
+    /** Whether the rows of the song lists show their extra buttons. This phone remembers it. */
+    var showsExtras by mutableStateOf(false)
+        private set
+
     /** The tab on the screen. */
     var tab by mutableStateOf(AppTab.Songs)
         private set
@@ -192,6 +196,7 @@ class RemoteStore(
             hasSongs = session.packages().isNotEmpty()
             sessionWords = Wording(session.words())
             connection = session.connection()
+            showsExtras = session.extraActions()
             this.session = session
             session.follow(this)
             phase = Phase.Open
@@ -350,6 +355,12 @@ class RemoteStore(
         ask { it.setLanguage(tag) } ?: return
         sessionWords = Wording(session.words())
         songsChanged()
+    }
+
+    /** Shows or hides the extra buttons on the rows of every song list. */
+    fun showExtras(shown: Boolean) {
+        showsExtras = shown
+        scope.launch { ask { it.showExtraActions(shown) } }
     }
 
     /** The length of the queue, for the mark at its tab. None while the queue itself is not shown. */

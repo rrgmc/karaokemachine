@@ -17,22 +17,21 @@ import com.rrgmc.karaokemachine.remotenative.pieces.Transport
 internal object Samples {
     const val LONG_TITLE = "Quando a Chuva Voltar Pela Janela da Cozinha e Molhar Todas as Partituras"
     const val LONG_ARTIST = "Orquestra Popular dos Amigos do Bairro de Cima"
-    const val MORE = "More actions"
 
     val songLabels = SongRowLabels(
         queue = "Add to the queue",
         favorite = "Add to favorites",
         favorited = "In a favorites folder",
-        more = MORE,
+        link = "Find it on YouTube",
     )
 
-    val songActions = listOf(
+    val songExtras = listOf(
+        RowAction("Add for a singer", R.drawable.icon_person) {},
+        RowAction("Add with no singer", R.drawable.icon_plus_ring) {},
         RowAction("Play next", R.drawable.icon_up) {},
         RowAction("Tocar agora", R.drawable.icon_play, unavailable = "A máquina não está acessível.") {},
-        RowAction("Add with no singer", R.drawable.icon_plus_ring) {},
-        RowAction("Find it on YouTube", R.drawable.icon_youtube) {},
-        RowAction("Remove from this folder", R.drawable.icon_close, isDestructive = true) {},
     )
+    val songRemoval = RowAction("Remove from this folder", R.drawable.icon_close, isDestructive = true) {}
 
     val queueActions = listOf(
         RowAction("Move up", R.drawable.icon_up) {},

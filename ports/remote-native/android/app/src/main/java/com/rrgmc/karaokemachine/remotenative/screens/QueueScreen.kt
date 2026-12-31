@@ -1,6 +1,8 @@
 package com.rrgmc.karaokemachine.remotenative.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -27,6 +29,7 @@ import com.rrgmc.karaokemachine.remotenative.app.RemoteStore.Reach
 import com.rrgmc.karaokemachine.remotenative.app.TabPage
 import com.rrgmc.karaokemachine.remotenative.core.MySong
 import com.rrgmc.karaokemachine.remotenative.core.NowCard
+import com.rrgmc.karaokemachine.remotenative.pieces.ExtraSwitch
 import com.rrgmc.karaokemachine.remotenative.pieces.ListHead
 import com.rrgmc.karaokemachine.remotenative.pieces.MiniTransport
 import com.rrgmc.karaokemachine.remotenative.pieces.MySongRow
@@ -43,6 +46,7 @@ import com.rrgmc.karaokemachine.remotenative.sing.press
 import com.rrgmc.karaokemachine.remotenative.sing.shown
 import com.rrgmc.karaokemachine.remotenative.sing.transport
 import com.rrgmc.karaokemachine.remotenative.sing.withdraw
+import com.rrgmc.karaokemachine.remotenative.theme.palette
 import kotlinx.coroutines.launch
 
 /**
@@ -62,6 +66,8 @@ fun QueueScreen() {
 private fun QueueList(store: RemoteStore, now: NowCard, side: Dp) {
     // The transport ends somebody's turn, so it is folded away again whenever the tab is left.
     var showsTransport by remember { mutableStateOf(false) }
+    // So is this one: a phone that goes back into a pocket changes nobody's turn.
+    var isEditing by remember { mutableStateOf(false) }
     var showsWaiting by rememberSaveable { mutableStateOf(false) }
     val scroll = rememberLazyListState()
     val order = rememberReorder(scroll, store.queue, QueueRecord::id, store::dragQueue)
@@ -83,7 +89,12 @@ private fun QueueList(store: RemoteStore, now: NowCard, side: Dp) {
             }
         }
         ownSongs(store)
-        everybodysQueue(store, order)
+        val switch = store.offers.changeTheQueue && store.queue.isNotEmpty()
+        // The queue is everybody's, and under this phone's own songs it would read as more of them.
+        if (switch || store.hasOwnSongs) {
+            stickyHeader("all") { QueueHead(store, if (switch) isEditing else null) { isEditing = it } }
+        }
+        everybodysQueue(store, order, isEditing)
         waitingSongs(store, showsWaiting) { showsWaiting = it }
     }
 }
@@ -96,8 +107,22 @@ private fun LazyListScope.ownSongs(store: RemoteStore) {
         OwnSongRow(store, song, if (mine.several) song.singer else null)
         RowLine()
     }
-    // The queue is everybody's, and with no heading it would read as more of these.
-    item("all") { ListHead(words("mine-queue-heading")) }
+}
+
+private val RemoteStore.hasOwnSongs get() = mySongs?.songs?.isNotEmpty() == true
+
+/**
+ * The heading of everybody's queue, with the one ⋯ that shows the buttons of its rows. It stays while the queue
+ * scrolls under it. [isEditing] is none for a phone that may not change the queue.
+ */
+@Composable
+private fun QueueHead(store: RemoteStore, isEditing: Boolean?, edit: (Boolean) -> Unit) {
+    Row(Modifier.background(palette.screen)) {
+        ListHead(store.words("mine-queue-heading"), Modifier.weight(1f))
+        if (isEditing != null) {
+            ExtraSwitch(store.words("row-actions"), isEditing, edit, Modifier.padding(end = 16.dp, top = 12.dp))
+        }
+    }
 }
 
 @Composable
@@ -122,7 +147,7 @@ private fun LazyListScope.waitingSongs(store: RemoteStore, isOpen: Boolean, setO
     }
     if (isOpen) {
         items(store.waiting, { "waiting-${it.id}" }) { song ->
-            QueueRow(song.shown(store), "")
+            QueueRow(song.shown(store))
             RowLine()
         }
     }

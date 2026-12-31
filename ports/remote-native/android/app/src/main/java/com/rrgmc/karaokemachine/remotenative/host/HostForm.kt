@@ -12,8 +12,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -34,6 +32,7 @@ import com.rrgmc.karaokemachine.remotenative.app.LocalStore
 import com.rrgmc.karaokemachine.remotenative.app.RemoteStore
 import com.rrgmc.karaokemachine.remotenative.core.HostSinger
 import com.rrgmc.karaokemachine.remotenative.pieces.ButtonKind
+import com.rrgmc.karaokemachine.remotenative.pieces.RemoteField
 import com.rrgmc.karaokemachine.remotenative.pieces.RoundButton
 import com.rrgmc.karaokemachine.remotenative.pieces.RowLine
 import com.rrgmc.karaokemachine.remotenative.pieces.Song
@@ -53,7 +52,7 @@ fun LazyListScope.hostForm(store: RemoteStore, singers: List<HostSinger>) {
             val words = store.words
             SongRow(
                 Song(song.title, song.artist, "#${song.number}", song.duration),
-                SongRowLabels(words("host-add"), favorite = "", favorited = "", more = ""),
+                SongRowLabels(words("host-add"), favorite = "", favorited = ""),
                 queue = { store.scope.launch { model.add(song.number) } },
             )
             RowLine()
@@ -75,34 +74,30 @@ private fun HostBoxes(model: HostModel, singers: List<HostSinger>) {
         model.next = null
     }
     Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), Arrangement.spacedBy(8.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
+            RemoteField(
                 model.name,
                 { model.name = it },
                 Modifier.weight(1f).focusRequester(name),
-                label = { Text(words("host-singer")) },
-                placeholder = { Text(words("host-singer-placeholder")) },
+                label = words("host-singer"),
+                placeholder = words("host-singer-placeholder"),
                 keyboardOptions = KeyboardOptions(
                     KeyboardCapitalization.Words, autoCorrectEnabled = false, imeAction = ImeAction.Next,
                 ),
                 keyboardActions = KeyboardActions { song.requestFocus() },
-                singleLine = true,
-                shape = MaterialTheme.shapes.medium,
             )
             Names(singers.filter { it.named }, model::pick)
         }
-        OutlinedTextField(
+        RemoteField(
             model.text,
             model::type,
             Modifier.fillMaxWidth().focusRequester(song),
-            label = { Text(words("host-song")) },
-            placeholder = { Text(words("host-song-placeholder")) },
+            label = words("host-song"),
+            placeholder = words("host-song-placeholder"),
             keyboardOptions = KeyboardOptions(
                 KeyboardCapitalization.None, autoCorrectEnabled = false, imeAction = ImeAction.Search,
             ),
             keyboardActions = KeyboardActions { focus.clearFocus() },
-            singleLine = true,
-            shape = MaterialTheme.shapes.medium,
         )
     }
 }
@@ -112,8 +107,7 @@ private fun HostBoxes(model: HostModel, singers: List<HostSinger>) {
 private fun Names(singers: List<HostSinger>, pick: (String) -> Unit) {
     if (singers.isEmpty()) return
     var isOpen by remember { mutableStateOf(false) }
-    // Beside the box, whose label stands over its edge.
-    Box(Modifier.padding(top = 8.dp)) {
+    Box {
         RoundButton(
             LocalStore.current.words("host-singers"),
             R.drawable.icon_person,

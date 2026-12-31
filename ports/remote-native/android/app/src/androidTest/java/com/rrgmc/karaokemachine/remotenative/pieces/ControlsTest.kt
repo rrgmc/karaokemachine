@@ -6,20 +6,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
-import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
-import androidx.compose.ui.test.performTouchInput
 import com.rrgmc.karaokemachine.remotenative.R
 import com.rrgmc.karaokemachine.remotenative.theme.RemoteTheme
 import kotlinx.coroutines.CompletableDeferred
@@ -97,43 +94,25 @@ class ControlsTest {
     }
 
     @Test
-    fun aLongPressOpensTheMenuOfTheRow() {
+    fun aRowsButtonsNameTheirSongForTalkBack() {
         var moved = false
-        compose.setContent {
-            RemoteTheme {
-                SongRow(
-                    Song("Harbor", number = "#12"),
-                    SongRowLabels("", "", "", "More actions"),
-                    actions = listOf(RowAction("Play next", R.drawable.icon_up) { moved = true }),
-                )
-            }
-        }
-        compose.onNodeWithContentDescription("Harbor, #12").performTouchInput { longClick() }
-        compose.onNodeWithText("Play next").performClick()
-        compose.onNodeWithText("Play next").assertDoesNotExist()
-        assertTrue(moved)
-    }
-
-    @Test
-    fun aRowOffersItsMenuToTalkBackWithoutWhatIsRefused() {
         compose.setContent {
             RemoteTheme {
                 QueueRow(
                     QueueEntry("Harbor", 3),
-                    "More actions",
                     actions = listOf(
-                        RowAction("Move up", R.drawable.icon_up) {},
+                        RowAction("Move up", R.drawable.icon_up) { moved = true },
                         RowAction("Move down", R.drawable.icon_down, isEnabled = false) {},
                         RowAction("Remove", R.drawable.icon_close, unavailable = "It plays already.") {},
                     ),
                 )
             }
         }
-        compose.onNodeWithContentDescription("3, Harbor").assert(
-            SemanticsMatcher("offers to move up alone") { node ->
-                node.config.getOrNull(SemanticsActions.CustomActions)?.map { it.label } == listOf("Move up")
-            },
-        )
+        compose.onNodeWithContentDescription("3, Harbor").assertExists()
+        compose.onNodeWithContentDescription("Move down, Harbor").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("Remove, Harbor").assertIsNotEnabled().assert(says("It plays already."))
+        compose.onNodeWithContentDescription("Move up, Harbor").performClick()
+        assertTrue(moved)
     }
 
     @Test

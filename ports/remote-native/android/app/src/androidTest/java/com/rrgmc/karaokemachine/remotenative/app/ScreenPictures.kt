@@ -4,21 +4,17 @@ import android.graphics.Bitmap
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.onFirst
-import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipeUp
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -68,8 +64,8 @@ class ScreenPictures {
         Espresso.closeSoftKeyboard()
         // Before the song is asked for, because a question takes the place of the row's buttons.
         compose.pressAtRest(hasContentDescription(word("row-actions-extra")))
-        save("songs-menu")
-        Espresso.pressBack()
+        save("songs-extras")
+        compose.pressAtRest(hasContentDescription(word("row-actions-extra")))
         // The question, when the song is in the queue already, and else the answer.
         compose.pressAtRest(hasContentDescription(word("song-queue")))
         save("songs-added")
@@ -98,6 +94,11 @@ class ScreenPictures {
         }
         tab("tab-queue")
         save("queue")
+        val switch = compose.onAllNodes(hasContentDescription(word("row-actions")))
+        if (switch.fetchSemanticsNodes().isNotEmpty()) {
+            switch.onFirst().performClick()
+            save("queue-changing")
+        }
         val transport = compose.onAllNodes(hasContentDescription(word("transport-show")))
         if (transport.fetchSemanticsNodes().isNotEmpty()) {
             transport.onFirst().performClick()
@@ -107,9 +108,6 @@ class ScreenPictures {
         save("setup")
         compose.onNodeWithText(word("access-level")).performScrollTo()
         save("setup-singers")
-        compose.onNodeWithText(word("tab-packages")).performScrollTo()
-        compose.onAllNodes(hasScrollAction()).onLast().performTouchInput { swipeUp() }
-        save("setup-packages")
         compose.onNodeWithText(word("language-picker")).performScrollTo()
         save("setup-language")
     }
@@ -174,8 +172,6 @@ class ScreenPictures {
         compose.runOnUiThread { store.songs.openFolder(store.songs.list.folders.first()) }
         compose.waitUntil(20_000) { store.songs.opened?.count == songs.size }
         save("favorites-folder")
-        press("row-actions-extra")
-        save("favorites-menu")
         press("song-unfavorite")
         save("favorites-remove")
         compose.runOnUiThread { store.favorites.keep() }

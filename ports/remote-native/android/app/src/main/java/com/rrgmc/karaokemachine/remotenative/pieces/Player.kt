@@ -3,6 +3,7 @@ package com.rrgmc.karaokemachine.remotenative.pieces
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -283,10 +284,15 @@ private fun StepRow(
                 Modifier.semantics { contentDescription = "${step.label}, ${step.reset}" }.refused(noSong),
                 ButtonKind.Plain,
                 enabled,
+                // So that the label, this and the pill have one line on a phone with larger text.
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
             )
         }
         if (largeText) {
-            Column(horizontalAlignment = Alignment.End) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalAlignment = Alignment.End,
+            ) {
                 Stepper(step, enabled, noSong, down, up)
                 back()
             }
@@ -308,18 +314,18 @@ private fun Stepper(step: Player.Step, enabled: Boolean, noSong: String?, down: 
     val value = Modifier.semantics { stateDescription = noSong ?: step.value }
     Surface(shape = CircleShape, color = palette.surface) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            RoundButton(step.down, R.drawable.icon_minus, down, value, ButtonKind.Soft, enabled)
+            RoundButton(step.down, R.drawable.icon_minus, down, value, ButtonKind.Soft, enabled, circle = LargeCircle)
             Text(
                 step.value,
                 Modifier
-                    .widthIn(min = 56.dp.withText())
+                    .widthIn(min = 56.dp)
                     .clearAndSetSemantics { contentDescription = "${step.label}, ${step.value}" },
                 color = if (enabled) palette.text else palette.text.copy(alpha = 0.4f),
                 fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center,
                 style = MaterialTheme.typography.bodyLarge,
             )
-            RoundButton(step.up, R.drawable.icon_plus, up, value, ButtonKind.Soft, enabled)
+            RoundButton(step.up, R.drawable.icon_plus, up, value, ButtonKind.Soft, enabled, circle = LargeCircle)
         }
     }
 }
