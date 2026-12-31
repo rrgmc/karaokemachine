@@ -9,6 +9,8 @@
 #   tools/port/remote-native/apple/app-test.sh --pictures <folder> [simulator]
 #                                                                    # a picture of each screen instead
 #
+# LOOKS="largest side" takes those pictures alone, of light, dark, largest and side.
+#
 # It compiles the Swift and not the Rust core, so run build.sh first. The machine it talks to is
 # `km-api`'s double on a loopback port, or the one that MACHINE names. A simulator that was off is
 # turned off again.
@@ -70,7 +72,8 @@ fi
 dist_step "testing the app on $name"
 log="$PORT/build/xcodebuild-test.log"
 # `TEST_RUNNER_` is how xcodebuild passes a variable to the tests.
-if ! TEST_RUNNER_MACHINE="$MACHINE" TEST_RUNNER_PICTURES="$pictures" xcodebuild \
+if ! TEST_RUNNER_MACHINE="$MACHINE" TEST_RUNNER_PICTURES="$pictures" \
+     TEST_RUNNER_LOOKS="${LOOKS:-}" xcodebuild \
       -project "$PORT/KaraokeRemoteNative.xcodeproj" \
       -scheme KaraokeRemoteNative \
       -destination "platform=iOS Simulator,id=$id" \

@@ -21,7 +21,8 @@ final class ScreenPictures: XCTestCase {
         XCUIDevice.shared.appearance = .light
         try await machine.startAnEvening()
 
-        for look in ["light", "dark", "largest", "side"] {
+        let looks = ProcessInfo.processInfo.environment["LOOKS"].flatMap { $0.isEmpty ? nil : $0 }
+        for look in (looks ?? "light dark largest side").split(separator: " ").map(String.init) {
             self.look = look
             XCUIDevice.shared.orientation = look == "side" ? .landscapeLeft : .portrait
             var arguments = ["-AppleLanguages", isPortuguese ? "(pt-BR)" : "(en)"]
