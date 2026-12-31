@@ -648,6 +648,7 @@ native-demo-busy = A demo song can start only when nothing plays and the queue i
 native-transport-hide = Hide controls
 native-several-found = More than one karaoke machine was found. Select yours.
 native-cancel = Cancel
+native-close = Close
 native-code-forget = Forget the code
 native-language-device = Same as this device
 native-player-show = Show the player

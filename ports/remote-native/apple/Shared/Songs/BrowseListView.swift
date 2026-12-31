@@ -190,6 +190,12 @@ struct SongLine: View {
             actions.append(
                 RowAction(title: words("song-plain"), icon: .plusRing, unavailable: away) { add(.plain) })
         }
+        if store.offers.runTheNight {
+            actions.append(
+                RowAction(title: words("song-for-singer"), icon: .person, unavailable: away) {
+                    store.addForSinger(song)
+                })
+        }
         if let link = song.youtubeUrl.flatMap(URL.init) {
             actions.append(RowAction(title: words("youtube-link"), icon: .youtube) { openURL(link) })
         }

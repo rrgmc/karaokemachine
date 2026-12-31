@@ -41,6 +41,12 @@ final class SongsModel {
         artist?.again()
     }
 
+    /// Shows one of the lists, with nothing open over it.
+    func show(_ mode: BrowseMode) {
+        path = []
+        list.show(mode)
+    }
+
     /// Keeps the place a moment after the last change of it. A list that is being scrolled changes it
     /// with every row.
     func placeChanged() {

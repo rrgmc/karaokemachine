@@ -1,0 +1,177 @@
+import KmRemoteNative
+import SwiftUI
+
+/// An entry of the sidebar. The three lists of the Songs tab are entries of their own, and there is none
+/// for the player, which stands along the bottom.
+enum SidebarEntry: Hashable {
+    case list(BrowseMode)
+    case screen(AppTab)
+
+    /// The entries of a phone that reaches these tabs.
+    static func entries(_ tabs: [AppTab]) -> [SidebarEntry] {
+        tabs.flatMap { tab -> [SidebarEntry] in
+            switch tab {
+            case .songs: [.list(.songs), .list(.artists)]
+            case .now: []
+            case .queue, .host, .setup: [.screen(tab)]
+            }
+        }
+    }
+
+    /// The entry of the screen that is shown. The queue stands in for *Now*, which only the tabs have.
+    static func shown(_ tab: AppTab, _ list: BrowseMode) -> SidebarEntry {
+        switch tab {
+        case .songs: .list(list)
+        case .now: .screen(.queue)
+        case .queue, .host, .setup: .screen(tab)
+        }
+    }
+
+    var icon: ImageResource {
+        switch self {
+        case .list(.songs): .search
+        case .list(.artists): .person
+        case .list(.favorites): .star
+        case .screen(let tab): tab.icon
+        }
+    }
+
+    func title(_ words: Wording) -> String {
+        switch self {
+        case .list(let mode): mode.title(words)
+        case .screen(let tab): tab.title(words)
+        }
+    }
+}
+
+extension BrowseMode {
+    func title(_ words: Wording) -> String {
+        switch self {
+        case .songs: words("mode-songs")
+        case .artists: words("mode-artists")
+        case .favorites: words("mode-favorites")
+        }
+    }
+}
+
+/// The whole app in a wide window: the screens in a sidebar, and the player along the bottom, with its
+/// full card one tap away. It is the iPad's layout and the Mac's.
+struct SidebarLayout: View {
+    let store: RemoteStore
+    let screens: ScreenModels
+
+    @State private var showsPlayer = false
+
+    var body: some View {
+        VStack(spacing: 0) {
+            NavigationSplitView(columnVisibility: .constant(.all)) {
+                sidebar
+            } detail: {
+                (store.tab == .now ? AppTab.queue : store.tab).screen(screens)
+            }
+            .navigationSplitViewStyle(.balanced)
+            if store.reach == .here, let now = store.now { player(now) }
+        }
+        .environment(\.hasSidebar, true)
+        .tint(Color(.action))
+        .sheet(isPresented: $showsPlayer) {
+            PlayerSheet().environment(store)
+        }
+    }
+
+    private var sidebar: some View {
+        let shown = SidebarEntry.shown(store.tab, screens.songs?.list.mode ?? .songs)
+        return List(selection: Binding<SidebarEntry?> { shown } set: { if let entry = $0 { open(entry) } }) {
+            ForEach(SidebarEntry.entries(store.tabs), id: \.self) { entry in
+                HStack(spacing: 8) {
+                    Label { Text(verbatim: entry.title(store.words)) } icon: { Image(entry.icon) }
+                    Spacer(minLength: 0)
+                    if entry == .screen(.queue), store.queueCount > 0 { CountBadge(count: store.queueCount) }
+                }
+                .tag(entry)
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("sidebar-\(entry.name)")
+            }
+        }
+        .listStyle(.sidebar)
+        .navigationSplitViewColumnWidth(min: 200, ideal: 240, max: 320)
+    }
+
+    private func open(_ entry: SidebarEntry) {
+        switch entry {
+        case .list(let mode):
+            // Another list on the same tab is another screen too.
+            if store.tab == .songs { store.screenOpened() }
+            store.show(mode)
+        case .screen(let tab):
+            store.tab = tab
+        }
+    }
+
+    private func player(_ now: NowCard) -> some View {
+        let words = store.words
+        return PlayerBar(
+            now: NowPlaying(now, words: words),
+            position: Position(store.position ?? now.position, words: words),
+            transport: Transport(now, offers: store.offers, words: words),
+            openLabel: words("native-player-show"), open: { showsPlayer = true }, act: store.press)
+    }
+}
+
+extension SidebarEntry {
+    /// For a test.
+    fileprivate var name: String {
+        switch self {
+        case .list(let mode): "\(mode)"
+        case .screen(let tab): "\(tab)"
+        }
+    }
+}
+
+/// How many songs are in the queue, in the blue of what can be pressed: red would mean that something is
+/// wrong.
+private struct CountBadge: View {
+    let count: Int
+
+    var body: some View {
+        Text(verbatim: "\(count)")
+            .font(.footnote.weight(.semibold).monospacedDigit())
+            .foregroundStyle(Color(.onAction))
+            .padding(.horizontal, 8)
+            .padding(.vertical, 2)
+            .background(Color(.action), in: .capsule)
+    }
+}
+
+/// The whole player card, over whatever screen is open.
+private struct PlayerSheet: View {
+    @Environment(RemoteStore.self) private var store
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            NowCardView()
+                .background(Color(.screen))
+                .navigationTitle(Text(verbatim: store.words("tab-now")))
+                #if os(iOS)
+                .navigationBarTitleDisplayMode(.inline)
+                #endif
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button { dismiss() } label: { Text(verbatim: store.words("native-close")) }
+                    }
+                }
+        }
+        // A sheet stands over the app's banners.
+        .banners(connection: nil, notice: store.notice)
+        #if os(macOS)
+        .frame(minWidth: 480, minHeight: 480)
+        #endif
+    }
+}
+
+extension EnvironmentValues {
+    /// Whether the window has the sidebar and the player bar, so that no screen draws a second way to the
+    /// lists or a second player.
+    @Entry var hasSidebar = false
+}

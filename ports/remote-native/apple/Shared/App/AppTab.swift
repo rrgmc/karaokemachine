@@ -24,12 +24,12 @@ enum AppTab: CaseIterable, Hashable {
         }
     }
 
-    @MainActor @ViewBuilder var screen: some View {
+    @MainActor @ViewBuilder func screen(_ screens: ScreenModels) -> some View {
         switch self {
-        case .songs: SongsScreen()
+        case .songs: SongsScreen(screens: screens)
         case .now: NowScreen()
         case .queue: QueueScreen()
-        case .host: HostScreen()
+        case .host: HostScreen(model: screens.host)
         case .setup: SetupScreen()
         }
     }

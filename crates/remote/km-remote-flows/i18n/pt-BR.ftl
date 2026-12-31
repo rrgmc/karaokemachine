@@ -569,6 +569,7 @@ native-demo-busy = Uma música de demonstração só pode começar quando nada e
 native-transport-hide = Ocultar controles
 native-several-found = Foi encontrada mais de uma máquina de karaokê. Escolha a sua.
 native-cancel = Cancelar
+native-close = Fechar
 native-code-forget = Esquecer o código
 native-language-device = Igual ao aparelho
 native-player-show = Mostrar o player

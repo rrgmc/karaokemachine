@@ -4,9 +4,20 @@ import SwiftUI
 struct RootView: View {
     let store: RemoteStore
     /// Opens the session again, after it could not be opened.
-    var retry: () -> Void = {}
+    let retry: () -> Void
 
     @Environment(\.scenePhase) private var scene
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var width
+    @Environment(\.verticalSizeClass) private var height
+    #endif
+    @State private var screens: ScreenModels
+
+    init(store: RemoteStore, retry: @escaping () -> Void = {}) {
+        self.store = store
+        self.retry = retry
+        _screens = State(initialValue: ScreenModels(store: store))
+    }
 
     var body: some View {
         content
@@ -36,44 +47,34 @@ struct RootView: View {
         case .open where !store.hasSongs:
             FirstStartScreen()
         case .open:
-            Tabs(store: store)
+            if isWide { SidebarLayout(store: store, screens: screens) } else { Tabs(store: store, screens: screens) }
         }
+    }
+
+    /// Whether there is room for the sidebar. An iPad in a narrow split window has the tabs of a phone, and
+    /// so has a large phone on its side, which is as wide and has no height for the player bar.
+    private var isWide: Bool {
+        #if os(iOS)
+        width == .regular && height == .regular
+        #else
+        true
+        #endif
     }
 }
 
 private struct Tabs: View {
     @Bindable var store: RemoteStore
+    let screens: ScreenModels
 
     var body: some View {
         TabView(selection: $store.tab) {
             ForEach(store.tabs, id: \.self) { tab in
-                tab.screen
+                tab.screen(screens)
                     .tabItem { Label { Text(verbatim: tab.title(store.words)) } icon: { Image(tab.icon) } }
-                    .badge(tab == .queue && store.reach == .here ? store.queue.count : 0)
+                    .badge(tab == .queue ? store.queueCount : 0)
                     .tag(tab)
             }
         }
         .tint(Color(.action))
-    }
-}
-
-/// A tab whose screen is not built yet.
-struct NotReadyScreen: View {
-    let tab: AppTab
-
-    @Environment(RemoteStore.self) private var store
-
-    var body: some View {
-        NavigationStack {
-            ScrollView {
-                EmptyState(
-                    icon: tab.icon, message: store.words("native-not-ready"),
-                    hint: store.words("native-not-ready-hint")
-                )
-                .padding(16)
-            }
-            .background(Color(.screen))
-            .screenTitle(tab.title(store.words))
-        }
     }
 }

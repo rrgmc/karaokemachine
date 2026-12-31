@@ -66,7 +66,14 @@ struct AccessSection: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("access-level")
                 }
-                if access.takesACode {
+                if access.level != access.room {
+                    // An empty code takes back what a code gave.
+                    Button { Task { _ = await store.enterCode("") } } label: {
+                        Text(verbatim: words("native-code-forget"))
+                    }
+                    .buttonStyle(.remote(.plain, .field))
+                    .accessibilityIdentifier("code-forget")
+                } else if access.takesACode {
                     UnfoldingForm(title: words("access-code-open"), isOpen: $isEntering) {
                         OneFieldForm(
                             label: words("access-code"), example: words("access-code-placeholder"),

@@ -144,6 +144,7 @@ const ALL_MESSAGE_IDS: &[&str] = &[
     "native-demo-busy",
     "native-transport-hide",
     "native-cancel",
+    "native-close",
     "native-code-forget",
     "native-language-device",
     "native-player-show",

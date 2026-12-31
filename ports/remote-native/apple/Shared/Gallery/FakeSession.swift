@@ -29,6 +29,9 @@ final class FakeSession: Session, @unchecked Sendable {
     var withdrawn: (@Sendable (Int64) async throws -> WithdrawAnswer)!
     var named: (@Sendable (String) async throws -> NamingAnswer)!
     var chosen: (@Sendable (Int64) async throws -> PhoneSingers)!
+    var hosted: (@Sendable (HostPress) async throws -> HostAnswer)!
+    var hostAdded: (@Sendable (Int32, String) async throws -> Said)!
+    var hostFound: (@Sendable (String) async throws -> [SongRecord])!
     var coded: (@Sendable (String) async throws -> CodeAnswer)!
 
     private let lock = NSLock()
@@ -36,6 +39,14 @@ final class FakeSession: Session, @unchecked Sendable {
     private var placesHeld: [ListPlace] = []
     private var resumesHeld = 0
     private var opensHeld = 0
+
+    /// A press of the host's.
+    enum HostPress: Equatable {
+        case request(Int64, RequestChange)
+        case singer(Int64, SingerChange)
+        case accept(Bool)
+        case goOn, new
+    }
 
     init() { super.init(noHandle: NoHandle()) }
 
@@ -51,7 +62,7 @@ final class FakeSession: Session, @unchecked Sendable {
     var card: MachineCard {
         MachineCard(
             connection: held, how: how, stays: false, songs: "394 songs saved on this device",
-            canSearch: canSearch)
+            canSearch: canSearch, webPage: held.address, songBook: nil)
     }
 
     /// Tells the store something, as the core does.
@@ -61,6 +72,7 @@ final class FakeSession: Session, @unchecked Sendable {
     }
 
     var languages = ["en"]
+    private var chosenTag: String?
     override func words() -> Words { Words.forLanguages(languages: languages) }
     override func connection() -> Connection { held }
     override func follow(listener: any SessionListener) throws { lock.withLock { listenerHeld = listener } }
@@ -96,6 +108,26 @@ final class FakeSession: Session, @unchecked Sendable {
     override func addSinger(name: String) async throws -> NamingAnswer { try await named(name) }
     override func chooseSinger(id: Int64) async throws -> PhoneSingers { try await chosen(id) }
     override func enterCode(code: String) async throws -> CodeAnswer { try await coded(code) }
+    override func changeRequest(request: Int64, change: RequestChange) async throws -> HostAnswer {
+        try await hosted(.request(request, change))
+    }
+    override func changeSinger(singer: Int64, change: SingerChange) async throws -> HostAnswer {
+        try await hosted(.singer(singer, change))
+    }
+    override func acceptRequests(accepting: Bool) async throws -> HostAnswer {
+        try await hosted(.accept(accepting))
+    }
+    override func continueEvening() async throws -> HostAnswer { try await hosted(.goOn) }
+    override func newEvening() async throws -> HostAnswer { try await hosted(.new) }
+    override func hostSongs(text: String) async throws -> [SongRecord] { try await hostFound(text) }
+    override func hostAdd(number: Int32, singer: String) async throws -> Said {
+        try await hostAdded(number, singer)
+    }
+    override func chosenLanguage() -> String? { chosenTag }
+    override func setLanguage(tag: String?) async throws {
+        chosenTag = tag
+        languages = [tag ?? "en"]
+    }
     override func place() -> ListPlace? { startingPlace }
     override func keepPlace(request: BrowseRequest, row: Int32) async throws {
         lock.withLock { placesHeld.append(ListPlace(request: request, row: row)) }

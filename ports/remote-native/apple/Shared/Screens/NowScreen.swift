@@ -8,26 +8,33 @@ struct NowScreen: View {
 
     var body: some View {
         NavigationStack {
-            Group {
-                if store.reach == .here, let now = store.now {
-                    ScrollView {
-                        PlayerCard(
-                            model: .init(
-                                now, position: store.position ?? now.position, offers: store.offers,
-                                words: store.words),
-                            act: store.press
-                        )
-                        .frame(maxWidth: 560)
-                        .padding(16)
-                        .frame(maxWidth: .infinity)
-                    }
-                } else {
-                    MachineAway()
-                }
+            NowCardView()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Color(.screen))
+                .screenTitle(store.words("tab-now"))
+        }
+    }
+}
+
+/// The player card of the machine, for a screen and for the sheet over the sidebar.
+struct NowCardView: View {
+    @Environment(RemoteStore.self) private var store
+
+    var body: some View {
+        if store.reach == .here, let now = store.now {
+            ScrollView {
+                PlayerCard(
+                    model: .init(
+                        now, position: store.position ?? now.position, offers: store.offers,
+                        words: store.words),
+                    act: store.press
+                )
+                .frame(maxWidth: 560)
+                .padding(16)
+                .frame(maxWidth: .infinity)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Color(.screen))
-            .screenTitle(store.words("tab-now"))
+        } else {
+            MachineAway()
         }
     }
 }

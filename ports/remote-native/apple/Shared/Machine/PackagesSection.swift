@@ -8,15 +8,20 @@ struct PackagesSection: View {
 
     var body: some View {
         let words = store.words
-        VStack(alignment: .leading, spacing: 8) {
-            SectionTitle(text: words("tab-packages"))
-            Text(verbatim: words("packages-shown-hint"))
-                .font(.footnote)
-                .foregroundStyle(Color(.textDim))
-                .fixedSize(horizontal: false, vertical: true)
-            ForEach(packages, id: \.id) { package in
-                row(package)
-                RowLine()
+        Group {
+            // With one package there is nothing to choose.
+            if packages.count > 1 {
+                VStack(alignment: .leading, spacing: 8) {
+                    SectionTitle(text: words("tab-packages"))
+                    Text(verbatim: words("packages-shown-hint"))
+                        .font(.footnote)
+                        .foregroundStyle(Color(.textDim))
+                        .fixedSize(horizontal: false, vertical: true)
+                    ForEach(packages, id: \.id) { package in
+                        row(package)
+                        RowLine()
+                    }
+                }
             }
         }
         // Again after the machine's list changed.

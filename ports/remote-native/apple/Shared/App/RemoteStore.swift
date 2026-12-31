@@ -54,7 +54,9 @@ final class RemoteStore {
     private(set) var waiting: [WaitingSong] = []
     private(set) var singers: PhoneSingers?
     private(set) var mySongs: MySongs?
-    private(set) var host: HostLists?
+    private var evening = Held<HostLists?>(nil)
+    /// The evening as the host sees it. None below the host level.
+    var host: HostLists? { evening.shown }
     private(set) var access: AccessState?
     private(set) var copying = CopyProgress.idle
 
@@ -67,8 +69,12 @@ final class RemoteStore {
 
     /// The tab on the screen.
     var tab = AppTab.songs {
-        didSet { if tab != oldValue { session?.screenOpened() } }
+        didSet { if tab != oldValue { screenOpened() } }
     }
+    /// The list that another tab wants on the Songs tab, until it is there.
+    var askedMode: BrowseMode?
+    /// A song that somebody sent from the Songs tab to the host's form, which takes it from here.
+    var songForHost: SongRecord?
 
     private(set) var notice: Notice?
     /// The strip at the top of the tabs, or none while the machine answers.
@@ -122,6 +128,9 @@ final class RemoteStore {
         session.resume()
     }
 
+    /// Another screen is in front. The machine is asked again what this phone may do.
+    func screenOpened() { session?.screenOpened() }
+
     // MARK: Asking
 
     /// Asks the session for something, and shows the sentence when it fails.
@@ -145,6 +154,20 @@ final class RemoteStore {
     /// Makes every list of songs read its rows again: after another package choice, a favorite or a
     /// language.
     func songsChanged() { songsVersion += 1 }
+
+    /// Goes to one of the lists of the Songs tab.
+    func show(_ mode: BrowseMode) {
+        askedMode = mode
+        tab = .songs
+    }
+
+    /// Chooses the app's language, or follows the device with none. The session tells everything that
+    /// holds a sentence again.
+    func setLanguage(_ tag: String?) async {
+        guard let session, await ask({ try await $0.setLanguage(tag: tag) }) != nil else { return }
+        words = Wording(session.words())
+        songsChanged()
+    }
 
     // MARK: Saying
 
@@ -188,6 +211,20 @@ final class RemoteStore {
         release { $0.line.release() }
     }
 
+    /// A press of the host's. `expected` is the evening that it leads to, where that is known already.
+    @discardableResult
+    func changeEvening(
+        expecting expected: HostLists? = nil, _ work: @MainActor (Session) async throws -> HostAnswer
+    ) async -> HostAnswer? {
+        let before = host
+        evening.press(expecting: expected.map(Optional.some))
+        let answer = await ask(work)
+        evening.answer(connection.online ? answer?.lists ?? before : before)
+        if let said = answer?.said { say(said) }
+        release { $0.evening.release() }
+        return answer
+    }
+
     private func release(_ held: @escaping @MainActor (RemoteStore) -> Void) {
         _ = after(waits.settling, held)
     }
@@ -205,6 +242,9 @@ final class RemoteStore {
         if isLost { return strip == nil ? .trying : .lost }
         return now?.online == true ? .here : strip == nil ? .trying : .lost
     }
+
+    /// The length of the queue, for the mark beside its name. None while the queue itself is not shown.
+    var queueCount: Int { reach == .here ? queue.count : 0 }
 
     private func connectionChanged() {
         if connection.online {
@@ -288,7 +328,7 @@ extension RemoteStore: SessionListener {
         case .mySongs(let mine):
             mySongs = mine
         case .host(let host):
-            self.host = host
+            evening.hear(host)
         case .access(let access):
             self.access = access
             if !tabs.contains(tab) { tab = .songs }
