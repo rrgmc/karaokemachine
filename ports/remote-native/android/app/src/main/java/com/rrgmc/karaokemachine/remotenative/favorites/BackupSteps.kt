@@ -13,6 +13,7 @@ import com.rrgmc.karaokemachine.remotenative.app.LocalStore
 import com.rrgmc.karaokemachine.remotenative.app.StepScreen
 import com.rrgmc.karaokemachine.remotenative.app.StepStack
 import com.rrgmc.karaokemachine.remotenative.core.BackupFile
+import com.rrgmc.karaokemachine.remotenative.core.BrowseMode
 import com.rrgmc.karaokemachine.remotenative.pieces.ButtonKind
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -112,7 +113,7 @@ private fun Done(model: BackupModel) {
     restored.notes.forEach { StepNote(it) }
     Wide(words("backup-open-favorites"), ButtonKind.Main) {
         model.close()
-        store.showFavorites()
+        store.show(BrowseMode.FAVORITES)
     }
     StepNote(words("backup-unchanged"))
 }

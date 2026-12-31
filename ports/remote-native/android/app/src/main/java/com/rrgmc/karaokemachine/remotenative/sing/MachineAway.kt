@@ -26,7 +26,7 @@ fun MachineAway() {
     Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         if (store.reach == Reach.Lost) {
             EmptyState(
-                R.drawable.icon_close,
+                R.drawable.icon_alert,
                 words("banner-unreachable"),
                 hint = words("native-lost-hint"),
                 offer = Offer(words("native-try-again"), store::tryAgain),

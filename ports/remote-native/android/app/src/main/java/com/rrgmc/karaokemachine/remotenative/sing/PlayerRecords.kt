@@ -1,6 +1,7 @@
 package com.rrgmc.karaokemachine.remotenative.sing
 
 import com.rrgmc.karaokemachine.remotenative.app.PositionRecord
+import com.rrgmc.karaokemachine.remotenative.app.QueueRecord
 import com.rrgmc.karaokemachine.remotenative.app.Wording
 import com.rrgmc.karaokemachine.remotenative.core.NowCard
 import com.rrgmc.karaokemachine.remotenative.core.Offers
@@ -11,9 +12,13 @@ import com.rrgmc.karaokemachine.remotenative.pieces.Transport
 
 // The core's player card, as the pieces that draw it take it.
 
-fun NowCard.nowPlaying(words: Wording) = NowPlaying(
+/**
+ * [next] is the song that the queue starts with. Without a song the heading is *Up next*, which says little
+ * on a screen that does not show the queue.
+ */
+fun NowCard.nowPlaying(words: Wording, next: QueueRecord? = null) = NowPlaying(
     title = heading,
-    artist = playing?.artist,
+    artist = if (playing == null) next?.title else playing.artist,
     singer = playing?.singer?.let { "${words("now-singer-for")} $it" },
     hint = if (playing?.demo == true) words("demo-hint") else null,
     warning = if (playerAway) words("error-player-offline") else null,
@@ -21,15 +26,23 @@ fun NowCard.nowPlaying(words: Wording) = NowPlaying(
 
 private fun NowCard.noSong(words: Wording) = if (playing == null) words("error-nothing-playing") else null
 
-fun NowCard.player(position: PositionRecord, offers: Offers, words: Wording): Player {
+/** How far the song is. The store has a newer one than the card between two songs. */
+fun PositionRecord.shown(words: Wording) = Position(
+    if (totalMs > 0) elapsedMs.toFloat() / totalMs else 0f,
+    elapsed,
+    total,
+    words("song-position"),
+)
+
+fun NowCard.player(
+    position: PositionRecord,
+    offers: Offers,
+    words: Wording,
+    next: QueueRecord? = null,
+): Player {
     val player = Player(
-        nowPlaying(words),
-        Position(
-            if (position.totalMs > 0) position.elapsedMs.toFloat() / position.totalMs else 0f,
-            position.elapsed,
-            position.total,
-            words("song-position"),
-        ),
+        nowPlaying(words, next),
+        position.shown(words),
         demo = if (offersDemo && playing == null && offers.transport) {
             Player.Demo(
                 words("nobody-singing"),

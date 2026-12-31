@@ -49,6 +49,10 @@ class AppBench(private val compose: AppRule) : ExternalResource() {
     lateinit var road: Road
         private set
 
+    /** The machine as another phone sees it, on a road that no test cuts. */
+    lateinit var machine: Machine
+        private set
+
     override fun before() {
         val machine = arguments.getString("machine")
         assumeTrue("no machine", machine != null)
@@ -56,7 +60,8 @@ class AppBench(private val compose: AppRule) : ExternalResource() {
             instrumentation.uiAutomation.grantRuntimePermission(context.packageName, LocalNetwork.PERMISSION)
         }
         instrumentation.uiAutomation.grantRuntimePermission(context.packageName, Manifest.permission.CAMERA)
-        road = Road(checkNotNull(machine))
+        this.machine = Machine(checkNotNull(machine))
+        road = Road(machine)
         compose.runOnUiThread { compose.activity.enableEdgeToEdge() }
         compose.setContent { RemoteTheme { screen() } }
     }

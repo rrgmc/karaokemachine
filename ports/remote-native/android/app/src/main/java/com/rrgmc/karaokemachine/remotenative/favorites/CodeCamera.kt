@@ -230,8 +230,8 @@ fun CameraPanel(feed: CameraFeed, labels: CameraLabels, openSettings: () -> Unit
             }
         }
         CameraPhase.Refused ->
-            EmptyState(R.drawable.icon_close, labels.refused, offer = Offer(labels.openSettings, openSettings))
-        CameraPhase.Missing -> EmptyState(R.drawable.icon_close, labels.missing)
-        CameraPhase.Failed -> EmptyState(R.drawable.icon_close, labels.failed)
+            EmptyState(R.drawable.icon_alert, labels.refused, offer = Offer(labels.openSettings, openSettings))
+        CameraPhase.Missing -> EmptyState(R.drawable.icon_alert, labels.missing)
+        CameraPhase.Failed -> EmptyState(R.drawable.icon_alert, labels.failed)
     }
 }

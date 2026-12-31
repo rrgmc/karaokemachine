@@ -95,7 +95,14 @@ fun AccessSection() {
             SectionTitle(words("access-level"))
             Text(access.label, style = MaterialTheme.typography.bodyLarge)
         }
-        if (access.takesACode) {
+        if (access.level != access.room) {
+            // An empty code takes back what a code gave.
+            RemoteButton(
+                words("native-code-forget"),
+                { store.scope.launch { store.enterCode("") } },
+                kind = ButtonKind.Plain,
+            )
+        } else if (access.takesACode) {
             UnfoldingForm(words("access-code-open"), isEntering, { isEntering = it }) {
                 OneFieldForm(
                     words("access-code"), words("access-code-placeholder"), words("access-code-use"),

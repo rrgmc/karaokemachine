@@ -151,7 +151,7 @@ class FavoriteTest {
         session.startingPlace = ListPlace(BrowseRequest(BrowseMode.ARTISTS, artist = "Copper Lake", count = 50), 0)
         val store = opened(session)
         store.show(AppTab.Setup)
-        store.showFavorites()
+        store.show(BrowseMode.FAVORITES)
         store.songs.start()
         assertEquals(AppTab.Songs, store.tab)
         assertEquals(BrowseMode.FAVORITES, store.songs.list.mode)

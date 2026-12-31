@@ -170,7 +170,9 @@ read the same key and move it once. `Session` therefore holds one lock over such
 
 **Nobody announces another access level.** The machine sends no event when its owner changes the room's
 level or clears a code. A web page asks each time it is drawn. An app calls `Session::screen_opened`
-when somebody goes to another tab, and the level comes to the listener.
+when somebody goes to another tab, and the level comes to the listener. Until the first machine has
+answered there is no level at all. Android can end the app and start it again on its Host tab, so that tab
+stays until the first level says whether this phone has it.
 
 **A screen holds still while somebody changes it.** The machine tells its state four times a second, so
 an update that left before a press can arrive after its answer. An app shows the answer, and shows what

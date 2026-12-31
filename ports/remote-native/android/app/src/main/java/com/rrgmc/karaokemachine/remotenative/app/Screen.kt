@@ -31,8 +31,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.rrgmc.karaokemachine.remotenative.R
-import com.rrgmc.karaokemachine.remotenative.pieces.EmptyState
 import com.rrgmc.karaokemachine.remotenative.theme.palette
 
 /** A tablet, or a phone on its side. */
@@ -96,13 +94,4 @@ fun SectionTitle(text: String) {
         fontWeight = FontWeight.SemiBold,
         style = MaterialTheme.typography.titleLarge,
     )
-}
-
-/** A tab whose screen is not built yet. */
-@Composable
-fun NotReadyScreen(tab: AppTab) {
-    val words = LocalStore.current.words
-    ColumnScreen(tab.title(words), maxWidth = 560.dp) {
-        EmptyState(tab.icon, words("native-not-ready"), hint = words("native-not-ready-hint"))
-    }
 }

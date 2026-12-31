@@ -28,6 +28,7 @@ import com.rrgmc.karaokemachine.remotenative.core.FolderRow
 import com.rrgmc.karaokemachine.remotenative.core.SongAction
 import com.rrgmc.karaokemachine.remotenative.favorites.NotHere
 import com.rrgmc.karaokemachine.remotenative.favorites.removal
+import com.rrgmc.karaokemachine.remotenative.host.addForSinger
 import com.rrgmc.karaokemachine.remotenative.pieces.AddFilterMenu
 import com.rrgmc.karaokemachine.remotenative.pieces.EmptyState
 import com.rrgmc.karaokemachine.remotenative.pieces.FilterChips
@@ -111,7 +112,7 @@ private fun End(list: BrowseList) {
     val failure = list.failure
     if (failure != null) {
         EmptyState(
-            R.drawable.icon_close,
+            R.drawable.icon_alert,
             failure,
             offer = Offer(LocalStore.current.words("native-try-again")) {
                 if (list.count > 0) list.more() else list.again()
@@ -229,6 +230,13 @@ private fun actions(song: SongRecord, folder: Long?): List<RowAction> {
                     unavailable = away,
                     perform = store.adder(song, SongAction.PLAIN),
                 ),
+            )
+        }
+        if (store.offers.runTheNight) {
+            add(
+                RowAction(words("song-for-singer"), R.drawable.icon_person, unavailable = away) {
+                    store.addForSinger(song)
+                },
             )
         }
         song.youtubeUrl?.let { link ->

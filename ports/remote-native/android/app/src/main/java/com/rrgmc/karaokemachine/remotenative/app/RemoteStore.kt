@@ -10,6 +10,7 @@ import com.rrgmc.karaokemachine.remotenative.core.AccessState
 import com.rrgmc.karaokemachine.remotenative.core.BrowseMode
 import com.rrgmc.karaokemachine.remotenative.core.Control
 import com.rrgmc.karaokemachine.remotenative.core.CopyProgress
+import com.rrgmc.karaokemachine.remotenative.core.HostAnswer
 import com.rrgmc.karaokemachine.remotenative.core.HostLists
 import com.rrgmc.karaokemachine.remotenative.core.MySongs
 import com.rrgmc.karaokemachine.remotenative.core.NowCard
@@ -24,6 +25,7 @@ import com.rrgmc.karaokemachine.remotenative.core.Tone
 import com.rrgmc.karaokemachine.remotenative.core.Update
 import com.rrgmc.karaokemachine.remotenative.core.WaitingSong
 import com.rrgmc.karaokemachine.remotenative.favorites.FavoritesModel
+import com.rrgmc.karaokemachine.remotenative.host.HostModel
 import com.rrgmc.karaokemachine.remotenative.machine.MachineModel
 import com.rrgmc.karaokemachine.remotenative.pieces.Connection
 import com.rrgmc.karaokemachine.remotenative.pieces.Notice
@@ -123,8 +125,10 @@ class RemoteStore(
         private set
     var mySongs by mutableStateOf<MySongs?>(null)
         private set
-    var host by mutableStateOf<HostLists?>(null)
-        private set
+    private val evening = Held<HostLists?>(null)
+
+    /** The evening as the host sees it. None below the host level. */
+    val host: HostLists? get() = evening.shown
     var access by mutableStateOf<AccessState?>(null)
         private set
     var copying by mutableStateOf<CopyProgress>(CopyProgress.Idle)
@@ -149,6 +153,7 @@ class RemoteStore(
     val songs = SongsModel(this)
     val machine = MachineModel(this)
     val favorites = FavoritesModel(this)
+    val hosting = HostModel(this)
     private var isAway = false
 
     /** The last sentence, until it was shown. [noticeCount] tells two equal ones apart. */
@@ -289,25 +294,66 @@ class RemoteStore(
         after(waits.settling, line::release)
     }
 
+    /** A press of the host's. [expected] is the evening that it leads to, where that is known already. */
+    suspend fun changeEvening(
+        expected: HostLists? = null,
+        work: suspend (SessionInterface) -> HostAnswer,
+    ): HostAnswer? {
+        val before = host
+        evening.press(expected)
+        val answer = ask(work)
+        evening.answer(answer?.lists?.takeIf { connection.online } ?: before)
+        answer?.said?.let(::say)
+        after(waits.settling, evening::release)
+        return answer
+    }
+
     // -- What this phone may do ------------------------------------------------------------------
 
     val offers: Offers get() = access?.offers ?: NoOffers
 
     /** The tabs that this phone's access level reaches. */
-    val tabs: List<AppTab> get() = AppTab.entries.filter { it != AppTab.Host || offers.runTheNight }
+    val tabs: List<AppTab> get() = AppTab.entries.filter { it != AppTab.Host || offers.runTheNight || isWaitingForHost }
+
+    /** The Host tab is there again after Android ended the app, and no machine has said yet who may use it. */
+    private val isWaitingForHost get() = tab == AppTab.Host && access == null
 
     fun show(tab: AppTab) {
         val before = this.tab
         this.tab = if (tab in tabs) tab else AppTab.Songs
-        // It asks the machine what this phone may do now.
-        if (this.tab != before) session?.screenOpened()
+        if (this.tab != before) screenOpened()
     }
 
-    /** Opens the Songs tab on the folders. */
-    fun showFavorites() {
-        songs.show(BrowseMode.FAVORITES)
-        show(AppTab.Songs)
+    /** Goes back to the [tab] of an activity that Android ended, perhaps with the whole app. */
+    fun restore(tab: AppTab) {
+        if (access == null) this.tab = tab else show(tab)
     }
+
+    /** Another screen is in front. The machine is asked again what this phone may do. */
+    fun screenOpened() {
+        session?.screenOpened()
+    }
+
+    /** Opens the Songs tab on one of its three lists. */
+    fun show(list: BrowseMode) {
+        songs.show(list)
+        // Another list on the same tab is another screen too.
+        if (tab == AppTab.Songs) screenOpened() else show(AppTab.Songs)
+    }
+
+    /**
+     * Chooses the app's language, or follows the device with none. The session tells everything that holds
+     * a sentence again.
+     */
+    suspend fun setLanguage(tag: String?) {
+        val session = session ?: return
+        ask { it.setLanguage(tag) } ?: return
+        sessionWords = Wording(session.words())
+        songsChanged()
+    }
+
+    /** The length of the queue, for the mark at its tab. None while the queue itself is not shown. */
+    val queueCount: Int get() = if (reach == Reach.Here) queue.size else 0
 
     // -- The connection --------------------------------------------------------------------------
 
@@ -409,7 +455,7 @@ class RemoteStore(
             is Update.Waiting -> waiting = update.waiting
             is Update.Singers -> singers = update.singers
             is Update.MySongs -> mySongs = update.mine
-            is Update.Host -> host = update.host
+            is Update.Host -> evening.hear(update.host)
             is Update.Access -> {
                 access = update.access
                 show(tab)

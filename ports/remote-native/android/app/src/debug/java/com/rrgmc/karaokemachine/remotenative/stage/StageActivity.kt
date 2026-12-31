@@ -63,6 +63,15 @@ enum class Stage(val open: suspend (RemoteStore, FakeSession) -> Unit) {
         session.tell(Update.Now(Made.now()))
         session.tell(Update.Connection(Made.gone))
     }),
+
+    /** A host whose machine kept the last evening, on the Host tab. */
+    Evening({ store, session ->
+        session.packageList = listOf(Made.volumeOne)
+        session.reader = { Made.browse(listOf(Made.song(1001, "Paper Lanterns"), Made.song(1002, "Glass Harbor"))) }
+        store.open { session }
+        session.tellAnEvening(Made.evening(kept = true))
+        store.show(AppTab.Host)
+    }),
 }
 
 /**

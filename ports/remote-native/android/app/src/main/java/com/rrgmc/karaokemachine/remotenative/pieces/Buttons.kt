@@ -111,8 +111,8 @@ fun RemoteButton(
 }
 
 /**
- * A round button that is an icon alone. [label] is what TalkBack says, and what a long press or a
- * pointer shows.
+ * A round button that is an icon alone. [label] is what a long press or a pointer shows, and what
+ * TalkBack says. [spoken] says more to TalkBack, where several rows have the same button.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -124,6 +124,7 @@ fun RoundButton(
     kind: ButtonKind = ButtonKind.Plain,
     enabled: Boolean = true,
     interactionSource: MutableInteractionSource? = null,
+    spoken: String = label,
 ) {
     TooltipBox(
         TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
@@ -133,7 +134,7 @@ fun RoundButton(
         FilledIconButton(
             onClick,
             modifier
-                .semantics { contentDescription = label }
+                .semantics { contentDescription = spoken }
                 // It is drawn smaller than the area that answers a finger.
                 .minimumInteractiveComponentSize()
                 .size(40.dp.withText()),
