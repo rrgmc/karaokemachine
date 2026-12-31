@@ -78,10 +78,10 @@ class ShareModel(val folder: Long, val name: String, private val store: RemoteSt
     suspend fun read(text: String) = work { session ->
         val code = text.trim()
         when (val answer = session.readCode(folder, code)) {
-            is CodeReading.Folder -> {
+            // Only for the step that asked: somebody may have gone back, or be reading what came before.
+            is CodeReading.Folder -> if (steps.last() == Step.Receive) {
                 reading = Reading(code, answer.name, answer.count, answer.mismatch)
-                // Only from the step that asked: somebody may have gone back in the meantime.
-                if (steps.last() == Step.Receive) open(Step.Confirm)
+                open(Step.Confirm)
             }
             is CodeReading.Refused -> problem = answer.why
         }
