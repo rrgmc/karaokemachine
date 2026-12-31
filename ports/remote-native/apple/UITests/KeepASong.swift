@@ -61,6 +61,7 @@ final class KeepASong: XCTestCase {
     }
 
     private func song(_ title: String) -> XCUIElement {
-        app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", title)).firstMatch
+        // In the list, because an iPad's player bar names the song that is next.
+        app.collectionViews.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", title)).firstMatch
     }
 }

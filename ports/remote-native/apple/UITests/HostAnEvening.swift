@@ -163,8 +163,8 @@ final class HostAnEvening: XCTestCase {
     }
 
     private func request(_ song: String) -> XCUIElement {
-        // Words that start with the title: a song in the queue starts with its place.
-        app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", song)).firstMatch
+        app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier == 'host-request' AND label CONTAINS %@", song)).firstMatch
     }
 
     private func queued(_ song: String) -> XCUIElement {
