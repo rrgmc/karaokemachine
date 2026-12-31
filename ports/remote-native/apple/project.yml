@@ -1,5 +1,4 @@
-# XcodeGen spec for the native remote's Apple apps. The iOS app is here; the macOS app joins it in
-# milestone 9 of docs/plans/remote-native.md.
+# XcodeGen spec for the native remote's two Apple apps, for iOS and for macOS.
 #
 # **Generate the project with `tools/port/remote-native/apple/build.sh`**, which passes the version
 # and builds the Rust core. The `.xcodeproj` and the `Info.plist` are generated and git-ignored.
@@ -109,24 +108,49 @@ targets:
         NSBonjourServices:
           - _karaokemachine._tcp
 
-  # **`Shared` for macOS 14, compiled and never run.** It keeps the shared pieces free of UIKit until
-  # the macOS app exists and takes this target's place.
-  SharedMac:
-    type: framework
+  # The Mac app: the same `Shared`, with the menu bar, the Settings window and the panels of `macOS`.
+  #
+  # Its module has the iOS app's name, so that one test file serves both.
+  KaraokeRemoteNativeMac:
+    type: application
     platform: macOS
     sources:
       - path: Shared
+      - path: macOS
+      # The current remote's artwork, as on iOS, and here in the Mac's own shape.
+      - path: ../../../icon/km-remote.icns
+        buildPhase: resources
     dependencies:
       - target: KmRemoteNative_macOS
-        # Said, because XcodeGen links a static library into an application alone.
-        link: true
       - framework: Frameworks/KmRemoteNative.xcframework
         embed: false
     settings:
       base:
         OTHER_LDFLAGS: -liconv
-        PRODUCT_BUNDLE_IDENTIFIER: com.rrgmc.karaokemachine.remotenative.sharedmac
-        GENERATE_INFOPLIST_FILE: true
+        PRODUCT_BUNDLE_IDENTIFIER: com.rrgmc.karaokemachine.remotenative
+        PRODUCT_NAME: KM Native
+        PRODUCT_MODULE_NAME: KaraokeRemoteNative
+        # Ad hoc: it runs on the Mac that built it, and needs no certificate and no team.
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "-"
+    info:
+      path: macOS/Info.plist
+      properties:
+        CFBundleDisplayName: KM Native
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        CFBundleIconFile: km-remote
+        LSMinimumSystemVersion: "$(MACOSX_DEPLOYMENT_TARGET)"
+        LSApplicationCategoryType: public.app-category.music
+        # The three texts below are the iOS app's, for the same reasons.
+        NSLocalNetworkUsageDescription:
+          KaraokeMachine Remote looks for your karaoke machine on this network, and sends it the songs
+          you queue.
+        NSCameraUsageDescription:
+          KaraokeMachine Remote reads a favorites folder's code shown on another device's screen, to copy
+          those songs onto this Mac.
+        NSBonjourServices:
+          - _karaokemachine._tcp
 
   # The store and the lists, with a session that a test writes.
   UnitTests:
@@ -142,6 +166,24 @@ targets:
         GENERATE_INFOPLIST_FILE: true
         # The tests see the bindings through the app, which holds the one copy of them.
         FRAMEWORK_SEARCH_PATHS: $(BUILT_PRODUCTS_DIR)
+
+  # The same tests on the Mac, and those of its menu bar, its panels and its folder. **Nothing in them opens
+  # a window on the screen**, because somebody may be using this Mac.
+  MacTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: UnitTests
+      - path: MacTests
+    dependencies:
+      - target: KaraokeRemoteNativeMac
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.rrgmc.karaokemachine.remotenative.mactests
+        GENERATE_INFOPLIST_FILE: true
+        FRAMEWORK_SEARCH_PATHS: $(BUILT_PRODUCTS_DIR)
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "-"
 
   # The path from the first start to a found song, and Apple's accessibility audit over the gallery.
   UITests:
@@ -173,7 +215,16 @@ schemes:
         - UITests
     archive:
       config: Release
-  SharedMac:
+  KaraokeRemoteNativeMac:
     build:
       targets:
-        SharedMac: all
+        KaraokeRemoteNativeMac: all
+        MacTests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - MacTests
+    archive:
+      config: Release

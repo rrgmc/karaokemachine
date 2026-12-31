@@ -1,0 +1,161 @@
+import AppKit
+import KmRemoteNative
+import SwiftUI
+import Vision
+import XCTest
+
+@testable import KaraokeRemoteNative
+
+/// What the Mac app has and a phone has not: a folder among those of other programs, a file saved where
+/// somebody chooses, codes read from a picture, a list for the keyboard, and one window.
+@MainActor
+final class MacAppTests: XCTestCase {
+    private var scratch = URL.temporaryDirectory
+
+    override func setUp() async throws {
+        scratch = URL.temporaryDirectory.appending(path: "mac-tests-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
+    }
+
+    override func tearDown() async throws { try? FileManager.default.removeItem(at: scratch) }
+
+    // MARK: Its own folder
+
+    /// The current remote's folder is beside this app's, with files of the same names.
+    func testTheCurrentRemotesFolderIsNeverTouched() async throws {
+        let theirs = scratch.appending(path: "km-remote")
+        let mine = RemoteFolder.inside(scratch)
+        XCTAssertNotEqual(mine.lastPathComponent, theirs.lastPathComponent)
+        XCTAssertEqual(RemoteFolder.standard, RemoteFolder.inside(.applicationSupportDirectory))
+        let names = ["catalog.sqlite", "favorites.sqlite", "favourites.sqlite", "preferences.json"]
+        try FileManager.default.createDirectory(at: theirs, withIntermediateDirectories: true)
+        for name in names { try Data(name.utf8).write(to: theirs.appending(path: name)) }
+
+        // A port where nothing listens, so that nobody is looked for on the network.
+        let session = try await Session.open(
+            config: SessionConfig(
+                dataFolder: mine.path(percentEncoded: false), languages: ["en"], machine: "127.0.0.1:9"))
+        _ = try await session.fileInNewFolder(name: "Duets", number: 1)
+        try await session.setLanguage(tag: "pt-BR")
+        await session.shutdown()
+
+        let made = try FileManager.default.contentsOfDirectory(atPath: mine.path(percentEncoded: false))
+        XCTAssertTrue(made.contains("preferences.json"), "\(made)")
+        XCTAssertEqual(
+            try FileManager.default.contentsOfDirectory(atPath: theirs.path(percentEncoded: false)).sorted(),
+            names.sorted())
+        for name in names {
+            XCTAssertEqual(try Data(contentsOf: theirs.appending(path: name)), Data(name.utf8), name)
+        }
+        XCTAssertEqual(
+            try FileManager.default.contentsOfDirectory(atPath: scratch.path(percentEncoded: false)).sorted(),
+            ["km-remote", mine.lastPathComponent].sorted())
+    }
+
+    // MARK: The backup
+
+    func testABackupGoesWhereSomebodyChooses() async throws {
+        let session = FakeSession()
+        session.backup = BackupFile(name: "km-favorites.json", text: #"{"folders":[]}"#)
+        let app = MacModel(store: RemoteStore(languages: ["en"]))
+        await app.store.open { session }
+        let place = scratch.appending(path: "mine.json")
+        app.write(session.backup, to: place)
+        XCTAssertEqual(try String(contentsOf: place, encoding: .utf8), session.backup.text)
+        XCTAssertEqual(app.store.notice, Notice(text: "Saved mine.json.", level: .good))
+        app.write(session.backup, to: scratch.appending(path: "nowhere/mine.json"))
+        XCTAssertEqual(app.store.notice?.level, .alert)
+    }
+
+    func testWithNoFavoritesThereIsNoPanel() async {
+        let app = MacModel(store: RemoteStore(languages: ["en"]))
+        await app.store.open { FakeSession() }
+        await app.saveBackup()
+        XCTAssertEqual(
+            app.store.notice?.text, "There are no favorites here yet, so there is nothing to save.")
+    }
+
+    // MARK: The camera
+
+    /// The largest code that a folder makes has 177 squares on a side.
+    func testACodeIsReadFromAPicture() throws {
+        for digits in [40, 2900] {
+            let text = String(String(repeating: "0123456789", count: 290).prefix(digits))
+            let renderer = ImageRenderer(content: QRCard(code: .sample(text), label: "").frame(width: 352))
+            renderer.scale = 3
+            let image = try XCTUnwrap(renderer.cgImage)
+            XCTAssertEqual(CodeReader.text(in: VNImageRequestHandler(cgImage: image)), text, "\(digits) digits")
+        }
+        let blank = ImageRenderer(content: Color.white.frame(width: 100, height: 100))
+        XCTAssertNil(CodeReader.text(in: VNImageRequestHandler(cgImage: try XCTUnwrap(blank.cgImage))))
+    }
+
+    // MARK: The keyboard
+
+    func testTheArrowsGoThroughTheList() async {
+        let list = BrowseList(mode: .songs, sentence: { "\($0)" }) { _ in
+            Samples.browse(songs: (1...3).map { Samples.song($0, "Song \($0)") })
+        }
+        list.select(by: 1)
+        XCTAssertNil(list.selected, "there is no row yet")
+        list.start()
+        await list.settled()
+        list.select(by: 1)
+        XCTAssertEqual(list.selectedSong?.number, 1)
+        list.select(by: 8)
+        XCTAssertEqual(list.selectedSong?.number, 3)
+        list.select(by: -8)
+        XCTAssertEqual(list.selectedSong?.number, 1)
+        XCTAssertNil(list.selectedList)
+        list.narrow { $0.text = "x" }
+        XCTAssertNil(list.selected, "another list")
+    }
+
+    func testTheKeyboardOpensAnArtist() async {
+        let list = BrowseList(mode: .artists, sentence: { "\($0)" }) { _ in
+            Browse(
+                rows: .artists(artists: [ArtistRow(name: "Copper Lake", count: "12 songs")]), more: false,
+                total: nil, summary: "", empty: "", folderName: nil, notHere: [], languages: [],
+                tagChoices: [], offersInitials: true, packageProblems: [])
+        }
+        list.start()
+        await list.settled()
+        list.select(by: 1)
+        XCTAssertEqual(list.selectedList, .artist("Copper Lake"))
+        XCTAssertNil(list.selectedSong)
+    }
+
+    // MARK: The window
+
+    func testTheSearchFieldTakesTheKeyboard() async throws {
+        let session = FakeSession()
+        session.packageList = [Samples.package]
+        let app = MacModel(store: RemoteStore(languages: ["en"]))
+        await app.store.open { session }
+        let window = MacWindow(MainView(app: app))
+        defer { window.close() }
+        await window.settle()
+        XCTAssertTrue(SearchField.takeKeyboard(in: window.window))
+        await window.settle()
+        XCTAssertTrue(window.window.firstResponder is NSText, "\(String(describing: window.window.firstResponder))")
+        app.store.tab = .queue
+        await window.settle()
+        XCTAssertFalse(SearchField.takeKeyboard(in: window.window), "the queue has no search")
+    }
+
+    func testTheWindowComesBackWhereItWas() async {
+        let name = "mac-tests-\(UUID().uuidString)"
+        defer { NSWindow.removeFrame(usingName: name) }
+        let first = MacWindow(Color.clear.background(WindowPlace(name: name)))
+        await first.settle()
+        let place = NSRect(x: 60, y: 80, width: 820, height: 610)
+        first.window.setFrame(place, display: false)
+        first.window.saveFrame(usingName: name)
+        first.close()
+        await first.settle()
+        let second = MacWindow(Color.clear.background(WindowPlace(name: name)))
+        defer { second.close() }
+        await second.settle()
+        XCTAssertEqual(second.window.frame, place)
+    }
+}
