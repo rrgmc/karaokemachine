@@ -74,7 +74,7 @@ class StoreTest {
         val store = opened(session, RemoteStore.Waits(trying = 20.milliseconds, lost = 60.milliseconds))
         session.tell(Update.Connection(Made.gone))
         eventually("red") {
-            store.strip == Connection.Lost("The karaoke machine is not answering.", "banner-retrying 192.168.1.5:8177")
+            store.strip == Connection.Lost("banner-unreachable", "banner-retrying 192.168.1.5:8177")
         }
         eventually("quiet") { store.strip == Connection.Trying("reconnecting") }
         session.tell(Update.Connection(Made.home))
