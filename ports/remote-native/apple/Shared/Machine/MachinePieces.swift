@@ -166,7 +166,7 @@ struct NetworkDenied: View {
 
     var body: some View {
         EmptyState(
-            icon: .close, message: store.words("native-network-denied"),
+            icon: .alert, message: store.words("native-network-denied"),
             hint: store.words("native-network-denied-hint"),
             offer: .init(title: store.words("native-open-settings")) { open(LocalNetwork.settings) })
     }

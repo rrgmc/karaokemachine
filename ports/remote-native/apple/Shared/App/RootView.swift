@@ -42,7 +42,7 @@ struct RootView: View {
             Color.clear
         case .failed(let sentence):
             EmptyState(
-                icon: .close, message: sentence,
+                icon: .alert, message: sentence,
                 offer: .init(title: store.words("native-try-again"), perform: retry))
         case .open where !store.hasSongs:
             FirstStartScreen()

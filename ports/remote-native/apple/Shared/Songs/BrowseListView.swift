@@ -74,7 +74,7 @@ struct BrowseListView<Header: View>: View {
     @ViewBuilder private var end: some View {
         if let failure = list.failure {
             EmptyState(
-                icon: .close, message: failure,
+                icon: .alert, message: failure,
                 offer: .init(title: store.words("native-try-again")) {
                     if list.count > 0 { Task { await list.more() } } else { list.again() }
                 })

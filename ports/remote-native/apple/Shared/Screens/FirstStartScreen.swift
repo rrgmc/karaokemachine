@@ -78,7 +78,7 @@ struct FirstStartScreen: View {
             LoadingState(message: store.words("connection-looking"))
         } else if connection.online, case .failed(let said) = store.copying {
             EmptyState(
-                icon: .close, message: said.text,
+                icon: .alert, message: said.text,
                 offer: .init(title: store.words("native-try-again")) { Task { await model.copySongs() } })
         } else if connection.online || model.work == .connecting {
             LoadingState(message: store.words("connection-connecting"))
