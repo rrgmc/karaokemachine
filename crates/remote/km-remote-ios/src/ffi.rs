@@ -160,6 +160,8 @@ pub unsafe extern "C" fn km_remote_start(data_dir: *const c_char, machine: *cons
             std::path::PathBuf::from(data_dir),
             machine,
             crate::locator(),
+            // The iOS remote is downloaded from the release page, so it checks for a newer one.
+            true,
         );
     });
 }

@@ -115,7 +115,15 @@ fn client_slot() -> &'static Mutex<Option<km_remote_core::client::MachineClient>
 /// `locator` is how this run looks on the network, and it is the host's decision rather than this
 /// crate's — see the module header. It is taken even when `machine` names an address, because a
 /// pinned machine is a `find::locate` short-circuit rather than a promise never to browse.
-pub fn start(data_dir: PathBuf, machine: Option<String>, locator: Arc<dyn Locator>) {
+///
+/// `update_check` is whether this copy looks for a newer release itself. A copy that a store
+/// updates passes `false`, and its Setup tab then has no card for updates.
+pub fn start(
+    data_dir: PathBuf,
+    machine: Option<String>,
+    locator: Arc<dyn Locator>,
+    update_check: bool,
+) {
     let mut guard = state().lock().unwrap_or_else(|e| e.into_inner());
     if guard.runtime.is_some() {
         tracing::debug!("a server is already running; leaving it alone");
@@ -149,7 +157,14 @@ pub fn start(data_dir: PathBuf, machine: Option<String>, locator: Arc<dyn Locato
     let stop = Stop::default();
     guard.stop = Some(stop.clone());
 
-    runtime.spawn(serve(data_dir, machine, locator, stop, generation));
+    runtime.spawn(serve(
+        data_dir,
+        machine,
+        locator,
+        update_check,
+        stop,
+        generation,
+    ));
     guard.runtime = Some(runtime);
 }
 
@@ -161,6 +176,7 @@ async fn serve(
     data_dir: PathBuf,
     machine: Option<String>,
     locator: Arc<dyn Locator>,
+    update_check: bool,
     stop: Stop,
     generation: u64,
 ) {
@@ -173,8 +189,8 @@ async fn serve(
         .with_bind(BIND)
         .with_machine(machine)
         .with_locator(locator)
-        // Both phone remotes are downloaded from the release page, so both check for a newer one.
-        .with_update_check(true);
+        // The shell's answer: a copy from the release page checks, and a copy from a store does not.
+        .with_update_check(update_check);
 
     // Phase 1. The port is knowable from here, but nothing answers on it until phase 4 — so it is
     // deliberately *not* published yet. A WebView pointed at a bound-but-unserved port gets a
@@ -394,14 +410,14 @@ mod tests {
     fn a_server_starts_stops_and_starts_again() {
         let scratch = Scratch::new("lifecycle");
 
-        start(scratch.to_path_buf(), None, quiet());
+        start(scratch.to_path_buf(), None, quiet(), false);
         let first = await_port();
         assert_ne!(first, 0, "a started server must report a port");
         assert!(failure().is_none(), "a healthy start reports no failure");
 
         // Idempotent: the second call must leave the first run alone rather than build a second
         // runtime, which is what makes it safe to call from an Activity that gets recreated.
-        start(scratch.to_path_buf(), None, quiet());
+        start(scratch.to_path_buf(), None, quiet(), false);
         assert_eq!(port(), first, "a second start must not disturb the first");
 
         // The mirror is empty and no machine was found, which is the ordinary first-run state and
@@ -416,7 +432,7 @@ mod tests {
         // The one that matters: a stop must leave the shell startable. The Go remote this follows
         // had a guard against double-starting become a guard against ever starting again, and Try
         // again then did nothing for the rest of the process's life.
-        start(scratch.to_path_buf(), None, quiet());
+        start(scratch.to_path_buf(), None, quiet(), false);
         let second = await_port();
         assert_ne!(second, 0, "the shell must still be startable after a stop");
         stop();

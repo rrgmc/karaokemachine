@@ -2974,6 +2974,19 @@ and `ports/remote/ios/project.yml` — which `check-version-pin.sh` does not rea
 Cargo manifests. Those name the *package* to an app store rather than the build to a person. Rust
 serves the line inside the remote either way.
 
+## The machine and the remote show the licenses of what is in them
+
+Most libraries ask that their license text goes with every copy. A folder or an archive has room for
+the files, but an app from a store does not. So both programs show the texts on a **Licenses** page.
+The remote links to it under the version at the foot of Setup, and the machine beside its version on
+**This machine**. `km-admin` has no link: the version it shows is of a machine elsewhere.
+
+`tools/dev/licenses.py` collects the texts into `crates/platform/km-licenses/`. Cargo tells it which
+libraries each program links on each platform, and it names what Cargo does not know: the C libraries
+that a package builds, FFmpeg, the browser scripts, the font and the sound bank. One list covers every
+platform, so a program can name a library that only another one has. CI fails when the file is not up
+to date, and `task licenses` writes it again.
+
 ## The window title says what is playing
 
 **The one fact about this machine an operating system will draw for a window nobody is looking at.**

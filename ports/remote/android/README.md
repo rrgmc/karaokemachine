@@ -182,6 +182,109 @@ than after, which is the whole reason it is written here as well as in `DEPLOYIN
 a v3 signature, so a later rotation presents a lineage instead of asking for this again. See the
 signing decision in `docs/decisions/`.
 
+## Google Play
+
+Google Play takes an Android App Bundle (`.aab`), not an APK. This task writes it to
+`app/build/outputs/bundle/release/app-release.aab`:
+
+```sh
+task build:android:remote:bundle
+```
+
+It is always a release build with both processors. It comes from the same Gradle variant as the
+release APK, so the version, the libraries and the key are the same. The release workflow attaches it
+to each GitHub release as `km-remote-<version>-android.aab`. The decision is `Google Play takes a bundle of the phone app and of the remote` in
+[`docs/decisions/distribution.md`](../../../docs/decisions/distribution.md).
+
+**Uploading is a person's step.** Nothing in the repository or in CI talks to Google Play.
+
+**Use the existing key in Play App Signing.** Google signs every copy it hands out. When you create
+the app in Play Console, choose to use an existing key and upload the release key with the PEPK tool
+that Play Console offers. Copies from Google Play and from GitHub then install over each other. If
+Google generates a new key instead, somebody who changes from one to the other has to uninstall
+first, which deletes the favorites.
+
+**A copy that Google Play installed never checks for a new version.** `MainActivity.installer()` asks
+Android who installed the app. For `com.android.vending` the app sends no request and shows no
+notice. To see that, install with that name and look at the **Setup** tab. It then has no
+**Newer versions** card:
+
+```sh
+adb install -i com.android.vending app-release.apk
+```
+
+**Check a bundle before you upload it.** Install the APKs that Google Play would make from it, with
+[bundletool](https://github.com/google/bundletool/releases):
+
+```sh
+java -jar bundletool-all.jar build-apks --bundle app-release.aab --output app.apks --connected-device
+java -jar bundletool-all.jar install-apks --apks app.apks
+```
+
+bundletool signs with the debug key, so uninstall a release build first.
+
+### The store listing
+
+The texts and pictures are in [`play/`](play/): a folder of texts per language, `icon-512.png`,
+`feature-graphic.png` and `screenshots/`. `cargo run -p km-display --example icon` draws the icon and
+the feature graphic with the other icons. The screenshots show the real app with a machine that plays
+the project's own package of public domain carols, and invented names.
+
+Google Play's limits are 30 characters for the title, 80 for the short description and 4000 for the
+full description. `wc -m play/*/*.txt` counts them, with one more for the line end.
+
+### The forms in Play Console
+
+These answers follow from what the app does. **Bold** marks a choice that only the owner can make.
+
+| Form | Answer | Why |
+|---|---|---|
+| Privacy policy | <https://rrgmc.github.io/karaokemachine/docs/privacy.html>, and [`privacy-pt-BR.html`](https://rrgmc.github.io/karaokemachine/docs/privacy-pt-BR.html) for the Portuguese listing | The page covers every program in this repository |
+| App access | Some functions need another device. Give the instructions below | The app has no sign-in, but it does nothing useful without a KaraokeMachine on the same network |
+| Ads | No | There is no advertising code |
+| Content rating | Category "All other app types". No to violence, sexuality, language, controlled substances and gambling. No to users interacting, sharing their location and buying digital goods | The app controls a machine on the local network. It contains no songs, and a YouTube link opens outside the app |
+| Target audience | **Proposed: 13 and over** (13-15, 16-17, 18 and over) | Nothing in the app is made for children |
+| Data safety | No data collected, no data shared | The developer receives nothing. Singers' names and requests go only to the user's own machine on the local network. The camera's pictures are read on the device and not kept |
+| Foreground service | None declared | The app works only while it is on the screen |
+| Restricted permissions | None need a form. `CAMERA` is asked for when somebody opens the scanner of a favorites QR code, and it can be refused | The privacy policy names it. `INTERNET`, `ACCESS_NETWORK_STATE` and `CHANGE_WIFI_MULTICAST_STATE` find the machine and talk to it |
+| Advertising ID | Not used | The permission is not in the bundle |
+| User-generated content | No | A favorites folder is shared from one screen to another camera. The app publishes nothing |
+| News, health, finance, government | No | |
+| App category | **Proposed: Music & Audio** | |
+| Contact email | **The owner's choice; Google Play shows it to everybody** | |
+
+**The instructions for the reviewer**, in the App access form:
+
+```
+No account is needed. This app is a remote control and needs KaraokeMachine, a free app, running on a
+second device on the same Wi-Fi network.
+1. On a second Android device, install KaraokeMachine
+   (com.rrgmc.karaokemachine on Google Play, or the .apk from
+   https://github.com/rrgmc/karaokemachine/releases/latest).
+2. On it, download christmas-carols-1.0.0.kmpkg from the same page. It contains public domain
+   Christmas carols. In KaraokeMachine, tap the screen, then the gear > Install packages, and choose it.
+3. Keep KaraokeMachine open on that device. It shows its network address on the idle screen.
+4. On the first device, open KaraokeMachine Remote. It finds the machine and shows the song list. If
+   it does not, type the address that the machine shows.
+5. Tap + on a song. The machine plays it.
+KaraokeMachine for Windows, macOS or Linux, on the same page, works as the second device too.
+```
+
+**Publish KaraokeMachine first**, so that the reviewer of this app can install it from Google Play.
+
+### What the app contains and downloads
+
+**The app contains no songs, no sound banks and no pictures by others, and it downloads none.** It
+copies the song list from the user's machine. A YouTube link opens a search in the browser. It
+contains:
+
+| Work | License | Where the text is |
+|---|---|---|
+| htmx and jsQR, for its pages | Zero-Clause BSD; Apache 2.0 | served beside each at `/static/` |
+| Rust crates | the licenses that [`deny.toml`](../../../deny.toml) allows | on the Licenses page |
+
+The Licenses page shows the text of each license: open **Setup**, then **Licenses** at the foot.
+
 ## What has actually been run, and what has not
 
 On a **Galaxy S23, Android 16, arm64**, against a machine advertising on the LAN:

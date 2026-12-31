@@ -2322,6 +2322,8 @@ task build:android RELEASE=1 | ARM64=1 | NO_VIDEO=1
 task build:android:quest              # the headset APK, out comes app-headset-debug.apk
 task build:android:native             # ...the cargo half, no Gradle and no JDK
 task build:android:remote             # the offline remote, a much smaller APK
+task build:android:bundle             # the machine as an App Bundle, for Google Play
+task build:android:remote:bundle      # ...and the remote
 task build:ios                        # the machine as an .app, assets and ffmpeg included
 task build:ios RELEASE=1 | DEVICE=1 | NOAPP=1 | NO_VIDEO=1
 task build:ios:native                 # ...the cargo half, no xcframework and no project

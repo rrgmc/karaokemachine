@@ -356,7 +356,10 @@ build_abi() {
   # and every baked-in path are right, and the move makes the result appear all at once, so a peer
   # never sees a half-populated prefix.
   mkdir -p "$(dirname "$prefix")"
-  if ! mv -T "$staged$prefix" "$prefix" 2>/dev/null; then
+  # `-T` stops a prefix a peer has just finished from taking this one inside it. macOS's `mv` has no
+  # `-T`, so there the same question is asked first.
+  if ! mv -T "$staged$prefix" "$prefix" 2>/dev/null &&
+    ! { [ ! -e "$prefix" ] && mv "$staged$prefix" "$prefix" 2>/dev/null; }; then
     if [ -f "$done_marker" ]; then
       say "-- $abi: another build finished $FF_ANDROID_ID first; keeping it"
       return 0

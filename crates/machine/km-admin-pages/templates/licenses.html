@@ -1,0 +1,16 @@
+{% extends "layout.html" %}
+{% block content %}
+
+<section class="card">
+  <h2>{{ "licenses-link"|t }}</h2>
+  <p class="hint">{{ "licenses-about"|t }}</p>
+  {% for license in licenses %}
+  <details class="license">
+    <summary>{{ license.title }}</summary>
+    {% if let Some(names) = license.names %}<p><b>{{ names }}</b></p>{% endif %}
+    <p class="license-text">{{ license.text }}</p>
+  </details>
+  {% endfor %}
+</section>
+
+{% endblock %}

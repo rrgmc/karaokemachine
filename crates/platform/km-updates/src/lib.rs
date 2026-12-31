@@ -46,6 +46,20 @@ pub const NO_UPDATE_CHECK_ENV_VAR: &str = "KM_NO_UPDATE_CHECK";
 /// server.
 pub const UPDATE_URL_ENV_VAR: &str = "KM_UPDATE_URL";
 
+/// The installer names of the stores that update what they install. Google Play is the only one.
+const STORES: &[&str] = &["com.android.vending"];
+
+/// Whether the store that installed this program also updates it.
+///
+/// `installer` is the package name Android gives for whoever installed the app, or `None` where
+/// nobody is named. Google Play does not allow an app it installed to be updated from anywhere
+/// else, so such a copy neither checks nor links to the release page. See
+/// `The machine and the remote say when a newer release is out` in `docs/decisions/distribution.md`.
+#[must_use]
+pub fn updated_by_store(installer: Option<&str>) -> bool {
+    installer.is_some_and(|installer| STORES.contains(&installer))
+}
+
 /// How long after the program starts the first automatic check waits, so it never competes with a
 /// catalog loading.
 const FIRST_DELAY: Duration = Duration::from_secs(60);
@@ -103,6 +117,9 @@ pub struct Config {
     pub downloads: Downloads,
     /// The manifest to read; [`manifest_url`] in a real program.
     pub manifest_url: String,
+    /// Whether a store installed this copy and updates it, as [`updated_by_store`] says. Such a
+    /// copy never checks, **Check now** included, and never tells of a release.
+    pub from_store: bool,
 }
 
 /// A newer release, as a notice shows it.
@@ -153,6 +170,8 @@ pub enum Last {
 /// Everything a page needs to draw the notice and the switch.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Status {
+    /// Whether this copy checks at all. A page draws nothing for one that does not.
+    pub supported: bool,
     /// The running version.
     pub current: String,
     /// The switch.
@@ -227,9 +246,9 @@ impl Checker {
                 .map(|secs| UNIX_EPOCH + Duration::from_secs(secs)),
             skipped_version: kept.skipped_version,
         };
-        let available = kept
-            .found
-            .filter(|found| still_worth_telling(found, &config.version, &state));
+        let available = kept.found.filter(|found| {
+            !config.from_store && still_worth_telling(found, &config.version, &state)
+        });
         Self {
             shared: Arc::new(Shared {
                 file,
@@ -245,11 +264,16 @@ impl Checker {
         }
     }
 
-    /// Starts the daily thread, once. Does nothing when [`automatic_declined`].
+    /// Starts the daily thread, once. Does nothing when [`automatic_declined`], or in a copy
+    /// [a store updates](Config::from_store).
     ///
     /// The thread checks a minute after starting and then whenever a day has passed since the last
     /// manifest was read. It reads the switch each time, so turning it off needs no restart.
     pub fn start(&self) {
+        if self.shared.config.from_store {
+            tracing::info!("not checking for a newer release: a store updates this copy");
+            return;
+        }
         if automatic_declined() {
             tracing::info!(
                 "not checking for a newer release on its own: {NO_UPDATE_CHECK_ENV_VAR} declines it"
@@ -278,12 +302,16 @@ impl Checker {
         }
     }
 
-    /// Checks now, on a thread of its own, whatever the switch says. `Err` only when one is
-    /// already running; how it went is in [`Self::status`].
+    /// Checks now, on a thread of its own, whatever the switch says. `Err` when one is already
+    /// running, and in a copy [a store updates](Config::from_store); how it went is in
+    /// [`Self::status`].
     ///
     /// **`checking` is set before this returns**, so a page drawn from the answer says the check is
     /// running rather than that none has run.
     pub fn check_now(&self) -> Result<(), String> {
+        if self.shared.config.from_store {
+            return Err("the store that installed this app updates it".to_owned());
+        }
         {
             let mut inner = self.lock();
             if inner.checking {
@@ -337,6 +365,7 @@ impl Checker {
     pub fn status(&self) -> Status {
         let inner = self.lock();
         Status {
+            supported: !self.shared.config.from_store,
             current: self.shared.config.version.clone(),
             automatic: inner.state.enabled,
             declined: automatic_declined(),
@@ -516,6 +545,7 @@ mod tests {
             keeps_switch: false,
             downloads,
             manifest_url: url,
+            from_store: false,
         }
     }
 
@@ -536,6 +566,46 @@ mod tests {
         assert!(!declined_by(Some("0".as_ref())));
         assert!(declined_by(Some("1".as_ref())));
         assert!(declined_by(Some("".as_ref())));
+    }
+
+    #[test]
+    fn google_play_updates_what_it_installs_and_nobody_else_does() {
+        assert!(updated_by_store(Some("com.android.vending")));
+        assert!(!updated_by_store(None), "a cable names nobody");
+        assert!(!updated_by_store(Some("")));
+        for other in [
+            "com.google.android.packageinstaller",
+            "com.android.chrome",
+            "com.android.vending.other",
+        ] {
+            assert!(!updated_by_store(Some(other)), "{other}");
+        }
+    }
+
+    #[test]
+    fn a_copy_from_a_store_checks_nothing_and_tells_nothing() {
+        let dir = scratch("store");
+        let url = manifest(&dir, "1.31.0");
+        // A copy from the release page finds the release and writes it down.
+        let sideloaded = Checker::new(config(&dir, url.clone(), Downloads::ReleasePage));
+        assert!(sideloaded.status().supported);
+        sideloaded.check_now().expect("a check starts");
+        assert!(settle(&sideloaded).available.is_some());
+
+        // The same data folder, once a store has installed over it.
+        let store = Checker::new(Config {
+            from_store: true,
+            ..config(&dir, url, Downloads::ReleasePage)
+        });
+        store.start();
+        assert!(!store.lock().started, "no daily thread");
+        assert!(store.check_now().is_err());
+        let status = store.status();
+        assert!(!status.supported);
+        assert!(!status.checking);
+        assert_eq!(status.last, Last::Never);
+        assert_eq!(status.available, None, "an earlier notice is not shown");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

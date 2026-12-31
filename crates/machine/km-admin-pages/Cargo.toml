@@ -23,6 +23,9 @@ km-kmpkg = { workspace = true }
 # route checks it against rather than a second copy of it.
 km-songcode = { workspace = true }
 
+# The texts of the Licenses page.
+km-licenses = { workspace = true }
+
 askama = { workspace = true }
 # The owner pages' own words, and the askama filter the templates render them through.
 sm-locale = { workspace = true, features = ["askama"] }

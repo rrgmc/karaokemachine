@@ -43,6 +43,7 @@ members = [
     "crates/platform/km-passwords",
     "crates/platform/km-dirs",
     "crates/platform/km-updates",
+    "crates/platform/km-licenses",
     # The packager's commands. `tools/cmd/` for the same reason `crates/` has five folders: the
     # directory says what the thing is. What a person types is still the package name -- `-p km-pack`
     # -- which no path here can change, so moving them cost nothing at a command line.
@@ -240,6 +241,8 @@ km-dirs = { path = "crates/platform/km-dirs" }
 # Whether a newer release is out, for the machine and the installed remote. It carries the `ureq`
 # below through `update-check`, so it stays on this side of the `tools/cmd/assets/` boundary.
 km-updates = { path = "crates/platform/km-updates" }
+# The license texts of what is in the programs. Text only, so both page crates take it.
+km-licenses = { path = "crates/platform/km-licenses" }
 # The shared notify-only client, which reads the `update.json` `tools/dist/release.sh` attaches. A
 # git dependency, pinned by tag and by `Cargo.lock`'s commit, because it is not published. Its `http`
 # feature fetches with `ureq` 3 and rustls, which unifies with the machine's own `ureq` entry. See

@@ -145,7 +145,7 @@ public final class MainActivity extends Activity {
         // `onCreate` — meant the one browse that matters most, a first run with nothing remembered,
         // was the one guaranteed to fail. It is idempotent, so `onStart` taking it again is free.
         acquireMulticastLock();
-        Native.start(dataDir(), savedMachine());
+        Native.start(dataDir(), savedMachine(), installer());
         waitForServer();
     }
 
@@ -241,6 +241,25 @@ public final class MainActivity extends Activity {
             Log.w(Native.TAG, "could not create " + dir);
         }
         return dir.getAbsolutePath();
+    }
+
+    /**
+     * The package name of whoever installed this app, or null where Android names nobody.
+     *
+     * <p>Google Play is {@code com.android.vending}. Which installers update the app themselves is
+     * decided in Rust, by {@code km_updates::updated_by_store}, where a test covers it.
+     */
+    private String installer() {
+        try {
+            PackageManager packages = getPackageManager();
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                return packages.getInstallSourceInfo(getPackageName()).getInstallingPackageName();
+            }
+            return packages.getInstallerPackageName(getPackageName());
+        } catch (PackageManager.NameNotFoundException | IllegalArgumentException error) {
+            Log.w(Native.TAG, "Android does not say who installed this app", error);
+            return null;
+        }
     }
 
     private SharedPreferences prefs() {
@@ -980,7 +999,7 @@ public final class MainActivity extends Activity {
                 stopWatching();
                 Native.stop();
                 showStarting();
-                Native.start(dataDir(), savedMachine());
+                Native.start(dataDir(), savedMachine(), installer());
                 waitForServer();
             });
             content.addView(retry);

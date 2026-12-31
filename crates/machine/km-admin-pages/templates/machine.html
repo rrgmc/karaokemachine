@@ -65,7 +65,9 @@
       </div>
       <div class="row">
         <div class="what"><b>{{ "column-version"|t }}</b></div>
-        <div class="how"><span class="value">{{ version }}</span></div>
+        {# The licenses are of what is in the program that answers, so only the machine's own page has
+           the link: another host shows the version of a machine elsewhere. #}
+        <div class="how"><span class="value">{{ version }}</span>{% if !chrome.capabilities.choose_machine %} <a href="/admin/machine/licenses">{{ "licenses-link"|t }}</a>{% endif %}</div>
       </div>
       {% if chrome.capabilities.choose_machine %}
       <div class="row">

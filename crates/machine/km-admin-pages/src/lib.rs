@@ -567,6 +567,7 @@ pub fn router(state: Admin) -> Router {
             get(handlers::confirm_delete_problem).post(handlers::delete_problem),
         )
         .route("/machine", get(handlers::machine_page))
+        .route("/machine/licenses", get(handlers::licenses_page))
         .route("/machine/name", post(handlers::set_name))
         .route("/machine/locale", post(handlers::set_machine_locale))
         .route("/machine/demo", post(handlers::set_demo))

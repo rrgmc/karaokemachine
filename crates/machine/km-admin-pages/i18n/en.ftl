@@ -492,3 +492,7 @@ singers-max-per-device-hint = Leave empty for no limit.
 singers-max-waiting-hint = Applies when singers take turns.
 action-from-library = From the song library
 songs-from-library-hint = These come from a song library. Add, move and remove them there.
+
+# The licenses of the application, and of the libraries, fonts and sounds in it.
+licenses-link = Licenses
+licenses-about = The licenses of KaraokeMachine, and of the libraries, fonts and sounds in it. Tap a name to read its license.

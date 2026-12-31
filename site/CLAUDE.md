@@ -9,7 +9,8 @@ screenshots from `docs/images/`, and it builds the manual. It needs `task mdbook
 
 **One whole page per language**, English at the root and every other in a folder named for its tag.
 They share one stylesheet and one set of pictures. The script refuses two pages that have drifted
-apart in their sections, their pictures or their links out. **The manual is English only.**
+apart in their sections, their pictures or their links out. **The manual is English only**, except the
+privacy policy: Google Play and the reader in Brazil need it in Portuguese.
 
 **A manual chapter is one file directly in `docs/manual/`, named in `SUMMARY.md`.** A subfolder
 breaks `../images/` on the site, and the script refuses one.

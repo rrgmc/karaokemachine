@@ -2305,6 +2305,7 @@ dependencies = [
  "form_urlencoded",
  "km-api",
  "km-kmpkg",
+ "km-licenses",
  "km-songcode",
  "km-testkit",
  "serde",
@@ -2591,6 +2592,10 @@ dependencies = [
  "wry",
  "zip",
 ]
+
+[[package]]
+name = "km-licenses"
+version = "1.37.1"
 
 [[package]]
 name = "km-logfile"
@@ -2883,6 +2888,7 @@ dependencies = [
  "km-api",
  "km-catalog",
  "km-kmpkg",
+ "km-licenses",
  "km-queue",
  "km-song",
  "km-songcode",

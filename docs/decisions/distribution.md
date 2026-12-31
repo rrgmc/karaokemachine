@@ -2973,6 +2973,30 @@ first time has to know it already. The cost of saying it is seven characters in 
 produce `app-release.apk`, and two assets cannot share a name. Everything else travels under the
 name the build gave it, so one name holds in `dist/`, in the documents and on the page.
 
+## Google Play takes a bundle of the phone app and of the remote
+
+**The machine's `flat` app and the remote are each built as an Android App Bundle as well as an
+APK.** Google Play accepts only a bundle for a new app, and makes the APK for each device from it.
+`task build:android:bundle` and `task build:android:remote:bundle` write them, always as release
+builds with both processors. The bundle comes from the same Gradle variant as the APK, so the
+version, the libraries and the key are the same. The APKs do not change.
+
+**The headset app has no bundle.** It is for Meta's store and for sideloading, and its libraries are
+Meta's.
+
+**A release carries both bundles.** Uploading to Google Play is a person's step, with the file that
+was tested and published here. Each is named after its APK, with `.aab` at the end, and the release
+page says that a device cannot install it. `release.sh` refuses one signed with the debug key, as it
+refuses an APK.
+
+**Both listings use the release key as their app signing key.** Google signs what it hands out. With
+the same key, a copy from the store and a copy from the release page install over each other. With a
+key that Google generates, the change would need an uninstall, which deletes the remote's favorites.
+
+**The texts, pictures and form answers of each listing are in the repository**, in
+`ports/machine/android/play/` and `ports/remote/android/play/`, with the answers in the README beside
+each. A listing states what the app does, so it changes with the app.
+
 ## A release page carries the platforms the machine cutting it can build
 
 **`bash tools/dist/release.sh --platforms windows,linux,android,quest` names what a cut carries**, and the rows
@@ -3105,6 +3129,14 @@ because the remote's preferences are cookies, one set per browser, and a daily c
 installation. Every installed remote checks: the desktop window, the Android app and the iOS app,
 all three downloaded from the release page. The pages a machine serves to phones check nothing and
 draw no card.
+
+**A copy that Google Play installed checks nothing and offers nothing.** The store updates it, and
+its rules do not allow an app to send people elsewhere for a new version. The Android activity asks
+the system who installed the app, and hands the package name to Rust before the machine or the remote
+starts. `km_updates::updated_by_store` holds the one name that counts, `com.android.vending`. Such a
+copy sends no request, not even for **Check now**, and shows no notice, card or switch. `GET /updates`
+says `"supported": false`. A copy from the release page or another installer keeps the check. An
+answer Android cannot give is read as "not from the store".
 
 **A checkout does not check on its own.** `.cargo/config.toml` and the Taskfile set
 `KM_NO_UPDATE_CHECK=1`, beside `KM_NO_MDNS`, so a development run, a test and a smoke test never

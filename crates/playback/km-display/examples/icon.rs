@@ -87,6 +87,18 @@ const ANDROID_RES: &str = "ports/machine/android/app/src/main/res";
 /// television's home row draws and a remote never reaches one.
 const ANDROID_REMOTE_RES: &str = "ports/remote/android/app/src/main/res";
 
+/// Where the machine's Google Play listing keeps its pictures. Nothing in the APK reads them.
+const PLAY_DIR: &str = "ports/machine/android/play";
+
+/// Where the remote's Google Play listing keeps its pictures.
+const PLAY_REMOTE_DIR: &str = "ports/remote/android/play";
+
+/// Google Play's own size for the icon of a listing.
+const PLAY_ICON: u32 = 512;
+
+/// Google Play's own size for the banner of a listing, its *feature graphic*.
+const PLAY_FEATURE: (u32, u32) = (1024, 500);
+
 /// Where the *remote's* iOS app icon goes.
 ///
 /// One file, where the two Android trees get three per density each: iOS applies its own
@@ -696,6 +708,10 @@ const MACOS_RADIUS: f32 = 0.1807;
 /// pays more to fit in a circle than a pictogram does.
 const ADAPTIVE_PLATE: f32 = 0.476;
 
+/// The plate on Google Play's feature graphic, as a fraction of its *width*. About three quarters of
+/// its height.
+const FEATURE_PLATE: f32 = 0.36;
+
 impl Layout {
     /// A finished icon, filling its canvas.
     fn tile(size: u32) -> Self {
@@ -753,6 +769,39 @@ impl Layout {
             plate: Some(((1.0 - PLATE) / 2.0, PLATE)),
         }
     }
+
+    /// The square that Google Play's feature graphic is cut out of: the `ios` layout with a plate
+    /// small enough to stand clear of the edges once the top and the bottom are gone.
+    fn feature() -> Self {
+        Self {
+            ground: Ground::Bleed,
+            plate: Some(((1.0 - FEATURE_PLATE) / 2.0, FEATURE_PLATE)),
+        }
+    }
+}
+
+/// The two pictures of a Google Play listing: the icon and the feature graphic.
+///
+/// **The icon is a full square**, the `ios` layout, because Google Play rounds the corners itself.
+/// It is written as a 32-bit PNG, which is the format Google Play asks for.
+///
+/// **The feature graphic is the same drawing on a wide canvas**: the bands from edge to edge and a
+/// smaller plate in the middle. It carries no words, since Google Play prints the app's name next to
+/// it. It is opaque, because Google Play refuses an alpha channel there.
+fn write_play_pictures(dir: &Path, lead: Color) -> Result<usize, Box<dyn std::error::Error>> {
+    write(
+        &dir.join("icon-512.png"),
+        &png(&render(PLAY_ICON, &Layout::ios(), lead, Badge::None))?,
+    )?;
+
+    let (width, height) = PLAY_FEATURE;
+    let square = render(width, &Layout::feature(), lead, Badge::None);
+    let banner = image::imageops::crop_imm(&square, 0, (width - height) / 2, width, height);
+    write(
+        &dir.join("feature-graphic.png"),
+        &opaque_png(&banner.to_image())?,
+    )?;
+    Ok(2)
 }
 
 // -- the shards -----------------------------------------------------------------------------------
@@ -1330,6 +1379,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         written += 3;
     }
 
+    written += write_play_pictures(Path::new(PLAY_DIR), machine_lead())?;
+
     // -- the package builder ----------------------------------------------------------------------
     //
     // The same drawing led by the accent blue. Three outputs, because the builder is a desktop tool
@@ -1461,6 +1512,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         )?;
         written += 3;
     }
+
+    written += write_play_pictures(Path::new(PLAY_REMOTE_DIR), remote_lead())?;
 
     // iOS, and it is one file where Android is fifteen. That is the platform being simpler rather
     // than this being incomplete: the system applies its own mask and resamples the one image for

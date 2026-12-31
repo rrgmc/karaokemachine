@@ -1,0 +1,23 @@
+This app needs a KaraokeMachine on the same Wi-Fi network. It is a remote control: it plays no songs itself and contains none. KaraokeMachine is a separate free app that plays karaoke songs on a phone, a tablet or a computer.
+
+With KaraokeMachine Remote, you find songs on the machine and request them from your phone. The app finds the machine on your network and copies its song list.
+
+CHOOSE SONGS
+- Search by title, artist or number, filter by language, and jump to a letter with the A to Z list
+- Browse the song list and your favorites while the machine is turned off
+- Keep favorites in folders, and save a backup of them to a file
+- Share a favorites folder with another phone by QR code
+- Look a song up on YouTube, which opens outside the app
+
+REQUEST AND CONTROL
+- Request a song with a singer's name. One phone can hold several singers
+- See the queue, and about how long until each song starts
+- Pause, skip, and change the key, the tempo and the volume, if the machine's owner allows it
+- Manage a karaoke night from the Host tab, with the host code
+
+GOOD TO KNOW
+- The app connects only to the machine you choose, on your local network
+- The camera is used only to scan a favorites QR code, and only if you allow it
+- There are no accounts, no ads and no tracking
+
+KaraokeMachine Remote is free and open source: https://github.com/rrgmc/karaokemachine
