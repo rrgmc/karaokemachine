@@ -43,6 +43,11 @@ final class FindASong: XCTestCase {
         app.launchArguments = arguments + ["127.0.0.1:1"]
         app.launch()
         XCTAssertTrue(found.waitForExistence(timeout: 20), "the search is there again, with the machine off")
+        // The strip about the machine moves everything down when it comes, and a tap meanwhile misses the box.
+        XCTAssertTrue(
+            app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'is not answering'"))
+                .firstMatch.waitForExistence(timeout: 20), "the strip says that the machine is off")
+        sleep(1)
         // The box still says "Song 1042".
         search.tap()
         search.typeText(XCUIKeyboardKey.delete.rawValue + "7")
