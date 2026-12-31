@@ -230,7 +230,8 @@ fun FilterChips(
 ) {
     if (tags.isEmpty()) return
     FlowRow(
-        modifier,
+        // The pickers above and below are 8 dp away, and a finger needs 6 more between them and a chip.
+        modifier.padding(vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         // So that the chips of two lines answer a finger on 48 dp each.
         verticalArrangement = Arrangement.spacedBy(TouchTarget - ChipHeight),
