@@ -3106,6 +3106,14 @@ installation. Every installed remote checks: the desktop window, the Android app
 all three downloaded from the release page. The pages a machine serves to phones check nothing and
 draw no card.
 
+**A copy that Google Play installed checks nothing and offers nothing.** The store updates it, and
+its rules do not allow an app to send people elsewhere for a new version. The Android activity asks
+the system who installed the app, and hands the package name to Rust before the machine or the remote
+starts. `km_updates::updated_by_store` holds the one name that counts, `com.android.vending`. Such a
+copy sends no request, not even for **Check now**, and shows no notice, card or switch. `GET /updates`
+says `"supported": false`. A copy from the release page or another installer keeps the check. An
+answer Android cannot give is read as "not from the store".
+
 **A checkout does not check on its own.** `.cargo/config.toml` and the Taskfile set
 `KM_NO_UPDATE_CHECK=1`, beside `KM_NO_MDNS`, so a development run, a test and a smoke test never
 fetch unasked. **Check now** still works there, because somebody pressed it.

@@ -218,6 +218,10 @@ impl Config {
     }
 }
 
+/// Whether the store that installed this program updates it, for the host that decides
+/// [`Config::update_check`].
+pub use km_updates::updated_by_store;
+
 /// The installed remote's update check, started.
 ///
 /// **The release page, never a file.** `update.json` maps one download per platform, and that is
@@ -234,6 +238,8 @@ fn update_checker(data_dir: &std::path::Path) -> km_updates::Checker {
         keeps_switch: true,
         downloads: km_updates::Downloads::ReleasePage,
         manifest_url: km_updates::manifest_url(),
+        // A copy that a store updates never gets this far: `Config::update_check` is off for it.
+        from_store: false,
     });
     checker.start();
     checker

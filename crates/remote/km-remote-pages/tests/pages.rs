@@ -6845,6 +6845,7 @@ fn checker_over(
         keeps_switch: true,
         downloads: km_updates::Downloads::ReleasePage,
         manifest_url: format!("http://{address}/update.json"),
+        from_store: false,
     });
     (checker, dir, release)
 }
