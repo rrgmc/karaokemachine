@@ -33,6 +33,8 @@ struct SongRow: View {
     /// None for a phone that may not add songs: the button is then not drawn.
     var queue: (() -> Void)?
     var star: (() -> Void)?
+    /// What the star opens, beside it on a wide screen.
+    var filing: RowPopover?
     var actions: [RowAction] = []
 
     @Environment(\.dynamicTypeSize) private var textSize
@@ -130,6 +132,7 @@ struct SongRow: View {
                     action: star
                 )
                 .accessibilityAddTraits(song.isFavorite ? .isSelected : [])
+                .popover(isPresented: filing?.isOpen ?? .constant(false)) { filing?.content() }
             }
             if let badge {
                 RowBadge(answer: badge).padding(.leading, 4)

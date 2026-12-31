@@ -86,6 +86,7 @@ struct KaraokeRemoteNativeApp: App {
 /// | `-tab <name>` | opens on that tab, such as `queue` |
 /// | `-gallery <page>` | opens one page of the gallery, or its list for a name that is no page |
 /// | `-dark YES` | is dark, whatever the system says |
+/// | `-camera <what>` | has a stand-in for the camera, from `Shared/Gallery/StandIns.swift` |
 /// | `-stage <name>` | opens a screen with a session that is made up, from `Stage` |
 @MainActor private enum Launch {
     #if DEBUG

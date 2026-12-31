@@ -101,6 +101,10 @@ targets:
         NSLocalNetworkUsageDescription:
           KaraokeMachine Remote looks for your karaoke machine on this network, and sends it the songs
           you queue.
+        # The code of a favorites folder, and nothing else. It is asked for at the first scan.
+        NSCameraUsageDescription:
+          KaraokeMachine Remote reads a favorites folder's code shown on another phone's screen, to copy
+          those songs onto this one.
         # What `Shared/App/LocalNetwork.swift` browses for, to notice that the person said no.
         NSBonjourServices:
           - _karaokemachine._tcp

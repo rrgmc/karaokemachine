@@ -7,7 +7,7 @@ final class GalleryAudit: XCTestCase {
     /// `GalleryPage`'s cases. A test of the interface runs beside the app and cannot see its types.
     private static let pages = [
         "buttons", "songs", "queue", "names", "filters", "banners", "player", "transport", "bar", "states",
-        "qr", "screen",
+        "qr", "folders", "steps", "camera", "screen",
     ]
 
     /// **Three of the audit's checks are left out, because they report what is meant.** Clipped text is

@@ -64,7 +64,7 @@ impl Words {
 
     /// One sentence. A key that does not exist comes back in `⟦brackets⟧`.
     pub fn text(&self, key: String) -> String {
-        words::messages(self.locale).msg(&key).into_owned()
+        one_line(&words::messages(self.locale).msg(&key))
     }
 
     /// One sentence with something to put into it, by the names that its message uses.
@@ -79,15 +79,28 @@ impl Words {
                 (name.as_str(), value)
             })
             .collect();
-        words::messages(self.locale)
-            .msg_with(&key, &values)
-            .into_owned()
+        one_line(&words::messages(self.locale).msg_with(&key, &values))
     }
 
     /// Whether a key exists. An app's tests check every key that its screens name.
     pub fn has(&self, key: String) -> bool {
         words::messages(self.locale).keys().contains(&key)
     }
+}
+
+/// A sentence without the line breaks that only wrap it in the catalog. A web page draws each as a
+/// space, and an app would draw it as a break. An empty line between two paragraphs stays.
+fn one_line(text: &str) -> String {
+    let paragraphs: Vec<_> = text
+        .split("\n\n")
+        .map(|part| {
+            part.split('\n')
+                .map(str::trim)
+                .collect::<Vec<_>>()
+                .join(" ")
+        })
+        .collect();
+    paragraphs.join("\n\n")
 }
 
 /// Every language the remote speaks, for the choice on the Setup screen.
@@ -121,6 +134,16 @@ mod tests {
         assert_eq!(of(&["en-GB", "pt-BR"]), "en");
         assert_eq!(of(&["fr-FR"]), "en");
         assert_eq!(of(&[]), "en");
+    }
+
+    #[test]
+    fn a_long_sentence_has_no_line_breaks_of_the_catalog() {
+        for tag in ["en", "pt-BR"] {
+            let text =
+                Words::for_languages(vec![tag.to_owned()]).text("backup-add-only".to_owned());
+            assert!(text.len() > 100 && !text.contains('\n'), "{text}");
+        }
+        assert_eq!(one_line("one\n  two\n\nthree"), "one two\n\nthree");
     }
 
     #[test]
