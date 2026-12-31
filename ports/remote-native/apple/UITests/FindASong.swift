@@ -74,10 +74,14 @@ final class FindASong: XCTestCase {
             app.swipeUp()
             swipes += 1
         }
+        // A tall screen knows rows that are still under its edge.
+        app.swipeUp()
         // The rows stand still before one is read.
         sleep(2)
-        let label = third.firstMatch.label
-        let shown = String(try XCTUnwrap(label.firstMatch(of: /Song (\d+)/)).1)
+        let shown = try XCTUnwrap(
+            (1105...1149).first { rows("\($0)").firstMatch.exists && rows("\($0)").firstMatch.isHittable }
+                .map(String.init))
+        let height = rows(shown).firstMatch.frame.minY
 
         XCUIDevice.shared.press(.home)
         sleep(2)
@@ -85,6 +89,9 @@ final class FindASong: XCTestCase {
         app.launchArguments = arguments + ["127.0.0.1:1"]
         app.launch()
         XCTAssertTrue(rows(shown).firstMatch.waitForExistence(timeout: 20), "song \(shown) is on the screen again")
+        sleep(2)
+        // The strip about the machine moves the whole list down by its own height.
+        XCTAssertEqual(rows(shown).firstMatch.frame.minY, height, accuracy: 40, "and at the same height")
         XCTAssertFalse(rows("1001").firstMatch.exists)
     }
 }

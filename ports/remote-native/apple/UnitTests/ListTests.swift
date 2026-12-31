@@ -156,15 +156,15 @@ final class ListTests: XCTestCase {
     func testTheTabOpensWhereItWasLeft() async {
         let session = FakeSession()
         let request = BrowseRequest(mode: .songs, text: "lan", language: "en", count: 100)
-        session.startingPlace = ListPlace(request: request, row: 70)
-        let rows = (1...100).map { Samples.song(Int32($0), "Song \($0)") }
+        session.startingPlace = ListPlace(request: request, row: 98)
+        let rows = (1...200).map { Samples.song(Int32($0), "Song \($0)") }
         session.reader = { asked in Samples.browse(songs: Array(rows.prefix(Int(asked.count)))) }
         let model = SongsModel(store: await store(session))
         await model.start()
         await model.list.settled()
         XCTAssertEqual(model.list.filters.text, "lan")
-        XCTAssertEqual(model.list.count, 100)
-        XCTAssertEqual(model.list.top, 70)
+        XCTAssertEqual(model.list.count, 150, "a page after the row, too")
+        XCTAssertEqual(model.list.top, 98)
     }
 
     func testAnOpenArtistIsAPlaceToo() async {

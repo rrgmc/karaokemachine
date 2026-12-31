@@ -96,7 +96,8 @@ final class BrowseList {
     /// Reads the rows again that are there now, because the songs changed.
     func again() { ask(rows: Int32(count)) }
 
-    /// Goes back to where somebody was. The rows down to it are read at once.
+    /// Goes back to where somebody was. The rows down to it are read at once, and a page after them:
+    /// a page that arrives while the list still scrolls to its row leaves it at another one.
     func restore(_ place: ListPlace) {
         mode = place.request.mode
         filters = Filters(
@@ -104,7 +105,7 @@ final class BrowseList {
             initial: place.request.initial)
         // The first row is the top of the list, with everything above it.
         top = place.row > 0 ? Int(place.row) : Self.header
-        ask(rows: place.request.count)
+        ask(rows: place.request.count + 50)
     }
 
     // MARK: Reading
