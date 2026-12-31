@@ -42,8 +42,9 @@ it.
 | `UITests/` | the path from the first start to a found song, a song that is queued, moved and removed, the host's evening, Apple's accessibility audit over the gallery and the screens, and the pictures |
 | `Frameworks/`, `Bindings/` | the Rust core and its Swift bindings. The build script writes them, and git ignores them |
 
-**`Shared` is compiled for both systems, so it has no UIKit.** Two files are the exception, each with both
-systems in it: `CodeCamera.swift`, for the camera's picture, and `Pasteboard.swift`.
+**`Shared` is compiled for both systems, so it has no UIKit.** Three files are the exception, each with both
+systems in it: `CodeCamera.swift`, for the camera's picture, `Pasteboard.swift`, and `ListScroll.swift`, for
+where a list of songs stands.
 
 ## The frame, and how a screen joins it
 
@@ -92,6 +93,24 @@ data alone, `-tab <name>` to open on a tab, and `-stage <name>` for a moment tha
 `-camera <what>` puts a stand-in in front of the camera, which a simulator does not have: `refused`,
 `missing` or `failed` for that state, or the path of a picture of a code, which is then read.
 
+## The list of songs
+
+It must scroll without dropped frames on the oldest iPad that iPadOS 17 runs on. The simulator is too fast to
+show a mistake here, so measure a change on a device.
+
+- **It is a `List`**, which uses its rows again. A `LazyVStack` in a `ScrollView` builds each one anew.
+- **Nothing that a view watches changes while it scrolls.** `ListScroll` reads where the list stands from the
+  system's own view, and only when somebody asks or the list stands still. `scrollPosition(id:)` changes a
+  value with every row, and each change draws the screen again.
+- **A row is light.** It has no menu, no `contextMenu`, no popover and no scaled button. The popover of the
+  star is on the row whose star was pressed. The words are read once for all rows, because each comes from the
+  Rust core.
+- **Exactly one row stands above the first song**, with the notices in it. `ListScroll` counts on it, and
+  finds the system's view from it.
+- **The list opens at its exact row.** `ListWindowTests` checks that with titles of every length and with the
+  largest text.
+- **`FixedTop` keeps what is above the list in place**, and makes it the first row in a low window.
+
 ## Rules for a piece
 
 - **It takes values and closures.** It knows nothing of the Rust core.
@@ -103,8 +122,11 @@ data alone, `-tab <name>` to open on a tab, and `-stage <name>` for a moment tha
   pointer. A button is drawn smaller than the area that answers. A size drawn for a phone goes through
   `besideText(_:)`, and small words are `.detail` or `.label`, because a Mac's own small sizes are too
   small to read.
-- **A row's actions are one list**, given to the ⋯ menu and to `rowMenu` or `pointerMenu`, which a right
-  click opens.
+- **A round button is `.round(_:)` with a `ButtonMark`**, and has one size at every size of the text. A button
+  with words is `.remote(_:_:)`, and grows with them.
+- **What a row offers is a list of `RowAction`**, drawn as buttons with `ActionButton`. The ones that skip the
+  line, or change the queue, are there only while the list's one ⋯ is on, an `ExtraSwitch` or the button in the
+  queue's bar. No long press, right click, swipe or VoiceOver action offers them otherwise.
 - **A control that this phone may not use is not drawn. One that the song refuses is drawn, disabled
   and explained**, through `unavailable(_:)`.
 - **A text field that shares its line with a button takes `besideItsButton(_:)`.** Without it, a long text
