@@ -13,6 +13,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+use km_api::Access;
 use km_remote_flows::browse::BrowseRequest;
 use km_remote_flows::model::Mode;
 use km_remote_flows::phone::{Kept, Phone, PhoneSeats, is_word, tidy_singer};
@@ -52,6 +53,9 @@ struct Stored {
     /// What a typed code bought.
     #[serde(skip_serializing_if = "Option::is_none")]
     access: Option<StoredAccess>,
+    /// The level that a machine last told this phone.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    level: Option<ToldLevel>,
     /// Where the song list was left.
     #[serde(skip_serializing_if = "Option::is_none")]
     place: Option<StoredPlace>,
@@ -62,6 +66,17 @@ struct StoredAccess {
     token: String,
     /// Seconds since 1970.
     until: u64,
+}
+
+/// What a machine last said that this phone may do there.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ToldLevel {
+    /// The machine's address.
+    pub machine: String,
+    /// This phone's level.
+    pub level: Access,
+    /// The level of a phone with no code.
+    pub room: Access,
 }
 
 /// A place in the song list.
@@ -273,9 +288,39 @@ impl Preferences {
         });
     }
 
-    /// Forgets the access token.
+    /// Forgets the access token, and the level that it opened.
     pub fn forget_access(&self) {
-        self.change(|held| held.access = None);
+        self.change(|held| {
+            held.access = None;
+            held.level = None;
+        });
+    }
+
+    /// Keeps the level that a machine told this phone.
+    pub fn keep_level(&self, told: ToldLevel) {
+        self.change(|held| held.level = Some(told));
+    }
+
+    /// The level that this machine told last. With no address, no machine is in hand yet, and the last one
+    /// that was counts.
+    pub fn told_level(&self, machine: Option<&str>) -> Option<ToldLevel> {
+        let told = self.held().level.clone()?;
+        machine
+            .is_none_or(|address| address == told.machine)
+            .then_some(told)
+    }
+
+    /// Forgets the level of every machine but this one.
+    pub fn drop_level_of_others(&self, machine: &str) {
+        self.change(|held| {
+            if held
+                .level
+                .as_ref()
+                .is_some_and(|told| told.machine != machine)
+            {
+                held.level = None;
+            }
+        });
     }
 
     /// Keeps the place in the song list.
@@ -447,6 +492,29 @@ mod tests {
         preferences.show_extra_actions(false);
         let written = std::fs::read_to_string(folder.path().join(FILE)).expect("written");
         assert!(!written.contains("hidden_packages"), "{written}");
+    }
+
+    #[test]
+    fn a_told_level_is_for_one_machine_and_ends_with_the_code() {
+        let folder = Scratch::new("preferences-level");
+        let told = ToldLevel {
+            machine: "http://192.168.1.5:8177".to_owned(),
+            level: Access::Host,
+            room: Access::Request,
+        };
+        open(&folder).keep_level(told.clone());
+        let after = open(&folder);
+        assert_eq!(after.told_level(Some(&told.machine)), Some(told.clone()));
+        assert_eq!(after.told_level(None), Some(told.clone()));
+        assert_eq!(after.told_level(Some("http://192.168.1.6:8177")), None);
+        after.drop_level_of_others(&told.machine);
+        assert_eq!(after.told_level(None), Some(told.clone()));
+        after.drop_level_of_others("http://192.168.1.6:8177");
+        assert_eq!(after.told_level(Some(&told.machine)), None);
+
+        after.keep_level(told);
+        after.forget_access();
+        assert_eq!(open(&folder).told_level(None), None);
     }
 
     #[test]

@@ -172,8 +172,7 @@ async fn an_evening() {
         there.card.song_book,
         Some(format!("{page}/api/v1/songs/book.pdf"))
     );
-    // Both in one wait. The level may be told before the copy ends, and it is told once. It also says
-    // that the machine is online, because nobody else is asked for one.
+    // Both in one wait. The level may be told before the copy ends, and it is told once.
     let (copied, level) = (Cell::new(false), RefCell::new(None));
     let access = told
         .find("the copy and the access level", |update| {
@@ -185,7 +184,9 @@ async fn an_evening() {
                             changed: true,
                         },
                 } => copied.set(true),
-                Update::Access { access } => *level.borrow_mut() = Some(access),
+                Update::Access { access } if !access.remembered => {
+                    *level.borrow_mut() = Some(access);
+                }
                 _ => {}
             }
             copied.get().then(|| level.take()).flatten()
@@ -651,6 +652,73 @@ async fn an_access_code_opens_more_of_the_app() {
     assert_eq!(none.access.level, AccessLevel::View);
     session.shutdown().await;
     television.off();
+}
+
+/// While the machine is away, the level that it told last decides which buttons are drawn.
+#[tokio::test]
+async fn the_level_is_remembered_while_the_machine_is_away() {
+    let folder = Scratch::new("native-remembered");
+    let room = |room| {
+        ApiConfig::default()
+            .with_password("an-admin-password")
+            .and_then(|settings| settings.with_codes("a-queue-code", "a-control-code"))
+            .expect("hashes")
+            .with_room_access(room)
+    };
+    let nowhere = std::net::SocketAddr::from(([127, 0, 0, 1], 0));
+    let television = Television::on_with(
+        nowhere,
+        TestMachine::with_catalog(25).shared(),
+        room(Access::View),
+    )
+    .await;
+    let session = open(&folder).await;
+    let first = session.access().await.expect("answers");
+    assert!(first.remembered && first.offers.ask_for_songs);
+    assert_eq!(
+        first.level,
+        AccessLevel::Request,
+        "nobody said anything yet"
+    );
+
+    let told = Told::follow(&session);
+    let level = |wanted: AccessLevel, remembered: bool| {
+        move |update| match update {
+            Update::Access { access } if access.level == wanted => {
+                (access.remembered == remembered).then_some(access)
+            }
+            _ => None,
+        }
+    };
+    told.find("the first start", level(AccessLevel::Request, true))
+        .await;
+    session.connect(television.url()).await.expect("connects");
+    let view = told.find("the room", level(AccessLevel::View, false)).await;
+    assert!(!view.offers.ask_for_songs, "this is an answer");
+    let right = session.enter_code("a-control-code".to_owned()).await;
+    assert!(!right.expect("tries").access.remembered);
+    told.find("the code's", level(AccessLevel::Control, false))
+        .await;
+
+    television.off();
+    told.online(false).await;
+    let away = told
+        .find("the level again", level(AccessLevel::Control, true))
+        .await;
+    assert!(away.offers.interrupt && !away.takes_a_code);
+    assert_eq!(away.room, AccessLevel::View);
+    session.shutdown().await;
+
+    // It lasts beyond the app, for this machine alone.
+    let session = open(&folder).await;
+    let still = session.access().await.expect("answers");
+    assert!(still.remembered);
+    assert_eq!(still.level, AccessLevel::Control);
+    let nobody = session.connect("127.0.0.1:1".to_owned()).await;
+    assert!(!nobody.expect("an answer").card.connection.online);
+    let other = session.access().await.expect("answers");
+    assert_eq!(other.level, AccessLevel::Request);
+    session.shutdown().await;
 }
 
 /// What the machine's owner does on the page of settings, with the answer's body.
