@@ -24,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -158,6 +159,7 @@ private fun OneFieldForm(
     send: suspend (String) -> Boolean,
 ) {
     val scope = LocalStore.current.scope
+    val focus = LocalFocusManager.current
     // Not kept for later: it may be a code.
     var text by remember { mutableStateOf(start) }
     var isSending by remember { mutableStateOf(false) }
@@ -173,6 +175,8 @@ private fun OneFieldForm(
     val act: () -> Unit = {
         if (!isSending) {
             isSending = true
+            // The keyboard would cover the answer and the tabs.
+            focus.clearFocus()
             scope.launch {
                 val isDone = send(text)
                 // A code is never shown, so one that was refused cannot be corrected, only typed again.
