@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,8 +21,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.rrgmc.karaokemachine.remotenative.app.AppTab
+import com.rrgmc.karaokemachine.remotenative.app.ListWidth
 import com.rrgmc.karaokemachine.remotenative.app.LocalHasSidebar
 import com.rrgmc.karaokemachine.remotenative.app.LocalStore
 import com.rrgmc.karaokemachine.remotenative.app.QueueRecord
@@ -71,7 +74,7 @@ fun HostScreen() {
                 if (LocalHasSidebar.current && maxWidth >= 700.dp) {
                     TwoColumns(store, evening)
                 } else {
-                    OneColumn(store, now, evening)
+                    ListWidth { OneColumn(store, now, evening, it) }
                 }
             }
         }
@@ -79,12 +82,12 @@ fun HostScreen() {
 }
 
 @Composable
-private fun OneColumn(store: RemoteStore, now: NowCard, evening: HostLists) {
+private fun OneColumn(store: RemoteStore, now: NowCard, evening: HostLists, side: Dp) {
     val scroll = rememberLazyListState()
     val order = rememberReorder(scroll, store.queue, QueueRecord::id, store::dragQueue)
     val hasSidebar = LocalHasSidebar.current
     BringForm(scroll, before = listOf(!hasSidebar, evening.kept, true).count { it })
-    LazyColumn(Modifier.fillMaxSize(), scroll) {
+    LazyColumn(Modifier.fillMaxSize(), scroll, PaddingValues(horizontal = side)) {
         // It never folds here: a host skips and stops all night. The player bar of a wide window has it.
         if (!hasSidebar) item("now") { Playing(store, now) }
         if (evening.kept) item("kept") { KeptEvening(Modifier.padding(16.dp, 8.dp)) }
