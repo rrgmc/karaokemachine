@@ -17,6 +17,7 @@ internal enum class GalleryPage(val inset: Boolean = true, val samples: @Composa
     Queue(inset = false, { QueueRowSamples() }),
     Names(inset = false, { NameRowSamples() }),
     Filters(samples = { FilterSamples() }),
+    Search(samples = { SearchSamples() }),
     Banners(samples = { BannerSamples() }),
     Player(samples = { PlayerSamples() }),
     Transport(samples = { MiniTransportSamples() }),

@@ -641,6 +641,9 @@ native-copy-songs-of = Copying the songs: { $copied } of { $of }
 native-network-denied = This app is not allowed to use your local network.
 native-network-denied-hint = Without that permission, it cannot find or reach the karaoke machine. Turn on Local Network for this app in the system settings.
 native-open-settings = Open Settings
+# Android's names for the same permission and place.
+native-nearby-denied-hint = Without that permission, it cannot find or reach the karaoke machine. Allow Nearby devices for this app in the system settings.
+native-nearby-open-settings = Open settings
 native-try-again = Try again
 native-lost-hint = The queue and the controls come back by themselves. You can still look for songs.
 native-find-song = Find a song

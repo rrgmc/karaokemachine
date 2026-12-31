@@ -240,6 +240,12 @@ tasks:
     cmds:
       - '"{{.SH}}" tools/port/remote-native/android/test.sh'
 
+  # Compiles the app and not the Rust core, which `task build:android:remote-native ARM64=1` builds.
+  test:android:remote-native:
+    desc: 'Test the native remote''s Android app on a device or on the virtual devices named after --, from the first start to a song in the queue -- needs JAVA_HOME'
+    cmds:
+      - '"{{.SH}}" tools/port/remote-native/android/app-test.sh {{.CLI_ARGS}}'
+
   # **The two lint tasks are the exception to the `{{.CLI_ARGS}}` rule above, and it is not an
   # oversight.** `km-lint` ends in `-- -D warnings`, so anything appended lands after that `--` and
   # reaches rustc rather than cargo: `task lint -- -p km-audio` would become `clippy ... -- -D

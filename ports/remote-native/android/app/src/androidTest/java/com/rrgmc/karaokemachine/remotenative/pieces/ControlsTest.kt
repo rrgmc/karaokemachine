@@ -101,16 +101,16 @@ class ControlsTest {
         var moved = false
         compose.setContent {
             RemoteTheme {
-                QueueRow(
-                    QueueEntry("Harbor", 3),
-                    "More actions",
-                    actions = listOf(RowAction("Move up", R.drawable.icon_up) { moved = true }),
+                SongRow(
+                    Song("Harbor", number = "#12"),
+                    SongRowLabels("", "", "", "More actions"),
+                    actions = listOf(RowAction("Play next", R.drawable.icon_up) { moved = true }),
                 )
             }
         }
-        compose.onNodeWithContentDescription("3, Harbor").performTouchInput { longClick() }
-        compose.onNodeWithText("Move up").performClick()
-        compose.onNodeWithText("Move up").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Harbor, #12").performTouchInput { longClick() }
+        compose.onNodeWithText("Play next").performClick()
+        compose.onNodeWithText("Play next").assertDoesNotExist()
         assertTrue(moved)
     }
 
@@ -123,7 +123,8 @@ class ControlsTest {
                     "More actions",
                     actions = listOf(
                         RowAction("Move up", R.drawable.icon_up) {},
-                        RowAction("Move down", R.drawable.icon_down, unavailable = "It is the last one.") {},
+                        RowAction("Move down", R.drawable.icon_down, isEnabled = false) {},
+                        RowAction("Remove", R.drawable.icon_close, unavailable = "It plays already.") {},
                     ),
                 )
             }
