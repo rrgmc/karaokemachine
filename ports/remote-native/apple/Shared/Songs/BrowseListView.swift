@@ -60,6 +60,7 @@ struct BrowseListView<Header: View>: View {
                     }
                     .modifier(SelectableRow(list: list, row: row))
                     .onAppear {
+                        list.drawn()
                         // A screen before the end, so that nobody meets it.
                         if row >= list.count - 15 { Task { await list.more() } }
                     }
@@ -70,6 +71,8 @@ struct BrowseListView<Header: View>: View {
             .padding(.horizontal, 16)
         }
         .scrollPosition(id: $list.top, anchor: .top)
+        // Nobody sees the top of the list on the way to another place.
+        .opacity(list.isOnItsWay ? 0 : 1)
     }
 
     /// The count, the packages that the machine refused, or why there is nothing.

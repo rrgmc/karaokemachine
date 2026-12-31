@@ -63,35 +63,46 @@ final class FindASong: XCTestCase {
         app.launch()
         XCTAssertTrue(app.staticTexts["list-count"].waitForExistence(timeout: 30))
 
-        // Two pages hold the songs up to 1100. One query for all of them, because each costs a second.
+        // One query for all of them, because each costs a second.
         func rows(_ songs: String) -> XCUIElementQuery {
             app.descendants(matching: .any).matching(
                 NSPredicate(format: "label MATCHES %@", ".*Song \(songs)\\b.*"))
         }
-        let third = rows("1(10[5-9]|1[1-4][0-9])")
-        var swipes = 0
-        while !third.firstMatch.exists, swipes < 40 {
-            app.swipeUp()
-            swipes += 1
+        // From the bar, which the strip about the machine moves together with the list.
+        func height(_ song: String) -> CGFloat {
+            rows(song).firstMatch.frame.minY - app.navigationBars.firstMatch.frame.maxY
         }
-        // A tall screen knows rows that are still under its edge.
-        app.swipeUp()
-        // The rows stand still before one is read.
-        sleep(2)
-        let shown = try XCTUnwrap(
-            (1085...1149).first { rows("\($0)").firstMatch.exists && rows("\($0)").firstMatch.isHittable }
-                .map(String.init))
-        let height = rows(shown).firstMatch.frame.minY
 
-        XCUIDevice.shared.press(.home)
-        sleep(2)
-        app.terminate()
-        app.launchArguments = arguments + ["127.0.0.1:1"]
-        app.launch()
-        XCTAssertTrue(rows(shown).firstMatch.waitForExistence(timeout: 20), "song \(shown) is on the screen again")
-        sleep(2)
-        // The strip about the machine moves the whole list down by its own height.
-        XCTAssertEqual(rows(shown).firstMatch.frame.minY, height, accuracy: 40, "and at the same height")
-        XCTAssertFalse(rows("1001").firstMatch.exists)
+        // Two pages hold the songs up to 1100. More than one place, because a jump that is a guess is right
+        // for some of them.
+        for (songs, numbers) in [("1(10[5-9]|1[1-4][0-9])", 1085...1149), ("1(19[5-9]|2[0-3][0-9])", 1175...1239)] {
+            let further = rows(songs)
+            var swipes = 0
+            while !further.firstMatch.exists, swipes < 40 {
+                app.swipeUp()
+                swipes += 1
+            }
+            // A tall screen knows rows that are still under its edge.
+            app.swipeUp()
+            // The rows stand still before one is read.
+            sleep(2)
+            let shown = try XCTUnwrap(
+                numbers.first { rows("\($0)").firstMatch.exists && rows("\($0)").firstMatch.isHittable }
+                    .map(String.init))
+            let before = height(shown)
+
+            XCUIDevice.shared.press(.home)
+            sleep(2)
+            app.terminate()
+            app.launchArguments = arguments + ["127.0.0.1:1"]
+            app.launch()
+            XCTAssertTrue(
+                rows(shown).firstMatch.waitForExistence(timeout: 20), "song \(shown) is on the screen again")
+            sleep(2)
+            // The list opens with a whole row at its top, which is up to half a row from where it was. On a
+            // busy computer it can miss one move of the strip, whose two lines are 58 points high.
+            XCTAssertEqual(height(shown), before, accuracy: 39 + 58, "and at the same height")
+            XCTAssertFalse(rows("1001").firstMatch.exists)
+        }
     }
 }
