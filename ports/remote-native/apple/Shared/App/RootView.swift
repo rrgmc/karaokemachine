@@ -14,10 +14,11 @@ struct RootView: View {
     #endif
     @State private var screens: ScreenModels
 
-    init(store: RemoteStore, retry: @escaping () -> Void = {}) {
+    /// `screens` is for the Mac, whose menu bar acts on them too.
+    init(store: RemoteStore, screens: ScreenModels? = nil, retry: @escaping () -> Void = {}) {
         self.store = store
         self.retry = retry
-        _screens = State(initialValue: ScreenModels(store: store))
+        _screens = State(initialValue: screens ?? ScreenModels(store: store))
     }
 
     var body: some View {
@@ -26,10 +27,11 @@ struct RootView: View {
             .background(Color(.screen))
             .banners(
                 // The first start says it on the screen itself.
-                connection: store.phase == .open && store.hasSongs ? store.strip : nil,
+                connection: store.phase == .open && store.hasSongs && !hasPlayerBar ? store.strip : nil,
                 notice: store.notice
             )
             .environment(store)
+            .environment(screens)
             .onChange(of: scene) { before, _ in
                 // Not on `active`, which also comes after a look at the notifications.
                 if before == .background { store.resume() }
@@ -50,6 +52,15 @@ struct RootView: View {
         case .open:
             if isWide { SidebarLayout(store: store, screens: screens) } else { Tabs(store: store, screens: screens) }
         }
+    }
+
+    /// Whether the player bar always stands, and says what the strip says.
+    private var hasPlayerBar: Bool {
+        #if os(macOS)
+        true
+        #else
+        false
+        #endif
     }
 
     /// Whether there is room for the sidebar. An iPad in a narrow split window has the tabs of a phone, and

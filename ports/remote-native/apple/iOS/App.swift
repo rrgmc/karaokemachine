@@ -1,11 +1,9 @@
-import KmRemoteNative
 import SwiftUI
 import UIKit
 
 @main
 struct KaraokeRemoteNativeApp: App {
-    @State private var store = RemoteStore(
-        languages: Locale.preferredLanguages, network: Launch.looksAtNetwork ? LocalNetwork() : nil)
+    @State private var store = RemoteStore.launched()
 
     #if DEBUG
     init() {
@@ -39,22 +37,7 @@ struct KaraokeRemoteNativeApp: App {
     }
 
     private var app: some View {
-        RootView(store: store) { Task { await open() } }.task { await open() }
-    }
-
-    private func open() async {
-        #if DEBUG
-        if let tab = Launch.tab { store.tab = tab }
-        #endif
-        let folder = Launch.folder ?? RemoteFolder.standard
-        await store.open {
-            let session = try await Session.open(
-                config: SessionConfig(
-                    dataFolder: folder.path(percentEncoded: false), languages: Locale.preferredLanguages,
-                    machine: Launch.machine))
-            RemoteFolder.leaveSongListOutOfBackups(in: folder)
-            return session
-        }
+        RootView(store: store) { Task { await store.launch() } }.task { await store.launch() }
     }
 }
 
@@ -74,44 +57,5 @@ struct KaraokeRemoteNativeApp: App {
             }
         }
         UITabBar.appearance().standardAppearance = bar
-    }
-}
-
-/// What a debug build can be started with. A release build ignores all of it.
-///
-/// | Argument | Does |
-/// |---|---|
-/// | `-machine <address>` | uses that machine and looks for none, so a test leaves the network alone |
-/// | `-folder <name>` | keeps the data in a temporary folder of that name |
-/// | `-tab <name>` | opens on that tab, such as `queue` |
-/// | `-gallery <page>` | opens one page of the gallery, or its list for a name that is no page |
-/// | `-dark YES` | is dark, whatever the system says |
-/// | `-camera <what>` | has a stand-in for the camera, from `Shared/Gallery/StandIns.swift` |
-/// | `-stage <name>` | opens a screen with a session that is made up, from `Stage` |
-@MainActor private enum Launch {
-    #if DEBUG
-    static let machine = UserDefaults.standard.string(forKey: "machine")
-    static let galleryPage = UserDefaults.standard.string(forKey: "gallery")
-    static let tab = UserDefaults.standard.string(forKey: "tab").flatMap { name in
-        AppTab.allCases.first { "\($0)" == name }
-    }
-    static let stage = UserDefaults.standard.string(forKey: "stage").flatMap(Stage.init)
-    static let isDark = UserDefaults.standard.bool(forKey: "dark")
-    static let isUnitTest = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
-    static let folder: URL? = {
-        guard let name = UserDefaults.standard.string(forKey: "folder") else { return nil }
-        return URL.temporaryDirectory.appending(path: name, directoryHint: .isDirectory)
-    }()
-    #else
-    static let machine: String? = nil
-    static let folder: URL? = nil
-    #endif
-
-    static var looksAtNetwork: Bool {
-        #if DEBUG
-        machine == nil && galleryPage == nil && stage == nil && !isUnitTest
-        #else
-        true
-        #endif
     }
 }

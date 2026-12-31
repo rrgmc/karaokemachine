@@ -4,7 +4,10 @@ import SwiftUI
 /// Setup's part about the packages: which of them this phone's lists show.
 struct PackagesSection: View {
     @Environment(RemoteStore.self) private var store
-    @State private var packages: [PackageSetting] = []
+    @State private var packages: [PackageSetting]
+
+    /// `packages` for a caller that has read them.
+    init(packages: [PackageSetting] = []) { _packages = State(initialValue: packages) }
 
     var body: some View {
         let words = store.words
@@ -13,8 +16,8 @@ struct PackagesSection: View {
             if packages.count > 1 {
                 VStack(alignment: .leading, spacing: 8) {
                     SectionTitle(text: words("tab-packages"))
-                    Text(verbatim: words("packages-shown-hint"))
-                        .font(.footnote)
+                    Text(verbatim: words.packagesHint)
+                        .font(.detail)
                         .foregroundStyle(Color(.textDim))
                         .fixedSize(horizontal: false, vertical: true)
                     ForEach(packages, id: \.id) { package in
@@ -36,7 +39,7 @@ struct PackagesSection: View {
         Toggle(isOn: shown(package)) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: package.name).font(.body).foregroundStyle(Color(.text))
-                Text(verbatim: details(package)).font(.footnote).foregroundStyle(Color(.textDim))
+                Text(verbatim: details(package)).font(.detail).foregroundStyle(Color(.textDim))
             }
             .fixedSize(horizontal: false, vertical: true)
         }

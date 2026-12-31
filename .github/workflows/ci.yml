@@ -22,8 +22,8 @@ run-name: >-
 # |           |                                 | and `km-remote-core` without its web pages          |
 # | desktop   | windows, macos                  | the `-no-video` twins                               |
 # | android   | ubuntu, the NDK                 | the machine's and the remote's native halves, arm64 |
-# | apple     | macos                           | the native remote's app, for the simulator, and its |
-# |           |                                 | shared half for macOS                               |
+# | apple     | macos                           | the native remote's two apps, for the simulator and |
+# |           |                                 | for macOS, and the tests of the macOS one           |
 # | assets    | ubuntu                          | `tools/cmd/assets`, the second workspace            |
 # | supply-chain | ubuntu                       | `cargo deny` over both lockfiles                    |
 #
@@ -160,7 +160,7 @@ jobs:
               - '{ports/remote-native/android/**,crates/remote/km-remote-native/**,crates/remote/km-remote-flows/**,crates/remote/km-remote-core/**,tools/port/remote-native/common.sh,tools/port/remote-native/android/**,tools/port/ndk.sh,tools/port/gradle.sh,tools/port/apk-pages.sh,tools/port/android-version.gradle,Cargo.toml,Cargo.lock,rust-toolchain.toml,.github/workflows/ci.yml}'
               - '!**/*.md'
             apple:
-              - '{ports/remote-native/apple/**,ports/remote/ios/KaraokeRemote/Assets.xcassets/**,crates/remote/km-remote-native/**,crates/remote/km-remote-flows/**,crates/remote/km-remote-core/**,tools/port/remote-native/common.sh,tools/port/remote-native/apple/build.sh,tools/port/remote-native/apple/core.sh,rust-toolchain.toml,.github/workflows/ci.yml}'
+              - '{ports/remote-native/apple/**,ports/remote/ios/KaraokeRemote/Assets.xcassets/**,icon/km-remote.icns,crates/remote/km-remote-native/**,crates/remote/km-remote-flows/**,crates/remote/km-remote-core/**,tools/port/remote-native/common.sh,tools/port/remote-native/apple/build.sh,tools/port/remote-native/apple/core.sh,tools/port/remote-native/apple/mac-test.sh,rust-toolchain.toml,.github/workflows/ci.yml}'
               - '!**/*.md'
 
       # Skipped when `read` moved: a change to this script, or to anything a build reads from a
@@ -401,9 +401,10 @@ jobs:
       # has no JDK and no Gradle. This runner has both.
       - run: bash tools/port/remote-native/android/test.sh
 
-  # **The native remote's app, compiled for the simulator and never run.** Its Swift is in no other
-  # job: a call of the Rust core that changed its shape is found here. The same script compiles the
-  # shared screens for macOS. Its tests start a simulator, and that costs more time than the build.
+  # **The native remote's two apps, compiled for the simulator and for macOS.** Their Swift is in no
+  # other job: a call of the Rust core that changed its shape is found here. The Mac app's tests run
+  # too, and they hold the unit tests that both apps share. The iOS app's own tests start a simulator,
+  # and that costs more time than the build.
   #
   # A pull request runs it for that app's own files, the three crates that it calls, and the scripts. A
   # manifest or a lockfile alone does not start it, because a Mac's minute is the expensive one:
@@ -427,6 +428,7 @@ jobs:
           key: apple
           save-if: ${{ github.ref == 'refs/heads/master' }}
       - run: bash tools/port/remote-native/apple/build.sh --sim-only
+      - run: bash tools/port/remote-native/apple/mac-test.sh --no-machine
       # The errors alone are in the log above. This is the whole of what Xcode said.
       - if: failure()
         uses: actions/upload-artifact@v7

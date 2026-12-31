@@ -134,6 +134,8 @@ with a sentence beside each. Neither a cargo alias file nor a directory of scrip
 | `task test:android:remote-native` | its tests on a device: finding, singing, favorites, hosting and the accessibility checks |
 | `task build:ios:remote-native` | the native remote's app, a trial with no release (macOS only) |
 | `task test:ios:remote-native` | its tests on a simulator: finding, singing, favorites and hosting (macOS only) |
+| `task build:macos:remote-native` | the native remote's Mac app, signed for this Mac alone (macOS only) |
+| `task test:macos:remote-native` | its tests, with no window on the screen (macOS only) |
 | `task assets` / `task ffmpeg` | the two once-per-machine fetches |
 
 The two `run` tasks **do not wait for the app to exit**. `WAIT=1` is how you ask one to, and on
@@ -2347,6 +2349,9 @@ task build:ios:remote-native          # the native remote, which is a trial
 task build:ios:remote-native RELEASE=1 | DEVICE=1 | SIM=1 | NOAPP=1
 task test:ios:remote-native [AUDIT=1] # ...its tests on a simulator, after a build
 tools/port/remote-native/apple/app-test.sh --pictures <folder>   # a picture of each screen
+task build:macos:remote-native [RELEASE=1 | NOAPP=1]   # its Mac app alone, with no iOS platform
+task test:macos:remote-native         # ...its tests, after a build
+tools/port/remote-native/apple/mac-test.sh --pictures <folder>   # and a picture of each screen
 tools/port/remote-native/apple/gallery.sh <folder>   # a picture of each of its shared pieces
 ```
 

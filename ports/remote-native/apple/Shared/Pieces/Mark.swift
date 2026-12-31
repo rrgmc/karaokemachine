@@ -11,6 +11,7 @@ struct Mark: View {
     /// `size` is the icon's size at the standard text size. It grows with the text, up to twice that:
     /// a mark is a shape, and stays clear long before the largest text does.
     init(_ icon: ImageResource, size: CGFloat = 20) {
+        let size = besideText(size)
         self.icon = icon
         limit = size * 2
         _size = ScaledMetric(wrappedValue: size, relativeTo: .body)
@@ -24,9 +25,6 @@ struct Mark: View {
             .accessibilityHidden(true)
     }
 }
-
-/// The smallest side of anything that can be touched, in points.
-let touchTarget: CGFloat = 44
 
 /// The line between two rows, one point high as on the web page. `Divider` is one pixel, and at some
 /// heights it is rounded away.

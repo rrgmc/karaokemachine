@@ -29,7 +29,7 @@ struct NameRow: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 Text(verbatim: count)
-                    .font(.footnote)
+                    .font(.detail)
                     .foregroundStyle(Color(.textDim))
             }
         }

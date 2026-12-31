@@ -56,4 +56,27 @@ final class MachineTests: XCTestCase {
         await model.connect()
         XCTAssertEqual(model.address, "")
     }
+
+    func testAnAddressEnteredDuringASearchWaitsForItsEnd() async {
+        let session = FakeSession()
+        let (ends, end) = AsyncStream.makeStream(of: Void.self)
+        session.machineAnswer = {
+            // The search alone waits.
+            if $0.tried.isEmpty { for await _ in ends { break } }
+            return MachineAnswer(card: $0.card, others: [], said: Said(tone: .info, text: "Not yet."))
+        }
+        let model = MachineModel(store: await opened(session))
+        let search = Task { await model.search() }
+        while model.work != .searching { await Task.yield() }
+        model.address = "192.168.1.8"
+        await model.connect()
+        model.address = "192.168.1.9"
+        await model.connect()
+        XCTAssertTrue(session.tried.isEmpty, "the search still runs")
+        end.yield()
+        await search.value
+        XCTAssertEqual(session.tried, ["192.168.1.9"], "the last one alone")
+        XCTAssertEqual(model.address, "192.168.1.9", "nobody answered there")
+        XCTAssertNil(model.work)
+    }
 }

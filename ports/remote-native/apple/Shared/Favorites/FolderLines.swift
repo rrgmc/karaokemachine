@@ -28,7 +28,7 @@ struct NotHere: View {
             VStack(alignment: .leading, spacing: 4) {
                 ForEach(lines, id: \.self) { Text(verbatim: $0) }
             }
-            .font(.footnote)
+            .font(.detail)
             .foregroundStyle(Color(.text))
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)

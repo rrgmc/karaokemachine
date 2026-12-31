@@ -89,7 +89,7 @@ struct SongRow: View {
                 secondLine
             }
         }
-        .font(.footnote)
+        .font(.detail)
         .foregroundStyle(Color(.textDim))
         .lineLimit(textSize.isAccessibilitySize ? nil : 1)
         .accessibilityHidden(true)
@@ -97,7 +97,7 @@ struct SongRow: View {
 
     private func numberText(_ number: String) -> some View {
         Text(verbatim: number)
-            .font(.footnote.monospacedDigit())
+            .font(.detail.monospacedDigit())
             .foregroundStyle(Color(.textDim))
     }
 
@@ -159,7 +159,7 @@ struct RowQuestion: View {
     var body: some View {
         FlowLayout(spacing: 8) {
             Text(verbatim: text)
-                .font(.footnote.weight(.semibold))
+                .font(.detail.weight(.semibold))
                 .foregroundStyle(Color(.now))
                 .frame(minHeight: touchTarget)
             HStack(spacing: 4) {

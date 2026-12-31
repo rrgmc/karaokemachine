@@ -121,7 +121,7 @@ row-actions-extra = Show more controls
 queue-move-up = Move up
 queue-move-down = Move down
 queue-remove = Remove
-queue-empty-hint = No song queued. Tap
+queue-empty-hint = No song queued. Press
 # How long until a queued song starts. Rough on purpose: it says whether to stay near the microphone.
 # Symbols and no words, because the figure shares a row with a title and a name.
 queue-wait-minutes = ~{ $minutes } min
@@ -249,7 +249,7 @@ empty-artists = No artists. Is a package installed?
 empty-artists-search = No artist matches “{ $query }”.
 empty-artists-initial = No artist starts with { $initial }.
 empty-artists-initial-search = No artist starting with { $initial } matches “{ $query }”.
-empty-folders = No favorites yet. Tap a song's ☆ to create your first folder.
+empty-folders = No favorites yet. Press a song's ☆ to create your first folder.
 empty-folders-search = No folder matches “{ $query }”.
 
 ## What is playing
@@ -279,7 +279,7 @@ machine-how-chosen = chosen
 machine-connected = Connected
 machine-rescan-button = Rescan
 machine-refresh = Refresh song list
-machine-pin-hint = An address entered here is saved, even while the machine is turned off. Tap Rescan to search the network again.
+machine-pin-hint = An address entered here is saved, even while the machine is turned off. Press Rescan to search the network again.
 banner-unreachable = The karaoke machine is not reachable.
 # Reads as `— retrying 192.168.1.5`, with the address after it.
 banner-retrying = retrying
@@ -662,3 +662,14 @@ native-code-copied = Copied
 native-backup-send = Send a backup
 native-backup-send-sub = Share the same file with another app or device
 native-backup-saved = The backup was saved.
+native-menu-player = Player
+native-back = Back
+native-key-reset = Reset key
+native-tempo-reset = Reset tempo
+native-volume-up = Raise music volume
+native-volume-down = Lower music volume
+native-backup-saved-as = Saved { $file }.
+native-access-level = This device can:
+native-singer-add = Add another singer
+native-packages-hint = Unchecked packages are hidden from search, artists and filters in this app. You can still find their songs by number or in your favorites.
+native-camera-hold = Hold the code of the other device in front of this Mac's camera. Its songs will be added to { $folder }.

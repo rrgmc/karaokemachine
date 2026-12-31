@@ -1,6 +1,9 @@
 import AVFoundation
 import Observation
 import SwiftUI
+#if os(macOS)
+import Vision
+#endif
 
 /// The camera that reads a folder's code.
 ///
@@ -71,7 +74,7 @@ class CodeCamera {
 /// The capture itself. It works on a queue of its own, because starting it takes a moment.
 ///
 /// `@unchecked`: the session is set up and started on that queue alone, and `last` is read there too.
-private final class CameraFeed: NSObject, AVCaptureMetadataOutputObjectsDelegate, @unchecked Sendable {
+private final class CameraFeed: NSObject, @unchecked Sendable {
     /// The back camera, or the only one.
     static var device: AVCaptureDevice? {
         AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back)
@@ -112,7 +115,7 @@ private final class CameraFeed: NSObject, AVCaptureMetadataOutputObjectsDelegate
     func stop() { queue.async { self.session.stopRunning() } }
 
     private func connect() -> Bool {
-        let output = AVCaptureMetadataOutput()
+        let output = Self.reader
         guard let input = try? AVCaptureDeviceInput(device: device), session.canAddInput(input),
             session.canAddOutput(output)
         else { return false }
@@ -126,6 +129,52 @@ private final class CameraFeed: NSObject, AVCaptureMetadataOutputObjectsDelegate
         // Beside another app on an iPad.
         if session.isMultitaskingCameraAccessSupported { session.isMultitaskingCameraAccessEnabled = true }
         #endif
+        return read(from: output)
+    }
+
+    /// The camera sees the same code many times a second.
+    private func hear(_ text: String?) {
+        guard let text, text != last else { return }
+        last = text
+        let found = found
+        Task { @MainActor in found(text) }
+    }
+}
+
+// **The two systems find a code in different places.** iOS reads it in the capture. A Mac's capture has no
+// promise of that for every camera, so there each picture goes through Vision.
+#if os(macOS)
+extension CameraFeed: AVCaptureVideoDataOutputSampleBufferDelegate {
+    private static var reader: AVCaptureVideoDataOutput { AVCaptureVideoDataOutput() }
+
+    private func read(from output: AVCaptureVideoDataOutput) -> Bool {
+        output.alwaysDiscardsLateVideoFrames = true
+        output.setSampleBufferDelegate(self, queue: queue)
+        return true
+    }
+
+    func captureOutput(
+        _ output: AVCaptureOutput, didOutput buffer: CMSampleBuffer, from connection: AVCaptureConnection
+    ) {
+        guard let picture = CMSampleBufferGetImageBuffer(buffer) else { return }
+        hear(CodeReader.text(in: VNImageRequestHandler(cvPixelBuffer: picture)))
+    }
+}
+
+/// Finds a QR code in one picture of a camera.
+enum CodeReader {
+    static func text(in picture: VNImageRequestHandler) -> String? {
+        let request = VNDetectBarcodesRequest()
+        request.symbologies = [.qr]
+        try? picture.perform([request])
+        return request.results?.lazy.compactMap(\.payloadStringValue).first
+    }
+}
+#else
+extension CameraFeed: AVCaptureMetadataOutputObjectsDelegate {
+    private static var reader: AVCaptureMetadataOutput { AVCaptureMetadataOutput() }
+
+    private func read(from output: AVCaptureMetadataOutput) -> Bool {
         guard output.availableMetadataObjectTypes.contains(.qr) else { return false }
         output.metadataObjectTypes = [.qr]
         output.setMetadataObjectsDelegate(self, queue: queue)
@@ -135,14 +184,10 @@ private final class CameraFeed: NSObject, AVCaptureMetadataOutputObjectsDelegate
     func metadataOutput(
         _ output: AVCaptureMetadataOutput, didOutput objects: [AVMetadataObject], from connection: AVCaptureConnection
     ) {
-        let texts = objects.compactMap { ($0 as? AVMetadataMachineReadableCodeObject)?.stringValue }
-        // The camera sees the same code many times a second.
-        guard let text = texts.first, text != last else { return }
-        last = text
-        let found = found
-        Task { @MainActor in found(text) }
+        hear(objects.lazy.compactMap { ($0 as? AVMetadataMachineReadableCodeObject)?.stringValue }.first)
     }
 }
+#endif
 
 /// Keeps the picture upright while the device turns.
 @MainActor private final class CameraHorizon {

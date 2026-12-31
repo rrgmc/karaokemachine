@@ -206,6 +206,24 @@ way.
 16 KB pages, and `core.sh` refuses an `arm64-v8a` library of ours that is not. A 32-bit one stays at
 4 KB, because no device with larger pages runs it.
 
+**The iOS and macOS apps are two targets over one folder, `Shared`.** The Mac app's module has the iOS
+app's name, `KaraokeRemoteNative`, so the same unit tests are compiled for both and run on the Mac with no
+simulator. What only a Mac has is in `ports/remote-native/apple/macOS`.
+
+**The tests of the Mac app show nothing on the screen.** The test host runs no scene and has no icon in the
+Dock. A test lays a window out in memory and draws it with `cacheDisplay`, which needs no permission to
+record the screen. What the system draws behind a window is missing from such a picture.
+
+**The menu bar is made from values.** `MenuBar` returns each command with its title, its shortcut and
+whether it can be used, and SwiftUI draws them. A test therefore reads the same list as the menus.
+
+**SwiftUI cannot put the keyboard in a search field before macOS 15.** `SearchField` therefore asks AppKit's
+own toolbar item, which is under SwiftUI's.
+
+**The Mac reads a QR code in each picture of the camera, with Vision.** iOS reads it in the capture itself.
+A release build with the hardened runtime needs the entitlement `com.apple.security.device.camera`, or the
+system refuses the camera without a question.
+
 **What it costs in a release build**: about 8 MB for each Android ABI after stripping, or 3.5 MB
 compressed. JNA adds less than 0.2 MB. An iOS archive is 20 MB before the linker drops what the app
 does not reach.

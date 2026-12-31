@@ -20,7 +20,9 @@ final class FakeSession: Session, @unchecked Sendable {
     var startingPlace: ListPlace?
     var reader: Reader = { _ in Samples.browse(songs: []) }
     /// What a search, an address or a copy answers with. Without one, the step never answers.
-    var machineAnswer: (@Sendable (FakeSession) -> MachineAnswer)?
+    var machineAnswer: (@Sendable (FakeSession) async -> MachineAnswer)?
+    /// Each address that was tried, oldest first.
+    private(set) var tried: [String] = []
 
     /// What the calls of singing answer with. Without one, the call ends the test.
     var pressed: (@Sendable (Control) async throws -> ControlAnswer)!
@@ -92,7 +94,10 @@ final class FakeSession: Session, @unchecked Sendable {
     override func machine() async throws -> MachineCard { card }
     override func machinesInSight() -> [FoundMachine] { inSight }
     override func search() async throws -> MachineAnswer { try await answer() }
-    override func connect(address: String) async throws -> MachineAnswer { try await answer() }
+    override func connect(address: String) async throws -> MachineAnswer {
+        tried.append(address)
+        return try await answer()
+    }
     override func useMachine(address: String) async throws -> MachineAnswer { try await answer() }
     override func copySongs() async throws -> MachineAnswer { try await answer() }
     override func browse(request: BrowseRequest) async throws -> Browse { try await reader(request) }
@@ -185,7 +190,7 @@ final class FakeSession: Session, @unchecked Sendable {
     }
 
     private func answer() async throws -> MachineAnswer {
-        if let machineAnswer { return machineAnswer(self) }
+        if let machineAnswer { return await machineAnswer(self) }
         try await Task.sleep(for: .seconds(3600))
         throw CancellationError()
     }

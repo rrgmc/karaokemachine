@@ -237,11 +237,12 @@ app was run on a simulator or device against a real machine, not only compiled.
 
 ### 9. macOS
 
-- [ ] The macOS app from the shared SwiftUI code: sidebar, player bar, Settings window.
-- [ ] The menu bar with a shortcut for each command, right click on rows, and the window's size and
-      place kept.
-- [ ] Save and open panels for the backup, and the camera for QR codes.
-- [ ] Its data folder is its own, so it runs beside the current remote.
+- [x] The macOS app from the shared SwiftUI code: sidebar, player bar, Settings window.
+- [x] The menu bar with a shortcut for each command, right click on rows, and the window's size and
+      place kept. The shortcuts are in
+      [`The native remote on the Mac`](../decisions/remotes.md#the-native-remote-on-the-mac).
+- [x] Save and open panels for the backup, and the camera for QR codes.
+- [x] Its data folder is its own, so it runs beside the current remote.
 
 ### 10. Replace, keep both, or stop
 

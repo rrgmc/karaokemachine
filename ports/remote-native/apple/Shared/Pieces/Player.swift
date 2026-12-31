@@ -61,7 +61,7 @@ struct NowPlayingText: View {
                 Text(verbatim: warning).foregroundStyle(Color(.now))
             }
         }
-        .font(.subheadline)
+        .font(.label)
         .multilineTextAlignment(alignment == .center ? .center : .leading)
         .accessibilityElement(children: .combine)
     }
@@ -235,7 +235,7 @@ private struct StepRow: View {
     let up: () -> Void
     let reset: () -> Void
 
-    @ScaledMetric private var valueWidth: CGFloat = 52
+    @ScaledMetric private var valueWidth = besideText(52)
 
     var body: some View {
         ControlRow(label: step.label, unavailable: step.unavailable) {
@@ -253,7 +253,7 @@ private struct StepRow: View {
     }
 
     private var back: some View {
-        Button(action: reset) { Text(verbatim: step.reset).font(.footnote.weight(.semibold)) }
+        Button(action: reset) { Text(verbatim: step.reset).font(.detail.weight(.semibold)) }
             .buttonStyle(.remote(.plain))
             .accessibilityLabel("\(step.label), \(step.reset)")
     }
@@ -301,7 +301,7 @@ private struct StepValue: View {
 private struct StepButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.colorScheme) private var colorScheme
-    @ScaledMetric private var side: CGFloat = 38
+    @ScaledMetric private var side = besideText(38)
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -310,6 +310,7 @@ private struct StepButtonStyle: ButtonStyle {
             .background(
                 Color(configuration.isPressed ? .actionSoftPressed : colorScheme == .dark ? .actionSoft : .raised),
                 in: .circle)
+            .pointed(in: .circle)
             .shadow(color: .black.opacity(0.18), radius: 1.5, y: 1)
             .opacity(isEnabled ? 1 : 0.4)
             .frame(minWidth: touchTarget, minHeight: touchTarget)

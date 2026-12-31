@@ -24,7 +24,7 @@ struct HostNothing: View {
 
     var body: some View {
         Text(verbatim: text)
-            .font(.subheadline)
+            .font(.label)
             .foregroundStyle(Color(.textDim))
             .fixedSize(horizontal: false, vertical: true)
             .padding(.vertical, 8)
@@ -47,20 +47,44 @@ private struct HostRequest: View {
                 .accessibilityIdentifier("host-request")
             // Apart from each other: the one that declines stands beside the two that accept.
             HStack(spacing: 8) {
-                answer("host-accept-next", store.words("host-accept-next"), .up, .soft, .acceptNext)
-                answer("host-accept", store.words("host-accept"), .plus, .main, .accept)
-                answer("host-decline", store.words("host-decline"), .close, .destructive, .decline)
+                ForEach(answers) { answer in
+                    IconButton(
+                        label: answer.action.title, icon: answer.icon, kind: answer.kind, action: answer.action.perform
+                    )
+                    .accessibilityIdentifier(answer.id)
+                }
             }
             .fixedSize()
         }
         .accessibilityElement(children: .contain)
+        .contentShape(.rect)
+        .pointerMenu(answers.map(\.action))
+    }
+
+    private struct Answer: Identifiable {
+        /// For a test.
+        let id: String
+        let icon: ImageResource
+        let kind: ButtonKind
+        let action: RowAction
+    }
+
+    private var answers: [Answer] {
+        let words = store.words
+        return [
+            answer("host-accept-next", words("host-accept-next"), .up, .soft, .acceptNext),
+            answer("host-accept", words("host-accept"), .plus, .main, .accept),
+            answer("host-decline", words("host-decline"), .close, .destructive, .decline),
+        ]
     }
 
     private func answer(
-        _ identifier: String, _ label: String, _ icon: ImageResource, _ kind: ButtonKind,
-        _ change: RequestChange
-    ) -> some View {
-        IconButton(label: label, icon: icon, kind: kind) { Task { await store.decide(song.id, change) } }
-            .accessibilityIdentifier(identifier)
+        _ id: String, _ label: String, _ icon: ImageResource, _ kind: ButtonKind, _ change: RequestChange
+    ) -> Answer {
+        Answer(
+            id: id, icon: icon, kind: kind,
+            action: RowAction(title: label, icon: icon, isDestructive: kind == .destructive) {
+                Task { await store.decide(song.id, change) }
+            })
     }
 }

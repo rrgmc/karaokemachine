@@ -34,9 +34,9 @@ struct SingerSection: View {
             }
             SingerChooser()
             if store.singers?.singers.isEmpty == false {
-                UnfoldingForm(title: words("singer-add"), identifier: "singer-open", isOpen: $isAdding) {
+                UnfoldingForm(title: words.addASinger, identifier: "singer-open", isOpen: $isAdding) {
                     OneFieldForm(
-                        label: words("singer-add"), example: words("singer-add-placeholder"),
+                        label: words.addASinger, example: words("singer-add-placeholder"),
                         button: words("singer-add-use"), kind: .name
                     ) { typed in
                         let isDone = await store.addSinger(typed)
@@ -60,7 +60,7 @@ struct AccessSection: View {
         if let access = store.access {
             VStack(alignment: .leading, spacing: 14) {
                 VStack(alignment: .leading, spacing: 4) {
-                    SectionTitle(text: words("access-level"))
+                    SectionTitle(text: words.accessLevel)
                     Text(verbatim: access.label)
                         .foregroundStyle(Color(.text))
                         .fixedSize(horizontal: false, vertical: true)
@@ -104,7 +104,7 @@ struct SingerChooser: View {
             let current = singers.first(where: \.current)
             layout {
                 Text(verbatim: words("singer-choose"))
-                    .font(.subheadline)
+                    .font(.label)
                     .foregroundStyle(Color(.textDim))
                     .accessibilityHidden(true)
                 Menu {
