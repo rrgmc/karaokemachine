@@ -2434,8 +2434,8 @@ a server running on the phone and add a second API to maintain.
 languages. Only text that the system itself shows, such as a permission request, is in a platform
 file.
 
-**The Android app has dependencies, unlike the current one.** Compose, the bindings' runtime and a
-QR reader are libraries that Gradle downloads. The current app has none because it is one web view.
+**The Android app has dependencies, unlike the current one.** Compose, the bindings' runtime, the
+camera and a QR reader are libraries that Gradle downloads. The current app has none because it is one web view.
 None of the libraries may need Google Play services.
 
 **Every version is pinned in one catalog**, `ports/remote-native/android/gradle/libs.versions.toml`.
@@ -2511,7 +2511,7 @@ The entries above describe the web pages. The native remote follows them except 
 | [Setup and Host are marks with no word](#setup-is-a-fourth-tab-and-it-is-the-narrow-one) | Every tab has a word | Both platforms ask for one, and their tab bars give each tab the same width |
 | Amber marks as bright as a shape can be | A darker amber for the star, a folder and the progress bar, in the light set | A mark needs 3:1 against what is behind it |
 | The offline strip collapses after eight seconds of red | It turns into a quiet line, and stays until the machine answers | An app has no dot at the top that says the same |
-| [The ✕ of a share leaves to the list of folders](#sharing-is-reachable-only-from-inside-a-folder-a-backup-only-from-the-setup-tab) | It leaves to the folder | The steps are a sheet over the folder, and closing a sheet shows what was under it |
+| [The ✕ of a share leaves to the list of folders](#sharing-is-reachable-only-from-inside-a-folder-a-backup-only-from-the-setup-tab) | It leaves to the folder | The steps open over the folder, and closing them shows what was under them |
 | A button starts and stops the camera | The camera runs while its screen is open | Leaving the screen is what stops it, and a phone's own scanners have no such button |
 | The language and tag pickers stand over the list of folders | They stand over songs, artists and the songs of a folder | They never narrow the list of folders |
 | *Now* and *Queue* keep the last song and queue under the strip | They say that the machine is not reachable, and show neither | Both are the machine's, and old ones look like the present. The songs are on the device, so *Songs* goes on |
@@ -2541,6 +2541,14 @@ On a song in a list, a long press opens the menu.
 
 **On Android a swipe shows a button and does nothing by itself.** Material's own swipe removes the row at
 once. This row may be somebody else's turn, and nothing brings it back.
+
+**On Android the steps of a share and of the backup are pages in their tab, and not a sheet.** A sheet
+there closes with back and with a pull, so it would throw away several steps at once. As pages, back
+goes one step at a time and then to the folder or to Setup. Once a code was added or a file restored,
+back skips the step that read it.
+
+**On Android the backup has two buttons, one that saves the file and one that sends it to another app.**
+Android has one screen for choosing a place and another for sharing, and neither leads to the other.
 
 **On Android a press is a ripple**, which is Material's own, and the web page's darker colors for a
 pressed button are not used. A notice is Material's snackbar, in the colors of the other set: dark on

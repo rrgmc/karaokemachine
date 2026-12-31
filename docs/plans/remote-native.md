@@ -230,8 +230,8 @@ app was run on a simulator or device against a real machine, not only compiled.
 
 ### 8. Android: complete
 
-- [ ] Everything in milestones 5 and 6: favorites, QR codes (CameraX and ZXing, with no Google Play
-      services), backup, host, setup.
+- [x] Favorites, QR codes (CameraX and ZXing, with no Google Play services) and backup.
+- [ ] Host, and the rest of Setup.
 - [ ] The tablet layout, TalkBack, large text, rotation, Portuguese.
 - [ ] A CI job that compiles the app.
 
