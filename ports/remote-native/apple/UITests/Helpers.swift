@@ -62,11 +62,20 @@ struct Machine {
         }
     }
 
+    /// Empties the queue and the requests, because the next test has the same machine.
+    func endTheEvening() async throws {
+        let answer = try await call("POST", "/login", ["password": Self.hostCode])
+        try await call("POST", "/evening/reset", token: try XCTUnwrap(answer["token"] as? String))
+    }
+
     @discardableResult
-    func call(_ method: String, _ path: String, _ body: [String: Any]? = nil) async throws -> [String: Any] {
+    func call(
+        _ method: String, _ path: String, _ body: [String: Any]? = nil, token: String? = nil
+    ) async throws -> [String: Any] {
         let base = address.hasPrefix("http") ? address : "http://\(address)"
         var request = URLRequest(url: try XCTUnwrap(URL(string: "\(base)/api/v1\(path)")), timeoutInterval: 10)
         request.httpMethod = method
+        if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
         if let body {
             request.httpBody = try JSONSerialization.data(withJSONObject: body)
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")

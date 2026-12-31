@@ -119,7 +119,7 @@ final class HostTests: XCTestCase {
     func testTheSidebarHasTheListsAndNoEntryForThePlayer() {
         XCTAssertEqual(
             SidebarEntry.entries(store.tabs),
-            [.list(.songs), .list(.artists), .screen(.queue), .screen(.host), .screen(.setup)])
+            [.list(.songs), .list(.artists), .list(.favorites), .screen(.queue), .screen(.host), .screen(.setup)])
         XCTAssertEqual(SidebarEntry.shown(.songs, .artists), .list(.artists))
         XCTAssertEqual(SidebarEntry.shown(.now, .songs), .screen(.queue))
     }

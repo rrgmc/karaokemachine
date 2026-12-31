@@ -11,7 +11,7 @@ enum SidebarEntry: Hashable {
     static func entries(_ tabs: [AppTab]) -> [SidebarEntry] {
         tabs.flatMap { tab -> [SidebarEntry] in
             switch tab {
-            case .songs: [.list(.songs), .list(.artists)]
+            case .songs: [.list(.songs), .list(.artists), .list(.favorites)]
             case .now: []
             case .queue, .host, .setup: [.screen(tab)]
             }

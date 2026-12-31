@@ -65,6 +65,7 @@ final class ScreenPictures: XCTestCase {
         search.buttons.firstMatch.tap()
         app.leaveSearch()
 
+        try favorites(app, arguments)
         open("artists", "Artists", "Artistas")
         try save("artists")
         app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'artist-'"))
@@ -77,6 +78,7 @@ final class ScreenPictures: XCTestCase {
         try save("setup-singer")
         for _ in 0..<(look == "largest" ? 8 : 3) { app.swipeUp() }
         try save("setup-end")
+        try backup(app)
 
         let player = app.buttons[isPortuguese ? "Mostrar o player" : "Show the player"].firstMatch
         if player.exists {
@@ -110,11 +112,11 @@ final class ScreenPictures: XCTestCase {
     }
 
     /// Opens a screen by its word, in the language of this look.
-    private func open(_ entry: String, _ english: String, _ portuguese: String) {
+    func open(_ entry: String, _ english: String, _ portuguese: String) {
         app.open(entry, isPortuguese ? portuguese : english)
     }
 
-    private func save(_ screen: String) throws {
+    func save(_ screen: String) throws {
         // Bars and menus settle, and the keyboard arrives.
         Thread.sleep(forTimeInterval: 1.2)
         try XCUIScreen.main.screenshot().pngRepresentation.write(

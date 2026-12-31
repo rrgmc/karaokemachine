@@ -21,6 +21,8 @@ final class ScreenAudit: XCTestCase {
             .firstMatch.tap()
         try look("one artist")
 
+        try favorites()
+
         app.open("setup", "Setup")
         try look("setup")
         for part in 2...3 {
@@ -49,6 +51,28 @@ final class ScreenAudit: XCTestCase {
             try await Task.sleep(for: .seconds(6))
             try app.audit("stage \(stage)")
         }
+        try await machine.endTheEvening()
+    }
+
+    /// The star's sheet, the folders, one of them, and the steps that share it.
+    private func favorites() throws {
+        app.open("songs", "Songs")
+        app.buttons["Add to favorites"].firstMatch.tap()
+        let box = app.textFields["new-folder"]
+        XCTAssertTrue(box.waitForExistence(timeout: 10))
+        try look("the star's sheet")
+        box.tap()
+        box.typeText("Duets\n")
+        XCTAssertTrue(box.waitForNonExistence(timeout: 10))
+        app.open("favorites", "Favorites")
+        try look("favorites")
+        app.buttons["folder-Duets"].tap()
+        try look("a folder")
+        app.buttons["share"].tap()
+        try look("sharing")
+        app.buttons["share-send"].tap()
+        try look("sharing, the code")
+        app.buttons["share-close"].firstMatch.tap()
     }
 
     private func look(_ screen: String) throws {

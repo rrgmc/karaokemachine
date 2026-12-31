@@ -1,12 +1,12 @@
 import KmRemoteNative
 import SwiftUI
 
-/// The machine, the singers, the access code, the packages, the language and the version.
+/// The machine, the singers, the access code, the packages, the backup, the language and the version.
 struct SetupScreen: View {
     @Environment(RemoteStore.self) private var store
 
     var body: some View {
-        NavigationStack {
+        SetupStack(store: store) {
             ScrollViewReader { scroller in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 28) {
@@ -14,6 +14,7 @@ struct SetupScreen: View {
                         SingerSection()
                         AccessSection()
                         PackagesSection()
+                        BackupSection()
                         LanguageSection()
                         VersionLine()
                     }

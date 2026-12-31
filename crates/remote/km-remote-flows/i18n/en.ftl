@@ -654,3 +654,5 @@ native-language-device = Same as this device
 native-player-show = Show the player
 native-singer-moved = Enter “{ $name }” on the other phone. It takes over this singer's songs.
 native-singer-remove = Remove { $name } and their songs?
+native-copy-code = Copy
+native-code-copied = Copied

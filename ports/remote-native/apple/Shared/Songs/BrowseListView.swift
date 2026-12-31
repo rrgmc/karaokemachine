@@ -25,9 +25,11 @@ struct BrowseListView<Header: View>: View {
                 ForEach(0..<list.count, id: \.self) { row in
                     VStack(spacing: 0) {
                         if list.songs.indices.contains(row) {
-                            SongLine(song: list.songs[row])
+                            SongLine(song: list.songs[row], folder: list.folder)
                         } else if list.artists.indices.contains(row) {
                             ArtistLine(artist: list.artists[row])
+                        } else if list.folders.indices.contains(row) {
+                            FolderLine(folder: list.folders[row])
                         }
                         RowLine()
                     }
@@ -60,13 +62,14 @@ struct BrowseListView<Header: View>: View {
                     .foregroundStyle(Color(.now))
                     .fixedSize(horizontal: false, vertical: true)
             }
+            NotHere(lines: page.notHere)
             if list.count > 0 {
                 Text(verbatim: page.summary)
                     .font(.footnote)
                     .foregroundStyle(Color(.textDim))
                     .accessibilityIdentifier("list-count")
             } else if list.failure == nil {
-                EmptyState(icon: .search, message: page.empty)
+                EmptyState(icon: list.mode == .favorites ? .star : .search, message: page.empty)
             }
         }
     }
@@ -88,8 +91,11 @@ struct BrowseListView<Header: View>: View {
     }
 
     private var prompt: String {
-        list.mode == .artists && list.artist == nil
-            ? store.words("search-placeholder-artists") : store.words("search-placeholder-songs")
+        switch list.mode {
+        case .artists where list.artist == nil: store.words("search-placeholder-artists")
+        case .favorites where list.folder == nil: store.words("search-placeholder-favorites")
+        case .songs, .artists, .favorites: store.words("search-placeholder-songs")
+        }
     }
 
     private var placement: SearchFieldPlacement {
@@ -112,7 +118,8 @@ struct ListFilters: View {
 
     var body: some View {
         let words = store.words
-        if let page = list.page {
+        // None of them narrows the folders, and they are back with the songs.
+        if let page = list.page, list.mode != .favorites || list.folder != nil {
             FlowLayout {
                 if !page.languages.isEmpty {
                     FilterMenu(
@@ -146,13 +153,16 @@ struct ListFilters: View {
     }
 }
 
-/// One song of a list, with what this phone may do with it. The star is milestone 5's: `star` is its
-/// closure.
+/// One song of a list, with what this phone may do with it.
 struct SongLine: View {
     let song: SongRecord
+    /// The folder that lists it, which it can be taken out of.
+    var folder: Int64?
 
     @Environment(RemoteStore.self) private var store
     @Environment(\.openURL) private var openURL
+    @State private var isFiling = false
+    @State private var isRemoving = false
 
     var body: some View {
         let words = store.words
@@ -170,7 +180,13 @@ struct SongLine: View {
                 }
             },
             queue: store.offers.askForSongs ? { add(.ask) } : nil,
-            actions: actions)
+            star: { isFiling = true },
+            filing: RowPopover(isOpen: $isFiling) {
+                AnyView(FilingSheet(number: song.number, store: store).environment(store))
+            },
+            actions: actions
+        )
+        .modifier(Unfiling(song: song, folder: folder, isAsking: $isRemoving))
     }
 
     private func add(_ action: SongAction) { Task { await store.add(song.number, action) } }
@@ -199,6 +215,12 @@ struct SongLine: View {
         if let link = song.youtubeUrl.flatMap(URL.init) {
             actions.append(RowAction(title: words("youtube-link"), icon: .youtube) { openURL(link) })
         }
+        if folder != nil {
+            actions.append(
+                RowAction(title: words("song-unfavorite"), icon: .close, isDestructive: true) {
+                    isRemoving = true
+                })
+        }
         return actions
     }
 }
@@ -207,7 +229,7 @@ private struct ArtistLine: View {
     let artist: ArtistRow
 
     var body: some View {
-        NavigationLink(value: artist.name) {
+        NavigationLink(value: OpenedList.artist(artist.name)) {
             HStack(spacing: 8) {
                 NameRow(kind: .artist, name: artist.name, count: artist.count)
                 Mark(.right, size: 16).foregroundStyle(Color(.textDim))

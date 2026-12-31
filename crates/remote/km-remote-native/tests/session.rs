@@ -509,10 +509,18 @@ async fn favorites_travel_as_a_code_and_as_a_file() {
     let toggled = session.toggle_favorite(rock.id, 1002).await.expect("files");
     assert!(toggled.done && toggled.picker.starred);
 
-    let FolderCode::Ready { code, picture } = session.folder_code(rock.id).await.expect("a code")
+    let held = toggled.picker.folders.iter().find(|row| row.id == rock.id);
+    assert_eq!(held.expect("the folder").songs, 2);
+
+    let FolderCode::Ready {
+        code,
+        picture,
+        count,
+    } = session.folder_code(rock.id).await.expect("a code")
     else {
         panic!("a folder of two songs has a code");
     };
+    assert_eq!(count, "2 songs");
     let picture = picture.expect("a picture");
     assert_eq!(picture.modules.len() as i32, picture.side * picture.side);
     assert!(picture.modules.iter().all(|module| *module <= 1));

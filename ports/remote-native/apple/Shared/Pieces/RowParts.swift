@@ -72,6 +72,12 @@ struct RowActionItems: View {
     }
 }
 
+/// What one of a row's buttons opens: a popover on a wide screen, and a sheet on a phone.
+struct RowPopover {
+    let isOpen: Binding<Bool>
+    let content: () -> AnyView
+}
+
 /// The ⋯ at the end of a row. With nothing to offer, it is not drawn.
 struct MoreMenu: View {
     let label: String

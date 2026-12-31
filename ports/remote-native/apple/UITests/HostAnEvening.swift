@@ -84,6 +84,8 @@ final class HostAnEvening: XCTestCase {
             .withOffset(CGVector(dx: middle.midX, dy: middle.midY)).tap()
         XCTAssertTrue(notice.exists, "it is still there")
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "and the field took the touch")
+        // The next test has the same machine, and starts with an empty queue.
+        try await machine.call("DELETE", "/queue")
     }
 
     private func request(_ song: String) -> XCUIElement {

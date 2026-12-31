@@ -28,6 +28,7 @@ press Run in Xcode, which signs with the team in `project.yml`.
 | `Shared/App/` | the frame: the store, the tabs, the sidebar with the player bar, the words and the local network permission |
 | `Shared/Screens/` | one file for each screen |
 | `Shared/Machine/`, `Shared/Songs/` | what those screens are made of |
+| `Shared/Favorites/` | the star and its folders, sharing a folder, the camera, and the backup |
 | `Shared/Sing/` | adding songs, the player card's values, the singers, the access code, and what a lost machine leaves |
 | `Shared/Host/` | the host's evening: the requests, the singers and the form that adds a song for one |
 | `Shared/Pieces/` | the buttons, rows, filters, banners, player and states that every screen is made of |
@@ -38,7 +39,9 @@ press Run in Xcode, which signs with the team in `project.yml`.
 | `UITests/` | the path from the first start to a found song, a song that is queued, moved and removed, the host's evening, Apple's accessibility audit over the gallery and the screens, and the pictures |
 | `Frameworks/`, `Bindings/` | the Rust core and its Swift bindings. The build script writes them, and git ignores them |
 
-**`Shared` compiles for macOS too, so it has no UIKit.** `SharedMac` is the target that checks this.
+**`Shared` compiles for macOS too, so it has no UIKit.** `SharedMac` is the target that checks this. Two
+files are the exception, each with both systems in it: `CodeCamera.swift`, for the camera's picture, and
+`Pasteboard.swift`.
 
 ## The frame, and how a screen joins it
 
@@ -67,6 +70,10 @@ press Run in Xcode, which signs with the team in `project.yml`.
 - **What one screen alone shows is in a model of its own**, as `SongsModel` is. A list of songs reads its
   rows again when `store.songsVersion` changes. A step that changes them, such as a favorite, calls
   `store.songsChanged()`.
+- **Another tab opens one of the song lists with `store.show(.favorites)`.** Over the list stands at most one
+  artist or folder, an `OpenedList` in `SongsModel.path`.
+- **A view that draws nothing yet starts no `.task`.** Put the task on a view that is always there: an empty
+  `Group` hands it to nobody.
 - **A word is `store.words("queue-empty-hint")`**, with the key written out. A sentence that no web page has
   gets a key that starts with `native-` in both catalogs, and a line in `km-remote-pages/src/markup.rs`.
   `task lint:native-words` checks them.
@@ -78,6 +85,9 @@ press Run in Xcode, which signs with the team in `project.yml`.
 A debug build takes `-machine <address>` and `-folder <name>`, which leave the network and the app's own
 data alone, `-tab <name>` to open on a tab, and `-stage <name>` for a moment that is hard to bring about.
 `iOS/App.swift` lists them.
+
+`-camera <what>` puts a stand-in in front of the camera, which a simulator does not have: `refused`,
+`missing` or `failed` for that state, or the path of a picture of a code, which is then read.
 
 ## Rules for a piece
 
@@ -123,6 +133,9 @@ The pictures are in light, in dark with Portuguese, with the largest text, and o
 
 **A new screen gets a step in `UITests/ScreenPictures.swift` and one in `UITests/ScreenAudit.swift`.**
 A control that a test presses gets an identifier, because its label is another in each language.
+
+**The camera itself needs a device.** The tests read a picture of the code that the app draws, and enter
+codes through the box for a pasted one.
 
 ## The Rust core
 

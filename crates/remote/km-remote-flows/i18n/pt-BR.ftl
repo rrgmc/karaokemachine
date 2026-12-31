@@ -575,3 +575,5 @@ native-language-device = Igual ao aparelho
 native-player-show = Mostrar o player
 native-singer-moved = Digite “{ $name }” no outro celular. Ele assume as músicas deste cantor.
 native-singer-remove = Remover { $name } e as músicas deste cantor?
+native-copy-code = Copiar
+native-code-copied = Copiado
