@@ -47,12 +47,11 @@ import com.rrgmc.karaokemachine.remotenative.theme.palette
 internal const val DOT = " · "
 
 /**
- * A singer's name, in the one color that this singer has everywhere. [id] is the singer's number at
- * the machine, or none for a name with no singer behind it.
+ * A singer's name, in the one color that this singer has everywhere. [color] is which of the eight, from
+ * 0, as the core says it, or none for a name with no singer behind it.
  */
-data class Singer(val name: String, val id: ULong?) {
-    fun color(palette: Palette): Color = when (id?.rem(8u)?.toInt()) {
-        null -> palette.textDim
+data class Singer(val name: String, val color: Int?) {
+    fun ink(palette: Palette): Color = when (color) {
         0 -> palette.singer0
         1 -> palette.singer1
         2 -> palette.singer2
@@ -60,13 +59,14 @@ data class Singer(val name: String, val id: ULong?) {
         4 -> palette.singer4
         5 -> palette.singer5
         6 -> palette.singer6
-        else -> palette.singer7
+        7 -> palette.singer7
+        else -> palette.textDim
     }
 }
 
 /** The name as part of a longer line. */
 internal fun AnnotatedString.Builder.append(singer: Singer, palette: Palette) {
-    withStyle(SpanStyle(color = singer.color(palette), fontWeight = FontWeight.SemiBold)) {
+    withStyle(SpanStyle(color = singer.ink(palette), fontWeight = FontWeight.SemiBold)) {
         append(singer.name)
     }
 }
@@ -77,15 +77,19 @@ internal fun spoken(vararg parts: String?): String =
 
 /**
  * One entry of a row's ⋯ menu. The access level decides which entries exist, so a phone is never shown
- * one that it may not use. [unavailable] is for one that is refused now, and says why.
+ * one that it may not use. [unavailable] is for one that is refused now, and says why. [isEnabled] is
+ * false for one that can do nothing here, where the row itself shows why: the first song cannot move up.
  */
 class RowAction(
     val title: String,
     @param:DrawableRes val icon: Int,
     val isDestructive: Boolean = false,
+    val isEnabled: Boolean = true,
     val unavailable: String? = null,
     val perform: () -> Unit,
-)
+) {
+    internal val canPerform get() = isEnabled && unavailable == null
+}
 
 /** Whether a row's ⋯ menu is open. The button opens it, and so does a long press or a right click. */
 @Stable
@@ -126,7 +130,7 @@ internal fun Modifier.opens(menu: RowMenu, actions: List<RowAction>): Modifier =
 internal fun Modifier.rowWords(spoken: String, actions: List<RowAction>): Modifier =
     clearAndSetSemantics {
         contentDescription = spoken
-        customActions = actions.filter { it.unavailable == null }.map { action ->
+        customActions = actions.filter { it.canPerform }.map { action ->
             CustomAccessibilityAction(action.title) {
                 action.perform()
                 true
@@ -154,7 +158,7 @@ internal fun MoreMenu(label: String, actions: List<RowAction>, menu: RowMenu) {
                         action.perform()
                     },
                     leadingIcon = { Mark(action.icon) },
-                    enabled = action.unavailable == null,
+                    enabled = action.canPerform,
                     colors = if (action.isDestructive) {
                         MenuDefaults.itemColors(textColor = palette.alert, leadingIconColor = palette.alert)
                     } else {

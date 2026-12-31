@@ -28,9 +28,8 @@ android {
         // Its own, so that it installs beside the current remote.
         applicationId = "com.rrgmc.karaokemachine.remotenative"
         minSdk = 26
-        // As the current remote. With 37, Android asks the person before the app may reach the local
-        // network, so a higher one arrives together with the screen that explains the question.
-        targetSdk = 36
+        // From 37 on, Android asks the person before the app may use the home network. See LocalNetwork.
+        targetSdk = 37
         versionCode = appVersionCode
         versionName = appVersionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

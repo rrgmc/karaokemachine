@@ -2,6 +2,7 @@ package com.rrgmc.karaokemachine.remotenative.pieces
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
@@ -11,7 +12,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.buildAnnotatedString
@@ -50,8 +53,9 @@ data class SongRowLabels(
 /**
  * A song in a list: the title across the row, and its buttons on the line under it.
  *
- * [badge] is the answer to the last press, and takes the place of `+` and ⋯ while it is there. With no
- * [queue], [star] or [actions], the phone may not do that, and the button is not drawn.
+ * [badge] is the answer to the last press, and takes the place of `+` and ⋯ while it is there. A
+ * [question] takes the place of the whole second line. With no [queue], [star] or [actions], the phone may
+ * not do that, and the button is not drawn.
  */
 @Composable
 fun SongRow(
@@ -59,6 +63,7 @@ fun SongRow(
     labels: SongRowLabels,
     modifier: Modifier = Modifier,
     badge: RowAnswer? = null,
+    question: RowQuestion? = null,
     queue: (() -> Unit)? = null,
     star: (() -> Unit)? = null,
     actions: List<RowAction> = emptyList(),
@@ -79,7 +84,9 @@ fun SongRow(
             )
             if (song.number != null && !largeText) SongNumber(song.number, Modifier.alignByBaseline())
         }
-        if (largeText) {
+        if (question != null) {
+            Question(question)
+        } else if (largeText) {
             SongDetails(song)
             SongButtons(song, labels, badge, queue, star, actions, menu)
         } else {
@@ -87,6 +94,32 @@ fun SongRow(
                 SongDetails(song, Modifier.weight(1f))
                 SongButtons(song, labels, badge, queue, star, actions, menu)
             }
+        }
+    }
+}
+
+/**
+ * *It is in the queue already*, with the two answers. A badge goes away by itself and a question must
+ * not: silence is no answer.
+ */
+class RowQuestion(val text: String, val yes: String, val no: String, val answer: (Boolean) -> Unit)
+
+@Composable
+private fun Question(question: RowQuestion) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            question.text,
+            Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            color = palette.now,
+            fontWeight = FontWeight.SemiBold,
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            RemoteButton(question.yes, { question.answer(true) })
+            RoundButton(question.no, R.drawable.icon_close, { question.answer(false) })
         }
     }
 }

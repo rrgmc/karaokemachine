@@ -287,7 +287,8 @@ tools/                     # six folders and nothing loose -- see "How things he
                            # of its pieces. test -- the bindings from Swift, on this computer.
                            # app-test -- the app on a simulator, and pictures of its screens
     remote-native/android/ # core, build, gallery -- the native remote's library, its app, and pictures
-                           # of its pieces. test -- the bindings from Kotlin, on this computer
+                           # of its pieces. test -- the bindings from Kotlin, on this computer.
+                           # app-test -- the app on a device, and pictures of its screens
   platform/                # what a platform asks for, rather than what karaoke does. The same word
                            # crates/platform/ uses, for the same reason.
     linux/                 # the .deb, the tarball, their verifiers, the build image, and deploy.sh

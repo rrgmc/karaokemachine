@@ -560,6 +560,9 @@ native-copy-songs-of = Copiando as músicas: { $copied } de { $of }
 native-network-denied = Este aplicativo não tem permissão para usar a rede local.
 native-network-denied-hint = Sem essa permissão, ele não consegue achar nem acessar a máquina de karaokê. Ative Rede Local para este aplicativo nos ajustes do sistema.
 native-open-settings = Abrir os Ajustes
+# Os nomes do Android para a mesma permissão e o mesmo lugar.
+native-nearby-denied-hint = Sem essa permissão, ele não consegue achar nem acessar a máquina de karaokê. Permita Dispositivos por perto para este aplicativo nas configurações do sistema.
+native-nearby-open-settings = Abrir as configurações
 native-try-again = Tentar de novo
 native-lost-hint = A fila e os controles voltam sozinhos. Você ainda pode procurar músicas.
 native-find-song = Procurar uma música

@@ -2,14 +2,17 @@ package com.rrgmc.karaokemachine.remotenative.pieces
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonColors
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.IconButtonColors
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Text
@@ -20,7 +23,9 @@ import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -80,7 +85,10 @@ private fun ButtonKind.iconColors(): IconButtonColors {
     return IconButtonColors(ground, mark, ground.copy(alpha = DISABLED), mark.copy(alpha = DISABLED))
 }
 
-/** A button with a word. The one button of a screen fills the width: `Modifier.fillMaxWidth()`. */
+/**
+ * A button with a word. The one button of a screen fills the width: `Modifier.fillMaxWidth()`. While
+ * [isBusy], a wheel stands in the place of the word. An [icon] stands after the word.
+ */
 @Composable
 fun RemoteButton(
     text: String,
@@ -88,10 +96,17 @@ fun RemoteButton(
     modifier: Modifier = Modifier,
     kind: ButtonKind = ButtonKind.Soft,
     enabled: Boolean = true,
+    isBusy: Boolean = false,
+    @DrawableRes icon: Int? = null,
     interactionSource: MutableInteractionSource? = null,
 ) {
     Button(onClick, modifier, enabled, colors = kind.colors(), interactionSource = interactionSource) {
-        Text(text, textAlign = TextAlign.Center)
+        Box(contentAlignment = Alignment.Center) {
+            // It stays there, unseen, so that the button keeps its size and its name.
+            Text(text, Modifier.alpha(if (isBusy) 0f else 1f), textAlign = TextAlign.Center)
+            if (isBusy) CircularProgressIndicator(Modifier.size(20.dp), LocalContentColor.current, 2.dp)
+        }
+        if (icon != null) Mark(icon, Modifier.padding(start = 8.dp), size = 14.dp)
     }
 }
 

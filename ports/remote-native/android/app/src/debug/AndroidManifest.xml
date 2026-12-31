@@ -13,9 +13,18 @@
             </intent-filter>
         </activity>
 
-        <!-- With no icon: `adb` starts it. -->
+        <!-- With no icon: `adb` starts them. -->
         <activity
             android:name=".gallery.CoreActivity"
             android:exported="true" />
+        <activity
+            android:name=".stage.StageActivity"
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".stage.TryActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustResize" />
     </application>
 </manifest>
