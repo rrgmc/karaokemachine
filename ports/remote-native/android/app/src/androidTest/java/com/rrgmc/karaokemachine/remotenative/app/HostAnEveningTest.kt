@@ -1,5 +1,6 @@
 package com.rrgmc.karaokemachine.remotenative.app
 
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -78,7 +79,8 @@ class HostAnEveningTest {
         compose.waitFor("Clear everything")
         dialog("Clear everything")
         compose.waitUntil("nobody is left of the evening", 10_000) { store.host != null && store.singerNames.isEmpty() }
-        // The keyboard is open for the next slip, and on a phone it covers the end of the list.
+        // The box for the next slip had the focus, and the keyboard would cover the end of the list.
+        compose.bring(hasSetTextAction() and hasText("Song")).assertIsNotFocused()
         compose.bring(says("Nobody has asked for a song.")).assertExists()
     }
 
