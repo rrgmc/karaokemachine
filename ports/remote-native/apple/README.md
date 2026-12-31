@@ -100,6 +100,8 @@ data alone, `-tab <name>` to open on a tab, and `-stage <name>` for a moment tha
   than the area that answers.
 - **A control that this phone may not use is not drawn. One that the song refuses is drawn, disabled
   and explained**, through `unavailable(_:)`.
+- **A text field that shares its line with a button takes `besideItsButton(_:)`.** Without it, a long text
+  moves the button under the field, and the keyboard goes away in the middle of a word.
 - **Its samples have a preview in light, in dark and with the largest text**, and a page in
   `GalleryPage`.
 
