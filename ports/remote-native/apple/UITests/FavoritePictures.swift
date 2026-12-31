@@ -115,8 +115,9 @@ extension ScreenPictures {
     }
 
     private func back(_ app: XCUIApplication) {
-        app.navigationBars.buttons.matching(NSPredicate(format: "identifier == 'BackButton'")).allElementsBoundByIndex
-            .last?.tap()
+        // Under a sheet on an iPad stands a second one, which nothing can press.
+        app.navigationBars.buttons.matching(identifier: "BackButton").allElementsBoundByIndex
+            .first { $0.isHittable }?.tap()
         sleep(1)
     }
 
