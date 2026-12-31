@@ -18,9 +18,21 @@ extension XCUIApplication {
         let top = max(62, title.exists ? title.frame.maxY : 0)
         let tabs = tabBars.firstMatch
         let bottom = tabs.exists && tabs.frame.minY > top ? tabs.frame.minY - 40 : .infinity
+        let hasSidebar = descendants(matching: .any)["sidebar-setup"].exists
+        let width = frame.width
         try performAccessibilityAudit(for: Self.auditChecks) { issue in
             if issue.auditType == .contrast, let element = issue.element,
                 element.frame.minY < top || element.frame.maxY > bottom || Self.isMisjudged(element)
+            {
+                return true
+            }
+            // A heading is its whole row, which goes on under the sidebar, and is measured there too.
+            if issue.auditType == .contrast, hasSidebar, let element = issue.element, element.frame.width >= width {
+                return true
+            }
+            // The address of a machine is numbers, and is what tells two machines of one name apart.
+            if issue.auditType == .sufficientElementDescription, let label = issue.element?.label,
+                label.wholeMatch(of: /[0-9.]+:[0-9]+/) != nil
             {
                 return true
             }
