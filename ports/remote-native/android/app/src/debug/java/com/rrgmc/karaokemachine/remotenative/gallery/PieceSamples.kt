@@ -42,9 +42,11 @@ import com.rrgmc.karaokemachine.remotenative.pieces.EmptyState
 import com.rrgmc.karaokemachine.remotenative.pieces.FilterChips
 import com.rrgmc.karaokemachine.remotenative.pieces.FilterMenu
 import com.rrgmc.karaokemachine.remotenative.pieces.FilterOption
+import com.rrgmc.karaokemachine.remotenative.pieces.ListHead
 import com.rrgmc.karaokemachine.remotenative.pieces.LoadingState
 import com.rrgmc.karaokemachine.remotenative.pieces.Mark
 import com.rrgmc.karaokemachine.remotenative.pieces.MiniTransport
+import com.rrgmc.karaokemachine.remotenative.pieces.MySongRow
 import com.rrgmc.karaokemachine.remotenative.pieces.NameKind
 import com.rrgmc.karaokemachine.remotenative.pieces.NameRow
 import com.rrgmc.karaokemachine.remotenative.pieces.Notice
@@ -64,7 +66,10 @@ import com.rrgmc.karaokemachine.remotenative.pieces.RemoteButton
 import com.rrgmc.karaokemachine.remotenative.pieces.RoundButton
 import com.rrgmc.karaokemachine.remotenative.pieces.RowAnswer
 import com.rrgmc.karaokemachine.remotenative.pieces.RowLine
+import com.rrgmc.karaokemachine.remotenative.pieces.RowQuestion
+import com.rrgmc.karaokemachine.remotenative.pieces.SearchField
 import com.rrgmc.karaokemachine.remotenative.pieces.Singer
+import com.rrgmc.karaokemachine.remotenative.pieces.SingerMenu
 import com.rrgmc.karaokemachine.remotenative.pieces.Song
 import com.rrgmc.karaokemachine.remotenative.pieces.SongRow
 import com.rrgmc.karaokemachine.remotenative.pieces.Transport
@@ -73,8 +78,8 @@ import com.rrgmc.karaokemachine.remotenative.pieces.append
 import com.rrgmc.karaokemachine.remotenative.pieces.show
 import com.rrgmc.karaokemachine.remotenative.theme.palette
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 
 /** A button that somebody holds, for as long as it is on the screen. */
 @Composable
@@ -105,6 +110,7 @@ internal fun ButtonSamples() {
                 RemoteButton("Adicionar", {}, kind = kind)
                 RemoteButton("Pressed", {}, kind = kind, interactionSource = pressed())
                 RemoteButton("Disabled", {}, kind = kind, enabled = false)
+                RemoteButton("Busy", {}, kind = kind, isBusy = true)
                 RoundButton("Adicionar", icon, {}, kind = kind)
                 RoundButton("Pressed", icon, {}, kind = kind, interactionSource = pressed())
                 RoundButton("Disabled", icon, {}, kind = kind, enabled = false)
@@ -157,7 +163,7 @@ internal fun SongRowSamples() {
                 "#2044",
                 "3:52",
                 listOf("Português", "samba"),
-                Singer("Marina", 3u),
+                Singer("Marina", 3),
             ),
         )
         row(
@@ -167,7 +173,7 @@ internal fun SongRowSamples() {
                 "#10388",
                 "11:07",
                 listOf("Português", "romântica", "ao vivo", "anos 80"),
-                Singer("Maria Eduarda da Conceição", 0u),
+                Singer("Maria Eduarda da Conceição", 0),
                 isFavorite = true,
             ),
         )
@@ -175,6 +181,12 @@ internal fun SongRowSamples() {
             Song("Queued Song", "The Tin Sparrows", "#7", "2:58"),
             RowAnswer("é a próxima", RowAnswer.Level.Now),
         )
+        SongRow(
+            Song("Glass Mountain", "Copper Lake", "#88", "4:02"),
+            Samples.songLabels,
+            question = RowQuestion("Already in the queue.", "Ask anyway", "Leave it") {},
+        )
+        RowLine()
         // No artist and no length, on a phone that may only look.
         SongRow(Song("Harbor", number = "#12"), Samples.songLabels)
     }
@@ -189,24 +201,29 @@ internal fun QueueRowSamples() {
     }
 
     Column {
-        row(QueueEntry("Paper Lanterns", 1, "The Tin Sparrows", Singer("Ana", 1u), "< 1 min"))
-        row(QueueEntry("Rua Sem Fim", 2, "Banda Maré Alta", Singer("Beto", 2u), "~7 min", "Suas músicas"))
+        row(QueueEntry("Paper Lanterns", 1, "The Tin Sparrows", Singer("Ana", 1), "< 1 min"))
+        row(QueueEntry("Rua Sem Fim", 2, "Banda Maré Alta", Singer("Beto", 2), "~7 min", "Suas músicas"))
         row(QueueEntry("Harbor", 3, "Copper Lake", wait = "~10 min"))
         row(
             QueueEntry(
                 "${Samples.LONG_TITLE} (Ao Vivo)",
                 114,
                 "${Samples.LONG_ARTIST} e Convidados",
-                Singer("Maria Eduarda da Conceição", 4u),
+                Singer("Maria Eduarda da Conceição", 4),
                 "~135 min",
             ),
         )
+        ListHead("Your songs")
+        MySongRow("Paper Lanterns", "In the queue, place 2", "Cancel this song", singer = "Nina", cancel = {})
+        RowLine()
+        MySongRow("Harbor", "Playing now", "Cancel this song")
+        ListHead("Waiting for a turn (1)", setOpen = {})
         // A request that waits for its turn, and a phone that may not change the queue.
-        QueueRow(QueueEntry("Glass Mountain", singer = Singer("Nina", 5u)), Samples.MORE)
+        QueueRow(QueueEntry("Glass Mountain", singer = Singer("Nina", 5)), Samples.MORE)
         // Every color a singer can have.
         FlowRow(Modifier.padding(16.dp), Arrangement.spacedBy(12.dp)) {
             repeat(8) { id ->
-                Text(buildAnnotatedString { append(Singer("Singer ${id + 1}", id.toULong()), palette) })
+                Text(buildAnnotatedString { append(Singer("Singer ${id + 1}", id), palette) })
             }
         }
     }
@@ -229,6 +246,7 @@ internal fun NameRowSamples() {
 internal fun FilterSamples() {
     var language by remember { mutableStateOf<String?>("pt") }
     var letter by remember { mutableStateOf<String?>(null) }
+    var singer by remember { mutableIntStateOf(0) }
     val tags = remember { mutableStateListOf("samba", "anos 80", "música para cantar com a família inteira") }
     Column {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -242,7 +260,19 @@ internal fun FilterSamples() {
             FilterMenu("First letter", "All", listOf("A", "B", "C").map { FilterOption(it, it) }, letter, { letter = it })
             AddFilterMenu("Adicionar tag", listOf(FilterOption("rock", "rock (12)")), { tags += it })
         }
+        SingerMenu(
+            "Quem está cantando", listOf(Singer("Marina", 3), Singer("Beto", 2)), singer, { singer = it },
+        )
         FilterChips(tags, "Remover tag", "Limpar tudo", { tags -= it }, { tags.clear() })
+    }
+}
+
+@Composable
+internal fun SearchSamples() {
+    var text by remember { mutableStateOf("lantern") }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SearchField(text, "Song or number", "Clear search", { text = it })
+        SearchField("", "Música ou número", "Limpar busca", {})
     }
 }
 
@@ -304,6 +334,9 @@ internal fun PlayerSamples() {
                 NowPlaying("Nothing playing", warning = "The karaoke player is not connected."),
                 Position(0f, "--:--", "--:--", "How much has played"),
                 demo = Player.Demo("Demo song", "Play something"),
+                key = Player.Step("Key", "0", "Key down", "Key up", "reset"),
+                volume = Player.Volume("Music", 80),
+                noSong = "Nothing is playing.",
             ),
             act = {},
         )

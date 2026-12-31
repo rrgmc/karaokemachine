@@ -21,6 +21,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -169,6 +170,11 @@ data class Player(
     val tempo: Step? = null,
     val volume: Volume? = null,
     val melody: Melody? = null,
+    /**
+     * Why the key, the tempo and the melody do nothing now, with no song on. The title above them shows it,
+     * so this is for TalkBack alone.
+     */
+    val noSong: String? = null,
 ) {
     /** The offer to play something while nobody sings. */
     data class Demo(val label: String, val button: String, val unavailable: String? = null)
@@ -183,8 +189,13 @@ data class Player(
         val unavailable: String? = null,
     )
 
-    /** [value] is from 0 to 100. */
-    data class Volume(val label: String, val value: Int, val unavailable: String? = null)
+    /** [value] is from 0 to 100. [spoken] is for TalkBack, where the label is short for something. */
+    data class Volume(
+        val label: String,
+        val value: Int,
+        val unavailable: String? = null,
+        val spoken: String = label,
+    )
 
     data class Melody(val label: String, val isOn: Boolean, val unavailable: String? = null)
 }
@@ -208,13 +219,25 @@ fun PlayerCard(player: Player, act: PlayerHandler, modifier: Modifier = Modifier
             }
         }
         player.key?.let {
-            StepRow(it, send(PlayerAction.KeyDown), send(PlayerAction.KeyUp), send(PlayerAction.KeyReset))
+            StepRow(
+                it,
+                player.noSong,
+                send(PlayerAction.KeyDown),
+                send(PlayerAction.KeyUp),
+                send(PlayerAction.KeyReset),
+            )
         }
         player.tempo?.let {
-            StepRow(it, send(PlayerAction.TempoDown), send(PlayerAction.TempoUp), send(PlayerAction.TempoReset))
+            StepRow(
+                it,
+                player.noSong,
+                send(PlayerAction.TempoDown),
+                send(PlayerAction.TempoUp),
+                send(PlayerAction.TempoReset),
+            )
         }
         player.volume?.let { VolumeRow(it, act) }
-        player.melody?.let { MelodyRow(it, act) }
+        player.melody?.let { MelodyRow(it, player.noSong, act) }
     }
 }
 
@@ -244,20 +267,27 @@ private fun ControlLabel(text: String, modifier: Modifier = Modifier) {
  * meaning, so the shape is the current remote's and the buttons are Material's.
  */
 @Composable
-private fun StepRow(step: Player.Step, down: () -> Unit, up: () -> Unit, reset: () -> Unit) {
-    ControlRow(step.label, step.unavailable) { enabled ->
+private fun StepRow(
+    step: Player.Step,
+    noSong: String?,
+    down: () -> Unit,
+    up: () -> Unit,
+    reset: () -> Unit,
+) {
+    ControlRow(step.label, step.unavailable) { allowed ->
+        val enabled = allowed && noSong == null
         val back = @Composable {
             RemoteButton(
                 step.reset,
                 reset,
-                Modifier.semantics { contentDescription = "${step.label}, ${step.reset}" },
+                Modifier.semantics { contentDescription = "${step.label}, ${step.reset}" }.refused(noSong),
                 ButtonKind.Plain,
                 enabled,
             )
         }
         if (largeText) {
             Column(horizontalAlignment = Alignment.End) {
-                Stepper(step, enabled, down, up)
+                Stepper(step, enabled, noSong, down, up)
                 back()
             }
         } else {
@@ -266,16 +296,16 @@ private fun StepRow(step: Player.Step, down: () -> Unit, up: () -> Unit, reset: 
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 back()
-                Stepper(step, enabled, down, up)
+                Stepper(step, enabled, noSong, down, up)
             }
         }
     }
 }
 
 @Composable
-private fun Stepper(step: Player.Step, enabled: Boolean, down: () -> Unit, up: () -> Unit) {
+private fun Stepper(step: Player.Step, enabled: Boolean, noSong: String?, down: () -> Unit, up: () -> Unit) {
     // The value is said again after each press, so nobody has to go and look for it.
-    val value = Modifier.semantics { stateDescription = step.value }
+    val value = Modifier.semantics { stateDescription = noSong ?: step.value }
     Surface(shape = CircleShape, color = palette.surface) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             RoundButton(step.down, R.drawable.icon_minus, down, value, ButtonKind.Soft, enabled)
@@ -294,6 +324,10 @@ private fun Stepper(step: Player.Step, enabled: Boolean, down: () -> Unit, up: (
     }
 }
 
+/** Says [why] a control does nothing now. */
+private fun Modifier.refused(why: String?): Modifier =
+    if (why == null) this else semantics { stateDescription = why }
+
 /** Steps of five, as the machine's other remotes take. */
 internal fun volumeLevel(value: Float): Int = (value / 5).roundToInt() * 5
 
@@ -302,6 +336,8 @@ private fun VolumeRow(volume: Player.Volume, act: PlayerHandler) {
     // Where the finger has it. The machine's own updates must not pull the slider from under it.
     var draft by remember { mutableStateOf<Float?>(null) }
     var isDragging by remember { mutableStateOf(false) }
+    // Counts the levels sent, so that only the answer to the last one gives the slider back.
+    var sent by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
     val shown = "${draft?.let(::volumeLevel) ?: volume.value}%"
 
@@ -315,18 +351,19 @@ private fun VolumeRow(volume: Player.Volume, act: PlayerHandler) {
                 isDragging = true
             },
             modifier.semantics {
-                contentDescription = volume.label
+                contentDescription = volume.spoken
                 stateDescription = shown
             },
             enabled,
             onValueChangeFinished = {
                 isDragging = false
-                val sent = draft
-                if (sent != null) {
+                draft?.let { level ->
+                    sent += 1
+                    val mine = sent
                     scope.launch {
-                        act(PlayerAction.Volume(volumeLevel(sent)))
+                        act(PlayerAction.Volume(volumeLevel(level)))
                         // Not while a later drag goes on, or waits for its own answer.
-                        if (!isDragging && draft == sent) draft = null
+                        if (!isDragging && mine == sent) draft = null
                     }
                 }
             },
@@ -368,19 +405,23 @@ private fun VolumeRow(volume: Player.Volume, act: PlayerHandler) {
 }
 
 @Composable
-private fun MelodyRow(melody: Player.Melody, act: PlayerHandler) {
+private fun MelodyRow(melody: Player.Melody, noSong: String?, act: PlayerHandler) {
     // The new position while the machine has not answered yet.
     var pending by remember { mutableStateOf<Boolean?>(null) }
     val scope = rememberCoroutineScope()
     val isOn = pending ?: melody.isOn
 
     RowLine()
-    Unavailable(melody.unavailable, Modifier.padding(vertical = 6.dp)) { enabled ->
+    Unavailable(melody.unavailable, Modifier.padding(vertical = 6.dp)) { allowed ->
+        val enabled = allowed && noSong == null
         // The words press the switch as well, so the target is the whole row.
         Row(
             Modifier
                 .fillMaxWidth()
+                .refused(noSong)
                 .toggleable(isOn, enabled, Role.Switch) { on ->
+                    // One press at a time: the machine has a switch and no *on*.
+                    if (pending != null) return@toggleable
                     pending = on
                     scope.launch {
                         act(PlayerAction.Melody(on))
