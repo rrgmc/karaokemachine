@@ -23,7 +23,11 @@ import com.rrgmc.karaokemachine.remotenative.R
 import com.rrgmc.karaokemachine.remotenative.app.LocalStore
 import com.rrgmc.karaokemachine.remotenative.app.RemoteStore
 import com.rrgmc.karaokemachine.remotenative.app.SongRecord
+import com.rrgmc.karaokemachine.remotenative.core.BrowseMode
+import com.rrgmc.karaokemachine.remotenative.core.FolderRow
 import com.rrgmc.karaokemachine.remotenative.core.SongAction
+import com.rrgmc.karaokemachine.remotenative.favorites.NotHere
+import com.rrgmc.karaokemachine.remotenative.favorites.removal
 import com.rrgmc.karaokemachine.remotenative.pieces.AddFilterMenu
 import com.rrgmc.karaokemachine.remotenative.pieces.EmptyState
 import com.rrgmc.karaokemachine.remotenative.pieces.FilterChips
@@ -55,6 +59,7 @@ private const val AHEAD = 15
 fun BrowseListView(
     list: BrowseList,
     openArtist: (String) -> Unit,
+    openFolder: (FolderRow) -> Unit,
     modifier: Modifier = Modifier,
     header: @Composable () -> Unit = {},
 ) {
@@ -75,9 +80,12 @@ fun BrowseListView(
         // By place and not by number: a list that is read again may have moved a song.
         items(list.count, contentType = { "row" }) { row ->
             if (row >= list.count - AHEAD) LaunchedEffect(list.count) { list.more() }
-            list.songs.getOrNull(row)?.let { SongLine(it) }
+            list.songs.getOrNull(row)?.let { SongLine(it, list.folder) }
             list.artists.getOrNull(row)?.let { artist ->
                 NameRow(NameKind.Artist, artist.name, artist.count, { openArtist(artist.name) })
+            }
+            list.folders.getOrNull(row)?.let { folder ->
+                NameRow(NameKind.Folder, folder.name, folder.count, { openFolder(folder) })
             }
             RowLine()
         }
@@ -90,10 +98,11 @@ fun BrowseListView(
 private fun Around(list: BrowseList) {
     val page = list.page ?: return
     page.packageProblems.forEach { Text(it, color = palette.now, style = MaterialTheme.typography.bodyMedium) }
+    NotHere(page.notHere)
     if (list.count > 0) {
         Text(page.summary, color = palette.textDim, style = MaterialTheme.typography.bodyMedium)
     } else if (list.failure == null) {
-        EmptyState(R.drawable.icon_search, page.empty)
+        EmptyState(if (list.mode == BrowseMode.FAVORITES) R.drawable.icon_star else R.drawable.icon_search, page.empty)
     }
 }
 
@@ -120,6 +129,8 @@ private val initials = listOf("#") + ('A'..'Z').map(Char::toString)
 /** The language, the first letter and the tags, each only where there is a choice to make. */
 @Composable
 private fun ListFilters(list: BrowseList) {
+    // None of them narrows the folders, and they are back with the songs.
+    if (list.mode == BrowseMode.FAVORITES && list.folder == null) return
     val words = LocalStore.current.words
     val page = list.page ?: return
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -158,9 +169,9 @@ private fun ListFilters(list: BrowseList) {
     )
 }
 
-/** One song of a list, with what this phone may do with it. The star is milestone 8's: `star` is its lambda. */
+/** One song of a list, with what this phone may do with it. [folder] is the one that lists it. */
 @Composable
-private fun SongLine(song: SongRecord) {
+private fun SongLine(song: SongRecord, folder: Long?) {
     val store = LocalStore.current
     val words = store.words
     SongRow(
@@ -175,7 +186,8 @@ private fun SongLine(song: SongRecord) {
             }
         },
         queue = if (store.offers.askForSongs) store.adder(song, SongAction.ASK) else null,
-        actions = actions(song),
+        star = { store.favorites.file(song) },
+        actions = actions(song, folder),
     )
 }
 
@@ -184,7 +196,7 @@ private fun RemoteStore.adder(song: SongRecord, action: SongAction): () -> Unit 
 
 /** What the ⋯ menu offers, by what this phone may do. */
 @Composable
-private fun actions(song: SongRecord): List<RowAction> {
+private fun actions(song: SongRecord, folder: Long?): List<RowAction> {
     val store = LocalStore.current
     val words = store.words
     val links = LocalUriHandler.current
@@ -222,5 +234,6 @@ private fun actions(song: SongRecord): List<RowAction> {
         song.youtubeUrl?.let { link ->
             add(RowAction(words("youtube-link"), R.drawable.icon_youtube) { links.openUri(link) })
         }
+        if (folder != null) add(store.removal(song, folder))
     }
 }

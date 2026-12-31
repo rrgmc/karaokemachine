@@ -661,3 +661,6 @@ native-singer-moved = Enter “{ $name }” on the other phone. It takes over th
 native-singer-remove = Remove { $name } and their songs?
 native-copy-code = Copy
 native-code-copied = Copied
+native-backup-send = Send a backup
+native-backup-send-sub = Share the same file with another app or device
+native-backup-saved = The backup was saved.

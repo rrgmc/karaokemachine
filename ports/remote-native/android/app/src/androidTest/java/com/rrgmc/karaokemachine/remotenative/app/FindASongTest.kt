@@ -2,8 +2,7 @@ package com.rrgmc.karaokemachine.remotenative.app
 
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextInput
@@ -30,8 +29,10 @@ class FindASongTest {
         // The address that it was given is wrong, so it asks for another.
         bench.open("127.0.0.1:1")
         compose.waitFor("Machine address")
-        compose.onNode(hasSetTextAction()).performScrollTo().performTextInput(bench.road.address)
-        compose.onNodeWithText("Save").performScrollTo().performClick()
+        val box = compose.onNode(hasSetTextAction()).performScrollTo()
+        box.performTextInput(bench.road.address)
+        // By the keyboard's own key: the page still moves out of the keyboard's way, and *Save* with it.
+        box.performImeAction()
 
         compose.waitFor("Song 1001")
         compose.onNode(hasSetTextAction()).performTextInput("Song 1042")

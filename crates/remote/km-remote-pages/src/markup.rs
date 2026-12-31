@@ -156,6 +156,9 @@ const ALL_MESSAGE_IDS: &[&str] = &[
     "native-singer-remove",
     "native-copy-code",
     "native-code-copied",
+    "native-backup-send",
+    "native-backup-send-sub",
+    "native-backup-saved",
     // Said by `km_remote_flows::settings`.
     "access-code-wrong",
     // Composed in Rust, because each puts a value or a count into a sentence.

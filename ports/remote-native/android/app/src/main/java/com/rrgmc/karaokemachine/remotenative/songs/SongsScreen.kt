@@ -1,26 +1,17 @@
 package com.rrgmc.karaokemachine.remotenative.songs
 
-import androidx.activity.compose.PredictiveBackHandler
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.SeekableTransitionState
-import androidx.compose.animation.core.rememberTransition
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -28,21 +19,21 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
-import com.rrgmc.karaokemachine.remotenative.R
+import com.rrgmc.karaokemachine.remotenative.app.BackButton
 import com.rrgmc.karaokemachine.remotenative.app.LocalStore
+import com.rrgmc.karaokemachine.remotenative.app.StepStack
 import com.rrgmc.karaokemachine.remotenative.core.BrowseMode
-import com.rrgmc.karaokemachine.remotenative.pieces.Mark
+import com.rrgmc.karaokemachine.remotenative.favorites.ShareButton
+import com.rrgmc.karaokemachine.remotenative.favorites.ShareStack
 import com.rrgmc.karaokemachine.remotenative.pieces.SearchField
 import com.rrgmc.karaokemachine.remotenative.sing.SingerChooser
 import com.rrgmc.karaokemachine.remotenative.theme.palette
-import kotlin.coroutines.cancellation.CancellationException
 
-/** The songs or the artists, and the songs of one artist over them. */
+/** The songs, the artists or the folders, and the songs of one artist or folder over them. */
 @Composable
 fun SongsScreen() {
     val store = LocalStore.current
@@ -52,38 +43,20 @@ fun SongsScreen() {
         model.followPlace()
     }
     LaunchedEffect(store.songsVersion) { model.songsChanged() }
+    LaunchedEffect(model.opened?.isGone) { if (model.opened?.isGone == true) model.close() }
 
-    val shown = remember(model) { SeekableTransitionState(model.artist) }
-    LaunchedEffect(model.artist) { shown.animateTo(model.artist) }
-    // The finger that swipes back pulls the artist's page aside, and the list is there under it.
-    PredictiveBackHandler(model.artist != null) { swipe ->
-        try {
-            swipe.collect { shown.seekTo(it.progress, targetState = null) }
-            model.close()
-        } catch (letGo: CancellationException) {
-            shown.animateTo(model.artist)
-            throw letGo
-        }
-    }
-    rememberTransition(shown, "songs").AnimatedContent(
-        Modifier.fillMaxSize(),
-        // The artist's page lies on the list, which stays where it is.
-        transitionSpec = {
-            if (targetState != null) {
-                (slideInHorizontally { it } togetherWith ExitTransition.KeepUntilTransitionsFinished)
-                    .apply { targetContentZIndex = 1f }
-            } else {
-                EnterTransition.None togetherWith slideOutHorizontally { it }
-            }
-        },
-    ) { artist ->
-        if (artist == null) {
-            ListPage(model.list, model::open) {
+    StepStack(
+        listOfNotNull(model.opened),
+        model::close,
+        base = {
+            ListPage(model, model.list) {
                 ModeSwitch(model.list)
                 Chooser()
             }
-        } else {
-            ListPage(artist, model::open, model::close) { Chooser() }
+        },
+    ) { opened ->
+        ShareStack(model.share, model::shareBack, model::closeShare) {
+            ListPage(model, opened, model::close) { Chooser() }
         }
     }
 }
@@ -92,8 +65,8 @@ fun SongsScreen() {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ListPage(
+    model: SongsModel,
     list: BrowseList,
-    openArtist: (String) -> Unit,
     back: (() -> Unit)? = null,
     header: @Composable () -> Unit = {},
 ) {
@@ -103,27 +76,25 @@ private fun ListPage(
     Column(Modifier.background(palette.screen)) {
         if (back != null) {
             TopAppBar(
-                { Text(list.artist.orEmpty()) },
-                navigationIcon = {
-                    IconButton(back, Modifier.semantics { contentDescription = words("step-back") }) {
-                        Mark(R.drawable.icon_left, size = 24.dp)
-                    }
-                },
+                { Text(list.artist ?: list.page?.folderName.orEmpty()) },
+                navigationIcon = { BackButton(back) },
+                actions = { if (list.page?.folderName != null) ShareButton(model::openShare) },
             )
         }
         Column((if (back == null) Modifier.windowInsetsPadding(top) else Modifier).windowInsetsPadding(edges)) {
             SearchField(
                 list.filters.text,
-                if (list.mode == BrowseMode.ARTISTS && list.artist == null) {
-                    words("search-placeholder-artists")
-                } else {
-                    words("search-placeholder-songs")
+                when {
+                    list.artist != null || list.folder != null -> words("search-placeholder-songs")
+                    list.mode == BrowseMode.ARTISTS -> words("search-placeholder-artists")
+                    list.mode == BrowseMode.FAVORITES -> words("search-placeholder-favorites")
+                    else -> words("search-placeholder-songs")
                 },
                 words("search-clear"),
                 { text -> list.narrow { it.copy(text = text) } },
                 Modifier.padding(16.dp, 8.dp),
             )
-            BrowseListView(list, openArtist, header = header)
+            BrowseListView(list, model::openArtist, model::openFolder, header = header)
         }
     }
 }
@@ -134,19 +105,33 @@ private fun Chooser() {
     if (LocalStore.current.offers.askForSongs) SingerChooser()
 }
 
-/** Songs or artists. Milestone 8 adds the favorites here. */
+/** Songs, artists or favorites. */
 @Composable
 private fun ModeSwitch(list: BrowseList) {
     val words = LocalStore.current.words
-    val modes = listOf(BrowseMode.SONGS to words("mode-songs"), BrowseMode.ARTISTS to words("mode-artists"))
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-        modes.forEachIndexed { index, (mode, title) ->
-            SegmentedButton(
-                selected = list.mode == mode,
-                onClick = { list.show(mode) },
-                shape = SegmentedButtonDefaults.itemShape(index, modes.size),
-                label = { Text(title) },
-            )
+    val modes = listOf(
+        BrowseMode.SONGS to words("mode-songs"),
+        BrowseMode.ARTISTS to words("mode-artists"),
+        BrowseMode.FAVORITES to words("mode-favorites"),
+    )
+    BoxWithConstraints {
+        val style = MaterialTheme.typography.labelLarge
+        val measurer = rememberTextMeasurer()
+        val widest = modes.maxOf { (_, title) -> measurer.measure(title, style, softWrap = false).size.width }
+        val size = with(LocalDensity.current) {
+            // Beside the button's edges and its tick. At the largest text a word would break in the middle.
+            val room = (maxWidth / modes.size - 50.dp).toPx()
+            (style.fontSize.toPx() * (room / widest).coerceAtMost(1f)).toSp()
+        }
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+            modes.forEachIndexed { index, (mode, title) ->
+                SegmentedButton(
+                    selected = list.mode == mode,
+                    onClick = { list.show(mode) },
+                    shape = SegmentedButtonDefaults.itemShape(index, modes.size),
+                    label = { Text(title, fontSize = size, softWrap = false) },
+                )
+            }
         }
     }
 }

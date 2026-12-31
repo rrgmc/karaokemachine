@@ -24,5 +24,8 @@ internal enum class GalleryPage(val inset: Boolean = true, val samples: @Composa
     Bar(inset = false, { PlayerBarSamples() }),
     States(samples = { StateSamples() }),
     Qr(samples = { QrSamples() }),
+    Folders(samples = { FolderPickerSamples() }),
+    Steps(samples = { StepSamples() }),
+    Camera(samples = { CameraSamples() }),
     Screen(inset = false, { ScreenSample(Modifier.height(760.dp)) }),
 }

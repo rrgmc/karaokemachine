@@ -27,6 +27,7 @@ with the debug key when nothing names one.
 | `app/src/main/.../app/` | the frame: the store, the tabs, the strip, the snackbar, the words, the multicast lock and the network permission |
 | `app/src/main/.../screens/` | the screens of the tabs, except Songs |
 | `app/src/main/.../machine/`, `songs/`, `sing/` | what the screens are made of: the machine, the lists, and singing |
+| `app/src/main/.../favorites/` | the star's sheet, the share of a folder with its camera, and the backup |
 | `app/src/main/.../pieces/` | the buttons, rows, filters, notices, player and states that every screen is made of |
 | `app/src/main/.../theme/` | the theme, over the generated `Palette.kt` |
 | `app/src/main/res/drawable/icon_*.xml`, `theme/Palette.kt` | the icons and colors, from `cargo km-native-assets`. Never edit them |
@@ -48,6 +49,12 @@ It is the [Apple app's](../apple/README.md#the-frame-and-how-a-screen-joins-it),
 - **A tab's screen is one line in `TabScreen`**, which replaces its `NotReadyScreen`. `AppTab` has the
   icon and the title. `TitledScreen` and `ColumnScreen` draw the title and keep the words away from the
   system's bars, because the app draws from edge to edge.
+- **Pages over a tab are a `StepStack`**, whose back gesture shows the page under the one that leaves. Its
+  steps are a list in the store, and `StepScreen` draws the title, the way back and the edges. The
+  backup in Setup is the example.
+- **What stands over every tab is in `FavoritesHost`**, with Android's own screens for files. Android may
+  end the app while one of those is open, and gives its answer to the new one, so a screen that comes and
+  goes must not ask for them.
 - **An action goes through `store.ask { it.skip() }`**, which answers null after a failure and puts its
   sentence in the snackbar. `store.say(answer.said)` shows any other one.
 - **What the machine tells is drawn only while `store.reach` is `Here`**, and else the screen is
@@ -66,6 +73,9 @@ folder of its own and a machine on this computer:
 adb shell am start -n com.rrgmc.karaokemachine.remotenative/.stage.StageActivity --es stage Several
 adb shell am start -S -n com.rrgmc.karaokemachine.remotenative/.stage.TryActivity --es machine 10.0.2.2:<port> --es folder <name>
 ```
+
+An emulator has nothing to hold in front of its camera. `--es camera <what>` puts a stand-in there:
+`refused`, `missing` or `failed` for that state, or the path of a picture of a code, which is then read.
 
 ## Rules for a piece
 

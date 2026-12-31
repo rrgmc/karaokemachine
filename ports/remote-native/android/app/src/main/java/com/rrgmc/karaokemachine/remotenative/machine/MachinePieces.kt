@@ -68,8 +68,8 @@ fun AddressField(model: MachineModel) {
             words("machine-save"),
             connect,
             kind = ButtonKind.Main,
-            enabled = model.work == null,
-            isBusy = model.work == MachineModel.Work.Connecting,
+            enabled = !model.isConnecting,
+            isBusy = model.isConnecting,
         )
     }
 }

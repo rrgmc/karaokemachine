@@ -582,3 +582,6 @@ native-singer-moved = Digite “{ $name }” no outro celular. Ele assume as mú
 native-singer-remove = Remover { $name } e as músicas deste cantor?
 native-copy-code = Copiar
 native-code-copied = Copiado
+native-backup-send = Enviar um backup
+native-backup-send-sub = Compartilhar o mesmo arquivo com outro aplicativo ou aparelho
+native-backup-saved = O backup foi salvo.

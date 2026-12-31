@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.rrgmc.karaokemachine.remotenative.core.AccessState
+import com.rrgmc.karaokemachine.remotenative.core.BrowseMode
 import com.rrgmc.karaokemachine.remotenative.core.Control
 import com.rrgmc.karaokemachine.remotenative.core.CopyProgress
 import com.rrgmc.karaokemachine.remotenative.core.HostLists
@@ -22,6 +23,7 @@ import com.rrgmc.karaokemachine.remotenative.core.SessionListener
 import com.rrgmc.karaokemachine.remotenative.core.Tone
 import com.rrgmc.karaokemachine.remotenative.core.Update
 import com.rrgmc.karaokemachine.remotenative.core.WaitingSong
+import com.rrgmc.karaokemachine.remotenative.favorites.FavoritesModel
 import com.rrgmc.karaokemachine.remotenative.machine.MachineModel
 import com.rrgmc.karaokemachine.remotenative.pieces.Connection
 import com.rrgmc.karaokemachine.remotenative.pieces.Notice
@@ -146,6 +148,7 @@ class RemoteStore(
     /** Here and not in their screens, so that they outlive a rotation, which makes each screen anew. */
     val songs = SongsModel(this)
     val machine = MachineModel(this)
+    val favorites = FavoritesModel(this)
     private var isAway = false
 
     /** The last sentence, until it was shown. [noticeCount] tells two equal ones apart. */
@@ -298,6 +301,12 @@ class RemoteStore(
         this.tab = if (tab in tabs) tab else AppTab.Songs
         // It asks the machine what this phone may do now.
         if (this.tab != before) session?.screenOpened()
+    }
+
+    /** Opens the Songs tab on the folders. */
+    fun showFavorites() {
+        songs.show(BrowseMode.FAVORITES)
+        show(AppTab.Songs)
     }
 
     // -- The connection --------------------------------------------------------------------------
