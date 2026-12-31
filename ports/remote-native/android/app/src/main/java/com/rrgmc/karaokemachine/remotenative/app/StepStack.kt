@@ -12,6 +12,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.RowScope
@@ -39,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.rrgmc.karaokemachine.remotenative.R
 import com.rrgmc.karaokemachine.remotenative.pieces.Mark
@@ -102,32 +104,40 @@ fun BackButton(back: () -> Unit) {
     }
 }
 
-/** One page of a [StepStack]: a title with the way back, and one column that scrolls. */
+/**
+ * One page of a [StepStack]: a title with the way back, and one column that scrolls. The [content] is told
+ * how much height is visible at once, for what is of use only as a whole.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StepScreen(
     title: String,
     back: (() -> Unit)?,
     actions: @Composable RowScope.() -> Unit = {},
-    content: @Composable ColumnScope.() -> Unit,
+    content: @Composable ColumnScope.(height: Dp) -> Unit,
 ) {
     Column {
         TopAppBar({ Text(title) }, navigationIcon = { if (back != null) BackButton(back) }, actions = actions)
-        Column(
+        BoxWithConstraints(
             Modifier
                 .fillMaxSize()
                 // The keyboard too, which would cover the box that somebody types in.
                 .windowInsetsPadding(
                     WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
-                )
-                .verticalScroll(rememberScrollState())
-                .wrapContentWidth()
-                .widthIn(max = 560.dp)
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            horizontalAlignment = Alignment.Start,
-            content = content,
-        )
+                ),
+        ) {
+            val height = maxHeight
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .wrapContentWidth()
+                    .widthIn(max = 560.dp)
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                horizontalAlignment = Alignment.Start,
+            ) { content(height) }
+        }
     }
 }

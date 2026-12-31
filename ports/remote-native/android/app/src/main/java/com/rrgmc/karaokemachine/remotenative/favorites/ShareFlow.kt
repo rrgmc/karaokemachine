@@ -2,9 +2,11 @@ package com.rrgmc.karaokemachine.remotenative.favorites
 
 import android.content.ClipData
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -17,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.ClipEntry
@@ -26,6 +29,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.rrgmc.karaokemachine.remotenative.R
 import com.rrgmc.karaokemachine.remotenative.app.LocalOpenSettings
@@ -69,16 +73,19 @@ fun ShareStack(share: ShareModel?, back: () -> Unit, close: () -> Unit, folder: 
                 Mark(R.drawable.icon_close, size = 24.dp)
             }
         },
-    ) {
+    ) { height ->
         when (page.step) {
             ShareModel.Step.Start -> Start(model)
-            ShareModel.Step.Send -> Send(model)
-            ShareModel.Step.Receive -> Receive(model)
+            ShareModel.Step.Send -> Send(model, height)
+            ShareModel.Step.Receive -> Receive(model, height)
             ShareModel.Step.Confirm -> Confirm(model)
             ShareModel.Step.Done -> Done(model, close)
         }
     }
 }
+
+/** The side of a square that is on the screen as a whole, once somebody scrolls to it. */
+private fun whole(height: Dp) = (height - 16.dp).coerceAtLeast(160.dp)
 
 /** Which of the two devices this is comes first. A screen with both halves would never ask it. */
 @Composable
@@ -101,7 +108,7 @@ private fun Start(model: ShareModel) {
 
 /** The folder's code, for the other device's camera, and as text for one that has none. */
 @Composable
-private fun Send(model: ShareModel) {
+private fun Send(model: ShareModel, height: Dp) {
     val store = LocalStore.current
     val words = store.words
     LaunchedEffect(model) { store.scope.launch { model.makeCode() } }
@@ -110,7 +117,14 @@ private fun Send(model: ShareModel) {
             StepNote("${code.count}. ${words("share-code-hint")}")
             val picture = code.picture
             if (picture != null) {
-                QrCard(remember(picture) { picture.asQrCode() }, words("share-code-alt", "folder" to model.name))
+                // On a phone held sideways too, all of it is on the screen at once, or no camera reads it.
+                Box(Modifier.fillMaxWidth(), Alignment.Center) {
+                    QrCard(
+                        remember(picture) { picture.asQrCode() },
+                        words("share-code-alt", "folder" to model.name),
+                        Modifier.widthIn(max = whole(height)),
+                    )
+                }
             } else {
                 StepNote(words("share-too-dense"), isWarning = true)
             }
@@ -154,7 +168,7 @@ private fun Digits(code: String) {
 
 /** The camera, and the box for a code that somebody pastes. */
 @Composable
-private fun Receive(model: ShareModel) {
+private fun Receive(model: ShareModel, height: Dp) {
     val store = LocalStore.current
     val words = store.words
     val haptics = LocalHapticFeedback.current
@@ -175,6 +189,7 @@ private fun Receive(model: ShareModel) {
             openSettings = words("native-open-settings"),
         ),
         LocalOpenSettings.current,
+        whole(height),
     )
     StepNote(words("share-point-at", "folder" to model.name))
     Fallback(words("share-cant-scan"), model.isTyping, { model.isTyping = it }) {

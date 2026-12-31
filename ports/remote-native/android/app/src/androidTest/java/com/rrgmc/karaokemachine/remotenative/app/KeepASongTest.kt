@@ -49,21 +49,22 @@ class KeepASongTest {
         compose.waitForNo("New folder name")
     }
 
-    private fun openFolder(name: String) {
+    private fun openFolder(store: RemoteStore, name: String) {
         press("Favorites")
-        compose.waitFor(name)
-        press(name)
+        compose.waitUntil("the folders are read", 20_000) { store.songs.list.folders.any { it.name == name } }
+        // The first folder of a new phone has the same name as the list of folders.
+        compose.onAllNodes(hasClickAction() and hasText(name)).onLast().performClick()
         compose.waitFor("Share")
     }
 
     @Test
     fun aSongIsKeptInAFolderAndFoundThere() {
-        bench.open(bench.road.address)
+        val store = bench.open(bench.road.address)
         compose.waitFor("Song 1001")
         fileInNewFolder("Duets")
         compose.waitFor("In a favorites folder")
 
-        openFolder("Duets")
+        openFolder(store, "Duets")
         compose.waitFor("Song 1001")
 
         press("Share")
@@ -90,10 +91,10 @@ class KeepASongTest {
     /** The core makes the code, the card draws it, and another phone reads it off a picture of the card. */
     @Test
     fun aFolderCrossesToAnotherPhoneAsAPicture() {
-        bench.open(bench.road.address)
+        val store = bench.open(bench.road.address)
         compose.waitFor("Song 1001")
         fileInNewFolder("Duets")
-        openFolder("Duets")
+        openFolder(store, "Duets")
         press("Share")
         press("Send")
         compose.waitFor("Code for Duets")
@@ -112,7 +113,7 @@ class KeepASongTest {
             CompositionLocalProvider(LocalCodeCamera provides cameraStandIn(picture.path)) { RootView(other) }
         }
         compose.waitFor("Song 1001")
-        openFolder("Favorites")
+        openFolder(other, "Favorites")
         press("Share")
         press("Receive")
         compose.waitFor("Add to Favorites")
@@ -138,8 +139,8 @@ class KeepASongTest {
         val box = compose.onNode(hasSetTextAction() and says("Open the backup file"))
         box.performScrollTo().performTextInput("no backup")
         compose.onNode(hasClickAction() and hasText("Restore")).performScrollTo().performClick()
-        compose.waitFor("That is not a favorites file.")
+        compose.waitFor("That file could not be read.")
         compose.runOnUiThread { store.favorites.backup.back() }
-        compose.waitForNo("That is not a favorites file.")
+        compose.waitForNo("That file could not be read.")
     }
 }

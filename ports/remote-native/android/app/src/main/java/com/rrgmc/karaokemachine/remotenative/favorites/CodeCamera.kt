@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
@@ -206,15 +207,15 @@ class CameraLabels(
     val openSettings: String,
 )
 
-/** The camera's picture, or why there is none. */
+/** The camera's picture, at most as high as [height], or why there is none. */
 @Composable
-fun CameraPanel(feed: CameraFeed, labels: CameraLabels, openSettings: () -> Unit) {
+fun CameraPanel(feed: CameraFeed, labels: CameraLabels, openSettings: () -> Unit, height: Dp = 420.dp) {
     when (feed.phase) {
         CameraPhase.Starting -> LoadingState(labels.starting)
         CameraPhase.Running -> Box(Modifier.fillMaxWidth(), Alignment.Center) {
             feed.picture(
                 Modifier
-                    .widthIn(max = 420.dp)
+                    .widthIn(max = height.coerceAtMost(420.dp))
                     .aspectRatio(1f)
                     .clip(MaterialTheme.shapes.large)
                     .background(Color.Black)
