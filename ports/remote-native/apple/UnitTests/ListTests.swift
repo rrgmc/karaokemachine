@@ -164,7 +164,40 @@ final class ListTests: XCTestCase {
         await model.list.settled()
         XCTAssertEqual(model.list.filters.text, "lan")
         XCTAssertEqual(model.list.count, 150, "a page after the row, too")
+        XCTAssertEqual(model.list.top, 0, "the first row comes first, and the place when rows are drawn")
+        XCTAssertTrue(model.list.isOnItsWay)
+        await model.keepPlace()
+        XCTAssertEqual(session.places.last?.row, 98, "a place that is kept now is the same one")
+        model.list.drawn()
         XCTAssertEqual(model.list.top, 98)
+        XCTAssertFalse(model.list.isOnItsWay)
+        model.list.top = 40
+        model.list.drawn()
+        XCTAssertEqual(model.list.top, 40, "a row that is drawn later moves nothing")
+    }
+
+    func testASearchIsNewerThanThePlace() async {
+        let list = list()
+        list.restore(ListPlace(request: BrowseRequest(mode: .songs, count: 50), row: 30))
+        await desk.questions(1)
+        list.narrow { $0.text = "sol" }
+        desk.answer(page())
+        await desk.questions(2)
+        desk.answer(page("One", "Two"))
+        await list.settled()
+        list.drawn()
+        XCTAssertEqual(list.top, BrowseList.header)
+    }
+
+    func testAPlaceThatIsGoneIsTheTopOfTheList() async {
+        let list = list()
+        list.restore(ListPlace(request: BrowseRequest(mode: .songs, count: 50), row: 30))
+        await desk.questions(1)
+        desk.answer(page("One", "Two"))
+        await list.settled()
+        XCTAssertFalse(list.isOnItsWay)
+        list.drawn()
+        XCTAssertEqual(list.top, BrowseList.header)
     }
 
     func testAnOpenArtistIsAPlaceToo() async {
