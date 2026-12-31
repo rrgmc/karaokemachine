@@ -5,6 +5,7 @@ import KmRemoteNative
 typealias SongRecord = KmRemoteNative.SongRow
 typealias QueueRecord = KmRemoteNative.QueueRow
 typealias PositionRecord = KmRemoteNative.Position
+typealias FolderPickerRecord = KmRemoteNative.FolderPicker
 
 extension Notice {
     /// What the core said, as a banner.

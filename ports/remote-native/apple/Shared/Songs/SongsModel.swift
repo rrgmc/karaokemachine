@@ -1,13 +1,20 @@
 import KmRemoteNative
 import Observation
 
-/// The Songs tab: the list of songs or artists, the artist that is open, and the place to return to.
+/// What is open over the Songs tab's own list.
+enum OpenedList: Hashable {
+    case artist(String)
+    /// The name is the one it had when it was opened.
+    case folder(Int64, name: String)
+}
+
+/// The Songs tab: the list of songs, artists or folders, what is open over it, and the place to return to.
 @MainActor @Observable
 final class SongsModel {
     let list: BrowseList
-    /// The artists that are open, which is one at most.
-    var path: [String] = [] { didSet { openArtist() } }
-    private(set) var artist: BrowseList?
+    /// The artist or the folder that is open, which is one at most.
+    var path: [OpenedList] = [] { didSet { openList() } }
+    private(set) var opened: BrowseList?
 
     private let store: RemoteStore
     /// Set until the place was read, so that the empty list of a new screen does not overwrite it.
@@ -25,9 +32,13 @@ final class SongsModel {
         if let place = store.session?.place() {
             if let name = place.request.artist {
                 list.show(.artists)
-                path = [name]
-                artist?.restore(place)
-            } else if place.request.mode != .favorites {
+                path = [.artist(name)]
+                opened?.restore(place)
+            } else if let folder = place.request.folder {
+                list.show(.favorites)
+                path = [.folder(folder, name: "")]
+                opened?.restore(place)
+            } else {
                 list.restore(place)
             }
         }
@@ -38,7 +49,13 @@ final class SongsModel {
     /// Reads the lists again, because the songs on this device changed.
     func songsChanged() {
         list.again()
-        artist?.again()
+        opened?.again()
+    }
+
+    /// Shows one of the three lists, with nothing open over it.
+    func show(_ mode: BrowseMode) {
+        path = []
+        list.show(mode)
     }
 
     /// Keeps the place a moment after the last change of it. A list that is being scrolled changes it
@@ -54,24 +71,28 @@ final class SongsModel {
 
     func keepPlace() async {
         guard !isStarting else { return }
-        let shown = artist ?? list
+        let shown = opened ?? list
         // Not `ask`: a place that could not be kept is not worth a banner.
         try? await store.session?.keepPlace(request: shown.request, row: shown.row)
     }
 
-    private func openArtist() {
-        guard let name = path.last else {
-            artist = nil
-            placeChanged()
-            return
+    private func openList() {
+        switch path.last {
+        case nil: opened = nil
+        case .artist(let name):
+            guard opened?.artist != name else { return }
+            opened = Self.list(store, mode: .artists, artist: name)
+        case .folder(let id, _):
+            guard opened?.folder != id else { return }
+            opened = Self.list(store, mode: .favorites, folder: id)
         }
-        guard artist?.artist != name else { return }
-        artist = Self.list(store, mode: .artists, artist: name)
         placeChanged()
     }
 
-    private static func list(_ store: RemoteStore, mode: BrowseMode, artist: String? = nil) -> BrowseList {
-        BrowseList(mode: mode, artist: artist, sentence: { store.sentence(of: $0).text }) { request in
+    private static func list(
+        _ store: RemoteStore, mode: BrowseMode, artist: String? = nil, folder: Int64? = nil
+    ) -> BrowseList {
+        BrowseList(mode: mode, artist: artist, folder: folder, sentence: { store.sentence(of: $0).text }) { request in
             // The tabs are drawn only while there is a session.
             guard let session = store.session else { throw CancellationError() }
             return try await session.browse(request: request)

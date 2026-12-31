@@ -201,11 +201,11 @@ app was run on a simulator or device against a real machine, not only compiled.
 
 ### 5. iOS: favorites
 
-- [ ] Folders, the star, the folder sheet, and favorites that find their song again after a package
+- [x] Folders, the star, the folder sheet, and favorites that find their song again after a package
       changes.
-- [ ] Send and receive a folder by QR code, in both directions with the current remote. The reader
+- [x] Send and receive a folder by QR code, in both directions with the current remote. The reader
       uses AVFoundation, because VisionKit's scanner does not run on every device that has iOS 17.
-- [ ] Backup and restore, with a file saved by the current remote.
+- [x] Backup and restore, with a file saved by the current remote.
 
 ### 6. iOS: complete
 

@@ -1,0 +1,52 @@
+import XCTest
+
+/// Stars a song, files it in a new folder, finds it in Favorites and takes it out again, in the real app
+/// against a machine on this computer.
+@MainActor
+final class KeepASong: XCTestCase {
+    private let app = XCUIApplication()
+
+    func testASongIsKeptInAFolderAndFoundThere() throws {
+        guard let machine = ProcessInfo.processInfo.environment["MACHINE"] else {
+            throw XCTSkip("no MACHINE -- run task test:ios:remote-native")
+        }
+        continueAfterFailure = false
+        app.launchArguments = [
+            "-folder", "keep-a-song-\(UUID().uuidString)", "-AppleLanguages", "(en)", "-machine", machine,
+        ]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["list-count"].waitForExistence(timeout: 60), "the songs are copied")
+
+        let search = app.searchFields.firstMatch
+        search.tap()
+        search.typeText("Song 1042\n")
+        XCTAssertTrue(song("Song 1042").waitForExistence(timeout: 10))
+        app.buttons["Add to favorites"].firstMatch.tap()
+
+        // There is no folder yet, so the box for a name is the way in.
+        let box = app.textFields["new-folder"]
+        XCTAssertTrue(box.waitForExistence(timeout: 10), "the star asks for a folder")
+        box.tap()
+        box.typeText("Duets")
+        app.buttons["new-folder-add"].firstMatch.tap()
+        XCTAssertTrue(box.waitForNonExistence(timeout: 10), "one tap is enough")
+        XCTAssertTrue(app.buttons["In a favorites folder"].firstMatch.waitForExistence(timeout: 10))
+        search.buttons.firstMatch.tap()
+
+        app.segmentedControls.buttons["Favorites"].tap()
+        let folder = app.buttons["folder-Duets"]
+        XCTAssertTrue(folder.waitForExistence(timeout: 10))
+        folder.tap()
+        XCTAssertTrue(song("Song 1042").waitForExistence(timeout: 10), "the song is in its folder")
+        XCTAssertTrue(app.buttons["share"].exists)
+
+        app.buttons["Show more controls"].firstMatch.tap()
+        app.buttons["Remove from this folder"].firstMatch.tap()
+        app.alerts.buttons["Remove from this folder"].tap()
+        XCTAssertTrue(song("Song 1042").waitForNonExistence(timeout: 10), "and out of it")
+    }
+
+    private func song(_ title: String) -> XCUIElement {
+        app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", title)).firstMatch
+    }
+}

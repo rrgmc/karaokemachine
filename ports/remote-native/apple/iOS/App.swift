@@ -57,6 +57,7 @@ struct KaraokeRemoteNativeApp: App {
 /// | `-folder <name>` | keeps the data in a temporary folder of that name |
 /// | `-gallery <page>` | opens one page of the gallery, or its list for a name that is no page |
 /// | `-dark YES` | is dark, whatever the system says |
+/// | `-camera <what>` | has a stand-in for the camera, from `Shared/Gallery/StandIns.swift` |
 /// | `-stage <name>` | opens a screen with a session that is made up, from `Stage` |
 @MainActor private enum Launch {
     #if DEBUG

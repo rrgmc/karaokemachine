@@ -11,6 +11,7 @@ use km_remote_flows::feed::{self, Listener};
 use km_remote_flows::machine::{self, RemoteError};
 use km_remote_flows::model::PlayerView;
 use km_remote_flows::queue::QueueList;
+use km_remote_flows::sentences::song_count;
 use km_remote_flows::singers::Naming;
 use km_remote_flows::{Flows, browse, favorites, settings, sharing};
 use km_songcode::SongCode;
@@ -494,10 +495,11 @@ impl Session {
         let locale = self.locale();
         self.call(move |shared| async move {
             let folder = shared.folder(folder).await?;
-            shared.flows.folder_code(&folder, locale).await
+            let code = shared.flows.folder_code(&folder, locale).await?;
+            let count = song_count(km_remote_flows::words::messages(locale), folder.songs);
+            Ok(FolderCode::of(code, count))
         })
         .await
-        .map(Into::into)
     }
 
     /// Reads a scanned or typed code for a folder, and writes nothing. Show what it holds, and call

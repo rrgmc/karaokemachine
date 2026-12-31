@@ -15,11 +15,20 @@ struct SongsScreen: View {
             let model = SongsModel(store: store)
             await model.start()
             self.model = model
+            showAsked()
         }
+        .onChange(of: store.askedMode) { showAsked() }
         .onChange(of: store.songsVersion) { model?.songsChanged() }
         .onChange(of: scene) { _, now in
             if now == .background { Task { await model?.keepPlace() } }
         }
+    }
+
+    /// Another tab asked for one of the lists.
+    private func showAsked() {
+        guard let model, let mode = store.askedMode else { return }
+        model.show(mode)
+        store.askedMode = nil
     }
 }
 
@@ -32,10 +41,10 @@ private struct Songs: View {
         let words = store.words
         NavigationStack(path: $model.path) {
             BrowseListView(list: model.list) {
-                // Milestone 5 adds the favorites here.
                 Picker(words("tab-songs"), selection: mode) {
                     Text(verbatim: words("mode-songs")).tag(BrowseMode.songs)
                     Text(verbatim: words("mode-artists")).tag(BrowseMode.artists)
+                    Text(verbatim: words("mode-favorites")).tag(BrowseMode.favorites)
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
@@ -45,21 +54,34 @@ private struct Songs: View {
             // The search and the filters are what the top of this tab is for.
             .navigationBarTitleDisplayMode(.inline)
             #endif
-            .navigationDestination(for: String.self) { name in
-                if let artist = model.artist {
-                    BrowseListView(list: artist) { EmptyView() }
-                        .onAppear { artist.start() }
-                        .navigationTitle(Text(verbatim: name))
+            .navigationDestination(for: OpenedList.self) { opened in
+                if let list = model.opened {
+                    BrowseListView(list: list) { EmptyView() }
+                        .onAppear { list.start() }
+                        .navigationTitle(Text(verbatim: title(opened, list)))
                         #if os(iOS)
                         .navigationBarTitleDisplayMode(.inline)
                         #endif
+                        .toolbar {
+                            if let folder = list.folder {
+                                ShareButton(folder: folder, name: title(opened, list))
+                            }
+                        }
                 }
             }
         }
         .onChange(of: model.list.top) { model.placeChanged() }
         .onChange(of: model.list.request) { model.placeChanged() }
-        .onChange(of: model.artist?.top) { model.placeChanged() }
-        .onChange(of: model.artist?.request) { model.placeChanged() }
+        .onChange(of: model.opened?.top) { model.placeChanged() }
+        .onChange(of: model.opened?.request) { model.placeChanged() }
+        .onChange(of: model.opened?.isGone) { if model.opened?.isGone == true { model.path = [] } }
+    }
+
+    private func title(_ opened: OpenedList, _ list: BrowseList) -> String {
+        switch opened {
+        case .artist(let name): name
+        case .folder(_, let name): list.page?.folderName ?? name
+        }
     }
 
     private var mode: Binding<BrowseMode> {

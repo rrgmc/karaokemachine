@@ -76,6 +76,57 @@ final class FakeSession: Session, @unchecked Sendable {
         lock.withLock { placesHeld.append(ListPlace(request: request, row: row)) }
     }
 
+    // MARK: The favorites
+
+    /// The folders, and which of them hold the song that is being filed.
+    var choices: [FolderChoice] = []
+    var codeAnswer = FolderCode.refused(why: "There are no songs in this folder to share.")
+    var readingAnswer = CodeReading.refused(why: "That is not a favorites code.")
+    var mergeAnswer = MergeAnswer.refused(why: "That code is damaged. Scan or copy it again.")
+    var backup = BackupFile(name: "km-favorites-2026-12-30.json", text: "{}")
+    var restoreAnswer = RestoreAnswer.refused(why: "That is not a favorites file.")
+    /// The codes that were merged and the texts that were restored, oldest first.
+    private(set) var taken: [String] = []
+
+    private var folders: FolderPickerRecord {
+        FolderPickerRecord(
+            title: "Paper Lanterns", artist: "The Tin Sparrows", starred: choices.contains(where: \.holds),
+            folders: choices)
+    }
+
+    override func foldersFor(number: Int32) async throws -> FolderPickerRecord { folders }
+    override func toggleFavorite(folder: Int64, number: Int32) async throws -> FilingAnswer {
+        guard let index = choices.firstIndex(where: { $0.id == folder }) else {
+            return FilingAnswer(picker: folders, done: false, said: Said(tone: .warn, text: "It is gone."))
+        }
+        let old = choices[index]
+        choices[index] = FolderChoice(
+            id: old.id, name: old.name, holds: !old.holds, songs: old.songs + (old.holds ? -1 : 1))
+        let text = old.holds ? "Removed from \(old.name)." : "Added to \(old.name)."
+        return FilingAnswer(picker: folders, done: true, said: Said(tone: .good, text: text))
+    }
+    override func fileInNewFolder(name: String, number: Int32) async throws -> FilingAnswer {
+        guard !name.isEmpty else {
+            return FilingAnswer(picker: folders, done: false, said: Said(tone: .warn, text: "Enter a name."))
+        }
+        choices.append(FolderChoice(id: Int64(choices.count + 1), name: name, holds: true, songs: 1))
+        return FilingAnswer(picker: folders, done: true, said: Said(tone: .good, text: "Added to \(name)."))
+    }
+    override func folderCode(folder: Int64) async throws -> FolderCode { codeAnswer }
+    override func readCode(folder: Int64, code: String) async throws -> CodeReading { readingAnswer }
+    override func mergeCode(folder: Int64, code: String) async throws -> MergeAnswer {
+        taken.append(code)
+        return mergeAnswer
+    }
+    override func backupContents() async throws -> BackupContents {
+        BackupContents(any: !choices.isEmpty, holds: "18 songs in 2 folders, as one file")
+    }
+    override func writeBackup() async throws -> BackupFile { backup }
+    override func restoreBackup(text: String) async throws -> RestoreAnswer {
+        taken.append(text)
+        return restoreAnswer
+    }
+
     private func answer() async throws -> MachineAnswer {
         if let machineAnswer { return machineAnswer(self) }
         try await Task.sleep(for: .seconds(3600))

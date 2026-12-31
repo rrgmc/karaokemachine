@@ -1,7 +1,7 @@
 import KmRemoteNative
 import Observation
 
-/// One list of songs or artists: its filters, the rows read so far, and the row at the top.
+/// One list of songs, artists or folders: its filters, the rows read so far, and the row at the top.
 ///
 /// **A newer request always wins.** One question is out at a time. When its answer comes and the
 /// filters have changed since, the answer is dropped and the newest question is asked. So a list never
@@ -17,10 +17,12 @@ final class BrowseList {
 
     private(set) var mode: BrowseMode
     let artist: String?
+    let folder: Int64?
     private(set) var filters = Filters()
 
     private(set) var songs: [SongRecord] = []
     private(set) var artists: [ArtistRow] = []
+    private(set) var folders: [FolderRow] = []
     /// The newest answer, for what stands around the rows: the choices, the count and the empty text.
     private(set) var page: Browse?
     /// Why the last question failed. The rows read before it are still there.
@@ -40,17 +42,21 @@ final class BrowseList {
     private var isReadingOn = false
 
     init(
-        mode: BrowseMode, artist: String? = nil,
+        mode: BrowseMode, artist: String? = nil, folder: Int64? = nil,
         sentence: @escaping @MainActor (any Error) -> String,
         read: @escaping @MainActor (BrowseRequest) async throws -> Browse
     ) {
         self.mode = mode
         self.artist = artist
+        self.folder = folder
         self.sentence = sentence
         self.read = read
     }
 
-    var count: Int { songs.count + artists.count }
+    var count: Int { songs.count + artists.count + folders.count }
+
+    /// Whether the folder that this lists is gone. The core then answers with every folder.
+    var isGone: Bool { folder != nil && page != nil && page?.folderName == nil }
 
     /// The row to return to.
     var row: Int32 { Int32(max(top ?? 0, 0)) }
@@ -59,7 +65,7 @@ final class BrowseList {
     var request: BrowseRequest {
         BrowseRequest(
             mode: mode, text: filters.text, language: filters.language, tags: filters.tags,
-            initial: filters.initial, artist: artist)
+            initial: filters.initial, artist: artist, folder: folder)
     }
 
     // MARK: Changing the list
@@ -73,7 +79,7 @@ final class BrowseList {
         ask()
     }
 
-    /// Shows songs or artists. The letter goes, and the rest of the filters stay.
+    /// Shows songs, artists or folders. The letter goes, and the rest of the filters stay.
     func show(_ mode: BrowseMode) {
         guard mode != self.mode else { return }
         self.mode = mode
@@ -124,6 +130,7 @@ final class BrowseList {
                 failure = nil
                 songs = []
                 artists = []
+                folders = []
                 take(answer)
                 if let row = top, row >= count { top = Self.header }
             } catch {
@@ -156,8 +163,7 @@ final class BrowseList {
         switch answer.rows {
         case .songs(let rows): songs += rows
         case .artists(let rows): artists += rows
-        // The folders are milestone 5's.
-        case .folders: break
+        case .folders(let rows): folders += rows
         }
     }
 }

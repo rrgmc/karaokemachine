@@ -6,11 +6,12 @@ struct SetupScreen: View {
     @Environment(RemoteStore.self) private var store
 
     var body: some View {
-        NavigationStack {
+        SetupStack(store: store) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 28) {
                     MachineSection(store: store)
                     PackagesSection()
+                    BackupSection()
                 }
                 .frame(maxWidth: 640, alignment: .leading)
                 .padding(16)
