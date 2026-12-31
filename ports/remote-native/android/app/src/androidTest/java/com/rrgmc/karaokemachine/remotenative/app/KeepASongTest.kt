@@ -1,5 +1,6 @@
 package com.rrgmc.karaokemachine.remotenative.app
 
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -21,6 +22,7 @@ import com.rrgmc.karaokemachine.remotenative.stage.cameraStandIn
 import com.rrgmc.karaokemachine.remotenative.stage.readCode
 import java.io.File
 import org.junit.Assert.assertEquals
+import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.RuleChain
@@ -123,6 +125,22 @@ class KeepASongTest {
         press("Open Favorites")
         compose.waitFor("Song 1001, ")
         picture.delete()
+    }
+
+    /** The device's own camera. The emulator has one, with a made-up room in front of it. */
+    @Test
+    fun theCameraShowsItsPicture() {
+        val phone = InstrumentationRegistry.getInstrumentation().targetContext.packageManager
+        assumeTrue(phone.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY))
+        val store = bench.open(bench.road.address)
+        compose.waitFor("Song 1001")
+        openFolder(store, "Favorites")
+        press("Share")
+        press("Receive")
+        compose.waitFor("Point the camera at the code")
+        compose.waitForNo("Starting the camera")
+        compose.waitForNo(store.words("share-camera-failed"))
+        compose.waitForNo(store.words("share-camera-none"))
     }
 
     @Test

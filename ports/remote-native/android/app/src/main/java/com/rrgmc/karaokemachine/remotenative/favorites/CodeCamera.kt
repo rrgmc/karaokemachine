@@ -53,6 +53,7 @@ import com.rrgmc.karaokemachine.remotenative.R
 import com.rrgmc.karaokemachine.remotenative.pieces.EmptyState
 import com.rrgmc.karaokemachine.remotenative.pieces.LoadingState
 import com.rrgmc.karaokemachine.remotenative.pieces.Offer
+import com.rrgmc.karaokemachine.remotenative.theme.palette
 import java.util.concurrent.Executors
 import kotlin.coroutines.cancellation.CancellationException
 
@@ -211,16 +212,22 @@ class CameraLabels(
 @Composable
 fun CameraPanel(feed: CameraFeed, labels: CameraLabels, openSettings: () -> Unit, height: Dp = 420.dp) {
     when (feed.phase) {
-        CameraPhase.Starting -> LoadingState(labels.starting)
-        CameraPhase.Running -> Box(Modifier.fillMaxWidth(), Alignment.Center) {
-            feed.picture(
+        CameraPhase.Starting, CameraPhase.Running -> Box(Modifier.fillMaxWidth(), Alignment.Center) {
+            Box(
                 Modifier
                     .widthIn(max = height.coerceAtMost(420.dp))
                     .aspectRatio(1f)
                     .clip(MaterialTheme.shapes.large)
-                    .background(Color.Black)
-                    .clearAndSetSemantics {},
-            )
+                    .background(Color.Black),
+            ) {
+                // There from the start: a camera counts as open only once its picture has a place to go.
+                feed.picture(Modifier.matchParentSize().clearAndSetSemantics {})
+                if (feed.phase == CameraPhase.Starting) {
+                    Box(Modifier.matchParentSize().background(palette.surface), Alignment.Center) {
+                        LoadingState(labels.starting)
+                    }
+                }
+            }
         }
         CameraPhase.Refused ->
             EmptyState(R.drawable.icon_close, labels.refused, offer = Offer(labels.openSettings, openSettings))
