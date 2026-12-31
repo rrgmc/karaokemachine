@@ -6,6 +6,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.lifecycle.lifecycleScope
 import com.rrgmc.karaokemachine.remotenative.RemoteApp
+import com.rrgmc.karaokemachine.remotenative.app.AppTab
 import com.rrgmc.karaokemachine.remotenative.app.NetworkAccess
 import com.rrgmc.karaokemachine.remotenative.app.RemoteStore
 import com.rrgmc.karaokemachine.remotenative.app.RootView
@@ -51,6 +52,16 @@ enum class Stage(val open: suspend (RemoteStore, FakeSession) -> Unit) {
         store.open { session }
         session.tell(Update.Connection(Made.home))
         session.tell(Update.Copying(CopyProgress.Failed(Said(Tone.BAD, "That did not work. Try again."))))
+    }),
+
+    /** On the Queue tab. The strip is red after five seconds. */
+    Lost({ store, session ->
+        session.packageList = listOf(Made.volumeOne)
+        store.open { session }
+        store.show(AppTab.Queue)
+        session.tell(Update.Connection(Made.home))
+        session.tell(Update.Now(Made.now()))
+        session.tell(Update.Connection(Made.gone))
     }),
 }
 

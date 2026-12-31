@@ -62,15 +62,15 @@ class Reorder<Row> internal constructor(
 
     private val slot: LazyListItemInfo? get() = list.layoutInfo.visibleItemsInfo.find { it.key == held }
 
-    /** For the row under the key [row]. */
-    fun LazyItemScope.moves(row: Any): Modifier {
+    /** For the row under the key [row], in the list's [item]. */
+    fun Modifier.moves(item: LazyItemScope, row: Any): Modifier {
         val isHeld = row == held
         val place = if (isHeld) {
             Modifier.zIndex(1f).graphicsLayer { slot?.let { translationY = top - it.offset } }.shadow(6.dp)
         } else {
-            Modifier.animateItem()
+            with(item) { Modifier.animateItem() }
         }
-        return place.pointerInput(row) {
+        return then(place).pointerInput(row) {
             detectDragGesturesAfterLongPress(
                 onDragStart = { pick(row) },
                 onDrag = { change, by ->

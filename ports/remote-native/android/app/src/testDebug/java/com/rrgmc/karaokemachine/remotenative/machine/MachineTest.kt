@@ -1,15 +1,18 @@
 package com.rrgmc.karaokemachine.remotenative.machine
 
 import com.rrgmc.karaokemachine.remotenative.Keys
+import com.rrgmc.karaokemachine.remotenative.core.CopyProgress
 import com.rrgmc.karaokemachine.remotenative.core.FoundMachine
 import com.rrgmc.karaokemachine.remotenative.core.MachineAnswer
 import com.rrgmc.karaokemachine.remotenative.core.Said
 import com.rrgmc.karaokemachine.remotenative.core.Tone
+import com.rrgmc.karaokemachine.remotenative.core.Update
 import com.rrgmc.karaokemachine.remotenative.eventually
 import com.rrgmc.karaokemachine.remotenative.onMain
 import com.rrgmc.karaokemachine.remotenative.opened
 import com.rrgmc.karaokemachine.remotenative.stage.FakeSession
 import com.rrgmc.karaokemachine.remotenative.stage.Made
+import kotlinx.coroutines.delay
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -45,6 +48,26 @@ class MachineTest {
         eventually("the others") { store.machine.others == listOf(attic) }
         assertEquals("Found Garage.", store.notice?.text)
         assertNull(store.machine.work)
+    }
+
+    @Test
+    fun aFirstCopyThatFailedIsTriedWhenTheMachineAnswers() = onMain {
+        var copies = 0
+        session.machineAnswer = {
+            copies += 1
+            MachineAnswer(session.card, emptyList(), Said(Tone.GOOD, "Copied."))
+        }
+        opened(session)
+        session.tell(Update.Copying(CopyProgress.Failed(Said(Tone.BAD, "Not reachable."))))
+        session.tell(Update.Connection(Made.gone))
+        assertEquals(0, copies)
+        session.tell(Update.Connection(Made.home))
+        eventually("copied") { copies == 1 }
+        // One that fails while the machine is there waits for the person.
+        session.tell(Update.Copying(CopyProgress.Failed(Said(Tone.BAD, "Not now."))))
+        session.tell(Update.Connection(Made.home))
+        delay(20)
+        assertEquals(1, copies)
     }
 
     @Test

@@ -2,13 +2,14 @@ package com.rrgmc.karaokemachine.remotenative.songs
 
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.SeekableTransitionState
 import androidx.compose.animation.core.rememberTransition
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -37,6 +38,8 @@ import com.rrgmc.karaokemachine.remotenative.app.LocalStore
 import com.rrgmc.karaokemachine.remotenative.core.BrowseMode
 import com.rrgmc.karaokemachine.remotenative.pieces.Mark
 import com.rrgmc.karaokemachine.remotenative.pieces.SearchField
+import com.rrgmc.karaokemachine.remotenative.sing.SingerChooser
+import com.rrgmc.karaokemachine.remotenative.theme.palette
 import kotlin.coroutines.cancellation.CancellationException
 
 /** The songs or the artists, and the songs of one artist over them. */
@@ -64,18 +67,23 @@ fun SongsScreen() {
     }
     rememberTransition(shown, "songs").AnimatedContent(
         Modifier.fillMaxSize(),
+        // The artist's page lies on the list, which stays where it is.
         transitionSpec = {
             if (targetState != null) {
-                slideInHorizontally { it / 4 } + fadeIn() togetherWith fadeOut()
+                (slideInHorizontally { it } togetherWith ExitTransition.KeepUntilTransitionsFinished)
+                    .apply { targetContentZIndex = 1f }
             } else {
-                fadeIn() togetherWith slideOutHorizontally { it / 4 } + fadeOut()
+                EnterTransition.None togetherWith slideOutHorizontally { it }
             }
         },
     ) { artist ->
         if (artist == null) {
-            ListPage(model.list, model::open) { ModeSwitch(model.list) }
+            ListPage(model.list, model::open) {
+                ModeSwitch(model.list)
+                Chooser()
+            }
         } else {
-            ListPage(artist, model::open, model::close)
+            ListPage(artist, model::open, model::close) { Chooser() }
         }
     }
 }
@@ -92,7 +100,7 @@ private fun ListPage(
     val words = LocalStore.current.words
     val edges = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)
     val top = WindowInsets.safeDrawing.only(WindowInsetsSides.Top)
-    Column {
+    Column(Modifier.background(palette.screen)) {
         if (back != null) {
             TopAppBar(
                 { Text(list.artist.orEmpty()) },
@@ -118,6 +126,12 @@ private fun ListPage(
             BrowseListView(list, openArtist, header = header)
         }
     }
+}
+
+/** Whom the `+` asks for, on a phone that may ask. */
+@Composable
+private fun Chooser() {
+    if (LocalStore.current.offers.askForSongs) SingerChooser()
 }
 
 /** Songs or artists. Milestone 8 adds the favorites here. */
