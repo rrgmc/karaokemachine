@@ -2,6 +2,7 @@
 //!
 //! The machine is `km-api`'s double on a loopback port, and nothing is looked for on the network.
 
+use std::cell::{Cell, RefCell};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -171,22 +172,23 @@ async fn an_evening() {
         there.card.song_book,
         Some(format!("{page}/api/v1/songs/book.pdf"))
     );
-    told.find("the copy", |update| match update {
-        Update::Copying {
-            progress:
-                CopyProgress::Done {
-                    songs: 120,
-                    changed: true,
-                },
-        } => Some(()),
-        _ => None,
-    })
-    .await;
-    told.online(true).await;
+    // Both in one wait. The level may be told before the copy ends, and it is told once. It also says
+    // that the machine is online, because nobody else is asked for one.
+    let (copied, level) = (Cell::new(false), RefCell::new(None));
     let access = told
-        .find("the access level", |update| match update {
-            Update::Access { access } => Some(access),
-            _ => None,
+        .find("the copy and the access level", |update| {
+            match update {
+                Update::Copying {
+                    progress:
+                        CopyProgress::Done {
+                            songs: 120,
+                            changed: true,
+                        },
+                } => copied.set(true),
+                Update::Access { access } => *level.borrow_mut() = Some(access),
+                _ => {}
+            }
+            copied.get().then(|| level.take()).flatten()
         })
         .await;
     assert!(access.level >= AccessLevel::Control && access.offers.transport);
