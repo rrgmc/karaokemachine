@@ -139,6 +139,8 @@ const ALL_MESSAGE_IDS: &[&str] = &[
     "native-open-settings",
     "native-nearby-denied-hint",
     "native-nearby-open-settings",
+    "native-not-ready",
+    "native-not-ready-hint",
     "native-several-found",
     "native-try-again",
     "native-lost-hint",
