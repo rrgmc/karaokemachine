@@ -4588,7 +4588,7 @@ fn run_with(
                         km_display::words::messages(machine.locale()),
                         &crate::soundfont::bank_name(std::path::Path::new(bank.name)),
                         crate::firstrun::download_megabytes(bank),
-                        bank.license,
+                        &crate::firstrun::license_name(bank),
                     ),
                     bank_answer,
                     (mode == km_display::UiMode::Mouse)

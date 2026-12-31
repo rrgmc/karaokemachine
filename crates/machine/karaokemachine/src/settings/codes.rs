@@ -291,8 +291,8 @@ mod tests {
 
     /// Every file of the machine's that must stay out of Android's backup is named in all three
     /// lists: the cloud backup, the copy to a new device, and the one older versions read. The
-    /// owner's songs and banks are left out of the backup, which has a size limit, and stay in the
-    /// copy, which has none.
+    /// owner's songs and banks are left out of the backup, whose limit is 25 MB, and stay in the
+    /// copy, whose limit is 2 GB.
     #[test]
     fn the_android_backup_rules_leave_out_every_file_they_must() {
         let folder = Path::new(env!("CARGO_MANIFEST_DIR"))

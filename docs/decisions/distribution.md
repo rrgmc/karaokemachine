@@ -1043,7 +1043,7 @@ same request, and `task soundfont BANK=…` is there.
 **On Android, Meta Quest, iOS and a Samsung television, the machine's own screen asks once whether to
 download the recommended bank.** An APK, an iOS bundle and a `.tpk` are installed by a store or a
 sideloader. None has a page of its own to put a tick box on, so the question has to come from the app.
-It gives the size and the license, and says that the bank sounds better than the one in the app. The
+It gives the size and the license by name, and says that the bank sounds better than the one in the app. The
 answers are *Download* and *Not now*, and the bundled bank plays meanwhile.
 
 **This replaces a download that nobody was asked about.** Installing the app was taken as the asking,
@@ -3034,8 +3034,9 @@ have fitted, and in exchange the settings are kept whatever the owner adds. The 
 the owner has elsewhere, and the settings are not. A restored machine's catalog still names the
 packages, and its first start drops them, as it does for any package whose file is gone.
 
-**The copy to a new device keeps both**, because it has no such limit. Android 11 and earlier have one
-list for the two, so there the copy leaves them out as well.
+**The copy to a new device keeps both**, because its limit is 2 GB, and the owner still has the old
+device if a larger collection does not fit. Android 11 and earlier have one list for the two, so there
+the copy leaves them out as well.
 
 **The remote is not in the backup at all**, as before.
 

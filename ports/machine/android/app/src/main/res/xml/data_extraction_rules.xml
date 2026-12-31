@@ -10,7 +10,7 @@
      it downloads, and its working folders. Android refuses a backup over 25 MB whole, and one bank
      alone is larger. Without first-run-soundfont.json, a restored device asks about the bank again.
      The owner's songs and sound banks, in the backup alone: a collection is often over the same
-     25 MB, and the settings would then be lost with it. The copy to a new device has no such limit
+     25 MB, and the settings would then be lost with it. The copy to a new device may be up to 2 GB
      and keeps them. "external" is the folder that the owner can copy files into.
 
      backup_rules.xml says the same to older versions of Android. A test in settings/codes.rs

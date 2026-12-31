@@ -133,6 +133,15 @@ pub fn download_megabytes(row: &CatalogBank) -> u64 {
     row.archive_bytes.unwrap_or(row.bytes).div_ceil(1_000_000)
 }
 
+/// The bank's license by name alone, as the question and the offer show it: `CC BY-SA 4.0`.
+///
+/// The table's `license` also says how sure the finding is, after a comma. That is for somebody
+/// choosing among sixty banks, and it is in the table, on the command line and on the `/dev/` page.
+pub fn license_name(row: &CatalogBank) -> String {
+    let name = row.license.split(',').next().unwrap_or_default().trim();
+    name.replace("CC-BY", "CC BY")
+}
+
 /// Where the request lives.
 pub fn file(paths: &Paths) -> PathBuf {
     paths.config_dir.join(FILE)
@@ -271,6 +280,12 @@ mod tests {
         remove(&paths).expect("the request is removed");
         assert!(read(&paths).is_none());
         remove(&paths).expect("removing a request that is not there is not an error");
+    }
+
+    #[test]
+    fn the_recommended_banks_license_is_shown_by_name_alone() {
+        let row = Request::new(RECOMMENDED).resolve().expect("a known bank");
+        assert_eq!(license_name(row), "CC BY-SA 4.0");
     }
 
     /// Bytes nobody can act on are deleted, not read again at every start for ever.
