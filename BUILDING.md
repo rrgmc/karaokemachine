@@ -133,7 +133,7 @@ with a sentence beside each. Neither a cargo alias file nor a directory of scrip
 | `task build:ios` | cross-compiles both slices, stages the assets, and compiles the `.app` — macOS only |
 | `task test:android:remote-native` | its tests on a device, from the first start to a song in the queue |
 | `task build:ios:remote-native` | the native remote's app, a trial with no release (macOS only) |
-| `task test:ios:remote-native` | its tests on a simulator, from the first start to a found song (macOS only) |
+| `task test:ios:remote-native` | its tests on a simulator: finding, singing, favorites and hosting (macOS only) |
 | `task assets` / `task ffmpeg` | the two once-per-machine fetches |
 
 The two `run` tasks **do not wait for the app to exit**. `WAIT=1` is how you ask one to, and on

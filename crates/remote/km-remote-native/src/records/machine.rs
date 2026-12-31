@@ -108,11 +108,23 @@ pub struct MachineCard {
     pub songs: String,
     /// Whether this build can look for machines. Without it, a screen has no search button.
     pub can_search: bool,
+    /// The address of the machine's own remote, for a web browser. `None` where it serves none.
+    pub web_page: Option<String>,
+    /// The address of the machine's song book, for a web browser. `None` where it serves none.
+    pub song_book: Option<String>,
 }
 
 impl MachineCard {
     pub(crate) fn of(card: connecting::MachineCard, locale: Locale) -> Self {
+        // Also while the machine does not answer, as on the web pages: the address is still its own.
+        let connection = &card.status.connection;
+        let address = connection.address.as_ref();
+        let features = connection.features;
         Self {
+            web_page: address.filter(|_| features.web_control).cloned(),
+            song_book: address
+                .filter(|_| features.song_book)
+                .map(|address| format!("{address}/api/v1/songs/book.pdf")),
             connection: Connection::of(card.status.connection, locale),
             how: card.how,
             stays: card.status.pinned,

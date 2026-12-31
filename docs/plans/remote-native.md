@@ -209,16 +209,16 @@ app was run on a simulator or device against a real machine, not only compiled.
 
 ### 6. iOS: complete
 
-- [ ] The Host tab: accept, decline, add for a singer, merge, reissue and remove singers, open and
+- [x] The Host tab: accept, decline, add for a singer, merge, reissue and remove singers, open and
       close requests, new evening.
-- [ ] The rest of Setup: machine card, rescan, language, packages, version.
-- [ ] The iPad layout: sidebar and player bar.
-- [ ] VoiceOver, large text, landscape, Portuguese.
-- [ ] Every route of `km-remote-pages` is checked against the app. A missing one is built or listed
+- [x] The rest of Setup: machine card, rescan, language, packages, version.
+- [x] The iPad layout: sidebar and player bar.
+- [x] VoiceOver, large text, landscape, Portuguese.
+- [x] Every route of `km-remote-pages` is checked against the app. A missing one is built or listed
       above as a difference.
-- [ ] A CI job that compiles the app, under `ci-ok`'s `needs`.
-- [ ] **Stop and decide:** is the result good enough to build Android and macOS? What the design got
-      wrong is corrected here, before it is copied.
+- [x] A CI job that compiles the app, under `ci-ok`'s `needs`.
+- [x] **Stop and decide:** is the result good enough to build Android and macOS? The answer was to go
+      on. What the design got wrong is corrected here, before it is copied.
 
 ### 7. Android: browse and sing
 

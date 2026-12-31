@@ -124,6 +124,7 @@ private struct Banners: ViewModifier {
         .overlay(alignment: .top) {
             if let notice {
                 NoticeBanner(notice: notice)
+                    .accessibilityIdentifier("notice")
                     .padding(.horizontal, 14)
                     .padding(.top, 8)
                     .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))

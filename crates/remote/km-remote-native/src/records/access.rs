@@ -1,6 +1,6 @@
 use km_api::Access;
 use km_api::dto::AccessDto;
-use km_remote_flows::access::{self, access_key};
+use km_remote_flows::access::{self, sentence_key};
 use km_remote_flows::said::say;
 use sm_locale::Locale;
 
@@ -60,7 +60,7 @@ pub struct Offers {
 pub struct AccessState {
     /// This phone's level.
     pub level: AccessLevel,
-    /// The level as a sentence, for the line beside the code box.
+    /// The level as a sentence that needs no other level beside it, for the line above the code box.
     pub label: String,
     /// The level of a phone with no code.
     pub room: AccessLevel,
@@ -76,7 +76,7 @@ impl AccessState {
         let offers = access::Offers::at(access.access);
         Self {
             level: access.access.into(),
-            label: say(locale, access_key(access.access)),
+            label: say(locale, sentence_key(access.access)),
             room: access.room.into(),
             offers: Offers {
                 ask_for_songs: offers.ask_for_songs,

@@ -24,16 +24,21 @@ struct Singer: Equatable {
 /// One entry of a row's ⋯ menu. The access level decides which entries exist, so a phone is never
 /// shown one that it may not use. `unavailable` is for one that is refused now, and says why.
 struct RowAction: Identifiable {
+    /// What tells two entries of the same title apart, such as two guests with no name.
+    var key: Int64?
     let title: String
-    let icon: ImageResource
+    /// None for an entry that is a name.
+    var icon: ImageResource?
     var isDestructive = false
     /// False for an entry that can do nothing here, where the row itself shows why: the first song cannot
     /// move up.
     var isEnabled = true
     var unavailable: String?
-    let perform: () -> Void
+    /// The choices of an entry that opens another menu. `perform` is then never called.
+    var choices: [RowAction] = []
+    var perform: () -> Void = {}
 
-    var id: String { title }
+    var id: String { key.map { "\($0)" } ?? title }
 }
 
 /// The entries themselves, for the ⋯ menu and for a long press or a right click.
@@ -42,14 +47,28 @@ struct RowActionItems: View {
 
     var body: some View {
         ForEach(actions) { action in
-            Button(role: action.isDestructive ? .destructive : nil, action: action.perform) {
-                // The system reads a second text as the entry's subtitle.
-                Text(verbatim: action.title)
-                if let reason = action.unavailable { Text(verbatim: reason) }
-                Image(action.icon)
-            }
-            .disabled(!action.isEnabled || action.unavailable != nil)
+            if action.choices.isEmpty { button(action) } else { menu(action) }
         }
+    }
+
+    private func menu(_ action: RowAction) -> some View {
+        Menu {
+            // Not `RowActionItems`: a view cannot hold itself.
+            ForEach(action.choices) { button($0) }
+        } label: {
+            Text(verbatim: action.title)
+            if let icon = action.icon { Image(icon) }
+        }
+    }
+
+    private func button(_ action: RowAction) -> some View {
+        Button(role: action.isDestructive ? .destructive : nil, action: action.perform) {
+            // The system reads a second text as the entry's subtitle.
+            Text(verbatim: action.title)
+            if let reason = action.unavailable { Text(verbatim: reason) }
+            if let icon = action.icon { Image(icon) }
+        }
+        .disabled(!action.isEnabled || action.unavailable != nil)
     }
 }
 
