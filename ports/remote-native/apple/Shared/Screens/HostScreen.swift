@@ -39,15 +39,15 @@ private struct HostEvening: View {
 
     @Environment(RemoteStore.self) private var store
     @Environment(\.hasSidebar) private var hasSidebar
-    @Environment(\.dynamicTypeSize) private var textSize
     @State private var width: CGFloat = 0
 
-    /// From here a request can be read beside the queue.
+    /// From here a request can be read beside the queue. Only a window with a sidebar has two columns: a
+    /// phone on its side is as wide, and what stands above the columns would leave them no height.
     private static let twoColumns: CGFloat = 700
 
     var body: some View {
         Group {
-            if width >= Self.twoColumns, !textSize.isAccessibilitySize { wide } else { narrow }
+            if hasSidebar, width >= Self.twoColumns { wide } else { narrow }
         }
         .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
         .scrollDismissesKeyboard(.interactively)
@@ -79,7 +79,6 @@ private struct HostEvening: View {
     private var wide: some View {
         VStack(spacing: 0) {
             VStack(spacing: 0) {
-                player
                 kept
                 parts
             }
@@ -108,7 +107,7 @@ private struct HostEvening: View {
         List { Group { rows() }.plainRows() }.plainList()
     }
 
-    /// It never folds here: a host skips and stops all night.
+    /// It never folds here: a host skips and stops all night. The sidebar's player bar has it.
     @ViewBuilder private var player: some View {
         if !hasSidebar {
             VStack(alignment: .leading, spacing: 8) {

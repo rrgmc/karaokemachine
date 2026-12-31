@@ -64,7 +64,7 @@ final class ScreenPictures: XCTestCase {
         launch()
         XCTAssertTrue(app.staticTexts["list-count"].waitForExistence(timeout: 60))
         try save("songs")
-        app.swipeUp()
+        scroll()
         try save("songs-scrolled")
         app.swipeDown(velocity: .fast)
 
@@ -88,7 +88,7 @@ final class ScreenPictures: XCTestCase {
         try save("setup")
         app.enterHostCode()
         try save("setup-singer")
-        for _ in 0..<(look == "largest" ? 8 : 3) { app.swipeUp() }
+        for _ in 0..<(look == "largest" ? 8 : 3) { scroll() }
         try save("setup-end")
         try backup(app)
 
@@ -108,19 +108,25 @@ final class ScreenPictures: XCTestCase {
             transport.tap()
             try save("queue-transport")
         }
-        app.swipeUp()
+        scroll()
         try save("queue-scrolled")
         open("host", "Host", "Anfitrião")
         try save("host")
-        app.swipeUp()
+        scroll()
         try save("host-scrolled")
         app.swipeDown(velocity: .fast)
         app.swipeDown(velocity: .fast)
         let singers = app.buttons[isPortuguese ? "Cantores" : "Singers"].firstMatch
         singers.tap()
         try save("host-singers")
-        app.swipeUp()
+        scroll()
         try save("host-singers-scrolled")
+    }
+
+    /// Not `swipeUp`, which starts on the tab bar of a phone that lies on its side.
+    private func scroll() {
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0.7))
+            .press(forDuration: 0.02, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0.25)))
     }
 
     /// Opens a screen by its word, in the language of this look.

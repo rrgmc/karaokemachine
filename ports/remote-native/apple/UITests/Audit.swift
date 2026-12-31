@@ -30,6 +30,13 @@ extension XCUIApplication {
             if issue.auditType == .contrast, hasSidebar, let element = issue.element, element.frame.width >= width {
                 return true
             }
+            // Words in the sidebar that are not on the blue of the entry that is shown. In the dark set the
+            // check fails near white on near black, and only on some screens.
+            if issue.auditType == .contrast, let element = issue.element,
+                element.identifier.hasPrefix("sidebar-"), !title.staticTexts[element.label].exists
+            {
+                return true
+            }
             // The address of a machine is numbers, and is what tells two machines of one name apart.
             if issue.auditType == .sufficientElementDescription, let label = issue.element?.label,
                 label.wholeMatch(of: /[0-9.]+:[0-9]+/) != nil
