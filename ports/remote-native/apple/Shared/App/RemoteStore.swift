@@ -240,7 +240,13 @@ final class RemoteStore {
 
     // MARK: What this phone may do
 
+    /// While the machine is away, what it offered last. A control then stays in its place, disabled with
+    /// `awayReason`.
     var offers: Offers { access?.offers ?? .none }
+
+    /// Why a control that asks the machine can do nothing now, or none. It comes and goes with the strip, and
+    /// not at each short gap in the connection.
+    var awayReason: String? { reach == .lost ? words("banner-unreachable") : nil }
 
     /// The tabs that this phone's access level reaches.
     var tabs: [AppTab] { AppTab.allCases.filter { $0 != .host || offers.runTheNight } }
@@ -339,6 +345,12 @@ extension RemoteStore: SessionListener {
         case .host(let host):
             evening.hear(host)
         case .access(let access):
+            // The same as before, from a machine that is away: `reach` says so, after a moment.
+            if access.remembered, let held = self.access, !held.remembered, held.level == access.level,
+                held.room == access.room
+            {
+                return
+            }
             self.access = access
             if !tabs.contains(tab) { tab = .songs }
         case .copying(let progress):

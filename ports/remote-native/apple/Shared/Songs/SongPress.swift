@@ -55,7 +55,7 @@ extension RemoteStore {
 
     /// Why it can do nothing at this moment, or none.
     func refusal(of press: SongPress) -> String? {
-        press.asksTheMachine && reach == .lost ? words("banner-unreachable") : nil
+        press.asksTheMachine ? awayReason : nil
     }
 
     func press(

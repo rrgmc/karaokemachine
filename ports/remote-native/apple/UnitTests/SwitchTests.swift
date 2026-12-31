@@ -30,6 +30,52 @@ final class SwitchTests: XCTestCase {
         XCTAssertTrue(Samples.offers(.host).extraSteps)
     }
 
+    // MARK: A machine that is away
+
+    private func access(_ level: AccessLevel, remembered: Bool) -> Update {
+        .access(access: Samples.access(level, remembered: remembered))
+    }
+
+    private func isHere(_ online: Bool, _ store: RemoteStore) async {
+        await store.changed(
+            update: .connection(
+                connection: Connection(
+                    online: online, address: "http://192.168.1.5:8177", name: nil, reason: nil, hasDemo: false,
+                    hasSongBook: false)))
+        await store.changed(update: .now(now: Samples.now(online: online)))
+    }
+
+    func testTheButtonsStayAndSayWhyWhileTheMachineIsAway() async throws {
+        let store = RemoteStore(languages: ["en"], waits: .init(trying: .milliseconds(60)))
+        await store.open { [session] in session }
+        XCTAssertFalse(store.offers.askForSongs)
+        await isHere(false, store)
+        await store.changed(update: access(.request, remembered: true))
+        XCTAssertTrue(store.offers.askForSongs, "also before any machine answered")
+        XCTAssertNil(store.awayReason, "a short gap changes nothing")
+
+        await isHere(true, store)
+        await store.changed(update: access(.host, remembered: false))
+        XCTAssertNil(store.awayReason)
+        store.tab = .host
+        await isHere(false, store)
+        await store.changed(update: access(.host, remembered: true))
+        XCTAssertNil(store.awayReason)
+        XCTAssertEqual(store.access?.remembered, false, "what the machine said counts until the strip comes")
+        for _ in 0..<100 where store.awayReason == nil { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertEqual(store.awayReason, "The karaoke machine is not reachable.")
+        XCTAssertEqual(store.refusal(of: .now), store.awayReason)
+        XCTAssertNil(store.refusal(of: .youtube))
+        XCTAssertTrue(store.offers.interrupt)
+        XCTAssertEqual(store.tab, .host, "the host's tab stays")
+
+        await isHere(true, store)
+        XCTAssertNil(store.awayReason, "and they can be pressed again")
+        await store.changed(update: access(.view, remembered: false))
+        XCTAssertFalse(store.offers.askForSongs, "only looking is an answer")
+        XCTAssertEqual(store.tab, .songs)
+    }
+
     // MARK: The transport
 
     @Observable final class Fold { var isOpen = false }

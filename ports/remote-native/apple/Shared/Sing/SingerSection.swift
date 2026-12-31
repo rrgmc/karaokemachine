@@ -49,7 +49,8 @@ struct SingerSection: View {
     }
 }
 
-/// What this phone may do, and the box for a code that raises it.
+/// What this phone may do, and the box for a code that raises it. A machine that is away takes no code, and
+/// what it said last is not said as the present.
 struct AccessSection: View {
     @Environment(RemoteStore.self) private var store
     /// Few guests ever type a code, and an open box reads as a step that everybody must take.
@@ -58,15 +59,18 @@ struct AccessSection: View {
     var body: some View {
         let words = store.words
         if let access = store.access {
+            let isPresent = !access.remembered && store.awayReason == nil
             VStack(alignment: .leading, spacing: 14) {
                 VStack(alignment: .leading, spacing: 4) {
                     SectionTitle(text: words.accessLevel)
-                    Text(verbatim: access.label)
-                        .foregroundStyle(Color(.text))
+                    Text(verbatim: isPresent ? access.label : store.awayReason ?? words("reconnecting"))
+                        .foregroundStyle(Color(isPresent ? .text : .textDim))
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("access-level")
                 }
-                if access.level != access.room {
+                if !isPresent {
+                    EmptyView()
+                } else if access.level != access.room {
                     // An empty code takes back what a code gave.
                     Button { Task { _ = await store.enterCode("") } } label: {
                         Text(verbatim: words("native-code-forget"))

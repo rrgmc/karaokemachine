@@ -142,6 +142,35 @@ final class ListWindowTests: XCTestCase {
         XCTAssertEqual(list.scroll.top, ListScroll.header)
     }
 
+    /// The strip above the list takes its room. No row becomes higher or lower.
+    func testNoRowChangesWhenTheMachineGoesAndComesBack() async throws {
+        let (store, list) = try await open(at: 68)
+        store.showExtras(true)
+        func heights(online: Bool) async throws -> [CGFloat] {
+            await store.changed(update: .access(access: Samples.access(.control)))
+            await store.changed(
+                update: .connection(
+                    connection: Connection(
+                        online: online, address: "http://192.168.1.5:8177", name: nil, reason: nil, hasDemo: false,
+                        hasSongBook: false)))
+            await store.changed(update: .now(now: Samples.now(online: online)))
+            for _ in 0..<100 where (store.awayReason == nil) != online {
+                try await Task.sleep(for: .milliseconds(100))
+            }
+            XCTAssertEqual(store.awayReason == nil, online)
+            try await Task.sleep(for: .milliseconds(400))
+            let view = try systemList()
+            return (69...72).compactMap { view.cellForItem(at: IndexPath(item: $0, section: 0))?.frame.height }
+        }
+        let here = try await heights(online: true)
+        XCTAssertEqual(here.count, 4)
+        let away = try await heights(online: false)
+        XCTAssertEqual(away, here)
+        XCTAssertEqual(list.scroll.top, 68)
+        let back = try await heights(online: true)
+        XCTAssertEqual(back, here)
+    }
+
     // MARK: The system's list
 
     private func systemList() throws -> UICollectionView {

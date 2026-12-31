@@ -30,7 +30,7 @@ struct ListKeys: ViewModifier {
             .onKeyPress(.return) {
                 if let opened = list.selectedList {
                     open(opened)
-                } else if let song = list.selectedSong, store.offers.askForSongs {
+                } else if let song = list.selectedSong, store.offers.askForSongs, store.awayReason == nil {
                     Task { await store.add(song.number) }
                 } else {
                     return .ignored

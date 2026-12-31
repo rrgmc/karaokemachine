@@ -214,6 +214,7 @@ private fun SongLine(song: SongRecord, folder: Long?) {
             }
         },
         queue = if (store.offers.askForSongs) store.adder(song, SongAction.ASK) else null,
+        queueRefusal = store.awayReason,
         star = { store.favorites.file(song) },
         link = song.youtubeUrl?.let { link -> { links.openUri(link) } },
         extras = if (store.showsExtras) store.extras(song) else emptyList(),
@@ -228,7 +229,7 @@ private fun RemoteStore.adder(song: SongRecord, action: SongAction): () -> Unit 
 /** The steps past the line or past this phone's own singer, by what this phone may do. */
 private fun RemoteStore.extras(song: SongRecord): List<RowAction> {
     // The machine is asked by each of these.
-    val away = if (reach == RemoteStore.Reach.Lost) words("banner-unreachable") else null
+    val away = awayReason
     fun step(title: String, icon: Int, action: SongAction) =
         RowAction(title, icon, unavailable = away, perform = adder(song, action))
     return buildList {

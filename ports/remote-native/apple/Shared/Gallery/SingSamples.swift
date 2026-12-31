@@ -11,9 +11,12 @@ extension Samples {
             changeTheQueue: control, transport: control, runTheNight: level == .host)
     }
 
-    nonisolated static func access(_ level: AccessLevel, takesACode: Bool = true) -> AccessState {
+    nonisolated static func access(
+        _ level: AccessLevel, takesACode: Bool = true, remembered: Bool = false
+    ) -> AccessState {
         AccessState(
-            level: level, label: "", room: level, offers: offers(level), takesACode: takesACode)
+            level: level, label: "", room: level, offers: offers(level), takesACode: takesACode,
+            remembered: remembered)
     }
 
     /// A song that is played, or a machine at rest with an empty `title`.

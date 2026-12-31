@@ -68,8 +68,8 @@ where a list of songs stands.
   it back. The host's presses do the same through `store.changeEvening`.
 - **What the machine tells is drawn only while `store.reach` is `.here`.** Otherwise the screen is
   `MachineAway`. *Songs* and *Setup* go on, because they are about this device.
-- **What the access level hides follows `store.offers`.** It offers nothing until the machine said what
-  this phone may do. The store asks again at each change of `store.tab`, and `store.screenOpened()` is for
+- **What the access level hides follows `store.offers`.** While the machine is away, it is what the machine
+  offered last. A control that asks the machine then stays, disabled with `store.awayReason`. The store asks again at each change of `store.tab`, and `store.screenOpened()` is for
   another screen on the same tab.
 - **What one screen alone shows is in a model of its own**, as `SongsModel` is. A list of songs reads its
   rows again when `store.songsVersion` changes. A step that changes them, such as a favorite, calls

@@ -35,7 +35,8 @@ final class ScreenPictures: XCTestCase {
             if look == "largest" {
                 arguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
             }
-            try walk(arguments + ["-machine", machine.address, "-folder", "pictures-\(UUID().uuidString)"])
+            let songs = "pictures-\(UUID().uuidString)"
+            try walk(arguments + ["-machine", machine.address, "-folder", songs])
             for stage in ["looking", "none", "several", "denied", "copying", "failed"] {
                 app.launchArguments = arguments + ["-stage", stage]
                 launch()
@@ -43,6 +44,12 @@ final class ScreenPictures: XCTestCase {
                 if stage == "none" || stage == "several" { try await Task.sleep(for: .seconds(5)) }
                 try save("first-start-\(stage)")
             }
+            // The songs of this phone, with nobody at the address.
+            app.launchArguments = arguments + ["-machine", "127.0.0.1:1", "-folder", songs]
+            launch()
+            try await Task.sleep(for: .seconds(8))
+            open("songs", "Songs", "Músicas")
+            try save("songs-away")
             app.launchArguments = arguments + ["-stage", "lost"]
             launch()
             // The strip waits for five seconds.

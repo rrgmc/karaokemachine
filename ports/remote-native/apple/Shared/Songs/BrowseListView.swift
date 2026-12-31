@@ -260,6 +260,7 @@ private struct SongLine: View {
                 RowQuestion(text: text, yes: words.yes, no: words.no) { store.answerQuestion(song.number, $0) }
             },
             queue: store.offers.askForSongs ? { Task { await store.add(song.number) } } : nil,
+            queueRefusal: store.awayReason,
             star: { list.starred = song.number },
             filing: filing,
             link: store.offers(.youtube, for: song, in: nil) ? { press(.youtube) } : nil,

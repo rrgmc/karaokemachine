@@ -2460,8 +2460,9 @@ the search stays where the tests reach it.
 ## The native remote's preferences are one file
 
 **What a browser keeps in cookies, the native remote keeps in `preferences.json` in its data
-folder**: the language, the singer's name, the singers on this phone, the access token, whether the
-song lists show their extra buttons, and the place in the song list. The Rust core reads and writes
+folder**: the language, the singer's name, the singers on this phone, the access token, the
+access level that the machine told last, whether the song lists show their extra buttons, and the place in the
+song list. The Rust core reads and writes
 it, with the limits that the pages apply to a cookie. Each platform has a store of its own for this, and two stores would be two
 sets of rules.
 
@@ -2522,6 +2523,7 @@ The entries above describe the web pages. The native remote follows them except 
 | A button starts and stops the camera | The camera runs while its screen is open | Leaving the screen is what stops it, and a phone's own scanners have no such button |
 | The language and tag pickers stand over the list of folders | They stand over songs, artists and the songs of a folder | They never narrow the list of folders |
 | *Now* and *Queue* keep the last song and queue under the strip | They say that the machine is not reachable, and show neither | Both are the machine's, and old ones look like the present. The songs are on the device, so *Songs* goes on |
+| A row's `+` can be pressed with the machine away, and the answer is an error | It is gray and disabled, and says that the machine is not reachable. So are the buttons of the ⋯ | An app knows at each moment whether the machine answers |
 | The demo button is there at all times, and disabled while a song plays | It is there while nothing plays | A disabled control says why, and that sentence would stand over the key and the tempo of every song |
 | A song of the queue moves one place for each press | While the ⋯ of the queue is on, it can also be dragged to its place and removed by a swipe | Both platforms use these gestures for a list. The buttons keep every step, for whoever cannot drag |
 | The row somebody was at is kept for an hour | It is kept for two, like the filters | One file holds both, so they have one age |
@@ -2551,6 +2553,19 @@ host skips and stops all night.
 them moves no row of the queue, and does not move the chevron, so two quick presses on it only open and fold.
 Where the largest text leaves no room beside the title, they stand under it. They stay open while a screen
 reader is on, and while the keyboard is on one of them. A new song does not fold them.
+
+**While no machine is reachable, a button that asks the machine stays in its place, gray.** A button that
+vanishes looks like a fault, and a row that loses one moves the others. This phone remembers the last level
+that a machine told it, and draws what that level offers. Before any machine answered, it is the level that
+asks for songs. The memory only decides what is drawn: the machine still checks each step.
+
+- The buttons turn gray together with the strip that says it, and not at each short gap. No row changes its
+  height.
+- What the phone does by itself goes on: the star, YouTube, a folder's ✕ and the ⋯.
+- The Host tab stays on a phone that had it, and says that the machine is not reachable. Setup names no
+  level then, and offers no box for a code.
+- *View only* is an answer from the machine, so its buttons are hidden and not gray.
+- The level belongs to one machine. Connecting to another one drops it, and so does forgetting the code.
 
 **The top of a song list stays while the songs scroll**: the switch between the lists, the search box, the
 pickers, the chips and the choice of the singer. Finding a song is what the screen is for, and the ⋯ is there

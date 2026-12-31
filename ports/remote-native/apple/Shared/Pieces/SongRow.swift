@@ -33,6 +33,8 @@ struct SongRow: View {
     var question: RowQuestion?
     /// None for a phone that may not add songs: the button is then not drawn.
     var queue: (() -> Void)?
+    /// Why `+` can do nothing now. It then stays in its place, disabled.
+    var queueRefusal: String?
     var star: (() -> Void)?
     /// What the star opened, beside it on a wide screen.
     var filing: RowPopover?
@@ -142,7 +144,9 @@ struct SongRow: View {
         if let badge {
             RowBadge(answer: badge).padding(.leading, 4)
         } else {
-            if let queue { IconButton(label: labels.queue, icon: .plus, kind: .main, action: queue) }
+            if let queue {
+                IconButton(label: labels.queue, icon: .plus, kind: .main, unavailable: queueRefusal, action: queue)
+            }
             ForEach(extras) { ActionButton(action: $0) }
         }
         if let removal { ActionButton(action: removal) }

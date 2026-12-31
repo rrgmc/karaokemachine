@@ -82,6 +82,25 @@ final class MenuBarTests: XCTestCase {
             ])
     }
 
+    /// Its level is remembered, and each step says no by itself.
+    func testNoSongIsAskedOfAMachineThatIsAway() async throws {
+        let app = await opened()
+        await app.store.changed(update: .access(access: Samples.access(.control)))
+        await app.screens.openSongs()
+        await app.screens.songs?.list.settled()
+        app.screens.songs?.list.selected = 0
+        await app.store.changed(
+            update: .connection(
+                connection: Connection(
+                    online: false, address: "http://192.168.1.5:8177", name: nil, reason: nil, hasDemo: false,
+                    hasSongBook: false)))
+        for _ in 0..<100 where app.store.awayReason == nil { try await Task.sleep(for: .milliseconds(100)) }
+        let enabled = enabled(app)
+        XCTAssertFalse(enabled.contains("Add to queue"))
+        XCTAssertFalse(enabled.contains("Play now"))
+        XCTAssertTrue(enabled.contains("Add to favorites…"))
+    }
+
     func testAGuestMayAskForASongAndNoMore() async {
         let app = await opened(.request)
         await app.screens.openSongs()

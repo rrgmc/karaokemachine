@@ -141,12 +141,14 @@ struct RoundButtonFace<Label: View>: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
+        // Blue means that it can be pressed, so one that cannot is gray.
+        let kind = isEnabled ? kind : .plain
         label
             .foregroundStyle(kind.markInk)
             .frame(width: circleSide, height: circleSide)
             .background(kind.ground(isPressed: isPressed), in: .circle)
             .pointed(in: .circle)
-            .opacity(isEnabled ? 1 : 0.4)
+            .opacity(isEnabled ? 1 : 0.5)
             .scaleEffect(isPressed && !reduceMotion ? 0.95 : 1)
             .animation(.easeOut(duration: 0.1), value: isPressed)
             // The button is drawn smaller than the area that answers a finger.
@@ -175,13 +177,17 @@ struct IconButton: View {
     let label: String
     let icon: ImageResource
     var kind: ButtonKind = .plain
+    /// Why it can do nothing now, or none.
+    var unavailable: String?
     let action: () -> Void
 
     var body: some View {
         Button(action: action) { ButtonMark(icon) }
             .buttonStyle(.round(kind))
+            .disabled(unavailable != nil)
             .accessibilityLabel(label)
-            .help(label)
+            .accessibilityHint(unavailable ?? "")
+            .help(unavailable ?? label)
     }
 }
 
@@ -197,7 +203,7 @@ struct ActionButton: View {
             .disabled(!action.isEnabled || action.unavailable != nil)
             .accessibilityLabel(spoken ?? action.title)
             .accessibilityHint(action.unavailable ?? "")
-            .help(action.title)
+            .help(action.unavailable ?? action.title)
     }
 }
 
