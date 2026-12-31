@@ -165,6 +165,12 @@ async fn an_evening() {
     let television = Television::on(TestMachine::with_catalog(120)).await;
     let there = session.connect(television.url()).await.expect("connects");
     assert!(there.card.connection.online, "{there:?}");
+    let page = there.card.web_page.expect("the machine's own remote");
+    assert_eq!(there.card.connection.address.as_ref(), Some(&page));
+    assert_eq!(
+        there.card.song_book,
+        Some(format!("{page}/api/v1/songs/book.pdf"))
+    );
     told.find("the copy", |update| match update {
         Update::Copying {
             progress:
@@ -599,6 +605,7 @@ async fn an_access_code_opens_more_of_the_app() {
     assert_eq!(right.access.level, AccessLevel::Control);
     let access = told.find("the code's", level(AccessLevel::Control)).await;
     assert!(access.offers.transport && access.offers.interrupt);
+    assert!(!access.label.contains("above"), "{}", access.label);
 
     // It lasts beyond the app, and not beyond an empty code.
     session.shutdown().await;

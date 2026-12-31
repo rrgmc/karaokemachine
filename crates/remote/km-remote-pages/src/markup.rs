@@ -127,6 +127,9 @@ const ALL_MESSAGE_IDS: &[&str] = &[
     "access-host",
     "access-admin",
     "access-request",
+    // Said by `km_remote_flows::access` for a screen that shows one level alone.
+    "access-control-alone",
+    "access-host-alone",
     // Asked for by the native apps alone. `tools/dev/check-native-words.sh` compares both ways.
     "native-copy-asking",
     "native-copy-songs",
@@ -140,8 +143,12 @@ const ALL_MESSAGE_IDS: &[&str] = &[
     "native-find-song",
     "native-demo-busy",
     "native-transport-hide",
-    "native-not-ready",
-    "native-not-ready-hint",
+    "native-cancel",
+    "native-code-forget",
+    "native-language-device",
+    "native-player-show",
+    "native-singer-moved",
+    "native-singer-remove",
     // Said by `km_remote_flows::settings`.
     "access-code-wrong",
     // Composed in Rust, because each puts a value or a count into a sentence.

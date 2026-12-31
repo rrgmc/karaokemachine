@@ -64,6 +64,19 @@ pub fn access_key(access: Access) -> &'static str {
     }
 }
 
+/// The message key for a level that stands alone on the screen.
+///
+/// The sentences of [`access_key`] go up like a ladder, and the two above *change key and tempo* begin
+/// with *all of the above*. These two name what they mean.
+#[must_use]
+pub fn sentence_key(access: Access) -> &'static str {
+    match access {
+        Access::Control => "access-control-alone",
+        Access::Host => "access-host-alone",
+        level => access_key(level),
+    }
+}
+
 /// What stands around every screen: the queue's length, this phone's level and the connection.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Standing {
