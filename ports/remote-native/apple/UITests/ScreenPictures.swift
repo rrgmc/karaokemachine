@@ -45,7 +45,8 @@ final class ScreenPictures: XCTestCase {
             }
             app.launchArguments = arguments + ["-stage", "songsAway"]
             launch()
-            try await Task.sleep(for: .seconds(8))
+            // The message comes after five seconds, and stays for about four.
+            try await Task.sleep(for: .seconds(6.5))
             try save("songs-away")
             app.launchArguments = arguments + ["-stage", "songs"]
             launch()
