@@ -139,7 +139,7 @@ These answers follow from what the app does. **Bold** marks a choice that only t
 | Privacy policy | <https://rrgmc.github.io/karaokemachine/docs/privacy.html>, and [`privacy-pt-BR.html`](https://rrgmc.github.io/karaokemachine/docs/privacy-pt-BR.html) for the Portuguese listing | The page covers every program in this repository. The app links to it: the setup page's sign-in, and **This machine**, beside the version |
 | App access | Everything is available without an account or special access. Give the instructions below | The app has no sign-in. The setup page asks for a PIN that the app shows on its own screen |
 | Ads | No | There is no advertising code |
-| Content rating | Category "All other app types". No to violence, sexuality, language, controlled substances and gambling. No to users interacting, sharing their location and buying digital goods | The app contains no songs. Requests and singers' names stay on the local network |
+| Content rating | Category "All other app types". No to violence, sexuality, language, controlled substances and gambling. No to users interacting, sharing their location and buying digital goods | The app contains only sample songs: carols, and one made for this project. Requests and singers' names stay on the local network |
 | Target audience | **13 and over** (13-15, 16-17, 18 and over) | Nothing in the app is made for children |
 | Data safety | No data collected, no data shared | The developer receives nothing. A download is a plain request with no user data. Singers' names and requests stay on the device and the local network |
 | Foreground service | None declared | The app plays only while it is on the screen |
@@ -154,12 +154,10 @@ These answers follow from what the app does. **Bold** marks a choice that only t
 **The instructions for the reviewer**, in the App access form:
 
 ```
-No account is needed. The app contains no songs, so please add a free test package first:
-1. On the device, download christmas-carols-1.0.0.kmpkg from
-   https://github.com/rrgmc/karaokemachine/releases/latest
-   It contains public domain Christmas carols.
-2. Open KaraokeMachine and tap the screen. A toolbar appears. Tap the gear, then Install packages,
-   and choose the file.
+No account is needed. The app starts without songs, so please install the included sample songs first:
+1. Open KaraokeMachine.
+2. On the start screen, tap "Add sample songs". It installs 17 songs: public domain Christmas carols,
+   and one song made for this project.
 3. Tap the screen, then the music notes. Tap Queue next to a song. It starts to play, with its lyrics
    on the screen.
 The setup page (gear > Set up the machine) asks for a PIN. The app shows this PIN on its idle screen.
@@ -169,8 +167,9 @@ When it first starts, the app asks whether to download an optional sound bank of
 
 ### What the app contains and downloads
 
-**The app contains no songs, and it has no link to a place that offers songs.** People add their own
-packages. The remote's pages, which the machine serves, link each song to a YouTube search. The app
+**The app contains only sample songs, and it has no link to a place that offers songs.** They are 16
+public domain carols and one song made for this project, and one tap installs them. People add their
+own packages. The remote's pages, which the machine serves, link each song to a YouTube search. The app
 contains:
 
 | Work | License | Where the text is |
