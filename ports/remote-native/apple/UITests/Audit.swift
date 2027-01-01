@@ -61,5 +61,7 @@ extension XCUIApplication {
             // Too little ink to measure, such as `#7` and a time that is not known. The same color
             // passes in every longer text, and `cargo km-native-assets` checks the color itself.
             || element.label.count < 4 || element.label == "--:--"
+            // The same for one short word, such as `blake2`, on a row as wide as the screen.
+            || element.label.count < 8 && element.frame.width > 300
     }
 }
