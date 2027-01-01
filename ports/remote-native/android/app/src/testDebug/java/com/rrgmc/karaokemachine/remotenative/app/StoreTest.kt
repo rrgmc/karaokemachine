@@ -199,14 +199,14 @@ class StoreTest {
     }
 
     @Test
-    fun theSidebarHasTheListsAndNoEntryForThePlayer() {
+    fun theSidebarHasTheListsAndTheScreens() {
         assertEquals(
             BrowseMode.entries.map { SidebarEntry.Songs(it) } +
-                listOf(AppTab.Queue, AppTab.Host, AppTab.Setup).map { SidebarEntry.Screen(it) },
+                listOf(AppTab.Now, AppTab.Queue, AppTab.Host, AppTab.Setup).map { SidebarEntry.Screen(it) },
             SidebarEntry.of(AppTab.entries),
         )
         assertEquals(SidebarEntry.Songs(BrowseMode.ARTISTS), SidebarEntry.shown(AppTab.Songs, BrowseMode.ARTISTS))
-        assertEquals(SidebarEntry.Screen(AppTab.Queue), SidebarEntry.shown(AppTab.Now, BrowseMode.SONGS))
+        assertEquals(SidebarEntry.Screen(AppTab.Now), SidebarEntry.shown(AppTab.Now, BrowseMode.SONGS))
     }
 
     @Test

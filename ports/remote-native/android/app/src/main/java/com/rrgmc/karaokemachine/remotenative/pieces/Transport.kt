@@ -8,12 +8,14 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -280,7 +282,8 @@ fun MiniTransport(
 
 /**
  * What plays, along the bottom of a wide screen, always visible. Its ground goes on behind the system's
- * navigation bar. [open] shows the whole card.
+ * navigation bar. [open] shows the whole card. Without it the button's place stays empty, for the screen that
+ * shows the card already.
  *
  * It has no transport: this bar is on every screen, and a press there would stop somebody's song by a slip.
  */
@@ -289,7 +292,7 @@ fun PlayerBar(
     now: NowPlaying,
     position: Position,
     openLabel: String,
-    open: () -> Unit,
+    open: (() -> Unit)?,
     modifier: Modifier = Modifier,
     windowInsets: WindowInsets =
         WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
@@ -311,9 +314,13 @@ fun PlayerBar(
                         // Shortened, so that the bar keeps its height. The card shows the whole of a long title.
                         NowPlayingText(now, Modifier.weight(3f), maxLines = if (largeText) 2 else 1)
                         if (isOneLine) PositionBar(position, Modifier.weight(2f))
-                        RoundButton(
-                            openLabel, R.drawable.icon_unfolded, open, kind = ButtonKind.Soft, circle = LargeCircle,
-                        )
+                        if (open != null) {
+                            RoundButton(
+                                openLabel, R.drawable.icon_unfolded, open, kind = ButtonKind.Soft, circle = LargeCircle,
+                            )
+                        } else {
+                            Spacer(Modifier.size(TouchTarget))
+                        }
                     }
                     if (!isOneLine) PositionBar(position)
                 }

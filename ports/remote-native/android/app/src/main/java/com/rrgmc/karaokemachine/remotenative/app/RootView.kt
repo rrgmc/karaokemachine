@@ -84,6 +84,8 @@ fun RootView(store: RemoteStore, openSettings: () -> Unit = {}, retry: () -> Uni
         var showsPlayer by rememberSaveable { mutableStateOf(false) }
         // Without the sidebar the player is a tab.
         val isPlayerOpen = hasSidebar && showsPlayer
+        // The same card would stand over itself.
+        LaunchedEffect(store.tab) { if (store.tab == AppTab.Now) showsPlayer = false }
         // The first start says it on the screen itself.
         ConnectionBanner(if (hasTabs) store.strip else null, Modifier.fillMaxSize()) {
             Scaffold(
@@ -213,8 +215,7 @@ internal fun Count(songs: Int) = Badge(containerColor = palette.action, contentC
 
 @Composable
 private fun TabScreen(store: RemoteStore) {
-    // The player bar and the queue stand in for *Now*, which only the tabs have.
-    val tab = if (store.tab == AppTab.Now && LocalHasSidebar.current) AppTab.Queue else store.tab
+    val tab = store.tab
     // As in every Android app with such a bar: back leads to the first tab, and from there out.
     BackHandler(tab != AppTab.Songs) { store.show(AppTab.Songs) }
     // Each tab is where it was left.

@@ -78,7 +78,7 @@ final class MenuBarTests: XCTestCase {
             enabled(app),
             [
                 "Save a backup…", "Restore from a file…", "Find a song…", "Songs", "Artists", "Favorites",
-                "Queue", "Refresh song list",
+                "Now", "Queue", "Refresh song list",
             ])
     }
 
@@ -168,6 +168,9 @@ final class MenuBarTests: XCTestCase {
         XCTAssertFalse(enabled(app).contains("Stop"))
         try press("Show the player", app)
         XCTAssertTrue(app.screens.showsPlayer)
+        try press("Now", app)
+        XCTAssertEqual(app.store.tab, .now)
+        XCTAssertFalse(enabled(app).contains("Show the player"), "the screen shows it")
     }
 
     func testANewEveningIsAskedAboutFirst() async throws {

@@ -212,12 +212,17 @@ final class MacAppTests: XCTestCase {
         let window = MacWindow(MainView(app: evening.app))
         defer { window.close() }
         await window.settle()
-        XCTAssertEqual(tables(window).first?.numberOfRows, 5, "songs, artists, favorites, queue and host")
+        XCTAssertEqual(tables(window).first?.numberOfRows, 6, "songs, artists, favorites, now, queue and host")
         evening.app.store.show(.favorites)
         await window.settle()
         XCTAssertEqual(window.window.title, "Favorites")
         evening.app.screens.songs?.path = [.folder(1, name: "Duets")]
         for _ in 0..<30 where window.window.title != "Duets" { await window.settle(.milliseconds(100)) }
         XCTAssertEqual(window.window.title, "Duets")
+        evening.app.screens.showsPlayer = true
+        evening.app.store.tab = .now
+        for _ in 0..<30 where window.window.title != "Now" { await window.settle(.milliseconds(100)) }
+        XCTAssertEqual(window.window.title, "Now")
+        XCTAssertFalse(evening.app.screens.showsPlayer, "the same card is on the screen")
     }
 }

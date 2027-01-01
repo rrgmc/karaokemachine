@@ -36,7 +36,7 @@ fun NowScreen() {
     }
 }
 
-/** The same card, for the sheet over a screen that has no tab for it. */
+/** The same card, for the sheet over another screen. */
 @Composable
 fun NowSheet() {
     val store = LocalStore.current

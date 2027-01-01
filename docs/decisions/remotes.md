@@ -2620,6 +2620,9 @@ back skips the step that read it.
 **On Android the backup has two buttons, one that saves the file and one that sends it to another app.**
 Android has one screen for choosing a place and another for sharing, and neither leads to the other.
 
+**The sidebar has an entry for *Now* too**, above the queue, on the tablets and the Mac. The button in the player
+bar opens the same card over any other screen, and is easy to miss as the only way to it.
+
 **On Android the sidebar needs a window of 600 by 480 dp, and text below one and a half times its normal
 size.** A phone on its side is wide enough, and too low for a player bar above its keyboard and lists. It
 keeps the tabs, which are lower there, with the names beside the icons. From 840 dp the sidebar has its
@@ -2669,7 +2672,7 @@ the arrow keys move. Return queues the selected song, or opens the selected arti
 |---|---|
 | File | `⇧⌘S` save a backup, `⌘O` restore one |
 | Edit | `⌘F` find a song |
-| View | `⌘1` to `⌘5` songs, artists, favorites, queue and host, `⌘[` back, `⇧⌘P` the player, `⌃⌘S` the sidebar |
+| View | `⌘1` to `⌘6` songs, artists, favorites, now, queue and host, `⌘[` back, `⇧⌘P` the player, `⌃⌘S` the sidebar |
 | Song | `⌘↩` queue, `⌥⌘↩` next, `⌃⌘↩` now, `⇧⌘↩` no singer, `⌥⇧⌘↩` for a singer, `⌘D` favorites, `⇧⌘D` take out of the folder, `⌘Y` YouTube |
 | Queue | `⌥⌘↑` and `⌥⌘↓` move, `⌥⌘⌫` remove |
 | Player | `⌘P` play or pause, `⌃⌘←` restart, `⌃⌘→` skip, `⌃⌘.` stop, `⌃⌘G` demo song, `⌃⌘↑` `⌃⌘↓` `⌃⌘K` key, `⌃⌘=` `⌃⌘-` `⌃⌘0` tempo, `⌃⌘]` `⌃⌘[` volume, `⌃⌘M` guide melody |

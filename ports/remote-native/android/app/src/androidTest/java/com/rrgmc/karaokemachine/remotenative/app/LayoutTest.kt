@@ -67,7 +67,7 @@ class LayoutTest {
         compose.waitForIdle()
         assertEquals("$why: the lists are entries", if (isThere) 1 else 0, count(artists))
         assertEquals("$why: the player bar", if (isThere) 1 else 0, count(player))
-        assertEquals("$why: the player is a tab", if (isThere) 0 else 1, count(now))
+        assertEquals("$why: the way to what plays", 1, count(now))
     }
 
     @Test
@@ -97,15 +97,19 @@ class LayoutTest {
         assertEquals(1, count(hasSetTextAction() and hasText("Otto")))
     }
 
-    /** Only the tabs have *Now*. */
+    /** The bar's button would open the card that is on the screen already. */
     @Test
-    fun theQueueStandsInForThePlayersTab() {
+    fun whatPlaysHasAnEntryOfItsOwn() {
         size = DpSize(411.dp, 923.dp)
         open()
         compose.onAllNodes(now).onFirst().performClick()
         size = tablet
-        compose.waitForIdle()
-        assertEquals(1, count(hasText("Queue") and isSelectable() and isSelected()))
+        compose.waitFor("Music volume")
+        assertEquals(1, count(now and isSelected()))
+        assertEquals("no button on the screen with the card", 0, count(player))
+        compose.onAllNodes(artists).onFirst().performClick()
+        compose.waitForNo("Music volume")
+        assertEquals("and one on every other screen", 1, count(player))
     }
 
     /** The bar is on every screen, so nothing on it ends a song. The transport is on two screens alone. */

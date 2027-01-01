@@ -65,8 +65,7 @@ val hasRoomForSidebar: Boolean
         !largeText
 
 /**
- * An entry of the sidebar. The three lists of the Songs tab are entries of their own, and there is none for
- * the player, which stands along the bottom.
+ * An entry of the sidebar. The three lists of the Songs tab are entries of their own.
  */
 sealed interface SidebarEntry {
     @get:DrawableRes
@@ -96,16 +95,14 @@ sealed interface SidebarEntry {
         fun of(tabs: List<AppTab>): List<SidebarEntry> = tabs.flatMap { tab ->
             when (tab) {
                 AppTab.Songs -> BrowseMode.entries.map(::Songs)
-                AppTab.Now -> emptyList()
-                AppTab.Queue, AppTab.Host, AppTab.Setup -> listOf(Screen(tab))
+                AppTab.Now, AppTab.Queue, AppTab.Host, AppTab.Setup -> listOf(Screen(tab))
             }
         }
 
-        /** The entry of the screen that is shown. The queue stands in for *Now*, which only the tabs have. */
+        /** The entry of the screen that is shown. */
         fun shown(tab: AppTab, list: BrowseMode): SidebarEntry = when (tab) {
             AppTab.Songs -> Songs(list)
-            AppTab.Now -> Screen(AppTab.Queue)
-            AppTab.Queue, AppTab.Host, AppTab.Setup -> Screen(tab)
+            AppTab.Now, AppTab.Queue, AppTab.Host, AppTab.Setup -> Screen(tab)
         }
     }
 }
@@ -196,7 +193,7 @@ fun PlayerAlong(store: RemoteStore, open: () -> Unit) {
         now.nowPlaying(words, store.queue.firstOrNull()),
         (store.position ?: now.position).shown(words),
         openLabel = words("native-player-show"),
-        open = open,
+        open = open.takeIf { store.tab != AppTab.Now },
         windowInsets = barInsets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
     )
 }
