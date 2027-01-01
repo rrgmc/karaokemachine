@@ -27,9 +27,6 @@ class FindASongTest {
 
     @get:Rule val rules: RuleChain = RuleChain.outerRule(compose).around(bench)
 
-    /** The mark on the *Now* tab of a phone, and the sentence in the player's place beside a sidebar. */
-    private val away = hasText("!") or says("retrying")
-
     // The double's songs are called by their numbers, from 1001.
 
     @Test
@@ -48,12 +45,19 @@ class FindASongTest {
         compose.waitFor("Song 1042, ")
 
         bench.road.cut()
-        compose.waitFor(away, seconds = 40)
+        compose.waitUntil("the machine is away", 40_000) { saysAway() }
         compose.onNode(hasSetTextAction()).performTextReplacement("Song 1047")
         compose.waitFor("Song 1047, ")
 
         bench.road.mend()
-        compose.waitForNo(away, seconds = 40)
+        compose.waitUntil("the machine is back", 40_000) { !saysAway() }
+    }
+
+    /** By the sentence in the player's place beside a sidebar, and by the mark on the *Now* tab of a phone. */
+    private fun saysAway(): Boolean {
+        // A tab speaks its name alone, so the mark is only in the unmerged tree.
+        val mark = compose.onAllNodes(hasText("!"), useUnmergedTree = true)
+        return (compose.onAllNodes(says("retrying")).fetchSemanticsNodes() + mark.fetchSemanticsNodes()).isNotEmpty()
     }
 
     /** The list goes on by itself, and opens again at the same row, with the machine off. */
