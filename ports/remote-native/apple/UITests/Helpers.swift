@@ -83,6 +83,12 @@ struct Machine {
         try await queueSongs(by: "arrival", logIn("/admin/login", "test-owner"))
     }
 
+    /// Ends the evening that a stopped test left behind. In it a second song waits, and is not queued.
+    func endAnEveningLeftBehind() async throws {
+        let rules = try await call("GET", "/singers/rules")
+        if rules["queue_order"] as? String == "turns" { try await endTheEvening() }
+    }
+
     private func queueSongs(by order: String, _ owner: String) async throws {
         var rules = try await call("GET", "/singers/rules")
         rules["queue_order"] = order

@@ -5,11 +5,11 @@ import XCTest
 final class SingASong: XCTestCase {
     private let app = XCUIApplication()
 
-    func testASongIsQueuedMovedAndRemoved() throws {
-        guard let machine = ProcessInfo.processInfo.environment["MACHINE"] else {
-            throw XCTSkip("no MACHINE -- run task test:ios:remote-native")
-        }
+    func testASongIsQueuedMovedAndRemoved() async throws {
+        let evening = try Machine.fromEnvironment()
+        let machine = evening.address
         continueAfterFailure = false
+        try await evening.endAnEveningLeftBehind()
         app.launchArguments = [
             "-folder", "sing-a-song-\(UUID().uuidString)", "-AppleLanguages", "(en)", "-machine", machine,
         ]
