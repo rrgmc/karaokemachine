@@ -49,99 +49,32 @@ struct NoticeBanner: View {
     }
 }
 
-/// The strip across the top while the machine does not answer.
-struct ConnectionStrip: View {
-    enum State: Equatable {
-        /// The first seconds. Most gaps end here, so it raises no alarm.
-        case trying(String)
-        case lost(reason: String, detail: String?)
-    }
-
-    let state: State
-
-    var body: some View {
-        Group {
-            switch state {
-            case .trying(let text):
-                HStack(spacing: 8) {
-                    ProgressView().controlSize(.small)
-                    Text(verbatim: text)
-                }
-                .foregroundStyle(Color(.textDim))
-            case .lost(let reason, let detail):
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(verbatim: reason).foregroundStyle(Color(.alert)).fontWeight(.medium)
-                    if let detail { Text(verbatim: detail).foregroundStyle(Color(.text)) }
-                }
-            }
-        }
-        .font(.detail)
-        .fixedSize(horizontal: false, vertical: true)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(ground, ignoresSafeAreaEdges: [.top, .horizontal])
-        .overlay(alignment: .bottom) { Rectangle().fill(line).frame(height: 1) }
-        .accessibilityElement(children: .combine)
-    }
-
-    private var ground: Color {
-        switch state {
-        case .trying: Color(.screen)
-        case .lost: Color(.alertSoft)
-        }
-    }
-
-    private var line: Color {
-        switch state {
-        case .trying: Color(.divider)
-        case .lost: Color(.alert)
-        }
-    }
-}
-
 extension View {
-    /// Both banners, over a whole screen. The strip pushes the screen down, because it can stay for
-    /// long; the notice covers the top for its few seconds, and a touch passes through it.
-    func banners(connection: ConnectionStrip.State?, notice: Notice?) -> some View {
-        modifier(Banners(connection: connection, notice: notice))
-    }
+    /// The notice, over a whole screen. It covers the top for its few seconds, and a touch passes through it.
+    func banner(_ notice: Notice?) -> some View { modifier(Banner(notice: notice)) }
 }
 
-private struct Banners: ViewModifier {
-    let connection: ConnectionStrip.State?
+private struct Banner: ViewModifier {
     let notice: Notice?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
-        // Above the screen and not an inset of it: a list under a navigation title does not follow an inset
-        // that grows with the text, and the strip would cover the title.
-        VStack(spacing: 0) {
-            if let connection { ConnectionStrip(state: connection) }
-            content
-        }
-        .overlay(alignment: .top) {
-            if let notice {
-                NoticeBanner(notice: notice)
-                    .accessibilityIdentifier("notice")
-                    .padding(.horizontal, 14)
-                    .padding(.top, 8)
-                    .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
-                    .allowsHitTesting(false)
+        content
+            .overlay(alignment: .top) {
+                if let notice {
+                    NoticeBanner(notice: notice)
+                        .accessibilityIdentifier("notice")
+                        .padding(.horizontal, 14)
+                        .padding(.top, 8)
+                        .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
+                        .allowsHitTesting(false)
+                }
             }
-        }
-        .animation(.easeOut(duration: 0.25), value: notice)
-        .animation(.easeOut(duration: 0.25), value: connection)
-        .onChange(of: notice, initial: true) { announce(notice?.text) }
-        .onChange(of: connection, initial: true) {
-            if case .lost(let reason, _) = connection { announce(reason) }
-        }
-    }
-
-    private func announce(_ text: String?) {
-        guard let text else { return }
-        AccessibilityNotification.Announcement(text).post()
+            .animation(.easeOut(duration: 0.25), value: notice)
+            .onChange(of: notice, initial: true) {
+                if let notice { AccessibilityNotification.Announcement(notice.text).post() }
+            }
     }
 }
 
@@ -155,9 +88,9 @@ struct BannerSamples: View {
                 level: .now))
             NoticeBanner(notice: .init(text: "The queue is full.", level: .alert))
             NoticeBanner(notice: .init(text: "Você está cantando como Marina."))
-            ConnectionStrip(state: .trying("Reconnecting…"))
-            ConnectionStrip(state: .lost(
-                reason: "A máquina de karaokê não está acessível.", detail: "tentando karaoke.example:8177"))
+            PlayerAwayBar(gap: .trying("Reconnecting…"))
+            PlayerAwayBar(gap: .lost(
+                reason: "A máquina de karaokê não está respondendo.", detail: "tentando Sala de Estar"))
         }
     }
 }
@@ -167,8 +100,6 @@ struct BannerSamples: View {
 #Preview("Largest text") { BannerSamples().sample(.largest) }
 #Preview("On a screen") {
     ScrollView { SongRowSamples().padding() }
-        .banners(
-            connection: .lost(reason: "The karaoke machine cannot be reached.", detail: nil),
-            notice: .init(text: "Queued: Paper Lanterns", level: .good))
+        .banner(.init(text: "Queued: Paper Lanterns", level: .good))
 }
 #endif

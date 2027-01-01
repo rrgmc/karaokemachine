@@ -38,10 +38,6 @@ struct BrowseListView<Header: View>: View {
         #endif
         .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
         .onChange(of: width) { list.scroll.hold() }
-        #if os(iOS)
-        // On the Mac the player bar says it, and nothing moves.
-        .onChange(of: store.strip) { list.scroll.stay() }
-        #endif
     }
 
     /// A Mac's title bar has a line under it, and no room of its own.

@@ -29,9 +29,11 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import com.rrgmc.karaokemachine.remotenative.core.Update
 import com.rrgmc.karaokemachine.remotenative.core.Words
 import com.rrgmc.karaokemachine.remotenative.host.HostModel
 import com.rrgmc.karaokemachine.remotenative.stage.FakeSession
+import com.rrgmc.karaokemachine.remotenative.stage.Made
 import com.rrgmc.karaokemachine.remotenative.stage.Stage
 import com.rrgmc.karaokemachine.remotenative.theme.RemoteTheme
 import kotlinx.coroutines.Dispatchers
@@ -143,6 +145,40 @@ class LayoutTest {
             assertEquals(tab, 1, count(SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, tab)))
             assertEquals("$tab stands on its tab alone", 1, count(hasText(tab)))
         }
+    }
+
+    /** It says so once over the list, and after that on the tab that can do something about it. */
+    @Test
+    fun aMachineThatGoesAwayMovesNothingOnAPhone() {
+        size = DpSize(411.dp, 923.dp)
+        open()
+        compose.runOnUiThread { store.show(AppTab.Songs) }
+        compose.waitForIdle()
+        fun box() = compose.onAllNodes(hasSetTextAction()).onFirst().fetchSemanticsNode().boundsInRoot
+        val before = box()
+        goAway()
+        compose.waitFor("Try again")
+        assertEquals(before, box())
+        val marks = compose.onAllNodes(hasText("!"), useUnmergedTree = true).fetchSemanticsNodes()
+        assertEquals("the mark on the tab", 1, marks.size)
+        compose.onAllNodes(now).onFirst().performClick()
+        compose.waitFor("retrying Living Room")
+        compose.runOnUiThread { store.take(Update.Connection(Made.home)) }
+        compose.waitForNo("Try again")
+    }
+
+    @Test
+    fun aMachineThatGoesAwayIsSaidInThePlayersPlaceOnATablet() {
+        open()
+        compose.runOnUiThread { store.show(AppTab.Songs) }
+        goAway()
+        compose.waitFor("retrying Living Room")
+        assertEquals("no snackbar says it a second time", 0, count(hasText("Try again")))
+    }
+
+    private fun goAway() {
+        compose.runOnUiThread { store.take(Update.Connection(Made.gone)) }
+        compose.waitUntil("it is away", 10_000) { store.awayReason != null }
     }
 
     @Test

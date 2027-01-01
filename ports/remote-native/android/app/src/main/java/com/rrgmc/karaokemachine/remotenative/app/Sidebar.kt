@@ -40,7 +40,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.rrgmc.karaokemachine.remotenative.R
 import com.rrgmc.karaokemachine.remotenative.core.BrowseMode
+import com.rrgmc.karaokemachine.remotenative.pieces.MachineGap
 import com.rrgmc.karaokemachine.remotenative.pieces.Mark
+import com.rrgmc.karaokemachine.remotenative.pieces.PlayerAwayBar
 import com.rrgmc.karaokemachine.remotenative.pieces.PlayerBar
 import com.rrgmc.karaokemachine.remotenative.pieces.RoundButton
 import com.rrgmc.karaokemachine.remotenative.pieces.largeText
@@ -183,18 +185,22 @@ private fun RemoteStore.countAt(entry: SidebarEntry): Int? =
 private val barInsets: WindowInsets
     @Composable get() = WindowInsets.systemBars.union(WindowInsets.displayCutout)
 
-/** The player along the bottom, while there is a machine to play on. */
+/** The player along the bottom. While there is no machine to play on, its place says so, and no list changes its height. */
 @Composable
 fun PlayerAlong(store: RemoteStore, open: () -> Unit) {
-    val now = store.now ?: return
-    if (store.reach != RemoteStore.Reach.Here) return
+    val now = store.now
     val words = store.words
+    val insets = barInsets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
+    if (store.reach != RemoteStore.Reach.Here || now == null) {
+        PlayerAwayBar(store.gap ?: MachineGap.Trying(words("reconnecting")), insets)
+        return
+    }
     PlayerBar(
         now.nowPlaying(words, store.queue.firstOrNull()),
         (store.position ?: now.position).shown(words),
         openLabel = words("native-player-show"),
         open = open.takeIf { store.tab != AppTab.Now },
-        windowInsets = barInsets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
+        windowInsets = insets,
     )
 }
 

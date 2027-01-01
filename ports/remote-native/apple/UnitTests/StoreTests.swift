@@ -64,31 +64,31 @@ final class StoreTests: XCTestCase {
         await session.tell(.connection(connection: gone))
         await session.tell(.connection(connection: home))
         try? await Task.sleep(for: .milliseconds(160))
-        XCTAssertNil(store.strip)
+        XCTAssertNil(store.gap)
     }
 
-    func testTheStripIsRedAndThenQuiet() async {
+    func testAMachineThatIsGoneIsReportedAndThenQuiet() async {
         let session = FakeSession()
         let store = await opened(session, waits: .init(trying: .milliseconds(20), lost: .milliseconds(60)))
         await session.tell(.connection(connection: gone))
-        await eventually("red") {
-            store.strip
-                == .lost(reason: "The karaoke machine is not answering.", detail: "retrying 192.168.1.5:8177")
+        await eventually("reported") {
+            store.gap
+                == .lost(reason: "The karaoke machine is not answering.", detail: "retrying Living Room")
         }
-        await eventually("quiet") { store.strip == .trying("Reconnecting…") }
+        await eventually("quiet") { store.gap == .trying("Reconnecting…") }
         await session.tell(.connection(connection: home))
-        XCTAssertNil(store.strip)
+        XCTAssertNil(store.gap)
     }
 
-    func testComingBackHidesAnOldStripAndTriesAgain() async {
+    func testComingBackHidesAnOldReportAndTriesAgain() async {
         let session = FakeSession()
         let store = await opened(session, waits: .init(trying: .milliseconds(20)))
         await session.tell(.connection(connection: gone))
-        await eventually("a strip") { store.strip != nil }
+        await eventually("a report") { store.gap != nil }
         store.resume()
-        XCTAssertNil(store.strip)
+        XCTAssertNil(store.gap)
         XCTAssertEqual(session.resumes, 1)
-        await eventually("the strip again, for the machine is still away") { store.strip != nil }
+        await eventually("the report again, for the machine is still away") { store.gap != nil }
     }
 
     func testANewerSentenceTakesThePlaceOfTheOldOne() async {

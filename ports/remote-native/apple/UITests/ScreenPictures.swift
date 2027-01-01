@@ -57,7 +57,7 @@ final class ScreenPictures: XCTestCase {
             try save("evening-queue")
             app.launchArguments = arguments + ["-stage", "lost"]
             launch()
-            // The strip waits for five seconds.
+            // A machine is called away after five seconds.
             try await Task.sleep(for: .seconds(6))
             try save("lost")
         }

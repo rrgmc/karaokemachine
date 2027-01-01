@@ -12,7 +12,8 @@ struct MachineAway: View {
         ScrollView {
             if store.reach == .lost {
                 EmptyState(
-                    icon: .alert, message: words("banner-unreachable"), hint: words("native-lost-hint"),
+                    icon: .alert, message: store.lostReason,
+                    hint: [store.retrying, words("native-lost-hint")].compactMap { $0 }.joined(separator: "\n\n"),
                     offer: .init(title: words("native-try-again")) { store.resume() })
             } else {
                 LoadingState(

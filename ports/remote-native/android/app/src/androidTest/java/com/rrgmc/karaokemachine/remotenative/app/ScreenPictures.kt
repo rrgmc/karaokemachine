@@ -214,7 +214,7 @@ class ScreenPictures {
             LaunchedEffect(stage) { stage.open(store, FakeSession(bench.words)) }
             RootView(store)
         }
-        // It searches after three seconds, and the strip waits for five.
+        // It searches after three seconds, and a machine is called away after five.
         compose.pass(6_000)
         val name = when (stage) {
             Stage.Lost -> "lost"

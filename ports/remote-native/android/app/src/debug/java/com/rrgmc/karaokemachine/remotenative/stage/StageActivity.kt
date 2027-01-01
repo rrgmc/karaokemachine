@@ -55,7 +55,7 @@ enum class Stage(val open: suspend (RemoteStore, FakeSession) -> Unit) {
         session.tell(Update.Copying(CopyProgress.Failed(Said(Tone.BAD, "That did not work. Try again."))))
     }),
 
-    /** On the Queue tab. The strip is red after five seconds. */
+    /** On the Queue tab. It is said after five seconds. */
     Lost({ store, session ->
         session.isCopied = true
         store.open { session }

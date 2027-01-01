@@ -190,7 +190,7 @@ final class ListWindowTests: XCTestCase {
         XCTAssertEqual(list.scroll.top, ListScroll.header)
     }
 
-    /// The strip above the list takes its room. No row becomes higher or lower.
+    /// The buttons turn gray in their places. No row becomes higher or lower.
     func testNoRowChangesWhenTheMachineGoesAndComesBack() async throws {
         let (store, list) = try await open(at: 68)
         store.showExtras(true)
@@ -217,24 +217,6 @@ final class ListWindowTests: XCTestCase {
         XCTAssertEqual(list.scroll.top, 68)
         let back = try await heights(online: true)
         XCTAssertEqual(back, here)
-    }
-
-    /// What the system does now and then on an iPad, when it measures the rows above. Only half a row, so that
-    /// no other row is the one at the top.
-    func testAListThatTheStripMovedGoesBack() async throws {
-        let (store, list) = try await open(at: 68)
-        await store.changed(update: .now(now: Samples.now(online: false)))
-        let view = try systemList()
-        // Not the offset: it changes with the heights that are measured above.
-        func place() -> CGFloat? {
-            view.layoutAttributesForItem(at: IndexPath(item: 69, section: 0)).map { $0.frame.minY - view.contentOffset.y }
-        }
-        let before = try XCTUnwrap(place())
-        list.scroll.stay()
-        view.contentOffset.y -= 40
-        try await Task.sleep(for: .milliseconds(700))
-        XCTAssertEqual(try XCTUnwrap(place()), before, accuracy: 1)
-        XCTAssertEqual(list.scroll.top, 68)
     }
 
     // MARK: The system's list

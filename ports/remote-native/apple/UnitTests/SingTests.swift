@@ -240,7 +240,7 @@ final class SingTests: XCTestCase {
             hasSongBook: false)
         await session.tell(.connection(connection: gone))
         XCTAssertEqual(store.reach, .here, "a short silence changes nothing")
-        await eventually("lost with the strip") { store.reach == .lost && store.strip != nil }
+        await eventually("lost, and reported") { store.reach == .lost && store.gap != nil }
         store.resume()
         XCTAssertEqual(store.reach, .trying, "an old song is not shown while it is tried again")
         await session.tell(.connection(connection: home))

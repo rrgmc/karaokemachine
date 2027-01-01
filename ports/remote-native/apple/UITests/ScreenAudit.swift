@@ -68,7 +68,7 @@ final class ScreenAudit: XCTestCase {
         for stage in ["looking", "several", "denied", "copying", "lost"] {
             app.launchArguments = ["-AppleLanguages", "(en)", "-stage", stage]
             app.launch()
-            // The first start searches after three seconds, and the strip waits for five.
+            // The first start searches after three seconds, and a machine is called away after five.
             try await Task.sleep(for: .seconds(6))
             try app.audit("stage \(stage)")
         }

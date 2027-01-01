@@ -1,3 +1,4 @@
+import KmRemoteNative
 import SwiftUI
 
 /// The whole app: the first start until this device holds a song list, and the tabs from then on.
@@ -25,11 +26,7 @@ struct RootView: View {
         content
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Color(.screen))
-            .banners(
-                // The first start says it on the screen itself.
-                connection: store.phase == .open && store.hasSongs && !hasPlayerBar ? store.strip : nil,
-                notice: store.notice
-            )
+            .banner(store.notice)
             .environment(store)
             .environment(screens)
             .onChange(of: scene) { before, _ in
@@ -52,15 +49,6 @@ struct RootView: View {
         case .open:
             if isWide { SidebarLayout(store: store, screens: screens) } else { Tabs(store: store, screens: screens) }
         }
-    }
-
-    /// Whether the player bar always stands, and says what the strip says.
-    private var hasPlayerBar: Bool {
-        #if os(macOS)
-        true
-        #else
-        false
-        #endif
     }
 
     /// Whether there is room for the sidebar. An iPad in a narrow split window has the tabs of a phone, and
@@ -86,10 +74,24 @@ private struct Tabs: View {
             ForEach(store.tabs, id: \.self) { tab in
                 tab.screen(screens)
                     .tabItem { Label { Text(verbatim: tab.title(store.words)) } icon: { Image(tab.icon) } }
-                    .badge(tab == .queue ? store.queueCount : 0)
+                    .badge(badge(tab))
                     .tag(tab)
             }
         }
         .tint(Color(.action))
+        .onChange(of: store.awayReason != nil) { _, isAway in
+            // Once. The other screens have nothing else to show, and say it themselves.
+            guard isAway, store.tab == .songs || store.tab == .setup else { return }
+            store.say(Said(tone: .info, text: store.lostReason))
+        }
+    }
+
+    private func badge(_ tab: AppTab) -> Text? {
+        switch tab {
+        case .queue where store.queueCount > 0: Text(verbatim: "\(store.queueCount)")
+        // The screen behind this tab says why, and can try again.
+        case .now where store.awayReason != nil: Text(verbatim: "!")
+        default: nil
+        }
     }
 }

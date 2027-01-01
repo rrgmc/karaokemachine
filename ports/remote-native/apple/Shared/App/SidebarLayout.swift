@@ -143,9 +143,8 @@ struct SidebarLayout: View {
         if store.reach == .here, let now = store.now {
             player(now)
         } else {
-            #if os(macOS)
-            PlayerAwayBar()
-            #endif
+            // In its place, so that no list changes its height when the machine goes and comes.
+            PlayerAwayBar(gap: store.gap ?? .trying(store.words("reconnecting")))
         }
     }
 
@@ -160,41 +159,6 @@ struct SidebarLayout: View {
 }
 
 #if os(macOS)
-/// What stands in the player bar's place while there is nothing to play on: the strip that a phone has at
-/// the top. **There it would push the title bar's own controls down**, and a window that kept no bar would
-/// change the height of its lists each time the machine goes away.
-private struct PlayerAwayBar: View {
-    @Environment(RemoteStore.self) private var store
-
-    var body: some View {
-        let state = store.strip ?? .trying(store.words("reconnecting"))
-        HStack(spacing: 12) {
-            switch state {
-            case .trying(let text):
-                ProgressView().controlSize(.small)
-                Text(verbatim: text).foregroundStyle(Color(.textDim))
-            case .lost(let reason, let detail):
-                Mark(.alert, size: 24).foregroundStyle(Color(.alert))
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: reason).fontWeight(.semibold).foregroundStyle(Color(.text))
-                    if let detail { Text(verbatim: detail).font(.detail).foregroundStyle(Color(.textDim)) }
-                }
-            }
-        }
-        .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
-        .padding(.horizontal, 16)
-        .background(Color(.raised))
-        .overlay(alignment: .top) { RowLine() }
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("player-away")
-        .onChange(of: store.strip, initial: true) {
-            if case .lost(let reason, _) = store.strip {
-                AccessibilityNotification.Announcement(reason).post()
-            }
-        }
-    }
-}
-
 /// The way to the Settings window for somebody who does not look in the menu bar.
 private struct SetupLink: View {
     let title: String
@@ -282,7 +246,7 @@ private struct PlayerSheet: View {
                 }
         }
         // A sheet stands over the app's banners.
-        .banners(connection: nil, notice: store.notice)
+        .banner(store.notice)
         #if os(macOS)
         .frame(minWidth: 480, minHeight: 480)
         #endif

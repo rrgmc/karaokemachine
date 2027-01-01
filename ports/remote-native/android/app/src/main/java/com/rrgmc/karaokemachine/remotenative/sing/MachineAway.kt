@@ -27,8 +27,8 @@ fun MachineAway() {
         if (store.reach == Reach.Lost) {
             EmptyState(
                 R.drawable.icon_alert,
-                words("banner-unreachable"),
-                hint = words("native-lost-hint"),
+                store.lostReason,
+                hint = listOfNotNull(store.retrying, words("native-lost-hint")).joinToString("\n\n"),
                 offer = Offer(words("native-try-again"), store::tryAgain),
             )
         } else {

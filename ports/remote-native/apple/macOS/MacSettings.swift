@@ -30,7 +30,7 @@ struct MacSettings: View {
         }
         .frame(width: Self.size.width, height: Self.size.height)
         .background(Color(.screen))
-        .banners(connection: nil, notice: store.notice)
+        .banner(store.notice)
         .tint(Color(.action))
         .environment(store)
     }
