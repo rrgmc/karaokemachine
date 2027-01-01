@@ -1,0 +1,22 @@
+KaraokeMachine plays karaoke songs that people add themselves. It starts without songs, so please install the included sample songs first. No account and no other device is needed.
+
+HOW TO TRY IT
+1. When the app first starts, it asks whether to download a recommended sound bank of 238 MB. You can tap "Not now": the app works without it.
+2. On the start screen, tap "Add sample songs". It installs 17 songs that come with the app.
+3. Tap 6765001 on the number pad, then OK. "Sing It Out Loud" starts, with its lyrics on the screen. The other songs are 6765002 to 6765017.
+4. Tap the screen while a song plays to see the controls: pause, skip, tempo, guide melody, song list, queue and menu.
+5. In the song list, tap Queue beside a song to add it to the queue.
+
+REQUESTS FROM A PHONE (optional)
+Scan the QR code on the start screen with a phone on the same Wi-Fi network. The song list opens in its browser. The page for the owner's settings asks for the PIN shown on the same screen.
+
+ADDING SONGS
+Menu > Install packages opens the Files app, to choose a .kmpkg file. People make these files on a computer from songs that they have the right to use. The app does not sell, stream or offer songs for download.
+
+THE SAMPLE SONGS
+"Sing It Out Loud" was made for this project. The other 16 are public domain Christmas carols.
+
+PERMISSION
+Local network: so that phones on the same network can open the song list.
+
+There are no accounts, purchases, ads or tracking. The app is always in landscape.

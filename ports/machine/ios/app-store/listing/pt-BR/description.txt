@@ -1,0 +1,37 @@
+O KaraokeMachine transforma o seu iPhone ou iPad em uma máquina de karaokê. Ele toca as suas próprias músicas de karaokê, mostra a letra em tela cheia e destaca cada sílaba no tempo da música.
+
+EXPERIMENTE ANTES
+O aplicativo começa sem músicas. Toque em "Adicionar músicas de exemplo" para instalar 17: 16 canções de Natal em domínio público e "Sing It Out Loud", uma música feita para o KaraokeMachine. Todas são em inglês. Você pode removê-las quando quiser.
+
+AS SUAS MÚSICAS
+O aplicativo não vende nem transmite músicas. Você adiciona as suas em pacotes (arquivos .kmpkg), pelo app Arquivos. Você cria um pacote no computador, com as ferramentas do KaraokeMachine, a partir de músicas que tem o direito de usar:
+• arquivos MIDI de karaokê
+• pares MP3+G
+• vídeos de karaokê
+• músicas UltraStar e LRC
+
+PARA CANTAR
+• Letra preenchida sílaba por sílaba
+• Mude o tom e o andamento, e silencie a melodia guia
+• Fila com os nomes dos cantores e um aviso antes de cada música
+• Fotos atrás da letra, com as suas próprias imagens se você quiser
+
+PEDIDOS DE QUALQUER CELULAR
+• Leia o QR code da tela com um celular na mesma rede Wi-Fi. A lista de músicas abre no navegador dele, sem instalar nada.
+• As músicas tocam na ordem dos pedidos, ou os cantores se revezam.
+• Você escolhe o que o celular de um convidado pode fazer: só olhar, pedir músicas ou controlar a reprodução.
+
+SOM
+• As músicas MIDI tocam com um banco de sons que vem no aplicativo.
+• Na primeira vez que abre, o aplicativo pergunta se deve baixar um banco de sons maior, recomendado, de cerca de 240 MB. Você também pode fazer isso depois.
+• Você pode escolher outro banco de sons ou adicionar o seu arquivo .sf2.
+
+BOM SABER
+• A tela fica sempre na horizontal.
+• O aplicativo toca sem conexão com a internet, com ou sem o banco de sons maior. Os celulares que pedem músicas precisam estar na mesma rede local.
+• Os microfones não são ligados ao aplicativo. Use uma mesa de som ou uma caixa com entrada de microfone.
+
+PRIVACIDADE
+Sem conta, sem anúncios, sem rastreamento.
+
+Em português do Brasil e inglês. O KaraokeMachine tem código aberto: https://github.com/rrgmc/karaokemachine
