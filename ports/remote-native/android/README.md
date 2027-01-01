@@ -19,6 +19,14 @@ Studio** (`NOAPP=1`), because the app does not compile without the Kotlin bindin
 A release is signed with the key that `KM_ANDROID_KEYSTORE` names, like the other Android apps, and
 with the debug key when nothing names one.
 
+**After a change of a dependency, write the list for the Licenses page again.** The unit tests fail until
+then:
+
+```sh
+tools/port/gradle.sh ports/remote-native/android libraries
+task licenses
+```
+
 ## What is where
 
 | Path | Holds |
@@ -26,7 +34,7 @@ with the debug key when nothing names one.
 | `gradle/libs.versions.toml` | every version, for the app and for the Kotlin test of the bindings |
 | `app/src/main/.../app/` | the frame: the store, the tabs, the sidebar with the player bar, the snackbar, the words, the multicast lock, the network permission, and what the web-based remote left |
 | `app/src/main/.../screens/` | the screens of the tabs, except Songs |
-| `app/src/main/.../machine/`, `songs/`, `sing/`, `host/` | what the screens are made of: the machine and the language, the lists, singing, and the host's evening |
+| `app/src/main/.../machine/`, `songs/`, `sing/`, `host/` | what the screens are made of: the machine, the language, newer releases and the licenses, the lists, singing, and the host's evening |
 | `app/src/main/.../favorites/` | the star's sheet, the share of a folder with its camera, and the backup |
 | `app/src/main/.../pieces/` | the buttons, rows, filters, notices, player and states that every screen is made of |
 | `app/src/main/.../theme/` | the theme, over the generated `Palette.kt` |
@@ -35,6 +43,7 @@ with the debug key when nothing names one.
 | `app/src/debug/.../stage/` | a made-up session, the moments that are hard to bring about, and `TryActivity` |
 | `app/src/testDebug/`, `app/src/test/` | the tests of the store, the lists and the pieces, with no device |
 | `app/src/androidTest/` | the tests on a device |
+| `libraries.txt` | what Maven puts in a release, for the Licenses page. Gradle writes it |
 | `app/build/generated/km/`, `app/src/main/jniLibs/` | the Kotlin bindings and the Rust core. The build script writes them, and git ignores them |
 
 ## The frame, and how a screen joins it

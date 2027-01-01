@@ -196,10 +196,11 @@ tools/port/remote-native/apple/mac-test.sh --pictures <folder>              # an
 **No test opens a window on the screen**, so somebody can go on using the Mac. The panels for files, the
 camera and the search on the network ask the system for something, so they are tried by hand.
 
-To start it with a machine and a folder that you choose:
+To start it with a machine and a folder that you choose. **Without `-g`**: an app that macOS opens in the
+background gets no window, and the session opens with the window.
 
 ```sh
-open -g "ports/remote-native/apple/build/dd/Build/Products/Debug/KM Native.app" \
+open "ports/remote-native/apple/build/dd/Build/Products/Debug/KM Native.app" \
   --args -machine 127.0.0.1:8177 -folder "$PWD/local/km-native"
 ```
 

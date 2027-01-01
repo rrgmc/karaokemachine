@@ -204,8 +204,8 @@ that Play Console offers. Copies from Google Play and from GitHub then install o
 Google generates a new key instead, somebody who changes from one to the other has to uninstall
 first, which deletes the favorites.
 
-**A copy that Google Play installed never checks for a new version.** `MainActivity.installer()` asks
-Android who installed the app. For `com.android.vending` the app sends no request and shows no
+**A copy that Google Play installed never checks for a new version.** The app asks
+Android who installed it. For `com.android.vending` the app sends no request and shows no
 notice. To see that, install with that name and look at the **Setup** tab. It then has no
 **Newer versions** card:
 
@@ -275,9 +275,12 @@ contains:
 | Kotlin and its coroutines | Apache 2.0 | on the Licenses page |
 | ZXing, which reads the QR codes | Apache 2.0 | on the Licenses page |
 | JNA, which calls the Rust core | Apache 2.0 or LGPL 2.1, at our choice: Apache 2.0 | on the Licenses page |
+| libffi, in JNA, and libyuv, in CameraX | MIT, and BSD with 3 clauses | on the Licenses page |
 | Rust crates | the licenses that [`deny.toml`](../../../deny.toml) allows | on the Licenses page |
 
-The Licenses page shows the text of each license: open **Setup**, then **Licenses** at the foot.
+The Licenses page shows the text of each license: open **Setup**, then **Licenses** at the foot. It also
+names the smaller libraries that these bring. The whole list from Maven is
+[`libraries.txt`](../../remote-native/android/libraries.txt).
 
 ## What has actually been run, and what has not
 

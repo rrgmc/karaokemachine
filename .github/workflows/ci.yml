@@ -151,16 +151,16 @@ jobs:
             read:
               - '{tools/dev/ci-version-bump.sh,tools/dev/km-*/**,tools/port/ndk.sh,tools/port/gradle.sh,tools/port/apk-pages.sh,tools/port/android-version.gradle,tools/port/machine/android/build.sh,tools/port/machine/android/ffmpeg.sh,tools/port/remote/android/build.sh,tools/setup/ffmpeg-pin.sh,tools/dev/remote/**,ports/machine/android/app/src/main/res/xml/**,tools/dist/portable-settings.example.json,tools/platform/linux/apt-deps.sh,tools/platform/linux/grub-appliance-edit.sh,LICENSE-APACHE,LICENSE-MIT}'
             deps:
-              - '{**/Cargo.toml,**/Cargo.lock,deny.toml,.cargo/**,**/*LICENSE*,crates/platform/km-licenses/**,tools/dev/licenses.py,tools/setup/ffmpeg-pin.sh,rust-toolchain.toml,.github/workflows/ci.yml}'
+              - '{**/Cargo.toml,**/Cargo.lock,deny.toml,.cargo/**,**/*LICENSE*,crates/platform/km-licenses/**,ports/remote-native/android/libraries.txt,ports/remote-native/apple/project.yml,tools/dev/licenses.py,tools/setup/ffmpeg-pin.sh,rust-toolchain.toml,.github/workflows/ci.yml}'
             assets:
               - '{tools/cmd/assets/**,rust-toolchain.toml,.github/workflows/ci.yml}'
             android:
               - '{crates/**/*android*,crates/**/android/**,ports/*/android/app/build.gradle,tools/port/ndk.sh,tools/port/gradle.sh,tools/port/apk-pages.sh,tools/port/android-version.gradle,tools/port/machine/android/build.sh,tools/port/remote/android/build.sh,tools/port/machine/android/ffmpeg.sh,tools/setup/ffmpeg-pin.sh,**/Cargo.toml,**/Cargo.lock,rust-toolchain.toml,.github/workflows/ci.yml}'
             android-native:
-              - '{ports/remote-native/android/**,crates/remote/km-remote-native/**,crates/remote/km-remote-flows/**,crates/remote/km-remote-core/**,tools/port/remote-native/common.sh,tools/port/remote-native/android/**,tools/port/ndk.sh,tools/port/gradle.sh,tools/port/apk-pages.sh,tools/port/android-version.gradle,Cargo.toml,Cargo.lock,rust-toolchain.toml,.github/workflows/ci.yml}'
+              - '{ports/remote-native/android/**,crates/remote/km-remote-native/**,crates/remote/km-remote-flows/**,crates/remote/km-remote-core/**,crates/platform/km-licenses/**,crates/platform/km-updates/**,tools/port/remote-native/common.sh,tools/port/remote-native/android/**,tools/port/ndk.sh,tools/port/gradle.sh,tools/port/apk-pages.sh,tools/port/android-version.gradle,Cargo.toml,Cargo.lock,rust-toolchain.toml,.github/workflows/ci.yml}'
               - '!**/*.md'
             apple:
-              - '{ports/remote-native/apple/**,ports/remote/ios/KaraokeRemote/Assets.xcassets/**,icon/km-remote.icns,crates/remote/km-remote-native/**,crates/remote/km-remote-flows/**,crates/remote/km-remote-core/**,tools/port/remote-native/common.sh,tools/port/remote-native/apple/build.sh,tools/port/remote-native/apple/core.sh,tools/port/remote-native/apple/mac-test.sh,rust-toolchain.toml,.github/workflows/ci.yml}'
+              - '{ports/remote-native/apple/**,ports/remote/ios/KaraokeRemote/Assets.xcassets/**,icon/km-remote.icns,crates/remote/km-remote-native/**,crates/remote/km-remote-flows/**,crates/remote/km-remote-core/**,crates/platform/km-licenses/**,crates/platform/km-updates/**,tools/port/remote-native/common.sh,tools/port/remote-native/apple/build.sh,tools/port/remote-native/apple/core.sh,tools/port/remote-native/apple/mac-test.sh,rust-toolchain.toml,.github/workflows/ci.yml}'
               - '!**/*.md'
 
       # Skipped when `read` moved: a change to this script, or to anything a build reads from a

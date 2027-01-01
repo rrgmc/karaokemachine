@@ -295,10 +295,10 @@ firewall rules, commands and favorites stay as they are.
 
 #### 10a. What the native apps still lack
 
-- [ ] The licenses of the libraries, font and artwork, as
+- [x] The licenses of the libraries, font and artwork, as
       [`The machine and the remote show the licenses of what is in them`](../decisions/interface.md#the-machine-and-the-remote-show-the-licenses-of-what-is-in-them)
       asks.
-- [ ] The notice about a newer release, with its switch and *Check now*. A copy from Google Play has
+- [x] The notice about a newer release, with its switch and *Check now*. A copy from Google Play has
       neither.
 
 #### 10b. Taking over the data

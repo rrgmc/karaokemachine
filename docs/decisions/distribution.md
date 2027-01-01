@@ -3170,7 +3170,9 @@ and that is the machine's. The remote's own setup program sits beside it on the 
 a card on its Setup tab. **Its switch is kept in `update-check.json`**, beside the bookkeeping,
 because the remote's preferences are cookies, one set per browser, and a daily check belongs to the
 installation. Every installed remote checks: the desktop window, the Android app and the iOS app,
-all three downloaded from the release page. The pages a machine serves to phones check nothing and
+all three downloaded from the release page. **The native remote apps do the same**, with the same code,
+words and bookkeeping file, through `km-remote-native`. Their card is at the end of Setup, and in the Mac's
+Settings window. The pages a machine serves to phones check nothing and
 draw no card.
 
 **A copy that Google Play installed checks nothing and offers nothing.** The store updates it, and
@@ -3180,6 +3182,11 @@ starts. `km_updates::updated_by_store` holds the one name that counts, `com.andr
 copy sends no request, not even for **Check now**, and shows no notice, card or switch. `GET /updates`
 says `"supported": false`. A copy from the release page or another installer keeps the check. An
 answer Android cannot give is read as "not from the store".
+
+**The native Android app does this when it opens its session**: `SessionConfig.installer` is the package
+name that Android gives. `Session.updates` then answers with nothing, so the screen has nothing to draw,
+and the other calls of the check do nothing. On iOS and the Mac the field stays empty, because the remote
+is in no store there.
 
 **A copy from the App Store or TestFlight is treated the same way.** iOS does not say who installed an
 app, and the app's own files do. A signed copy from the release page carries the provisioning profile
@@ -3193,6 +3200,9 @@ fetch unasked. **Check now** still works there, because somebody pressed it.
 `KM_NO_UPDATE_CHECK=0` in front of one command asks for the daily check back, and `KM_UPDATE_URL`
 points a run at a manifest of its own, a `file://` path included. Nothing an owner installs runs
 through cargo. Tests read a manifest on disk, never the network.
+
+**A debug build does not check on its own either.** An app that Xcode or Gradle starts on a device never
+sees those variables, and the tests start it often. A release is never a debug build.
 
 ## The appliance's machine comes first on a shared CPU
 
