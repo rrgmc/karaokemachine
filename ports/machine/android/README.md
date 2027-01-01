@@ -132,14 +132,15 @@ full description. `wc -m play/*/*.txt` counts them, with one more for the line e
 
 ### The forms in Play Console
 
-These answers follow from what the app does. **Bold** marks a choice that only the owner can make.
+These are the answers saved in Play Console. They follow from what the app does. **Bold** marks a
+choice that the owner made.
 
 | Form | Answer | Why |
 |---|---|---|
 | Privacy policy | <https://rrgmc.github.io/karaokemachine/docs/privacy.html>, and [`privacy-pt-BR.html`](https://rrgmc.github.io/karaokemachine/docs/privacy-pt-BR.html) for the Portuguese listing | The page covers every program in this repository. The app links to it: the setup page's sign-in, and **This machine**, beside the version |
-| App access | Everything is available without an account or special access. Give the instructions below | The app has no sign-in. The setup page asks for a PIN that the app shows on its own screen |
+| Sign in details (app access) | Yes, some functions are restricted. Give the instructions below | The app has no account. The setup page asks for a PIN that the app shows on its own screen. Sharing the instructions with Google's partner devices is off |
 | Ads | No | There is no advertising code |
-| Content rating | Category "All other app types". No to violence, sexuality, language, controlled substances and gambling. No to users interacting, sharing their location and buying digital goods | The app contains only sample songs: carols, and one made for this project. Requests and singers' names stay on the local network |
+| Content rating | Category "All other app types". Yes to online content. No to violence, sexuality, language, controlled substances, age-restricted products and cash rewards. No to users interacting, sharing their location and buying digital goods | The app can download the optional sound bank, which counts as online content. It contains only sample songs: carols, and one made for this project. Requests and singers' names stay on the local network. The result is the lowest rating, such as PEGI 3 |
 | Target audience | **13 and over** (13-15, 16-17, 18 and over) | Nothing in the app is made for children |
 | Data safety | No data collected, no data shared | The developer receives nothing. A download is a plain request with no user data. Singers' names and requests stay on the device and the local network |
 | Foreground service | None declared | The app plays only while it is on the screen |
@@ -148,21 +149,21 @@ These answers follow from what the app does. **Bold** marks a choice that only t
 | User-generated content | No | People add their own files for their own use. The app publishes nothing |
 | News, health, finance, government | No | |
 | App category | **Music & Audio** | |
-| Contact email | **The owner's choice; Google Play shows it to everybody** | |
+| Contact email | **Set in Play Console** | Google Play shows it to everybody |
+| Pictures made with AI | **The icon and the feature graphic have Google's label** | The screenshots show the real app, so they have none |
 | Android TV | **Optional.** The app has a television launcher and banner. It reaches televisions on Google Play only after the owner opts in, which needs television screenshots and a separate review | A phone listing works without it |
 
-**The instructions for the reviewer**, in the App access form:
+**The instructions for the reviewer.** The form takes 500 characters at most. Google Play has 1.39.0,
+which has no sample songs in it, so the form now says:
 
 ```
-No account is needed. The app starts without songs, so please install the included sample songs first:
-1. Open KaraokeMachine.
-2. On the start screen, tap "Add sample songs". It installs 17 songs: public domain Christmas carols,
-   and one song made for this project.
-3. Tap the screen, then the music notes. Tap Queue next to a song. It starts to play, with its lyrics
-   on the screen.
-The setup page (gear > Set up the machine) asks for a PIN. The app shows this PIN on its idle screen.
-When it first starts, the app asks whether to download an optional sound bank of about 240 MB. Choose
-"Not now": the app works the same without it.
+No account or payment. The app has no songs of its own. 1) Download christmas-carols-1.0.0.kmpkg (public domain) from https://github.com/rrgmc/karaokemachine/releases/latest 2) Tap the screen > gear > Install packages, and choose it. 3) Tap the screen > music notes > Queue next to a song. The setup page (gear > Set up the machine) asks for a PIN that the app shows on its idle screen; each device makes its own. Choose "Not now" for the optional sound bank.
+```
+
+**Change the form when 1.40.0 or later goes to Google Play.** These versions carry the sample songs:
+
+```
+No account or payment. 1) On the start screen, tap "Add sample songs". It installs 16 public domain Christmas carols and one song made for this project. 2) Tap the screen > music notes > Queue next to a song. It plays with its lyrics on the screen. The setup page (gear > Set up the machine) asks for a PIN that the app shows on its idle screen; each device makes its own. Choose "Not now" for the optional sound bank.
 ```
 
 ### What the app contains and downloads
