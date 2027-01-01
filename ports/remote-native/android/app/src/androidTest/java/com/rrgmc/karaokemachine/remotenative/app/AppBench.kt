@@ -166,7 +166,9 @@ fun ComposeTestRule.pressAtRest(what: SemanticsMatcher) {
     bring(what).performClick()
 }
 
-fun ComposeTestRule.waitForNo(words: String, seconds: Int = 20) =
-    waitUntil("“$words” is gone", seconds * 1000L) {
-        onAllNodes(says(words)).fetchSemanticsNodes().isEmpty()
+fun ComposeTestRule.waitForNo(words: String, seconds: Int = 20) = waitForNo(says(words), seconds)
+
+fun ComposeTestRule.waitForNo(what: SemanticsMatcher, seconds: Int = 20) =
+    waitUntil("${what.description} is gone", seconds * 1000L) {
+        onAllNodes(what).fetchSemanticsNodes().isEmpty()
     }

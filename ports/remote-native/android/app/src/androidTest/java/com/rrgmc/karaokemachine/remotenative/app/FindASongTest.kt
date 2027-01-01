@@ -5,6 +5,7 @@ import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
@@ -26,6 +27,9 @@ class FindASongTest {
 
     @get:Rule val rules: RuleChain = RuleChain.outerRule(compose).around(bench)
 
+    /** The mark on the *Now* tab of a phone, and the sentence in the player's place beside a sidebar. */
+    private val away = hasText("!") or says("retrying")
+
     // The double's songs are called by their numbers, from 1001.
 
     @Test
@@ -44,12 +48,12 @@ class FindASongTest {
         compose.waitFor("Song 1042, ")
 
         bench.road.cut()
-        compose.waitFor("retrying", seconds = 40)
+        compose.waitFor(away, seconds = 40)
         compose.onNode(hasSetTextAction()).performTextReplacement("Song 1047")
         compose.waitFor("Song 1047, ")
 
         bench.road.mend()
-        compose.waitForNo("retrying", seconds = 40)
+        compose.waitForNo(away, seconds = 40)
     }
 
     /** The list goes on by itself, and opens again at the same row, with the machine off. */
