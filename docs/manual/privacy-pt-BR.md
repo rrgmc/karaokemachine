@@ -33,8 +33,8 @@ conecta à internet só nos casos listados abaixo.
 
 Um download envia um pedido simples, sem nada que identifique você. Como em qualquer conexão, o
 servidor vê o seu endereço de internet, e vale a política de privacidade do dono dele. Um link do
-*YouTube* em um controle remoto ou no criador de pacotes abre o YouTube no seu navegador, com o
-título e o artista da música como pesquisa, e só quando você clica nele.
+*YouTube* em um controle remoto ou no criador de pacotes abre o YouTube no seu navegador ou no
+aplicativo do YouTube, com o título e o artista da música como pesquisa, e só quando você clica nele.
 
 ## Na sua rede local
 
@@ -46,15 +46,21 @@ fila, inclusive os nomes dos cantores.
 **O KaraokeMachine Remote envia o que você faz para a máquina que você usa com ele**: pedidos de
 músicas, comandos de reprodução, nomes de cantores, os códigos que você digita e um número aleatório
 que permite à máquina contar os cantores de um aparelho. Ele não envia isso a nenhum outro aparelho.
-O servidor web do próprio aplicativo, que desenha as páginas, só aceita conexões do aparelho em que
-ele roda.
+No Windows e no Linux, o controle remoto desenha as páginas com um servidor web próprio. Esse servidor
+só aceita conexões do computador em que ele roda, a menos que você inicie o programa com a opção
+`--lan`.
+
+**O seu sistema pode perguntar se o controle remoto pode usar a sua rede local.** No iPhone, no iPad e
+no Mac, essa permissão se chama *Rede Local*. No Android 17, ela se chama *Dispositivos por perto*. O
+controle remoto a usa só para encontrar e controlar a máquina.
 
 ## O que fica salvo no seu aparelho
 
 - **A máquina** salva as configurações e os pacotes de músicas, as imagens e os bancos de sons que
   você adiciona.
 - **O KaraokeMachine Remote** salva o endereço da máquina, uma cópia da lista de músicas dela, os
-  seus favoritos e configurações como os nomes de cantores que você digitou.
+  seus favoritos e configurações como o idioma, os nomes de cantores que você digitou e o acesso que
+  um código liberou.
 - **A máquina só salva os nomes dos cantores em um arquivo se você ligar a opção de guardar a
   noite.** Com ela ligada, os nomes e as músicas que cada cantor pediu ficam em `evening.json` e
   `evening.previous.json`, na pasta de dados da máquina. Começar uma nova noite apaga os dois
@@ -68,6 +74,10 @@ e os bancos de sons. Quando você copia seus aplicativos para um aparelho novo, 
 copiar os pacotes de músicas e os bancos de sons que você adicionou. O restante também fica de fora
 nesse caso. O aplicativo do controle remoto fica fora desse backup. Por isso, os favoritos só saem do
 aparelho quando você mesmo os compartilha ou salva um backup deles.
+
+**No iPhone e no iPad**, apagar um aplicativo apaga o que ele salvou. Se você faz backup do aparelho no
+iCloud ou em um computador, esse backup inclui os favoritos e as configurações do controle remoto. A
+cópia da lista de músicas fica de fora.
 
 ## Câmera
 
