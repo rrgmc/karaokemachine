@@ -46,14 +46,20 @@ final class ScreenAudit: XCTestCase {
         app.swipeUp()
         try look("host, the singers, part 2")
 
-        if app.buttons["Show the player"].exists { app.buttons["Show the player"].tap() } else { app.open("now", "Now") }
+        if app.buttons["Show the player"].exists {
+            app.buttons["Show the player"].tap()
+            try look("the player over a screen")
+            app.buttons["Close"].firstMatch.tap()
+        }
+        app.open("now", "Now")
         try look("now")
 
         // The dark set has colors of its own, and the sidebar's chosen entry has the system's ground.
         app.launchArguments += ["-dark", "YES"]
         app.launch()
         for (entry, word) in [
-            ("songs", "Songs"), ("favorites", "Favorites"), ("queue", "Queue"), ("host", "Host"), ("setup", "Setup"),
+            ("songs", "Songs"), ("favorites", "Favorites"), ("now", "Now"), ("queue", "Queue"), ("host", "Host"),
+            ("setup", "Setup"),
         ] {
             app.open(entry, word)
             try look("\(entry), dark")

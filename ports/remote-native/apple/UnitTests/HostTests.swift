@@ -116,9 +116,9 @@ final class HostTests: XCTestCase {
 
     // MARK: The sidebar
 
-    func testTheSidebarHasTheListsAndNoEntryForThePlayer() {
+    func testTheSidebarHasTheListsAndTheScreens() {
         var entries: [SidebarEntry] = [
-            .list(.songs), .list(.artists), .list(.favorites), .screen(.queue), .screen(.host),
+            .list(.songs), .list(.artists), .list(.favorites), .screen(.now), .screen(.queue), .screen(.host),
         ]
         #if os(iOS)
         // On a Mac it is the Settings window.
@@ -126,7 +126,7 @@ final class HostTests: XCTestCase {
         #endif
         XCTAssertEqual(SidebarEntry.entries(store.tabs), entries)
         XCTAssertEqual(SidebarEntry.shown(.songs, .artists), .list(.artists))
-        XCTAssertEqual(SidebarEntry.shown(.now, .songs), .screen(.queue))
+        XCTAssertEqual(SidebarEntry.shown(.now, .songs), .screen(.now))
     }
 
     func testTheQueueIsNotCountedWhileTheMachineIsAway() async {

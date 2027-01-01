@@ -2652,6 +2652,10 @@ on the queue, the keyboard, and the panels for files. The screens are the shared
 **There is one window, and closing it ends the app.** Two windows would show one queue twice. Its size and
 place are kept.
 
+**On the iPad and the Mac, *Now* is an entry of the sidebar too**, above the queue. The button in the player bar
+opens the same card over any screen, and is easy to miss as the only way to it. It is not there while *Now* is
+open.
+
 **Setup is the Settings window (`⌘,`)**, with a pane for each part of the phone's long screen: the machine
 with the language, the singers with the access code, and the backup. An entry at the bottom of the
 sidebar opens it too.
@@ -2669,7 +2673,7 @@ the arrow keys move. Return queues the selected song, or opens the selected arti
 |---|---|
 | File | `⇧⌘S` save a backup, `⌘O` restore one |
 | Edit | `⌘F` find a song |
-| View | `⌘1` to `⌘5` songs, artists, favorites, queue and host, `⌘[` back, `⇧⌘P` the player, `⌃⌘S` the sidebar |
+| View | `⌘1` to `⌘6` songs, artists, favorites, now, queue and host, `⌘[` back, `⇧⌘P` the player, `⌃⌘S` the sidebar |
 | Song | `⌘↩` queue, `⌥⌘↩` next, `⌃⌘↩` now, `⇧⌘↩` no singer, `⌥⇧⌘↩` for a singer, `⌘D` favorites, `⇧⌘D` take out of the folder, `⌘Y` YouTube |
 | Queue | `⌥⌘↑` and `⌥⌘↓` move, `⌥⌘⌫` remove |
 | Player | `⌘P` play or pause, `⌃⌘←` restart, `⌃⌘→` skip, `⌃⌘.` stop, `⌃⌘G` demo song, `⌃⌘↑` `⌃⌘↓` `⌃⌘K` key, `⌃⌘=` `⌃⌘-` `⌃⌘0` tempo, `⌃⌘]` `⌃⌘[` volume, `⌃⌘M` guide melody |

@@ -53,6 +53,13 @@ final class NarrowWindow: XCTestCase {
         app.open("artists", "Artists")
         XCTAssertTrue(back.waitForNonExistence(timeout: 10), "the entry leads back to its list")
 
+        // What plays has an entry, and the button in the bar for every other screen.
+        let player = app.buttons["Show the player"].firstMatch
+        XCTAssertTrue(player.exists)
+        app.open("now", "Now")
+        XCTAssertTrue(app.navigationBars["Now"].waitForExistence(timeout: 10), "the entry opens the screen")
+        XCTAssertTrue(player.waitForNonExistence(timeout: 10), "the card would stand over itself")
+
         let entry = app.descendants(matching: .any)["sidebar-queue"].firstMatch
         // The system's own button, whose name changes with what it does.
         let toggle = app.navigationBars.buttons.matching(NSPredicate(format: "label CONTAINS 'idebar'")).firstMatch

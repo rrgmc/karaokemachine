@@ -111,12 +111,11 @@ final class ScreenPictures: XCTestCase {
         let player = app.buttons[isPortuguese ? "Mostrar o player" : "Show the player"].firstMatch
         if player.exists {
             player.tap()
-            try save("now")
+            try save("player")
             app.buttons[isPortuguese ? "Fechar" : "Close"].firstMatch.tap()
-        } else {
-            open("now", "Now", "Tocando")
-            try save("now")
         }
+        open("now", "Now", "Tocando")
+        try save("now")
         open("queue", "Queue", "Fila")
         try save("queue")
         let transport = app.collectionViews.buttons["transport"].firstMatch

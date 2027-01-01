@@ -65,8 +65,9 @@ struct MenuCommand: Identifiable {
         return [
             [
                 show(.songs, "1"), show(.artists, "2"), show(.favorites, "3"),
-                MenuCommand(words("tab-queue"), "4", isEnabled: isOpen) { store.tab = .queue },
-                MenuCommand(words("tab-host"), "5", isEnabled: isOpen && store.tabs.contains(.host)) {
+                MenuCommand(words("tab-now"), "4", isEnabled: isOpen) { store.tab = .now },
+                MenuCommand(words("tab-queue"), "5", isEnabled: isOpen) { store.tab = .queue },
+                MenuCommand(words("tab-host"), "6", isEnabled: isOpen && store.tabs.contains(.host)) {
                     store.tab = .host
                 },
             ],
@@ -75,7 +76,9 @@ struct MenuCommand: Identifiable {
                     words("native-back"), "[",
                     isEnabled: isOpen && store.tab == .songs && screens.songs?.path.isEmpty == false
                 ) { screens.songs?.path.removeLast() },
-                MenuCommand(words("native-player-show"), "p", [.command, .shift], isEnabled: isHere) {
+                MenuCommand(
+                    words("native-player-show"), "p", [.command, .shift], isEnabled: isHere && store.tab != .now
+                ) {
                     screens.showsPlayer.toggle()
                 },
             ],

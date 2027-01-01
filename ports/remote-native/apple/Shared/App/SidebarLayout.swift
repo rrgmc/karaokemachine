@@ -1,8 +1,7 @@
 import KmRemoteNative
 import SwiftUI
 
-/// An entry of the sidebar. The three lists of the Songs tab are entries of their own, and there is none
-/// for the player, which stands along the bottom.
+/// An entry of the sidebar. The three lists of the Songs tab are entries of their own.
 enum SidebarEntry: Hashable {
     case list(BrowseMode)
     case screen(AppTab)
@@ -12,8 +11,7 @@ enum SidebarEntry: Hashable {
         tabs.flatMap { tab -> [SidebarEntry] in
             switch tab {
             case .songs: [.list(.songs), .list(.artists), .list(.favorites)]
-            case .now: []
-            case .queue, .host: [.screen(tab)]
+            case .now, .queue, .host: [.screen(tab)]
             case .setup: hasSettingsWindow ? [] : [.screen(tab)]
             }
         }
@@ -28,12 +26,11 @@ enum SidebarEntry: Hashable {
         #endif
     }
 
-    /// The entry of the screen that is shown. The queue stands in for *Now*, which only the tabs have.
+    /// The entry of the screen that is shown.
     static func shown(_ tab: AppTab, _ list: BrowseMode) -> SidebarEntry {
         switch tab {
         case .songs: .list(list)
-        case .now: .screen(.queue)
-        case .queue, .host, .setup: .screen(tab)
+        case .now, .queue, .host, .setup: .screen(tab)
         }
     }
 
@@ -78,7 +75,7 @@ struct SidebarLayout: View {
             NavigationSplitView(columnVisibility: $columns) {
                 sidebar
             } detail: {
-                (store.tab == .now ? AppTab.queue : store.tab).screen(screens)
+                store.tab.screen(screens)
             }
             .navigationSplitViewStyle(.balanced)
             player
@@ -91,6 +88,8 @@ struct SidebarLayout: View {
         .sheet(isPresented: $screens.showsPlayer) {
             PlayerSheet().environment(store)
         }
+        // The same card would stand over itself.
+        .onChange(of: store.tab) { if store.tab == .now { screens.showsPlayer = false } }
     }
 
     /// The ground of the entry that is shown. A Mac draws its own under it, 10 points from the edges, and this
@@ -155,7 +154,8 @@ struct SidebarLayout: View {
         return PlayerBar(
             now: NowPlaying(now, next: store.queue.first, words: words),
             position: Position(store.position ?? now.position, words: words),
-            openLabel: words("native-player-show"), open: { screens.showsPlayer = true })
+            openLabel: words("native-player-show"),
+            open: store.tab == .now ? nil : { screens.showsPlayer = true })
     }
 }
 

@@ -259,9 +259,10 @@ struct MiniTransport: View {
 struct PlayerBar: View {
     let now: NowPlaying
     let position: Position
-    /// The button that opens the whole card.
+    /// The button that opens the whole card. Without an action its place stays empty, for the screen that
+    /// shows the card already.
     let openLabel: String
-    let open: () -> Void
+    let open: (() -> Void)?
 
     @Environment(\.dynamicTypeSize) private var textSize
 
@@ -307,8 +308,12 @@ struct PlayerBar: View {
         NowPlayingText(now: now).lineLimit(textSize.isAccessibilitySize ? 2 : 1)
     }
 
-    private var openButton: some View {
-        IconButton(label: openLabel, icon: .unfolded, kind: .soft, action: open)
+    @ViewBuilder private var openButton: some View {
+        if let open {
+            IconButton(label: openLabel, icon: .unfolded, kind: .soft, action: open)
+        } else {
+            IconButton(label: openLabel, icon: .unfolded, kind: .soft) {}.hidden()
+        }
     }
 }
 

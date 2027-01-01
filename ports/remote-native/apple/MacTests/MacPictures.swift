@@ -44,6 +44,8 @@ final class MacPictures: XCTestCase {
         app.screens.songs?.path = [.folder(1, name: "Duets")]
         await window.settle(.seconds(1))
         try await save("favorites")
+        app.store.tab = .now
+        try await save("now")
         app.store.tab = .queue
         app.screens.queueEntry = SelectedEntry(id: 11)
         try await save("queue")
