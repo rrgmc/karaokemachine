@@ -26,3 +26,13 @@ const NOT_UNRESERVED: &percent_encoding::AsciiSet = &percent_encoding::NON_ALPHA
     .remove(b'.')
     .remove(b'_')
     .remove(b'~');
+
+/// Undoes [`encode`], and leaves anything malformed alone rather than failing.
+///
+/// Anybody can edit a cookie. The right response to a stray `%` is to render it, not to refuse the
+/// page. A `+` reads as a space, which is harmless for a cookie because [`encode`] never writes one.
+pub fn decode(value: &str) -> String {
+    percent_encoding::percent_decode_str(&value.replace('+', " "))
+        .decode_utf8_lossy()
+        .into_owned()
+}
