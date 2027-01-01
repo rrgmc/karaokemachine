@@ -2953,7 +2953,7 @@ fn draw_idle<T: RenderTarget, C>(
         ),
     };
     let small_px = f32::from(theme.small_px(layout.h as u32));
-    let (prompt_font, prompt_lines) = fit_idle_prompt(fonts, theme, &prompt, layout);
+    let (prompt_font, prompt_lines) = fit_idle_prompt(fonts, theme, frame, &prompt, layout);
     for (index, line) in prompt_lines.iter().enumerate() {
         draw_text(
             canvas,
@@ -3060,15 +3060,42 @@ fn catalog_style(theme: &Theme) -> TextStyle {
     crate::text::outlined(theme.text_dim, theme, Align::Center)
 }
 
-/// The face and lines the idle screen's prompt takes: `prompt` fitted across the screen.
+/// The face and lines the idle screen's prompt takes: `prompt` fitted across the screen, clear of the
+/// keypad.
+///
+/// **On a tablet the keypad reaches into the prompt's place.** Its keys are sized by the screen's
+/// height, so the squarer the screen, the nearer it comes to the center. Most screens leave the
+/// prompt as it is.
 fn fit_idle_prompt<'f>(
     fonts: &'f Fonts,
     theme: &Theme,
+    frame: &Frame<'_>,
     prompt: &str,
     layout: Layout,
 ) -> (&'f Font<'static>, Vec<String>) {
     let small_px = f32::from(theme.small_px(layout.h as u32));
-    fit_prompt(fonts, prompt, layout.w - layout.margin * 2.0, small_px)
+    fit_prompt(
+        fonts,
+        prompt,
+        idle_prompt_width(theme, frame.idle_pad, layout),
+        small_px,
+    )
+}
+
+/// How wide the idle screen's prompt may be.
+///
+/// The pad is laid out here and not taken from the frame, because the prompt is also prepared while
+/// a song plays, when the frame has no pad and the idle screen after it will.
+fn idle_prompt_width(theme: &Theme, has_pad: bool, layout: Layout) -> f32 {
+    let top = layout.h * PROMPT_TOP;
+    let pad = has_pad
+        .then(|| {
+            let reserve = version_reserve(theme, layout.w, layout.h);
+            Keypad::idle(layout.w, layout.h, reserve).bounds()
+        })
+        .flatten();
+    let bottom = top + layout.h * theme.lyric_size * 1.25;
+    clear_half_width(layout, (top, bottom), pad.into_iter()) * 2.0
 }
 
 /// The idle screen's strings that read the same all evening, each with its face and style.
@@ -3096,7 +3123,7 @@ fn idle_standing<'f>(
         ));
     }
     let prompt = frame.words().msg(crate::words::IDLE_PROMPT);
-    let (font, lines) = fit_idle_prompt(fonts, theme, &prompt, layout);
+    let (font, lines) = fit_idle_prompt(fonts, theme, frame, &prompt, layout);
     let style = crate::text::outlined(theme.text_dim, theme, Align::Center);
     standing.extend(lines.into_iter().map(|line| (font, line, style)));
 
@@ -3360,16 +3387,30 @@ fn wrap_capped(text: &str, per_line: usize, max_lines: usize) -> Vec<String> {
 /// Only an obstacle whose rows overlap the preview's own is allowed to narrow it: the connect panel
 /// normally sits well below the title and must not shrink it for nothing.
 fn idle_preview_half_width(frame: &Frame<'_>, theme: &Theme, layout: Layout) -> f32 {
-    let center = layout.w / 2.0;
     let top = layout.h * PREVIEW_TITLE_TOP;
     // The artist line is the lower of the two, so the band runs to the bottom of its glyph box.
     let bottom = layout.h * PREVIEW_ARTIST_TOP + layout.h * 0.04;
+    let pad = frame.keypad.and_then(Keypad::bounds);
+    let panel = frame.connect.map(|_| {
+        let panel = PanelSize::Full.rect(theme, layout);
+        (panel.x, panel.y, panel.w, panel.h)
+    });
+    clear_half_width(layout, (top, bottom), pad.into_iter().chain(panel))
+}
 
+/// How far either side of the center a line on the idle screen may reach, for a line between `top`
+/// and `bottom`, clear of every obstacle given as `(x, y, w, h)`.
+fn clear_half_width(
+    layout: Layout,
+    (top, bottom): (f32, f32),
+    obstacles: impl Iterator<Item = (f32, f32, f32, f32)>,
+) -> f32 {
+    let center = layout.w / 2.0;
     let mut half = center - layout.margin;
 
-    let mut avoid = |x: f32, y: f32, w: f32, h: f32| {
+    for (x, y, w, h) in obstacles {
         if y >= bottom || y + h <= top {
-            return;
+            continue;
         }
         // Whichever side of the screen it is on, keep clear of the edge nearest the center.
         let gap = if x + w / 2.0 < center {
@@ -3378,14 +3419,6 @@ fn idle_preview_half_width(frame: &Frame<'_>, theme: &Theme, layout: Layout) -> 
             x - center
         };
         half = half.min(gap.max(0.0));
-    };
-
-    if let Some((x, y, w, h)) = frame.keypad.and_then(Keypad::bounds) {
-        avoid(x, y, w, h);
-    }
-    if frame.connect.is_some() {
-        let panel = PanelSize::Full.rect(theme, layout);
-        avoid(panel.x, panel.y, panel.w, panel.h);
     }
     half
 }
@@ -6313,6 +6346,31 @@ mod tests {
             assert!(
                 !overlaps,
                 "{width}x{height}: the title runs into the connect panel"
+            );
+        }
+    }
+
+    /// A wide screen leaves the prompt the width it always had. On an iPad the pad reaches it.
+    #[test]
+    fn the_prompt_stays_clear_of_the_number_pad() {
+        let theme = Theme::default();
+        let whole = |layout: Layout| layout.w - layout.margin * 2.0;
+        for (width, height) in SCREENS.into_iter().chain([(2752.0, 2064.0)]) {
+            let layout = layout_for(&theme, width, height);
+            let available = idle_prompt_width(&theme, true, layout);
+            assert!(available > 0.0, "{width}x{height}: no room for the prompt");
+            assert_eq!(idle_prompt_width(&theme, false, layout), whole(layout));
+
+            let pad = Keypad::idle(width, height, version_reserve(&theme, width, height));
+            let Some((x, y, w, h)) = pad.bounds() else {
+                assert_eq!(available, whole(layout), "{width}x{height}");
+                continue;
+            };
+            let (top, left) = (height * PROMPT_TOP, width / 2.0 - available / 2.0);
+            let apart = top >= y + h || top + height * 0.1 <= y;
+            assert!(
+                apart || left >= x + w,
+                "{width}x{height}: the prompt runs into the keypad"
             );
         }
     }

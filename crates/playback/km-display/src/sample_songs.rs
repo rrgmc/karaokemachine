@@ -11,6 +11,10 @@
 use sdl3::render::FRect;
 use sm_ui::{Layer, Scale, Style, Theme as UiTheme, inside};
 
+/// The middle of the button, as a fraction of the screen's height: halfway between the prompt and the
+/// connect panel. A screen too short for that puts the button's top right under the prompt.
+const MIDDLE: f32 = 0.58;
+
 /// The button as it stands this frame.
 #[derive(Debug, Clone, PartialEq)]
 pub struct SampleSongs {
@@ -48,7 +52,8 @@ impl SampleSongs {
         Self {
             rect: FRect::new(
                 (screen_w - width) / 2.0,
-                screen_h * crate::draw::PREVIEW_TITLE_TOP,
+                (screen_h * MIDDLE - scale.target() / 2.0)
+                    .max(screen_h * crate::draw::PREVIEW_TITLE_TOP),
                 width,
                 scale.target(),
             ),
