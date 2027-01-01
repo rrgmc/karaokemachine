@@ -206,7 +206,7 @@ connect-no-network = No network
 connect-no-network-detail = Connect this machine to Wi-Fi or Ethernet to use a remote.
 connect-unavailable = Remote control unavailable
 connect-no-address = No usable address was found.
-connect-factory-pin = · PIN { $pin }
+connect-factory-pin = PIN { $pin }
 connect-other-addresses = { $count ->
     [one] { $count } other address
    *[other] { $count } other addresses

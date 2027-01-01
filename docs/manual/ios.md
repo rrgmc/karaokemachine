@@ -26,8 +26,8 @@ These four limits are set by Apple:
 - **The machine does not announce itself on the network**, because Apple grants that permission
   (the multicast entitlement) only after a review. The iOS remote finds it anyway. The Android remote
   and a browser need the address shown on the idle screen.
-- **When nothing is playing, the machine stops responding in the background**, because iOS suspends
-  apps that are not playing audio. A song that is playing keeps playing with the screen off.
+- **The machine works only while it is on the screen.** When you leave the app or turn the screen off,
+  a song that is playing pauses, and phones cannot reach the machine.
 
 **Most people only need the remote.** It is small, the last two limits do not apply to it, and it is
 what guests use.

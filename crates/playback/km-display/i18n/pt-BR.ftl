@@ -158,7 +158,7 @@ connect-no-network = Sem rede
 connect-no-network-detail = Conecte esta máquina ao Wi-Fi ou a um cabo de rede para usar o controle remoto.
 connect-unavailable = Controle remoto indisponível
 connect-no-address = Nenhum endereço utilizável foi encontrado.
-connect-factory-pin = · PIN { $pin }
+connect-factory-pin = PIN { $pin }
 connect-other-addresses = { $count ->
     [0] mais { $count } endereços
     [one] mais { $count } endereço

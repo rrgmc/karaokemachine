@@ -224,7 +224,7 @@ impl ConnectInfo {
         ConnectPanel {
             headline: words.msg(crate::words::CONNECT_HEADING).into_owned(),
             url: Some(primary.to_owned()),
-            detail: (!detail.is_empty()).then(|| detail.join(" ")),
+            detail: (!detail.is_empty()).then(|| detail.join(" · ")),
             // **Beside the code and nowhere else.** The three states with no address draw no code
             // either, and each of them already spends its whole panel on the sentence explaining
             // itself — a second instruction under that is one more line in the one place lines are
@@ -251,7 +251,7 @@ impl ConnectInfo {
     /// A problem's explanation, with the PIN after it while the factory one is in force.
     fn with_pin(&self, explanation: String, words: &sm_locale::Catalog) -> String {
         match self.pin_sentence(words) {
-            Some(pin) => format!("{explanation} {pin}"),
+            Some(pin) => format!("{explanation} · {pin}"),
             None => explanation,
         }
     }
@@ -365,6 +365,15 @@ mod tests {
         info.factory_pin = Some("482913".to_owned());
         let detail = info.panel(EN).detail.expect("detail");
         assert_eq!(detail, "1 other address · PIN 482913");
+    }
+
+    #[test]
+    fn a_pin_with_no_other_address_before_it_has_no_separator() {
+        let mut info =
+            ConnectInfo::reachable(vec!["http://192.168.1.42:8177".to_owned()], "0.0.0.0:8177");
+        info.factory_pin = Some("482913".to_owned());
+        assert_eq!(info.panel(EN).detail.expect("detail"), "PIN 482913");
+        assert_eq!(info.panel(PT).detail.expect("detail"), "PIN 482913");
     }
 
     #[test]

@@ -1,6 +1,6 @@
 O KaraokeMachine transforma este celular ou tablet em uma máquina de karaokê. Ele toca as suas próprias músicas de karaokê, mostra a letra em tela cheia e destaca cada sílaba no tempo da música.
 
-O aplicativo não contém músicas, e não vende nem transmite nenhuma. Você adiciona as suas em pacotes (arquivos .kmpkg). Você cria um pacote no computador, com as ferramentas gratuitas do KaraokeMachine, a partir dos seus arquivos MIDI de karaokê, pares MP3+G ou vídeos de karaokê. Para experimentar antes, baixe no site do projeto o pacote gratuito de canções de Natal em domínio público.
+O aplicativo começa sem músicas, e não vende nem transmite nenhuma. Para experimentar antes, toque em "Adicionar músicas de exemplo": ele instala 16 canções de Natal em domínio público e "Sing It Out Loud", uma música feita para o KaraokeMachine, todas em inglês. Você adiciona as suas em pacotes (arquivos .kmpkg). Você cria um pacote no computador, com as ferramentas gratuitas do KaraokeMachine, a partir de arquivos MIDI de karaokê, pares MP3+G ou vídeos de karaokê que você tem o direito de usar.
 
 PARA CANTAR
 - Letra preenchida sílaba por sílaba

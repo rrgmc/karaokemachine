@@ -277,7 +277,7 @@ The data directory is `0700`, and anyone who can read that file can read the has
 deliberately not in the mDNS TXT record, because that record is broadcast unasked.
 
 **The bit does not reach the display.** `karaokemachine::connect::to_display` carries the PIN across
-and drops `factory_password`. So the connect panel draws `· PIN 482913` or nothing at all.
+and drops `factory_password`. So the connect panel draws `PIN 482913` or nothing at all.
 `generate_factory_pin` refuses a leading zero, because `012345` is mangled the moment anything treats
 a six-digit code as a number.
 

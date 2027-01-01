@@ -1,6 +1,6 @@
 KaraokeMachine turns this phone or tablet into a karaoke machine. It plays your own karaoke songs, shows the lyrics full screen, and highlights each syllable in time with the music.
 
-The app contains no songs and does not sell or stream any. You add your own songs as packages (.kmpkg files). You make a package on a computer with the free KaraokeMachine tools, from karaoke MIDI files, MP3+G pairs or karaoke videos that you own. To try the app first, download the free package of public domain Christmas carols from the project's website.
+The app starts without songs, and does not sell or stream any. To try it first, tap "Add sample songs": it installs 16 public domain Christmas carols and "Sing It Out Loud", a song made for KaraokeMachine. You add your own songs as packages (.kmpkg files). You make a package on a computer with the free KaraokeMachine tools, from karaoke MIDI files, MP3+G pairs or karaoke videos that you have the right to use.
 
 SINGING
 - Lyrics that fill in syllable by syllable

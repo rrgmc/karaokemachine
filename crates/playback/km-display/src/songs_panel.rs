@@ -297,7 +297,9 @@ impl SongsPanel {
         let close_btn = FRect::new(rx, header_y, target, target);
         rx -= gap;
 
-        let queue_w = scale.pt(96.0);
+        // Icon and word. Wide enough for the widest font that a build draws in, which is the one that
+        // ships with the iPhone and iPad app.
+        let queue_w = scale.pt(114.0);
         rx -= queue_w;
         let queue_btn = FRect::new(rx, header_y, queue_w, target);
         rx -= gap;
@@ -629,10 +631,11 @@ impl SongsPanel {
         let gap = s.gap();
         let pad_x = s.pt(8.0).round();
         let (_, grow) = self.row_text();
-        let code_w = s.pt(74.0 * grow);
+        // Seven digits, which is how long the numbers of an installed package are.
+        let code_w = s.pt(90.0 * grow);
         let len_w = s.pt(56.0 * grow);
         let check_w = s.pt(22.0);
-        let btn_w = s.pt(72.0);
+        let btn_w = s.pt(88.0);
 
         let mut rx = self.viewport.x + row_w - pad_x;
         rx -= btn_w;
