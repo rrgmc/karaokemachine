@@ -15,9 +15,15 @@ REQUEST AND CONTROL
 - Pause, skip, and change the key, the tempo and the volume, if the machine's owner allows it
 - Manage a karaoke night from the Host tab, with the host code
 
+ON PHONES AND TABLETS
+- Light and dark colors, as your device is set
+- On a tablet, the song that is playing stays in view on every screen
+- English and Brazilian Portuguese
+
 GOOD TO KNOW
 - The app connects only to the machine you choose, on your local network
 - The camera is used only to scan a favorites QR code, and only if you allow it
+- On Android 17, the app asks for permission to reach nearby devices. It uses it only to find and control the machine
 - There are no accounts, no ads and no tracking
 
 KaraokeMachine Remote is free and open source: https://github.com/rrgmc/karaokemachine
