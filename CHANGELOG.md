@@ -15,6 +15,13 @@ Changes for the next release are kept as one file per change in [`changelog.d/`]
 that two pull requests never edit the same lines here. A release collects them into a section below;
 see [`RELEASE.md`](RELEASE.md). `bash tools/dist/changelog.sh preview` prints that section now.
 
+## [1.41.0] - 2027-01-01
+
+### Fixed
+
+- **The app icon on iPhone and iPad fills its whole shape.** Its corners were transparent, which the
+  App Store does not accept.
+
 ## [1.40.0] - 2027-01-01
 
 ### Added

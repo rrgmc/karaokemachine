@@ -22,10 +22,8 @@ download, including the portable copies and the standalone remote.
 
 ## What changed
 
-- **The iPhone, iPad and Android apps come with sample songs.** While no songs are installed, tap
-  **Add sample songs** on the start screen. It installs one original song and sixteen Christmas carols.
-- **The song list and the queue show whole song numbers, singers' names and buttons.** Some of them
-  were cut off on phones and tablets.
+- **The app icon on iPhone and iPad fills its whole shape.** Its corners were transparent, which the
+  App Store does not accept.
 
 ## Every file
 
