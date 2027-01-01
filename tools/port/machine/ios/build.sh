@@ -104,6 +104,17 @@ if ! xcodebuild -showsdks 2>/dev/null | grep -q -- '-sdk iphoneos'; then
   exit 1
 fi
 
+# -- The icon -------------------------------------------------------------------------------------
+#
+# App Store Connect refuses an app whose icon has an alpha channel, and nothing before the upload
+# says so. The icon is generated, so the way to repair it is to draw it again.
+ICON=ports/machine/ios/KaraokeMachine/Assets.xcassets/AppIcon.appiconset/icon-1024.png
+if ! sips -g hasAlpha "$ICON" | grep -q 'hasAlpha: no'; then
+  echo "$DIST_SCRIPT: $ICON has an alpha channel, which the App Store refuses." >&2
+  echo "       Run: cargo run -p km-display --example icon" >&2
+  exit 1
+fi
+
 # -- The Rust targets ----------------------------------------------------------------------------
 #
 # Named rather than added to `rust-toolchain.toml`: that file has no `targets` key, and adding one

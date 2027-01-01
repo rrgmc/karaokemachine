@@ -6,9 +6,10 @@ Everything here is generated. Do not edit these files:
 cargo run -p km-display --example icon
 ```
 
-That writes this directory, **two** sets of Android launcher resources, and **one** iOS app icon. The
+That writes this directory, **two** sets of Android launcher resources, and **two** iOS app icons. The
 machine's Android set is under `ports/machine/android/app/src/main/res/mipmap-*/` and the offline
-remote's under `ports/remote/android/app/src/main/res/mipmap-*/`. The iOS icon is the remote's, at
+remote's under `ports/remote/android/app/src/main/res/mipmap-*/`. The iOS icons are at
+`ports/machine/ios/KaraokeMachine/Assets.xcassets/AppIcon.appiconset/icon-1024.png` and
 `ports/remote/ios/KaraokeRemote/Assets.xcassets/AppIcon.appiconset/icon-1024.png`. It also writes the
 icon and the feature graphic of both Google Play listings, under `ports/machine/android/play/` and
 `ports/remote/android/play/`.
@@ -189,6 +190,7 @@ uses a **full-bleed** ground, because Apple's mask rounds a rounded square twice
 identical argument `Ground::Bleed` already makes about Android's launcher. And `opaque_png` writes it
 rather than `png`, because **iOS rejects an app icon with an alpha channel**. The mask is the
 system's, and a transparent pixel is a hole in it. The loose-size count did not move for this either.
+The machine's iOS icon is drawn the same way, in the amber.
 
 ## What is here, and who reads it
 

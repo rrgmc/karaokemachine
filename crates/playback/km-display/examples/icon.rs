@@ -107,6 +107,10 @@ const PLAY_FEATURE: (u32, u32) = (1024, 500);
 /// about drawing it.
 const IOS_REMOTE_ASSETS: &str = "ports/remote/ios/KaraokeRemote/Assets.xcassets/AppIcon.appiconset";
 
+/// Where the *machine's* iOS app icon goes. One file, as the remote's is.
+const IOS_MACHINE_ASSETS: &str =
+    "ports/machine/ios/KaraokeMachine/Assets.xcassets/AppIcon.appiconset";
+
 /// The machine's lead: the theme's sung-lyric amber.
 ///
 /// The warmest of the three and the color the application is about — a lit room rather than a
@@ -1380,6 +1384,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
 
     written += write_play_pictures(Path::new(PLAY_DIR), machine_lead())?;
+
+    // iOS, drawn as the remote's below. It was once a copy of `icon-1024.png`, whose corners are
+    // transparent, and App Store Connect refuses an app with such an icon.
+    write(
+        &PathBuf::from(IOS_MACHINE_ASSETS).join("icon-1024.png"),
+        &opaque_png(&render(1024, &Layout::ios(), machine_lead(), Badge::None))?,
+    )?;
+    written += 1;
 
     // -- the package builder ----------------------------------------------------------------------
     //
