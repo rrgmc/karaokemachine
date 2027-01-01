@@ -1,7 +1,8 @@
 # KaraokeMachine on the App Store
 
 What the owner needs to create the app in App Store Connect: the texts and pictures of its page, and
-suggested answers for its forms. These are drafts. How to build the app is in
+suggested answers for its forms. The app entry was created on January 1, 2027 with these texts and
+pictures, so a change here also has to be made there. How to build the app is in
 [the README of the iOS machine](../README.md).
 
 ## Texts
@@ -37,6 +38,7 @@ Rules the texts follow, from Apple's
 
 - The description says that the app starts without songs, and how to get some.
 - They name no other mobile platform and no price.
+- The name is longer than the app's own, because another app in the store already uses "KaraokeMachine".
 - The notes for the reviewer say how to install the sample songs, because the app starts empty.
 
 ## Pictures
