@@ -89,7 +89,8 @@ final class ListWindowTests: XCTestCase {
             for delay in [0, 30, 100] {
                 pageDelay = .milliseconds(delay)
                 let (_, list) = try await open(at: 139, text: text)
-                XCTAssertEqual(list.count, 200, "the next page came")
+                // Two can come, when the jump goes too far before the heights are known.
+                XCTAssertGreaterThanOrEqual(list.count, 200, "the next page came")
                 try assertAtTheTop(139, list)
             }
         }
