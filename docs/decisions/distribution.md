@@ -3181,6 +3181,12 @@ copy sends no request, not even for **Check now**, and shows no notice, card or 
 says `"supported": false`. A copy from the release page or another installer keeps the check. An
 answer Android cannot give is read as "not from the store".
 
+**A copy from the App Store or TestFlight is treated the same way.** iOS does not say who installed an
+app, and the app's own files do. A signed copy from the release page carries the provisioning profile
+it was signed with, and the store removes it. `main.m` looks for `embedded.mobileprovision` and calls
+`km_machine_installed_by_store` where there is none. The simulator has none either, and keeps the
+check. This is the machine's iOS app. The remote's is not in a store.
+
 **A checkout does not check on its own.** `.cargo/config.toml` and the Taskfile set
 `KM_NO_UPDATE_CHECK=1`, beside `KM_NO_MDNS`, so a development run, a test and a smoke test never
 fetch unasked. **Check now** still works there, because somebody pressed it.

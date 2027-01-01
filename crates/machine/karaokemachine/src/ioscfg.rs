@@ -12,6 +12,9 @@ pub use crate::opened::open_songs;
 /// Takes the next pending shell action (`0` = none, `1` = install package, `2` = open setup).
 pub use crate::opened::take_shell_action;
 
+/// Says that the App Store or TestFlight installed this copy.
+pub use crate::updates::installed_by_store;
+
 #[expect(
     unsafe_code,
     reason = "declaring the one function the shell defines for Rust to call"

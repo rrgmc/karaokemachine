@@ -187,6 +187,10 @@ targets:
         # The screen is the product. `SDL_VideoInit` asks for this itself, the same way it does on
         # Android, so this is belt and braces rather than the mechanism.
         UIRequiresFullScreen: true
+        # **What iOS shows while the app starts: the machine's own background.** A store build needs
+        # the key, and without it the screen is black until SDL draws.
+        UILaunchScreen:
+          UIColorName: LaunchBackground
         # **A trackpad or a mouse reaches the buttons, and without this it does not.** An iPad with a
         # keyboard case is an ordinary thing and the idle screen is a grid of things to press; UIKit
         # says so itself at launch, in a line that reads like a warning and is really a missing
