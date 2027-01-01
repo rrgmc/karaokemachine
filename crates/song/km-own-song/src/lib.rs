@@ -1,8 +1,12 @@
-//! The song the promotional video sings: *Sing It Out Loud*, a power ballad that turns into rock.
+//! The song this project wrote for itself: *Sing It Out Loud*, a power ballad that turns into rock.
 //!
-//! **The words and the music are written here, for this video.** No karaoke hit may be published in
-//! it, and neither may a copy of one's tune. So this song takes the shape of a karaoke anthem, a
-//! quiet verse and a loud chorus, and borrows nothing else.
+//! **The words and the music are written here**, for the promotional video. No karaoke hit may be
+//! published in it, and neither may a copy of one's tune. So this song takes the shape of a karaoke
+//! anthem, a quiet verse and a loud chorus, and borrows nothing else.
+//!
+//! **Two programs write it out**: the video's renderer, `km-display`'s `promo` example, and
+//! `km-carols`, which puts it first in the sample songs the phone apps carry. That is why it is a
+//! crate, and a leaf: neither of them should bring the other's dependencies along.
 //!
 //! It is an ordinary Soft Karaoke file, the kind a karaoke catalog is full of. The machine parses
 //! it, draws it and plays it exactly as it would any other.
@@ -41,8 +45,10 @@ const CHORUS_BARS: u32 = 8;
 /// The bar holding the last chord, after two passes of the chorus.
 const LAST: u32 = CHORUS + 2 * CHORUS_BARS;
 
-/// The song's title and performer, as its header gives them.
+/// The song's title, as its header gives it.
 pub const TITLE: &str = "Sing It Out Loud";
+
+/// The song's performer, as its header gives them.
 pub const ARTIST: &str = "KaraokeMachine";
 
 /// The bar after the last chord has rung out, which is where every track ends.
@@ -586,5 +592,20 @@ fn rock_beat(band: &mut Track, bar: u32, start: u32) {
                 sixteenth,
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use km_song::{ParseOptions, Song};
+
+    /// The machine's own parser reads the title, the performer and all eleven lines.
+    #[test]
+    fn the_machine_reads_the_song_it_will_sing() {
+        let song = Song::parse(&compose(), &ParseOptions::default()).unwrap();
+        assert_eq!(song.meta.title.as_deref(), Some(TITLE));
+        assert_eq!(song.meta.artist.as_deref(), Some(ARTIST));
+        assert_eq!(song.lyrics.line_count(), LINES.len());
     }
 }

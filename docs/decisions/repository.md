@@ -697,9 +697,10 @@ longer, so a viewer can read its words. It lands in `dist/promo/` and is never
 committed. A video is tens of megabytes, and it changes whenever a published picture does.
 
 **The song is written for the video, words and music**: *Sing It Out Loud*, in
-`crates/playback/km-display/examples/promo/song.rs`. A promotion wants the energy of a karaoke hit.
-No hit may be published in it, and neither may a copy of one's tune. So the song takes the shape a
-karaoke anthem takes, a quiet verse and a loud chorus, and borrows nothing else. The carol pack is
+`crates/song/km-own-song`. The phone apps'
+[sample songs](#the-phone-apps-carry-sample-songs) start with it. A promotion wants the energy of a
+karaoke hit. No hit may be published in it, and neither may a copy of one's tune. So the song takes
+the shape a karaoke anthem takes, a quiet verse and a loud chorus, and borrows nothing else. The carol pack is
 the only other song the project may publish, and a hymn does not sell a party.
 
 **The machine sings it, draws it and plays it.** The song is an ordinary Soft Karaoke file. The
@@ -1215,8 +1216,9 @@ test in the tool asserts the guard holds.
 
 ## A downloadable song pack
 
-**This project publishes songs, and they are never bundled with the machine.** Sixteen Christmas
-carols, one `.kmpkg`, downloaded by somebody who wants it and dropped into their packages folder.
+**This project publishes songs, as a download.** Sixteen Christmas carols, one `.kmpkg`, downloaded by
+somebody who wants it and dropped into their packages folder. The phone apps also carry them, as
+[`The phone apps carry sample songs`](#the-phone-apps-carry-sample-songs) sets out.
 
 **Carols, and not a general catalog, because of what a karaoke MIDI is.** It is not one work but four
 or five: the composition, the setting, the words, any translation, and the sequence somebody typed
@@ -1230,8 +1232,8 @@ Everything it holds is devotional. So a karaoke machine whose *built-in* catalog
 would misrepresent the product. A Christmas carol pack somebody chooses to fetch in December is
 exactly what it says it is.
 
-**`assets/` holds none of it and no carrier changes.** There is no `.deb` whitelist line, no Android
-size budget and no first-run install path. `.gitignore`'s unanchored `*.kmpkg` needs no exception.
+**`assets/` holds none of it.** That tree goes into every carrier whole, so there is no `.deb`
+whitelist line and no first-run install path. `.gitignore`'s unanchored `*.kmpkg` needs no exception.
 The repository holds the recipe (`tools/cmd/km-carols`, `tools/dist/carols.sh`) and the release holds
 the bytes, exactly as `dist/` does for every other carrier. A fresh install starts with an empty
 catalog **on purpose**. This confirms `Every fixture in the tree is synthetic` rather than stretching
@@ -1247,6 +1249,38 @@ its own. That is the rule `km-package-builder` already follows. Two tools writin
 manifests from the same songs is a defect nobody notices until a package behaves oddly. `abc2midi` is
 a build-time dependency on the same footing as `ffmpeg` the command and Inno Setup. Nothing links it
 and nothing ships it, so its GPL reaches no released artifact.
+
+## The phone apps carry sample songs
+
+**The iOS app and the Android phone app offer a small package of songs while they have none.** The
+idle screen shows *Add sample songs* under the prompt. A press installs the package, and the button is
+gone. It holds *Sing It Out Loud*, the song written for the promotional video, and the sixteen carols
+of [`A downloadable song pack`](#a-downloadable-song-pack) after it.
+
+**Somebody who installs the app from a store has nothing to try it with.** On a computer the release
+page that holds the program also holds the carols. A store page holds only the app. Apple also reviews
+the app before it is published, and a karaoke machine with no songs shows its reviewer nothing.
+
+**A fresh install still starts empty, and nothing is installed unasked.** The catalog is the owner's.
+A hymnal that is simply there would misrepresent the product, and a button that says *sample* does
+not. The package is installed by the same route as a dropped file, so it is listed and removed like
+any other. Once the last song is removed, the button is back.
+
+| | |
+|---|---|
+| When | no songs are installed, and the machine plays its own songs and not a library's |
+| Where | on the idle screen. The question about the sound bank, a song, an open panel and a number half typed come first |
+| Which apps | iPhone, iPad, and Android phones and tablets |
+| Not on | a television, a headset, a computer and the `.deb` |
+
+**The app's own files decide, not a list of platforms.** `tools/port/machine/ios/assets.sh` and the
+Android script beside it stage the package, and a copy without it shows no button. On Android it goes
+into the `flat` flavor, so the headset's APK carries none. One APK serves phones and televisions, so
+there the machine asks SDL which it is on.
+
+**`tools/dist/carols.sh` builds both packages**, and a release hands the samples from that job to the
+two that build the phone apps. The samples have an id of their own. Somebody may install both
+packages, and the carols are then listed twice under two sets of numbers.
 
 ## The website is one page per language, and it links one download
 

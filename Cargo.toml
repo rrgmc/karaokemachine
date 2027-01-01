@@ -7,6 +7,7 @@ members = [
     "crates/song/km-suitability",
     "crates/song/km-fixes",
     "crates/song/km-kmpkg",
+    "crates/song/km-own-song",
     "crates/song/km-langguess",
     "crates/song/km-catalog",
     "crates/song/km-songbook",
@@ -124,6 +125,8 @@ km-kmpkg = { path = "crates/song/km-kmpkg" }
 # remotes and every application shell. Only the two packaging tools ever ask the question, and a
 # crate nothing else names is a crate nothing else carries.
 km-langguess = { path = "crates/song/km-langguess" }
+# The song the project wrote, which the promotional video sings and the sample songs start with.
+km-own-song = { path = "crates/song/km-own-song" }
 km-catalog = { path = "crates/song/km-catalog" }
 # What the machine is *doing* -- the queue, the mic registry, the transport state and the two
 # playback limits -- as opposed to what makes it happen. A second leaf, taking `km-songcode` and

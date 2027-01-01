@@ -32,6 +32,7 @@ use crate::numbers::NumberEntry;
 use crate::performance::FrameStats;
 use crate::queue_panel::{QueuePanel, layout_queue_rows, queue_count};
 use crate::safe_area::Room;
+use crate::sample_songs::SampleSongs;
 use crate::song_stats::{GainSource, SongMedia, SongStats};
 use crate::songs_panel::SongsPanel;
 use crate::text::{
@@ -463,6 +464,9 @@ pub struct Frame<'a> {
     ///
     /// Drawn over everything, because it takes every press until it is answered.
     pub bank_question: Option<&'a BankQuestion>,
+    /// The button that installs the sample songs, on a phone with no songs. Drawn on the idle
+    /// screen only.
+    pub sample_songs: Option<&'a SampleSongs>,
     /// The bottom transport bar on pointer and touch platforms while a song is playing.
     ///
     /// Replaces the transport strip and the static position bar whenever present.
@@ -540,6 +544,7 @@ impl<'a> Frame<'a> {
             version: None,
             menu: None,
             bank_question: None,
+            sample_songs: None,
             bar: None,
             songs_panel: None,
             queue_panel: None,
@@ -959,6 +964,13 @@ fn draw_in_room<T: RenderTarget, C>(
     // Over the keypad too. The two never overlap, and the Menu is what the mouse is reaching for.
     if let Some(menu) = frame.menu {
         draw_menu(canvas, cache, fonts, theme, menu, frame.words());
+    }
+
+    if let Some(button) = frame.sample_songs {
+        let ui_text = fonts.ui_for(button.scale());
+        let _ = button
+            .layer(theme.ui())
+            .draw_cached(canvas, cache, ui_text, button.pointer());
     }
 
     if let Some(question) = frame.bank_question {
@@ -3252,7 +3264,7 @@ const CATALOG_SUMMARY_TOP: f32 = 0.34;
 /// Below the digits at [`PROMPT_TOP`] and the glyph box under them, and above the connect panel,
 /// whose top edge is at `1 - margin/h - 0.26`. See [`idle_preview_half_width`] for the horizontal
 /// half of the same problem.
-const PREVIEW_TITLE_TOP: f32 = 0.52;
+pub(crate) const PREVIEW_TITLE_TOP: f32 = 0.52;
 
 /// Where the performer sits, under the title.
 const PREVIEW_ARTIST_TOP: f32 = 0.575;

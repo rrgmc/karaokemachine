@@ -1,0 +1,18 @@
+[package]
+name = "km-own-song"
+description = "Sing It Out Loud, the song this project wrote for itself, as a Soft Karaoke file."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+midly = { workspace = true }
+
+[dev-dependencies]
+km-song = { workspace = true }

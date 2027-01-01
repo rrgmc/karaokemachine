@@ -74,6 +74,7 @@ mod power;
 mod queue_panel;
 mod register;
 mod remote;
+mod samples;
 pub mod settings;
 mod songs_panel;
 mod soundfont;

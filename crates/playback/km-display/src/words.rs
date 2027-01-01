@@ -179,6 +179,9 @@ pub const BANK_QUESTION_NOT_NOW: &str = "bank-question-not-now";
 /// Where the download is later, after *Not now*.
 pub const BANK_QUESTION_LATER: &str = "bank-question-later";
 
+/// The button that installs the sample songs a phone app carries.
+pub const SAMPLE_SONGS_ADD: &str = "sample-songs-add";
+
 /// The frame meter's heading.
 pub const FRAMES_HEADING: &str = "frames-heading";
 /// What the frame meter says before it has enough samples.
@@ -429,6 +432,7 @@ pub const ALL_IDS: &[&str] = &[
     BANK_QUESTION_DOWNLOAD,
     BANK_QUESTION_NOT_NOW,
     BANK_QUESTION_LATER,
+    SAMPLE_SONGS_ADD,
 ];
 
 #[cfg(test)]

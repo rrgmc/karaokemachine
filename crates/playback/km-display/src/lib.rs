@@ -32,6 +32,7 @@ pub mod offscreen;
 pub mod performance;
 pub mod queue_panel;
 pub mod safe_area;
+pub mod sample_songs;
 pub mod scale;
 pub mod song_stats;
 pub mod songs_panel;
@@ -75,6 +76,7 @@ pub use sm_ui::{
 // itself to say what it is handing over -- a dependency added to name a type, not to use a crate.
 pub use crate::performance::FrameStats;
 pub use crate::safe_area::Room;
+pub use crate::sample_songs::SampleSongs;
 pub use crate::scale::{touch_growth, ui_scale};
 pub use crate::song_stats::{GainSource, SongMedia, SongStats};
 pub use crate::split::ShownLyrics;

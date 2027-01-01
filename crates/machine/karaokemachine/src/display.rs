@@ -657,6 +657,15 @@ fn answer_bank_question(machine: &Machine, answer: km_display::BankAnswer) -> Op
     })
 }
 
+/// Hands the sample songs to the installer, and says what went wrong where something did. The
+/// installer says how it goes by itself.
+fn add_sample_songs(machine: &Machine, installer: &mut DropInstaller) -> Option<Flashed> {
+    match crate::samples::package(machine.paths()) {
+        Ok(package) => installer.submit(package).map(Flashed::from),
+        Err(reason) => Some(Flashed::from(DropStatus::Failed(reason))),
+    }
+}
+
 /// The line a machine shows while it holds a kept evening and waits for somebody to choose.
 fn kept_evening_line(songs: usize, singers: usize, asked: bool) -> String {
     if asked {
@@ -2522,6 +2531,9 @@ fn run_with(
     // last frame drew, which is what a press is tested against. No card is no question on screen.
     let mut bank_answer = km_display::BankAnswer::default();
     let mut last_bank_question: Option<km_display::BankQuestion> = None;
+    // Whether this app carries sample songs for this device, which does not change while it runs.
+    let samples_offered = crate::samples::offered(machine.paths());
+    let mut last_sample_songs: Option<km_display::SampleSongs> = None;
     // What the window title was last built from, rather than the title itself. `SDL_SetWindowTitle`
     // is a round trip to the window manager, so it is worth making only when the song changes —
     // and comparing the two names a song is drawn from costs nothing, where composing the string to
@@ -3415,6 +3427,13 @@ fn run_with(
                         }
                         continue;
                     }
+                    if last_sample_songs
+                        .take_if(|button| button.hit(x, y))
+                        .is_some()
+                    {
+                        flash = add_sample_songs(&machine, &mut installer).or(flash);
+                        continue;
+                    }
                     bar_mode = Some(pointer_mode(
                         bar_mode,
                         songs.is_open() || queue_panel.is_open(),
@@ -3621,6 +3640,14 @@ fn run_with(
                             last_bank_question = None;
                             flash = answer_bank_question(&machine, answer).or(flash);
                         }
+                        continue;
+                    }
+                    if last_sample_songs
+                        .take_if(|button| button.hit(x, y))
+                        .is_some()
+                    {
+                        top_swipe.cancel();
+                        flash = add_sample_songs(&machine, &mut installer).or(flash);
                         continue;
                     }
                     if last_songs_panel.is_none()
@@ -4598,6 +4625,35 @@ fn run_with(
                 )
             });
 
+        // The sample songs: a button on the idle screen of a phone with no songs. The question above
+        // comes first, and so does everything that would cover the button or use its place.
+        last_sample_songs = (samples_offered
+            && summary_cache
+                .held()
+                .is_some_and(|summary| summary.songs == 0)
+            && last_bank_question.is_none()
+            && !playing
+            && !songs.is_open()
+            && !queue_panel.is_open()
+            && !settings_open
+            && entry.digits().is_empty()
+            && entry.message().is_none()
+            && !installer.is_busy()
+            && *machine.mode() == crate::settings::Mode::Local)
+            .then(|| {
+                let mode = bar_mode.unwrap_or(QUESTION_MODE);
+                let scale = km_display::ui_scale(room.h as f32, display_scale, mode);
+                km_display::SampleSongs::with_text(
+                    (room.w as f32, room.h as f32),
+                    scale,
+                    km_display::words::messages(machine.locale()),
+                    (mode == km_display::UiMode::Mouse)
+                        .then_some(pointer)
+                        .flatten(),
+                    fonts.ui_for(scale),
+                )
+            });
+
         let frame = Frame {
             // Read per frame rather than off `config`, so the /admin/ picker takes effect on the
             // next frame rather than on the next start. `Machine::locale` exists for this.
@@ -4692,6 +4748,7 @@ fn run_with(
             version: Some(VERSION),
             menu: None,
             bank_question: last_bank_question.as_ref(),
+            sample_songs: last_sample_songs.as_ref(),
             bar: transport_bar.as_ref(),
             songs_panel: songs_panel.as_ref(),
             queue_panel: built_queue_panel.as_ref(),

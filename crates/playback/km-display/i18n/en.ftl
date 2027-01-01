@@ -259,3 +259,9 @@ bank-question-license = License: { $license }
 bank-question-download = Download
 bank-question-not-now = Not now
 bank-question-later = Download it later: Set up the machine, then Sound
+
+## The sample songs
+#
+# A button on the idle screen of the phone apps, while no songs are installed.
+
+sample-songs-add = Add sample songs
