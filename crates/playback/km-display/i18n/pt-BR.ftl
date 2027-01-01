@@ -207,3 +207,7 @@ bank-question-license = Licença: { $license }
 bank-question-download = Baixar
 bank-question-not-now = Agora não
 bank-question-later = Baixe depois: Configurar a máquina, depois Som
+
+## The sample songs
+
+sample-songs-add = Adicionar músicas de exemplo

@@ -1,8 +1,9 @@
 //! Turning the pinned Open Hymnal into the Christmas carol pack.
 //!
-//! The pack is a **separate download** and is never bundled with the machine: nothing here writes
-//! into `assets/`, and no carrier changes because of it. See the `A downloadable song pack`
-//! decision in `docs/decisions/`.
+//! The pack is a **separate download**: nothing here writes into `assets/`. The same carols, after
+//! the project's own song, are the **sample songs** the phone apps carry and install when somebody
+//! asks. See the `A downloadable song pack` and `The phone apps carry sample songs` decisions in
+//! `docs/decisions/`.
 //!
 //! # What this does, and what it deliberately does not
 //!
@@ -47,6 +48,8 @@ pub struct Options {
     pub source: PathBuf,
     /// Where the songs, the description and the credits are written.
     pub out: PathBuf,
+    /// Where the sample songs and their description are written, where they are wanted.
+    pub samples: Option<PathBuf>,
     /// The `abc2midi` to run.
     pub abc2midi: PathBuf,
     /// The pack's version, which is its own and not the workspace's.
@@ -107,8 +110,18 @@ pub fn build(options: &Options) -> Result<Vec<Built>> {
         built.push(one(options, &tunes, carol, number, &songs_dir)?);
     }
 
-    write_spec(options, &built)?;
+    write_spec(
+        &options.out,
+        selection::PACKAGE_ID,
+        selection::PACKAGE_NAME,
+        selection::PACKAGE_PUBLISHER,
+        &options.version,
+        built.iter().map(|b| described(b, b.number)).collect(),
+    )?;
     write_credits(options, &built)?;
+    if let Some(samples) = &options.samples {
+        write_samples(options, samples, &built)?;
+    }
     Ok(built)
 }
 
@@ -306,14 +319,75 @@ fn run_abc2midi(abc2midi: &Path, input: &Path, output: &Path) -> Result<()> {
     Ok(())
 }
 
+/// One carol as a description lists it, under the number it takes there.
+fn described(built: &Built, number: u32) -> SpecSong {
+    SpecSong {
+        file: format!("{}/{}.kar", SONGS_SUBDIR, file_stem(&built.title)),
+        number: Some(number),
+        title: Some(built.title.clone()),
+        artist: Some(built.artist.clone()),
+        language: Some(selection::LANGUAGE.to_owned()),
+        ..SpecSong::default()
+    }
+}
+
+/// Writes the sample songs: the project's own song, and the carols just built after it.
+///
+/// A folder and a description of their own, because the two packages go to different places. The
+/// carols are a download, and the samples travel inside the phone apps.
+///
+/// **The project's song is not put through [`check`].** It is sung for a little under the time a
+/// carol needs, and the promotional video times its scenes by it. `km-own-song` has a test that the
+/// machine's own parser reads it.
+fn write_samples(options: &Options, out: &Path, built: &[Built]) -> Result<()> {
+    let songs_dir = out.join(SONGS_SUBDIR);
+    fs::create_dir_all(&songs_dir).with_context(|| format!("creating {}", songs_dir.display()))?;
+
+    let own = format!("{}/{}.kar", SONGS_SUBDIR, file_stem(km_own_song::TITLE));
+    let own_path = out.join(&own);
+    fs::write(&own_path, km_own_song::compose())
+        .with_context(|| format!("writing {}", own_path.display()))?;
+    let mut songs = vec![SpecSong {
+        file: own,
+        number: Some(1),
+        title: Some(km_own_song::TITLE.to_owned()),
+        artist: Some(km_own_song::ARTIST.to_owned()),
+        language: Some(selection::LANGUAGE.to_owned()),
+        ..SpecSong::default()
+    }];
+    for carol in built {
+        let song = described(carol, carol.number + 1);
+        let from = options.out.join(&song.file);
+        let to = out.join(&song.file);
+        fs::copy(&from, &to)
+            .with_context(|| format!("copying {} to {}", from.display(), to.display()))?;
+        songs.push(song);
+    }
+    write_spec(
+        out,
+        selection::SAMPLES_ID,
+        selection::SAMPLES_NAME,
+        selection::SAMPLES_PUBLISHER,
+        &options.version,
+        songs,
+    )
+}
+
 /// Writes the description `km-pack build` takes.
-fn write_spec(options: &Options, built: &[Built]) -> Result<()> {
+fn write_spec(
+    out: &Path,
+    id: &str,
+    name: &str,
+    publisher: &str,
+    version: &str,
+    songs: Vec<SpecSong>,
+) -> Result<()> {
     let spec = Spec {
         package: SpecPackage {
-            id: selection::PACKAGE_ID.to_owned(),
-            name: selection::PACKAGE_NAME.to_owned(),
-            version: options.version.clone(),
-            publisher: Some(selection::PACKAGE_PUBLISHER.to_owned()),
+            id: id.to_owned(),
+            name: name.to_owned(),
+            version: version.to_owned(),
+            publisher: Some(publisher.to_owned()),
             // Left to `km-pack build` to stamp, so this description is the same bytes on every run.
             created: None,
             volume: None,
@@ -323,7 +397,7 @@ fn write_spec(options: &Options, built: &[Built]) -> Result<()> {
             start_number: 1,
             // There is no video here and never will be, so nothing to re-encode.
             transcode: false,
-            out: Some(format!("{}.kmpkg", selection::PACKAGE_ID)),
+            out: Some(format!("{id}.kmpkg")),
             uncurated: false,
             linked: false,
         },
@@ -331,22 +405,10 @@ fn write_spec(options: &Options, built: &[Built]) -> Result<()> {
         // is `root:` where there is one -- so a root of `songs` would put the built package inside
         // the songs folder. Each song names its folder instead, which `km-pack` slash-separates.
         root: None,
-        songs: built
-            .iter()
-            .map(|b| SpecSong {
-                file: format!("{}/{}.kar", SONGS_SUBDIR, file_stem(&b.title)),
-                number: Some(b.number),
-                title: Some(b.title.clone()),
-                artist: Some(b.artist.clone()),
-                language: Some(selection::LANGUAGE.to_owned()),
-                ..SpecSong::default()
-            })
-            .collect(),
+        songs,
     };
     spec.validate()?;
-    let path = options
-        .out
-        .join(format!("{}.kmspec.yaml", selection::PACKAGE_ID));
+    let path = out.join(format!("{id}.kmspec.yaml"));
     spec.write(&path)
         .with_context(|| format!("writing {}", path.display()))
 }

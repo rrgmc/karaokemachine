@@ -92,8 +92,8 @@ km-song = { workspace = true, features = ["testing"] }
 # `examples/screen_animation.rs` reads its song out of a released package. A dev-dependency reaches
 # no library and no binary, so the crate itself still avoids `km-kmpkg`.
 km-kmpkg = { workspace = true }
-# `examples/promo/` writes the song the promotional video sings, as a Standard MIDI File.
-midly = { workspace = true }
+# The song the promotional video sings, which `examples/promo/` writes out and renders.
+km-own-song = { workspace = true }
 
 [[example]]
 name = "preview"

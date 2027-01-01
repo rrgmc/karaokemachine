@@ -143,6 +143,18 @@ pub const LANGUAGE_TAG: &str = "ENGL";
 /// The voice that carries the tune in every hymnal setting: the first, the soprano.
 pub const MELODY_VOICE: &str = "S1V1";
 
+/// The sample songs' identity: the package the phone apps carry and install when somebody asks.
+///
+/// A generated id like the carols', and written out for the same reason: a phone that installs the
+/// samples again after an update replaces them instead of holding two copies.
+pub const SAMPLES_ID: &str = "a1e54fb211d98fc8";
+
+/// What the sample songs are called where packages are listed.
+pub const SAMPLES_NAME: &str = "Sample songs";
+
+/// Who made the sample songs: the project, and the hymnal the carols come from.
+pub const SAMPLES_PUBLISHER: &str = "KaraokeMachine and Open Hymnal Project (public domain)";
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -170,5 +182,13 @@ mod tests {
                 .iter()
                 .all(|c| !c.title.is_empty() && !c.artist.is_empty())
         );
+    }
+
+    /// A machine may hold the carol pack and the samples at once, so the two never share an id.
+    #[test]
+    fn the_samples_have_a_generated_id_of_their_own() {
+        assert_eq!(SAMPLES_ID.len(), 16);
+        assert!(SAMPLES_ID.bytes().all(|b| b.is_ascii_hexdigit()));
+        assert_ne!(SAMPLES_ID, PACKAGE_ID);
     }
 }

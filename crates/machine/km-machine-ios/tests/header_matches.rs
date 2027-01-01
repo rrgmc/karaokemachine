@@ -23,6 +23,7 @@ const SURFACE: &[(&str, &str, &str)] = &[
         "void",
         "const char *support, const char *documents",
     ),
+    ("km_machine_installed_by_store", "void", "void"),
     ("km_machine_open_package", "void", "const char *path"),
     ("km_machine_open_songs", "void", "void"),
     ("km_machine_take_shell_action", "int", "void"),

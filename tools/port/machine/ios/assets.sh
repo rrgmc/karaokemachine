@@ -84,6 +84,22 @@ if [ -f tools/dev/remote/index.html ]; then
   copied=$((copied + 1))
 fi
 
+# -- the sample songs -----------------------------------------------------------------------------
+
+# One small package, which the idle screen offers to install while there are no songs. Staged here
+# and not kept in `assets/`, because that tree goes into every carrier and only the phone apps offer
+# them. See `The phone apps carry sample songs` in docs/decisions/repository.md.
+#
+# `tools/dist/carols.sh` builds it, and a release downloads it from the job that ran that script.
+if [ -f dist/samples/sample-songs.kmpkg ]; then
+  mkdir -p "$DEST/samples"
+  cp dist/samples/sample-songs.kmpkg "$DEST/samples/sample-songs.kmpkg"
+  copied=$((copied + 1))
+else
+  echo "$DIST_SCRIPT: warning -- no sample songs, so the app will not offer any." >&2
+  echo "         Run tools/dist/carols.sh first." >&2
+fi
+
 # -- ffmpeg's license, when ffmpeg is in the bundle ------------------------------------------------
 
 # **The terms are what make shipping those four libraries legitimate**, so they travel with them.

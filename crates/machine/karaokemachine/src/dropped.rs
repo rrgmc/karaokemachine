@@ -209,6 +209,11 @@ impl DropInstaller {
         self.hand_over(Job::Rescan)
     }
 
+    /// Whether something handed over has not been reported on yet.
+    pub fn is_busy(&self) -> bool {
+        self.outstanding > 0
+    }
+
     /// The shared tail of [`Self::submit`] and [`Self::rescan`].
     fn hand_over(&mut self, job: Job) -> Option<DropStatus> {
         match self.to_worker.send(job) {

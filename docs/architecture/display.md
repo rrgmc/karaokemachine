@@ -1214,6 +1214,12 @@ line. The row beneath the prompt holds nothing, and the dialled title that could
 drawn beside a message. `wrap_prompt` is split out for the reason `first_fitting` is. No test in this
 crate may open a font, so the part that decides what the words do sits where a test can reach it.
 
+**The width it is given ends at the keypad.** The keys are sized by the screen's height, so on a 4:3
+or 16:10 tablet the pad reaches into the prompt's row, and covered its first word. `idle_prompt_width`
+asks the pad where it is, as the dialled title always did. A phone and a television keep the whole
+width. It lays the pad out itself, because the prompt is also prepared over a song, when the frame
+holds the transport strip instead.
+
 The playing screen's copy of the line needed the panel to grow, not just the text to fit. Cut to the
 width of the `0.3w` box it lives in, the same sentence came out as `no melody channel was det…`. It
 now takes the wider box that a dialled title already asks for. The same entry can never want both at

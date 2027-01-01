@@ -453,8 +453,9 @@ tools/dev/promo-video.sh   # the promotional video, into dist/promo; needs Node 
 
 ### The Christmas carol pack
 
-Sixteen public-domain carols, built into one `.kmpkg` somebody downloads. It is **not bundled with
-the machine**, and nothing about it touches `assets/` or any carrier. The [`A downloadable song
+Sixteen public-domain carols, built into one `.kmpkg` somebody downloads. Nothing about it touches
+`assets/`. The same run builds `dist/samples/sample-songs.kmpkg`, which the iOS app and the Android
+phone app carry. **Run it once before building either**, or the app offers no sample songs. The [`A downloadable song
 pack`](docs/decisions/repository.md#a-downloadable-song-pack) decision also says why this is the only
 pack that could be built at all.
 
@@ -2135,9 +2136,9 @@ bash tools/dist/carols.sh              # fetch, convert, build, report   (task c
 bash tools/dist/carols.sh --keep-work  # ...keeping the generated ABC and .kar files
 ```
 
-Sixteen public-domain carols as one `.kmpkg`, **a separate download and never bundled**. Needs the
-network once and `abc2midi`. The license gate is in code and **fails closed**. Each carol's own
-copyright line must say public domain in all four layers a hymn divides into.
+Sixteen public-domain carols as one `.kmpkg`, **a separate download**, and the sample songs the phone
+apps carry. Needs the network once and `abc2midi`. The license gate is in code and **fails closed**.
+Each carol's own copyright line must say public domain in all four layers a hymn divides into.
 
 ## The landing page and the manual
 

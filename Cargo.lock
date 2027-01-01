@@ -2382,6 +2382,7 @@ version = "1.39.0"
 dependencies = [
  "anyhow",
  "clap",
+ "km-own-song",
  "km-pack",
  "km-song",
  "km-suitability",
@@ -2469,11 +2470,11 @@ version = "1.39.0"
 dependencies = [
  "image",
  "km-kmpkg",
+ "km-own-song",
  "km-queue",
  "km-song",
  "km-songcode",
  "km-testkit",
- "midly",
  "sdl3",
  "sdl3-ttf-sys",
  "serde",
@@ -2655,6 +2656,14 @@ dependencies = [
  "karaokemachine",
  "sm-ios",
  "tracing",
+]
+
+[[package]]
+name = "km-own-song"
+version = "1.39.0"
+dependencies = [
+ "km-song",
+ "midly",
 ]
 
 [[package]]

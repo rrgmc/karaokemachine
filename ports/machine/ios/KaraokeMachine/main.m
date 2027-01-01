@@ -13,7 +13,8 @@
  *   1. Names the two directories the container gives us, and creates them.
  *   2. Configures the audio session, which cpal's CoreAudio backend does not do.
  *   3. Tells KMPhoneShell.m where settings.json is. Rust attaches that shell to SDL's window later.
- *   4. Calls km_machine_configure, then SDL_RunApp, which does not return.
+ *   4. Calls km_machine_configure, and km_machine_installed_by_store for a copy from a store, then
+ *      SDL_RunApp, which does not return.
  *
  * SDL's headers are deliberately not reachable from this target. SDL is compiled into
  * libkm_machine_ios.a and its headers are not copied out of cargo's build directory, so the two
@@ -122,6 +123,21 @@ static void km_configure_audio_session(void) {
     }
 }
 
+/*
+ * Whether the App Store or TestFlight installed this copy.
+ *
+ * iOS has no question for it, and the bundle has the answer: a copy somebody signed and sideloaded
+ * carries the provisioning profile it was signed with, and a store's copy carries none. The simulator
+ * installs without one too, so it is never a store.
+ */
+static BOOL km_from_store(void) {
+#if TARGET_OS_SIMULATOR
+    return NO;
+#else
+    return [[NSBundle mainBundle] pathForResource:@"embedded" ofType:@"mobileprovision"] == nil;
+#endif
+}
+
 int main(int argc, char *argv[]) {
     @autoreleasepool {
         NSString *support = km_support_dir();
@@ -132,6 +148,9 @@ int main(int argc, char *argv[]) {
          * it is, and this is the encoding the Rust side will open it with. */
         km_machine_configure(support.fileSystemRepresentation,
                              documents.fileSystemRepresentation);
+        if (km_from_store()) {
+            km_machine_installed_by_store();
+        }
     }
     /* Outside the pool: this does not return, so anything held by it would never be drained. */
     return SDL_RunApp(argc, argv, SDL_main, NULL);

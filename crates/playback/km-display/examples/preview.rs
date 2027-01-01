@@ -1136,6 +1136,29 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         frame.bank_question = Some(&question);
         render(&out_dir, name, &fonts, &theme, &frame, theme_dim())?;
     }
+
+    // A phone app with no songs, and the button that installs the ones it carries.
+    for (name, locale) in [
+        ("31c-sample-songs", sm_locale::Locale::English),
+        (
+            "31d-sample-songs-portuguese",
+            sm_locale::Locale::BrazilianPortuguese,
+        ),
+    ] {
+        let scale = km_display::ui_scale(HEIGHT as f32, 2.0, km_display::UiMode::Touch);
+        let button = km_display::SampleSongs::with_text(
+            (WIDTH as f32, HEIGHT as f32),
+            scale,
+            km_display::words::messages(locale),
+            None,
+            fonts.ui_for(scale),
+        );
+        let mut frame = Frame::idle(&empty_entry);
+        frame.locale = locale;
+        frame.catalog = Some(CatalogSummary::default());
+        frame.sample_songs = Some(&button);
+        render(&out_dir, name, &fonts, &theme, &frame, theme_dim())?;
+    }
     println!(
         "\nwrote {} frames to {}",
         frames.len() + 13,
@@ -1254,6 +1277,7 @@ fn playing<'a>(
         version: None,
         menu: None,
         bank_question: None,
+        sample_songs: None,
         bar: None,
         songs_panel: None,
         queue_panel: None,
