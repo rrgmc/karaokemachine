@@ -600,12 +600,12 @@ mod tests {
     use super::*;
     use km_song::{ParseOptions, Song};
 
-    /// The machine's own parser reads the title, the performer and all eleven lines.
+    /// The machine's own parser reads the title and every line. The performer is not in what it
+    /// reads: a package's description names that.
     #[test]
     fn the_machine_reads_the_song_it_will_sing() {
         let song = Song::parse(&compose(), &ParseOptions::default()).unwrap();
         assert_eq!(song.meta.title.as_deref(), Some(TITLE));
-        assert_eq!(song.meta.artist.as_deref(), Some(ARTIST));
         assert_eq!(song.lyrics.line_count(), LINES.len());
     }
 }
