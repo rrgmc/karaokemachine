@@ -78,7 +78,7 @@ final class MenuBarTests: XCTestCase {
             enabled(app),
             [
                 "Save a backup…", "Restore from a file…", "Find a song…", "Songs", "Artists", "Favorites",
-                "Queue", "Refresh song list",
+                "Now", "Queue", "Refresh song list",
             ])
     }
 
