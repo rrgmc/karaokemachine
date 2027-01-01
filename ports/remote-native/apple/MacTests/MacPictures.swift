@@ -72,10 +72,11 @@ final class MacPictures: XCTestCase {
         }
 
         // The Settings window shows it after a scroll.
+        let size = CGSize(width: MacSettings.size.width, height: 300)
         let about = MacWindow(
-            AboutSection(store: app.store).padding(20).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            AboutSection(store: app.store).padding(20).frame(width: size.width, height: size.height, alignment: .top)
                 .background(Color(.screen)).environment(app.store),
-            size: CGSize(width: MacSettings.size.width, height: 340), isDark: isDark)
+            size: size, isDark: isDark)
         await about.settle(.milliseconds(700))
         try write(about, "macos-settings-about-\(look)")
         about.close()
