@@ -4,9 +4,9 @@
 app does what `km-remote` does today and draws it with its platform's own controls. It keeps the
 current remote's icons, colors and meanings.
 
-**It is a trial.** The current remote stays, unchanged for the person using it. The native apps
-install beside it. Milestone 10 decides whether they replace it. Windows and Linux may follow and are
-not planned here.
+**It started as a trial beside the current remote, and it now replaces it** on those three platforms.
+Milestone 10 is the switch. Windows and Linux keep the current one. A native one there may follow and
+is not planned here.
 
 **The work lives on the branch `remote-native`, not on `master`.** See
 [How the branch works](#how-the-branch-works).
@@ -255,14 +255,103 @@ app was run on a simulator or device against a real machine, not only compiled.
 - [x] Save and open panels for the backup, and the camera for QR codes.
 - [x] Its data folder is its own, so it runs beside the current remote.
 
-### 10. Replace, keep both, or stop
+### 10. The switch
 
-- [ ] Decide for each platform, and record it in `docs/decisions/`.
-- [ ] If it stays: merge `remote-native` into `master` in one pull request, with release packaging,
-      signing, `BUILDING.md`, `DEPLOYING.md`, the manual and the changelog.
-- [ ] If it stays: show the licenses of its own libraries, as
+The native apps become *KM Remote* on Android, iOS and macOS. Windows and Linux keep the web-based one.
+
+| | Android, iOS, macOS | Windows, Linux |
+|---|---|---|
+| *KM Remote* in the packages | the native app | the web-based app, as today |
+| The web-based app, built by hand | *KM Remote Web*, with an ID and a data folder of its own | *KM Remote* |
+
+**In the code, the web-based app is `km-remote-web` everywhere.** The packaging for Windows and Linux
+names its program `km-remote`, and it keeps the data folder `km-remote` there. So their shortcuts,
+firewall rules, commands and favorites stay as they are.
+
+**A native app replaces the current one and keeps its data.** It has the same ID, name and signing key:
+
+| | ID | Data folder, as today |
+|---|---|---|
+| Android | `com.rrgmc.karaokemachine.remote` | `files/remote` |
+| iOS | `com.rrgmc.karaokemachine.remote` | `Application Support/km-remote-pages` |
+| macOS | `com.karaokemachine.remote`, as `/Applications/KM Remote.app` | `Application Support/km-remote` |
+
+- **Favorites, the song list and the last machine** need no conversion. Both apps use `km-remote-core`,
+  so the files are the same, and the native app opens the same folder.
+- **The typed address** is in `SharedPreferences` on Android and `UserDefaults` on iOS. The first start
+  reads it.
+- **The singer's name, this phone's singers, the access code, the language and the device's id** are
+  cookies of the web view. The first start reads them through the system's cookie store, and only when
+  there is no `preferences.json`. It deletes nothing.
+- **Android's launcher keeps the icon on the home screen** only when the activity has the same full
+  name, `com.rrgmc.karaokemachine.remote.MainActivity`. So the package is renamed too.
+
+**What an update takes away:**
+
+- iOS 15 and 16, and macOS 11 to 13, are too old for the native app. They keep the version they have.
+  The Mac installers must leave an old remote alone there, and not put an app in its place that does
+  not start.
+- On the Mac, the `km-remote` command goes, because the native app has none.
+
+#### 10a. What the native apps still lack
+
+- [ ] The licenses of the libraries, font and artwork, as
       [`The machine and the remote show the licenses of what is in them`](../decisions/interface.md#the-machine-and-the-remote-show-the-licenses-of-what-is-in-them)
-      asks of a program that a store delivers. The page `/setup/licenses` has no counterpart here yet.
-- [ ] If it replaces the current app: decide how favorites move without a manual backup. Taking over
-      the current app ID is one way.
-- [ ] Move what was found to `docs/architecture/`, and delete this plan.
+      asks.
+- [ ] The notice about a newer release, with its switch and *Check now*. A copy from Google Play has
+      neither.
+
+#### 10b. Taking over the data
+
+- [ ] **First, prove on each platform that the new app can read the old app's cookies.** If one cannot,
+      its users type their name and code once more, and this plan says so.
+- [ ] The import in `km-remote-native`, with its tests, and the folders above.
+- [ ] On the Mac, a development build has its own ID and folder. Tests must not reach the real
+      favorites of the person whose Mac it is.
+
+#### 10c. The names
+
+In one pull request that only renames, made when 10a and 10b are merged, because `master` keeps
+changing these files.
+
+- [ ] `km-remote`, `km-remote-host`, `km-remote-android` and `km-remote-ios` become `km-remote-web`,
+      `km-remote-web-host`, `km-remote-web-android` and `km-remote-web-ios`. The crates `-core`,
+      `-flows`, `-pages` and `-native` keep their names.
+- [ ] `ports/remote` becomes `ports/remote-web`, and `ports/remote-native` becomes `ports/remote`. The
+      same in `tools/port/`, and in the names of the tasks.
+- [ ] The IDs and names above. The store listing moves to the native Android project.
+
+#### 10d. The packages
+
+| Package | Change |
+|---|---|
+| `km-remote-<version>-android.apk` and `.aab` | the native app, with the release key |
+| `km-remote-<version>-ios-unsigned.ipa` | the native app |
+| both macOS packages | the native app, signed and notarized, with the camera entitlement; the remote is not offered before macOS 14 |
+| Windows setup programs, `.deb`, portable copies | no change for the person |
+
+- [ ] The file names on the release page stay, and CI builds all of them.
+- [ ] The Mac uninstallers also remove what the older version installed.
+- [ ] CI builds the web-based app for Android only when its own files change, and for iOS and the Mac as
+      it does today.
+
+#### 10e. Update tests
+
+Each one starts from release 1.42.0 with favorites, a singer, an access code and a typed address.
+
+- [ ] Android: on the emulators, over an older version with the same key. The icon on the home screen
+      stays.
+- [ ] iOS: on the simulators.
+- [ ] macOS: with both packages, over an older version, and the uninstallers. Not in the account of the
+      person whose Mac it is.
+- [ ] Windows and Linux: the current packages install over the older ones, and the checks of each
+      package pass.
+
+#### 10f. Documents and release
+
+- [ ] Decisions, architecture, `BUILDING.md`, `DEPLOYING.md`, the manual with new pictures, the site,
+      the privacy policy, the changelog, and the texts and pictures for Google Play.
+- [ ] The owner's full test on real devices.
+- [ ] One pull request from `remote-native` into `master`. Then a normal release. Its draft holds the
+      signed packages, and the owner updates a device from them before publishing it.
+- [ ] Delete this plan.
