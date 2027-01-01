@@ -1,0 +1,37 @@
+KaraokeMachine turns your iPhone or iPad into a karaoke machine. It plays your own karaoke songs, shows the lyrics full screen, and highlights each syllable in time with the music.
+
+TRY IT FIRST
+The app starts without songs. Tap "Add sample songs" to install 17: 16 public domain Christmas carols, and "Sing It Out Loud", a song made for KaraokeMachine. You can remove them at any time.
+
+YOUR OWN SONGS
+The app does not sell or stream songs. You add yours as packages (.kmpkg files) from the Files app. You make a package on a computer, with the KaraokeMachine tools, from songs that you have the right to use:
+• karaoke MIDI files
+• MP3+G pairs
+• karaoke videos
+• UltraStar and LRC songs
+
+SINGING
+• Lyrics that fill in syllable by syllable
+• Change the key and the tempo, and mute the guide melody
+• A queue with the singers' names, and an announcement before each song
+• A slideshow of photos behind the lyrics, with your own pictures if you like
+
+REQUESTS FROM ANY PHONE
+• Scan the QR code on the screen with a phone on the same Wi-Fi network. The song list opens in its browser, with nothing to install.
+• Songs play in the order they are requested, or the singers take turns.
+• You choose what a guest's phone can do: only look, request songs, or control the player.
+
+SOUND
+• MIDI songs play with a sound bank that comes with the app.
+• When it first starts, the app asks whether to download a larger, recommended sound bank of about 240 MB. You can also do that later.
+• You can choose another sound bank or add your own .sf2 file.
+
+GOOD TO KNOW
+• The screen is always in landscape.
+• The app plays without an internet connection, with or without the larger sound bank. Phones that request songs need the same local network.
+• Microphones are not connected to the app. Use a mixer or a speaker with a microphone input.
+
+PRIVATE
+No account, no ads, no tracking.
+
+In English and Brazilian Portuguese. KaraokeMachine is open source: https://github.com/rrgmc/karaokemachine

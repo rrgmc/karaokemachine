@@ -23,10 +23,19 @@ static FROM_STORE: AtomicBool = AtomicBool::new(false);
 /// Says who installed this copy: the package name Android gives, or `None` where it names nobody.
 ///
 /// Called before the machine is built. Android's `MainActivity` calls it before SDL starts the
-/// thread the machine runs on, and no other shell has an answer to give.
+/// thread the machine runs on.
 #[cfg_attr(not(target_os = "android"), allow(dead_code))]
 fn installed_by(installer: Option<&str>) {
     FROM_STORE.store(km_updates::updated_by_store(installer), Ordering::Relaxed);
+}
+
+/// Says that the App Store or TestFlight installed this copy.
+///
+/// Called before the machine is built, by the iOS shell. iOS names no installer, so the shell asks
+/// whether the app carries a provisioning profile: every sideloaded copy does and a store's has none.
+#[cfg_attr(not(target_os = "ios"), allow(dead_code))]
+pub fn installed_by_store() {
+    FROM_STORE.store(true, Ordering::Relaxed);
 }
 
 /// Android's shell, saying who installed the app.

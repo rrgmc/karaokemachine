@@ -156,6 +156,9 @@
    translator handed `KaraokeMachine 1.8.0` can only make it wrong. See `Every program says which
    build it is` in docs/decisions/interface.md. #}
 <p class="setup-version">KaraokeMachine {{ chrome.version }}</p>
-<p class="setup-version setup-licenses"><a href="/setup/licenses">{{ "licenses-link"|t }}</a></p>
+{# Google Play asks for the privacy policy inside the app. `target="_blank"` opens it in the browser,
+   as `_machine.html` says of its own outbound links. #}
+<p class="setup-version setup-licenses"><a href="/setup/licenses">{{ "licenses-link"|t }}</a>
+  <a href="{{ "privacy-url"|t }}" target="_blank" rel="noopener">{{ "privacy-link"|t }}</a></p>
 
 {% endblock %}

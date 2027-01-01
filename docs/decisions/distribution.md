@@ -1038,30 +1038,36 @@ that is `manual`, or for a table with two recommendations.
 appliance is the one install where somebody is at a shell anyway. `--first-run-soundfont` writes the
 same request, and `task soundfont BANK=…` is there.
 
-## An app requests the recommended bank on its first start
+## An app asks before it downloads the recommended bank
 
-**On Android, Meta Quest, iOS and a Samsung television, the machine writes the request itself the
-first time it starts, and nobody is asked.** An APK, an iOS bundle and a `.tpk` are installed by a
-store or a sideloader. None has a page of its own to put a tick box on. Without this, the four
-carriers that have no shell and no installer are the four that never get the bank judged best.
+**On Android, Meta Quest, iOS and a Samsung television, the machine's own screen asks once whether to
+download the recommended bank.** An APK, an iOS bundle and a `.tpk` are installed by a store or a
+sideloader. None has a page of its own to put a tick box on, so the question has to come from the app.
+It gives the size and the license by name, and says that the bank sounds better than the one in the app. The
+answers are *Download* and *Not now*, and the bundled bank plays meanwhile.
 
-**Installing the app is the asking.** That is the one thing this changes in
-[`Nothing downloads`](repository.md#nothing-downloads), and it is changed for these four carriers
-only. Everything else there holds: one bank, named, from its pinned address against its pinned
-digests.
+**This replaces a download that nobody was asked about.** Installing the app was taken as the asking,
+and a fresh install on a phone moved 238 MB over whatever network it was on. The cost that was avoided
+then was a question that touch, a pointer, arrow keys and a controller can answer. It is one card with
+two buttons, and `km-display` lays it out for all four.
 
 | | |
 |---|---|
-| When | a start that finds no `settings.json`. Loading settings writes one, so this is true once per install |
-| What is written | the same `first-run-soundfont.json` a setup program writes, naming the recommended row by its id |
-| An upgrade | has settings already, and gets nothing. The bank is on the SoundFont page |
-| Where the terms are printed | on the television, in the line that says the download has started: the bank's name, size and license |
-| Limits | the setup programs': three starts, and a bank the owner chose wins |
+| When | a start where nobody has answered, the recommended bank is not here, and the bundled bank is the one in use |
+| Where | on the idle screen. A song, an open panel, a number half typed and a kept evening come first, and the question is back after them |
+| *Not now* | the button, Back, Escape and a press beside the card. All are remembered |
+| *Download* | the same request a setup program writes, with its three starts, so a download cut short goes on |
+| Later | the **Sound** tab of the owner's page, on every machine that does not have the bank |
+| An update from a version that did not ask | a download under way goes on. An app that has the bank, or plays one of its owner's, is asked nothing |
+| A device restored from a backup | asks again, because the backup holds neither the bank nor the answer |
 
-**The cost that was accepted is a phone on mobile data.** A fresh install on one fetches 262 MiB
-without being asked. Asking on screen first was the alternative. It needs a question the display can
-draw and four kinds of input can answer, tested on each carrier. A television, a headset and a
-streaming box are on a home network, and they are most of what these carriers run on.
+**A machine that nobody can answer at its screen is answered from a phone.** The **Sound** tab shows
+the same offer with the same two answers, and choosing any bank there closes the question. Until then
+it stands on the idle screen and stops nothing: a song requested from a phone plays.
+
+**The answer is in `first-run-soundfont.json`, not in the settings.** The file already says that a
+bank was asked for. A setup program writes it with no word on the answer, which reads as a yes,
+because its tick box was the question.
 
 **Not the `.deb`, still.** That one has a shell, and `--first-run-soundfont` in it.
 
@@ -2997,6 +3003,43 @@ key that Google generates, the change would need an uninstall, which deletes the
 `ports/machine/android/play/` and `ports/remote/android/play/`, with the answers in the README beside
 each. A listing states what the app does, so it changes with the app.
 
+## Android's backup leaves out the codes and what can be made again
+
+**The machine app stays in Android's backup, and two rules files name what is left out.** They are
+`data_extraction_rules.xml` and `backup_rules.xml`. One list covers the backup in the owner's
+Google account and the copy to a new device, except for the last row, which is the backup alone.
+
+| Left out | Why |
+|---|---|
+| `codes/`: the PIN, the hashes of the password and of the access codes, the session number, the machine's id | a token is signed with the password's hash, so the hash is a key |
+| the kept evening | it has the singers' names, and the numbers that prove a seat |
+| `library/` | it has the library's read token, and the rest is copied from the library again |
+| the unpacked assets and the sound banks the app downloaded | Android refuses a backup over 25 MB whole, and either is larger than that |
+| the answer about the recommended bank | a restored device does not have the bank, so it asks again |
+| logs, streams, previews and staged files | they serve one run |
+| the owner's song packages and sound banks, from the backup alone | a collection is often over 25 MB, and the settings would be lost with it |
+
+**The codes are in a file of their own on Android, and in `settings.json` everywhere else.** The rules
+can leave out a file, not a key inside one. Only Android copies the folder without being told to, so
+only Android has the second file. An older `settings.json` with codes in it gives them up at the first
+start: they are written to `codes/machine.json` first, and then removed from the settings.
+
+**A restored device is another machine with the same settings.** It makes itself a new PIN and a new
+id. The old device may still be on the same network, and a remote finds a machine by its id. The owner
+sets the password and the access codes again.
+
+**The backup keeps the settings rather than the songs.** Over 25 MB Android keeps nothing at all, and
+does not tell the owner. Leaving the songs and the owner's banks out loses the small collection that would
+have fitted, and in exchange the settings are kept whatever the owner adds. The songs are files that
+the owner has elsewhere, and the settings are not. A restored machine's catalog still names the
+packages, and its first start drops them, as it does for any package whose file is gone.
+
+**The copy to a new device keeps both**, because its limit is 2 GB, and the owner still has the old
+device if a larger collection does not fit. Android 11 and earlier have one list for the two, so there
+the copy leaves them out as well.
+
+**The remote is not in the backup at all**, as before.
+
 ## A release page carries the platforms the machine cutting it can build
 
 **`bash tools/dist/release.sh --platforms windows,linux,android,quest` names what a cut carries**, and the rows
@@ -3137,6 +3180,12 @@ starts. `km_updates::updated_by_store` holds the one name that counts, `com.andr
 copy sends no request, not even for **Check now**, and shows no notice, card or switch. `GET /updates`
 says `"supported": false`. A copy from the release page or another installer keeps the check. An
 answer Android cannot give is read as "not from the store".
+
+**A copy from the App Store or TestFlight is treated the same way.** iOS does not say who installed an
+app, and the app's own files do. A signed copy from the release page carries the provisioning profile
+it was signed with, and the store removes it. `main.m` looks for `embedded.mobileprovision` and calls
+`km_machine_installed_by_store` where there is none. The simulator has none either, and keeps the
+check. This is the machine's iOS app. The remote's is not in a store.
 
 **A checkout does not check on its own.** `.cargo/config.toml` and the Taskfile set
 `KM_NO_UPDATE_CHECK=1`, beside `KM_NO_MDNS`, so a development run, a test and a smoke test never

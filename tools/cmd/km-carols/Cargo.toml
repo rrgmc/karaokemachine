@@ -20,6 +20,8 @@ km-pack = { workspace = true }
 # That is the point of writing this in Rust rather than in shell: the tool that makes the file is
 # the one that refuses it.
 km-song = { workspace = true }
+# The first of the sample songs, beside the carols.
+km-own-song = { workspace = true }
 km-suitability = { workspace = true }
 anyhow = { workspace = true }
 clap = { workspace = true }

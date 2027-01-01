@@ -20,7 +20,7 @@ name: Release
 # | ios     | macos          | both unsigned `.ipa` files                                |
 # | tizen   | ubuntu, Docker | the machine's test-signed `.tpk`, for a Samsung television |
 # | webos   | ubuntu, Docker | the machine's `.ipk`, for an LG television                |
-# | carols  | ubuntu         | the carol pack                                            |
+# | carols  | ubuntu         | the carol pack, and the sample songs the phone apps carry |
 #
 # **The macOS packages are published notarized or not at all.** Notarizing takes two Developer ID
 # certificates and an Apple account, which reach the macOS jobs as secrets. Without them
@@ -386,7 +386,7 @@ jobs:
   # The alias and key password are optional secrets. An unset one reaches Gradle as an empty string,
   # which its `?:` treats as absent, so the defaults in `build.gradle` still apply.
   android:
-    needs: tag
+    needs: [tag, carols]
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
@@ -439,6 +439,12 @@ jobs:
           key: assets-android-${{ hashFiles('tools/setup/ffmpeg-pin.sh', 'tools/setup/fetch-assets.sh', 'tools/port/machine/android/ffmpeg.sh') }}
       - run: bash tools/setup/fetch-assets.sh
       - run: bash tools/port/machine/android/ffmpeg.sh
+
+      # The sample songs the phone apps carry, which `carols` built.
+      - uses: actions/download-artifact@v8
+        with:
+          name: samples
+          path: dist/samples
 
       # One native half serves both flavours, because they share `src/main/`. So the headset's APK
       # costs a second `assemble` and nothing else.
@@ -643,7 +649,7 @@ jobs:
   # unsigned, and the person installing signs it` in docs/decisions/distribution.md. So this job,
   # alone among the Mac's, needs no secret.
   ios:
-    needs: tag
+    needs: [tag, carols]
     runs-on: macos-latest
     timeout-minutes: 120
     steps:
@@ -660,6 +666,12 @@ jobs:
           path: ~/Library/Caches/karaokemachine/assets
           key: assets-ios-${{ hashFiles('tools/setup/ffmpeg-pin.sh', 'tools/setup/fetch-assets.sh', 'tools/port/machine/ios/ffmpeg.sh') }}
       - run: bash tools/setup/fetch-assets.sh
+
+      # The sample songs the phone apps carry, which `carols` built.
+      - uses: actions/download-artifact@v8
+        with:
+          name: samples
+          path: dist/samples
 
       - run: bash tools/port/machine/ios/build.sh --release --device-only --ipa
       - run: bash tools/port/remote/ios/build.sh --release --device-only --ipa
@@ -792,6 +804,11 @@ jobs:
         with:
           name: carols
           path: dist/carols/*.kmpkg
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: samples
+          path: dist/samples/*.kmpkg
           if-no-files-found: error
 
   # **The one job that writes to the repository.** It checks out the tag, puts each artifact back

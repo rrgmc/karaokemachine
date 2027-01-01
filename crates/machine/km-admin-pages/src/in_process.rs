@@ -734,4 +734,16 @@ impl Sound for ThisMachine {
             .map(|_| ())
             .map_err(from_api)
     }
+
+    async fn download_recommended_bank(&self) -> Result<(), AdminError> {
+        self.0
+            .controller()
+            .download_recommended_soundfont()
+            .map_err(refused)
+    }
+
+    async fn decline_recommended_bank(&self) -> Result<(), AdminError> {
+        self.0.controller().decline_recommended_soundfont();
+        Ok(())
+    }
 }

@@ -132,45 +132,45 @@ full description. `wc -m play/*/*.txt` counts them, with one more for the line e
 
 ### The forms in Play Console
 
-These answers follow from what the app does. **Bold** marks a choice that only the owner can make.
+These are the answers saved in Play Console. They follow from what the app does. **Bold** marks a
+choice that the owner made.
 
 | Form | Answer | Why |
 |---|---|---|
-| Privacy policy | <https://rrgmc.github.io/karaokemachine/docs/privacy.html>, and [`privacy-pt-BR.html`](https://rrgmc.github.io/karaokemachine/docs/privacy-pt-BR.html) for the Portuguese listing | The page covers every program in this repository |
-| App access | Everything is available without an account or special access. Give the instructions below | The app has no sign-in. The setup page asks for a PIN that the app shows on its own screen |
+| Privacy policy | <https://rrgmc.github.io/karaokemachine/docs/privacy.html>, and [`privacy-pt-BR.html`](https://rrgmc.github.io/karaokemachine/docs/privacy-pt-BR.html) for the Portuguese listing | The page covers every program in this repository. The app links to it: the setup page's sign-in, and **This machine**, beside the version |
+| Sign in details (app access) | Yes, some functions are restricted. Give the instructions below | The app has no account. The setup page asks for a PIN that the app shows on its own screen. Sharing the instructions with Google's partner devices is off |
 | Ads | No | There is no advertising code |
-| Content rating | Category "All other app types". No to violence, sexuality, language, controlled substances and gambling. No to users interacting, sharing their location and buying digital goods | The app contains no songs. Requests and singers' names stay on the local network |
-| Target audience | **Proposed: 13 and over** (13-15, 16-17, 18 and over) | Nothing in the app is made for children |
+| Content rating | Category "All other app types". Yes to online content. No to violence, sexuality, language, controlled substances, age-restricted products and cash rewards. No to users interacting, sharing their location and buying digital goods | The app can download the optional sound bank, which counts as online content. It contains only sample songs: carols, and one made for this project. Requests and singers' names stay on the local network. The result is the lowest rating, such as PEGI 3 |
+| Target audience | **13 and over** (13-15, 16-17, 18 and over) | Nothing in the app is made for children |
 | Data safety | No data collected, no data shared | The developer receives nothing. A download is a plain request with no user data. Singers' names and requests stay on the device and the local network |
 | Foreground service | None declared | The app plays only while it is on the screen |
 | Restricted permissions | None | `INTERNET`, `ACCESS_NETWORK_STATE` and `CHANGE_WIFI_MULTICAST_STATE` need no form. The microphone, the camera, storage and location are not requested |
 | Advertising ID | Not used | The permission is not in the bundle |
 | User-generated content | No | People add their own files for their own use. The app publishes nothing |
 | News, health, finance, government | No | |
-| App category | **Proposed: Music & Audio** | |
-| Contact email | **The owner's choice; Google Play shows it to everybody** | |
+| App category | **Music & Audio** | |
+| Contact email | **Set in Play Console** | Google Play shows it to everybody |
+| Pictures made with AI | **The icon and the feature graphic have Google's label** | The screenshots show the real app, so they have none |
 | Android TV | **Optional.** The app has a television launcher and banner. It reaches televisions on Google Play only after the owner opts in, which needs television screenshots and a separate review | A phone listing works without it |
 
-**The instructions for the reviewer**, in the App access form:
+**The instructions for the reviewer.** The form takes 500 characters at most. Google Play has 1.39.0,
+which has no sample songs in it, so the form now says:
 
 ```
-No account is needed. The app contains no songs, so please add a free test package first:
-1. On the device, download christmas-carols-1.0.0.kmpkg from
-   https://github.com/rrgmc/karaokemachine/releases/latest
-   It contains public domain Christmas carols.
-2. Open KaraokeMachine and tap the screen. A toolbar appears. Tap the gear, then Install packages,
-   and choose the file.
-3. Tap the screen, then the music notes. Tap Queue next to a song. It starts to play, with its lyrics
-   on the screen.
-The setup page (gear > Set up the machine) asks for a PIN. The app shows this PIN on its idle screen.
-On the first start the app downloads an optional sound bank of about 240 MB. You do not have to wait
-for it.
+No account or payment. The app has no songs of its own. 1) Download christmas-carols-1.0.0.kmpkg (public domain) from https://github.com/rrgmc/karaokemachine/releases/latest 2) Tap the screen > gear > Install packages, and choose it. 3) Tap the screen > music notes > Queue next to a song. The setup page (gear > Set up the machine) asks for a PIN that the app shows on its idle screen; each device makes its own. Choose "Not now" for the optional sound bank.
+```
+
+**Change the form when 1.40.0 or later goes to Google Play.** These versions carry the sample songs:
+
+```
+No account or payment. 1) On the start screen, tap "Add sample songs". It installs 16 public domain Christmas carols and one song made for this project. 2) Tap the screen > music notes > Queue next to a song. It plays with its lyrics on the screen. The setup page (gear > Set up the machine) asks for a PIN that the app shows on its idle screen; each device makes its own. Choose "Not now" for the optional sound bank.
 ```
 
 ### What the app contains and downloads
 
-**The app contains no songs, and it has no link to a place that offers songs.** People add their own
-packages. The remote's pages, which the machine serves, link each song to a YouTube search. The app
+**The app contains only sample songs, and it has no link to a place that offers songs.** They are 16
+public domain carols and one song made for this project, and one tap installs them. People add their
+own packages. The remote's pages, which the machine serves, link each song to a YouTube search. The app
 contains:
 
 | Work | License | Where the text is |
@@ -187,15 +187,38 @@ There is no font in it: the app draws with the device's own fonts.
 The Licenses page shows the text of each license: open the setup page, **This machine**, then
 **Licenses** beside the version.
 
-**It downloads sound banks, and nothing else that it keeps.** Each is a separate file. The Sound tab
-shows its name, size and license.
+**It downloads sound banks, and nothing else that it keeps.** Each is a separate file, and each is
+downloaded only when somebody asks for it.
 
 - **ColomboGMGS2 Vanilla** 17.11 by Duwindu Tharinda Perera is the recommended bank. Its archive gives
-  the license as CC BY-SA 4.0. The app downloads it the first time it starts, 238 MB, as an unchanged
-  copy from a GitHub release of this project's author, and shows the name, size and license. It is
-  not in the app.
-- Seven more banks are downloaded only when the owner presses **Download**. Their addresses and
-  licenses are in [`tools/setup/soundfont-banks.conf`](../../../tools/setup/soundfont-banks.conf).
+  the license as CC BY-SA 4.0. The app asks once whether to download it, 238 MB, and shows the name,
+  size and license. The **Sound** tab offers it later too. The file is an unchanged copy on a GitHub
+  release of this project's author. It is not in the app.
+- The development console, which is off, can download the other banks of the survey. Their addresses
+  and licenses are in [`tools/setup/soundfont-banks.conf`](../../../tools/setup/soundfont-banks.conf).
+
+## What Android's backup keeps
+
+Android copies the app's files to the owner's Google account, and to a new device. The rules in
+`res/xml/data_extraction_rules.xml`, and in `backup_rules.xml` for Android 11 and earlier, leave out
+the codes, the kept evening, a library's copy, and what the app unpacks or downloads. The settings, the
+catalog and pictures stay in. Song packages and the owner's own sound banks are left out of the
+backup, because Android refuses one over 25 MB whole. The copy to a new device keeps them on Android
+12 and later. The decision is `Android's backup leaves out the codes and what can be made again`
+in [`docs/decisions/distribution.md`](../../../docs/decisions/distribution.md).
+
+To try it, use Android's local transport on an emulator. It needs no account:
+
+```sh
+adb shell bmgr enable true
+adb shell bmgr transport com.android.localtransport/.LocalTransport
+adb shell settings put secure backup_local_transport_parameters is_encrypted=true
+adb shell bmgr backupnow com.rrgmc.karaokemachine
+adb uninstall com.rrgmc.karaokemachine
+adb install app-flat-release.apk
+```
+
+The install restores the backup.
 
 ## What is copied from SDL, and what is ours
 

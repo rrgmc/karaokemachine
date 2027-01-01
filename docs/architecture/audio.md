@@ -1071,11 +1071,15 @@ already there. It would be an argument for resume too, but not one about any par
 has been carried out. The decision is
 [`Offering the recommended bank at install time`](../decisions/distribution.md#offering-the-recommended-bank-at-install-time).
 
-**The app carriers write it themselves.** `firstrun::request_on_a_fresh_install` runs in
-`run_on_phone` and `km_tizen_run`, before `Settings::load`. A missing `settings.json` is what makes a
-start the first one, and `load` writes that file, so the request is written once per install. The
-decision is
-[`An app requests the recommended bank on its first start`](../decisions/distribution.md#an-app-requests-the-recommended-bank-on-its-first-start).
+**The app carriers ask first.** `run_on_phone` and `km_tizen_run` set `Options::ask_about_soundfont`,
+and `Machine::ask_about_recommended_soundfont` then runs before the read above. With no file there it
+writes one whose `standing` is `asking`, or `answered` where a bank is in use already. The other value
+is `agreed`, which is what an absent field reads as. `Machine::soundfont_question` holds the row while
+it is `asking`. `display.rs` draws it as a `km_display::BankQuestion` and sends the answer to
+`download_recommended_soundfont` or `close_soundfont_question`. The **Sound** tab calls the same two.
+On these carriers a request that ends is kept as `answered` rather than removed, because a missing
+file is what makes the app ask. The decision is
+[`An app asks before it downloads the recommended bank`](../decisions/distribution.md#an-app-asks-before-it-downloads-the-recommended-bank).
 
 | | |
 |---|---|

@@ -149,7 +149,7 @@ jobs:
               - '!tools/setup/**'
               - '!Taskfile.yml'
             read:
-              - '{tools/dev/ci-version-bump.sh,tools/dev/km-*/**,tools/port/ndk.sh,tools/port/gradle.sh,tools/port/apk-pages.sh,tools/port/android-version.gradle,tools/port/machine/android/build.sh,tools/port/machine/android/ffmpeg.sh,tools/port/remote/android/build.sh,tools/setup/ffmpeg-pin.sh,tools/dev/remote/**,tools/dist/portable-settings.example.json,tools/platform/linux/apt-deps.sh,tools/platform/linux/grub-appliance-edit.sh,LICENSE-APACHE,LICENSE-MIT}'
+              - '{tools/dev/ci-version-bump.sh,tools/dev/km-*/**,tools/port/ndk.sh,tools/port/gradle.sh,tools/port/apk-pages.sh,tools/port/android-version.gradle,tools/port/machine/android/build.sh,tools/port/machine/android/ffmpeg.sh,tools/port/remote/android/build.sh,tools/setup/ffmpeg-pin.sh,tools/dev/remote/**,ports/machine/android/app/src/main/res/xml/**,tools/dist/portable-settings.example.json,tools/platform/linux/apt-deps.sh,tools/platform/linux/grub-appliance-edit.sh,LICENSE-APACHE,LICENSE-MIT}'
             deps:
               - '{**/Cargo.toml,**/Cargo.lock,deny.toml,.cargo/**,**/*LICENSE*,crates/platform/km-licenses/**,tools/dev/licenses.py,tools/setup/ffmpeg-pin.sh,rust-toolchain.toml,.github/workflows/ci.yml}'
             assets:

@@ -464,8 +464,9 @@ tools/dev/promo-video.sh   # the promotional video, into dist/promo; needs Node 
 
 ### The Christmas carol pack
 
-Sixteen public-domain carols, built into one `.kmpkg` somebody downloads. It is **not bundled with
-the machine**, and nothing about it touches `assets/` or any carrier. The [`A downloadable song
+Sixteen public-domain carols, built into one `.kmpkg` somebody downloads. Nothing about it touches
+`assets/`. The same run builds `dist/samples/sample-songs.kmpkg`, which the iOS app and the Android
+phone app carry. **Run it once before building either**, or the app offers no sample songs. The [`A downloadable song
 pack`](docs/decisions/repository.md#a-downloadable-song-pack) decision also says why this is the only
 pack that could be built at all.
 
@@ -761,24 +762,24 @@ ffmpeg at all: nothing it was asked for has such a feature, so nothing checks fo
 Everything lands under `dist/<app>/<platform>/`:
 
 ```
-dist/karaokemachine/windows/karaokemachine-1.37.1-x86_64-pc-windows-msvc/   (+ .zip with --zip)
-dist/karaokemachine/windows/karaokemachine-1.37.1-x86_64-pc-windows-msvc-no-video/
+dist/karaokemachine/windows/karaokemachine-1.42.0-x86_64-pc-windows-msvc/   (+ .zip with --zip)
+dist/karaokemachine/windows/karaokemachine-1.42.0-x86_64-pc-windows-msvc-no-video/
 dist/karaokemachine/macos/Karaoke Machine.app
-dist/karaokemachine/linux/karaokemachine_1.37.1-1_amd64.deb
-dist/karaokemachine/linux/karaokemachine_1.37.1-1_arm64.deb                    (on an arm64 host, as is every Linux carrier)
-dist/karaokemachine/linux/no-video/karaokemachine_1.37.1-1_amd64.deb
-dist/karaokemachine-tools/linux/karaokemachine-tools_1.37.1-1_amd64.deb
-dist/karaokemachine-library/linux/karaokemachine-library_1.37.1-1_amd64.deb
-dist/karaokemachine/linux/karaokemachine-1.37.1-x86_64-unknown-linux-gnu/   (+ .tar.gz)
-dist/km-pack/windows/km-pack-1.37.1-x86_64-pc-windows-msvc/
-dist/km-lyrics/windows/km-lyrics-1.37.1-x86_64-pc-windows-msvc/
-dist/km-package-builder/windows/km-package-builder-1.37.1-x86_64-pc-windows-msvc/
-dist/setup/windows/karaokemachine-setup-1.37.1-windows-x86_64.exe
-dist/setup/macos/karaokemachine-setup-1.37.1-macos-aarch64.pkg              (notarized)
-dist/setup/macos/karaokemachine-setup-1.37.1-macos-aarch64-unnotarized.pkg  (signed only)
-dist/setup/macos/karaokemachine-setup-1.37.1-macos-aarch64-unsigned.pkg     (ad-hoc, the default)
-dist/setup/windows/km-remote-setup-1.37.1-windows-x86_64.exe
-dist/setup/macos/km-remote-setup-1.37.1-macos-aarch64.pkg                   (the same three signing states)
+dist/karaokemachine/linux/karaokemachine_1.42.0-1_amd64.deb
+dist/karaokemachine/linux/karaokemachine_1.42.0-1_arm64.deb                    (on an arm64 host, as is every Linux carrier)
+dist/karaokemachine/linux/no-video/karaokemachine_1.42.0-1_amd64.deb
+dist/karaokemachine-tools/linux/karaokemachine-tools_1.42.0-1_amd64.deb
+dist/karaokemachine-library/linux/karaokemachine-library_1.42.0-1_amd64.deb
+dist/karaokemachine/linux/karaokemachine-1.42.0-x86_64-unknown-linux-gnu/   (+ .tar.gz)
+dist/km-pack/windows/km-pack-1.42.0-x86_64-pc-windows-msvc/
+dist/km-lyrics/windows/km-lyrics-1.42.0-x86_64-pc-windows-msvc/
+dist/km-package-builder/windows/km-package-builder-1.42.0-x86_64-pc-windows-msvc/
+dist/setup/windows/karaokemachine-setup-1.42.0-windows-x86_64.exe
+dist/setup/macos/karaokemachine-setup-1.42.0-macos-aarch64.pkg              (notarized)
+dist/setup/macos/karaokemachine-setup-1.42.0-macos-aarch64-unnotarized.pkg  (signed only)
+dist/setup/macos/karaokemachine-setup-1.42.0-macos-aarch64-unsigned.pkg     (ad-hoc, the default)
+dist/setup/windows/km-remote-setup-1.42.0-windows-x86_64.exe
+dist/setup/macos/km-remote-setup-1.42.0-macos-aarch64.pkg                   (the same three signing states)
 ```
 
 The `.deb` gets a subfolder rather than a suffix. `cargo-deb` names the file from the package and the
@@ -2149,9 +2150,9 @@ bash tools/dist/carols.sh              # fetch, convert, build, report   (task c
 bash tools/dist/carols.sh --keep-work  # ...keeping the generated ABC and .kar files
 ```
 
-Sixteen public-domain carols as one `.kmpkg`, **a separate download and never bundled**. Needs the
-network once and `abc2midi`. The license gate is in code and **fails closed**. Each carol's own
-copyright line must say public domain in all four layers a hymn divides into.
+Sixteen public-domain carols as one `.kmpkg`, **a separate download**, and the sample songs the phone
+apps carry. Needs the network once and `abc2midi`. The license gate is in code and **fails closed**.
+Each carol's own copyright line must say public domain in all four layers a hymn divides into.
 
 ## The landing page and the manual
 

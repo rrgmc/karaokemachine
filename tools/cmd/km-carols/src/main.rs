@@ -25,6 +25,11 @@ struct Cli {
     #[arg(long, default_value = "abc2midi")]
     abc2midi: PathBuf,
 
+    /// Folder to write the sample songs to as well: this project's own song and the carols, as the
+    /// phone apps carry them.
+    #[arg(long)]
+    samples: Option<PathBuf>,
+
     /// Version of the carol pack, separate from the workspace version.
     #[arg(long, default_value = "1.0.0")]
     pack_version: String,
@@ -39,6 +44,7 @@ fn main() -> ExitCode {
     let options = Options {
         source: cli.source,
         out: cli.out,
+        samples: cli.samples,
         abc2midi: cli.abc2midi,
         version: cli.pack_version,
         keep_abc: cli.keep_abc,

@@ -5712,6 +5712,21 @@ async fn setup_links_to_the_licenses_on_both_remotes() {
     }
 }
 
+/// Both remotes link to the privacy policy, in the page's language and in a window of its own.
+#[tokio::test]
+async fn setup_links_to_the_privacy_policy_on_both_remotes() {
+    for capabilities in [Capabilities::offline(), Capabilities::online()] {
+        let harness = Harness::with(StubMachine::new(), capabilities);
+        for (locale, page) in [("en", "privacy.html"), ("pt-BR", "privacy-pt-BR.html")] {
+            let setup = harness.get_in("/setup", locale).await;
+            let link = format!(
+                r#"href="https://rrgmc.github.io/karaokemachine/docs/{page}" target="_blank""#
+            );
+            assert!(setup.contains(&link), "{locale}: {setup}");
+        }
+    }
+}
+
 /// Both remotes, because a hide is about the person holding the phone. The hidden package leaves the
 /// song list, the artists and the language picker, and a typed song number still finds its song.
 #[tokio::test]

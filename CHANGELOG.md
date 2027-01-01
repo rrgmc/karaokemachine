@@ -15,6 +15,83 @@ Changes for the next release are kept as one file per change in [`changelog.d/`]
 that two pull requests never edit the same lines here. A release collects them into a section below;
 see [`RELEASE.md`](RELEASE.md). `bash tools/dist/changelog.sh preview` prints that section now.
 
+## [1.42.0] - 2027-01-01
+
+### Fixed
+
+- **The iPhone and iPad app no longer contains code for the camera and Bluetooth.** It never used
+  either, and the App Store refused it for having them.
+
+## [1.41.0] - 2027-01-01
+
+### Fixed
+
+- **The app icon on iPhone and iPad fills its whole shape.** Its corners were transparent, which the
+  App Store does not accept.
+
+## [1.40.0] - 2027-01-01
+
+### Added
+
+- **The iPhone, iPad and Android phone apps come with sample songs.** While no songs are installed,
+  the idle screen shows **Add sample songs**. It installs a small package with one original song and
+  sixteen Christmas carols, which you can remove like any other package.
+
+### Fixed
+
+- **The number pad no longer covers part of "Enter a song number" on a tablet.** The line is now as
+  large as the space beside the number pad allows.
+- **The idle screen no longer shows a stray dot before the PIN.** It appeared on a machine with only one
+  network address, which is most phones and tablets.
+- **The song list and the queue show whole numbers, names and buttons** on iPhones, iPads and Android
+  devices. Seven-digit song numbers, singers' names and some buttons were cut off.
+
+## [1.39.0] - 2026-12-31
+
+### Added
+
+- **The apps link to the privacy policy.** In KaraokeMachine, the link is on the setup page's sign-in
+  and under **This machine**, beside the version. In the remote, it is at the foot of the **Setup**
+  tab. It opens in your browser, in English or Portuguese.
+
+## [1.38.0] - 2026-12-31
+
+### Added
+
+- **The machine and the remote show the licenses of what is in them.** On the remote, tap
+  **Licenses** at the foot of Setup. On the machine's own page, it is beside the version on **This
+  machine**.
+- **Download the recommended sound bank from the Sound tab.** The setup page now offers it on every
+  machine that does not have it, and the machine uses it as soon as the download is complete.
+
+### Changed
+
+- **The melody button on the playback bar is now an icon.** It shows a note with sound waves, like
+  the round buttons beside it, and lights up while the guide melody is on. Hover over it to see
+  its name. The narrower button leaves more room for the seek bar.
+- **A lyric line too wide for the screen is split in two instead of shrunk.** The machine breaks it
+  between two words, after a comma where there is one, and shows the two halves on the two lyric
+  rows, so the words stay large. A line that is still too wide after splitting, or a song timed
+  a line at a time, still gets smaller text.
+- **The apps ask before they download the recommended sound bank.** On Android, Meta Quest, iOS and a
+  Samsung TV, the app downloaded about 240 MB the first time it started. It now asks once and shows
+  the size and the license. The app plays with its own sound bank until then.
+
+### Fixed
+
+- **KM Remote keeps an access code after it is closed and opened again.** It still showed the
+  controls that the code allows, but the machine refused them with *A code is required*, and the code
+  had to be entered again on the *Setup* tab.
+- **An empty access code takes the level back at once in KM Remote.** Before, it had no effect until
+  KM Remote was closed.
+
+### Security
+
+- **Android's backup no longer includes the machine's codes.** The PIN, the password, the access codes
+  and the kept evening stay on the device. A device restored from a backup has your settings and
+  shows a new PIN. Songs and sound banks are left out too, because they can make the backup larger than
+  Android allows, and then nothing is saved. Add them again after a restore.
+
 ## [1.37.1] - 2026-12-19
 
 ### Fixed

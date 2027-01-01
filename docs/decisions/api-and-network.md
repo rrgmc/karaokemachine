@@ -968,7 +968,9 @@ rate-limited login. The difference costs nobody anything. The leading digit is n
 Anything that treats a six-digit code as a number mangles `012345`, and the code passes through
 several forms on its way in.
 
-**The PIN is in plain text in `settings.json`, deliberately and bounded.** A hash cannot be drawn on a
+**The PIN is in plain text in `settings.json`, deliberately and bounded.** On Android it is in a file
+that the backup leaves out:
+[`Android's backup leaves out the codes and what can be made again`](distribution.md#androids-backup-leaves-out-the-codes-and-what-can-be-made-again). A hash cannot be drawn on a
 screen. The data directory is `0700`, and anybody who can read that file can read the hash beside it
 and owns the box either way. `admin_factory_pin` being `Some` *is* the definition of "still on the
 factory password". An owner setting one of their own clears it in the same write, so a machine can

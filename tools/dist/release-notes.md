@@ -22,14 +22,8 @@ download, including the portable copies and the standalone remote.
 
 ## What changed
 
-- **The remote app opens right away when the karaoke machine is off.** It used to wait several
-  seconds on every page. When the machine comes on, the page you have open shows the right buttons
-  without being reloaded.
-- **The remote has a new look.** Buttons are solid or lightly tinted instead of outlined, icons look
-  the same on every phone, Pause, Restart, Skip and Stop are large labeled buttons, and Favorites
-  has its own amber color.
-- **Settings menu actions now work on Meta Quest.** Tapping *Install packages* or *Set up the
-  machine* in the bottom toolbar opens the file picker or the setup page over the screen.
+- **The iPhone and iPad app no longer contains code for the camera and Bluetooth.** It never used
+  either, and the App Store refused it for having them.
 
 ## Every file
 
@@ -63,7 +57,8 @@ download, including the portable copies and the standalone remote.
 `@CAROLS@` is a song package, downloaded separately. It contains sixteen public-domain Christmas
 carols from the Open Hymnal Project. To install it, put it in the folder that
 `karaokemachine --show-paths` lists as `packages` and press `Ctrl+F10`, or send it to the machine
-from the package builder. A new installation has no songs.
+from the package builder. The phone and tablet apps can install the same carols with **Add sample
+songs**. A new installation has no songs.
 
 ## Before you install
 

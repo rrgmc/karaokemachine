@@ -597,3 +597,6 @@ native-camera-hold = Mostre o código do outro aparelho à câmera deste Mac. As
 # The licenses of the application, and of the libraries, fonts and sounds in it.
 licenses-link = Licenças
 licenses-about = As licenças do KaraokeMachine e das bibliotecas, fontes e sons que ele contém. Toque em um nome para ler a licença.
+
+privacy-link = Política de privacidade
+privacy-url = https://rrgmc.github.io/karaokemachine/docs/privacy-pt-BR.html

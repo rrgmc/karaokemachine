@@ -66,8 +66,10 @@
       <div class="row">
         <div class="what"><b>{{ "column-version"|t }}</b></div>
         {# The licenses are of what is in the program that answers, so only the machine's own page has
-           the link: another host shows the version of a machine elsewhere. #}
-        <div class="how"><span class="value">{{ version }}</span>{% if !chrome.capabilities.choose_machine %} <a href="/admin/machine/licenses">{{ "licenses-link"|t }}</a>{% endif %}</div>
+           the link: another host shows the version of a machine elsewhere. The privacy policy covers
+           every program, so every host links to it. Google Play asks for that link inside the app, and
+           `target="_blank"` opens it in the browser. #}
+        <div class="how"><span class="value">{{ version }}</span>{% if !chrome.capabilities.choose_machine %} <a href="/admin/machine/licenses">{{ "licenses-link"|t }}</a>{% endif %} <a href="{{ "privacy-url"|t }}" target="_blank" rel="noopener">{{ "privacy-link"|t }}</a></div>
       </div>
       {% if chrome.capabilities.choose_machine %}
       <div class="row">

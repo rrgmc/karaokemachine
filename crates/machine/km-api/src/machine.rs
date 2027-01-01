@@ -964,6 +964,26 @@ pub struct SoundFontBanks {
     pub offers: Vec<SoundFontOffer>,
     /// What the downloader is doing, if anything.
     pub fetching: Option<SoundFontFetch>,
+    /// The bank the machine recommends, while it is not on the machine.
+    ///
+    /// For the machine's own owner's page. The API does not carry it: a client has `offers`, where
+    /// the same row is marked.
+    pub recommended: Option<SoundFontRecommended>,
+}
+
+/// The bank a machine recommends and does not have.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SoundFontRecommended {
+    /// The name in the table, which is [`SoundFontOffer::id`].
+    pub id: String,
+    /// What to show a person.
+    pub name: String,
+    /// What the download moves over the network, in megabytes.
+    pub megabytes: u64,
+    /// The terms, as the bank's own publisher states them.
+    pub license: String,
+    /// Whether the machine's screen is asking about it now.
+    pub asking: bool,
 }
 
 /// A bank this machine could fetch, from the table it was built with.
@@ -1810,6 +1830,17 @@ pub trait Controller: Send + Sync + 'static {
     /// publisher serves the file through a page rather than a direct address.
     ///
     fn fetch_soundfont(&self, id: &str) -> Result<(), ControlError>;
+
+    /// Downloads the bank in [`SoundFontBanks::recommended`], and chooses it once it is in.
+    ///
+    /// Defaulted to a refusal, because a controller that recommends no bank has nothing to
+    /// download.
+    fn download_recommended_soundfont(&self) -> Result<(), ControlError> {
+        Err(ControlError::Rejected("no SoundFont is recommended".into()))
+    }
+
+    /// Answers the question about that bank with *Not now*, if the screen is asking.
+    fn decline_recommended_soundfont(&self) {}
 
     /// Removes an installed bank from disk.
     ///

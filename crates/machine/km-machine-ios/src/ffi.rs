@@ -1,8 +1,9 @@
-//! The C surface: four functions, and nothing that thinks.
+//! The C surface: a handful of functions, and nothing that thinks.
 //!
 //! | C | What it does |
 //! |---|---|
 //! | `km_machine_configure(support, documents)` | records the container's two directories |
+//! | `km_machine_installed_by_store()` | says that the App Store or TestFlight installed this copy |
 //! | `km_machine_open_package(path)` | queues a package chosen in the shell's file browser |
 //! | `km_machine_open_songs()` | asks the display loop to open the native Songs panel |
 //! | `SDL_main(argc, argv)` | runs the machine, and does not return until it stops |
@@ -72,6 +73,19 @@ pub unsafe extern "C" fn km_machine_configure(support: *const c_char, documents:
         tracing::info!(%support, %documents, "the container named its directories");
         km_app::ioscfg::publish(&support, &documents);
     });
+}
+
+/// Says that the App Store or TestFlight installed this copy.
+///
+/// Call this before `SDL_main`, and only for such a copy: the store updates it, so the machine
+/// checks for no newer release.
+#[expect(
+    unsafe_code,
+    reason = "exporting the C symbol the shell calls; the body touches no raw pointers"
+)]
+#[unsafe(no_mangle)]
+pub extern "C" fn km_machine_installed_by_store() {
+    guard("installed_by_store", (), km_app::ioscfg::installed_by_store);
 }
 
 /// Installs a package the person chose in the shell's file browser.
