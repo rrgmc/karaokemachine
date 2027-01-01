@@ -303,10 +303,10 @@ firewall rules, commands and favorites stay as they are.
 
 #### 10b. Taking over the data
 
-- [ ] **First, prove on each platform that the new app can read the old app's cookies.** If one cannot,
-      its users type their name and code once more, and this plan says so.
-- [ ] The import in `km-remote-native`, with its tests, and the folders above.
-- [ ] On the Mac, a development build has its own ID and folder. Tests must not reach the real
+- [x] **First, prove on each platform that the new app can read the old app's cookies.** All three can. The
+      measurements are in [`docs/architecture/remote.md`](../architecture/remote.md#the-bindings-for-swift-and-kotlin).
+- [x] The import in `km-remote-native`, with its tests, and the folders above.
+- [x] On the Mac, a development build has its own ID and folder. Tests must not reach the real
       favorites of the person whose Mac it is.
 
 #### 10c. The names
