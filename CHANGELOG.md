@@ -15,6 +15,13 @@ Changes for the next release are kept as one file per change in [`changelog.d/`]
 that two pull requests never edit the same lines here. A release collects them into a section below;
 see [`RELEASE.md`](RELEASE.md). `bash tools/dist/changelog.sh preview` prints that section now.
 
+## [1.42.0] - 2027-01-01
+
+### Fixed
+
+- **The iPhone and iPad app no longer contains code for the camera and Bluetooth.** It never used
+  either, and the App Store refused it for having them.
+
 ## [1.41.0] - 2027-01-01
 
 ### Fixed

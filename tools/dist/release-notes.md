@@ -22,8 +22,8 @@ download, including the portable copies and the standalone remote.
 
 ## What changed
 
-- **The app icon on iPhone and iPad fills its whole shape.** Its corners were transparent, which the
-  App Store does not accept.
+- **The iPhone and iPad app no longer contains code for the camera and Bluetooth.** It never used
+  either, and the App Store refused it for having them.
 
 ## Every file
 
