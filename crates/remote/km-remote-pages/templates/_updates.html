@@ -6,17 +6,17 @@
    `_machine.html` gives for its own outbound links: `target="_blank"` is what every webview here
    sends out. The remote's own carrier sits on that page beside the machine's, so a remote is
    offered the page rather than a file. #}
-{% if present %}
-<div id="updates" class="setup-group updates"{% if checking %} hx-get="/setup/updates" hx-trigger="load delay:2s" hx-swap="outerHTML"{% endif %}>
+{% match card %}{% when Some with (card) %}
+<div id="updates" class="setup-group updates"{% if card.checking %} hx-get="/setup/updates" hx-trigger="load delay:2s" hx-swap="outerHTML"{% endif %}>
   <div class="machine-title">{{ "updates-heading"|t }}</div>
 
-  {% match release %}
+  {% match card.release %}
   {% when Some with (release) %}
-  <p class="updates-found"><b>{{ found }}</b></p>
+  <p class="updates-found"><b>{{ card.found }}</b></p>
   <div class="field-row">
     {% match release.download %}
     {% when Some with (file) %}
-    <a class="icon-btn" href="{{ file.url }}" target="_blank" rel="noopener">{{ download_label }}</a>
+    <a class="icon-btn" href="{{ file.url }}" target="_blank" rel="noopener">{{ card.download_label }}</a>
     {% when None %}
     {% endmatch %}
     <a class="icon-btn" href="{{ release.page }}" target="_blank" rel="noopener">{{ "updates-release-page"|t }}</a>
@@ -28,37 +28,36 @@
   {% when None %}
   {% endmatch %}
 
-  {% if checking %}
+  {% if card.checking %}
   <p class="hint">{{ "updates-checking"|t }}</p>
   {% else %}
-  {% match failed %}
-  {% when Some with (why) %}
-  <p class="hint">{{ why }}</p>
+  {% match card.outcome %}
+  {% when Some with (outcome) %}
+  <p class="hint">{{ outcome }}</p>
   {% when None %}
-  {% if up_to_date %}<p class="hint">{{ current }}</p>{% endif %}
   {% endmatch %}
   {% endif %}
-  {% match checked_on %}
+  {% match card.checked_on %}
   {% when Some with (when) %}
   <p class="hint">{{ when }}</p>
   {% when None %}
   {% endmatch %}
 
   <form class="pref-row field-row" hx-post="/setup/updates/check" hx-target="#updates" hx-swap="outerHTML">
-    <button class="icon-btn"{% if checking %} disabled{% endif %}>{{ "updates-check-now"|t }}</button>
+    <button class="icon-btn"{% if card.checking %} disabled{% endif %}>{{ "updates-check-now"|t }}</button>
   </form>
 
   {# A checkbox that posts itself, as the language picker does. An unticked box posts nothing, which
      `form::flag` reads as off. #}
   <form class="pref-row" hx-post="/setup/updates/automatic" hx-target="#updates" hx-swap="outerHTML">
     <label class="package-row">
-      <input type="checkbox" name="automatic" value="1"{% if automatic %} checked{% endif %}
+      <input type="checkbox" name="automatic" value="1"{% if card.automatic %} checked{% endif %}
              onchange="this.form.requestSubmit()">
       <span class="package-name">{{ "updates-automatic"|t }}</span>
     </label>
   </form>
-  {% if declined %}
+  {% if card.declined %}
   <p class="hint">{{ "updates-declined"|t }}</p>
   {% endif %}
 </div>
-{% endif %}
+{% when None %}{% endmatch %}

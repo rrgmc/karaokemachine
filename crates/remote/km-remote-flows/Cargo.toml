@@ -46,7 +46,9 @@ getrandom = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 percent-encoding = { workspace = true }
-# The date in a backup file.
+# What a check for a newer release found, which the Setup screen says.
+km-updates = { workspace = true }
+# The date in a backup file, and of the last check for a newer release.
 time = { workspace = true }
 thiserror = { workspace = true }
 tracing = { workspace = true }

@@ -83,6 +83,8 @@ pub mod mirror;
 #[cfg(feature = "pages")]
 mod server;
 pub mod sync;
+#[cfg(feature = "updates")]
+pub mod updates;
 
 use std::future::Future;
 #[cfg(feature = "pages")]
@@ -107,7 +109,7 @@ use crate::mirror::{Mirror, MirrorSongs};
 use crate::sync::Copying;
 
 #[cfg(feature = "pages")]
-pub use server::{Bound, DEFAULT_PORT, Ready, Server, Stop, run, updated_by_store};
+pub use server::{Bound, DEFAULT_PORT, Ready, Server, Stop, run};
 
 /// This crate's tracing target, for the shells that name it in a filter string.
 ///

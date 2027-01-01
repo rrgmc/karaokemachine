@@ -28,6 +28,7 @@ fn config(folder: &Scratch) -> SessionConfig {
         languages: vec!["en-US".to_owned()],
         machine: None,
         web_remote: None,
+        installer: None,
     }
 }
 
@@ -874,6 +875,155 @@ async fn a_screen_that_opens_hears_of_another_access_level() {
         .await;
     session.shutdown().await;
     television.off();
+}
+
+/// A file that names the newest release, served once per connection on loopback. The count is how often
+/// it was asked for.
+async fn releases(version: &str) -> (String, Arc<std::sync::atomic::AtomicUsize>) {
+    use tokio::io::{AsyncBufReadExt, AsyncWriteExt};
+
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("a loopback port");
+    let address = listener.local_addr().expect("its address");
+    let manifest = format!(
+        r#"{{"schema": 1, "version": "{version}", "tag": "v{version}", "prerelease": false,
+            "notes": "", "url": "https://example.invalid/tag/v{version}", "assets": {{}}}}"#
+    );
+    let asked = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let count = Arc::clone(&asked);
+    tokio::spawn(async move {
+        while let Ok((stream, _)) = listener.accept().await {
+            count.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            let mut stream = tokio::io::BufReader::new(stream);
+            let mut line = String::new();
+            while stream.read_line(&mut line).await.is_ok_and(|read| read > 2) {
+                line.clear();
+            }
+            let answer = format!(
+                "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\
+                 Connection: close\r\n\r\n{manifest}",
+                manifest.len()
+            );
+            let _ = stream.get_mut().write_all(answer.as_bytes()).await;
+        }
+    });
+    (format!("http://{address}/update.json"), asked)
+}
+
+/// Setup offers a newer release, and the switch and a skipped version stay over a new start.
+#[tokio::test]
+async fn a_newer_release_is_found_skipped_and_the_switch_is_kept() {
+    let folder = Scratch::new("native-updates");
+    let (manifest, asked) = releases("99.0.0").await;
+    let start = || Session::open_from(config(&folder), Arc::new(NoLocator), manifest.clone());
+    let session = start().await.expect("opens");
+    let card = session.updates().expect("this copy checks");
+    assert!(card.automatic && card.newer.is_none() && card.outcome.is_none());
+    assert_eq!(asked.load(std::sync::atomic::Ordering::SeqCst), 0);
+
+    let card = session
+        .check_for_updates()
+        .await
+        .expect("checks")
+        .expect("a card");
+    let newer = card.newer.expect("a newer version");
+    assert_eq!(newer.version, "99.0.0");
+    assert_eq!(newer.said, "Version 99.0.0 is out.");
+    assert_eq!(newer.page, "https://example.invalid/tag/v99.0.0");
+    assert!(card.checked_on.is_some() && card.outcome.is_none());
+    assert_eq!(asked.load(std::sync::atomic::Ordering::SeqCst), 1);
+
+    session
+        .set_language(Some("pt-BR".to_owned()))
+        .await
+        .expect("is kept");
+    let newer = session.updates().and_then(|card| card.newer);
+    assert!(newer.is_some_and(|newer| newer.said != "Version 99.0.0 is out."));
+
+    let card = session.check_daily(false).await.expect("is kept");
+    assert!(card.is_some_and(|card| !card.automatic));
+    let card = session
+        .skip_version("99.0.0".to_owned())
+        .await
+        .expect("is kept");
+    assert!(card.is_some_and(|card| card.newer.is_none()));
+    session.shutdown().await;
+
+    let again = start().await.expect("opens");
+    let card = again.updates().expect("a card");
+    assert!(!card.automatic && card.newer.is_none());
+    again.shutdown().await;
+}
+
+/// No release to read is a sentence, and the newest one is another.
+#[tokio::test]
+async fn a_check_says_what_it_came_to() {
+    let folder = Scratch::new("native-updates-said");
+    let (manifest, _) = releases(env!("CARGO_PKG_VERSION")).await;
+    for (manifest, outcome) in [
+        (manifest, "This is the newest version"),
+        (
+            "http://127.0.0.1:1/update.json".to_owned(),
+            "The release page could not",
+        ),
+    ] {
+        let session = Session::open_from(config(&folder), Arc::new(NoLocator), manifest)
+            .await
+            .expect("opens");
+        let card = session
+            .check_for_updates()
+            .await
+            .expect("answers")
+            .expect("a card");
+        let said = card.outcome.expect("a sentence");
+        assert!(said.starts_with(outcome), "{said}");
+        session.shutdown().await;
+    }
+}
+
+/// An app from a store that updates it has nothing to draw, and asks nobody, whatever is called.
+#[tokio::test]
+async fn a_copy_from_a_store_never_checks() {
+    let folder = Scratch::new("native-updates-store");
+    let (manifest, asked) = releases("99.0.0").await;
+    let session = Session::open_from(
+        SessionConfig {
+            installer: Some("com.android.vending".to_owned()),
+            ..config(&folder)
+        },
+        Arc::new(NoLocator),
+        manifest,
+    )
+    .await
+    .expect("opens");
+    assert!(session.updates().is_none());
+    assert!(
+        session
+            .check_for_updates()
+            .await
+            .expect("answers")
+            .is_none()
+    );
+    assert!(session.check_daily(true).await.expect("answers").is_none());
+    assert!(
+        session
+            .skip_version("99.0.0".to_owned())
+            .await
+            .expect("answers")
+            .is_none()
+    );
+    assert_eq!(asked.load(std::sync::atomic::Ordering::SeqCst), 0);
+    session.shutdown().await;
+}
+
+/// The Licenses page needs no session and no network.
+#[test]
+fn the_licenses_are_in_the_library() {
+    let licenses = km_remote_native::licenses();
+    assert_eq!(licenses[0].title, "KaraokeMachine (MIT)");
+    assert!(licenses.len() > 100);
+    assert!(licenses.iter().all(|license| !license.text.is_empty()));
 }
 
 /// Who sings on a phone is that phone's own.

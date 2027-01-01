@@ -83,7 +83,7 @@ mod log;
 /// [`locator`]'s reason: a desktop build compiles this line.
 #[must_use]
 pub fn checks_for_updates(installer: Option<&str>) -> bool {
-    !km_remote_core::updated_by_store(installer)
+    !km_remote_core::updates::updated_by_store(installer)
 }
 
 /// Which [`Locator`](km_remote_core::find::Locator) this shell hands to the core.

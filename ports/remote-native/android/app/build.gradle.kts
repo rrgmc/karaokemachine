@@ -1,4 +1,6 @@
+import javax.xml.parsers.DocumentBuilderFactory
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.w3c.dom.Element
 
 plugins {
     alias(libs.plugins.android.application)
@@ -152,3 +154,70 @@ val launcherIcon = tasks.register<LauncherIcon>("launcherIcon") {
     )
 }
 androidComponents.onVariants { it.sources.res?.addGeneratedSourceDirectory(launcherIcon, LauncherIcon::res) }
+
+/**
+ * `libraries.txt`: what Maven puts in a release, each with the licenses that it names. The Licenses page is
+ * made from it, by `tools/dev/licenses.py`, which needs no Gradle.
+ */
+abstract class Libraries : DefaultTask() {
+    @get:Input
+    abstract val found: ListProperty<String>
+
+    /** Whether the file is only compared. */
+    @get:Input
+    abstract val check: Property<Boolean>
+
+    @get:Internal
+    abstract val list: RegularFileProperty
+
+    @TaskAction
+    fun run() {
+        val file = list.get().asFile
+        val text = found.get().joinToString("") { "$it\n" }
+        if (!check.get()) {
+            file.writeText(text)
+        } else if (!file.exists() || file.readText() != text) {
+            throw GradleException(
+                "${file.name} is not up to date. Run: tools/port/gradle.sh ports/remote-native/android libraries, " +
+                    "and then: task licenses",
+            )
+        }
+    }
+}
+
+/** The names of the licenses in a module's POM, or in the one that it builds on. */
+fun licensesOf(module: String): List<String> {
+    val pom = configurations.detachedConfiguration(dependencies.create("$module@pom")).singleFile
+    fun Element.children(name: String) =
+        (0 until childNodes.length).map(childNodes::item).filterIsInstance<Element>().filter { it.tagName == name }
+    val root = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(pom).documentElement
+    val names = root.children("licenses").flatMap { it.children("license") }
+        .map { it.children("name").single().textContent.trim() }
+    if (names.isNotEmpty()) return names
+    val parent = root.children("parent").singleOrNull() ?: throw GradleException("$module names no license")
+    return licensesOf(
+        listOf("groupId", "artifactId", "version").joinToString(":") { parent.children(it).single().textContent.trim() },
+    )
+}
+
+val releaseLibraries: Provider<List<String>> = provider {
+    configurations.getByName("releaseRuntimeClasspath").incoming
+        .artifactView { lenient(false) }.artifacts.artifacts
+        .mapNotNull { it.id.componentIdentifier as? ModuleComponentIdentifier }
+        .distinct()
+        .map { "${it.group}:${it.module} | ${licensesOf(it.toString()).joinToString("; ")}" }
+        .sorted()
+}
+tasks.register<Libraries>("libraries") {
+    description = "Writes libraries.txt, the list of what Maven puts in a release"
+    found = releaseLibraries
+    check = false
+    list = rootProject.layout.projectDirectory.file("libraries.txt")
+}
+val checkLibraries = tasks.register<Libraries>("checkLibraries") {
+    description = "Fails when libraries.txt is not up to date"
+    found = releaseLibraries
+    check = true
+    list = rootProject.layout.projectDirectory.file("libraries.txt")
+}
+tasks.matching { it.name == "testDebugUnitTest" || it.name == "preReleaseBuild" }.configureEach { dependsOn(checkLibraries) }

@@ -920,28 +920,8 @@ pub struct LicensesPage {
 #[derive(Template, Default)]
 #[template(path = "_updates.html")]
 pub struct UpdatesCard {
-    /// Whether this host checks at all. `false` draws nothing.
-    pub present: bool,
-    /// The switch.
-    pub automatic: bool,
-    /// Whether this run declines the automatic check whatever the switch says.
-    pub declined: bool,
-    /// A check is running; the card asks for itself again until it is not.
-    pub checking: bool,
-    /// What a failed **Check now** says.
-    pub failed: Option<String>,
-    /// The last check this run found nothing newer.
-    pub up_to_date: bool,
-    /// "This is the latest version, 1.2.3."
-    pub current: String,
-    /// "Last checked on 2026-12-10."
-    pub checked_on: Option<String>,
-    /// A newer release not skipped.
-    pub release: Option<km_updates::Available>,
-    /// "Version 1.3.0 is out."
-    pub found: String,
-    /// "Download <file>".
-    pub download_label: String,
+    /// The card, or nothing for a host that does not check at all.
+    pub card: Option<km_remote_flows::updates::UpdatesCard>,
 }
 
 /// The singer's name on the Setup tab, with the box that changes it folded behind a button.

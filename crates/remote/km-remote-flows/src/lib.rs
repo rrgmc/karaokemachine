@@ -52,6 +52,7 @@ pub mod sharing;
 pub mod singers;
 #[cfg(test)]
 mod testing;
+pub mod updates;
 pub mod words;
 
 use machine::{Connect, Favorites, Machine, Songs};

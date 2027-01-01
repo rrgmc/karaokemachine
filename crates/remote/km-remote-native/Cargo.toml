@@ -39,10 +39,12 @@ path = "src/bin/uniffi-bindgen-swift.rs"
 required-features = ["bindgen"]
 
 [dependencies]
-km-remote-core = { workspace = true }
+km-remote-core = { workspace = true, features = ["updates"] }
 km-remote-flows = { workspace = true }
 km-api = { workspace = true }
 km-songcode = { workspace = true }
+km-updates = { workspace = true }
+km-licenses = { workspace = true }
 sm-locale = { workspace = true }
 
 uniffi = { workspace = true }

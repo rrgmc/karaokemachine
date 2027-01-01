@@ -17,6 +17,7 @@ mod player;
 mod queue;
 mod said;
 mod singers;
+mod updates;
 
 pub use access::{AccessLevel, AccessState, CodeAnswer, Offers};
 pub use browse::{
@@ -35,6 +36,7 @@ pub use said::{Said, Tone};
 pub use singers::{
     MySong, MySongs, NamingAnswer, PhoneSinger, PhoneSingers, WaitingSong, WithdrawAnswer,
 };
+pub use updates::{NewerVersion, UpdatesCard};
 
 /// A count or a place, as the apps read it.
 pub(crate) fn count(count: usize) -> i32 {

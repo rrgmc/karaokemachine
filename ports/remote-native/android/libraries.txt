@@ -1,0 +1,92 @@
+androidx.activity:activity | The Apache Software License, Version 2.0
+androidx.activity:activity-compose | The Apache Software License, Version 2.0
+androidx.activity:activity-ktx | The Apache Software License, Version 2.0
+androidx.annotation:annotation-experimental | The Apache Software License, Version 2.0
+androidx.annotation:annotation-jvm | The Apache Software License, Version 2.0
+androidx.arch.core:core-common | The Apache Software License, Version 2.0
+androidx.arch.core:core-runtime | The Apache Software License, Version 2.0
+androidx.autofill:autofill | The Apache Software License, Version 2.0
+androidx.camera.featurecombinationquery:featurecombinationquery | The Apache Software License, Version 2.0
+androidx.camera.viewfinder:viewfinder-compose | The Apache Software License, Version 2.0
+androidx.camera.viewfinder:viewfinder-core | The Apache Software License, Version 2.0
+androidx.camera:camera-camera2 | The Apache Software License, Version 2.0
+androidx.camera:camera-camera2-pipe | The Apache Software License, Version 2.0
+androidx.camera:camera-common | The Apache Software License, Version 2.0
+androidx.camera:camera-compose | The Apache Software License, Version 2.0
+androidx.camera:camera-core | The Apache Software License, Version 2.0; BSD-3-Clause
+androidx.camera:camera-lifecycle | The Apache Software License, Version 2.0
+androidx.collection:collection-jvm | The Apache Software License, Version 2.0
+androidx.collection:collection-ktx | The Apache Software License, Version 2.0
+androidx.compose.animation:animation-android | The Apache Software License, Version 2.0
+androidx.compose.animation:animation-core-android | The Apache Software License, Version 2.0
+androidx.compose.foundation:foundation-android | The Apache Software License, Version 2.0
+androidx.compose.foundation:foundation-layout-android | The Apache Software License, Version 2.0
+androidx.compose.material3:material3-android | The Apache Software License, Version 2.0
+androidx.compose.material3:material3-ripple-android | The Apache Software License, Version 2.0
+androidx.compose.material:material-ripple-android | The Apache Software License, Version 2.0
+androidx.compose.runtime:runtime-android | The Apache Software License, Version 2.0
+androidx.compose.runtime:runtime-annotation-android | The Apache Software License, Version 2.0
+androidx.compose.runtime:runtime-retain-android | The Apache Software License, Version 2.0
+androidx.compose.runtime:runtime-saveable-android | The Apache Software License, Version 2.0
+androidx.compose.ui:ui-android | The Apache Software License, Version 2.0
+androidx.compose.ui:ui-geometry-android | The Apache Software License, Version 2.0
+androidx.compose.ui:ui-graphics-android | The Apache Software License, Version 2.0
+androidx.compose.ui:ui-text-android | The Apache Software License, Version 2.0
+androidx.compose.ui:ui-unit-android | The Apache Software License, Version 2.0
+androidx.compose.ui:ui-util-android | The Apache Software License, Version 2.0
+androidx.concurrent:concurrent-futures | The Apache Software License, Version 2.0
+androidx.concurrent:concurrent-futures-ktx | The Apache Software License, Version 2.0
+androidx.core:core | The Apache Software License, Version 2.0
+androidx.core:core-backported-fixes | The Apache Software License, Version 2.0
+androidx.core:core-ktx | The Apache Software License, Version 2.0
+androidx.core:core-viewtree | The Apache Software License, Version 2.0
+androidx.customview:customview-poolingcontainer | The Apache Software License, Version 2.0
+androidx.emoji2:emoji2 | The Apache Software License, Version 2.0
+androidx.exifinterface:exifinterface | The Apache Software License, Version 2.0
+androidx.graphics:graphics-path | The Apache Software License, Version 2.0
+androidx.graphics:graphics-shapes-android | The Apache Software License, Version 2.0
+androidx.interpolator:interpolator | The Apache Software License, Version 2.0
+androidx.lifecycle:lifecycle-common-java8 | The Apache Software License, Version 2.0
+androidx.lifecycle:lifecycle-common-jvm | The Apache Software License, Version 2.0
+androidx.lifecycle:lifecycle-livedata | The Apache Software License, Version 2.0
+androidx.lifecycle:lifecycle-livedata-core | The Apache Software License, Version 2.0
+androidx.lifecycle:lifecycle-livedata-core-ktx | The Apache Software License, Version 2.0
+androidx.lifecycle:lifecycle-process | The Apache Software License, Version 2.0
+androidx.lifecycle:lifecycle-runtime-android | The Apache Software License, Version 2.0
+androidx.lifecycle:lifecycle-runtime-compose-android | The Apache Software License, Version 2.0
+androidx.lifecycle:lifecycle-runtime-ktx-android | The Apache Software License, Version 2.0
+androidx.lifecycle:lifecycle-viewmodel-android | The Apache Software License, Version 2.0
+androidx.lifecycle:lifecycle-viewmodel-ktx | The Apache Software License, Version 2.0
+androidx.lifecycle:lifecycle-viewmodel-savedstate-android | The Apache Software License, Version 2.0
+androidx.navigationevent:navigationevent-android | The Apache Software License, Version 2.0
+androidx.navigationevent:navigationevent-compose-android | The Apache Software License, Version 2.0
+androidx.profileinstaller:profileinstaller | The Apache Software License, Version 2.0
+androidx.savedstate:savedstate-android | The Apache Software License, Version 2.0
+androidx.savedstate:savedstate-compose-android | The Apache Software License, Version 2.0
+androidx.savedstate:savedstate-ktx | The Apache Software License, Version 2.0
+androidx.startup:startup-runtime | The Apache Software License, Version 2.0
+androidx.tracing:tracing-android | The Apache Software License, Version 2.0
+androidx.tracing:tracing-ktx | The Apache Software License, Version 2.0
+androidx.versionedparcelable:versionedparcelable | The Apache Software License, Version 2.0
+androidx.window:window | The Apache Software License, Version 2.0
+androidx.window:window-core-android | The Apache Software License, Version 2.0
+com.google.auto.value:auto-value-annotations | Apache 2.0
+com.google.code.findbugs:jsr305 | The Apache Software License, Version 2.0
+com.google.dagger:dagger | Apache 2.0
+com.google.errorprone:error_prone_annotations | Apache 2.0
+com.google.guava:failureaccess | The Apache Software License, Version 2.0
+com.google.guava:guava | Apache License, Version 2.0
+com.google.guava:listenablefuture | The Apache Software License, Version 2.0
+com.google.zxing:core | The Apache Software License, Version 2.0
+jakarta.inject:jakarta.inject-api | The Apache Software License, Version 2.0
+javax.inject:javax.inject | The Apache Software License, Version 2.0
+net.java.dev.jna:jna | LGPL-2.1-or-later; Apache-2.0
+org.checkerframework:checker-qual | The MIT License
+org.jetbrains.kotlin:kotlin-stdlib | Apache-2.0
+org.jetbrains.kotlinx:atomicfu-jvm | Apache-2.0
+org.jetbrains.kotlinx:kotlinx-coroutines-android | Apache-2.0
+org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm | Apache-2.0
+org.jetbrains.kotlinx:kotlinx-coroutines-guava | Apache-2.0
+org.jetbrains.kotlinx:kotlinx-serialization-core-jvm | The Apache Software License, Version 2.0
+org.jetbrains:annotations | The Apache Software License, Version 2.0
+org.jspecify:jspecify | The Apache License, Version 2.0

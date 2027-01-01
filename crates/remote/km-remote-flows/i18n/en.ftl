@@ -672,6 +672,7 @@ native-backup-saved-as = Saved { $file }.
 native-access-level = This device can:
 native-singer-add = Add another singer
 native-camera-hold = Hold the code of the other device in front of this Mac's camera. Its songs will be added to { $folder }.
+native-licenses-about = The licenses of KaraokeMachine, and of the libraries in this app.
 
 # The licenses of the application, and of the libraries, fonts and sounds in it.
 licenses-link = Licenses
