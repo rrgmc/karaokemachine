@@ -671,7 +671,6 @@ native-volume-down = Lower music volume
 native-backup-saved-as = Saved { $file }.
 native-access-level = This device can:
 native-singer-add = Add another singer
-native-packages-hint = Unchecked packages are hidden from search, artists and filters in this app. You can still find their songs by number or in your favorites.
 native-camera-hold = Hold the code of the other device in front of this Mac's camera. Its songs will be added to { $folder }.
 
 # The licenses of the application, and of the libraries, fonts and sounds in it.

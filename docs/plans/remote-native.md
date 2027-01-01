@@ -63,7 +63,7 @@ how it works.
   this phone's songs, waiting songs, the Host lists, and the copy of the song list.
 - `resume()` replaces the page's fresh stream. It is `Core::resume`, which makes the core try the
   machine at once when the app returns to the front.
-- Preferences that are cookies today (singer, seats, code, hidden packages, language) become one file
+- Preferences that are cookies today (singer, seats, code, language) become one file
   in the app's data folder. The session reads and writes it, so both languages share one
   implementation.
 
@@ -131,11 +131,10 @@ offline banner waits before it says anything.
 
 **Left out of the trial:** widgets, Live Activities, lock-screen controls, watch apps, app stores.
 
-**The Android app follows this table, and the Apple apps still have to.** Until then, the iPhone, the iPad
-and the Mac have a ⋯ menu on each row of the songs and of the queue, and the transport in the player bar.
-They keep their platform's own controls at the top. What they take over is the one ⋯ for each list, the top
-that stays, the transport on the Queue screen, and
-[round buttons of one size at every text size](../decisions/remotes.md#what-the-native-remote-draws-differently).
+**Every app follows this table.** The one ⋯ for each list, the top that stays, the transport on the Queue
+screen and
+[round buttons of one size at every text size](../decisions/remotes.md#what-the-native-remote-draws-differently)
+are the same everywhere. The controls at the top are each platform's own.
 
 ## How the branch works
 
@@ -192,7 +191,7 @@ app was run on a simulator or device against a real machine, not only compiled.
       in light and dark.
 - [x] First start: the local network permission, finding a machine, typing an address, the catalog
       download.
-- [x] Songs and Artists: search, language, A–Z, tags, endless scrolling, hidden packages, and coming
+- [x] Songs and Artists: search, language, A–Z, tags, endless scrolling, and coming
       back to the same row within two hours.
 - [x] **Try it:** browse and search with the machine on, then with it off.
 
@@ -218,7 +217,7 @@ app was run on a simulator or device against a real machine, not only compiled.
 
 - [x] The Host tab: accept, decline, add for a singer, merge, reissue and remove singers, open and
       close requests, new evening.
-- [x] The rest of Setup: machine card, rescan, language, packages, version.
+- [x] The rest of Setup: machine card, rescan, language, version.
 - [x] The iPad layout: sidebar and player bar.
 - [x] VoiceOver, large text, landscape, Portuguese.
 - [x] Every route of `km-remote-pages` is checked against the app. A missing one is built or listed
@@ -244,12 +243,13 @@ app was run on a simulator or device against a real machine, not only compiled.
 - [x] What the first try on a phone asked for: one ⋯ for each list, smaller buttons on the rows, a top that
       stays and looks like the current remote's, no title bar on a tab, no choice of packages, and the
       transport on the Queue screen of a tablet.
-- [ ] **iPhone, iPad and Mac:** the same ⋯, buttons, fixed top and transport, and no choice of packages.
+- [x] **iPhone, iPad and Mac:** the same ⋯, buttons, fixed top and transport, and no choice of packages. The
+      list of songs is a `List` with light rows, because it dropped frames on an old iPad.
 
 ### 9. macOS
 
 - [x] The macOS app from the shared SwiftUI code: sidebar, player bar, Settings window.
-- [x] The menu bar with a shortcut for each command, right click on rows, and the window's size and
+- [x] The menu bar with a shortcut for each command, right click on the rows of the queue, and the window's size and
       place kept. The shortcuts are in
       [`The native remote on the Mac`](../decisions/remotes.md#the-native-remote-on-the-mac).
 - [x] Save and open panels for the backup, and the camera for QR codes.

@@ -4,6 +4,7 @@ use std::future::Future;
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 
+use km_api::Access;
 use km_remote_core::find::Locator;
 use km_remote_core::{Config, Core};
 use km_remote_flows::connecting::ConnectAnswer;
@@ -21,14 +22,14 @@ use tokio::sync::{Mutex as AsyncMutex, Notify};
 use tokio::task::{AbortHandle, JoinSet};
 
 use crate::error::SessionError;
-use crate::preferences::{Place, Preferences};
+use crate::preferences::{Place, Preferences, ToldLevel};
 use crate::records::{
     AccessState, BackupContents, BackupFile, Browse, BrowseRequest, CodeAnswer, CodeReading,
     Connection, Control, ControlAnswer, CopyProgress, FilingAnswer, FolderAnswer, FolderCode,
     FolderPicker, FoundMachine, HostAnswer, HostLists, ListPlace, MachineAnswer, MachineCard,
-    MergeAnswer, MySongs, NamingAnswer, NowCard, PackageSetting, PhoneSingers, Position,
-    QueueAnswer, QueueMove, QueueRow, RequestChange, RestoreAnswer, Said, SingerChange, SongAction,
-    SongAnswer, SongRow, WaitingSong, WithdrawAnswer, from_count, from_id,
+    MergeAnswer, MySongs, NamingAnswer, NowCard, PhoneSingers, Position, QueueAnswer, QueueMove,
+    QueueRow, RequestChange, RestoreAnswer, Said, SingerChange, SongAction, SongAnswer, SongRow,
+    WaitingSong, WithdrawAnswer, from_count, from_id,
 };
 use crate::updates::{Outbox, SessionListener, Update};
 use crate::words::{Words, locale_for};
@@ -294,26 +295,12 @@ impl Session {
 
     // -- What this phone shows and may do --------------------------------------------------------
 
-    /// Every package of the song list.
-    pub async fn packages(&self) -> Result<Vec<PackageSetting>, SessionError> {
+    /// Whether this device has a copy of the song list, so that an app opens on its songs and not on the
+    /// search for a machine.
+    pub async fn has_songs(&self) -> Result<bool, SessionError> {
         self.call(|shared| async move {
             let phone = shared.preferences.phone();
-            let packages = shared.flows.packages(&phone).await;
-            Ok(packages.into_iter().map(Into::into).collect())
-        })
-        .await
-    }
-
-    /// Shows a package's songs on this phone, or hides them. A list of songs is read again by its
-    /// screen.
-    pub async fn show_package(&self, id: String, shown: bool) -> Result<Said, SessionError> {
-        self.call(move |shared| async move {
-            let _choosing = shared.choosing.lock().await;
-            let listed = [id];
-            let ticked: &[String] = if shown { &listed } else { &[] };
-            let answer = settings::choose_packages(&shared.preferences.phone(), &listed, ticked);
-            shared.preferences.hide_packages(answer.hidden);
-            Ok(answer.said.into())
+            Ok(!shared.flows.packages(&phone).await.is_empty())
         })
         .await
     }
@@ -626,7 +613,8 @@ impl Session {
 
     // -- Singers -------------------------------------------------------------------------------
 
-    /// What this phone may do.
+    /// What this phone may do, or what the machine said last while it is away. It says which with
+    /// [`AccessState::remembered`].
     pub async fn access(&self) -> Result<AccessState, SessionError> {
         self.call(|shared| async move { Ok(shared.access().await) })
             .await
@@ -936,6 +924,10 @@ impl Shared {
     }
 
     async fn answered(&self, answer: ConnectAnswer) -> Result<MachineAnswer, RemoteError> {
+        // Another machine says for itself what this phone may do there.
+        if let Some(address) = self.flows.machine.connection().address {
+            self.preferences.drop_level_of_others(&address);
+        }
         Ok(MachineAnswer {
             card: self.machine().await?,
             others: answer.offers.into_iter().map(FoundMachine::of).collect(),
@@ -947,9 +939,32 @@ impl Shared {
         self.flows.folder(id).await?.ok_or(RemoteError::NotFound)
     }
 
+    /// What this phone may do, or what the machine said last while it cannot say.
     async fn access(&self) -> AccessState {
         let phone = self.preferences.phone();
-        AccessState::of(&self.flows.access(&phone).await, phone.locale)
+        let asked = self.flows.machine.connection();
+        if asked.online
+            && let Ok(access) = self.flows.machine.access(phone.token.as_deref()).await
+        {
+            // Not when another machine, or another code, took its place meanwhile.
+            if let Some(machine) = asked.address
+                && self.flows.machine.connection().address.as_ref() == Some(&machine)
+                && self.preferences.phone().token == phone.token
+            {
+                self.preferences.keep_level(ToldLevel {
+                    machine,
+                    level: access.access,
+                    room: access.room,
+                });
+            }
+            return AccessState::of(&access, phone.locale);
+        }
+        let machine = self.flows.machine.connection().address;
+        let told = self.preferences.told_level(machine.as_deref());
+        let (level, room) = told.map_or((Access::Request, Access::Request), |told| {
+            (told.level, told.room)
+        });
+        AccessState::remembered(level, room, phone.locale)
     }
 
     async fn singers(&self) -> PhoneSingers {
@@ -1047,17 +1062,20 @@ impl Shared {
     /// Asks for this phone's level and the lists of singers and requests, whenever something that
     /// they hold may have changed.
     ///
-    /// **A machine that is away is not asked, and the screens keep what they have.** A connection
-    /// that drops for a second would otherwise empty the lists and hide the controls.
+    /// **A machine that is away is not asked, and the screens keep the lists they have.** A connection
+    /// that drops for a second would otherwise empty them. They hear the level that it told last.
     async fn tell_people(self: Arc<Self>) {
         loop {
             self.people.notified().await;
-            if !self.flows.machine.connection().online {
-                continue;
-            }
             let phone = self.preferences.phone();
             let locale = phone.locale;
             let access = self.access().await;
+            if access.remembered {
+                if replaced(&mut self.latest().people.access, &access) {
+                    self.outbox.put(Update::Access { access });
+                }
+                continue;
+            }
             let host = if access.offers.run_the_night {
                 Some(self.flows.host_lists(&phone).await.lists.into())
             } else {

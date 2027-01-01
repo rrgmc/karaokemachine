@@ -1,9 +1,17 @@
 import SwiftUI
 
-// A list of songs without a mouse, on the Mac: the arrows select a row, Return does what the row is for,
-// and the menu bar acts on the selected row. A phone has none of this.
+// A list of songs without a mouse, on the Mac: the arrows select a row, as in every Mac's list, Return does
+// what the row is for, and the menu bar acts on the selected row. A phone has none of this.
 
 #if os(macOS)
+/// The list itself, one row of which can be selected.
+struct SongList<Rows: View>: View {
+    @Bindable var list: BrowseList
+    @ViewBuilder let rows: Rows
+
+    var body: some View { List(selection: $list.selected) { rows } }
+}
+
 struct ListKeys: ViewModifier {
     let list: BrowseList
     let open: (OpenedList) -> Void
@@ -11,53 +19,39 @@ struct ListKeys: ViewModifier {
     @Environment(RemoteStore.self) private var store
     @FocusState private var isFocused: Bool
 
-    /// The rows that Page Up and Page Down pass. It is a little less than a window shows.
-    private static let page = 8
-
     func body(content: Content) -> some View {
-        ScrollViewReader { scroller in
-            content
-                .focusable()
-                .focusEffectDisabled()
-                .focused($isFocused)
-                .environment(\.isListFocused, isFocused)
-                .onKeyPress(keys: [.upArrow, .downArrow, .pageUp, .pageDown, .home, .end]) { press in
-                    // With ⌘ and the others it is a command of the menu bar.
-                    guard press.modifiers.isDisjoint(with: [.command, .option, .control, .shift]) else { return .ignored }
-                    switch press.key {
-                    case .upArrow: list.select(by: -1)
-                    case .downArrow: list.select(by: 1)
-                    case .pageUp: list.select(by: -Self.page)
-                    case .pageDown: list.select(by: Self.page)
-                    case .home: list.select(by: -list.count)
-                    default: list.select(by: list.count)
-                    }
-                    return .handled
+        content
+            .focused($isFocused)
+            .environment(\.isListFocused, isFocused)
+            // Not left to the system's list: it scrolls to a row whose height it only guesses, and stops with
+            // half of the selected row under the edge.
+            .onKeyPress(.downArrow) { move(1) }
+            .onKeyPress(.upArrow) { move(-1) }
+            .onKeyPress(.return) {
+                if let opened = list.selectedList {
+                    open(opened)
+                } else if let song = list.selectedSong, store.offers.askForSongs, store.awayReason == nil {
+                    Task { await store.add(song.number) }
+                } else {
+                    return .ignored
                 }
-                .onKeyPress(.return) {
-                    if let opened = list.selectedList {
-                        open(opened)
-                    } else if let song = list.selectedSong, store.offers.askForSongs {
-                        Task { await store.add(song.number) }
-                    } else {
-                        return .ignored
-                    }
-                    return .handled
-                }
-                // The text stays, and the arrows go through what it found.
-                .onSubmit(of: .search) {
-                    isFocused = true
-                    if list.selected == nil { list.select(by: 0) }
-                }
-                .onChange(of: list.selected) {
-                    // No anchor: a row that is on the screen already does not move.
-                    if let row = list.selected { scroller.scrollTo(row) }
-                }
-                .onAppear { isFocused = true }
-                .sheet(item: Binding { list.filing } set: { list.filing = $0 }) { song in
-                    FilingSheet(number: song.number, store: store).environment(store)
-                }
-        }
+                return .handled
+            }
+            // The text stays, and the arrows go through what it found.
+            .onSubmit(of: .search) {
+                isFocused = true
+                if list.selected == nil { list.select(by: 1) }
+            }
+            .onAppear { isFocused = true }
+            .onChange(of: list.selected) { _, row in if let row { list.scroll.reveal(row) } }
+            .sheet(item: Binding { list.filing } set: { list.filing = $0 }) { song in
+                FilingSheet(number: song.number, store: store).environment(store)
+            }
+    }
+
+    private func move(_ step: Int) -> KeyPress.Result {
+        list.select(by: step)
+        return .handled
     }
 }
 
@@ -65,7 +59,8 @@ extension SongRecord: @retroactive Identifiable {
     public var id: Int32 { number }
 }
 
-/// The ground of a row that is selected, and a click that selects it.
+/// The ground of a row that is selected, or under the pointer. The rows of a `plainList` have the screen's own
+/// ground, which hides the system's.
 struct SelectableRow: ViewModifier {
     let list: BrowseList
     let row: Int
@@ -76,16 +71,16 @@ struct SelectableRow: ViewModifier {
     func body(content: Content) -> some View {
         let isSelected = list.selected == row
         content
-            .background {
-                RoundedRectangle(cornerRadius: 8)
-                    .fill(Color(isSelected && isFocused ? .actionSoft : .surface))
-                    .opacity(isSelected ? 1 : isPointed ? 0.6 : 0)
-                    .padding(.horizontal, -8)
-            }
+            .contentShape(.rect)
             .onHover { isPointed = $0 }
-            // Beside the row's own buttons and links, which go on working.
-            .simultaneousGesture(TapGesture().onEnded { list.selected = row })
-            .accessibilityAddTraits(isSelected ? .isSelected : [])
+            .listRowBackground(
+                ZStack {
+                    Color(.screen)
+                    RoundedRectangle(cornerRadius: 8)
+                        .fill(Color(isSelected && isFocused ? .actionSoft : .surface))
+                        .opacity(isSelected ? 1 : isPointed ? 0.6 : 0)
+                        .padding(.horizontal, 8)
+                })
     }
 }
 
@@ -94,17 +89,10 @@ extension EnvironmentValues {
     @Entry fileprivate var isListFocused = false
 }
 #else
-struct ListKeys: ViewModifier {
+struct SongList<Rows: View>: View {
     let list: BrowseList
-    let open: (OpenedList) -> Void
+    @ViewBuilder let rows: Rows
 
-    func body(content: Content) -> some View { content }
-}
-
-struct SelectableRow: ViewModifier {
-    let list: BrowseList
-    let row: Int
-
-    func body(content: Content) -> some View { content }
+    var body: some View { List { rows } }
 }
 #endif

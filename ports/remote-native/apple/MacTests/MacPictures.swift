@@ -32,8 +32,11 @@ final class MacPictures: XCTestCase {
             try write(window, "macos-\(name)-\(look)")
         }
 
-        app.screens.songs?.list.select(by: 3)
+        app.screens.songs?.list.selected = 2
         try await save("songs")
+        app.store.showExtras(true)
+        try await save("songs-more")
+        app.store.showExtras(false)
         app.store.show(.artists)
         try await save("artists")
         app.store.show(.favorites)
@@ -57,7 +60,7 @@ final class MacPictures: XCTestCase {
         await evening.session.tell(.connection(connection: Evening.home))
 
         for (pane, name) in [
-            (MacModel.Pane.machine, "machine"), (.singers, "singers"), (.packages, "packages"), (.backup, "backup"),
+            (MacModel.Pane.machine, "machine"), (.singers, "singers"), (.backup, "backup"),
         ] {
             app.pane = pane
             let settings = MacWindow(MacSettings(app: app), size: MacSettings.size, isDark: isDark)
@@ -70,7 +73,7 @@ final class MacPictures: XCTestCase {
         // long as the tests.
         UserDefaults.standard.register(defaults: ["camera": "missing"])
         evening.session.codeAnswer = .ready(
-            code: "0123456789", picture: Evening.code(), count: songCount(4, isDark ? "pt-BR" : "en"))
+            code: "0123456789", picture: Evening.code(), count: Samples.songCount(4, isDark ? "pt-BR" : "en"))
         for (step, name) in [(ShareModel.Step.receive, "no-camera"), (.send, "share")] {
             let share = MacWindow(
                 ShareFlow(folder: 1, name: "Duets", store: app.store, path: [step]).environment(app.store),
@@ -94,11 +97,6 @@ final class MacPictures: XCTestCase {
     }
 }
 
-private func songCount(_ songs: Int, _ language: String) -> String {
-    let word = language == "en" ? "song" : "música"
-    return "\(songs) \(word)\(songs == 1 ? "" : "s")"
-}
-
 /// An evening that never was: invented songs, singers and folders.
 @MainActor
 struct Evening {
@@ -114,56 +112,12 @@ struct Evening {
         return CodePicture(side: Int32(code.side), modules: Data(code.squares.map { $0 ? 1 : 0 }))
     }
 
-    nonisolated private static let songs: [SongRecord] = [
-        ("A Lantern for Tuesday", "Copper Lake", "3:41", "en"), ("Águas de Setembro", "Marina Valadão", "4:05", "pt"),
-        ("Borrowed Umbrella", "The Tin Sparrows", "3:12", "en"), ("Canção do Bonde", "Trio Laranjeira", "2:58", "pt"),
-        ("Cardboard Crown", "Nell Harrow", "3:27", "en"), ("Estrela de Papel", "Marina Valadão", "3:50", "pt"),
-        ("Half Past Summer", "Copper Lake", "4:18", "en"), ("Harbor", "The Tin Sparrows", "3:44", "en"),
-        ("Kite Season", "Nell Harrow", "3:05", "en"), ("Neon Orchard", "Velvet Static", "4:32", "en"),
-        ("Paper Lanterns", "The Tin Sparrows", "3:44", "en"), ("Quintal de Casa", "Trio Laranjeira", "3:16", "pt"),
-        ("Second Hand Moon", "Velvet Static", "3:59", "en"), ("Slow Train Home", "Copper Lake", "5:02", "en"),
-    ].enumerated().map { index, song in
-        SongRecord(
-            number: Int32(1021 + index * 37), title: song.0, artist: song.1, duration: song.2, language: song.3,
-            tags: [], starred: index % 4 == 2, youtubeUrl: index % 3 == 0 ? "https://www.youtube.com/watch?v=x" : nil)
-    }
-
-    nonisolated private static func answer(_ request: BrowseRequest, _ language: String) -> Browse {
-        func count(_ songs: Int) -> String { songCount(songs, language) }
-        func browse(_ rows: Rows, folder: String? = nil) -> Browse {
-            Browse(
-                rows: rows, more: false, total: nil, summary: "", empty: "", folderName: folder, notHere: [],
-                languages: [], tagChoices: [], offersInitials: true, packageProblems: [])
-        }
-        switch request.mode {
-        case .songs: return browse(.songs(songs: songs))
-        case .artists:
-            let rows = Set(songs.compactMap(\.artist)).sorted().map { name in
-                ArtistRow(name: name, count: count(songs.filter { $0.artist == name }.count))
-            }
-            return browse(.artists(artists: rows))
-        case .favorites:
-            guard request.folder == nil else {
-                return browse(.songs(songs: songs.filter(\.starred)), folder: "Duets")
-            }
-            return browse(
-                .folders(folders: [
-                    FolderRow(id: 1, name: "Duets", count: count(4)),
-                    FolderRow(id: 2, name: "Sexta-feira", count: count(11)),
-                ]))
-        }
-    }
-
     static func open(language: String) async -> Evening {
         let session = FakeSession()
         session.languages = [language]
-        session.packageList = [
-            Samples.package,
-            PackageSetting(
-                id: "roda", name: "Roda de Sábado", songs: "86", shown: true, uncurated: false, linked: false),
-        ]
+        session.isCopied = true
         session.choices = [FolderChoice(id: 1, name: "Duets", holds: true, songs: 4)]
-        session.reader = { answer($0, language) }
+        session.reader = { Samples.library($0, language) }
         let app = MacModel(store: RemoteStore(languages: [language]))
         await app.store.open { session }
         await session.tell(.connection(connection: home))

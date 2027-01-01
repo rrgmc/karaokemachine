@@ -69,15 +69,32 @@ pub struct AccessState {
     /// Whether some code would raise the level of the room, which is when a code box is worth
     /// drawing.
     pub takes_a_code: bool,
+    /// Whether the machine is away, so that this is the last level it told and not what the phone may do
+    /// now. **It only decides which controls are drawn**, gray and disabled, so that none vanishes from
+    /// under a finger. A screen says no level then, and offers no code box.
+    ///
+    /// With nothing told yet, it is the level that asks for songs. A connection that drops for a second
+    /// has this too, so an app shows the change together with its strip about the machine.
+    #[uniffi(default = false)]
+    pub remembered: bool,
 }
 
 impl AccessState {
     pub(crate) fn of(access: &AccessDto, locale: Locale) -> Self {
-        let offers = access::Offers::at(access.access);
         Self {
-            level: access.access.into(),
-            label: say(locale, sentence_key(access.access)),
-            room: access.room.into(),
+            takes_a_code: access.queue_code || access.control_code || access.host_code,
+            remembered: false,
+            ..Self::remembered(access.access, access.room, locale)
+        }
+    }
+
+    /// What a machine that is away said last.
+    pub(crate) fn remembered(level: Access, room: Access, locale: Locale) -> Self {
+        let offers = access::Offers::at(level);
+        Self {
+            level: level.into(),
+            label: say(locale, sentence_key(level)),
+            room: room.into(),
             offers: Offers {
                 ask_for_songs: offers.ask_for_songs,
                 add_without_a_singer: offers.add_without_a_singer,
@@ -87,7 +104,8 @@ impl AccessState {
                 transport: offers.transport,
                 run_the_night: offers.run_the_night,
             },
-            takes_a_code: access.queue_code || access.control_code || access.host_code,
+            takes_a_code: false,
+            remembered: true,
         }
     }
 }

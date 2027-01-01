@@ -15,6 +15,8 @@ final class ScreenAudit: XCTestCase {
         app.launch()
         XCTAssertTrue(app.staticTexts["list-count"].waitForExistence(timeout: 60), "the songs are copied")
         try look("songs")
+        app.extraSwitch.tap()
+        try look("songs, with the extra buttons")
         app.open("artists", "Artists")
         try look("artists")
         app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'artist-'"))
@@ -32,8 +34,11 @@ final class ScreenAudit: XCTestCase {
         app.enterHostCode()
 
         app.open("queue", "Queue")
-        if app.buttons["transport"].firstMatch.exists { app.buttons["transport"].firstMatch.tap() }
         try look("queue")
+        app.editQueue.tap()
+        // On a wide screen the four fold away by themselves.
+        app.buttons["transport"].firstMatch.tap()
+        try look("queue, with its buttons")
         app.open("host", "Host")
         try look("host, the queue")
         app.buttons["Singers"].firstMatch.tap()

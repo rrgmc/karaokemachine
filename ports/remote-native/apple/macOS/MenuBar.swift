@@ -96,7 +96,10 @@ struct MenuCommand: Identifiable {
         }
         return [
             [
-                MenuCommand(words("song-queue"), .return, isEnabled: song != nil && store.offers.askForSongs) {
+                MenuCommand(
+                    words("song-queue"), .return,
+                    isEnabled: song != nil && store.offers.askForSongs && store.awayReason == nil
+                ) {
                     if let song { Task { await store.add(song.number) } }
                 },
                 press(.next, .return, [.command, .option]),

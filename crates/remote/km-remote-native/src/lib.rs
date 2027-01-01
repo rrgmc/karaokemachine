@@ -59,14 +59,15 @@
 //!
 //! - **Lists are read by the screen that shows them**, with [`Session::browse`], a page at a time.
 //!   They come from this device, so the machine may be off. A screen reads its list again when
-//!   [`CopyProgress::Done`] says that the songs changed, after [`Session::show_package`], and after a
-//!   favorite changed.
+//!   [`CopyProgress::Done`] says that the songs changed, and after a favorite changed.
 //! - **An action answers with a sentence**, [`Said`], and mostly with what the screen then draws. The
 //!   answer to a refused action holds what the machine really has. The app shows the sentence and
 //!   never writes one of its own.
 //! - **An error is always a [`SessionError::Failed`]** with a sentence in it. It means that there is
 //!   no answer to draw.
-//! - **What to show follows [`Offers`]**, from [`Update::Access`]. An app compares no level itself. It
+//! - **What to show follows [`Offers`]**, from [`Update::Access`]. An app compares no level itself. While
+//!   the machine is away they are the ones it told last, with [`AccessState::remembered`], so a control
+//!   stays in its place and is disabled. It
 //!   calls [`Session::screen_opened`] when somebody goes to another screen, because the machine does not
 //!   announce another access level.
 //! - **An action that began always finishes**, also when the screen that asked is gone and its Swift

@@ -14,7 +14,7 @@ final class MenuBarTests: XCTestCase {
         hasSongBook: false)
 
     private func opened(_ level: AccessLevel? = nil, hasSongs: Bool = true) async -> MacModel {
-        if hasSongs { session.packageList = [Samples.package] }
+        if hasSongs { session.isCopied = true }
         session.reader = { _ in Samples.browse(songs: [Samples.song(1, "One"), Samples.song(2, "Two")]) }
         let app = MacModel(store: RemoteStore(languages: ["en"]))
         await app.store.open { [session] in session }
@@ -82,12 +82,31 @@ final class MenuBarTests: XCTestCase {
             ])
     }
 
+    /// Its level is remembered, and each step says no by itself.
+    func testNoSongIsAskedOfAMachineThatIsAway() async throws {
+        let app = await opened()
+        await app.store.changed(update: .access(access: Samples.access(.control)))
+        await app.screens.openSongs()
+        await app.screens.songs?.list.settled()
+        app.screens.songs?.list.selected = 0
+        await app.store.changed(
+            update: .connection(
+                connection: Connection(
+                    online: false, address: "http://192.168.1.5:8177", name: nil, reason: nil, hasDemo: false,
+                    hasSongBook: false)))
+        for _ in 0..<100 where app.store.awayReason == nil { try await Task.sleep(for: .milliseconds(100)) }
+        let enabled = enabled(app)
+        XCTAssertFalse(enabled.contains("Add to queue"))
+        XCTAssertFalse(enabled.contains("Play now"))
+        XCTAssertTrue(enabled.contains("Add to favorites…"))
+    }
+
     func testAGuestMayAskForASongAndNoMore() async {
         let app = await opened(.request)
         await app.screens.openSongs()
         await app.screens.songs?.list.settled()
         XCTAssertFalse(enabled(app).contains("Add to queue"), "no row is selected")
-        app.screens.songs?.list.select(by: 1)
+        app.screens.songs?.list.selected = 0
         let enabled = enabled(app)
         XCTAssertTrue(enabled.contains("Add to queue"))
         XCTAssertTrue(enabled.contains("Add to favorites…"))
@@ -105,8 +124,7 @@ final class MenuBarTests: XCTestCase {
         let app = await opened(.host)
         await app.screens.openSongs()
         await app.screens.songs?.list.settled()
-        app.screens.songs?.list.select(by: 1)
-        app.screens.songs?.list.select(by: 1)
+        app.screens.songs?.list.selected = 1
         try press("Play next", app)
         await eventually("a song is added") { app.store.badges[2] != nil }
         let all = await asked.all

@@ -26,6 +26,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
@@ -43,6 +44,7 @@ import com.rrgmc.karaokemachine.remotenative.pieces.RemoteButton
 import com.rrgmc.karaokemachine.remotenative.pieces.RemoteField
 import com.rrgmc.karaokemachine.remotenative.pieces.Singer
 import com.rrgmc.karaokemachine.remotenative.pieces.SingerMenu
+import com.rrgmc.karaokemachine.remotenative.theme.palette
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -88,19 +90,28 @@ fun SingerSection() {
     }
 }
 
-/** What this phone may do, and the box for a code that raises it. */
+/**
+ * What this phone may do, and the box for a code that raises it. A machine that is away takes no code, and what
+ * it said last is not said as the present.
+ */
 @Composable
 fun AccessSection() {
     val store = LocalStore.current
     val words = store.words
     val access = store.access ?: return
+    val isPresent = !access.remembered && store.awayReason == null
     // Few guests ever type a code, and an open box reads as a step that everybody must take.
     var isEntering by rememberSaveable { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             SectionTitle(words("access-level"))
-            Text(access.label, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                if (isPresent) access.label else store.awayReason ?: words("reconnecting"),
+                color = if (isPresent) Color.Unspecified else palette.textDim,
+                style = MaterialTheme.typography.bodyLarge,
+            )
         }
+        if (!isPresent) return@Column
         if (access.level != access.room) {
             // An empty code takes back what a code gave.
             RemoteButton(

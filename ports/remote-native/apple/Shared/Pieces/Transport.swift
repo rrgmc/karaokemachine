@@ -52,12 +52,32 @@ struct TransportTiles: View {
             repeating: GridItem(.flexible(), spacing: 8), count: textSize.isAccessibilitySize ? 2 : 4)
         LazyVGrid(columns: columns, spacing: 8) {
             ForEach(transport.items) { item in
-                TransportButton(item: item, form: .tile, act: act) {
+                TransportButton(item: item, act: act) {
                     VStack(spacing: 4) {
                         Mark(item.icon, size: 24)
                         Text(verbatim: item.words.short).lineLimit(1).minimumScaleFactor(0.6)
                     }
                 }
+                .buttonStyle(.remote(item.kind, .tile))
+            }
+        }
+    }
+}
+
+/// The four as round buttons, on the line of the title. `pressed` hears of each press.
+private struct TransportButtons: View {
+    let transport: Transport
+    let act: PlayerHandler
+    var pressed: () -> Void = {}
+    /// The one that the keyboard is on.
+    var focus: FocusState<String?>.Binding?
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(transport.items) { item in
+                let button = TransportButton(item: item, act: act, pressed: pressed) { ButtonMark(item.icon) }
+                    .buttonStyle(.round(item.kind))
+                if let focus { button.focused(focus, equals: item.id) } else { button }
             }
         }
     }
@@ -65,17 +85,17 @@ struct TransportTiles: View {
 
 private struct TransportButton<Label: View>: View {
     let item: Transport.Item
-    let form: ButtonForm
     let act: PlayerHandler
+    var pressed: () -> Void = {}
     @ViewBuilder let label: Label
 
     var body: some View {
         Button {
+            pressed()
             Task { await act(item.action) }
         } label: {
             label
         }
-        .buttonStyle(.remote(item.kind, form))
         .disabled(item.unavailable != nil)
         .accessibilityLabel(item.words.long)
         .accessibilityHint(item.unavailable ?? "")
@@ -83,7 +103,123 @@ private struct TransportButton<Label: View>: View {
     }
 }
 
-/// What is on, above the queue, with the transport folded away under it. It ends somebody's turn, and
+/// What is on, with the transport beside it, or under it where the words would have no room.
+private struct TitleAndButtons: View {
+    let now: NowPlaying
+    /// None while they are folded away, and for a phone that may not use them.
+    let buttons: TransportButtons?
+    var lineLimit: Int?
+
+    /// The least that the words need beside the buttons.
+    @ScaledMetric private var wordsWidth: CGFloat = 160
+
+    var body: some View {
+        if let buttons {
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .top, spacing: 12) {
+                    // The width decides, and never the title's length.
+                    words(lineLimit).frame(minWidth: wordsWidth, idealWidth: wordsWidth, maxWidth: .infinity, alignment: .leading)
+                    buttons
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    words(nil).frame(maxWidth: .infinity, alignment: .leading)
+                    buttons
+                }
+            }
+        } else {
+            words(lineLimit).frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private func words(_ lines: Int?) -> some View {
+        NowPlayingText(now: now, titleFont: .title3.weight(.semibold)).lineLimit(lines)
+    }
+}
+
+/// What is on, with all four beside it: for a host in a wide window, who skips and stops all night.
+struct OpenTransport: View {
+    let now: NowPlaying
+    var transport: Transport?
+    let act: PlayerHandler
+
+    var body: some View {
+        TitleAndButtons(now: now, buttons: transport.map { TransportButtons(transport: $0, act: act) })
+            .padding(.vertical, 8)
+            .frame(minHeight: touchTarget + 16)
+    }
+}
+
+/// What is on, above the queue of a wide window. The chevron shows the four beside the title.
+///
+/// **Nothing moves when they come or go**: not a row of the queue, and not the chevron, so two quick presses on
+/// it only open and close. Only text so large that the four stand under the title moves the rows.
+///
+/// They fold away by themselves, because a tablet often stays on this screen. They stay while VoiceOver or Switch
+/// Control is on, and while the keyboard is on one of them.
+struct WideMiniTransport: View {
+    /// How long the four stay after the last press on them.
+    static let staysOpen = Duration.seconds(5)
+
+    let now: NowPlaying
+    /// None for a phone that may not use it: there is then nothing to unfold.
+    var transport: Transport?
+    let show: String
+    let hide: String
+    @Binding var isOpen: Bool
+    /// A test makes it short.
+    var staysOpen = Self.staysOpen
+    let act: PlayerHandler
+
+    @Environment(\.accessibilityVoiceOverEnabled) private var isSpoken
+    @Environment(\.accessibilitySwitchControlEnabled) private var isSwitched
+    @FocusState private var focused: String?
+    @State private var presses = 0
+
+    /// What starts the time again.
+    private struct Moment: Equatable {
+        let isOpen: Bool
+        let presses: Int
+        let isHeld: Bool
+    }
+
+    var body: some View {
+        let moment = Moment(isOpen: isOpen, presses: presses, isHeld: isSpoken || isSwitched || focused != nil)
+        HStack(alignment: .top, spacing: 12) {
+            TitleAndButtons(
+                now: now,
+                buttons: isOpen
+                    ? transport.map {
+                        TransportButtons(transport: $0, act: act, pressed: { presses += 1 }, focus: $focused)
+                    } : nil,
+                // A long title would become higher beside the buttons.
+                lineLimit: 1)
+            if transport != nil { FoldButton(show: show, hide: hide, isOpen: isOpen) { isOpen.toggle() } }
+        }
+        .padding(.vertical, 8)
+        .overlay(alignment: .bottom) { RowLine() }
+        .task(id: moment) {
+            guard moment.isOpen, !moment.isHeld else { return }
+            if (try? await Task.sleep(for: staysOpen)) != nil { isOpen = false }
+        }
+    }
+}
+
+private struct FoldButton: View {
+    let show: String
+    let hide: String
+    let isOpen: Bool
+    let toggle: () -> Void
+
+    var body: some View {
+        IconButton(
+            label: isOpen ? hide : show, icon: isOpen ? .unfolded : .folded, kind: isOpen ? .now : .plain,
+            action: toggle
+        )
+        .accessibilityIdentifier("transport")
+    }
+}
+
+/// What is on, above the queue of a phone, with the transport folded away under it. It ends somebody's turn, and
 /// this is a phone in a dark room.
 struct MiniTransport: View {
     let now: NowPlaying
@@ -103,13 +239,9 @@ struct MiniTransport: View {
                 NowPlayingText(now: now, titleFont: .title3.weight(.semibold))
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if transport != nil {
-                    IconButton(
-                        label: isOpen ? hide : show, icon: isOpen ? .unfolded : .folded,
-                        kind: isOpen ? .now : .plain
-                    ) {
+                    FoldButton(show: show, hide: hide, isOpen: isOpen) {
                         withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { isOpen.toggle() }
                     }
-                    .accessibilityIdentifier("transport")
                 }
             }
             if let transport, isOpen {
@@ -121,28 +253,27 @@ struct MiniTransport: View {
     }
 }
 
-/// The player along the bottom of a wide screen, always visible.
+/// What plays, along the bottom of a wide screen, always visible.
+///
+/// **It has no transport**: this bar is on every screen, and a press there would stop somebody's song by a slip.
 struct PlayerBar: View {
     let now: NowPlaying
     let position: Position
-    /// None for a phone that may not use it.
-    var transport: Transport?
     /// The button that opens the whole card.
     let openLabel: String
     let open: () -> Void
-    let act: PlayerHandler
 
     @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
-        // Three columns where they fit, and two lines where they do not: a narrow window on an iPad.
+        // On one line where it fits, and else the position under the title.
         Group {
             if textSize.isAccessibilitySize {
                 lines
             } else {
                 ViewThatFits(in: .horizontal) {
                     // The width decides, and never the title's length.
-                    columns.frame(minWidth: 680, idealWidth: 680, maxWidth: .infinity)
+                    line.frame(minWidth: 680, idealWidth: 680, maxWidth: .infinity)
                     lines
                 }
             }
@@ -153,15 +284,11 @@ struct PlayerBar: View {
         .overlay(alignment: .top) { RowLine() }
     }
 
-    private var columns: some View {
+    private var line: some View {
         HStack(spacing: 20) {
             words.frame(maxWidth: .infinity, alignment: .leading)
-            buttons
-            HStack(spacing: 12) {
-                PositionBar(position: position)
-                openButton
-            }
-            .frame(maxWidth: .infinity)
+            PositionBar(position: position).frame(maxWidth: 420)
+            openButton
         }
     }
 
@@ -169,10 +296,8 @@ struct PlayerBar: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
                 words.frame(maxWidth: .infinity, alignment: .leading)
-                if !textSize.isAccessibilitySize { buttons }
                 openButton
             }
-            if textSize.isAccessibilitySize { buttons }
             PositionBar(position: position)
         }
     }
@@ -180,16 +305,6 @@ struct PlayerBar: View {
     /// Shortened, so that the bar keeps its height. The card shows the whole of a long title.
     private var words: some View {
         NowPlayingText(now: now).lineLimit(textSize.isAccessibilitySize ? 2 : 1)
-    }
-
-    @ViewBuilder private var buttons: some View {
-        if let transport {
-            HStack(spacing: textSize.isAccessibilitySize ? 8 : 4) {
-                ForEach(transport.items) { item in
-                    TransportButton(item: item, form: .round, act: act) { Mark(item.icon) }
-                }
-            }
-        }
     }
 
     private var openButton: some View {
@@ -215,6 +330,9 @@ struct MiniTransportSamples: View {
                  Samples.transportPortuguese, .constant(false))
             mini(.init(title: "Nothing playing"),
                  Samples.transport(isPlaying: false, noSong: "Nothing is playing."), .constant(true))
+            // A wide window, folded and open.
+            wide(false)
+            wide(true)
         }
     }
 
@@ -228,27 +346,34 @@ struct MiniTransportSamples: View {
     }
 }
 
+extension MiniTransportSamples {
+    private func wide(_ isOpen: Bool) -> some View {
+        WideMiniTransport(
+            now: .init(title: "Paper Lanterns", artist: "The Tin Sparrows", singer: "for Nina"),
+            transport: Samples.transport(isPlaying: true), show: "Show controls", hide: "Hide controls",
+            isOpen: .constant(isOpen), act: { _ in })
+    }
+}
+
 struct PlayerBarSamples: View {
     var body: some View {
         VStack(spacing: 24) {
-            bar(.init(title: "Paper Lanterns", artist: "The Tin Sparrows", singer: "for Nina"),
-                Samples.transport(isPlaying: true))
+            bar(.init(title: "Paper Lanterns", artist: "The Tin Sparrows", singer: "for Nina"))
             bar(.init(
                     title: "Quando a Chuva Voltar Pela Janela da Cozinha e Molhar Todas as Partituras",
                     artist: "Orquestra Popular dos Amigos do Bairro de Cima",
-                    singer: "para Maria Eduarda da Conceição"),
-                Samples.transportPortuguese)
-            bar(.init(title: "Rua Sem Fim", artist: "Banda Maré Alta"), nil)
+                    singer: "para Maria Eduarda da Conceição"))
+            bar(.init(title: "Rua Sem Fim", artist: "Banda Maré Alta"))
         }
         // To the edges, as on a screen.
         .padding(.horizontal, -16)
     }
 
-    private func bar(_ now: NowPlaying, _ transport: Transport?) -> some View {
+    private func bar(_ now: NowPlaying) -> some View {
         PlayerBar(
             now: now,
             position: .init(fraction: 0.32, elapsed: "1:12", total: "3:43", label: "How much has played"),
-            transport: transport, openLabel: "Show the player", open: {}, act: { _ in })
+            openLabel: "Show the player", open: {})
     }
 }
 

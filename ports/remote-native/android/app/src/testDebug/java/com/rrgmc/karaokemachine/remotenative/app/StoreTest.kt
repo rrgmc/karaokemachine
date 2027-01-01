@@ -49,7 +49,7 @@ class StoreTest {
 
     @Test
     fun aListOnTheDeviceNeedsNoMachine() = onMain {
-        session.packageList = listOf(Made.volumeOne)
+        session.isCopied = true
         assertTrue(opened(session).hasSongs)
     }
 
@@ -170,6 +170,32 @@ class StoreTest {
         session.tell(Update.Access(access(runsTheNight = false)))
         assertEquals(AppTab.Songs, store.tab)
         assertFalse(AppTab.Host in store.tabs)
+    }
+
+    @Test
+    fun aMachineThatIsAwayKeepsWhatItOffered() = onMain {
+        val store = opened(session, RemoteStore.Waits(trying = 60.milliseconds))
+        session.tell(Update.Connection(Made.gone))
+        session.tell(Update.Access(access(runsTheNight = false).copy(remembered = true)))
+        assertTrue("also before any machine answered", store.offers.askForSongs)
+
+        session.tell(Update.Connection(Made.home))
+        session.tell(Update.Now(Made.now()))
+        session.tell(Update.Access(access(runsTheNight = true)))
+        assertEquals(null, store.awayReason)
+        store.show(AppTab.Host)
+        session.tell(Update.Connection(Made.gone))
+        session.tell(Update.Now(Made.now().copy(online = false)))
+        session.tell(Update.Access(access(runsTheNight = true).copy(remembered = true)))
+        assertEquals("a short gap changes nothing", null, store.awayReason)
+        assertEquals("what the machine said counts until the strip comes", false, store.access?.remembered)
+        eventually("the reason") { store.awayReason == "banner-unreachable" }
+        assertEquals("the host's tab stays", AppTab.Host, store.tab)
+        assertTrue(store.offers.runTheNight)
+
+        session.tell(Update.Connection(Made.home))
+        session.tell(Update.Now(Made.now()))
+        assertEquals(null, store.awayReason)
     }
 
     @Test

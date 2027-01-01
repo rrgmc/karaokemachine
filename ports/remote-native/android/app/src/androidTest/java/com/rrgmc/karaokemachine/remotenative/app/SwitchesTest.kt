@@ -7,8 +7,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasContentDescription
@@ -58,7 +61,7 @@ class SwitchesTest {
     private lateinit var store: RemoteStore
 
     private fun open(level: AccessLevel = AccessLevel.CONTROL) {
-        session.packageList = listOf(Made.volumeOne)
+        session.isCopied = true
         session.reader = { Made.browse(List(60) { Made.song(1001 + it, "Song ${1001 + it}") }) }
         store = RemoteStore(Dispatchers.Main.immediate) { Wording(words) }
         compose.setContent {
@@ -130,6 +133,47 @@ class SwitchesTest {
         skipping.forEach { assertEquals(it, 0, count(it)) }
         openTab("Queue")
         assertEquals(0, count(queueSwitch))
+    }
+
+    /** The user of a phone at home, with the machine off, sees what a song can do. */
+    @Test
+    fun theButtonsAreGrayWhileTheMachineIsAway() {
+        session.showsExtras = true
+        open()
+        val add = compose.onAllNodes(hasContentDescription("Add to queue")).onFirst()
+        val now = compose.onAllNodes(hasContentDescription("Play now")).onFirst()
+        val star = compose.onAllNodes(hasContentDescription("Add to favorites")).onFirst()
+        add.assertIsEnabled()
+        fun height() = place(hasContentDescription("Song 1003, ", substring = true)).top - place(firstSong).top
+        val before = height()
+        openTab("Setup")
+        assertEquals("a machine that is there takes a code", 1, count(hasText("Enter a code")))
+        openTab("Songs")
+
+        tell(isOnline = false)
+        compose.waitUntil("the strip comes", 10_000) { store.awayReason != null }
+        compose.waitForIdle()
+        add.assertIsNotEnabled()
+        now.assertIsNotEnabled()
+        assertTrue(add.fetchSemanticsNode().config[SemanticsProperties.StateDescription].isNotEmpty())
+        star.assertIsEnabled()
+        compose.onNode(songsSwitch).assertIsOn()
+        assertEquals("no row changes its height", before, height())
+        openTab("Setup")
+        assertEquals("no code is asked for", 0, count(hasText("Enter a code")))
+        openTab("Songs")
+
+        tell(isOnline = true)
+        compose.waitUntil("it is back", 10_000) { store.awayReason == null }
+        compose.waitForIdle()
+        add.assertIsEnabled()
+        now.assertIsEnabled()
+    }
+
+    private fun tell(isOnline: Boolean) = compose.runOnUiThread {
+        store.take(Update.Connection(Made.home.copy(online = isOnline)))
+        store.take(Update.Access(Made.access(AccessLevel.CONTROL).copy(remembered = !isOnline)))
+        store.take(Update.Now(Made.now().copy(online = isOnline)))
     }
 
     @Test

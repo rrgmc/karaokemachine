@@ -24,6 +24,7 @@ final class SongsModel {
     init(store: RemoteStore) {
         self.store = store
         list = Self.list(store, mode: .songs)
+        follow(list)
     }
 
     /// Goes back to where somebody was in the last two hours, or starts at the top.
@@ -58,8 +59,12 @@ final class SongsModel {
         list.show(mode)
     }
 
-    /// Keeps the place a moment after the last change of it. A list that is being scrolled changes it
-    /// with every row.
+    /// Keeps the place whenever the list stands still.
+    private func follow(_ list: BrowseList?) {
+        list?.scroll.settled = { [weak self] in Task { await self?.keepPlace() } }
+    }
+
+    /// Keeps the place a moment after the last change of the question. Somebody may still be typing.
     func placeChanged() {
         guard !isStarting else { return }
         keeping?.cancel()
@@ -86,6 +91,7 @@ final class SongsModel {
             guard opened?.folder != id else { return }
             opened = Self.list(store, mode: .favorites, folder: id)
         }
+        follow(opened)
         placeChanged()
     }
 

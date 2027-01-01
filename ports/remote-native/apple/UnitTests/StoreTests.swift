@@ -43,7 +43,7 @@ final class StoreTests: XCTestCase {
 
     func testAListOnTheDeviceNeedsNoMachine() async {
         let session = FakeSession()
-        session.packageList = [Samples.package]
+        session.isCopied = true
         let store = await opened(session)
         XCTAssertTrue(store.hasSongs)
     }

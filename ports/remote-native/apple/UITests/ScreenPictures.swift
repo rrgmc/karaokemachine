@@ -43,6 +43,18 @@ final class ScreenPictures: XCTestCase {
                 if stage == "none" || stage == "several" { try await Task.sleep(for: .seconds(5)) }
                 try save("first-start-\(stage)")
             }
+            app.launchArguments = arguments + ["-stage", "songsAway"]
+            launch()
+            try await Task.sleep(for: .seconds(8))
+            try save("songs-away")
+            app.launchArguments = arguments + ["-stage", "songs"]
+            launch()
+            try await Task.sleep(for: .seconds(2))
+            try save("evening-songs")
+            app.extraSwitch.tap()
+            try save("evening-songs-more")
+            open("queue", "Queue", "Fila")
+            try save("evening-queue")
             app.launchArguments = arguments + ["-stage", "lost"]
             launch()
             // The strip waits for five seconds.
@@ -67,6 +79,10 @@ final class ScreenPictures: XCTestCase {
         scroll()
         try save("songs-scrolled")
         app.swipeDown(velocity: .fast)
+        app.swipeDown(velocity: .fast)
+        app.extraSwitch.tap()
+        try save("songs-more")
+        app.extraSwitch.tap()
 
         let search = app.searchFields.firstMatch
         search.tap()
@@ -107,7 +123,10 @@ final class ScreenPictures: XCTestCase {
         if transport.exists {
             transport.tap()
             try save("queue-transport")
+            transport.tap()
         }
+        app.editQueue.tap()
+        try save("queue-editing")
         scroll()
         try save("queue-scrolled")
         open("host", "Host", "Anfitrião")

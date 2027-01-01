@@ -36,6 +36,9 @@ extension Offers {
     static let none = Offers(
         askForSongs: false, addWithoutASinger: false, adjustTheSong: false, interrupt: false,
         changeTheQueue: false, transport: false, runTheNight: false)
+
+    /// Whether this phone may do one of the steps that the ⋯ over a list of songs shows.
+    var extraSteps: Bool { interrupt || addWithoutASinger || runTheNight }
 }
 
 extension Connection {

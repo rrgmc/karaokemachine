@@ -11,6 +11,7 @@ import com.rrgmc.karaokemachine.remotenative.app.NetworkAccess
 import com.rrgmc.karaokemachine.remotenative.app.RemoteStore
 import com.rrgmc.karaokemachine.remotenative.app.RootView
 import com.rrgmc.karaokemachine.remotenative.app.Wording
+import com.rrgmc.karaokemachine.remotenative.core.AccessLevel
 import com.rrgmc.karaokemachine.remotenative.core.CopyProgress
 import com.rrgmc.karaokemachine.remotenative.core.FoundMachine
 import com.rrgmc.karaokemachine.remotenative.core.MachineAnswer
@@ -56,7 +57,7 @@ enum class Stage(val open: suspend (RemoteStore, FakeSession) -> Unit) {
 
     /** On the Queue tab. The strip is red after five seconds. */
     Lost({ store, session ->
-        session.packageList = listOf(Made.volumeOne)
+        session.isCopied = true
         store.open { session }
         store.show(AppTab.Queue)
         session.tell(Update.Connection(Made.home))
@@ -64,9 +65,26 @@ enum class Stage(val open: suspend (RemoteStore, FakeSession) -> Unit) {
         session.tell(Update.Connection(Made.gone))
     }),
 
+    /** The songs of that phone, with every button of a row. They turn gray after five seconds. */
+    SongsAway({ store, session ->
+        session.isCopied = true
+        session.showsExtras = true
+        val titles = listOf(
+            "Paper Lanterns", "Glass Harbor", "Slow Train to Nowhere", "Copper Lake", "Letters from the Coast",
+            "The Last Ferry Home", "Winter Oranges", "A Room Above the Bakery", "Northbound", "Quiet Machines",
+        )
+        session.reader = { Made.browse(titles.mapIndexed { index, title -> Made.song(1001 + index, title) }) }
+        store.open { session }
+        session.tell(Update.Connection(Made.home))
+        session.tell(Update.Now(Made.now()))
+        session.tell(Update.Access(Made.access(AccessLevel.CONTROL)))
+        session.tell(Update.Connection(Made.gone))
+        session.tell(Update.Now(Made.now().copy(online = false)))
+    }),
+
     /** A host whose machine kept the last evening, on the Host tab. */
     Evening({ store, session ->
-        session.packageList = listOf(Made.volumeOne)
+        session.isCopied = true
         session.reader = { Made.browse(listOf(Made.song(1001, "Paper Lanterns"), Made.song(1002, "Glass Harbor"))) }
         store.open { session }
         session.tellAnEvening(Made.evening(kept = true))

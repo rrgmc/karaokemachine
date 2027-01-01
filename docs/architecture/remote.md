@@ -217,11 +217,14 @@ record the screen. What the system draws behind a window is missing from such a 
 **The menu bar is made from values.** `MenuBar` returns each command with its title, its shortcut and
 whether it can be used, and SwiftUI draws them. A test therefore reads the same list as the menus.
 
-**A list goes back to its row after its first rows are drawn.** `LazyVStack` guesses the height of rows that
-it has not drawn. A `scrollPosition` that is set together with the rows stops up to forty rows away on iOS,
-and still names the right one. `BrowseList` therefore keeps the row as `goal` until a row appears, and the
-list is invisible until then. It scrolls to the first row meanwhile, because what stands above the rows can
-be higher than the screen. After half a second the list is shown in any case.
+**The songs on Apple's platforms are a `List`, and no view reads where it stands.** A `LazyVStack` with
+`scrollPosition(id:)` writes the place for each row that goes by, each write draws the screen again, and an old
+iPad then shows about ten frames a second. A menu and a popover on each row cost as much. `ListScroll` reads the
+place from the system's own view behind the `List`, once the scrolling has stopped.
+
+**A list goes back to its row in steps.** The system guesses the height of rows that it has not drawn, so one
+jump lands beside the row. `ListScroll` jumps, lays out, and looks again until the row stands at the top. The
+list is invisible until then, and is shown after half a second in any case.
 
 **SwiftUI cannot put the keyboard in a search field before macOS 15.** `SearchField` therefore asks AppKit's
 own toolbar item, which is under SwiftUI's.

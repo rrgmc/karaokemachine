@@ -76,6 +76,9 @@ final class RemoteStore {
     /// A song that somebody sent from the Songs tab to the host's form, which takes it from here.
     var songForHost: SongRecord?
 
+    /// Whether the rows of songs show their extra buttons, such as *play now*. The phone remembers it.
+    private(set) var showsExtras = false
+
     private(set) var notice: Notice?
     /// The strip at the top of the tabs, or none while the machine answers.
     private(set) var strip: ConnectionStrip.State?
@@ -109,7 +112,8 @@ final class RemoteStore {
             let session = try await opening()
             words = Wording(session.words())
             connection = session.connection()
-            hasSongs = try await !session.packages().isEmpty
+            showsExtras = session.extraActions()
+            hasSongs = try await session.hasSongs()
             self.session = session
             try session.follow(listener: self)
             phase = .open
@@ -151,8 +155,7 @@ final class RemoteStore {
         return Said(tone: .bad, text: words("error-failed"))
     }
 
-    /// Makes every list of songs read its rows again: after another package choice, a favorite or a
-    /// language.
+    /// Makes every list of songs read its rows again: after another favorite or language.
     func songsChanged() { songsVersion += 1 }
 
     /// Goes to one of the lists of the Songs tab.
@@ -167,6 +170,12 @@ final class RemoteStore {
         guard let session, await ask({ try await $0.setLanguage(tag: tag) }) != nil else { return }
         words = Wording(session.words())
         songsChanged()
+    }
+
+    /// Shows the extra buttons on every row of songs, or hides them.
+    func showExtras(_ shown: Bool) {
+        showsExtras = shown
+        Task { await ask { try await $0.showExtraActions(shown: shown) } }
     }
 
     // MARK: Saying
@@ -231,7 +240,13 @@ final class RemoteStore {
 
     // MARK: What this phone may do
 
+    /// While the machine is away, what it offered last. A control then stays in its place, disabled with
+    /// `awayReason`.
     var offers: Offers { access?.offers ?? .none }
+
+    /// Why a control that asks the machine can do nothing now, or none. It comes and goes with the strip, and
+    /// not at each short gap in the connection.
+    var awayReason: String? { reach == .lost ? words("banner-unreachable") : nil }
 
     /// The tabs that this phone's access level reaches.
     var tabs: [AppTab] { AppTab.allCases.filter { $0 != .host || offers.runTheNight } }
@@ -330,6 +345,12 @@ extension RemoteStore: SessionListener {
         case .host(let host):
             evening.hear(host)
         case .access(let access):
+            // The same as before, from a machine that is away: `reach` says so, after a moment.
+            if access.remembered, let held = self.access, !held.remembered, held.level == access.level,
+                held.room == access.room
+            {
+                return
+            }
             self.access = access
             if !tabs.contains(tab) { tab = .songs }
         case .copying(let progress):

@@ -60,8 +60,9 @@ private struct HostEvening: View {
             parts
             switch model.part {
             case .queue:
+                // Always with its buttons, and with no switch for them: to correct the queue is what this tab is for.
                 ListHead(text: store.words("tab-queue"))
-                QueueLines()
+                QueueLines(isEditing: true)
                 HostRequests(waiting: evening.waiting)
             case .singers:
                 HostForm(model: model, singers: evening.singers)
@@ -75,6 +76,8 @@ private struct HostEvening: View {
     private var wide: some View {
         VStack(spacing: 0) {
             VStack(spacing: 0) {
+                OpenTransport(now: .init(now, words: store.words), transport: transport, act: store.press)
+                RowLine()
                 kept
                 parts
             }
@@ -84,7 +87,7 @@ private struct HostEvening: View {
                 case .queue:
                     column {
                         ListHead(text: store.words("tab-queue"))
-                        QueueLines()
+                        QueueLines(isEditing: true)
                     }
                     column { HostRequests(waiting: evening.waiting) }
                 case .singers:
@@ -103,18 +106,16 @@ private struct HostEvening: View {
         QueueList { rows() }
     }
 
-    /// It never folds here: a host skips and stops all night. The sidebar's player bar has it.
-    @ViewBuilder private var player: some View {
-        if !hasSidebar {
-            VStack(alignment: .leading, spacing: 8) {
-                NowPlayingText(now: .init(now, words: store.words), titleFont: .title3.weight(.semibold))
-                if let transport = Transport(now, offers: store.offers, words: store.words) {
-                    TransportTiles(transport: transport, act: store.press)
-                }
-            }
-            .padding(.vertical, 8)
-            .listRowSeparator(.hidden)
+    private var transport: Transport? { Transport(now, offers: store.offers, words: store.words) }
+
+    /// It never folds here: a host skips and stops all night.
+    private var player: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            NowPlayingText(now: .init(now, words: store.words), titleFont: .title3.weight(.semibold))
+            if let transport { TransportTiles(transport: transport, act: store.press) }
         }
+        .padding(.vertical, 8)
+        .listRowSeparator(.hidden)
     }
 
     @ViewBuilder private var kept: some View {

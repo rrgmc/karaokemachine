@@ -48,12 +48,25 @@ final class FindASong: XCTestCase {
             app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'is not answering'"))
                 .firstMatch.waitForExistence(timeout: 20), "the strip says that the machine is off")
         sleep(1)
+        let add = app.buttons["Add to queue"].firstMatch
+        XCTAssertTrue(add.exists, "the song can still be seen to be one that can be asked for")
+        XCTAssertFalse(add.isEnabled, "and not now")
+        XCTAssertTrue(app.buttons["Add to favorites"].firstMatch.isEnabled, "the favorites are on the phone")
         // The box still says "Song 1042".
         search.tap()
         search.typeText(XCUIKeyboardKey.delete.rawValue + "7")
         XCTAssertTrue(
             app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Song 1047'"))
                 .firstMatch.waitForExistence(timeout: 10), "another song is found without the machine")
+
+        XCUIDevice.shared.press(.home)
+        sleep(2)
+        app.terminate()
+        app.launchArguments = arguments + [machine]
+        app.launch()
+        XCTAssertTrue(add.waitForExistence(timeout: 20))
+        expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: add)
+        waitForExpectations(timeout: 20)
     }
 
     /// The list goes on by itself, and opens again at the same row, with the machine off.

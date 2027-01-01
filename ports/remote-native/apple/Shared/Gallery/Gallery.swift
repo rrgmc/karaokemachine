@@ -63,13 +63,12 @@ struct ScreenSample: View {
                         song: .init(
                             title: "Paper Lanterns", artist: "The Tin Sparrows", number: "#1001", length: "4:29",
                             tags: ["English"], isFavorite: true),
-                        labels: Samples.songLabels, queue: {}, star: {}, actions: Samples.songActions)
+                        labels: Samples.songLabels, queue: {}, star: {}, link: {})
                     SongRow(
                         song: .init(
                             title: "Rua Sem Fim", artist: "Banda Maré Alta", number: "#2044", length: "3:52",
                             tags: ["Português", "samba"]),
-                        labels: Samples.songLabels, badge: .init(text: "na fila"), queue: {}, star: {},
-                        actions: Samples.songActions)
+                        labels: Samples.songLabels, badge: .init(text: "na fila"), queue: {}, star: {})
                     NavigationLink(value: "artist") {
                         NameRow(kind: .artist, name: "Copper Lake", count: "12 songs")
                     }

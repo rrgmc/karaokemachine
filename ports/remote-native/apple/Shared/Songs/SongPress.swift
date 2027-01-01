@@ -1,9 +1,14 @@
 import KmRemoteNative
 import SwiftUI
 
-/// What a song's ⋯ menu offers, in its order. The Mac's menu bar has the same commands.
+/// What can be done with a song beside asking for it. The rows have these as buttons, and the Mac's menu bar as
+/// commands.
 enum SongPress: CaseIterable {
     case next, now, plain, forSinger, youtube, unfile
+
+    /// The steps past the line or past this phone's own singer, in their order on a row. The ⋯ over the list
+    /// shows them.
+    static let extras: [SongPress] = [.forSinger, .plain, .next, .now]
 
     var icon: ImageResource {
         switch self {
@@ -50,7 +55,7 @@ extension RemoteStore {
 
     /// Why it can do nothing at this moment, or none.
     func refusal(of press: SongPress) -> String? {
-        press.asksTheMachine && reach == .lost ? words("banner-unreachable") : nil
+        press.asksTheMachine ? awayReason : nil
     }
 
     func press(

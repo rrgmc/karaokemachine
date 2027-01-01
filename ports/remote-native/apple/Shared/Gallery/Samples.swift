@@ -25,15 +25,17 @@ extension View {
 @MainActor enum Samples {
     static let songLabels = SongRow.Labels(
         queue: "Add to the queue", favorite: "Add to favorites", favorited: "In a favorites folder",
-        more: "More actions")
+        link: "Find it on YouTube")
 
-    static let songActions = [
+    static let songExtras = [
+        RowAction(title: "Add for a singer", icon: .person, perform: {}),
+        RowAction(title: "Add with no singer", icon: .plusRing, perform: {}),
         RowAction(title: "Play next", icon: .up, perform: {}),
         RowAction(title: "Tocar agora", icon: .play, unavailable: "A máquina não está acessível.", perform: {}),
-        RowAction(title: "Add with no singer", icon: .plusRing, perform: {}),
-        RowAction(title: "Find it on YouTube", icon: .youtube, perform: {}),
-        RowAction(title: "Remove from this folder", icon: .close, isDestructive: true, perform: {}),
     ]
+
+    static let songRemoval = RowAction(
+        title: "Remove from this folder", icon: .close, isDestructive: true, perform: {})
 
     static let queueActions = [
         RowAction(title: "Move up", icon: .up, perform: {}),

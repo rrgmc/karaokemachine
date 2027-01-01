@@ -19,6 +19,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -67,7 +68,8 @@ private val RoomForExtras = 480.dp
  *
  * [badge] is the answer to the last press, and takes the place of `+` and the [extras] while it is there. A
  * [question] takes the place of the whole second line. With no [queue], [star] or [link], the phone may not
- * do that or the song has none, and the button is not drawn.
+ * do that or the song has none, and the button is not drawn. With a [queueRefusal], `+` stays in its place and
+ * says why it can do nothing now.
  */
 @Composable
 fun SongRow(
@@ -77,6 +79,7 @@ fun SongRow(
     badge: RowAnswer? = null,
     question: RowQuestion? = null,
     queue: (() -> Unit)? = null,
+    queueRefusal: String? = null,
     star: (() -> Unit)? = null,
     link: (() -> Unit)? = null,
     extras: List<RowAction> = emptyList(),
@@ -112,7 +115,16 @@ fun SongRow(
                 if (badge != null) {
                     RowBadge(badge)
                 } else {
-                    if (queue != null) RowButton(labels.queue, R.drawable.icon_plus, queue, kind = ButtonKind.Main)
+                    if (queue != null) {
+                        RowButton(
+                            labels.queue,
+                            R.drawable.icon_plus,
+                            queue,
+                            queueRefusal?.let { why -> Modifier.semantics { stateDescription = why } } ?: Modifier,
+                            ButtonKind.Main,
+                            enabled = queueRefusal == null,
+                        )
+                    }
                     extras.forEach { ActionButton(it) }
                 }
                 if (removal != null) ActionButton(removal)

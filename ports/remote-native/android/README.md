@@ -65,6 +65,8 @@ It is the [Apple app's](../apple/README.md#the-frame-and-how-a-screen-joins-it),
   sentence in the snackbar. `store.say(answer.said)` shows any other one.
 - **What the machine tells is drawn only while `store.reach` is `Here`**, and else the screen is
   `MachineAway`.
+- **A control that asks the machine follows `store.offers`, and is disabled with `store.awayReason`.** While the
+  machine is away, the offers are the last ones that it told.
 - **A word is `words("queue-empty-hint")` with `val words = store.words`**, and the key written out.
   `task lint:native-words` looks for that spelling.
 - **`SongRow`, `QueueRow`, `Position` and `Connection` are the pieces here.** The core's are `SongRecord`,

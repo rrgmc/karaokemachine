@@ -27,22 +27,20 @@ final class BrowseList {
     private(set) var page: Browse?
     /// Why the last question failed. The rows read before it are still there.
     private(set) var failure: String?
-    /// The row at the top of the screen, counted from the top of the list. `header` is what stands
-    /// above the first row, and setting it scrolls there.
-    var top: Int? = header
-    /// The row to scroll to as soon as rows are on the screen. **Not before**: a lazy stack that has drawn
-    /// none guesses how high they are, and stops up to forty rows away, while `top` names the right one.
+    /// Where the list stands on the screen. No view draws itself again because of it.
+    let scroll = ListScroll()
+    /// The row to go to as soon as the rows are read.
     private(set) var goal: Int?
     /// Whether the rows are drawn and the list still has to scroll to the place that somebody returns to.
     var isOnItsWay: Bool { goal != nil && count > 0 }
     /// The row that the keyboard and the menu bar act on, on the Mac.
     var selected: Int?
+    /// The song whose star was pressed, by its number. Its row alone has a popover.
+    var starred: Int32?
     /// The song whose folders are asked for from the menu bar, away from its own star.
     var filing: SongRecord?
     /// The song that somebody takes out of this folder, while the app asks.
     var removing: SongRecord?
-    /// The place above the first row.
-    nonisolated static let header = -1
 
     private let read: @MainActor (BrowseRequest) async throws -> Browse
     private let sentence: @MainActor (any Error) -> String
@@ -84,11 +82,14 @@ final class BrowseList {
         selected = selected.map { min(max($0 + step, 0), count - 1) } ?? 0
     }
 
+    /// Whether the rows are songs, and not artists or folders.
+    var isOfSongs: Bool { mode == .songs || artist != nil || folder != nil }
+
     /// Whether the folder that this lists is gone. The core then answers with every folder.
     var isGone: Bool { folder != nil && page != nil && page?.folderName == nil }
 
     /// The row to return to.
-    var row: Int32 { Int32(max(goal ?? top ?? 0, 0)) }
+    var row: Int32 { Int32(max(goal ?? scroll.top, 0)) }
 
     /// The question for the first rows of the list as it is narrowed now.
     var request: BrowseRequest {
@@ -105,7 +106,7 @@ final class BrowseList {
         guard changed != filters else { return }
         filters = changed
         goal = nil
-        top = Self.header
+        scroll.goToTheTop()
         selected = nil
         ask()
     }
@@ -116,7 +117,7 @@ final class BrowseList {
         self.mode = mode
         filters.initial = nil
         goal = nil
-        top = Self.header
+        scroll.goToTheTop()
         selected = nil
         ask()
     }
@@ -129,24 +130,23 @@ final class BrowseList {
     /// Reads the rows again that are there now, because the songs changed.
     func again() { ask(rows: Int32(count)) }
 
-    /// Goes back to where somebody was. The rows down to it are read at once, and a page after them:
-    /// a page that arrives while the list still scrolls to its row leaves it at another one.
+    /// Goes back to where somebody was. The rows down to it are read at once, and a page after them.
     func restore(_ place: ListPlace) {
         mode = place.request.mode
         filters = Filters(
             text: place.request.text, language: place.request.language, tags: place.request.tags,
             initial: place.request.initial)
         // The first row is the top of the list, with everything above it.
-        top = Self.header
         goal = place.row > 0 ? Int(place.row) : nil
         ask(rows: place.request.count + 50)
     }
 
-    /// Goes on to the place that somebody returns to. The view calls it when rows are on the screen.
-    func drawn() {
-        guard let goal else { return }
-        self.goal = nil
-        top = goal
+    /// Goes to the place that somebody returns to. The view calls it when the rows are read.
+    func goToItsPlace() async {
+        guard isOnItsWay, let goal else { return }
+        await scroll.go(to: goal)
+        // Else the view is gone, and the next one goes there.
+        if !Task.isCancelled { self.goal = nil }
     }
 
     // MARK: Reading
@@ -174,11 +174,8 @@ final class BrowseList {
                 artists = []
                 folders = []
                 take(answer)
-                if let row = top, row >= count { top = Self.header }
+                if scroll.top >= count { scroll.goToTheTop() }
                 if let row = goal, row >= count { goal = nil }
-                // What stands above the rows can be higher than the screen. The first row is right below it,
-                // so this is no guess, and it brings rows onto the screen.
-                if goal != nil { top = 0 }
                 if let row = selected, row >= count { selected = nil }
             } catch {
                 if mine == turn { failure = sentence(error) }

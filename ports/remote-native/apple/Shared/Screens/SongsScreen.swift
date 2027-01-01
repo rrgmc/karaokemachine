@@ -72,9 +72,7 @@ private struct Songs: View {
                 }
             }
         }
-        .onChange(of: model.list.top) { model.placeChanged() }
         .onChange(of: model.list.request) { model.placeChanged() }
-        .onChange(of: model.opened?.top) { model.placeChanged() }
         .onChange(of: model.opened?.request) { model.placeChanged() }
         .onChange(of: model.opened?.isGone) { if model.opened?.isGone == true { model.path = [] } }
     }

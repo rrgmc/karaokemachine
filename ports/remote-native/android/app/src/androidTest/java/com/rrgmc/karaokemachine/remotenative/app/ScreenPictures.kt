@@ -219,6 +219,7 @@ class ScreenPictures {
         compose.pass(6_000)
         val name = when (stage) {
             Stage.Lost -> "lost"
+            Stage.SongsAway -> "songs-away"
             Stage.Evening -> "host-kept"
             else -> "first-start-${stage.name.lowercase()}"
         }

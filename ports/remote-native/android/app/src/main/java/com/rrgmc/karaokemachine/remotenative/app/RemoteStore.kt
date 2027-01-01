@@ -193,7 +193,7 @@ class RemoteStore(
         phase = Phase.Opening
         try {
             val session = opening()
-            hasSongs = session.packages().isNotEmpty()
+            hasSongs = session.hasSongs()
             sessionWords = Wording(session.words())
             connection = session.connection()
             showsExtras = session.extraActions()
@@ -245,10 +245,7 @@ class RemoteStore(
     fun sentence(error: Throwable): Said =
         (error as? SessionException.Failed)?.said ?: Said(Tone.BAD, words("error-failed"))
 
-    /**
-     * Makes every list of songs read its rows again: after another package choice, a favorite or a
-     * language.
-     */
+    /** Makes every list of songs read its rows again: after another favorite or language. */
     fun songsChanged() {
         songsVersion += 1
     }
@@ -315,7 +312,17 @@ class RemoteStore(
 
     // -- What this phone may do ------------------------------------------------------------------
 
+    /**
+     * While the machine is away, what it offered last. A control then stays in its place, disabled with
+     * [awayReason].
+     */
     val offers: Offers get() = access?.offers ?: NoOffers
+
+    /**
+     * Why a control that asks the machine can do nothing now, or none. It comes and goes with the strip, and
+     * not at each short gap in the connection.
+     */
+    val awayReason: String? get() = if (reach == Reach.Lost) words("banner-unreachable") else null
 
     /** The tabs that this phone's access level reaches. */
     val tabs: List<AppTab> get() = AppTab.entries.filter { it != AppTab.Host || offers.runTheNight || isWaitingForHost }
@@ -468,7 +475,15 @@ class RemoteStore(
             is Update.MySongs -> mySongs = update.mine
             is Update.Host -> evening.hear(update.host)
             is Update.Access -> {
-                access = update.access
+                val held = access
+                val told = update.access
+                // The same as before, from a machine that is away: [reach] says so, after a moment.
+                if (told.remembered && held != null && !held.remembered &&
+                    held.level == told.level && held.room == told.room
+                ) {
+                    return
+                }
+                access = told
                 show(tab)
             }
             is Update.Copying -> {

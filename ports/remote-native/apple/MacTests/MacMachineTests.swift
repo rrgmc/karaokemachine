@@ -27,8 +27,7 @@ final class MacMachineTests: XCTestCase {
         try await until("the list is shown") { app.screens.shownList?.songs.isEmpty == false }
 
         let list = try XCTUnwrap(app.screens.shownList)
-        list.select(by: 1)
-        list.select(by: 1)
+        list.selected = 1
         let song = try XCTUnwrap(list.selectedSong)
         try await until("this Mac may ask for a song") { self.command("Add to queue", app)?.isEnabled == true }
         command("Add to queue", app)?.perform()

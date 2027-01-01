@@ -13,9 +13,10 @@ use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+use km_api::Access;
 use km_remote_flows::browse::BrowseRequest;
 use km_remote_flows::model::Mode;
-use km_remote_flows::phone::{Kept, Phone, PhoneSeats, hidden_packages, is_word, tidy_singer};
+use km_remote_flows::phone::{Kept, Phone, PhoneSeats, is_word, tidy_singer};
 use serde::{Deserialize, Serialize};
 use sm_locale::Locale;
 
@@ -46,15 +47,15 @@ struct Stored {
     /// [`PhoneSeats`], as its own text.
     #[serde(skip_serializing_if = "Option::is_none")]
     seats: Option<String>,
-    /// The packages left out of the song list.
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    hidden_packages: Vec<String>,
     /// Whether the song list shows the extra buttons on its rows.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     extra_actions: bool,
     /// What a typed code bought.
     #[serde(skip_serializing_if = "Option::is_none")]
     access: Option<StoredAccess>,
+    /// The level that a machine last told this phone.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    level: Option<ToldLevel>,
     /// Where the song list was left.
     #[serde(skip_serializing_if = "Option::is_none")]
     place: Option<StoredPlace>,
@@ -65,6 +66,17 @@ struct StoredAccess {
     token: String,
     /// Seconds since 1970.
     until: u64,
+}
+
+/// What a machine last said that this phone may do there.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ToldLevel {
+    /// The machine's address.
+    pub machine: String,
+    /// This phone's level.
+    pub level: Access,
+    /// The level of a phone with no code.
+    pub room: Access,
 }
 
 /// A place in the song list.
@@ -95,7 +107,6 @@ impl fmt::Debug for Stored {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("Stored")
             .field("language", &self.language)
-            .field("hidden_packages", &self.hidden_packages.len())
             .field("extra_actions", &self.extra_actions)
             .field("seats", &self.seats.is_some())
             .field("access", &self.access.is_some())
@@ -204,7 +215,8 @@ impl Preferences {
                 .filter(|access| access.until > now())
                 .map(|access| access.token.clone())
                 .filter(|token| !token.is_empty()),
-            hidden_packages: hidden_packages(held.hidden_packages.iter().map(String::as_str)),
+            // Only the web remote offers the choice.
+            hidden_packages: Vec::new(),
             singer: held.singer.as_deref().and_then(tidy_singer),
             device: held.device.clone().filter(|id| is_word(id)),
             seats: held
@@ -256,11 +268,6 @@ impl Preferences {
         });
     }
 
-    /// Hides these packages from the song list, and shows every other one.
-    pub fn hide_packages(&self, ids: Vec<String>) {
-        self.change(|held| held.hidden_packages = ids);
-    }
-
     /// Whether the rows of a song list show their extra buttons, such as *play now*.
     pub fn extra_actions(&self) -> bool {
         self.held().extra_actions
@@ -281,9 +288,39 @@ impl Preferences {
         });
     }
 
-    /// Forgets the access token.
+    /// Forgets the access token, and the level that it opened.
     pub fn forget_access(&self) {
-        self.change(|held| held.access = None);
+        self.change(|held| {
+            held.access = None;
+            held.level = None;
+        });
+    }
+
+    /// Keeps the level that a machine told this phone.
+    pub fn keep_level(&self, told: ToldLevel) {
+        self.change(|held| held.level = Some(told));
+    }
+
+    /// The level that this machine told last. With no address, no machine is in hand yet, and the last one
+    /// that was counts.
+    pub fn told_level(&self, machine: Option<&str>) -> Option<ToldLevel> {
+        let told = self.held().level.clone()?;
+        machine
+            .is_none_or(|address| address == told.machine)
+            .then_some(told)
+    }
+
+    /// Forgets the level of every machine but this one.
+    pub fn drop_level_of_others(&self, machine: &str) {
+        self.change(|held| {
+            if held
+                .level
+                .as_ref()
+                .is_some_and(|told| told.machine != machine)
+            {
+                held.level = None;
+            }
+        });
     }
 
     /// Keeps the place in the song list.
@@ -377,7 +414,6 @@ mod tests {
         before.keep_singer(Some("Ana".to_owned()));
         before.keep_access("t0t0", Duration::from_secs(60));
         before.choose_language(Some("en"));
-        before.hide_packages(vec!["0123456789abcdef".to_owned(), "not an id".to_owned()]);
         let place = Place {
             request: BrowseRequest {
                 mode: Mode::Artists,
@@ -397,7 +433,7 @@ mod tests {
             Phone {
                 locale: Locale::English,
                 token: Some("t0t0".to_owned()),
-                hidden_packages: vec!["0123456789abcdef".to_owned()],
+                hidden_packages: Vec::new(),
                 singer: Some("Ana".to_owned()),
                 device: Some("d0d0".to_owned()),
                 seats,
@@ -430,7 +466,7 @@ mod tests {
         let folder = Scratch::new("preferences-newer");
         folder.write(
             FILE,
-            br#"{"future": [1], "device": "not a word", "seats": "?", "hidden_packages": ["x"]}"#,
+            br#"{"future": [1], "device": "not a word", "seats": "?"}"#,
         );
         assert_eq!(
             open(&folder).phone(),
@@ -439,6 +475,46 @@ mod tests {
                 ..Phone::default()
             }
         );
+    }
+
+    /// A file may still name packages to hide. Every package is shown, and the rest of the file counts.
+    #[test]
+    fn a_file_that_hides_packages_hides_nothing() {
+        let folder = Scratch::new("preferences-packages");
+        folder.write(
+            FILE,
+            br#"{"singer": "Ana", "hidden_packages": ["0123456789abcdef"], "extra_actions": true}"#,
+        );
+        let preferences = open(&folder);
+        assert!(preferences.phone().hidden_packages.is_empty());
+        assert_eq!(preferences.phone().singer.as_deref(), Some("Ana"));
+        assert!(preferences.extra_actions());
+        preferences.show_extra_actions(false);
+        let written = std::fs::read_to_string(folder.path().join(FILE)).expect("written");
+        assert!(!written.contains("hidden_packages"), "{written}");
+    }
+
+    #[test]
+    fn a_told_level_is_for_one_machine_and_ends_with_the_code() {
+        let folder = Scratch::new("preferences-level");
+        let told = ToldLevel {
+            machine: "http://192.168.1.5:8177".to_owned(),
+            level: Access::Host,
+            room: Access::Request,
+        };
+        open(&folder).keep_level(told.clone());
+        let after = open(&folder);
+        assert_eq!(after.told_level(Some(&told.machine)), Some(told.clone()));
+        assert_eq!(after.told_level(None), Some(told.clone()));
+        assert_eq!(after.told_level(Some("http://192.168.1.6:8177")), None);
+        after.drop_level_of_others(&told.machine);
+        assert_eq!(after.told_level(None), Some(told.clone()));
+        after.drop_level_of_others("http://192.168.1.6:8177");
+        assert_eq!(after.told_level(Some(&told.machine)), None);
+
+        after.keep_level(told);
+        after.forget_access();
+        assert_eq!(open(&folder).told_level(None), None);
     }
 
     #[test]

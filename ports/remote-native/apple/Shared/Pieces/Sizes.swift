@@ -10,6 +10,9 @@ let touchTarget: CGFloat = 32
 let touchTarget: CGFloat = 44
 #endif
 
+/// The side of a round button's circle, at every size of the text.
+let circleSide = besideText(36)
+
 /// The least height of a row with two lines.
 #if os(macOS)
 let rowHeight: CGFloat = 44

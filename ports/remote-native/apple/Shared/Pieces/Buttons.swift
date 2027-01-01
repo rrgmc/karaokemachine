@@ -14,10 +14,33 @@ enum ButtonKind: CaseIterable {
     case destructive
 }
 
-/// The outline of a button.
+extension ButtonKind {
+    fileprivate func ground(isPressed: Bool) -> Color {
+        switch self {
+        case .main: Color(isPressed ? .actionPressed : .action)
+        case .soft: Color(isPressed ? .actionSoftPressed : .actionSoft)
+        case .plain: Color(isPressed ? .surfacePressed : .surface)
+        case .now: Color(isPressed ? .nowSoftPressed : .nowSoft)
+        case .destructive: Color(isPressed ? .alertSoftPressed : .alertSoft)
+        }
+    }
+
+    fileprivate var ink: Color {
+        switch self {
+        case .main: Color(.onAction)
+        case .soft: Color(.actionText)
+        case .plain: Color(.textDim)
+        case .now: Color(.now)
+        case .destructive: Color(.alert)
+        }
+    }
+
+    /// A mark may be brighter than a word.
+    fileprivate var markInk: Color { self == .now ? Color(.nowMark) : ink }
+}
+
+/// The outline of a button with words. One with an icon alone is a `RoundButtonStyle`.
 enum ButtonForm {
-    /// Round around an icon.
-    case round
     /// A pill around a word.
     case pill
     /// The shape of a field, for a button beside one, and for a menu.
@@ -60,11 +83,11 @@ struct RemoteButtonFace<Label: View>: View {
         label
             .font(form == .tile ? .caption.weight(.semibold) : .label.weight(.semibold))
             .multilineTextAlignment(.center)
-            .foregroundStyle(ink)
+            .foregroundStyle(kind.ink)
             .padding(.horizontal, sidePadding)
             .padding(.vertical, form == .tile ? 10 : 4)
-            .frame(minWidth: visibleSide, maxWidth: isWide ? .infinity : nil, minHeight: visibleSide)
-            .background(tint, in: shape)
+            .frame(minWidth: side, maxWidth: isWide ? .infinity : nil, minHeight: side)
+            .background(kind.ground(isPressed: isPressed), in: shape)
             .pointed(in: shape)
             .opacity(isEnabled ? 1 : 0.4)
             .scaleEffect(isPressed && !reduceMotion ? 0.95 : 1)
@@ -74,14 +97,10 @@ struct RemoteButtonFace<Label: View>: View {
             .contentShape(.rect)
     }
 
-    /// The circle stops growing where its icon does.
-    private var visibleSide: CGFloat { min(side, 64) }
-
     private var isWide: Bool { form == .tile || form == .wide }
 
     private var sidePadding: CGFloat {
         switch form {
-        case .round: 0
         case .tile: 4
         case .pill, .field, .wide: 14
         }
@@ -89,31 +108,67 @@ struct RemoteButtonFace<Label: View>: View {
 
     private var shape: AnyShape {
         switch form {
-        case .round, .pill: AnyShape(.capsule)
+        case .pill: AnyShape(.capsule)
         case .field, .wide: AnyShape(.rect(cornerRadius: 12))
         case .tile: AnyShape(.rect(cornerRadius: 16))
         }
     }
+}
 
-    private var tint: Color {
-        switch kind {
-        case .main: Color(isPressed ? .actionPressed : .action)
-        case .soft: Color(isPressed ? .actionSoftPressed : .actionSoft)
-        case .plain: Color(isPressed ? .surfacePressed : .surface)
-        case .now: Color(isPressed ? .nowSoftPressed : .nowSoft)
-        case .destructive: Color(isPressed ? .alertSoftPressed : .alertSoft)
-        }
+/// An icon alone, in a circle.
+///
+/// **It has one size at every size of the text.** A mark in a circle is as easy to find at any of them, and
+/// larger ones on every row push the words of the song away.
+struct RoundButtonStyle: ButtonStyle {
+    var kind = ButtonKind.plain
+
+    func makeBody(configuration: Configuration) -> some View {
+        RoundButtonFace(kind: kind, isPressed: configuration.isPressed) { configuration.label }
     }
+}
 
-    private var ink: Color {
-        switch kind {
-        case .main: Color(.onAction)
-        case .soft: Color(.actionText)
-        case .plain: Color(.textDim)
-        // A mark may be brighter than a word.
-        case .now: Color(form == .round ? .nowMark : .now)
-        case .destructive: Color(.alert)
-        }
+extension ButtonStyle where Self == RoundButtonStyle {
+    static func round(_ kind: ButtonKind) -> RoundButtonStyle { RoundButtonStyle(kind: kind) }
+}
+
+/// What a round button looks like. **It is on every row of a long list several times**, so it measures nothing.
+struct RoundButtonFace<Label: View>: View {
+    let kind: ButtonKind
+    let isPressed: Bool
+    @ViewBuilder let label: Label
+
+    @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        // Blue means that it can be pressed, so one that cannot is gray.
+        let kind = isEnabled ? kind : .plain
+        label
+            .foregroundStyle(kind.markInk)
+            .frame(width: circleSide, height: circleSide)
+            .background(kind.ground(isPressed: isPressed), in: .circle)
+            .pointed(in: .circle)
+            .opacity(isEnabled ? 1 : 0.5)
+            .scaleEffect(isPressed && !reduceMotion ? 0.95 : 1)
+            .animation(.easeOut(duration: 0.1), value: isPressed)
+            // The button is drawn smaller than the area that answers a finger.
+            .frame(width: touchTarget, height: touchTarget)
+            .contentShape(.rect)
+    }
+}
+
+/// The icon in a round button, which keeps its size as the button does.
+struct ButtonMark: View {
+    let icon: ImageResource
+
+    init(_ icon: ImageResource) { self.icon = icon }
+
+    var body: some View {
+        Image(icon)
+            .resizable()
+            .scaledToFit()
+            .frame(width: besideText(20), height: besideText(20))
+            .accessibilityHidden(true)
     }
 }
 
@@ -122,13 +177,57 @@ struct IconButton: View {
     let label: String
     let icon: ImageResource
     var kind: ButtonKind = .plain
+    /// Why it can do nothing now, or none.
+    var unavailable: String?
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) { Mark(icon) }
-            .buttonStyle(.remote(kind, .round))
+        Button(action: action) { ButtonMark(icon) }
+            .buttonStyle(.round(kind))
+            .disabled(unavailable != nil)
             .accessibilityLabel(label)
-            .help(label)
+            .accessibilityHint(unavailable ?? "")
+            .help(unavailable ?? label)
+    }
+}
+
+/// One of a row's actions, as a button of the row. VoiceOver reads why it can do nothing now.
+struct ActionButton: View {
+    let action: RowAction
+    /// What VoiceOver says, where the title alone does not say which row it is on.
+    var spoken: String?
+
+    var body: some View {
+        Button(action: action.perform) { if let icon = action.icon { ButtonMark(icon) } }
+            .buttonStyle(.round(action.isDestructive ? .destructive : .soft))
+            .disabled(!action.isEnabled || action.unavailable != nil)
+            .accessibilityLabel(spoken ?? action.title)
+            .accessibilityHint(action.unavailable ?? "")
+            .help(action.unavailable ?? action.title)
+    }
+}
+
+/// The ⋯ over a list, which shows the extra buttons on every row at once and hides them again. Amber says
+/// that it is on.
+struct ExtraSwitch: View {
+    let label: String
+    @Binding var isOn: Bool
+
+    var body: some View {
+        Button { isOn.toggle() } label: {
+            ButtonMark(.more)
+                .foregroundStyle(Color(isOn ? .nowMark : .textDim))
+                .frame(width: circleSide, height: circleSide)
+                .background(Color(isOn ? .nowSoft : .surface), in: .rect(cornerRadius: 12))
+                .pointed(in: .rect(cornerRadius: 12))
+                .frame(width: touchTarget, height: touchTarget)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+        .accessibilityAddTraits(isOn ? [.isToggle, .isSelected] : .isToggle)
+        .accessibilityIdentifier("extra-switch")
+        .help(label)
     }
 }
 
@@ -171,9 +270,9 @@ struct ButtonSamples: View {
                     face(kind, .pill, pressed: false) { Text(verbatim: "Adicionar") }
                     face(kind, .pill, pressed: true) { Text(verbatim: "Pressed") }
                     face(kind, .pill, pressed: false) { Text(verbatim: "Disabled") }.disabled(true)
-                    face(kind, .round, pressed: false) { Mark(icon(kind)) }
-                    face(kind, .round, pressed: true) { Mark(icon(kind)) }
-                    face(kind, .round, pressed: false) { Mark(icon(kind)) }.disabled(true)
+                    round(kind, pressed: false)
+                    round(kind, pressed: true)
+                    round(kind, pressed: false).disabled(true)
                 }
             }
             Button(action: {}) { Text(verbatim: "Play something") }
@@ -188,6 +287,10 @@ struct ButtonSamples: View {
         _ kind: ButtonKind, _ form: ButtonForm, pressed: Bool, @ViewBuilder label: () -> Label
     ) -> some View {
         RemoteButtonFace(kind: kind, form: form, isPressed: pressed, label: label)
+    }
+
+    private func round(_ kind: ButtonKind, pressed: Bool) -> some View {
+        RoundButtonFace(kind: kind, isPressed: pressed) { ButtonMark(icon(kind)) }
     }
 
     private func icon(_ kind: ButtonKind) -> ImageResource {

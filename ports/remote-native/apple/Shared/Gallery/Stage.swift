@@ -5,7 +5,7 @@ import SwiftUI
 /// A moment of the app that a real machine does not bring about when it is wanted. `-stage <name>`
 /// opens one, and `UITests/ScreenPictures.swift` saves a picture of each.
 enum Stage: String, CaseIterable {
-    case looking, none, several, denied, copying, failed, lost
+    case looking, none, several, denied, copying, failed, lost, songs, songsAway
 
     @MainActor fileprivate func open(_ store: RemoteStore) async {
         let session = FakeSession()
@@ -27,8 +27,12 @@ enum Stage: String, CaseIterable {
                 FoundMachine(address: "http://192.168.1.5:8177", name: "Living Room"),
                 FoundMachine(address: "http://192.168.1.7:8177", name: nil),
             ]
+        case .songs, .songsAway:
+            session.isCopied = true
+            session.reader = { Samples.library($0, "en") }
+            session.showsExtras = self == .songsAway
         case .lost:
-            session.packageList = [Samples.package]
+            session.isCopied = true
             session.held = Connection(
                 online: false, address: home.address, name: home.name,
                 reason: "The karaoke machine is not answering.", hasDemo: true, hasSongBook: false)
@@ -44,6 +48,21 @@ enum Stage: String, CaseIterable {
             await session.tell(.now(now: Samples.now()))
             await session.tell(.queue(queue: Samples.queue("Kite Season", "Harbor")))
             await session.tell(.connection(connection: away))
+        case .songs, .songsAway:
+            await session.tell(.connection(connection: home))
+            await session.tell(.access(access: Samples.access(.control)))
+            await session.tell(.now(now: Samples.now()))
+            await session.tell(.queue(queue: Samples.queue("Harbor", "Kite Season", "Neon Orchard", "Cardboard Crown")))
+            await session.tell(.singers(singers: Samples.singers("Ana", "Otto")))
+            guard self == .songsAway else { return }
+            // It says its last level again, and the buttons turn gray after five seconds.
+            await session.tell(
+                .connection(
+                    connection: Connection(
+                        online: false, address: home.address, name: home.name, reason: nil, hasDemo: true,
+                        hasSongBook: false)))
+            await session.tell(.access(access: Samples.access(.control, remembered: true)))
+            await session.tell(.now(now: Samples.now(online: false)))
         case .copying:
             await session.tell(.connection(connection: home))
             await session.tell(.copying(progress: .songs(copied: 460, of: 1200)))

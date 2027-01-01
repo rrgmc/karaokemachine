@@ -2154,7 +2154,8 @@ list, and its language and tag pickers, counts included.
 
 Nothing changes on the machine or on anybody else's phone.
 
-**Both remotes, stored in the `km_hidden` cookie for a year.** A hide list is about the person holding
+**Both web remotes, stored in the `km_hidden` cookie for a year.** The native one does not offer it; see
+[`What the native remote draws differently`](#what-the-native-remote-draws-differently). A hide list is about the person holding
 the phone, as the singer's name and the language are. So it follows their rule rather than the
 favorites'. It is not a collection somebody owns, which is the reason
 [`Two remotes, and which is the smaller one`](#two-remotes-and-which-is-the-smaller-one) gives for
@@ -2459,9 +2460,10 @@ the search stays where the tests reach it.
 ## The native remote's preferences are one file
 
 **What a browser keeps in cookies, the native remote keeps in `preferences.json` in its data
-folder**: the language, the singer's name, the singers on this phone, the hidden packages, the access
-token, whether the song lists show their extra buttons, and the place in the song list. The Rust core reads and writes it, with the limits that the
-pages apply to a cookie. Each platform has a store of its own for this, and two stores would be two
+folder**: the language, the singer's name, the singers on this phone, the access token, the
+access level that the machine told last, whether the song lists show their extra buttons, and the place in the
+song list. The Rust core reads and writes
+it, with the limits that the pages apply to a cookie. Each platform has a store of its own for this, and two stores would be two
 sets of rules.
 
 **It is written whole or not at all**, through a second file that replaces the first. A phone that
@@ -2521,6 +2523,7 @@ The entries above describe the web pages. The native remote follows them except 
 | A button starts and stops the camera | The camera runs while its screen is open | Leaving the screen is what stops it, and a phone's own scanners have no such button |
 | The language and tag pickers stand over the list of folders | They stand over songs, artists and the songs of a folder | They never narrow the list of folders |
 | *Now* and *Queue* keep the last song and queue under the strip | They say that the machine is not reachable, and show neither | Both are the machine's, and old ones look like the present. The songs are on the device, so *Songs* goes on |
+| A row's `+` can be pressed with the machine away, and the answer is an error | It is gray and disabled, and says that the machine is not reachable. So are the buttons of the ⋯ | An app knows at each moment whether the machine answers |
 | The demo button is there at all times, and disabled while a song plays | It is there while nothing plays | A disabled control says why, and that sentence would stand over the key and the tempo of every song |
 | A song of the queue moves one place for each press | While the ⋯ of the queue is on, it can also be dragged to its place and removed by a swipe | Both platforms use these gestures for a list. The buttons keep every step, for whoever cannot drag |
 | The row somebody was at is kept for an hour | It is kept for two, like the filters | One file holds both, so they have one age |
@@ -2530,7 +2533,7 @@ The entries above describe the web pages. The native remote follows them except 
 | [The transport on the Queue tab stays open](#the-transport-is-folded-away-and-only-on-the-queue-tab) until somebody folds it or leaves | On a tablet and the Mac it also folds away by itself, five seconds after the last press on it | A tablet stands on the table with the Queue screen open. The next touch must not find *stop* |
 | A seat handed to a phone says nothing more | A notice says which name the guest types on the other phone | The next step is on a phone that the host does not hold |
 | *All of the above* in the line about the access level | A sentence that names what the phone may do | One level stands alone on the screen, with nothing above it |
-| Packages are on a tab beside Setup | They are a part of Setup | A platform's settings are one list |
+| [A person can hide a package](#a-person-hides-a-package-from-their-own-song-list) | Every package is shown, and there is no such choice | It is one more list to understand, and it complicates the app more than it helps. The search finds a song with every package in it |
 | Setup shows a card for a newer release | It shows none | The trial has no releases |
 | Setup is a tab | On the Mac it is the Settings window | That is where every Mac app has its settings |
 
@@ -2551,16 +2554,31 @@ them moves no row of the queue, and does not move the chevron, so two quick pres
 Where the largest text leaves no room beside the title, they stand under it. They stay open while a screen
 reader is on, and while the keyboard is on one of them. A new song does not fold them.
 
+**While no machine is reachable, a button that asks the machine stays in its place, gray.** A button that
+vanishes looks like a fault, and a row that loses one moves the others. This phone remembers the last level
+that a machine told it, and draws what that level offers. Before any machine answered, it is the level that
+asks for songs. The memory only decides what is drawn: the machine still checks each step.
+
+- The buttons turn gray together with the strip that says it, and not at each short gap. No row changes its
+  height.
+- What the phone does by itself goes on: the star, YouTube, a folder's ✕ and the ⋯.
+- The Host tab stays on a phone that had it, and says that the machine is not reachable. Setup names no
+  level then, and offers no box for a code.
+- *View only* is an answer from the machine, so its buttons are hidden and not gray.
+- The level belongs to one machine. Connecting to another one drops it, and so does forgetting the code.
+
 **The top of a song list stays while the songs scroll**: the switch between the lists, the search box, the
 pickers, the chips and the choice of the singer. Finding a song is what the screen is for, and the ⋯ is there
 too. The count and the notices scroll with the songs. In a window with no room for about three songs under the
-top, it scrolls away with them, and comes back with the first pull down. That is a phone on its side, a phone
-with the largest text, or one with its keyboard open.
+top, it scrolls away with them. That is a phone on its side, a phone with the largest text, or one with its
+keyboard open. On Android it comes back with the first pull down. On an iPhone and an iPad it is then a part of
+the list, as the platform does it, and comes back at the top of the list. The search field is in the
+navigation bar there, so it always stays.
 
 **A round button keeps its size at every text size of the system.** The text on the screen grows, and a button
 with words grows with them. A mark in a circle is as easy to find at any text size, and larger ones on every
-row push the song's words away. On a row the circle is 34 dp on Android, close to the web page's, and what
-answers a finger is as large as the row allows without two of them touching. This holds for the apps on every
+row push the song's words away. On a row the circle is 34 dp on Android, close to the web page's, and 36 points
+on an iPhone and an iPad. The Mac's is smaller, for a pointer. What answers a finger is as large as the row allows without two of them touching. This holds for the apps on every
 platform.
 
 **On Android a tab has no title bar.** The chosen tab says the name already, or the entry of the sidebar, and
@@ -2571,8 +2589,9 @@ has a small bar with its title and the way back.
 pickers are filled and rounded, with amber over the favorites. Material's own search bar and outlined boxes
 look like any other app. The iPhone, the iPad and the Mac keep their platform's controls there.
 
-**On Android Setup has no choice of packages.** It is one more list to understand, and the search finds a song
-with every package in it. The Rust core still keeps the choice.
+**No native app offers a choice of packages**, and neither does the Rust core behind them. In the
+first try it only made the app more complicated. A preferences file that still names
+packages to hide is read, and hides none.
 
 **Key and tempo keep the web page's shape**, two round buttons with the value between them. The iOS
 stepper has no room for the value, and each half of it is 32 points high. A touch target there is at
@@ -2582,8 +2601,13 @@ least 44. Material has no such control.
 swipes sees the list under the page. From another tab it leads to Songs, and from there out of the app.
 Songs pressed again closes the artist's page, or goes to the top of the list.
 
-**On Android a long press picks up a song of the queue** while the ⋯ of the queue is on. On a song in a list,
-a long press does nothing.
+**A long press picks up a song of the queue** while the ⋯ of the queue is on. On a song in a list, a long press,
+a swipe and a right click do nothing: what skips the line is behind the ⋯ alone. On the Mac the menu bar still
+has every step for the selected song, because nobody chooses a menu or a shortcut by a slip of a finger.
+
+**On an iPhone, an iPad and the Mac the ⋯ of the queue is in the bar with the title**, where these platforms
+put the button that edits a list. There it stays while the queue scrolls. The Host screen's queue has its
+buttons at all times, because to correct the queue is what a host opens it for.
 
 **On Android a swipe shows a button and does nothing by itself.** Material's own swipe removes the row at
 once. This row may be somebody else's turn, and nothing brings it back.
@@ -2622,15 +2646,15 @@ buttons offer, because nothing on the screen says that a gesture exists.
 
 ## The native remote on the Mac
 
-**It is the tablet's app with a Mac's own ways around it**: a menu bar, a Settings window, a right click,
-the keyboard, and the panels for files. The screens are the shared ones. macOS 14 is the minimum.
+**It is the tablet's app with a Mac's own ways around it**: a menu bar, a Settings window, a right click
+on the queue, the keyboard, and the panels for files. The screens are the shared ones. macOS 14 is the minimum.
 
 **There is one window, and closing it ends the app.** Two windows would show one queue twice. Its size and
 place are kept.
 
 **Setup is the Settings window (`⌘,`)**, with a pane for each part of the phone's long screen: the machine
-with the language, the singers with the access code, the packages, and the backup. An entry at the bottom
-of the sidebar opens it too.
+with the language, the singers with the access code, and the backup. An entry at the bottom of the
+sidebar opens it too.
 
 **The player bar's place stays when the machine is away**, and says what the red strip says on a phone. A
 strip at the top would push the window's title and search field down. A tablet drops the bar, because its

@@ -21,44 +21,51 @@ struct SongRow: View {
         let favorite: String
         /// The star's label for a song that is in a folder.
         let favorited: String
-        let more: String
+        /// Its page on YouTube.
+        let link: String
     }
 
     let song: Song
     let labels: Labels
-    /// The answer to the last press. It takes the place of `+` and ⋯ while it is there.
+    /// The answer to the last press. It takes the place of `+` and of the extra buttons while it is there.
     var badge: RowBadge.Answer?
     /// Asked after a press, until somebody answers. It takes the place of the whole second line.
     var question: RowQuestion?
     /// None for a phone that may not add songs: the button is then not drawn.
     var queue: (() -> Void)?
+    /// Why `+` can do nothing now. It then stays in its place, disabled.
+    var queueRefusal: String?
     var star: (() -> Void)?
-    /// What the star opens, beside it on a wide screen.
+    /// What the star opened, beside it on a wide screen.
     var filing: RowPopover?
-    var actions: [RowAction] = []
+    /// None for a song with no page.
+    var link: (() -> Void)?
+    /// The steps that only the ⋯ over the list shows, such as *play now*. **The row offers nothing by a long
+    /// press or a right click**, so with none of these nothing on it can skip the line.
+    var extras: [RowAction] = []
+    /// Takes the song out of the list that shows it.
+    var removal: RowAction?
 
     @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
-        VStack(alignment: .leading, spacing: textSize.isAccessibilitySize ? 8 : 0) {
+        let isLarge = textSize.isAccessibilitySize
+        VStack(alignment: .leading, spacing: isLarge ? 8 : 0) {
             words
             if let question {
                 question
-            } else if textSize.isAccessibilitySize {
-                details
-                buttons
             } else {
-                HStack(spacing: 8) {
-                    details.accessibilityHidden(true)
-                    Spacer(minLength: 0)
+                DetailsAndButtons(
+                    isTogether: extras.isEmpty && !isLarge, isLeading: isLarge,
+                    overhang: badge == nil || removal != nil ? 4 : 0
+                ) {
+                    details
                     buttons
                 }
             }
         }
         .padding(.vertical, 6)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .contentShape(.rect)
-        .rowMenu(actions)
     }
 
     private var words: some View {
@@ -120,31 +127,29 @@ struct SongRow: View {
             .compactMap(\.self).filter { !$0.isEmpty }.joined(separator: ", ")
     }
 
-    private var buttons: some View {
-        // No space between them: each is drawn smaller than the area it answers in. At the largest sizes
-        // it fills that area.
-        HStack(spacing: textSize.isAccessibilitySize ? 8 : 0) {
-            if let star {
-                IconButton(
-                    label: song.isFavorite ? labels.favorited : labels.favorite,
-                    icon: song.isFavorite ? .starOn : .star,
-                    kind: song.isFavorite ? .now : .plain,
-                    action: star
-                )
-                .accessibilityAddTraits(song.isFavorite ? .isSelected : [])
-                .popover(isPresented: filing?.isOpen ?? .constant(false)) { filing?.content() }
-            }
-            if let badge {
-                RowBadge(answer: badge).padding(.leading, 4)
-            } else {
-                if let queue {
-                    IconButton(label: labels.queue, icon: .plus, kind: .main, action: queue)
-                }
-                MoreMenu(label: labels.more, actions: actions)
+    @ViewBuilder private var buttons: some View {
+        if let star {
+            IconButton(
+                label: song.isFavorite ? labels.favorited : labels.favorite,
+                icon: song.isFavorite ? .starOn : .star,
+                kind: song.isFavorite ? .now : .plain,
+                action: star
+            )
+            .accessibilityAddTraits(song.isFavorite ? .isSelected : [])
+            .background {
+                if let filing { Color.clear.popover(isPresented: filing.isOpen) { filing.content() } }
             }
         }
-        // The last circle then ends where the number above it ends.
-        .padding(.trailing, badge == nil ? -4 : 0)
+        if let link { IconButton(label: labels.link, icon: .youtube, action: link) }
+        if let badge {
+            RowBadge(answer: badge).padding(.leading, 4)
+        } else {
+            if let queue {
+                IconButton(label: labels.queue, icon: .plus, kind: .main, unavailable: queueRefusal, action: queue)
+            }
+            ForEach(extras) { ActionButton(action: $0) }
+        }
+        if let removal { ActionButton(action: removal) }
     }
 }
 
@@ -206,6 +211,12 @@ struct SongRowSamples: View {
                 question: RowQuestion(
                     text: "Already in the queue.", yes: "Ask anyway", no: "Leave it", answer: { _ in }))
             RowLine()
+            // With the ⋯ over the list on, in a folder.
+            SongRow(
+                song: .init(title: "Kite Season", artist: "Nell Harrow", number: "#1204", length: "3:05"),
+                labels: Samples.songLabels, queue: {}, star: {}, link: {}, extras: Samples.songExtras,
+                removal: Samples.songRemoval)
+            RowLine()
             // No artist and no length, on a phone that may only look.
             SongRow(song: .init(title: "Harbor", number: "#12"), labels: Samples.songLabels)
         }
@@ -218,7 +229,7 @@ struct SongRowSamples: View {
         VStack(spacing: 0) {
             SongRow(
                 song: song, labels: Samples.songLabels, badge: badge, queue: queue, star: star,
-                actions: Samples.songActions)
+                link: {})
             RowLine()
         }
     }
