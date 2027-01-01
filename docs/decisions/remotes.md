@@ -2620,6 +2620,9 @@ back skips the step that read it.
 **On Android the backup has two buttons, one that saves the file and one that sends it to another app.**
 Android has one screen for choosing a place and another for sharing, and neither leads to the other.
 
+**The sidebar has an entry for *Now* too**, above the queue, on the tablets and the Mac. The button in the player
+bar opens the same card over any other screen, and is easy to miss as the only way to it.
+
 **On Android the sidebar needs a window of 600 by 480 dp, and text below one and a half times its normal
 size.** A phone on its side is wide enough, and too low for a player bar above its keyboard and lists. It
 keeps the tabs, which are lower there, with the names beside the icons. From 840 dp the sidebar has its
@@ -2651,10 +2654,6 @@ on the queue, the keyboard, and the panels for files. The screens are the shared
 
 **There is one window, and closing it ends the app.** Two windows would show one queue twice. Its size and
 place are kept.
-
-**On the iPad and the Mac, *Now* is an entry of the sidebar too**, above the queue. The button in the player bar
-opens the same card over any screen, and is easy to miss as the only way to it. It is not there while *Now* is
-open.
 
 **Setup is the Settings window (`⌘,`)**, with a pane for each part of the phone's long screen: the machine
 with the language, the singers with the access code, and the backup. An entry at the bottom of the

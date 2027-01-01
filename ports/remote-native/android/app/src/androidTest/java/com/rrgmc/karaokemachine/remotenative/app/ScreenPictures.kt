@@ -85,14 +85,13 @@ class ScreenPictures {
 
         compose.waitUntil(20_000) { store.reach == RemoteStore.Reach.Here }
         val player = compose.onAllNodes(hasContentDescription(word("native-player-show")))
-        if (player.fetchSemanticsNodes().isEmpty()) {
-            tab("tab-now")
-            save("now")
-        } else {
+        if (player.fetchSemanticsNodes().isNotEmpty()) {
             player.onFirst().performClick()
             save("player")
             press("native-close")
         }
+        tab("tab-now")
+        save("now")
         tab("tab-queue")
         save("queue")
         val switch = compose.onAllNodes(hasContentDescription(word("row-actions")))
