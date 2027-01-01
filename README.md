@@ -74,9 +74,16 @@ favorite"></td>
 <td><sub><b>Now playing.</b> Change the key, tempo, guide melody and music volume.</sub></td>
 <td><sub><b>Who sings next</b>, and roughly when. Each singer has their own colour.</sub></td>
 <td><sub><b>The offline remote</b> adds favorites and an A–Z picker, and works while the machine
-is switched off.</sub></td>
+is switched off. This is the one on Windows and Linux.</sub></td>
 </tr>
 </table>
+
+<img src="docs/images/remote-mac.png" alt="KM Remote on a Mac: a sidebar with songs,
+artists, favorites, now, queue and host, a favorites folder named Duets with three songs, and a bar
+along the bottom with the song that is playing">
+
+<sub><b>The offline remote on a Mac.</b> On a phone it has the same lists, with tabs along the
+bottom.</sub>
 
 <img src="docs/images/headset-room.webp" alt="The machine inside a Meta Quest: the playing screen
 hanging on a bare wall with the room still visible around it, and beside it a second panel showing
@@ -121,9 +128,10 @@ the queue of six waiting songs with the singer who asked for each">
 
 **Remotes and setup**
 
-- **Any phone on the network can be a remote**, with no app to install. The offline remote also
-  works while the machine is switched off. See
-  [The remotes](https://rrgmc.github.io/karaokemachine/docs/remotes.html).
+- **Any phone on the network can be a remote**, with no app to install.
+- **An offline remote app**, KM Remote, keeps your favorites and a copy of the song list, and works
+  while the machine is switched off. It is a native app on Android, iPhone, iPad and Mac, and also runs
+  on Windows and Linux. See [The remotes](https://rrgmc.github.io/karaokemachine/docs/remotes.html).
 - **Songs play in the order they were requested, or singers take turns.** Guests request songs from
   their phones. When singers take turns, which suits a venue, the queue holds one song for each
   singer at a time.

@@ -1,7 +1,8 @@
 # Setting it up from a browser
 
 The owner of the machine sets it up on one page, from any browser on the network. Open the machine's
-address and add `/admin`. The remote also links to this page, with **Set up this machine** at the
+address and add `/admin`. The remote that the machine serves
+also links to this page, with **Set up this machine** at the
 bottom of its **Setup** tab. On a machine that shows a Menu, press **Menu** at the top of the
 screen, then **Set up the machine**. On Windows and macOS this opens the page in the browser. A
 phone or tablet shows it over the lyrics.
