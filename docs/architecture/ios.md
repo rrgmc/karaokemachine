@@ -39,7 +39,7 @@ CoreMedia     CoreMotion    CoreVideo     Foundation     GameController
 Metal         OpenGLES      QuartzCore    UIKit
 ```
 
-**SDL's camera and HIDAPI parts are off on iOS**, in `km-display`'s `Cargo.toml`. App Store Connect
+**SDL's camera and HIDAPI parts are off**, in `km-display`'s `Cargo.toml`. App Store Connect
 refuses an app that can reach the camera or Bluetooth without a sentence saying why, and it reads the
 binary, so code nothing calls counts too. `tools/port/machine/ios/build.sh` fails when such code is
 back.

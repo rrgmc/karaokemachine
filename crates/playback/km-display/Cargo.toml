@@ -52,13 +52,11 @@ unicode-segmentation = { workspace = true }
 # the arrangement SDL documents: a real `libSDL3.so` in the APK, loaded first.
 [target.'cfg(not(any(target_os = "android", all(target_os = "linux", target_arch = "arm", target_abi = "eabi"))))'.dependencies]
 sdl3 = { workspace = true }
-
-# **No camera and no HIDAPI on iOS, because App Store Connect refuses an app that can reach the camera
-# or Bluetooth without saying why.** It reads the binary, so code nothing calls counts too. SDL's
-# HIDAPI on iOS is the Steam Controller over Bluetooth and nothing else; other controllers arrive
-# through Apple's GameController framework. Nothing here names the crate: this entry only adds the two
-# features to the build. `tools/port/machine/ios/build.sh` checks the result.
-[target.'cfg(target_os = "ios")'.dependencies]
+# **SDL without its camera and HIDAPI parts, which nothing here uses.** App Store Connect refuses an iOS
+# app whose code can reach the camera or Bluetooth unless `Info.plist` says why, and it reads the
+# binary, so code nothing calls counts too. HIDAPI is SDL's own drivers for game controllers, on iOS
+# the Steam Controller over Bluetooth. Nothing names this crate: the entry only adds the features.
+# `tools/port/machine/ios/build.sh` checks the result.
 sdl3-sys = { workspace = true, features = ["no-sdl-camera", "no-sdl-hidapi"] }
 
 # The Tizen television's softfp triple links the patched SDL3 and SDL3_ttf prebuilt at `/opt/sdl3`
@@ -93,6 +91,9 @@ sdl3 = { version = "0.23.0", default-features = false, features = [
     "build-from-source",
     "unsafe_textures",
 ] }
+# **The camera only: HIDAPI has to stay on Android.** SDL's own Java calls into it as the activity
+# starts, so without it the app ends with an `UnsatisfiedLinkError`.
+sdl3-sys = { workspace = true, features = ["no-sdl-camera"] }
 
 [dev-dependencies]
 km-testkit = { workspace = true }
