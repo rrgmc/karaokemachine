@@ -1,7 +1,7 @@
 # Removing it
 
-**Your songs, settings and catalog are not deleted**, and the uninstaller shows the folders where
-they are stored.
+**On a computer, your songs, settings and catalog are not deleted**, and the uninstaller shows the
+folders where they are stored.
 
 - **Windows**: uninstall it like any other program. The remote on its own has its own entry,
   **KM Remote**.
@@ -13,6 +13,8 @@ they are stored.
   service. `/var/lib/karaoke` is kept even with `purge`. To remove it, run `sudo userdel -r karaoke`.
 - **Any Linux**: delete the folder. If you ran its `install.sh` to add a menu entry,
   `./install.sh --uninstall` removes that entry.
+- **Android, iPhone and iPad**: delete the app like any other. **This also deletes what it saved.** To
+  keep the favorites of KM Remote, first save them with **Backup** on its **Setup** tab.
 
 Removing the machine does not remove the remote, and removing the remote does not remove the
 machine.

@@ -32,8 +32,8 @@ only in the cases listed below.
 
 A download sends a plain request with nothing that identifies you. As with any connection, the server
 sees your internet address, and its owner's privacy policy applies. A *YouTube* link in a remote or
-the package builder opens YouTube in your browser, with the song's title and artist as the search,
-only when you click it.
+the package builder opens YouTube in your browser or the YouTube app, with the song's title
+and artist as the search, only when you click it.
 
 ## On your own network
 
@@ -44,14 +44,19 @@ including singers' names.
 
 **KaraokeMachine Remote sends what you do to the machine you use it with**: song requests, playback
 controls, singers' names, any code you enter, and a random number that lets the machine count the
-singers on one device. It sends them to no other device. The remote's own web server, which draws
-its pages, accepts connections only from the device it runs on.
+singers on one device. It sends them to no other device. On Windows and Linux, the remote draws its
+pages with a web server of its own. That server accepts connections only from the computer it runs on,
+unless you start the remote with the `--lan` option.
+
+**Your system may ask whether the remote may use your local network.** iPhones, iPads and Macs call this
+permission *Local Network*, and Android 17 calls it *Nearby devices*. The remote uses it only to find
+and control the machine.
 
 ## What is saved on your device
 
 - **The machine** saves its settings, and the song packages, pictures and sound banks you add.
 - **KaraokeMachine Remote** saves the machine's address, a copy of its song list, your favorites, and
-  settings such as the singers' names you entered.
+  settings such as the language, the singers' names you entered and the access that a code gave you.
 - **The machine saves singers' names to a file only if you turn on keeping the evening.** With that
   setting on, the names and the songs each singer requested are stored in `evening.json` and
   `evening.previous.json`, in the machine's data folder. Starting a new evening deletes both files,
@@ -64,6 +69,10 @@ codes, the singers' names of a kept evening, the song packages and the sound ban
 apps to a new device, Android can also copy the song packages and the sound banks you added. The
 rest is left out there too. The remote app is excluded from that backup, so its favorites
 leave the device only when you share or back them up yourself.
+
+**On an iPhone or iPad**, deleting an app deletes what it saved. If you back up the device to iCloud or
+to a computer, that backup includes the remote's favorites and settings. It leaves out the copy of the
+song list.
 
 ## Camera
 

@@ -247,7 +247,7 @@ choice that the owner made.
 | Target audience | **13 and over** (13-15, 16-17, 18 and over) | Nothing in the app is made for children |
 | Data safety | No data collected, no data shared | The developer receives nothing. Singers' names and requests go only to the user's own machine on the local network. The camera's pictures are read on the device and not kept |
 | Foreground service | None declared | The app works only while it is on the screen |
-| Restricted permissions | None need a form. `CAMERA` is asked for when somebody opens the scanner of a favorites QR code, and it can be refused | The privacy policy names it. `INTERNET`, `ACCESS_NETWORK_STATE` and `CHANGE_WIFI_MULTICAST_STATE` find the machine and talk to it |
+| Restricted permissions | None need a form. `CAMERA` is asked for when somebody opens the scanner of a favorites QR code, and it can be refused. `ACCESS_LOCAL_NETWORK` is asked for at the first start on Android 17, and without it the app reaches no machine. After the first upload with it, look in Play Console whether it asks for a declaration | The privacy policy names both. `INTERNET`, `CHANGE_WIFI_MULTICAST_STATE` and `ACCESS_LOCAL_NETWORK` find the machine and talk to it |
 | Advertising ID | Not used | The permission is not in the bundle |
 | User-generated content | No | A favorites folder is shared from one screen to another camera. The app publishes nothing |
 | News, health, finance, government | No | |
@@ -258,7 +258,7 @@ choice that the owner made.
 **The instructions for the reviewer.** The form takes 500 characters at most, and now says:
 
 ```
-No account or payment. This remote control needs KaraokeMachine (free) on a second device on the same Wi-Fi: com.rrgmc.karaokemachine on Google Play, or https://github.com/rrgmc/karaokemachine/releases/latest On it, download christmas-carols-1.0.0.kmpkg from that page and install it (tap the screen > gear > Install packages). Keep it open. Then open this app: it finds the machine, or type the address shown on the machine's idle screen. Tap + on a song and the machine plays it.
+No account or payment. This remote control needs KaraokeMachine (free) on a second device on the same Wi-Fi: com.rrgmc.karaokemachine on Google Play, or https://github.com/rrgmc/karaokemachine/releases/latest On it, download christmas-carols-1.0.0.kmpkg from that page and install it (tap the screen > gear > Install packages). Keep it open. Then open this app and allow Nearby devices if asked: it finds the machine, or type the address on its idle screen. Tap + on a song and the machine plays it.
 ```
 
 KaraokeMachine for Windows, macOS or Linux, on the same page, works as the second device too.
@@ -271,7 +271,10 @@ contains:
 
 | Work | License | Where the text is |
 |---|---|---|
-| htmx and jsQR, for its pages | Zero-Clause BSD; Apache 2.0 | served beside each at `/static/` |
+| Jetpack Compose, Material 3, CameraX and the other AndroidX libraries | Apache 2.0 | on the Licenses page |
+| Kotlin and its coroutines | Apache 2.0 | on the Licenses page |
+| ZXing, which reads the QR codes | Apache 2.0 | on the Licenses page |
+| JNA, which calls the Rust core | Apache 2.0 or LGPL 2.1, at our choice: Apache 2.0 | on the Licenses page |
 | Rust crates | the licenses that [`deny.toml`](../../../deny.toml) allows | on the Licenses page |
 
 The Licenses page shows the text of each license: open **Setup**, then **Licenses** at the foot.

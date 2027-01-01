@@ -15,9 +15,15 @@ PEÇA E CONTROLE
 - Pause, pule e mude o tom, o andamento e o volume, se o dono da máquina permitir
 - Comande uma noite de karaokê na aba do anfitrião, com o código dele
 
+NO CELULAR E NO TABLET
+- Cores claras ou escuras, como no seu aparelho
+- No tablet, a música que está tocando fica sempre à vista, em todas as telas
+- Português do Brasil e inglês
+
 BOM SABER
 - O aplicativo se conecta só à máquina que você escolher, na sua rede local
 - A câmera é usada só para ler um QR code de favoritos, e só se você permitir
+- No Android 17, o aplicativo pede permissão para acessar dispositivos por perto. Ele a usa só para encontrar e controlar a máquina
 - Não há contas, anúncios nem rastreamento
 
 O KaraokeMachine Remote é gratuito e de código aberto: https://github.com/rrgmc/karaokemachine

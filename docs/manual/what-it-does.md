@@ -51,8 +51,10 @@ below it.</sub>
 
 - **The machine serves a remote at its own address.** Any phone on the network can open it, with no
   app to install.
-- **A separate offline remote** keeps its own copy of a machine's catalog, and works while the
-  machine is turned off.
+- **A separate offline remote, KM Remote,** keeps its own copy of a machine's catalog and your
+  favorites, and works while the machine is turned off. On Android, iPhone, iPad and Mac it uses the
+  system's own controls and dark mode, and a tablet or a Mac gets a sidebar. It also runs on Windows
+  and Linux.
 - **One admin password, shown on the machine's own screen.** Every change to the machine's settings
   requires it. Nothing a singer does requires it.
 - **Songs play in the order they are requested, or singers take turns.** A guest can request as many
