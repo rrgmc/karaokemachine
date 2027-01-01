@@ -10,12 +10,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import com.rrgmc.karaokemachine.remotenative.app.LocalStore
 import com.rrgmc.karaokemachine.remotenative.app.SectionTitle
 import com.rrgmc.karaokemachine.remotenative.core.languages
+import com.rrgmc.karaokemachine.remotenative.pieces.ButtonKind
 import com.rrgmc.karaokemachine.remotenative.pieces.FilterMenu
 import com.rrgmc.karaokemachine.remotenative.pieces.FilterOption
+import com.rrgmc.karaokemachine.remotenative.pieces.RemoteButton
 import com.rrgmc.karaokemachine.remotenative.theme.palette
 import kotlinx.coroutines.launch
 
@@ -40,13 +43,18 @@ fun LanguageSection() {
     }
 }
 
-/** The version, at the end of Setup, for somebody who reports a fault. */
+/** The end of Setup: the version, for somebody who reports a fault, and the privacy policy in the browser. */
 @Composable
-fun VersionLine() {
+fun VersionLine() = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    val words = LocalStore.current.words
+    val links = LocalUriHandler.current
     val context = LocalContext.current
     val version = remember(context) { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
     // A name and a number, the same in every language.
     if (version != null) {
         Text("KaraokeMachine $version", color = palette.textDim, style = MaterialTheme.typography.bodySmall)
     }
+    // The address is a text of the catalog: each language has its own page.
+    val policy = words("privacy-url")
+    RemoteButton(words("privacy-link"), { links.openUri(policy) }, kind = ButtonKind.Plain)
 }

@@ -16,6 +16,7 @@ final class ChangeTheLanguage: XCTestCase {
         app.open("setup", "Setup")
         choose("Português")
         XCTAssertTrue(app.saying("Cantando como").waitForExistence(timeout: 10))
+        XCTAssertEqual(app.descendants(matching: .any)["privacy"].firstMatch.label, "Política de privacidade")
         app.open("queue", "Fila")
         XCTAssertTrue(app.navigationBars.staticTexts["Fila"].waitForExistence(timeout: 10))
 
@@ -24,6 +25,7 @@ final class ChangeTheLanguage: XCTestCase {
         app.open("setup", "Configuração")
         choose("Igual ao aparelho")
         XCTAssertTrue(app.saying("Singing as").waitForExistence(timeout: 10))
+        XCTAssertEqual(app.descendants(matching: .any)["privacy"].firstMatch.label, "Privacy policy")
     }
 
     private func choose(_ language: String) {
