@@ -133,6 +133,11 @@ targets:
         # Ad hoc: it runs on the Mac that built it, and needs no certificate and no team.
         CODE_SIGN_STYLE: Manual
         CODE_SIGN_IDENTITY: "-"
+      configs:
+        Debug:
+          # **Never the released app's ID**, which opens the real favorites of the person whose Mac it is.
+          # `RemoteFolder.swift` chooses the folder by it.
+          PRODUCT_BUNDLE_IDENTIFIER: com.karaokemachine.remote.dev
     info:
       path: macOS/Info.plist
       properties:

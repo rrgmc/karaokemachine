@@ -21,12 +21,13 @@ final class MacAppTests: XCTestCase {
 
     // MARK: Its own folder
 
-    /// The current remote's folder is beside this app's, with files of the same names.
-    func testTheCurrentRemotesFolderIsNeverTouched() async throws {
+    /// The released app's folder is beside this one's, with files of the same names.
+    func testADevelopmentBuildNeverTouchesTheRealFavorites() async throws {
+        XCTAssertEqual(RemoteFolder.standard.lastPathComponent, "km-remote-dev")
+        XCTAssertEqual(RemoteFolder.name(forApp: "com.karaokemachine.remote"), "km-remote")
+        XCTAssertEqual(RemoteFolder.name(forApp: nil), "km-remote-dev")
         let theirs = scratch.appending(path: "km-remote")
-        let mine = RemoteFolder.inside(scratch)
-        XCTAssertNotEqual(mine.lastPathComponent, theirs.lastPathComponent)
-        XCTAssertEqual(RemoteFolder.standard, RemoteFolder.inside(.applicationSupportDirectory))
+        let mine = scratch.appending(path: RemoteFolder.standard.lastPathComponent)
         let names = ["catalog.sqlite", "favorites.sqlite", "favourites.sqlite", "preferences.json"]
         try FileManager.default.createDirectory(at: theirs, withIntermediateDirectories: true)
         for name in names { try Data(name.utf8).write(to: theirs.appending(path: name)) }

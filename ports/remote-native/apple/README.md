@@ -21,12 +21,21 @@ it.
 
 **The project is generated, so edit `project.yml` and never the project.**
 
+**On the Mac, the app's ID decides which favorites it opens**, in `Shared/App/RemoteFolder.swift`:
+
+| Build | ID | Folder in Application Support |
+|---|---|---|
+| a debug build, which is what the commands above make, and every test | `com.karaokemachine.remote.dev` | `km-remote-dev` |
+| `RELEASE=1` | the one in `project.yml` | `km-remote` for `com.karaokemachine.remote`, and `km-remote-dev` for any other |
+
+**With the released app's ID, a `RELEASE=1` build opens your real favorites.** Use a debug build for a trial.
+
 ## What is where
 
 | Path | Holds |
 |---|---|
 | `project.yml` | the targets: the two apps, `UnitTests`, `UITests` and `MacTests` |
-| `Shared/App/` | the frame: the store, the tabs, the sidebar with the player bar, the words and the local network permission |
+| `Shared/App/` | the frame: the store, the tabs, the sidebar with the player bar, the words, the local network permission, the data folder, and what the web-based remote left |
 | `Shared/Screens/` | one file for each screen |
 | `Shared/Machine/`, `Shared/Songs/` | what those screens are made of |
 | `Shared/Favorites/` | the star and its folders, sharing a folder, the camera, and the backup |
@@ -37,7 +46,7 @@ it.
 | `Shared/Generated/` | the icons and colors, from `cargo km-native-assets`. Never edit them |
 | `iOS/` | the app's start, and the two texts that the system shows |
 | `macOS/` | the same for the Mac, with the menu bar, the Settings window and the file panels |
-| `UnitTests/` | the store, the lists, singing and hosting, with a made-up session. Both apps run them |
+| `UnitTests/` | the store, the lists, singing and hosting, with a made-up session, and the first start after an update. Both apps run them |
 | `MacTests/` | the Mac's menu bar, folder, panels, codes and window, and the pictures of its screens |
 | `UITests/` | the path from the first start to a found song, a song that is queued, moved and removed, the host's evening, Apple's accessibility audit over the gallery and the screens, and the pictures |
 | `Frameworks/`, `Bindings/` | the Rust core and its Swift bindings. The build script writes them, and git ignores them |
@@ -187,7 +196,7 @@ tools/port/remote-native/apple/mac-test.sh --pictures <folder>              # an
 **No test opens a window on the screen**, so somebody can go on using the Mac. The panels for files, the
 camera and the search on the network ask the system for something, so they are tried by hand.
 
-To start it beside the current remote with a folder of its own:
+To start it with a machine and a folder that you choose:
 
 ```sh
 open -g "ports/remote-native/apple/build/dd/Build/Products/Debug/KM Native.app" \

@@ -54,12 +54,16 @@ extension RemoteStore {
         #if DEBUG
         if let tab = Launch.tab { self.tab = tab }
         #endif
-        let folder = Launch.folder ?? RemoteFolder.standard
+        await open(Launch.folder ?? RemoteFolder.standard, machine: Launch.machine)
+    }
+
+    /// Opens the session over the data in `folder`, which the web-based remote may have left.
+    func open(_ folder: URL, machine: String? = nil, webRemote: WebRemoteData = WebRemoteData()) async {
         await open {
             let session = try await Session.open(
                 config: SessionConfig(
                     dataFolder: folder.path(percentEncoded: false), languages: Locale.preferredLanguages,
-                    machine: Launch.machine))
+                    machine: machine, webRemote: await webRemote.waiting(in: folder)))
             RemoteFolder.leaveSongListOutOfBackups(in: folder)
             return session
         }
