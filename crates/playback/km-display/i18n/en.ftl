@@ -206,7 +206,7 @@ connect-no-network = No network
 connect-no-network-detail = Connect this machine to Wi-Fi or Ethernet to use a remote.
 connect-unavailable = Remote control unavailable
 connect-no-address = No usable address was found.
-connect-factory-pin = · PIN { $pin }
+connect-factory-pin = PIN { $pin }
 connect-other-addresses = { $count ->
     [one] { $count } other address
    *[other] { $count } other addresses
@@ -248,3 +248,20 @@ queue-panel-songs-tab = Songs
 
 library-stopped-answering = The song library is not responding
 library-fetching = Fetching song { $number } from the song library
+
+## The question about the recommended sound bank
+#
+# On the first start of the app carriers. The size is what the download moves, in megabytes.
+
+bank-question-heading = Better instrument sounds
+bank-question = Download the { $bank } sound bank ({ $size } MB)? It sounds better than the one that comes with the app.
+bank-question-license = License: { $license }
+bank-question-download = Download
+bank-question-not-now = Not now
+bank-question-later = Download it later: Set up the machine, then Sound
+
+## The sample songs
+#
+# A button on the idle screen of the phone apps, while no songs are installed.
+
+sample-songs-add = Add sample songs

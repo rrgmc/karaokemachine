@@ -955,6 +955,11 @@ struct FirstRun {
     announced: Option<u8>,
     /// The next sentence for the display to draw, if there is one.
     notice: Option<crate::firstrun::Notice>,
+    /// Whether this machine asks on its own screen, which the app carriers do and a machine with a
+    /// setup program does not. It keeps the request file as the record of the answer.
+    asks: bool,
+    /// The bank the screen is asking about, until somebody answers.
+    question: Option<&'static crate::banks::CatalogBank>,
 }
 
 /// Where the SoundFont switcher has got to.
@@ -4862,15 +4867,33 @@ impl Controller for Machine {
             selected,
             offers,
             fetching,
+            recommended: self.recommended_soundfont(),
         }
     }
 
     fn fetch_soundfont(&self, id: &str) -> Result<(), ControlError> {
-        Machine::fetch_soundfont(self, id)
+        // The bank the screen asks about is a yes to that question. Another one is an owner who
+        // chose for themselves, which answers it too.
+        if self.soundfont_question().is_some_and(|bank| bank.id == id) {
+            return self.download_recommended_soundfont();
+        }
+        Machine::fetch_soundfont(self, id)?;
+        self.close_soundfont_question();
+        Ok(())
+    }
+
+    fn download_recommended_soundfont(&self) -> Result<(), ControlError> {
+        Machine::download_recommended_soundfont(self)
+    }
+
+    fn decline_recommended_soundfont(&self) {
+        self.close_soundfont_question();
     }
 
     fn set_soundfont(&self, id: &str) -> Result<(), ControlError> {
-        Machine::select_soundfont(self, id)
+        Machine::select_soundfont(self, id)?;
+        self.close_soundfont_question();
+        Ok(())
     }
 
     fn delete_soundfont(&self, id: &str) -> Result<(), ControlError> {
@@ -8727,6 +8750,127 @@ mod tests {
         );
         machine.keep_evening_tick();
         assert!(!file.exists());
+    }
+
+    /// A machine of an app carrier, started over `root`: it asks where nobody has answered.
+    fn asking_in(root: &Scratch, settings: Settings) -> Arc<Machine> {
+        let machine = started_in(root, settings);
+        machine.ask_about_recommended_soundfont();
+        machine.start_first_run_soundfont();
+        machine
+    }
+
+    /// The recommended row of the table.
+    fn recommended_bank() -> &'static crate::banks::CatalogBank {
+        crate::firstrun::Request::new(crate::firstrun::RECOMMENDED)
+            .resolve()
+            .expect("the table recommends a bank")
+    }
+
+    /// The question stands until somebody answers, over any number of starts, and *Not now* is kept.
+    #[test]
+    fn an_app_asks_about_the_recommended_bank_until_somebody_answers() {
+        let scratch = Scratch::new("bank-question");
+
+        for start in 1..=4 {
+            let machine = asking_in(&scratch, Settings::default());
+            assert_eq!(
+                machine.soundfont_question().map(|bank| bank.id),
+                Some(recommended_bank().id),
+                "start {start}"
+            );
+            assert!(!machine.downloader.status().busy(), "nothing is downloaded");
+        }
+
+        let machine = asking_in(&scratch, Settings::default());
+        let offered = Controller::soundfonts(machine.as_ref(), false)
+            .recommended
+            .expect("the page offers it");
+        assert!(offered.asking);
+        machine.close_soundfont_question();
+        assert!(machine.soundfont_question().is_none());
+
+        let machine = asking_in(&scratch, Settings::default());
+        assert!(machine.soundfont_question().is_none(), "not asked again");
+        let offered = Controller::soundfonts(machine.as_ref(), false)
+            .recommended
+            .expect("the page still offers it");
+        assert!(!offered.asking);
+        assert_eq!(offered.megabytes, 238, "what the download moves");
+    }
+
+    /// A machine with a setup program never asks: its tick box was the question.
+    #[test]
+    fn a_machine_with_a_setup_program_asks_nothing() {
+        let scratch = Scratch::new("bank-no-question");
+        let machine = started_in(&scratch, Settings::default());
+        machine.start_first_run_soundfont();
+        assert!(machine.soundfont_question().is_none());
+        assert!(crate::firstrun::read(machine.paths()).is_none());
+    }
+
+    /// An app that has the bank already, or plays one of its owner's, is asked nothing. That holds
+    /// after the file is removed too.
+    #[test]
+    fn an_app_that_has_a_bank_is_not_asked() {
+        for name in [recommended_bank().name, "My own.sf2"] {
+            let scratch = Scratch::new("bank-here");
+            let paths = Paths::rooted_at(scratch.path());
+            paths.create().expect("the folders");
+            let file = paths.soundfonts_dir().join(name);
+            std::fs::write(&file, b"a bank").expect("write a bank");
+            let mut settings = Settings::default();
+            settings.audio.soundfont = crate::soundfont::bank_id(&file);
+
+            let machine = asking_in(&scratch, settings);
+            assert!(machine.soundfont_question().is_none(), "{name}");
+
+            std::fs::remove_file(&file).expect("remove it");
+            let machine = asking_in(&scratch, Settings::default());
+            assert!(machine.soundfont_question().is_none(), "{name}, removed");
+        }
+    }
+
+    /// Choosing any bank on the owner's page answers the question for them.
+    #[test]
+    fn choosing_a_bank_elsewhere_closes_the_question() {
+        let scratch = Scratch::new("bank-chosen");
+        let machine = asking_in(&scratch, Settings::default());
+        assert!(machine.soundfont_question().is_some());
+        // Refused, because the bank does not exist, so the question stands.
+        assert!(Controller::set_soundfont(machine.as_ref(), "no-such-bank").is_err());
+        assert!(machine.soundfont_question().is_some());
+
+        Controller::decline_recommended_soundfont(machine.as_ref());
+        assert!(machine.soundfont_question().is_none());
+        assert_eq!(
+            crate::firstrun::read(machine.paths()).map(|request| request.standing),
+            Some(crate::firstrun::Standing::Answered)
+        );
+    }
+
+    /// A download that an earlier version of the app had under way is no question: it goes on, and
+    /// a spent one ends as answered.
+    #[test]
+    fn a_download_an_older_app_started_is_not_asked_about() {
+        let scratch = Scratch::new("bank-older");
+        let paths = Paths::rooted_at(scratch.path());
+        let mut request = crate::firstrun::Request::new(recommended_bank().id);
+        while let Some(next) = request.attempted() {
+            request = next;
+        }
+        crate::firstrun::write(&paths, &request).expect("the request of an older app");
+
+        let machine = asking_in(&scratch, Settings::default());
+        assert!(machine.soundfont_question().is_none());
+        assert!(matches!(
+            machine.take_first_run_notice(),
+            Some(crate::firstrun::Notice::Failed(_))
+        ));
+        assert_eq!(
+            crate::firstrun::read(&paths).map(|request| request.standing),
+            Some(crate::firstrun::Standing::Answered)
+        );
     }
 
     /// With the switch off, a file from an earlier night is not loaded.

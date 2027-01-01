@@ -235,42 +235,33 @@ full description. `wc -m play/*/*.txt` counts them, with one more for the line e
 
 ### The forms in Play Console
 
-These answers follow from what the app does. **Bold** marks a choice that only the owner can make.
+These are the answers saved in Play Console. They follow from what the app does. **Bold** marks a
+choice that the owner made.
 
 | Form | Answer | Why |
 |---|---|---|
-| Privacy policy | <https://rrgmc.github.io/karaokemachine/docs/privacy.html>, and [`privacy-pt-BR.html`](https://rrgmc.github.io/karaokemachine/docs/privacy-pt-BR.html) for the Portuguese listing | The page covers every program in this repository |
-| App access | Some functions need another device. Give the instructions below | The app has no sign-in, but it does nothing useful without a KaraokeMachine on the same network |
+| Privacy policy | <https://rrgmc.github.io/karaokemachine/docs/privacy.html>, and [`privacy-pt-BR.html`](https://rrgmc.github.io/karaokemachine/docs/privacy-pt-BR.html) for the Portuguese listing | The page covers every program in this repository. The app links to it: the foot of the **Setup** tab |
+| Sign in details (app access) | Yes, some functions are restricted. Give the instructions below | The app has no account, but it does nothing useful without a KaraokeMachine on the same network. Sharing the instructions with Google's partner devices is off |
 | Ads | No | There is no advertising code |
-| Content rating | Category "All other app types". No to violence, sexuality, language, controlled substances and gambling. No to users interacting, sharing their location and buying digital goods | The app controls a machine on the local network. It contains no songs, and a YouTube link opens outside the app |
-| Target audience | **Proposed: 13 and over** (13-15, 16-17, 18 and over) | Nothing in the app is made for children |
+| Content rating | Category "All other app types". No to online content, age-restricted products and cash rewards. No to users interacting, sharing their location and buying digital goods | The app controls a machine on the local network. It contains and downloads no songs, and a YouTube link opens outside the app. After the "no" to online content, the form does not ask about violence, sexuality, language and drugs. The result is the lowest rating, such as PEGI 3 |
+| Target audience | **13 and over** (13-15, 16-17, 18 and over) | Nothing in the app is made for children |
 | Data safety | No data collected, no data shared | The developer receives nothing. Singers' names and requests go only to the user's own machine on the local network. The camera's pictures are read on the device and not kept |
 | Foreground service | None declared | The app works only while it is on the screen |
 | Restricted permissions | None need a form. `CAMERA` is asked for when somebody opens the scanner of a favorites QR code, and it can be refused | The privacy policy names it. `INTERNET`, `ACCESS_NETWORK_STATE` and `CHANGE_WIFI_MULTICAST_STATE` find the machine and talk to it |
 | Advertising ID | Not used | The permission is not in the bundle |
 | User-generated content | No | A favorites folder is shared from one screen to another camera. The app publishes nothing |
 | News, health, finance, government | No | |
-| App category | **Proposed: Music & Audio** | |
-| Contact email | **The owner's choice; Google Play shows it to everybody** | |
+| App category | **Music & Audio** | |
+| Contact email | **Set in Play Console** | Google Play shows it to everybody |
+| Pictures made with AI | **The icon and the feature graphic have Google's label** | The screenshots show the real app, so they have none |
 
-**The instructions for the reviewer**, in the App access form:
+**The instructions for the reviewer.** The form takes 500 characters at most, and now says:
 
 ```
-No account is needed. This app is a remote control and needs KaraokeMachine, a free app, running on a
-second device on the same Wi-Fi network.
-1. On a second Android device, install KaraokeMachine
-   (com.rrgmc.karaokemachine on Google Play, or the .apk from
-   https://github.com/rrgmc/karaokemachine/releases/latest).
-2. On it, download christmas-carols-1.0.0.kmpkg from the same page. It contains public domain
-   Christmas carols. In KaraokeMachine, tap the screen, then the gear > Install packages, and choose it.
-3. Keep KaraokeMachine open on that device. It shows its network address on the idle screen.
-4. On the first device, open KaraokeMachine Remote. It finds the machine and shows the song list. If
-   it does not, type the address that the machine shows.
-5. Tap + on a song. The machine plays it.
+No account or payment. This remote control needs KaraokeMachine (free) on a second device on the same Wi-Fi: com.rrgmc.karaokemachine on Google Play, or https://github.com/rrgmc/karaokemachine/releases/latest On it, download christmas-carols-1.0.0.kmpkg from that page and install it (tap the screen > gear > Install packages). Keep it open. Then open this app: it finds the machine, or type the address shown on the machine's idle screen. Tap + on a song and the machine plays it.
+```
+
 KaraokeMachine for Windows, macOS or Linux, on the same page, works as the second device too.
-```
-
-**Publish KaraokeMachine first**, so that the reviewer of this app can install it from Google Play.
 
 ### What the app contains and downloads
 

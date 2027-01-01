@@ -569,6 +569,7 @@ impl TestMachine {
                     // never been asked for one looks like.
                     offers: Vec::new(),
                     fetching: None,
+                    recommended: None,
                 },
                 unranked_offers: Vec::new(),
                 recorded: Vec::new(),

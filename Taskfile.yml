@@ -907,7 +907,7 @@ tasks:
   # It needs `abc2midi`, which `task abcmidi` builds into the asset cache and this script then finds
   # by itself, and the network once; it says so before it builds anything.
   carols:
-    desc: 'Build the downloadable Christmas carol pack into dist/carols (VERBOSE=1 KEEP_WORK=1)'
+    desc: 'Build the downloadable Christmas carol pack into dist/carols, and the sample songs the phone apps carry (VERBOSE=1 KEEP_WORK=1)'
     cmds:
       - '"{{.SH}}" tools/dist/carols.sh {{if .VERBOSE}}--verbose{{end}} {{if .KEEP_WORK}}--keep-work{{end}} {{.CLI_ARGS}}'
 

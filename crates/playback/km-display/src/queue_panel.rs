@@ -34,6 +34,12 @@ pub(crate) const QUEUE_SINGER_SHARE: f32 = 0.3;
 /// The gap between two columns of a queue row, in characters of the small face.
 pub(crate) const QUEUE_COLUMN_GAP_CHARS: usize = 2;
 
+/// How wide a character of the wait and singer columns is, as a part of its point size.
+///
+/// More than the half that the rest of the display counts with: these columns are as wide as their
+/// longest text, so in a wide font a half cuts that text off.
+const QUEUE_COLUMN_CHAR: f32 = 0.64;
+
 /// One laid-out queue row: place, song, singer, and rough wait.
 ///
 /// Produced by [`layout_queue_rows`] for both the `Q` queue overlay and [`QueuePanel`] so the two
@@ -132,7 +138,7 @@ pub fn layout_queue_rows(
         .map(|ahead_ms| wait_label(catalog, Wait::of(remaining_ms, ahead_ms)))
         .collect();
     let wait_chars = waits.iter().map(|wait| wait.width()).max().unwrap_or(0);
-    let wait_w = (wait_chars + QUEUE_COLUMN_GAP_CHARS) as f32 * small_px * 0.5;
+    let wait_w = (wait_chars + QUEUE_COLUMN_GAP_CHARS) as f32 * small_px * QUEUE_COLUMN_CHAR;
     let singer_right_x = right_x - wait_w;
 
     // The singer column is as wide as the longest name on show, up to a cap, and the title takes
@@ -147,7 +153,7 @@ pub fn layout_queue_rows(
     let singer_w = if singer_chars == 0 {
         0.0
     } else {
-        (singer_chars + QUEUE_COLUMN_GAP_CHARS) as f32 * small_px * 0.5
+        (singer_chars + QUEUE_COLUMN_GAP_CHARS) as f32 * small_px * QUEUE_COLUMN_CHAR
     };
     let song_w = (width - wait_w - singer_w).max(0.0);
     let left_chars = ((width - wait_w - singer_w) / (text_px * 0.5)).max(12.0) as usize;
@@ -430,7 +436,7 @@ impl QueuePanel {
         let close_btn = FRect::new(rx, header_y, target, target);
         rx -= gap;
 
-        let songs_w = scale.pt(if scale.is_tv() { 148.0 } else { 108.0 });
+        let songs_w = scale.pt(if scale.is_tv() { 148.0 } else { 128.0 });
         rx -= songs_w;
         let songs_btn = FRect::new(rx, header_y, songs_w, target);
         rx -= gap;

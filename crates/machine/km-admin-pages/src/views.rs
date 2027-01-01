@@ -559,6 +559,21 @@ pub const LEVEL_CONFIRM_RISE_CENTI: i32 = 600;
 /// which takes both, holds the two equal.
 pub const LYRIC_OFFSET_REACH_MS: i16 = 500;
 
+/// The recommended bank on the Sound tab, worded.
+#[derive(Debug, Clone)]
+pub struct RecommendedBank {
+    /// What the download offers, or how far it is.
+    pub said: String,
+    /// Why the last download did not finish, in the machine's words.
+    pub failed: Option<String>,
+    /// The bank's license.
+    pub license: Option<String>,
+    /// Whether to draw the button that downloads. Not while a download runs.
+    pub offered: bool,
+    /// Whether the machine's screen is asking, so the page can answer *Not now* for it.
+    pub asking: bool,
+}
+
 /// The sound tab.
 #[derive(Template)]
 #[template(path = "sound.html")]
@@ -569,6 +584,8 @@ pub struct SoundPage {
     pub notice: Option<Notice>,
     /// The banks on this machine.
     pub banks: Vec<BankRow>,
+    /// The recommended bank, while the machine does not have it or is downloading one.
+    pub recommended: Option<RecommendedBank>,
     /// The outputs to offer, the sentinel first.
     ///
     /// **One row per physical output by default, with every spelling behind `?all=1`.** ALSA hands

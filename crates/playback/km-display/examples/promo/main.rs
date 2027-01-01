@@ -4,7 +4,7 @@
 //! cargo run -p km-display --example promo -- <out_dir> [<end_ms> [fps]]
 //! ```
 //!
-//! It always writes two files into `<out_dir>`. `song.kar` is the song [`song::compose`] writes,
+//! It always writes two files into `<out_dir>`. `song.kar` is the song [`km_own_song::compose`] writes,
 //! which the audio renderer plays. `bars.json` gives the second each bar starts at, which the
 //! video's scenes cut on. With an end it also renders `frame-0000.png` onwards, from the start.
 //!
@@ -28,7 +28,6 @@ use km_song::{ParseOptions, Song};
 #[allow(dead_code)]
 #[path = "../common/mod.rs"]
 mod common;
-mod song;
 
 use common::{DIM, HEIGHT, WIDTH, shipped_wallpaper};
 
@@ -65,13 +64,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let out_dir = PathBuf::from(out_dir);
     std::fs::create_dir_all(&out_dir)?;
 
-    let bytes = song::compose();
+    let bytes = km_own_song::compose();
     let song = Song::parse(&bytes, &ParseOptions::default())?;
     std::fs::write(out_dir.join("song.kar"), &bytes)?;
 
-    let bars: Vec<String> = (0..=song::END_BAR)
+    let bars: Vec<String> = (0..=km_own_song::END_BAR)
         .map(|bar| {
-            let ms = song.tempo_map.tick_to_ms(bar * song::BAR);
+            let ms = song.tempo_map.tick_to_ms(bar * km_own_song::BAR);
             format!("{:.3}", f64::from(ms) / 1000.0)
         })
         .collect();
@@ -81,7 +80,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     )?;
     println!(
         "{}: {} lines, {} ms long",
-        song::TITLE,
+        km_own_song::TITLE,
         song.lyrics.line_count(),
         song.duration_ms()
     );
@@ -98,8 +97,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let info = SongInfo {
         number: Some(km_songcode::SongCode::new(SHOWN_NUMBER)),
-        title: song::TITLE.to_owned(),
-        artist: Some(song::ARTIST.to_owned()),
+        title: km_own_song::TITLE.to_owned(),
+        artist: Some(km_own_song::ARTIST.to_owned()),
         language: Language::parse("en").map(|language| language.name().to_owned()),
     };
     let view = LyricView::for_beat_us(song.beat_us());
@@ -145,6 +144,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             developer_mode: None,
             version: None,
             menu: None,
+            bank_question: None,
+            sample_songs: None,
             bar: None,
             songs_panel: None,
             queue_panel: None,

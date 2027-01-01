@@ -77,6 +77,25 @@ for abi in ports/machine/android/app/src/main/jniLibs/*/; do
   break   # one copy; both ABIs are built from the same source under the same terms
 done
 
+# -- the sample songs -----------------------------------------------------------------------------
+
+# One small package, which a phone offers to install while there are no songs. **Into the `flat`
+# flavor and outside the manifest below**: a headset does not offer it, and the machine reads it out
+# of the APK when somebody asks, so a phone keeps no second copy. See `The phone apps carry sample
+# songs` in docs/decisions/repository.md.
+#
+# `tools/dist/carols.sh` builds it, and a release downloads it from the job that ran that script.
+SAMPLES="ports/machine/android/app/src/flat/assets/samples"
+rm -rf "$SAMPLES"
+if [ -f dist/samples/sample-songs.kmpkg ]; then
+  mkdir -p "$SAMPLES"
+  cp dist/samples/sample-songs.kmpkg "$SAMPLES/sample-songs.kmpkg"
+  echo "bundled the sample songs into $SAMPLES"
+else
+  echo "warning: no sample songs, so the phone app will not offer any."
+  echo "         Run tools/dist/carols.sh first."
+fi
+
 # -- the manifest --------------------------------------------------------------------------------
 
 # `size<TAB>path`, sorted, so the file is stable and a diff means something actually changed.

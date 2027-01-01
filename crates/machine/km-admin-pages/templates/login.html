@@ -26,6 +26,8 @@
     </label>
     <button type="submit" class="primary">{{ "sign-in"|t }}</button>
   </form>
+  {# Here too, so that the policy can be read without the password. #}
+  <p class="sign-in-foot"><a href="{{ "privacy-url"|t }}" target="_blank" rel="noopener">{{ "privacy-link"|t }}</a></p>
 </main>
 
 </body>

@@ -1,15 +1,18 @@
 #!/usr/bin/env bash
 #
 # Builds the Christmas carol pack -- sixteen public-domain carols, as one `.kmpkg` somebody can
-# download and drop into their packages folder.
+# download and drop into their packages folder. The same run builds the sample songs the phone apps
+# carry: this project's own song and the sixteen carols, as `dist/samples/sample-songs.kmpkg`.
 #
 #   bash tools/dist/carols.sh                 # fetch, convert, build, report
 #   bash tools/dist/carols.sh -v              # ...and watch the conversion go past
 #   bash tools/dist/carols.sh --keep-work     # keep the generated ABC and the .kar files
 #
-# ** This pack is a separate download and is never bundled with the machine. ** Nothing here writes
-# into `assets/`, so no carrier changes and a fresh install still starts with an empty catalog on
-# purpose. See the `A downloadable song pack` decision in docs/decisions/.
+# ** The carol pack is a separate download. ** Nothing here writes into `assets/`, which every carrier
+# copies whole. The sample songs reach the iOS and Android phone apps alone, through their own
+# staging scripts, and are installed when somebody presses a button. A fresh install still starts
+# with an empty catalog. See the decisions `A downloadable song pack` and `The phone apps carry
+# sample songs` in docs/decisions/repository.md.
 #
 # ** The repository holds the recipe and the release holds the bytes. ** The carols themselves are
 # not committed: they are generated from a pinned edition of somebody else's ABC sources, and
@@ -72,6 +75,11 @@ CAROLS_ID="c5a201f8e6b4d379"
 # list by, which is the argument `What an installed package file is called` already makes about the
 # machine's own folder.
 CAROLS_SLUG="christmas-carols"
+
+# The sample songs' identifier. Must match `selection::SAMPLES_ID`. The file's name carries no
+# version, because the phone apps look for it by name: `samples::SUBPATH` in the machine.
+SAMPLES_ID="a1e54fb211d98fc8"
+SAMPLES_PKG="dist/samples/sample-songs.kmpkg"
 
 # -- arguments -------------------------------------------------------------------------------------
 
@@ -165,13 +173,15 @@ OUT="dist/carols"
 WORK="$OUT/work"
 
 dist_clear "$OUT"
-mkdir -p "$WORK"
+dist_clear "$(dirname "$SAMPLES_PKG")"
+mkdir -p "$WORK" "$(dirname "$SAMPLES_PKG")"
 
 started=$SECONDS
 dist_step "building the songs"
 cargo run --locked $(dist_cargo_quiet) -p km-carols -- \
   --source "$SOURCE" \
   --out "$WORK" \
+  --samples "$WORK/samples" \
   --abc2midi "$ABC2MIDI" \
   --pack-version "$CAROLS_VERSION" \
   $([ "$KEEP_WORK" -eq 1 ] && printf -- '--keep-abc')
@@ -189,6 +199,11 @@ dist_step "building the package"
 dist_run "km-pack build" \
   cargo run --locked $(dist_cargo_quiet) -p km-pack -- build "$WORK/$CAROLS_ID.kmspec.yaml" --out "$PKG"
 
+dist_step "building the sample songs"
+dist_run "km-pack build" \
+  cargo run --locked $(dist_cargo_quiet) -p km-pack -- \
+    build "$WORK/samples/$SAMPLES_ID.kmspec.yaml" --out "$SAMPLES_PKG"
+
 cp "$WORK/CREDITS.md" "$OUT/CREDITS.md"
 
 if [ "$KEEP_WORK" -eq 0 ]; then
@@ -201,8 +216,10 @@ fi
 
 dist_step "what came out"
 cargo run --locked $(dist_cargo_quiet) -p km-pack -- check "$PKG"
+cargo run --locked $(dist_cargo_quiet) -p km-pack -- check "$SAMPLES_PKG"
 
 printf '\n%s\n' "wrote $PKG ($(( $(dist_bytes "$OUT") / 1024 )) KiB) with CREDITS.md beside it"
+printf '%s\n' "wrote $SAMPLES_PKG, which the phone apps carry"
 printf '%s\n' "Install it by dropping it in the folder \`karaokemachine --show-paths\` calls packages,"
 printf '%s\n' "or without a restart by uploading it -- which is an owner's act and wants the password:"
 printf '%s\n' "  TOKEN=\$(curl -s -H 'content-type: application/json' -d '{\"password\": \"<the machine password>\"}' \\"

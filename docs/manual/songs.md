@@ -4,10 +4,11 @@ The machine starts with no songs, because you provide your own. Songs are instal
 **packages**. A package is a single `.kmpkg` file that contains songs with their queue numbers,
 titles, artists and analysis. Videos and MP3+G pairs are stored inside it.
 
-To try the machine first, download the carol package from the
-[release page](https://github.com/rrgmc/karaokemachine/releases), or one of the
-[sample music packs](#sample-music-packs). To make a package from a folder of your own files, see
-[Building song packages](packaging.md).
+On an iPhone, an iPad or an Android phone or tablet, press **Add sample songs** on the idle screen to
+try the machine first. The button is there while no songs are installed. Anywhere else, download the
+carol package from the [release page](https://github.com/rrgmc/karaokemachine/releases), or one of
+the [sample music packs](#sample-music-packs). To make a package from a folder of your own files,
+see [Building song packages](packaging.md).
 
 ## Install a package
 
@@ -90,7 +91,9 @@ it is listed on the **Problems** tab with the reason.
 **The release page has one song package: sixteen Christmas carols.** They are all in the public
 domain. The `CREDITS.md` file next to the package lists every source.
 
-No installer includes it, and the machine comes with no other songs. A karaoke MIDI file is rarely
+The iPhone, iPad and Android phone apps include the same carols and one more song, *Sing It Out Loud*.
+**Add sample songs** installs them as one package, which you can remove like any other. No other
+version of the machine comes with songs. A karaoke MIDI file is rarely
 free to distribute, because the tune, the arrangement and the lyrics each have an owner.
 
 ## Sample music packs

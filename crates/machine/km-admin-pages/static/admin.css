@@ -471,6 +471,7 @@ body.centered { display: flex; align-items: center; justify-content: center; min
 }
 .sign-in h1 { margin: 0 0 1.2rem; font-size: 1.2rem; }
 .sign-in form { flex-direction: column; align-items: stretch; }
+.sign-in-foot { margin: 1.2rem 0 0; font-size: 0.85rem; text-align: center; }
 
 .found { list-style: none; padding: 0; margin: 0; }
 .found li { border-bottom: 1px solid var(--line); padding: 0.5rem 0; }

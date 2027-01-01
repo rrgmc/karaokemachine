@@ -299,7 +299,7 @@ fn is_bank_file(path: &Path) -> bool {
 /// the internal name is routinely the name of whatever they were cut from — the research note found
 /// several under names belonging to other banks entirely. What the owner called the file is the one
 /// name they will recognize, because they are the one who put it there.
-fn bank_name(path: &Path) -> String {
+pub(crate) fn bank_name(path: &Path) -> String {
     path.file_stem()
         .and_then(|stem| stem.to_str())
         .unwrap_or_default()

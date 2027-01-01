@@ -20,8 +20,9 @@ only in the cases listed below.
   needs WebView2 and the computer does not have it.
 - **The machine downloads a sound bank**, a file of instrument sounds, when you ask it to. It also
   downloads one the first time it starts if you left that checkbox checked in the setup program.
-  **On Android, Meta Quest, iOS and a Samsung TV** it downloads the recommended sound bank, about
-  240 MB, the first time the app starts, and shows the bank's name, size and license on the screen.
+  **On Android, Meta Quest, iOS and a Samsung TV**, the app asks once whether to download the
+  recommended sound bank, about 240 MB, and shows the bank's name, size and license. It downloads the
+  bank only if you agree. You can also start the download later, on the **Sound** tab.
   Sound banks come from public file hosts: GitHub, Hugging Face, the Internet Archive and the Oregon
   State University Open Source Lab.
 - **KM Admin downloads a sound bank** when you click **Download**.
@@ -57,9 +58,12 @@ its pages, accepts connections only from the device it runs on.
   and so does turning the setting off. Neither file is sent anywhere.
 
 **On Android**, uninstalling an app deletes what it saved in its private storage. If you turned on
-Android's backup, Google may keep a copy of the machine app's settings in your Google account. The
-remote app is excluded from that backup, so its favorites leave the device only when you share or
-back them up yourself.
+Android's backup, Google may keep a copy of the machine app's settings, its list of songs and the
+pictures you added in your Google account. The copy leaves out the PIN, the password, the access
+codes, the singers' names of a kept evening, the song packages and the sound banks. When you copy your
+apps to a new device, Android can also copy the song packages and the sound banks you added. The
+rest is left out there too. The remote app is excluded from that backup, so its favorites
+leave the device only when you share or back them up yourself.
 
 ## Camera
 

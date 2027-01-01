@@ -6,9 +6,14 @@
 `km-carols` turns a pinned edition of the Open Hymnal Project's ABC into sixteen Christmas carols, and
 a script fetches, converts, packages and reports.
 
-**Nothing about the machine changed.** `assets/` is untouched, so every carrier's asset handling and
-the Android size budget are unchanged, and the pack is built into `dist/` rather than committed. There
-is no first-run install path and no second package source.
+**`assets/` is untouched**, so the carriers that copy that tree are unchanged, and the pack is built
+into `dist/` rather than committed. There is no first-run install path and no second package source.
+
+**The same run builds the sample songs the phone apps carry**: `km-own-song`'s *Sing It Out Loud* and
+the sixteen carols, as `dist/samples/sample-songs.kmpkg`. The phone apps' `assets.sh` scripts stage
+it. `samples.rs` in the machine finds it, in an iOS bundle as a file and in an APK as an asset. The
+idle screen's button is `km-display`'s `sample_songs`, and a press hands the package to the installer
+a dropped file reaches.
 
 ## The pipeline
 

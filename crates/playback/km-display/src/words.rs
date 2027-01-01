@@ -166,6 +166,22 @@ pub const BADGE_LYRICS_HIDDEN: &str = "badge-lyrics-hidden";
 /// A number that is not a song number at all.
 pub const NUMBER_INVALID: &str = "number-invalid";
 
+/// The heading of the question about the recommended sound bank.
+pub const BANK_QUESTION_HEADING: &str = "bank-question-heading";
+/// That question, with the bank's name and its size.
+pub const BANK_QUESTION: &str = "bank-question";
+/// The bank's license.
+pub const BANK_QUESTION_LICENSE: &str = "bank-question-license";
+/// The answer that downloads.
+pub const BANK_QUESTION_DOWNLOAD: &str = "bank-question-download";
+/// The answer that does not.
+pub const BANK_QUESTION_NOT_NOW: &str = "bank-question-not-now";
+/// Where the download is later, after *Not now*.
+pub const BANK_QUESTION_LATER: &str = "bank-question-later";
+
+/// The button that installs the sample songs a phone app carries.
+pub const SAMPLE_SONGS_ADD: &str = "sample-songs-add";
+
 /// The frame meter's heading.
 pub const FRAMES_HEADING: &str = "frames-heading";
 /// What the frame meter says before it has enough samples.
@@ -410,6 +426,13 @@ pub const ALL_IDS: &[&str] = &[
     CONNECT_BROWSER_KEY,
     LIBRARY_STOPPED_ANSWERING,
     LIBRARY_FETCHING,
+    BANK_QUESTION_HEADING,
+    BANK_QUESTION,
+    BANK_QUESTION_LICENSE,
+    BANK_QUESTION_DOWNLOAD,
+    BANK_QUESTION_NOT_NOW,
+    BANK_QUESTION_LATER,
+    SAMPLE_SONGS_ADD,
 ];
 
 #[cfg(test)]

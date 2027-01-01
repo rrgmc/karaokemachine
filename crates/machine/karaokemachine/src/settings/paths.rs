@@ -171,6 +171,11 @@ pub struct Paths {
     /// pointed at the copy that should not be. Filled in by [`crate::machine::Machine::new`] from
     /// the mode, as [`Self::extra_package_dirs`] is from the settings.
     pub library_wallpapers: Option<PathBuf>,
+    /// The folder the owner's codes are in, where the platform copies the settings file elsewhere.
+    ///
+    /// `Some` on Android alone, whose backup keeps `settings.json` and leaves this folder out.
+    /// `None` keeps the codes in the settings file. See [`super::codes`].
+    pub codes_dir: Option<PathBuf>,
 }
 
 impl Paths {
@@ -183,7 +188,9 @@ impl Paths {
         if let Some(dir) = sm_android::storage::internal_dir() {
             // One directory for all three: Android gives an app one private area, and there is no
             // config/data distinction to honor.
+            let codes_dir = Some(dir.join("codes"));
             let mut paths = Self::rooted_at(dir);
+            paths.codes_dir = codes_dir;
             // ...and one more that is *public*, so songs can be put there without `adb`. Absent on
             // a device whose external storage is unavailable, which is a degradation and not a
             // fault: the machine then behaves exactly as it did before this existed.
@@ -230,6 +237,7 @@ impl Paths {
                 extra_data_writable: false,
                 extra_package_dirs: Vec::new(),
                 library_wallpapers: None,
+                codes_dir: None,
             },
             None => {
                 let fallback = PathBuf::from("karaokemachine-data");
@@ -246,6 +254,7 @@ impl Paths {
                     extra_data_writable: false,
                     extra_package_dirs: Vec::new(),
                     library_wallpapers: None,
+                    codes_dir: None,
                 }
             }
         }
@@ -343,6 +352,7 @@ impl Paths {
             extra_data_writable: false,
             extra_package_dirs: Vec::new(),
             library_wallpapers: None,
+            codes_dir: None,
         }
     }
 
@@ -376,6 +386,7 @@ impl Paths {
             extra_data_writable: false,
             extra_package_dirs: Vec::new(),
             library_wallpapers: None,
+            codes_dir: None,
         }
     }
 
@@ -415,6 +426,7 @@ impl Paths {
             extra_data_writable: true,
             extra_package_dirs: Vec::new(),
             library_wallpapers: None,
+            codes_dir: None,
         }
     }
 

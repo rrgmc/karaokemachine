@@ -21,9 +21,10 @@ conecta à internet só nos casos listados abaixo.
   ferramenta que precisa dele e o computador não o tiver.
 - **A máquina baixa um banco de sons**, um arquivo com os sons dos instrumentos, quando você pede.
   Ela também baixa um na primeira vez que inicia, se você deixou essa opção marcada no instalador.
-  **No Android, no Meta Quest, no iOS e em uma TV Samsung**, ela baixa o banco de sons recomendado,
-  de cerca de 240 MB, na primeira vez que o aplicativo abre, e mostra na tela o nome, o tamanho e a
-  licença do banco. Os bancos de sons vêm de servidores públicos de arquivos: GitHub, Hugging Face,
+  **No Android, no Meta Quest, no iOS e em uma TV Samsung**, o aplicativo pergunta uma vez se deve
+  baixar o banco de sons recomendado, de cerca de 240 MB, e mostra o nome, o tamanho e a licença do
+  banco. Ele só baixa o banco se você concordar. Você também pode baixar depois, na aba **Som**. Os
+  bancos de sons vêm de servidores públicos de arquivos: GitHub, Hugging Face,
   Internet Archive e Oregon State University Open Source Lab.
 - **O KM Admin baixa um banco de sons** quando você clica em **Baixar**.
 - **O KM Admin e o `km-wallpaper-pack` pesquisam no Openverse, no Pixabay ou no Pexels** quando você
@@ -60,9 +61,13 @@ ele roda.
   arquivos, e desligar a opção também. Nenhum deles é enviado a lugar algum.
 
 **No Android**, desinstalar um aplicativo apaga o que ele salvou no armazenamento privado. Se você
-ligou o backup do Android, o Google pode guardar uma cópia das configurações do aplicativo da máquina
-na sua conta do Google. O aplicativo do controle remoto fica fora desse backup. Por isso, os
-favoritos só saem do aparelho quando você mesmo os compartilha ou salva um backup deles.
+ligou o backup do Android, o Google pode guardar na sua conta do Google uma cópia das configurações
+do aplicativo da máquina, da lista de músicas e das imagens que você adicionou. Ficam fora da cópia o
+PIN, a senha, os códigos de acesso, os nomes dos cantores de uma noite guardada, os pacotes de músicas
+e os bancos de sons. Quando você copia seus aplicativos para um aparelho novo, o Android também pode
+copiar os pacotes de músicas e os bancos de sons que você adicionou. O restante também fica de fora
+nesse caso. O aplicativo do controle remoto fica fora desse backup. Por isso, os favoritos só saem do
+aparelho quando você mesmo os compartilha ou salva um backup deles.
 
 ## Câmera
 

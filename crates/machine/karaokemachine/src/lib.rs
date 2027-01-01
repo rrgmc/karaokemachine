@@ -74,6 +74,7 @@ mod power;
 mod queue_panel;
 mod register;
 mod remote;
+mod samples;
 pub mod settings;
 mod songs_panel;
 mod soundfont;
@@ -236,6 +237,11 @@ pub struct Options {
     /// settings to serve the console goes on serving it whether or not the flag is given, which is
     /// what `api.serve_dev_remote: true` means.
     pub dev_remote: bool,
+    /// Ask on the screen whether to download the recommended SoundFont, where nobody has answered.
+    ///
+    /// For the app carriers, which have no setup program to ask. Everywhere else a tick box or
+    /// `--first-run-soundfont` is the asking.
+    pub ask_about_soundfont: bool,
 }
 
 /// Runs the machine until the display closes, Ctrl-C arrives, or something sets the shutdown flag.
@@ -377,6 +383,9 @@ pub fn run(paths: Paths, config: Settings, options: Options) -> anyhow::Result<(
     // before, because installing them is what the machine is *for* and a 261.8 MiB download must not
     // stand in front of a catalog appearing — this returns as soon as the download has started,
     // and the poll loop follows it from there.
+    if options.ask_about_soundfont {
+        machine.ask_about_recommended_soundfont();
+    }
     machine.start_first_run_soundfont();
     // The daily check for a newer release. Here and not in `Machine::new`, so no test that builds a
     // machine reaches the network; its first check waits a minute, behind the catalog.

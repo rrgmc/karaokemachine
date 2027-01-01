@@ -82,6 +82,8 @@ ports/machine/android/app/src/main/jniLibs/
 # Written by tools/port/machine/android/assets.sh from assets/ and tools/dev/remote/. Build products, and the
 # SoundFont among them is 31 MiB that is deliberately not committed in the first place.
 ports/machine/android/app/src/main/assets/
+# The sample songs, which the same script stages for the phone and tablet app alone.
+ports/machine/android/app/src/flat/assets/
 
 # The offline remote's Android application, which is a second Gradle project with the same three
 # kinds of build product. There is no `assets/` line here and there should not be: `km-remote-pages`

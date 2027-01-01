@@ -1,7 +1,7 @@
 /*
  * The machine, as an iOS application links it.
  *
- * Hand-written and committed, for four declarations kept as few as the shell can work with.
+ * Hand-written and committed, for a handful of declarations kept as few as the shell can work with.
  * `tests/header_matches.rs` is what keeps this file and `src/ffi.rs` agreeing: a C symbol has
  * no mangling, so a changed signature still links and would go wrong only on a device.
  *
@@ -39,6 +39,14 @@ extern "C" {
  * Calling it twice keeps the first pair and logs the second.
  */
 void km_machine_configure(const char *support, const char *documents);
+
+/*
+ * Says that the App Store or TestFlight installed this copy, so the store updates it.
+ *
+ * Call it before SDL_main, and only for such a copy. The machine then checks for no newer release and
+ * offers none.
+ */
+void km_machine_installed_by_store(void);
 
 /*
  * Installs a package the person chose in the shell's file browser.

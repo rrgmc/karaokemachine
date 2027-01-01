@@ -151,11 +151,12 @@ release() {
   fi
 
   tmp="$(mktemp)"
-  # Above the first released section; at the end when there is none yet.
-  awk -v head="## [$version] - $day" -v body="$body" '
-    !done && /^## \[[0-9]/ { print head "\n\n" body "\n"; done = 1 }
+  # Above the first released section; at the end when there is none yet. The body goes through the
+  # environment, because the awk of macOS refuses a line break in a `-v` value.
+  head="## [$version] - $day" body="$body" awk '
+    !done && /^## \[[0-9]/ { print ENVIRON["head"] "\n\n" ENVIRON["body"] "\n"; done = 1 }
     { print }
-    END { if (!done) print "\n" head "\n\n" body }
+    END { if (!done) print "\n" ENVIRON["head"] "\n\n" ENVIRON["body"] }
   ' "$changelog" > "$tmp"
   mv "$tmp" "$changelog"
 

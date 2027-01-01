@@ -851,6 +851,7 @@ pub async fn sound_page(
     let locale = state.locale(&headers);
     // Every bank, not only the offered ones: this page is where somebody manages what is installed.
     let status = state.sound.banks().await.unwrap_or_default();
+    let recommended = recommended_bank(&status, locale);
     let banks = status
         .banks
         .into_iter()
@@ -886,6 +887,7 @@ pub async fn sound_page(
             chrome: chrome(&state, Tab::Sound, locale).await,
             notice: params.into_notice(),
             banks,
+            recommended,
             outputs: outputs
                 .as_ref()
                 .map(|outputs| output_rows(outputs, show_all))
@@ -916,6 +918,97 @@ pub async fn sound_page(
         },
         locale,
     )
+}
+
+/// The recommended bank as the Sound tab shows it, or `None` where there is nothing to offer and
+/// nothing on its way.
+fn recommended_bank(
+    status: &km_api::machine::SoundFontBanks,
+    locale: sm_locale::Locale,
+) -> Option<views::RecommendedBank> {
+    use km_api::machine::SoundFontFetchState;
+
+    let words = crate::words::messages(locale);
+    if let Some(fetch) = &status.fetching
+        && fetch.state == SoundFontFetchState::Working
+    {
+        // Clamped, because an archive's bytes are counted against the size of what is in it.
+        let percent = (fetch.done.saturating_mul(100) / fetch.total.max(1)).min(100);
+        return Some(views::RecommendedBank {
+            said: words
+                .msg_with(
+                    "recommended-bank-working",
+                    &[
+                        ("bank", fetch.name.as_str().into()),
+                        ("percent", i64::try_from(percent).unwrap_or(100).into()),
+                    ],
+                )
+                .into_owned(),
+            failed: None,
+            license: None,
+            offered: false,
+            asking: false,
+        });
+    }
+    let bank = status.recommended.as_ref()?;
+    Some(views::RecommendedBank {
+        said: words
+            .msg_with(
+                "recommended-bank-offer",
+                &[
+                    ("bank", bank.name.as_str().into()),
+                    (
+                        "size",
+                        i64::try_from(bank.megabytes).unwrap_or(i64::MAX).into(),
+                    ),
+                ],
+            )
+            .into_owned(),
+        failed: status
+            .fetching
+            .as_ref()
+            .filter(|fetch| fetch.state == SoundFontFetchState::Failed && fetch.id == bank.id)
+            .and_then(|fetch| fetch.problem.clone()),
+        license: Some(
+            words
+                .msg_with(
+                    "recommended-bank-license",
+                    &[("license", bank.license.as_str().into())],
+                )
+                .into_owned(),
+        ),
+        offered: true,
+        asking: bank.asking,
+    })
+}
+
+/// `POST /admin/sound/recommended`.
+///
+/// The machine chooses the bank once it is in, so this is the whole of *Download* and not the first
+/// half of it. How it goes is on the page, which says to reload it, and on the machine's screen.
+pub async fn download_recommended_bank(State(state): State<Admin>, headers: HeaderMap) -> Response {
+    let locale = state.locale(&headers);
+    match state.sound.download_recommended_bank().await {
+        Ok(()) => back_to(
+            "sound",
+            "good",
+            &crate::words::messages(locale).msg("recommended-bank-started"),
+        ),
+        Err(error) => refusal(&state, "sound", &error, locale),
+    }
+}
+
+/// `POST /admin/sound/recommended/not-now`: the answer the machine's screen is waiting for.
+pub async fn decline_recommended_bank(State(state): State<Admin>, headers: HeaderMap) -> Response {
+    let locale = state.locale(&headers);
+    match state.sound.decline_recommended_bank().await {
+        Ok(()) => back_to(
+            "sound",
+            "good",
+            &crate::words::messages(locale).msg("recommended-bank-declined"),
+        ),
+        Err(error) => refusal(&state, "sound", &error, locale),
+    }
 }
 
 /// The lyric offset as the Sound tab says it: which way the words move, and by how much.
