@@ -53,6 +53,14 @@ unicode-segmentation = { workspace = true }
 [target.'cfg(not(any(target_os = "android", all(target_os = "linux", target_arch = "arm", target_abi = "eabi"))))'.dependencies]
 sdl3 = { workspace = true }
 
+# **No camera and no HIDAPI on iOS, because App Store Connect refuses an app that can reach the camera
+# or Bluetooth without saying why.** It reads the binary, so code nothing calls counts too. SDL's
+# HIDAPI on iOS is the Steam Controller over Bluetooth and nothing else; other controllers arrive
+# through Apple's GameController framework. Nothing here names the crate: this entry only adds the two
+# features to the build. `tools/port/machine/ios/build.sh` checks the result.
+[target.'cfg(target_os = "ios")'.dependencies]
+sdl3-sys = { workspace = true, features = ["no-sdl-camera", "no-sdl-hidapi"] }
+
 # The Tizen television's softfp triple links the patched SDL3 and SDL3_ttf prebuilt at `/opt/sdl3`
 # in the `km-tizen` image. The reasoning is beside the same split in the machine's Cargo.toml.
 [target.'cfg(all(target_os = "linux", target_arch = "arm", target_abi = "eabi"))'.dependencies]

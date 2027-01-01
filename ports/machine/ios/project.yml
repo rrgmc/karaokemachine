@@ -98,7 +98,7 @@ targets:
         LD_RUNPATH_SEARCH_PATHS: $(inherited) @executable_path/Frameworks
         # **Asked of rustc rather than guessed**, with
         # `cargo rustc -p km-machine-ios --target aarch64-apple-ios -- --print native-static-libs`.
-        # Seventeen frameworks once duplicates are dropped: fifteen from SDL, `AVFAudio` from cpal's
+        # Sixteen frameworks once duplicates are dropped: fourteen from SDL, `AVFAudio` from cpal's
         # CoreAudio backend, and `CoreFoundation` under both. `-liconv` is rusqlite's, the same one
         # the offline remote's shell needs. `UniformTypeIdentifiers` and `WebKit` are not in that
         # answer: `KMPhoneShell.m` needs them, for the package picker and the remote's page.
@@ -113,7 +113,6 @@ targets:
           -framework AVFoundation
           -framework AudioToolbox
           -framework CoreAudio
-          -framework CoreBluetooth
           -framework CoreFoundation
           -framework CoreGraphics
           -framework CoreHaptics

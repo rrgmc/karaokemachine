@@ -446,6 +446,9 @@ sdl3-ttf-sys = { version = "0.7.2", features = [
     "no-sdlttf-harfbuzz",
     "no-sdlttf-plutosvg",
 ] }
+# Named only to turn parts of SDL off on iOS; `km-display` says which and why. The version is the one
+# `sdl3` asks for.
+sdl3-sys = { version = "0.7.4", default-features = false }
 image = { version = "0.25.10", default-features = false, features = ["jpeg", "png", "webp"] }
 # **`default-features = false`, and each consumer names what it draws with.** The defaults are
 # `image` and `svg`, which are two renderers; the crate's own `QrCode::new` and `to_colors` need

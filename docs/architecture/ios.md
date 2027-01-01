@@ -30,14 +30,19 @@ FreeType nor SDL3_ttf.
 
 ## What the app binary has to be given
 
-**The frameworks are asked of the build rather than guessed at.** `sdl3-sys` declares fifteen of
+**The frameworks are asked of the build rather than guessed at.** `sdl3-sys` declares fourteen of
 them, plus `m` and `pthread`, and Xcode supplies none of them on its own:
 
 ```
-AVFoundation  AudioToolbox  CoreAudio     CoreBluetooth  CoreGraphics
-CoreHaptics   CoreMedia     CoreMotion    CoreVideo      Foundation
-GameController Metal        OpenGLES      QuartzCore     UIKit
+AVFoundation  AudioToolbox  CoreAudio     CoreGraphics   CoreHaptics
+CoreMedia     CoreMotion    CoreVideo     Foundation     GameController
+Metal         OpenGLES      QuartzCore    UIKit
 ```
+
+**SDL's camera and HIDAPI parts are off on iOS**, in `km-display`'s `Cargo.toml`. App Store Connect
+refuses an app that can reach the camera or Bluetooth without a sentence saying why, and it reads the
+binary, so code nothing calls counts too. `tools/port/machine/ios/build.sh` fails when such code is
+back.
 
 **`cargo rustc -- --print native-static-libs` answers this only once something reaches SDL.** A shim
 whose exports do not yet touch the machine makes it print `-lSystem -lc -lm` and nothing else.
@@ -46,8 +51,8 @@ not one of them. While the shell is still being assembled, the build scripts' ow
 `cargo::rustc-link-lib` lines are the reliable source. The archive is the check that they arrived:
 `ar t` over the staticlib finds no SDL member until the machine is genuinely pulled in.
 
-Once it is, the full answer is seventeen frameworks after duplicates are dropped. They are the
-fifteen above, `AVFAudio` from cpal's CoreAudio backend, and `CoreFoundation` under both. The answer
+Once it is, the full answer is sixteen frameworks after duplicates are dropped. They are the
+fourteen above, `AVFAudio` from cpal's CoreAudio backend, and `CoreFoundation` under both. The answer
 also holds `-liconv`, which is rusqlite's. It is the one flag the offline remote's shell needs too.
 `-lSystem`, `-lc`, `-lm`, `-lobjc` and `-lpthread` are in that answer and are deliberately not in
 `OTHER_LDFLAGS`: Xcode supplies all five.
