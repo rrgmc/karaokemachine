@@ -15,6 +15,7 @@ import com.rrgmc.karaokemachine.remotenative.core.Tone
 import com.rrgmc.karaokemachine.remotenative.core.Update
 import com.rrgmc.karaokemachine.remotenative.core.WordValue
 import com.rrgmc.karaokemachine.remotenative.core.Words
+import com.rrgmc.karaokemachine.remotenative.core.licenses
 import java.nio.file.Files
 import java.util.concurrent.Executors
 import kotlin.test.Test
@@ -72,6 +73,24 @@ class SessionTest {
         val words = Words.forLanguages(listOf("pt-PT"))
         assertEquals("pt-BR", words.language())
         assertContains(words.textWith("count-songs", mapOf("count" to WordValue.Number(2))), "2")
+    }
+
+    @Test
+    fun theLicensesAreInTheLibrary() {
+        assertEquals("KaraokeMachine (MIT)", licenses().first().title)
+    }
+
+    @Test
+    fun aCopyFromGooglePlayLooksForNoRelease() = runBlocking {
+        val folder = Files.createTempDirectory("km-native").toFile()
+        for ((installer, checks) in listOf(null to true, "com.android.vending" to false)) {
+            val config = SessionConfig(folder.path, listOf("en-US"), "127.0.0.1:1", installer = installer)
+            val session = Session.open(config)
+            assertEquals(checks, session.updates() != null)
+            session.shutdown()
+        }
+        folder.deleteRecursively()
+        Unit
     }
 
     @Test

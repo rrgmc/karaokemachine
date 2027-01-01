@@ -15,7 +15,6 @@ pub struct License {
 /// this works offline and needs no session.
 #[uniffi::export]
 pub fn licenses() -> Vec<License> {
-    // Kotlin's tests on a computer are the Android app's.
     #[cfg(target_vendor = "apple")]
     let licenses = km_licenses::native_remote_apple();
     #[cfg(not(target_vendor = "apple"))]

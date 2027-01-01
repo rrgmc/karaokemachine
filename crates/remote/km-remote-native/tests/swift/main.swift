@@ -51,6 +51,7 @@ func run(machine: String) async throws {
         words.textWith(key: "count-songs", values: ["count": .number(number: 2)]).contains("2"),
         "a sentence takes a value")
     try check(languages().contains { $0.tag == "en" }, "the languages are listed")
+    try check(licenses().first?.title == "KaraokeMachine (MIT)", "the licenses are in the library")
 
     let folder = FileManager.default.temporaryDirectory
         .appending(path: "km-native-\(UUID().uuidString)")
@@ -68,6 +69,9 @@ func run(machine: String) async throws {
     } catch SessionError.Failed(let kind, let said) {
         try check(kind == .notFound, "a failure is typed, and says: \(said.text)")
     }
+
+    // It is only read. A check would ask the release page.
+    try check(session.updates() != nil, "no store updates this copy")
 
     _ = try await session.connect(address: machine)
     try await store.wait(for: "the machine is there") { $0.online && $0.level != nil }
