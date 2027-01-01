@@ -14,7 +14,8 @@ struct MachineAway: View {
                 EmptyState(
                     icon: .alert, message: store.lostReason,
                     hint: [store.retrying, words("native-lost-hint")].compactMap { $0 }.joined(separator: "\n\n"),
-                    offer: .init(title: words("native-try-again")) { store.resume() })
+                    offer: .init(title: words("native-try-again")) { store.resume() },
+                    tint: Color(.alert))
             } else {
                 LoadingState(
                     message: store.connection.address == nil

@@ -31,8 +31,6 @@ final class RemoteStore {
         /// Before a machine that does not answer is worth a word. A phone that comes back to the front
         /// is offline for less than a second.
         var trying = Duration.seconds(5)
-        /// The reason is shown for this long, and a quiet line after it.
-        var lost = Duration.seconds(8)
         var notice = NoticeBanner.duration
         var badge = Duration.seconds(3)
         /// After the answer to a press, for the updates that were on their way. See `Held`.
@@ -285,11 +283,10 @@ final class RemoteStore {
             gapMoves = after(waits.trying) { store in
                 store.gap = store.lostGap
                 store.isLost = true
-                store.gapMoves = store.after(store.waits.lost) { $0.gap = $0.quietGap }
             }
         } else if gap != nil {
             // The reason or the address changed under it.
-            gap = if case .lost = gap { lostGap } else { quietGap }
+            gap = lostGap
         }
     }
 

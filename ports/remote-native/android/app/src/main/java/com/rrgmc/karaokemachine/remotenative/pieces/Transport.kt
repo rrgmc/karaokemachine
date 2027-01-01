@@ -286,7 +286,7 @@ fun MiniTransport(
 
 /** What is said while the machine does not answer. */
 sealed interface MachineGap {
-    /** With nothing to report, or not any more. */
+    /** With nothing to report yet. */
     data class Trying(val text: String) : MachineGap
 
     data class Lost(val reason: String, val detail: String? = null) : MachineGap
@@ -295,7 +295,7 @@ sealed interface MachineGap {
 /** What stands in the place of [PlayerBar] while there is no machine to play on. */
 @Composable
 fun PlayerAwayBar(gap: MachineGap, windowInsets: WindowInsets, modifier: Modifier = Modifier) {
-    Surface(modifier, color = palette.raised) {
+    Surface(modifier, color = if (gap is MachineGap.Lost) palette.alertSoft else palette.raised) {
         Column {
             RowLine()
             Row(

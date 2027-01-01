@@ -160,7 +160,7 @@ internal fun Notices(store: RemoteStore, modifier: Modifier, saysAway: Boolean =
         wasSaid = isAway
         if (!isNews) return@LaunchedEffect
         // It goes early when the machine is back, because this effect ends then.
-        val answer = notices.showSnackbar(Notice(store.lostReason, action = store.words("native-try-again")))
+        val answer = notices.showSnackbar(Notice(store.lostReason, Notice.Level.Alert, store.words("native-try-again")))
         if (answer == SnackbarResult.ActionPerformed) store.tryAgain()
     }
     val edges = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)

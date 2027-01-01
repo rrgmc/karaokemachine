@@ -255,7 +255,7 @@ struct MiniTransport: View {
 
 /// What is said while the machine does not answer.
 enum MachineGap: Equatable {
-    /// With nothing to report, or not any more.
+    /// With nothing to report yet.
     case trying(String)
     case lost(reason: String, detail: String?)
 }
@@ -280,13 +280,17 @@ struct PlayerAwayBar: View {
         }
         .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
         .padding(.horizontal, 16)
-        .background(Color(.raised), ignoresSafeAreaEdges: [.bottom, .horizontal])
+        .background(ground, ignoresSafeAreaEdges: [.bottom, .horizontal])
         .overlay(alignment: .top) { RowLine() }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("player-away")
         .onChange(of: gap, initial: true) {
             if case .lost(let reason, _) = gap { AccessibilityNotification.Announcement(reason).post() }
         }
+    }
+
+    private var ground: Color {
+        if case .lost = gap { Color(.alertSoft) } else { Color(.raised) }
     }
 }
 

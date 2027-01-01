@@ -79,7 +79,7 @@ fun NoticeSnackbar(notice: Notice, modifier: Modifier = Modifier, act: () -> Uni
         },
         // Larger text leaves a sentence no room beside the button.
         actionOnNewLine = LocalDensity.current.fontScale > 1.2f,
-        containerColor = colors.raised,
+        containerColor = if (notice.level == Notice.Level.Alert) colors.alertSoft else colors.raised,
         contentColor = colors.text,
     ) {
         Row(

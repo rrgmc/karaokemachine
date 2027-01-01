@@ -12,6 +12,7 @@ import com.rrgmc.karaokemachine.remotenative.app.RemoteStore.Reach
 import com.rrgmc.karaokemachine.remotenative.pieces.EmptyState
 import com.rrgmc.karaokemachine.remotenative.pieces.LoadingState
 import com.rrgmc.karaokemachine.remotenative.pieces.Offer
+import com.rrgmc.karaokemachine.remotenative.theme.palette
 
 /**
  * What *Now* and *Queue* show while there is nothing true to show: the song and the queue are the
@@ -30,6 +31,7 @@ fun MachineAway() {
                 store.lostReason,
                 hint = listOfNotNull(store.retrying, words("native-lost-hint")).joinToString("\n\n"),
                 offer = Offer(words("native-try-again"), store::tryAgain),
+                tint = palette.alert,
             )
         } else {
             LoadingState(

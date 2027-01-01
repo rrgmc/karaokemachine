@@ -88,8 +88,6 @@ class RemoteStore(
          * offline for less than a second.
          */
         val trying: Duration = 5.seconds,
-        /** The reason is shown for this long, and a quiet line after it. */
-        val lost: Duration = 8.seconds,
         val badge: Duration = RowAnswer.MILLISECONDS.milliseconds,
         /** After the answer to a press, for the updates that were on their way. See [Held]. */
         val settling: Duration = 500.milliseconds,
@@ -414,7 +412,6 @@ class RemoteStore(
             gapMoves = after(waits.trying) {
                 gap = lostGap()
                 isLost = true
-                gapMoves = after(waits.lost) { gap = quietGap() }
             }
         } else {
             refreshGap()
@@ -423,11 +420,7 @@ class RemoteStore(
 
     /** The reason or the address changed under it. */
     private fun refreshGap() {
-        gap = when (gap) {
-            null -> null
-            is MachineGap.Lost -> lostGap()
-            is MachineGap.Trying -> quietGap()
-        }
+        if (gap != null) gap = lostGap()
     }
 
     private fun settleGap() {

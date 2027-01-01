@@ -19,7 +19,7 @@ struct NoticeBanner: View {
             // A mark as well as a color for the two that matter most.
             switch notice.level {
             case .good: Mark(.check, size: 18).foregroundStyle(edge)
-            case .alert: Mark(.close, size: 18).foregroundStyle(edge)
+            case .alert: Mark(.alert, size: 18).foregroundStyle(edge)
             case .plain, .now: EmptyView()
             }
             Text(verbatim: notice.text)
@@ -32,7 +32,7 @@ struct NoticeBanner: View {
         .padding(.vertical, 12)
         // The shadow is the card's. On the whole view it would be under each letter too.
         .background(
-            Color(.raised).shadow(.drop(color: .black.opacity(0.18), radius: 8, y: 4)),
+            Color(notice.level == .alert ? .alertSoft : .raised).shadow(.drop(color: .black.opacity(0.18), radius: 8, y: 4)),
             in: .rect(cornerRadius: 12))
         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(edge))
         .frame(maxWidth: 420)

@@ -83,13 +83,14 @@ class StoreTest {
     }
 
     @Test
-    fun aMachineThatIsGoneIsReportedAndThenQuiet() = onMain {
-        val store = opened(session, RemoteStore.Waits(trying = 20.milliseconds, lost = 60.milliseconds))
+    fun aMachineThatIsGoneIsReportedUntilItAnswers() = onMain {
+        val store = opened(session, RemoteStore.Waits(trying = 20.milliseconds))
         session.tell(Update.Connection(Made.gone))
         eventually("reported") {
             store.gap == MachineGap.Lost("banner-unreachable", "banner-retrying Living Room")
         }
-        eventually("quiet") { store.gap == MachineGap.Trying("reconnecting") }
+        delay(100)
+        assertTrue("it is still gone", store.gap is MachineGap.Lost)
         session.tell(Update.Connection(Made.home))
         assertNull(store.gap)
     }

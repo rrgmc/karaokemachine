@@ -11,10 +11,11 @@ struct EmptyState: View {
     let message: String
     var hint: String?
     var offer: Offer?
+    var tint = Color(.textDim)
 
     var body: some View {
         VStack(spacing: 12) {
-            Mark(icon, size: 40).foregroundStyle(Color(.textDim))
+            Mark(icon, size: 40).foregroundStyle(tint)
             Text(verbatim: message).font(.body).foregroundStyle(Color(.text))
             if let hint {
                 Text(verbatim: hint).font(.label).foregroundStyle(Color(.textDim))

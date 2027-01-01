@@ -2656,8 +2656,9 @@ screen down, and on *Now* and *Queue* it said what the screen said already.
   Android, and a banner on the iPhone. It comes on *Songs* and *Setup*. After it, the *Now* tab keeps a small
   mark until the machine answers. The gray buttons say the rest.
 - ***Now*, *Queue* and the host's screen say it themselves**, in the middle of the page, with *Try again*.
-- **With a sidebar, the player bar's place says it**, on the tablets and on the Mac. The place stays when the
-  machine is away, so no list changes its height.
+- **With a sidebar, the player bar's place says it**, on the tablets and on the Mac, until the machine answers.
+  The place stays when the machine is away, so no list changes its height.
+- **All of these have the color of a fault**: a red mark, and a soft red ground under the words.
 - **The machine is called by its name**, and by its address only while it has told no name. The device keeps the
   name, so it is there with the machine off from the start.
 - It is said after five seconds of silence. Most gaps end before that.

@@ -82,7 +82,7 @@ private struct Tabs: View {
         .onChange(of: store.awayReason != nil) { _, isAway in
             // Once. The other screens have nothing else to show, and say it themselves.
             guard isAway, store.tab == .songs || store.tab == .setup else { return }
-            store.say(Said(tone: .info, text: store.lostReason))
+            store.say(Said(tone: .bad, text: store.lostReason))
         }
     }
 

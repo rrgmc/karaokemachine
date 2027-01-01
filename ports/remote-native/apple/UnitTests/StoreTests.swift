@@ -67,15 +67,16 @@ final class StoreTests: XCTestCase {
         XCTAssertNil(store.gap)
     }
 
-    func testAMachineThatIsGoneIsReportedAndThenQuiet() async {
+    func testAMachineThatIsGoneIsReportedUntilItAnswers() async {
         let session = FakeSession()
-        let store = await opened(session, waits: .init(trying: .milliseconds(20), lost: .milliseconds(60)))
+        let store = await opened(session, waits: .init(trying: .milliseconds(20)))
         await session.tell(.connection(connection: gone))
         await eventually("reported") {
             store.gap
                 == .lost(reason: "The karaoke machine is not answering.", detail: "retrying Living Room")
         }
-        await eventually("quiet") { store.gap == .trying("Reconnecting…") }
+        try? await Task.sleep(for: .milliseconds(100))
+        guard case .lost = store.gap else { return XCTFail("it is still gone") }
         await session.tell(.connection(connection: home))
         XCTAssertNil(store.gap)
     }
