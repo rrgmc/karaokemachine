@@ -404,6 +404,10 @@ impl Core {
         // remembered by [`Core::machine_watch`] once something answers at it instead.
         if let Some(found) = &found {
             machine.point_at(Api::new(&found.url));
+            // The name it gave last, so that a screen can say which machine does not answer.
+            if let Some(known) = known.as_ref().filter(|known| known.url == found.url) {
+                machine.set_machine_name(known.name.clone());
+            }
         }
 
         // **A record older than `STALE_AFTER` gets the network asked at once**, and that is the

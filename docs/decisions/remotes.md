@@ -2518,11 +2518,11 @@ The entries above describe the web pages. The native remote follows them except 
 | [Always light](#the-remotes-palette) | Follows the system, with a dark set built from the television's colors | Both platforms expect an app to follow the setting |
 | [Setup and Host are marks with no word](#setup-is-a-fourth-tab-and-it-is-the-narrow-one) | Every tab has a word | Both platforms ask for one, and their tab bars give each tab the same width |
 | Amber marks as bright as a shape can be | A darker amber for the star, a folder and the progress bar, in the light set | A mark needs 3:1 against what is behind it |
-| The offline strip collapses after eight seconds of red | It turns into a quiet line, and stays until the machine answers | An app has no dot at the top that says the same |
+| A red strip across the top says that the machine is away | [A message over the page, and nothing moves](#the-native-apps-say-that-the-machine-is-away-without-moving-the-page) | Both platforms report such a thing over the page or in a place of its own |
 | [The ✕ of a share leaves to the list of folders](#sharing-is-reachable-only-from-inside-a-folder-a-backup-only-from-the-setup-tab) | It leaves to the folder | The steps open over the folder, and closing them shows what was under them |
 | A button starts and stops the camera | The camera runs while its screen is open | Leaving the screen is what stops it, and a phone's own scanners have no such button |
 | The language and tag pickers stand over the list of folders | They stand over songs, artists and the songs of a folder | They never narrow the list of folders |
-| *Now* and *Queue* keep the last song and queue under the strip | They say that the machine is not reachable, and show neither | Both are the machine's, and old ones look like the present. The songs are on the device, so *Songs* goes on |
+| *Now* and *Queue* keep the last song and queue | They say that the machine is not reachable, and show neither | Both are the machine's, and old ones look like the present. The songs are on the device, so *Songs* goes on |
 | A row's `+` can be pressed with the machine away, and the answer is an error | It is gray and disabled, and says that the machine is not reachable. So are the buttons of the ⋯ | An app knows at each moment whether the machine answers |
 | The demo button is there at all times, and disabled while a song plays | It is there while nothing plays | A disabled control says why, and that sentence would stand over the key and the tempo of every song |
 | A song of the queue moves one place for each press | While the ⋯ of the queue is on, it can also be dragged to its place and removed by a swipe | Both platforms use these gestures for a list. The buttons keep every step, for whoever cannot drag |
@@ -2559,7 +2559,7 @@ vanishes looks like a fault, and a row that loses one moves the others. This pho
 that a machine told it, and draws what that level offers. Before any machine answered, it is the level that
 asks for songs. The memory only decides what is drawn: the machine still checks each step.
 
-- The buttons turn gray together with the strip that says it, and not at each short gap. No row changes its
+- The buttons turn gray when the app says that the machine is away, and not at each short gap. No row changes its
   height.
 - What the phone does by itself goes on: the star, YouTube, a folder's ✕ and the ⋯.
 - The Host tab stays on a phone that had it, and says that the machine is not reachable. Setup names no
@@ -2647,6 +2647,22 @@ behind a ⋯ has no ⋯.
 **A gesture is never the only way to do something.** Swiping and dragging a row repeat what its
 buttons offer, because nothing on the screen says that a gesture exists.
 
+## The native apps say that the machine is away without moving the page
+
+**Nothing stands at the top, and no page moves.** A red strip there is the web page's way. It pushed every
+screen down, and on *Now* and *Queue* it said what the screen said already.
+
+- **On a phone a message comes once, over the page, and goes by itself**: a snackbar with *Try again* on
+  Android, and a banner on the iPhone. It comes on *Songs* and *Setup*. After it, the *Now* tab keeps a small
+  mark until the machine answers. The gray buttons say the rest.
+- ***Now*, *Queue* and the host's screen say it themselves**, in the middle of the page, with *Try again*.
+- **With a sidebar, the player bar's place says it**, on the tablets and on the Mac, until the machine answers.
+  The place stays when the machine is away, so no list changes its height.
+- **All of these have the color of a fault**: a red mark, and a soft red ground under the words.
+- **The machine is called by its name**, and by its address only while it has told no name. The device keeps the
+  name, so it is there with the machine off from the start.
+- It is said after five seconds of silence. Most gaps end before that.
+
 ## The native remote on the Mac
 
 **It is the tablet's app with a Mac's own ways around it**: a menu bar, a Settings window, a right click
@@ -2658,10 +2674,6 @@ place are kept.
 **Setup is the Settings window (`⌘,`)**, with a pane for each part of the phone's long screen: the machine
 with the language, the singers with the access code, and the backup. An entry at the bottom of the
 sidebar opens it too.
-
-**The player bar's place stays when the machine is away**, and says what the red strip says on a phone. A
-strip at the top would push the window's title and search field down. A tablet drops the bar, because its
-room is worth more.
 
 **Every command of the app is in the menu bar and has a shortcut.** A command that can do nothing now is
 disabled and stays in its place. While a sheet is open, a command only beeps, because it would change the

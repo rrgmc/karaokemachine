@@ -86,8 +86,7 @@ struct ScreenSample: View {
             .background(Color(.screen))
             .navigationTitle(Text(verbatim: "Songs"))
         }
-        .banners(
-            connection: .lost(reason: "The karaoke machine cannot be reached.", detail: nil), notice: nil)
+        .banner(.init(text: "The karaoke machine is not answering."))
     }
 }
 #endif

@@ -12,12 +12,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -34,8 +36,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
@@ -277,6 +281,52 @@ fun MiniTransport(
             if (transport != null) TransportTiles(transport, act, Modifier.padding(top = 8.dp))
         }
         RowLine(Modifier.padding(top = 8.dp))
+    }
+}
+
+/** What is said while the machine does not answer. */
+sealed interface MachineGap {
+    /** With nothing to report yet. */
+    data class Trying(val text: String) : MachineGap
+
+    data class Lost(val reason: String, val detail: String? = null) : MachineGap
+}
+
+/** What stands in the place of [PlayerBar] while there is no machine to play on. */
+@Composable
+fun PlayerAwayBar(gap: MachineGap, windowInsets: WindowInsets, modifier: Modifier = Modifier) {
+    Surface(modifier, color = if (gap is MachineGap.Lost) palette.alertSoft else palette.raised) {
+        Column {
+            RowLine()
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .windowInsetsPadding(windowInsets)
+                    .padding(horizontal = 16.dp, vertical = 10.dp)
+                    .heightIn(min = TouchTarget)
+                    .semantics(mergeDescendants = true) {
+                        if (gap is MachineGap.Lost) liveRegion = LiveRegionMode.Polite
+                    },
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                when (gap) {
+                    is MachineGap.Trying -> {
+                        CircularProgressIndicator(Modifier.size(20.dp), color = palette.textDim, strokeWidth = 2.dp)
+                        Text(gap.text, color = palette.textDim, style = MaterialTheme.typography.bodyMedium)
+                    }
+                    is MachineGap.Lost -> {
+                        Mark(R.drawable.icon_alert, size = 24.dp, tint = palette.alert)
+                        Column {
+                            Text(gap.reason, style = MaterialTheme.typography.titleMedium)
+                            gap.detail?.let {
+                                Text(it, color = palette.textDim, style = MaterialTheme.typography.bodyMedium)
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 

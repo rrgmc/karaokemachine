@@ -211,6 +211,31 @@ async fn a_remembered_machine_that_is_off_does_not_hold_up_the_pages() {
     serving.await.expect("joined").expect("serving failed");
 }
 
+/// A machine that is off from the start is called by its name, and not by its address.
+#[tokio::test]
+async fn a_remembered_machine_that_is_off_has_its_name() {
+    let scratch = Scratch::new("remembered-name");
+    let known = |url: &str| {
+        Known::at(url, Why::Remembered).answered(
+            "abc123",
+            Some("Living Room".to_owned()),
+            std::time::SystemTime::now(),
+        )
+    };
+    find::write_known(&scratch, &known("http://127.0.0.1:1"));
+    let core = Core::open(offline(&scratch)).await.expect("open");
+    let connection = core.machine().connection();
+    assert_eq!(connection.name.as_deref(), Some("Living Room"));
+    assert!(!connection.online);
+    core.shutdown().await;
+
+    let elsewhere = offline(&scratch).with_machine(Some("http://127.0.0.1:2".to_owned()));
+    let core = Core::open(elsewhere).await.expect("open");
+    let name = core.machine().connection().name;
+    assert_eq!(name, None, "the name of another machine");
+    core.shutdown().await;
+}
+
 /// A record too old to trust has the network asked, and the pages do not wait for the answer.
 ///
 /// A sweep takes six seconds to find nothing. The locator here never finishes until it is let go,

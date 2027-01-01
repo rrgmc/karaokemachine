@@ -291,7 +291,7 @@ class SingTest {
         assertEquals(Reach.Here, store.reach)
         session.tell(Update.Connection(Made.gone))
         assertEquals("a short silence changes nothing", Reach.Here, store.reach)
-        eventually("lost with the strip") { store.reach == Reach.Lost && store.strip != null }
+        eventually("lost, and reported") { store.reach == Reach.Lost && store.gap != null }
         store.leave()
         store.resume()
         assertEquals("an old song is not shown while it is tried again", Reach.Trying, store.reach)

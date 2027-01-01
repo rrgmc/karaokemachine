@@ -151,7 +151,7 @@ class SwitchesTest {
         openTab("Songs")
 
         tell(isOnline = false)
-        compose.waitUntil("the strip comes", 10_000) { store.awayReason != null }
+        compose.waitUntil("it is away", 10_000) { store.awayReason != null }
         compose.waitForIdle()
         add.assertIsNotEnabled()
         now.assertIsNotEnabled()

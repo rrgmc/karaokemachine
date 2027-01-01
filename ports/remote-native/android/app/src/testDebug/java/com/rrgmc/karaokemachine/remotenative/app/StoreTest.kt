@@ -14,7 +14,7 @@ import com.rrgmc.karaokemachine.remotenative.core.Update
 import com.rrgmc.karaokemachine.remotenative.eventually
 import com.rrgmc.karaokemachine.remotenative.onMain
 import com.rrgmc.karaokemachine.remotenative.opened
-import com.rrgmc.karaokemachine.remotenative.pieces.Connection
+import com.rrgmc.karaokemachine.remotenative.pieces.MachineGap
 import com.rrgmc.karaokemachine.remotenative.pieces.Notice
 import com.rrgmc.karaokemachine.remotenative.pieces.RowAnswer
 import com.rrgmc.karaokemachine.remotenative.stage.FakeSession
@@ -79,33 +79,34 @@ class StoreTest {
         session.tell(Update.Connection(Made.gone))
         session.tell(Update.Connection(Made.home))
         delay(160)
-        assertNull(store.strip)
+        assertNull(store.gap)
     }
 
     @Test
-    fun theStripIsRedAndThenQuiet() = onMain {
-        val store = opened(session, RemoteStore.Waits(trying = 20.milliseconds, lost = 60.milliseconds))
-        session.tell(Update.Connection(Made.gone))
-        eventually("red") {
-            store.strip == Connection.Lost("banner-unreachable", "banner-retrying 192.168.1.5:8177")
-        }
-        eventually("quiet") { store.strip == Connection.Trying("reconnecting") }
-        session.tell(Update.Connection(Made.home))
-        assertNull(store.strip)
-    }
-
-    @Test
-    fun comingBackHidesAnOldStripAndTriesAgain() = onMain {
+    fun aMachineThatIsGoneIsReportedUntilItAnswers() = onMain {
         val store = opened(session, RemoteStore.Waits(trying = 20.milliseconds))
         session.tell(Update.Connection(Made.gone))
-        eventually("a strip") { store.strip != null }
+        eventually("reported") {
+            store.gap == MachineGap.Lost("banner-unreachable", "banner-retrying Living Room")
+        }
+        delay(100)
+        assertTrue("it is still gone", store.gap is MachineGap.Lost)
+        session.tell(Update.Connection(Made.home))
+        assertNull(store.gap)
+    }
+
+    @Test
+    fun comingBackHidesAnOldReportAndTriesAgain() = onMain {
+        val store = opened(session, RemoteStore.Waits(trying = 20.milliseconds))
+        session.tell(Update.Connection(Made.gone))
+        eventually("a report") { store.gap != null }
         store.resume()
-        assertNotNull("a rotation is no coming back", store.strip)
+        assertNotNull("a rotation is no coming back", store.gap)
         store.leave()
         store.resume()
-        assertNull(store.strip)
+        assertNull(store.gap)
         assertEquals(1, session.resumes)
-        eventually("the strip again, for the machine is still away") { store.strip != null }
+        eventually("the report again, for the machine is still away") { store.gap != null }
     }
 
     @Test
@@ -188,7 +189,7 @@ class StoreTest {
         session.tell(Update.Now(Made.now().copy(online = false)))
         session.tell(Update.Access(access(runsTheNight = true).copy(remembered = true)))
         assertEquals("a short gap changes nothing", null, store.awayReason)
-        assertEquals("what the machine said counts until the strip comes", false, store.access?.remembered)
+        assertEquals("what the machine said counts until it is reported gone", false, store.access?.remembered)
         eventually("the reason") { store.awayReason == "banner-unreachable" }
         assertEquals("the host's tab stays", AppTab.Host, store.tab)
         assertTrue(store.offers.runTheNight)
@@ -247,7 +248,7 @@ class StoreTest {
         store.networkIs(NetworkAccess.Refused)
         assertTrue(store.isNetworkDenied)
         session.tell(Update.Connection(Made.gone))
-        eventually("the reason") { store.strip == Connection.Lost("native-network-denied") }
+        eventually("the reason") { store.gap == MachineGap.Lost("native-network-denied") }
         store.networkIs(NetworkAccess.Allowed)
         assertFalse(store.isNetworkDenied)
         assertEquals(1, session.resumes)

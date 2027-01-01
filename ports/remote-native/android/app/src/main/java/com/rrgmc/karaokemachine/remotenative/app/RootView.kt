@@ -27,6 +27,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ShortNavigationBar
 import androidx.compose.material3.ShortNavigationBarItem
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -50,9 +51,9 @@ import androidx.compose.ui.unit.sp
 import com.rrgmc.karaokemachine.remotenative.R
 import com.rrgmc.karaokemachine.remotenative.favorites.FavoritesHost
 import com.rrgmc.karaokemachine.remotenative.machine.FirstStartScreen
-import com.rrgmc.karaokemachine.remotenative.pieces.ConnectionBanner
 import com.rrgmc.karaokemachine.remotenative.pieces.EmptyState
 import com.rrgmc.karaokemachine.remotenative.pieces.Mark
+import com.rrgmc.karaokemachine.remotenative.pieces.Notice
 import com.rrgmc.karaokemachine.remotenative.pieces.NoticeHost
 import com.rrgmc.karaokemachine.remotenative.pieces.Offer
 import com.rrgmc.karaokemachine.remotenative.pieces.largeText
@@ -86,23 +87,24 @@ fun RootView(store: RemoteStore, openSettings: () -> Unit = {}, retry: () -> Uni
         val isPlayerOpen = hasSidebar && showsPlayer
         // The same card would stand over itself.
         LaunchedEffect(store.tab) { if (store.tab == AppTab.Now) showsPlayer = false }
-        // The first start says it on the screen itself.
-        ConnectionBanner(if (hasTabs) store.strip else null, Modifier.fillMaxSize()) {
-            Scaffold(
-                bottomBar = {
-                    if (hasSidebar) PlayerAlong(store) { showsPlayer = true } else if (hasTabs) TabBar(store)
-                },
-                // Each screen draws up to the edges, and keeps its own words away from them.
-                contentWindowInsets = WindowInsets(),
-            ) { inside ->
-                Row(Modifier.fillMaxSize().padding(inside).consumeWindowInsets(inside)) {
-                    if (hasSidebar) Sidebar(store)
-                    // The sidebar is between the screens and that edge.
-                    val edge = WindowInsets.safeDrawing.only(WindowInsetsSides.Start)
-                    val taken = if (hasSidebar) edge else WindowInsets()
-                    Box(Modifier.weight(1f).fillMaxHeight().consumeWindowInsets(taken)) {
-                        Content(store, hasTabs, hasSidebar, retry)
-                        if (!isPlayerOpen) Notices(store, Modifier.align(Alignment.BottomCenter))
+        Scaffold(
+            Modifier.fillMaxSize(),
+            bottomBar = {
+                if (hasSidebar) PlayerAlong(store) { showsPlayer = true } else if (hasTabs) TabBar(store)
+            },
+            // Each screen draws up to the edges, and keeps its own words away from them.
+            contentWindowInsets = WindowInsets(),
+        ) { inside ->
+            Row(Modifier.fillMaxSize().padding(inside).consumeWindowInsets(inside)) {
+                if (hasSidebar) Sidebar(store)
+                // The sidebar is between the screens and that edge.
+                val edge = WindowInsets.safeDrawing.only(WindowInsetsSides.Start)
+                val taken = if (hasSidebar) edge else WindowInsets()
+                Box(Modifier.weight(1f).fillMaxHeight().consumeWindowInsets(taken)) {
+                    Content(store, hasTabs, hasSidebar, retry)
+                    if (!isPlayerOpen) {
+                        // With the sidebar the player's bar says it, and the first start says it on the screen.
+                        Notices(store, Modifier.align(Alignment.BottomCenter), saysAway = hasTabs && !hasSidebar)
                     }
                 }
             }
@@ -137,14 +139,29 @@ private fun BoxScope.Content(store: RemoteStore, hasTabs: Boolean, hasSidebar: B
     }
 }
 
-/** The snackbar, above the navigation bar and above the keyboard: a refusal must be seen in a search. */
+/**
+ * The snackbar, above the navigation bar and above the keyboard: a refusal must be seen in a search.
+ * [saysAway] is whether it also says, once, that the machine went away.
+ */
 @Composable
-internal fun Notices(store: RemoteStore, modifier: Modifier) {
+internal fun Notices(store: RemoteStore, modifier: Modifier, saysAway: Boolean = false) {
     val notices = remember { SnackbarHostState() }
     val count = store.noticeCount
     LaunchedEffect(count) {
         store.notice?.let { notices.show(it) }
         store.noticeShown(count)
+    }
+    val isAway = saysAway && store.awayReason != null
+    // Saved, or each rotation would say it again.
+    var wasSaid by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(isAway) {
+        // The other screens have nothing else to show, and say it themselves.
+        val isNews = isAway && !wasSaid && (store.tab == AppTab.Songs || store.tab == AppTab.Setup)
+        wasSaid = isAway
+        if (!isNews) return@LaunchedEffect
+        // It goes early when the machine is back, because this effect ends then.
+        val answer = notices.showSnackbar(Notice(store.lostReason, Notice.Level.Alert, store.words("native-try-again")))
+        if (answer == SnackbarResult.ActionPerformed) store.tryAgain()
     }
     val edges = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)
     NoticeHost(notices, modifier.windowInsetsPadding(edges))
@@ -158,7 +175,13 @@ private fun TabBar(store: RemoteStore) {
     }
     val icon = @Composable { tab: AppTab ->
         val count = store.queueCount
-        BadgedBox({ if (tab == AppTab.Queue && count > 0) Count(count) }) { Mark(tab.icon, size = 24.dp) }
+        BadgedBox({
+            if (tab == AppTab.Queue && count > 0) Count(count)
+            // The screen behind this tab says why, and can try again.
+            if (tab == AppTab.Now && store.awayReason != null) {
+                Badge(containerColor = palette.alert, contentColor = palette.onAlert) { Text("!") }
+            }
+        }) { Mark(tab.icon, size = 24.dp) }
     }
     val isLow = LocalWindowInfo.current.containerDpSize.height < 480.dp
     if (isLow && !largeText) {

@@ -5,6 +5,7 @@ import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
@@ -44,12 +45,19 @@ class FindASongTest {
         compose.waitFor("Song 1042, ")
 
         bench.road.cut()
-        compose.waitFor("retrying", seconds = 40)
+        compose.waitUntil("the machine is away", 40_000) { saysAway() }
         compose.onNode(hasSetTextAction()).performTextReplacement("Song 1047")
         compose.waitFor("Song 1047, ")
 
         bench.road.mend()
-        compose.waitForNo("retrying", seconds = 40)
+        compose.waitUntil("the machine is back", 40_000) { !saysAway() }
+    }
+
+    /** By the sentence in the player's place beside a sidebar, and by the mark on the *Now* tab of a phone. */
+    private fun saysAway(): Boolean {
+        // A tab speaks its name alone, so the mark is only in the unmerged tree.
+        val mark = compose.onAllNodes(hasText("!"), useUnmergedTree = true)
+        return (compose.onAllNodes(says("retrying")).fetchSemanticsNodes() + mark.fetchSemanticsNodes()).isNotEmpty()
     }
 
     /** The list goes on by itself, and opens again at the same row, with the machine off. */

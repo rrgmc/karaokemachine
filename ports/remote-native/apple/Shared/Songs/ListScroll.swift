@@ -115,24 +115,6 @@ final class ListScroll {
             }
         }
     }
-
-    /// Keeps every row in its place while something above the list comes or goes.
-    ///
-    /// The system then measures rows that it had only guessed, and now and then the list stands half a row off
-    /// afterwards. A list that a finger moves is left alone.
-    func stay() {
-        guard goal == nil, let view, top > Self.header else { return }
-        let row = top + 1
-        guard let before = view.distance(to: row) else { return }
-        Task { [weak self, weak view] in
-            // Until the strip has moved in.
-            try? await Task.sleep(for: .milliseconds(400))
-            guard let self, goal == nil, let view, !view.isMovedByHand, let now = view.distance(to: row),
-                abs(now - before) >= 1
-            else { return }
-            view.contentOffset.y += now - before
-        }
-    }
     #endif
 
     /// Keeps the row at the top there while the space around the list changes.

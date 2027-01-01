@@ -253,6 +253,47 @@ struct MiniTransport: View {
     }
 }
 
+/// What is said while the machine does not answer.
+enum MachineGap: Equatable {
+    /// With nothing to report yet.
+    case trying(String)
+    case lost(reason: String, detail: String?)
+}
+
+/// What stands in the place of `PlayerBar` while there is no machine to play on.
+struct PlayerAwayBar: View {
+    let gap: MachineGap
+
+    var body: some View {
+        HStack(spacing: 12) {
+            switch gap {
+            case .trying(let text):
+                ProgressView().controlSize(.small)
+                Text(verbatim: text).foregroundStyle(Color(.textDim))
+            case .lost(let reason, let detail):
+                Mark(.alert, size: 24).foregroundStyle(Color(.alert))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: reason).fontWeight(.semibold).foregroundStyle(Color(.text))
+                    if let detail { Text(verbatim: detail).font(.detail).foregroundStyle(Color(.textDim)) }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
+        .padding(.horizontal, 16)
+        .background(ground, ignoresSafeAreaEdges: [.bottom, .horizontal])
+        .overlay(alignment: .top) { RowLine() }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("player-away")
+        .onChange(of: gap, initial: true) {
+            if case .lost(let reason, _) = gap { AccessibilityNotification.Announcement(reason).post() }
+        }
+    }
+
+    private var ground: Color {
+        if case .lost = gap { Color(.alertSoft) } else { Color(.raised) }
+    }
+}
+
 /// What plays, along the bottom of a wide screen, always visible.
 ///
 /// **It has no transport**: this bar is on every screen, and a press there would stop somebody's song by a slip.

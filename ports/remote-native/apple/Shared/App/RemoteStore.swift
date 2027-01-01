@@ -19,7 +19,7 @@ final class RemoteStore {
 
     /// Whether *Now* and *Queue* have something true to show.
     enum Reach {
-        /// The machine answers, or was silent for less than the strip's wait.
+        /// The machine answers, or was silent for less than `Waits.trying`.
         case here
         /// Nothing is known yet, or it is tried again after it was lost.
         case trying
@@ -31,8 +31,6 @@ final class RemoteStore {
         /// Before a machine that does not answer is worth a word. A phone that comes back to the front
         /// is offline for less than a second.
         var trying = Duration.seconds(5)
-        /// The strip is red for this long, and quiet after it.
-        var lost = Duration.seconds(8)
         var notice = NoticeBanner.duration
         var badge = Duration.seconds(3)
         /// After the answer to a press, for the updates that were on their way. See `Held`.
@@ -80,21 +78,21 @@ final class RemoteStore {
     private(set) var showsExtras = false
 
     private(set) var notice: Notice?
-    /// The strip at the top of the tabs, or none while the machine answers.
-    private(set) var strip: ConnectionStrip.State?
+    /// What is said while the machine does not answer, or none while it does.
+    private(set) var gap: MachineGap?
     /// The answer on each row that was just pressed, by the song's number.
     private(set) var badges: [Int32: RowBadge.Answer] = [:]
     /// The question on each row whose song is in the queue already. It stays until somebody answers.
     var questions: [Int32: String] = [:]
     /// The songs that are being added, so that a second tap on a row adds nothing twice.
     var adding: Set<Int32> = []
-    /// From the moment the strip appears until the machine answers again.
+    /// From the moment it is said until the machine answers again.
     private var isLost = false
 
     private let waits: Waits
     private let network: LocalNetwork?
     private var noticeEnds: Task<Void, Never>?
-    private var stripMoves: Task<Void, Never>?
+    private var gapMoves: Task<Void, Never>?
     private var badgesEnd: [Int32: Task<Void, Never>] = [:]
 
     init(languages: [String], waits: Waits = Waits(), network: LocalNetwork? = nil) {
@@ -126,8 +124,8 @@ final class RemoteStore {
     /// The app is in front again.
     func resume() {
         guard let session else { return }
-        // What was on the strip is as old as the moment the app went away.
-        settleStrip()
+        // What was said is as old as the moment the app went away.
+        settleGap()
         connectionChanged()
         session.resume()
     }
@@ -203,7 +201,7 @@ final class RemoteStore {
     func adjust(_ control: Control) async {
         card.press()
         let answer = await ask { try await $0.control(control: control) }
-        // A machine that did not answer sends an empty card. The strip says it better.
+        // A machine that did not answer sends an empty card. `gap` says it better.
         if let now = answer?.now, now.online { card.answer(now) }
         if let said = answer?.said { say(said) }
         release { $0.card.release() }
@@ -244,9 +242,20 @@ final class RemoteStore {
     /// `awayReason`.
     var offers: Offers { access?.offers ?? .none }
 
-    /// Why a control that asks the machine can do nothing now, or none. It comes and goes with the strip, and
+    /// Why a control that asks the machine can do nothing now, or none. It comes and goes with `gap`, and
     /// not at each short gap in the connection.
     var awayReason: String? { reach == .lost ? words("banner-unreachable") : nil }
+
+    /// The same with the reason that is known, for a sentence of its own on the screen.
+    var lostReason: String {
+        isNetworkDenied ? words("native-network-denied") : connection.reason ?? words("banner-unreachable")
+    }
+
+    /// Which machine is tried again: its name, or its address while it has told no name.
+    var retrying: String? {
+        guard !isNetworkDenied, let machine = connection.name ?? connection.place else { return nil }
+        return "\(words("banner-retrying")) \(machine)"
+    }
 
     /// The tabs that this phone's access level reaches.
     var tabs: [AppTab] { AppTab.allCases.filter { $0 != .host || offers.runTheNight } }
@@ -254,8 +263,8 @@ final class RemoteStore {
     // MARK: The connection
 
     var reach: Reach {
-        if isLost { return strip == nil ? .trying : .lost }
-        return now?.online == true ? .here : strip == nil ? .trying : .lost
+        if isLost { return gap == nil ? .trying : .lost }
+        return now?.online == true ? .here : gap == nil ? .trying : .lost
     }
 
     /// The length of the queue, for the mark beside its name. None while the queue itself is not shown.
@@ -263,40 +272,36 @@ final class RemoteStore {
 
     private func connectionChanged() {
         if connection.online {
-            settleStrip()
+            settleGap()
             isLost = false
             isNetworkDenied = false
             network?.stop()
             return
         }
         network?.watch { [weak self] in self?.networkIs(denied: $0) }
-        if stripMoves == nil {
-            stripMoves = after(waits.trying) { store in
-                store.strip = store.lostStrip
+        if gapMoves == nil {
+            gapMoves = after(waits.trying) { store in
+                store.gap = store.lostGap
                 store.isLost = true
-                store.stripMoves = store.after(store.waits.lost) { $0.strip = $0.quietStrip }
             }
-        } else if strip != nil {
+        } else if gap != nil {
             // The reason or the address changed under it.
-            strip = if case .lost = strip { lostStrip } else { quietStrip }
+            gap = lostGap
         }
     }
 
-    private func settleStrip() {
-        stripMoves?.cancel()
-        stripMoves = nil
-        strip = nil
+    private func settleGap() {
+        gapMoves?.cancel()
+        gapMoves = nil
+        gap = nil
     }
 
-    private var lostStrip: ConnectionStrip.State {
-        if isNetworkDenied { return .lost(reason: words("native-network-denied"), detail: nil) }
-        guard let place = connection.place else { return quietStrip }
-        return .lost(
-            reason: connection.reason ?? words("banner-unreachable"),
-            detail: "\(words("banner-retrying")) \(place)")
+    private var lostGap: MachineGap {
+        if !isNetworkDenied, connection.address == nil { return quietGap }
+        return .lost(reason: lostReason, detail: retrying)
     }
 
-    private var quietStrip: ConnectionStrip.State {
+    private var quietGap: MachineGap {
         if isNetworkDenied { return .trying(words("native-network-denied")) }
         return .trying(connection.address == nil ? words("connection-looking") : words("reconnecting"))
     }
@@ -305,7 +310,7 @@ final class RemoteStore {
         guard isNetworkDenied != denied else { return }
         isNetworkDenied = denied
         if denied {
-            if strip != nil { strip = lostStrip }
+            if gap != nil { gap = lostGap }
         } else {
             session?.resume()
         }

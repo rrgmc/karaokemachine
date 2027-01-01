@@ -24,7 +24,7 @@ with the debug key when nothing names one.
 | Path | Holds |
 |---|---|
 | `gradle/libs.versions.toml` | every version, for the app and for the Kotlin test of the bindings |
-| `app/src/main/.../app/` | the frame: the store, the tabs, the sidebar with the player bar, the strip, the snackbar, the words, the multicast lock and the network permission |
+| `app/src/main/.../app/` | the frame: the store, the tabs, the sidebar with the player bar, the snackbar, the words, the multicast lock and the network permission |
 | `app/src/main/.../screens/` | the screens of the tabs, except Songs |
 | `app/src/main/.../machine/`, `songs/`, `sing/`, `host/` | what the screens are made of: the machine and the language, the lists, singing, and the host's evening |
 | `app/src/main/.../favorites/` | the star's sheet, the share of a folder with its camera, and the backup |

@@ -27,7 +27,7 @@ import com.rrgmc.karaokemachine.remotenative.core.WaitingSong
 import com.rrgmc.karaokemachine.remotenative.favorites.FavoritesModel
 import com.rrgmc.karaokemachine.remotenative.host.HostModel
 import com.rrgmc.karaokemachine.remotenative.machine.MachineModel
-import com.rrgmc.karaokemachine.remotenative.pieces.Connection
+import com.rrgmc.karaokemachine.remotenative.pieces.MachineGap
 import com.rrgmc.karaokemachine.remotenative.pieces.Notice
 import com.rrgmc.karaokemachine.remotenative.pieces.RowAnswer
 import com.rrgmc.karaokemachine.remotenative.songs.SongsModel
@@ -73,7 +73,7 @@ class RemoteStore(
 
     /** Whether *Now* and *Queue* have something true to show. */
     enum class Reach {
-        /** The machine answers, or was silent for less than the strip's wait. */
+        /** The machine answers, or was silent for less than [Waits.trying]. */
         Here,
 
         /** Nothing is known yet, or it is tried again after it was lost. */
@@ -88,8 +88,6 @@ class RemoteStore(
          * offline for less than a second.
          */
         val trying: Duration = 5.seconds,
-        /** The strip is red for this long, and quiet after it. */
-        val lost: Duration = 8.seconds,
         val badge: Duration = RowAnswer.MILLISECONDS.milliseconds,
         /** After the answer to a press, for the updates that were on their way. See [Held]. */
         val settling: Duration = 500.milliseconds,
@@ -166,10 +164,10 @@ class RemoteStore(
     var noticeCount by mutableIntStateOf(0)
         private set
 
-    /** The strip at the top of the tabs, or none while the machine answers. */
-    var strip by mutableStateOf<Connection?>(null)
+    /** What is said while the machine does not answer, or none while it does. */
+    var gap by mutableStateOf<MachineGap?>(null)
         private set
-    private var stripMoves: Job? = null
+    private var gapMoves: Job? = null
 
     /** The answer on each row that was just pressed, by the song's number. */
     val badges: Map<Int, RowAnswer> get() = shownBadges
@@ -182,7 +180,7 @@ class RemoteStore(
     /** The songs that are being added, so that a second tap on a row adds nothing twice. */
     val adding = mutableSetOf<Int>()
 
-    /** From the moment the strip appears until the machine answers again. */
+    /** From the moment it is said until the machine answers again. */
     private var isLost by mutableStateOf(false)
 
     // -- Opening ---------------------------------------------------------------------------------
@@ -220,8 +218,8 @@ class RemoteStore(
         if (!isAway) return
         isAway = false
         val session = session ?: return
-        // What was on the strip is as old as the moment the app went away.
-        settleStrip()
+        // What was said is as old as the moment the app went away.
+        settleGap()
         connectionChanged()
         session.resume()
     }
@@ -279,7 +277,7 @@ class RemoteStore(
     suspend fun adjust(control: Control) {
         card.press()
         val answer = ask { it.control(control) }
-        // A machine that did not answer sends an empty card. The strip says it better.
+        // A machine that did not answer sends an empty card. [gap] says it better.
         answer?.now?.takeIf { it.online }?.let(card::answer)
         answer?.said?.let(::say)
         after(waits.settling, card::release)
@@ -319,10 +317,19 @@ class RemoteStore(
     val offers: Offers get() = access?.offers ?: NoOffers
 
     /**
-     * Why a control that asks the machine can do nothing now, or none. It comes and goes with the strip, and
+     * Why a control that asks the machine can do nothing now, or none. It comes and goes with [gap], and
      * not at each short gap in the connection.
      */
     val awayReason: String? get() = if (reach == Reach.Lost) words("banner-unreachable") else null
+
+    /** The same with the reason that is known, for a sentence of its own on the screen. */
+    val lostReason: String
+        get() = if (isNetworkDenied) words("native-network-denied") else connection.reason ?: words("banner-unreachable")
+
+    /** Which machine is tried again: its name, or its address while it has told no name. */
+    val retrying: String?
+        get() = (connection.name ?: connection.place)
+            ?.takeIf { !isNetworkDenied }?.let { "${words("banner-retrying")} $it" }
 
     /** The tabs that this phone's access level reaches. */
     val tabs: List<AppTab> get() = AppTab.entries.filter { it != AppTab.Host || offers.runTheNight || isWaitingForHost }
@@ -378,13 +385,13 @@ class RemoteStore(
     val reach: Reach
         get() = when {
             !isLost && now?.online == true -> Reach.Here
-            strip == null -> Reach.Trying
+            gap == null -> Reach.Trying
             else -> Reach.Lost
         }
 
     /** *Try again*, on a screen that has nothing to show. */
     fun tryAgain() {
-        settleStrip()
+        settleGap()
         connectionChanged()
         session?.resume()
     }
@@ -394,49 +401,41 @@ class RemoteStore(
         if (network == access) return
         network = access
         if (access == NetworkAccess.Allowed) session?.resume()
-        refreshStrip()
+        refreshGap()
     }
 
     private fun connectionChanged() {
         if (connection.online) {
-            settleStrip()
+            settleGap()
             isLost = false
-        } else if (stripMoves == null) {
-            stripMoves = after(waits.trying) {
-                strip = lostStrip()
+        } else if (gapMoves == null) {
+            gapMoves = after(waits.trying) {
+                gap = lostGap()
                 isLost = true
-                stripMoves = after(waits.lost) { strip = quietStrip() }
             }
         } else {
-            refreshStrip()
+            refreshGap()
         }
     }
 
     /** The reason or the address changed under it. */
-    private fun refreshStrip() {
-        strip = when (strip) {
-            null -> null
-            is Connection.Lost -> lostStrip()
-            is Connection.Trying -> quietStrip()
-        }
+    private fun refreshGap() {
+        if (gap != null) gap = lostGap()
     }
 
-    private fun settleStrip() {
-        stripMoves?.cancel()
-        stripMoves = null
-        strip = null
+    private fun settleGap() {
+        gapMoves?.cancel()
+        gapMoves = null
+        gap = null
     }
 
-    private fun lostStrip(): Connection {
-        if (isNetworkDenied) return Connection.Lost(words("native-network-denied"))
-        val place = connection.place ?: return quietStrip()
-        return Connection.Lost(
-            connection.reason ?: words("banner-unreachable"),
-            "${words("banner-retrying")} $place",
-        )
+    private fun lostGap(): MachineGap {
+        if (isNetworkDenied) return MachineGap.Lost(lostReason)
+        if (connection.address == null) return quietGap()
+        return MachineGap.Lost(lostReason, retrying)
     }
 
-    private fun quietStrip(): Connection = Connection.Trying(
+    private fun quietGap(): MachineGap = MachineGap.Trying(
         when {
             isNetworkDenied -> words("native-network-denied")
             connection.address == null -> words("connection-looking")

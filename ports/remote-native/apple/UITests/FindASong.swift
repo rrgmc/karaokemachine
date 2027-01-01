@@ -43,11 +43,11 @@ final class FindASong: XCTestCase {
         app.launchArguments = arguments + ["127.0.0.1:1"]
         app.launch()
         XCTAssertTrue(found.waitForExistence(timeout: 20), "the search is there again, with the machine off")
-        // The strip about the machine moves everything down when it comes, and a tap meanwhile misses the box.
+        let box = search.frame
         XCTAssertTrue(
             app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'is not answering'"))
-                .firstMatch.waitForExistence(timeout: 20), "the strip says that the machine is off")
-        sleep(1)
+                .firstMatch.waitForExistence(timeout: 20), "the app says that the machine is off")
+        XCTAssertEqual(search.frame, box, "and nothing moved")
         let add = app.buttons["Add to queue"].firstMatch
         XCTAssertTrue(add.exists, "the song can still be seen to be one that can be asked for")
         XCTAssertFalse(add.isEnabled, "and not now")
@@ -86,7 +86,7 @@ final class FindASong: XCTestCase {
             app.descendants(matching: .any).matching(
                 NSPredicate(format: "label MATCHES %@", ".*Song \(songs)\\b.*"))
         }
-        // From the bar, which the strip about the machine moves together with the list.
+        // From the bar, under which the list begins.
         func height(_ song: String) -> CGFloat {
             rows(song).firstMatch.frame.minY - app.navigationBars.firstMatch.frame.maxY
         }
@@ -117,9 +117,8 @@ final class FindASong: XCTestCase {
             XCTAssertTrue(
                 rows(shown).firstMatch.waitForExistence(timeout: 20), "song \(shown) is on the screen again")
             sleep(2)
-            // The list opens with a whole row at its top, which is up to half a row from where it was. On a
-            // busy computer it can miss one move of the strip, whose two lines are 58 points high.
-            XCTAssertEqual(height(shown), before, accuracy: 39 + 58, "and at the same height")
+            // The list opens with a whole row at its top, which is up to half a row from where it was.
+            XCTAssertEqual(height(shown), before, accuracy: 39, "and at the same height")
             XCTAssertFalse(rows("1001").firstMatch.exists)
         }
     }

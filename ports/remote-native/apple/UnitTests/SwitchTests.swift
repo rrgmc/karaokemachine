@@ -61,7 +61,7 @@ final class SwitchTests: XCTestCase {
         await isHere(false, store)
         await store.changed(update: access(.host, remembered: true))
         XCTAssertNil(store.awayReason)
-        XCTAssertEqual(store.access?.remembered, false, "what the machine said counts until the strip comes")
+        XCTAssertEqual(store.access?.remembered, false, "what the machine said counts until it is reported gone")
         for _ in 0..<100 where store.awayReason == nil { try await Task.sleep(for: .milliseconds(10)) }
         XCTAssertEqual(store.awayReason, "The karaoke machine is not reachable.")
         XCTAssertEqual(store.refusal(of: .now), store.awayReason)

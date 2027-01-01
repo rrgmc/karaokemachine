@@ -36,9 +36,6 @@ import com.rrgmc.karaokemachine.remotenative.R
 import com.rrgmc.karaokemachine.remotenative.app.isWide
 import com.rrgmc.karaokemachine.remotenative.pieces.AddFilterMenu
 import com.rrgmc.karaokemachine.remotenative.pieces.ButtonKind
-import com.rrgmc.karaokemachine.remotenative.pieces.Connection
-import com.rrgmc.karaokemachine.remotenative.pieces.ConnectionBanner
-import com.rrgmc.karaokemachine.remotenative.pieces.ConnectionStrip
 import com.rrgmc.karaokemachine.remotenative.pieces.EmptyState
 import com.rrgmc.karaokemachine.remotenative.pieces.ExtraSwitch
 import com.rrgmc.karaokemachine.remotenative.pieces.FilterChips
@@ -46,6 +43,7 @@ import com.rrgmc.karaokemachine.remotenative.pieces.FilterMenu
 import com.rrgmc.karaokemachine.remotenative.pieces.FilterOption
 import com.rrgmc.karaokemachine.remotenative.pieces.ListHead
 import com.rrgmc.karaokemachine.remotenative.pieces.LoadingState
+import com.rrgmc.karaokemachine.remotenative.pieces.MachineGap
 import com.rrgmc.karaokemachine.remotenative.pieces.Mark
 import com.rrgmc.karaokemachine.remotenative.pieces.MiniTransport
 import com.rrgmc.karaokemachine.remotenative.pieces.MySongRow
@@ -60,6 +58,7 @@ import com.rrgmc.karaokemachine.remotenative.pieces.OpenTransport
 import com.rrgmc.karaokemachine.remotenative.pieces.PickerLines
 import com.rrgmc.karaokemachine.remotenative.pieces.Player
 import com.rrgmc.karaokemachine.remotenative.pieces.PlayerAction
+import com.rrgmc.karaokemachine.remotenative.pieces.PlayerAwayBar
 import com.rrgmc.karaokemachine.remotenative.pieces.PlayerBar
 import com.rrgmc.karaokemachine.remotenative.pieces.PlayerCard
 import com.rrgmc.karaokemachine.remotenative.pieces.Position
@@ -329,9 +328,10 @@ internal fun BannerSamples() {
         )
         NoticeSnackbar(Notice("The queue is full.", Notice.Level.Alert))
         NoticeSnackbar(Notice("Você está cantando como Marina."))
-        ConnectionStrip(Connection.Trying("Reconnecting…"))
-        ConnectionStrip(
-            Connection.Lost("A máquina de karaokê não está acessível.", "tentando karaoke.example:8177"),
+        NoticeSnackbar(Notice("A máquina de karaokê não está respondendo.", action = "Tentar de novo"))
+        PlayerAwayBar(MachineGap.Trying("Reconnecting…"), WindowInsets())
+        PlayerAwayBar(
+            MachineGap.Lost("A máquina de karaokê não está respondendo.", "tentando Sala de Estar"), WindowInsets(),
         )
     }
 }
@@ -490,52 +490,51 @@ internal fun ScreenSample(modifier: Modifier = Modifier) {
     val notices = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     LaunchedEffect(notices) { notices.show(Notice("Queued: Paper Lanterns", Notice.Level.Good)) }
-    ConnectionBanner(Connection.Lost("The karaoke machine cannot be reached."), modifier) {
-        Scaffold(
-            topBar = { TopAppBar({ Text("Songs") }) },
-            bottomBar = {
-                NavigationBar {
-                    listOf(
-                        "Songs" to R.drawable.icon_note,
-                        "Now" to R.drawable.icon_play,
-                        "Queue" to R.drawable.icon_queue,
-                        "Host" to R.drawable.icon_person,
-                        "Setup" to R.drawable.icon_gear,
-                    ).forEachIndexed { index, (name, icon) ->
-                        NavigationBarItem(index == 0, {}, { Mark(icon, size = 24.dp) }, label = { Text(name) })
-                    }
+    Scaffold(
+        modifier,
+        topBar = { TopAppBar({ Text("Songs") }) },
+        bottomBar = {
+            NavigationBar {
+                listOf(
+                    "Songs" to R.drawable.icon_note,
+                    "Now" to R.drawable.icon_play,
+                    "Queue" to R.drawable.icon_queue,
+                    "Host" to R.drawable.icon_person,
+                    "Setup" to R.drawable.icon_gear,
+                ).forEachIndexed { index, (name, icon) ->
+                    NavigationBarItem(index == 0, {}, { Mark(icon, size = 24.dp) }, label = { Text(name) })
                 }
-            },
-            snackbarHost = { NoticeHost(notices) },
-        ) { inside ->
-            LazyColumn(Modifier.fillMaxWidth(), rememberLazyListState(), inside) {
-                item {
-                    SongRow(
-                        Song("Paper Lanterns", "The Tin Sparrows", "#1001", "4:29", listOf("English"), isFavorite = true),
-                        Samples.songLabels,
-                        queue = { scope.launch { notices.show(Notice("The queue is full.", Notice.Level.Alert)) } },
-                        star = {},
-                        link = {},
-                    )
-                    RowLine()
-                }
-                item {
-                    SongRow(
-                        Song("Rua Sem Fim", "Banda Maré Alta", "#2044", "3:52", listOf("Português", "samba")),
-                        Samples.songLabels,
-                        badge = RowAnswer("na fila"),
-                        queue = {},
-                        star = {},
-                        link = {},
-                    )
-                    RowLine()
-                }
-                item {
-                    NameRow(NameKind.Artist, "Copper Lake", "12 songs", {})
-                    RowLine()
-                }
-                item { NameRow(NameKind.Folder, "Para cantar em dupla", "8 músicas", {}) }
             }
+        },
+        snackbarHost = { NoticeHost(notices) },
+    ) { inside ->
+        LazyColumn(Modifier.fillMaxWidth(), rememberLazyListState(), inside) {
+            item {
+                SongRow(
+                    Song("Paper Lanterns", "The Tin Sparrows", "#1001", "4:29", listOf("English"), isFavorite = true),
+                    Samples.songLabels,
+                    queue = { scope.launch { notices.show(Notice("The queue is full.", Notice.Level.Alert)) } },
+                    star = {},
+                    link = {},
+                )
+                RowLine()
+            }
+            item {
+                SongRow(
+                    Song("Rua Sem Fim", "Banda Maré Alta", "#2044", "3:52", listOf("Português", "samba")),
+                    Samples.songLabels,
+                    badge = RowAnswer("na fila"),
+                    queue = {},
+                    star = {},
+                    link = {},
+                )
+                RowLine()
+            }
+            item {
+                NameRow(NameKind.Artist, "Copper Lake", "12 songs", {})
+                RowLine()
+            }
+            item { NameRow(NameKind.Folder, "Para cantar em dupla", "8 músicas", {}) }
         }
     }
 }
