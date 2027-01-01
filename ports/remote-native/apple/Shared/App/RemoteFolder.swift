@@ -1,19 +1,23 @@
 import Foundation
 
-/// The app's own folder, for the copy of the song list, the favorites and the preferences.
+/// The app's own folder, for the copy of the song list, the favorites and the preferences. **It is the one
+/// that the web-based remote used**, so an update keeps what is in it.
 enum RemoteFolder {
-    static let standard = inside(.applicationSupportDirectory)
+    static let standard = URL.applicationSupportDirectory.appending(path: name, directoryHint: .isDirectory)
 
-    static func inside(_ parent: URL) -> URL { parent.appending(path: name, directoryHint: .isDirectory) }
-
-    /// **On the Mac every program shares the parent folder**, and the current remote's is `km-remote` in it.
-    /// On a phone the parent is the app's own already.
+    /// On a phone the parent is the app's own, and every build of the app has the one folder in it.
     private static var name: String {
         #if os(macOS)
-        "km-remote-native"
+        name(forApp: Bundle.main.bundleIdentifier)
         #else
-        "remote"
+        "km-remote-pages"
         #endif
+    }
+
+    /// **On the Mac every program shares the parent folder.** Only the released app, which is known by its ID,
+    /// opens the favorites of the person whose Mac it is. Every other build has a folder for trials.
+    static func name(forApp id: String?) -> String {
+        id == "com.karaokemachine.remote" ? "km-remote" : "km-remote-dev"
     }
 
     /// Keeps the copy of the song list out of the device's backups, and the favorites in. The machine

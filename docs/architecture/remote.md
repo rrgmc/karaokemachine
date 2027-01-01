@@ -187,6 +187,25 @@ the feed told in the meantime half a second later. That is `Held` in both apps.
 **The words are resolved before they cross.** `Session::set_language` sends everything again, from the
 last values it holds, so a new language needs no answer from the machine.
 
+**What the web-based remote left is handed over in `SessionConfig`.** An app calls `web_remote_waits` with its
+data folder first. Only a yes makes it read the system's cookie store, in `WebRemoteData` of each app. The
+session maps the cookies before anything else is open, in `takeover.rs`, and writes `preferences.json` at
+once, so the next answer is no. The typed address becomes a remembered machine with no identity in
+`last-machine.json`.
+
+Measured on an emulator, a simulator and a Mac, over cookies that the web-based app's own web view had
+written:
+
+| | Read with | Cost, once | Tells when a cookie ends |
+|---|---|---|---|
+| Android | `CookieManager`, on a background thread, with no web view on the screen | 0.1 s | no |
+| iOS | `WKHTTPCookieStore` | 0.4 s | yes |
+| macOS | `WKHTTPCookieStore` | 0.03 s | yes |
+
+The cookies were all there after the older app was killed a few seconds after it wrote the last one. Android and
+WebKit both load their web engine for the answer, which is why a new app is never asked. An Apple app waits
+five seconds at most, and then opens without the cookies.
+
 **The records are types of the crate's own.** `km-remote-flows` has no UniFFI in it, because the web
 pages link it. Every number is signed: neither Kotlin's lists nor SwiftUI's take an unsigned one.
 

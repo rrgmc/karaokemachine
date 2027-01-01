@@ -2413,11 +2413,11 @@ ID of its own, `com.rrgmc.karaokemachine.remotenative`, so both install on one d
 is not `native`, because Java reserves that word and Android refuses it in a package name. Whether
 the native app replaces the current one is decided for each platform at the end of the trial.
 
-**Favorites cross by the backup file.** An app cannot read another app's data. The current remote
-saves the file and the native one restores it; see
+**While the IDs differ, favorites cross by the backup file.** An app cannot read another app's data. The
+current remote saves the file and the native one restores it; see
 [`The favorites travel as a file as well`](#the-favorites-travel-as-a-file-as-well-and-the-two-are-not-one-feature).
-Taking over the current app ID would keep the data, but then the two could not be compared on one
-device, and going back would risk the favorites.
+A native app that is released under the current app's ID
+[takes the data over](#a-native-remote-takes-over-from-the-web-based-one) instead.
 
 **The work is on the branch `remote-native`, and reaches `master` only when the trial is accepted.**
 Pull requests go into that branch, and CI checks them as it checks any other. During the trial there
@@ -2466,6 +2466,9 @@ song list. The Rust core reads and writes
 it, with the limits that the pages apply to a cookie. Each platform has a store of its own for this, and two stores would be two
 sets of rules.
 
+**The file is written at the first start, and its absence means that there was none.** That is when an app
+[takes over the web-based remote's cookies](#a-native-remote-takes-over-from-the-web-based-one).
+
 **It is written whole or not at all**, through a second file that replaces the first. A phone that
 loses power keeps the old one.
 
@@ -2476,6 +2479,41 @@ does not know is ignored.
 **The access token is in it, and only the app can read the file.** The token opens the machine at one
 level and ends by itself, so it is worth less than a password. It is never logged. The platform's
 keychain would be a second store with a second way to fail.
+
+## A native remote takes over from the web-based one
+
+**A person who updates from the web-based remote keeps everything and types nothing again.** The native app
+has the same ID, and opens the same data folder: `files/remote` on Android, `km-remote-pages` on iOS and
+`km-remote` on the Mac. The favorites, the song list and the last machine are files that both apps write
+through `km-remote-core`, so nothing is converted. What the older app had not yet moved out of SQLite's
+own log files when it ended is read from there.
+
+**The first start reads the web view's cookies through the system's cookie store.** They hold the language,
+the singer's name, the singers on this phone, the phone's id, the access code's token, and whether the
+song lists show their extra buttons. `HttpOnly` hides a cookie from a page and not from the app. The choice
+of hidden packages and the last list are not taken over, because the native app has no such choice and
+starts at the top.
+
+**The mapping is in Rust, once.** An app hands over names, values and the typed address, and
+`km-remote-native` applies the limits of the web pages. A value that is damaged or unknown is skipped, and
+never keeps the app from opening.
+
+**It happens once, and only where there is something to take over**: a data folder with files in it and no
+`preferences.json`. A new app and every later start ask the web view for nothing. A damaged
+`preferences.json` does not bring the old cookies back. Nothing of the older app is changed or deleted.
+
+**The machine that answered last is used before the typed address.** The typed one counts only when no
+machine is known. It is then used like an address of an earlier start: a machine on the network takes its place
+when it does not answer.
+
+**A token whose end is not told lasts twelve hours**, which is the time that a machine gives one unless its
+owner chose another. Android's cookie store tells no end, and Apple's does. The machine has the last word: it
+treats a token that has ended like no token, so a wrong guess opens nothing.
+
+**On the Mac, only the released app opens `km-remote`.** Every program there shares Application Support, so a
+build for a trial could change the real favorites. The app therefore chooses the folder by its own ID:
+`com.karaokemachine.remote` opens `km-remote`, and every other ID opens `km-remote-dev`. A debug build has the
+ID `com.karaokemachine.remote.dev`. On a phone, the folder is inside the app and needs no such rule.
 
 ## The native remote's first start
 
@@ -2697,8 +2735,9 @@ would stop the television.
 
 **A pointer gets smaller targets than a finger**: 32 points in place of 44. The rows are lower too.
 
-**It has a data folder of its own**, `km-remote-native` beside the current remote's `km-remote` under
-Application Support. Both run at once, and neither reads the other's files.
+**Only the released app shares the data folder of the web-based remote.** Any other build has
+`km-remote-dev`, so it runs beside the current remote and never reads its files. See
+[`A native remote takes over from the web-based one`](#a-native-remote-takes-over-from-the-web-based-one).
 
 **The app is not in the App Store's sandbox**, like the current remote. During the trial it is signed for
 the Mac that built it.

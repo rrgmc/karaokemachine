@@ -31,6 +31,7 @@ use crate::records::{
     QueueRow, RequestChange, RestoreAnswer, Said, SingerChange, SongAction, SongAnswer, SongRow,
     WaitingSong, WithdrawAnswer, from_count, from_id,
 };
+use crate::takeover::WebRemote;
 use crate::updates::{Outbox, SessionListener, Update};
 use crate::words::{Words, locale_for};
 
@@ -50,6 +51,10 @@ pub struct SessionConfig {
     /// whose machine is on this computer.
     #[uniffi(default = None)]
     pub machine: Option<String>,
+    /// What the web-based remote left outside the folder, for the first start over its data. See
+    /// [`web_remote_waits`](crate::web_remote_waits). It is ignored on every later start.
+    #[uniffi(default = None)]
+    pub web_remote: Option<WebRemote>,
 }
 
 /// The remote: the song list, the favorites, the machine and this phone's preferences.
@@ -831,6 +836,13 @@ impl Session {
             SessionError::broken(locale)
         })?;
         let opening = engine.runtime().spawn(async move {
+            std::fs::create_dir_all(&config.data_folder)?;
+            // Before the core, which reads the machine's address that this may write down.
+            let preferences = Preferences::open(
+                config.data_folder.as_ref(),
+                config.languages,
+                config.web_remote.as_ref(),
+            );
             let core = Core::open(
                 Config::new(&config.data_folder)
                     .with_locator(locator)
@@ -838,8 +850,6 @@ impl Session {
                     .with_look_at_open(false),
             )
             .await?;
-            let preferences =
-                Preferences::open(config.data_folder.as_ref(), config.languages.clone());
             anyhow::Ok((core, preferences))
         });
         let (core, preferences) = match opening.await {
@@ -1201,6 +1211,7 @@ mod tests {
                 data_folder: folder.path().to_string_lossy().into_owned(),
                 languages: Vec::new(),
                 machine: None,
+                web_remote: None,
             },
             Arc::new(NoLocator),
         )

@@ -3,6 +3,7 @@ package com.rrgmc.karaokemachine.remotenative
 import android.app.Application
 import com.rrgmc.karaokemachine.remotenative.app.LocalNetwork
 import com.rrgmc.karaokemachine.remotenative.app.RemoteStore
+import com.rrgmc.karaokemachine.remotenative.app.WebRemoteData
 import com.rrgmc.karaokemachine.remotenative.app.Wording
 import com.rrgmc.karaokemachine.remotenative.core.Session
 import com.rrgmc.karaokemachine.remotenative.core.SessionConfig
@@ -25,6 +26,6 @@ class RemoteApp : Application() {
     /** Opens the session, unless it is open or on its way. */
     fun open(config: () -> SessionConfig) {
         if (store.isOpening) return
-        store.scope.launch { store.open { Session.open(config()) } }
+        store.scope.launch { store.open { Session.open(WebRemoteData.addTo(config(), this@RemoteApp)) } }
     }
 }

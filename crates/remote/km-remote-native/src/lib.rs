@@ -16,6 +16,10 @@
 //! 4. **Never shut it down** in an app that ends with its process. [`Session::shutdown`] is for a
 //!    test, and for an app that opens another folder.
 //!
+//! An app that replaces the web-based remote asks [`web_remote_waits`] before it opens the session. When
+//! that says yes, it reads the web view's cookies and the typed address, and hands them over in
+//! [`SessionConfig::web_remote`].
+//!
 //! In Swift the store is a class on the main actor, and in Kotlin it moves to the main thread:
 //!
 //! ```swift
@@ -100,6 +104,7 @@ mod log;
 mod preferences;
 mod records;
 mod session;
+mod takeover;
 mod updates;
 mod words;
 
@@ -110,6 +115,7 @@ use km_remote_core::find::Locator;
 pub use error::{FaultKind, SessionError};
 pub use records::*;
 pub use session::{Session, SessionConfig};
+pub use takeover::{WebCookie, WebRemote, web_remote_waits};
 pub use updates::{SessionListener, Update};
 pub use words::{Language, WordValue, Words, languages};
 

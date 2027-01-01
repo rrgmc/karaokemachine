@@ -3020,7 +3020,6 @@ dependencies = [
  "km-songcode",
  "km-testkit",
  "km-updates",
- "percent-encoding",
  "qrcode",
  "serde",
  "sm-locale",

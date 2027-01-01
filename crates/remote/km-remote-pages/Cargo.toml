@@ -44,7 +44,6 @@ tokio = { workspace = true }
 futures-util = { workspace = true }
 serde = { workspace = true }
 form_urlencoded = { workspace = true }
-percent-encoding = { workspace = true }
 time = { workspace = true }
 tracing = { workspace = true }
 

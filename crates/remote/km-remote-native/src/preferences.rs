@@ -1,7 +1,8 @@
 //! What this phone keeps for its owner, in one file.
 //!
 //! The web pages keep each of these in a cookie. The limits and the parsing are the same ones, from
-//! `km_remote_flows::phone`.
+//! `km_remote_flows::phone`. The first start over the web-based remote's data takes the cookies over; see
+//! [`takeover`](crate::takeover).
 //!
 //! `preferences.json` is in the app's data folder, beside the catalog copy and the favorites. The
 //! reasons for the format are in `docs/decisions/remotes.md`, *The native remote's preferences are
@@ -20,6 +21,7 @@ use km_remote_flows::phone::{Kept, Phone, PhoneSeats, is_word, tidy_singer};
 use serde::{Deserialize, Serialize};
 use sm_locale::Locale;
 
+use crate::takeover::{self, WebRemote};
 use crate::words::locale_for;
 
 /// The file, in the data folder.
@@ -34,38 +36,38 @@ const PLACE_LASTS: Duration = Duration::from_secs(2 * 60 * 60);
 /// older or a newer build of the app reads it.
 #[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
-struct Stored {
+pub(crate) struct Stored {
     /// The language chosen in the app. Absent follows the device.
     #[serde(skip_serializing_if = "Option::is_none")]
-    language: Option<String>,
+    pub(crate) language: Option<String>,
     /// The name typed in the "singing as" box.
     #[serde(skip_serializing_if = "Option::is_none")]
-    singer: Option<String>,
+    pub(crate) singer: Option<String>,
     /// The id this phone made for itself.
     #[serde(skip_serializing_if = "Option::is_none")]
-    device: Option<String>,
+    pub(crate) device: Option<String>,
     /// [`PhoneSeats`], as its own text.
     #[serde(skip_serializing_if = "Option::is_none")]
-    seats: Option<String>,
+    pub(crate) seats: Option<String>,
     /// Whether the song list shows the extra buttons on its rows.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
-    extra_actions: bool,
+    pub(crate) extra_actions: bool,
     /// What a typed code bought.
     #[serde(skip_serializing_if = "Option::is_none")]
-    access: Option<StoredAccess>,
+    pub(crate) access: Option<StoredAccess>,
     /// The level that a machine last told this phone.
     #[serde(skip_serializing_if = "Option::is_none")]
-    level: Option<ToldLevel>,
+    pub(crate) level: Option<ToldLevel>,
     /// Where the song list was left.
     #[serde(skip_serializing_if = "Option::is_none")]
-    place: Option<StoredPlace>,
+    pub(crate) place: Option<StoredPlace>,
 }
 
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
-struct StoredAccess {
-    token: String,
+pub(crate) struct StoredAccess {
+    pub(crate) token: String,
     /// Seconds since 1970.
-    until: u64,
+    pub(crate) until: u64,
 }
 
 /// What a machine last said that this phone may do there.
@@ -81,7 +83,7 @@ pub struct ToldLevel {
 
 /// A place in the song list.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-struct StoredPlace {
+pub(crate) struct StoredPlace {
     /// Seconds since 1970.
     left: u64,
     mode: Mode,
@@ -133,32 +135,53 @@ pub struct Preferences {
 }
 
 impl Preferences {
-    /// Reads the file. A missing one is an app that was never opened.
+    /// Reads the file. A missing one is an app that was never opened, and begins with what the web-based
+    /// remote left, if anything.
+    ///
+    /// **It is written at once when it was not there**, so that nothing is taken over twice, and a folder
+    /// without one is known to be another app's.
     ///
     /// **A damaged one gives the defaults and is kept aside** as [`DAMAGED`]. The app opens either
     /// way: nothing here is worth a phone that cannot search.
-    pub fn open(folder: &Path, device_languages: Vec<String>) -> Self {
+    pub fn open(
+        folder: &Path,
+        device_languages: Vec<String>,
+        web_remote: Option<&WebRemote>,
+    ) -> Self {
         let path = folder.join(FILE);
-        let stored = match std::fs::read(&path) {
-            Ok(bytes) => serde_json::from_slice(&bytes).unwrap_or_else(|error| {
-                // The position and never the line, which may hold a token.
-                tracing::warn!(
-                    line = error.line(),
-                    column = error.column(),
-                    "the preferences could not be read; starting with none and keeping the file aside"
-                );
-                if let Err(error) = std::fs::rename(&path, folder.join(DAMAGED)) {
-                    tracing::warn!(%error, "could not keep the damaged preferences");
+        let (stored, is_new) = match std::fs::read(&path) {
+            Ok(bytes) => match serde_json::from_slice(&bytes) {
+                Ok(stored) => (stored, false),
+                Err(error) => {
+                    // The position and never the line, which may hold a token.
+                    tracing::warn!(
+                        line = error.line(),
+                        column = error.column(),
+                        "the preferences could not be read; starting with none and keeping the file aside"
+                    );
+                    if let Err(error) = std::fs::rename(&path, folder.join(DAMAGED)) {
+                        tracing::warn!(%error, "could not keep the damaged preferences");
+                    }
+                    (Stored::default(), true)
                 }
-                Stored::default()
-            }),
+            },
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                let stored = web_remote.map(|old| {
+                    takeover::keep_machine(old, folder);
+                    let stored = takeover::preferences(old, now());
+                    tracing::info!(taken = ?stored, "took over from the web-based remote");
+                    stored
+                });
+                (stored.unwrap_or_default(), true)
+            }
             Err(error) => {
-                if error.kind() != std::io::ErrorKind::NotFound {
-                    tracing::warn!(%error, "could not open the preferences; starting with none");
-                }
-                Stored::default()
+                tracing::warn!(%error, "could not open the preferences; starting with none");
+                (Stored::default(), false)
             }
         };
+        if is_new && let Err(error) = write(folder, &stored) {
+            tracing::warn!(%error, "could not write the preferences");
+        }
         Self {
             folder: folder.to_owned(),
             device_languages,
@@ -398,7 +421,11 @@ mod tests {
     use km_testkit::Scratch;
 
     fn open(folder: &Scratch) -> Preferences {
-        Preferences::open(folder.path(), vec!["pt-BR".to_owned()])
+        open_over(folder, None)
+    }
+
+    fn open_over(folder: &Scratch, web_remote: Option<&WebRemote>) -> Preferences {
+        Preferences::open(folder.path(), vec!["pt-BR".to_owned()], web_remote)
     }
 
     #[test]
@@ -459,6 +486,38 @@ mod tests {
         );
         preferences.keep_singer(Some("Rui".to_owned()));
         assert_eq!(open(&folder).phone().singer.as_deref(), Some("Rui"));
+    }
+
+    #[test]
+    fn the_web_remotes_data_is_taken_over_once() {
+        let left_by = |singer: &str| WebRemote {
+            cookies: vec![crate::WebCookie {
+                name: "km_singer".to_owned(),
+                value: singer.to_owned(),
+                ends: None,
+            }],
+            machine: Some("192.168.1.5".to_owned()),
+        };
+        let folder = Scratch::new("preferences-takeover");
+        let first = open_over(&folder, Some(&left_by("Ana")));
+        assert_eq!(first.phone().singer.as_deref(), Some("Ana"));
+        assert!(km_remote_core::find::known(folder.path()).is_some());
+        let second = open_over(&folder, Some(&left_by("Rui")));
+        assert_eq!(second.phone().singer.as_deref(), Some("Ana"));
+
+        // A damaged file was the app's own, and what the web remote left is older.
+        folder.write(FILE, b"{");
+        let damaged = open_over(&folder, Some(&left_by("Rui")));
+        assert_eq!(damaged.phone().singer, None);
+        assert_eq!(
+            open_over(&folder, Some(&left_by("Rui"))).phone().singer,
+            None
+        );
+
+        // And an app that found nothing to take over does not look again.
+        let new = Scratch::new("preferences-takeover-new");
+        open(&new);
+        assert_eq!(open_over(&new, Some(&left_by("Rui"))).phone().singer, None);
     }
 
     #[test]

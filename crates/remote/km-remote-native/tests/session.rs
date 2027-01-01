@@ -13,7 +13,8 @@ use km_remote_core::find::{Locator, NoLocator};
 use km_remote_native::{
     AccessLevel, BrowseMode, BrowseRequest, CodeReading, Control, CopyProgress, FaultKind,
     FolderCode, FolderRow, MergeAnswer, QueueMove, RestoreAnswer, Rows, Session, SessionConfig,
-    SessionError, SessionListener, SongAction, SongAnswer, SongRow, Tone, Update,
+    SessionError, SessionListener, SongAction, SongAnswer, SongRow, Tone, Update, WebCookie,
+    WebRemote, web_remote_waits,
 };
 use km_testkit::Scratch;
 use tokio::sync::{Mutex, mpsc};
@@ -26,6 +27,7 @@ fn config(folder: &Scratch) -> SessionConfig {
         data_folder: folder.path().to_string_lossy().into_owned(),
         languages: vec!["en-US".to_owned()],
         machine: None,
+        web_remote: None,
     }
 }
 
@@ -469,6 +471,89 @@ async fn closing_leaves_nothing() {
     // Its files are free, so the app can open it again.
     open(&folder).await.shutdown().await;
     television.off();
+}
+
+/// The first start of an app that replaces the web-based remote, in the folder that it left. The web-based
+/// one was ended in the middle of its work, so the newest changes are still in SQLite's own log files.
+#[tokio::test]
+async fn a_first_start_over_the_web_based_remotes_data() {
+    let television = Television::on(TestMachine::with_catalog(25)).await;
+    let before = Scratch::new("native-before-update");
+    let web = Session::open_with(
+        SessionConfig {
+            machine: Some(television.url()),
+            ..config(&before)
+        },
+        Arc::new(NoLocator),
+    )
+    .await
+    .expect("opens");
+    let told = Told::follow(&web);
+    told.find("the copy", |update| match update {
+        Update::Copying {
+            progress: CopyProgress::Done { .. },
+        } => Some(()),
+        _ => None,
+    })
+    .await;
+    web.file_in_new_folder("Rock".to_owned(), 1001)
+        .await
+        .expect("files");
+
+    let after = Scratch::new("native-after-update");
+    for name in [
+        "catalog.sqlite",
+        "catalog.sqlite-wal",
+        "favorites.sqlite",
+        "favorites.sqlite-wal",
+        "last-machine.json",
+    ] {
+        std::fs::copy(before.path().join(name), after.path().join(name)).expect(name);
+    }
+    let held = std::fs::metadata(after.path().join("favorites.sqlite-wal")).expect("a log");
+    assert!(held.len() > 0, "the favorite is not in the database yet");
+    web.shutdown().await;
+    television.off();
+
+    assert!(web_remote_waits(config(&after).data_folder));
+    let cookie = |name: &str, value: &str| WebCookie {
+        name: name.to_owned(),
+        value: value.to_owned(),
+        ends: None,
+    };
+    let old = WebRemote {
+        cookies: vec![
+            cookie("km_singer", "Lu%C3%ADsa"),
+            cookie("km_locale", "pt-BR"),
+            cookie("km_extra", "1"),
+        ],
+        // A machine that answered is in the folder, and this one never did.
+        machine: Some("127.0.0.1:9".to_owned()),
+    };
+    let taking_over = SessionConfig {
+        web_remote: Some(old),
+        ..config(&after)
+    };
+    let session = Session::open_with(taking_over, Arc::new(NoLocator))
+        .await
+        .expect("opens");
+    assert!(session.has_songs().await.expect("asks"), "straight to them");
+    assert_eq!(songs(&session).await.len(), 25);
+    let filed: Vec<_> = folders(&session)
+        .await
+        .into_iter()
+        .map(|folder| folder.name)
+        .collect();
+    assert!(filed.contains(&"Rock".to_owned()), "{filed:?}");
+    assert_eq!(
+        session.singers().await.expect("singers").singing_as,
+        "Luísa"
+    );
+    assert_eq!(session.words().language(), "pt-BR");
+    assert!(session.extra_actions());
+    assert_eq!(session.connection().address, web.connection().address);
+    assert!(!web_remote_waits(config(&after).data_folder), "only once");
+    session.shutdown().await;
 }
 
 /// A folder that cannot be made is a sentence and not a crash.

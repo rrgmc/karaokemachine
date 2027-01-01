@@ -340,6 +340,7 @@ it are the same entry. How the thing is built is [`ARCHITECTURE.md`](../ARCHITEC
 - [The native remote is a trial beside the current one](remotes.md#the-native-remote-is-a-trial-beside-the-current-one)
 - [The native remote's screens call the Rust core](remotes.md#the-native-remotes-screens-call-the-rust-core)
 - [The native remote's preferences are one file](remotes.md#the-native-remotes-preferences-are-one-file)
+- [A native remote takes over from the web-based one](remotes.md#a-native-remote-takes-over-from-the-web-based-one)
 - [The native remote's first start](remotes.md#the-native-remotes-first-start)
 - [What the native remote draws differently](remotes.md#what-the-native-remote-draws-differently)
 - [The native remote on the Mac](remotes.md#the-native-remote-on-the-mac)

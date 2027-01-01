@@ -75,11 +75,13 @@ class AppBench(private val compose: AppRule) : ExternalResource() {
     }
 
     /** Opens the app with the data in [folder], given the address of a [machine]. It then looks for none. */
-    fun open(machine: String, folder: File = newFolder()): RemoteStore {
+    fun open(machine: String, folder: File = newFolder()): RemoteStore =
+        open { SessionConfig(folder.path, listOf(language), machine) }
+
+    /** Opens the app over what [config] says, read where the app reads it. */
+    fun open(config: suspend () -> SessionConfig): RemoteStore {
         val store = RemoteStore(Dispatchers.Main.immediate) { Wording(words) }
-        store.scope.launch {
-            store.open { Session.open(SessionConfig(folder.path, listOf(language), machine)).also(sessions::add) }
-        }
+        store.scope.launch { store.open { Session.open(config()).also(sessions::add) } }
         show { RootView(store) }
         return store
     }
