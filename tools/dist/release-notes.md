@@ -22,8 +22,10 @@ download, including the portable copies and the standalone remote.
 
 ## What changed
 
-- **The apps link to the privacy policy**, in English and Portuguese. In KaraokeMachine, the link is on
-  the setup page's sign-in and under *This machine*. In the remote, it is at the foot of *Setup*.
+- **The iPhone, iPad and Android apps come with sample songs.** While no songs are installed, tap
+  **Add sample songs** on the start screen. It installs one original song and sixteen Christmas carols.
+- **The song list and the queue show whole song numbers, singers' names and buttons.** Some of them
+  were cut off on phones and tablets.
 
 ## Every file
 
@@ -57,7 +59,8 @@ download, including the portable copies and the standalone remote.
 `@CAROLS@` is a song package, downloaded separately. It contains sixteen public-domain Christmas
 carols from the Open Hymnal Project. To install it, put it in the folder that
 `karaokemachine --show-paths` lists as `packages` and press `Ctrl+F10`, or send it to the machine
-from the package builder. A new installation has no songs.
+from the package builder. The phone and tablet apps can install the same carols with **Add sample
+songs**. A new installation has no songs.
 
 ## Before you install
 
