@@ -99,6 +99,8 @@ It must scroll without dropped frames on the oldest iPad that iPadOS 17 runs on.
 show a mistake here, so measure a change on a device.
 
 - **It is a `List`**, which uses its rows again. A `LazyVStack` in a `ScrollView` builds each one anew.
+- **Each element of its `ForEach` is exactly one view**, in a stack. With a bare `if`, the list builds every loaded
+  row to count them, again with each page, and it stutters more the further down it is.
 - **Nothing that a view watches changes while it scrolls.** `ListScroll` reads where the list stands from the
   system's own view, and only when somebody asks or the list stands still. `scrollPosition(id:)` changes a
   value with every row, and each change draws the screen again.

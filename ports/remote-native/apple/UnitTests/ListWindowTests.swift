@@ -11,6 +11,8 @@ final class ListWindowTests: XCTestCase {
     private var window: UIWindow?
     private var session = FakeSession()
     private var titled: @Sendable (Int) -> String = { "Song \($0)" }
+    /// How long the next page takes.
+    private var pageDelay = Duration.zero
 
     override func tearDown() async throws {
         window?.isHidden = true
@@ -29,7 +31,9 @@ final class ListWindowTests: XCTestCase {
         session.startingPlace = ListPlace(
             request: BrowseRequest(mode: folder == nil ? .songs : .favorites, folder: folder, count: 100), row: row)
         let songs = (1...300).map { Samples.song(Int32($0), titled($0)) }
+        let pageDelay = pageDelay
         session.reader = { asked in
+            if asked.offset > 0 { try await Task.sleep(for: pageDelay) }
             if fails { throw SessionError.Failed(kind: .broken, said: Said(tone: .bad, text: "Broken.")) }
             let from = Int(asked.offset), many = asked.count > 0 ? Int(asked.count) : 50
             return Samples.browse(
@@ -75,6 +79,40 @@ final class ListWindowTests: XCTestCase {
                 try assertAtTheTop(Int(row), list)
             }
         }
+    }
+
+    /// A row near the end of what is read asks for the next page, which comes while the list goes there or just
+    /// after. The heights above the row are still guesses then.
+    func testTheListStaysAtItsRowWhenTheNextPageComes() async throws {
+        titled = { number in "Song \(number) " + String(repeating: "of a very long evening ", count: number * 7 % 5) }
+        for text in [DynamicTypeSize.large, .xxxLarge, .accessibility5] {
+            for delay in [0, 30, 100] {
+                pageDelay = .milliseconds(delay)
+                let (_, list) = try await open(at: 139, text: text)
+                XCTAssertEqual(list.count, 200, "the next page came")
+                try assertAtTheTop(139, list)
+            }
+        }
+    }
+
+    /// What the system does now and then, when it corrects the heights above the row that the list just reached.
+    func testARowThatLeavesTheTopAtOnceComesBack() async throws {
+        let (_, list) = try await open(at: 68)
+        let there = await list.scroll.go(to: 90)
+        XCTAssertTrue(there)
+        let view = try systemList()
+        view.contentOffset.y += 210
+        XCTAssertNotEqual(list.scroll.top, 90)
+        try await Task.sleep(for: .milliseconds(200))
+        try assertAtTheTop(90, list)
+        view.contentOffset.y += 210
+        try await Task.sleep(for: .milliseconds(200))
+        try assertAtTheTop(90, list)
+        // Only in the first moments. Then the list is the person's.
+        try await Task.sleep(for: .milliseconds(600))
+        view.contentOffset.y += 210
+        try await Task.sleep(for: .milliseconds(300))
+        XCTAssertNotEqual(list.scroll.top, 90)
     }
 
     /// On an iPhone on its side, what stands above the rows can be higher than the screen.
