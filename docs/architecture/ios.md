@@ -74,6 +74,11 @@ two applications competing for one process. SDL's headers are not reachable from
 either, since they stay in cargo's build directory. So `main.m` declares the one function it needs
 from SDL, and includes the crate's own header for the other.
 
+**What the App Store asks of the bundle is three things.** `UILaunchScreen` names `LaunchBackground`,
+a color set that holds the theme's background. `PrivacyInfo.xcprivacy` says that the app collects
+nothing and why it calls `stat` and `mach_absolute_time`. And `main.m` calls
+`km_machine_installed_by_store` for a copy the store installed, so it offers no newer release.
+
 **Logging installs once, from either side.** `km_machine_configure` runs before `SDL_main` and needs
 to be able to complain about a directory. So both call `karaokemachine::install_logging`, and a
 `Once` guards it. A second `.init()` on a `tracing` subscriber is a panic, not a no-op.
