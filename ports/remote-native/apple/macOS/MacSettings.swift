@@ -16,7 +16,7 @@ struct MacSettings: View {
                     pane(.machine, words("tab-machine"), .gear) {
                         MachineSection(store: store, model: app.machine)
                         LanguageSection()
-                        VersionLine()
+                        AboutSection(store: store)
                     }
                     pane(.singers, words("host-singers"), .person) {
                         SingerSection()

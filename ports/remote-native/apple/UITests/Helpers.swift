@@ -34,6 +34,13 @@ extension XCUIApplication {
         XCTAssertTrue(buttons["code-forget"].waitForExistence(timeout: 10), "the code is taken")
     }
 
+    /// Scrolls Setup to its last button.
+    @MainActor func showTheEnd() {
+        let last = descendants(matching: .any)["privacy"].firstMatch
+        XCTAssertTrue(last.waitForExistence(timeout: 20))
+        for _ in 0..<14 where !last.isHittable { swipeUp(velocity: .slow) }
+    }
+
     /// The ⋯ over a list of songs, and the one of the queue. The system calls a button that stays pressed a switch.
     @MainActor var extraSwitch: XCUIElement { descendants(matching: .any)["extra-switch"].firstMatch }
     @MainActor var editQueue: XCUIElement { descendants(matching: .any)["edit-queue"].firstMatch }

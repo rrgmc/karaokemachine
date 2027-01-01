@@ -56,6 +56,14 @@ final class ScreenPictures: XCTestCase {
             try save("evening-songs-more")
             open("queue", "Queue", "Fila")
             try save("evening-queue")
+            app.launchArguments = arguments + ["-stage", "newer"]
+            launch()
+            app.showTheEnd()
+            try save("setup-updates")
+            app.buttons["licenses"].tap()
+            try save("licenses")
+            app.buttons["license-0"].tap()
+            try save("license")
             app.launchArguments = arguments + ["-stage", "lost"]
             launch()
             // A machine is called away after five seconds.

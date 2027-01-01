@@ -1,7 +1,7 @@
 import KmRemoteNative
 import SwiftUI
 
-/// The machine, the singers, the access code, the backup, the language, the version and the privacy policy.
+/// The machine, the singers, the access code, the backup, the language, newer releases, and what the app is.
 struct SetupScreen: View {
     @Environment(RemoteStore.self) private var store
 
@@ -15,7 +15,7 @@ struct SetupScreen: View {
                         AccessSection()
                         BackupSection()
                         LanguageSection()
-                        VersionLine()
+                        AboutSection(store: store)
                     }
                     .frame(maxWidth: 640, alignment: .leading)
                     .padding(16)

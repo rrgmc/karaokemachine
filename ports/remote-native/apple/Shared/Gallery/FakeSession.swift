@@ -132,6 +132,27 @@ final class FakeSession: Session, @unchecked Sendable {
         lock.withLock { placesHeld.append(ListPlace(request: request, row: row)) }
     }
 
+    /// What Setup says about newer releases. None as in an app that a store updates.
+    var updatesCard: UpdatesCard?
+    /// What a check finds. Without one, it fails.
+    var found: UpdatesCard?
+    override func updates() -> UpdatesCard? { updatesCard }
+    override func checkForUpdates() async throws -> UpdatesCard? {
+        guard let found else {
+            throw SessionError.Failed(kind: .broken, said: Said(tone: .bad, text: "That did not work."))
+        }
+        updatesCard = found
+        return found
+    }
+    override func checkDaily(on: Bool) async throws -> UpdatesCard? {
+        updatesCard = updatesCard.map { $0.with(daily: on, newer: $0.newer) }
+        return updatesCard
+    }
+    override func skipVersion(version: String) async throws -> UpdatesCard? {
+        updatesCard = updatesCard.map { $0.with(daily: $0.automatic, newer: nil) }
+        return updatesCard
+    }
+
     // MARK: The favorites
 
     /// The folders, and which of them hold the song that is being filed.
@@ -201,6 +222,17 @@ extension Samples {
             rows: .songs(songs: songs), more: more, total: nil, summary: summary, empty: empty,
             folderName: nil, notHere: [], languages: languages, tagChoices: tags, offersInitials: initials,
             packageProblems: problems)
+    }
+
+    /// What Setup says with a newer release out, or without one.
+    nonisolated static func updates(newer: Bool = true) -> UpdatesCard {
+        UpdatesCard(
+            automatic: true, declined: false, outcome: nil,
+            checkedOn: newer ? "Last checked on 2026-12-10." : nil,
+            newer: newer
+                ? NewerVersion(
+                    version: "9.0.0", said: "Version 9.0.0 is out.", page: "https://example.invalid/tag/v9.0.0")
+                : nil)
     }
 
     nonisolated static func song(_ number: Int32, _ title: String) -> SongRecord {

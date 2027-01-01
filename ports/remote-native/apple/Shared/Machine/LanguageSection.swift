@@ -27,7 +27,7 @@ struct LanguageSection: View {
     }
 }
 
-/// The end of Setup: the version, for somebody who reports a fault, and the privacy policy in the browser.
+/// The version, for somebody who reports a fault, the licenses, and the privacy policy in the browser.
 struct VersionLine: View {
     @Environment(RemoteStore.self) private var store
 
@@ -41,11 +41,14 @@ struct VersionLine: View {
                     .foregroundStyle(Color(.textDim))
                     .accessibilityIdentifier("version")
             }
-            // The address is a text of the catalog: each language has its own page.
-            if let policy = URL(string: words("privacy-url")) {
-                Link(destination: policy) { Text(verbatim: words("privacy-link")) }
-                    .buttonStyle(.remote(.plain, .field))
-                    .accessibilityIdentifier("privacy")
+            FlowLayout(spacing: 8) {
+                LicensesButton()
+                // The address is a text of the catalog: each language has its own page.
+                if let policy = URL(string: words("privacy-url")) {
+                    Link(destination: policy) { Text(verbatim: words("privacy-link")) }
+                        .buttonStyle(.remote(.plain, .field))
+                        .accessibilityIdentifier("privacy")
+                }
             }
         }
     }

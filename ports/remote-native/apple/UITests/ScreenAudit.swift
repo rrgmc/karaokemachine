@@ -65,6 +65,15 @@ final class ScreenAudit: XCTestCase {
             try look("\(entry), dark")
         }
 
+        app.launchArguments = ["-AppleLanguages", "(en)", "-stage", "newer"]
+        app.launch()
+        app.showTheEnd()
+        try look("newer releases")
+        app.buttons["licenses"].tap()
+        try look("the licenses")
+        app.buttons["license-0"].tap()
+        try look("one license")
+
         for stage in ["looking", "several", "denied", "copying", "lost"] {
             app.launchArguments = ["-AppleLanguages", "(en)", "-stage", stage]
             app.launch()
