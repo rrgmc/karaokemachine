@@ -15,6 +15,23 @@ Changes for the next release are kept as one file per change in [`changelog.d/`]
 that two pull requests never edit the same lines here. A release collects them into a section below;
 see [`RELEASE.md`](RELEASE.md). `bash tools/dist/changelog.sh preview` prints that section now.
 
+## [1.40.0] - 2027-01-01
+
+### Added
+
+- **The iPhone, iPad and Android phone apps come with sample songs.** While no songs are installed,
+  the idle screen shows **Add sample songs**. It installs a small package with one original song and
+  sixteen Christmas carols, which you can remove like any other package.
+
+### Fixed
+
+- **The number pad no longer covers part of "Enter a song number" on a tablet.** The line is now as
+  large as the space beside the number pad allows.
+- **The idle screen no longer shows a stray dot before the PIN.** It appeared on a machine with only one
+  network address, which is most phones and tablets.
+- **The song list and the queue show whole numbers, names and buttons** on iPhones, iPads and Android
+  devices. Seven-digit song numbers, singers' names and some buttons were cut off.
+
 ## [1.39.0] - 2026-12-31
 
 ### Added
