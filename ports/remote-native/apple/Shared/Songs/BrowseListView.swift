@@ -68,7 +68,9 @@ struct BrowseListView<Header: View>: View {
                 .listRowSeparator(.hidden)
                 // By place and not by number: a list that is read again may have moved a song.
                 ForEach(0..<list.count, id: \.self) { row in
-                    line(row, words)
+                    // The stack makes it exactly one view. With a bare `if`, the `List` has to build every row
+                    // that is loaded to count them, again with each page, and a long list stutters.
+                    VStack(spacing: 0) { line(row, words) }
                         #if os(macOS)
                         .modifier(SelectableRow(list: list, row: row))
                         #endif

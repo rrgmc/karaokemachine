@@ -224,7 +224,8 @@ place from the system's own view behind the `List`, once the scrolling has stopp
 
 **A list goes back to its row in steps.** The system guesses the height of rows that it has not drawn, so one
 jump lands beside the row. `ListScroll` jumps, lays out, and looks again until the row stands at the top. The
-list is invisible until then, and is shown after half a second in any case.
+list is invisible until then, and is shown after half a second in any case. On iOS it then watches the row for
+half a second more, because the heights above it can still be corrected, such as when the next page comes.
 
 **SwiftUI cannot put the keyboard in a search field before macOS 15.** `SearchField` therefore asks AppKit's
 own toolbar item, which is under SwiftUI's.

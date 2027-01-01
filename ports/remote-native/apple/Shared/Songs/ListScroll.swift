@@ -29,6 +29,8 @@ final class ListScroll {
     private var last = header
     /// The row that the list is on its way to.
     private var goal: Int?
+    /// Watches over a row that the list just reached.
+    private var watch: Task<Void, Never>?
 
     /// The row at the top now: the first one of which at least half is seen.
     var top: Int {
@@ -56,11 +58,15 @@ final class ListScroll {
     /// view a moment after the model has them.
     @discardableResult
     func go(to row: Int) async -> Bool {
+        watch?.cancel()
         goal = row
         last = row
         for _ in 0..<50 {
             if view?.bring(row + 1) == true {
                 goal = nil
+                #if os(iOS)
+                watchOver(row + 1)
+                #endif
                 return true
             }
             try? await Task.sleep(for: .milliseconds(10))
@@ -73,6 +79,7 @@ final class ListScroll {
 
     /// Goes to the top of the list, with everything above the first row.
     func goToTheTop() {
+        watch?.cancel()
         goal = nil
         last = Self.header
         view?.bring(0)
@@ -96,6 +103,19 @@ final class ListScroll {
     #endif
 
     #if os(iOS)
+    /// Brings an item back that leaves the top in the first moments there. The heights above it are guesses, and
+    /// the system can still correct them then, such as when the next page comes. A list that a finger moves is left
+    /// alone.
+    private func watchOver(_ item: Int) {
+        watch = Task { [weak self, weak view] in
+            for _ in 0..<10 {
+                try? await Task.sleep(for: .milliseconds(50))
+                guard !Task.isCancelled, let self, goal == nil, let view, !view.isMovedByHand else { return }
+                view.bring(item)
+            }
+        }
+    }
+
     /// Keeps every row in its place while something above the list comes or goes.
     ///
     /// The system then measures rows that it had only guessed, and now and then the list stands half a row off
@@ -107,8 +127,8 @@ final class ListScroll {
         Task { [weak self, weak view] in
             // Until the strip has moved in.
             try? await Task.sleep(for: .milliseconds(400))
-            guard let self, goal == nil, let view, !view.isTracking, !view.isDragging, !view.isDecelerating,
-                let now = view.distance(to: row), abs(now - before) >= 1
+            guard let self, goal == nil, let view, !view.isMovedByHand, let now = view.distance(to: row),
+                abs(now - before) >= 1
             else { return }
             view.contentOffset.y += now - before
         }
@@ -191,7 +211,8 @@ extension NSTableView {
             layoutSubtreeIfNeeded()
             if abs(rect(ofRow: row).minY - line) < 1 { return true }
         }
-        return true
+        // The list may end before the row can stand at the top.
+        return visibleRect.maxY >= bounds.height - 1
     }
 }
 #else
@@ -245,15 +266,17 @@ extension UICollectionView {
     @discardableResult
     fileprivate func bring(_ row: Int) -> Bool {
         guard numberOfSections > 0, row < numberOfItems(inSection: 0), bounds.height > 0 else { return false }
-        let path = IndexPath(item: row, section: 0)
         // More than once, because the height of a row is a guess until it is drawn.
         for _ in 0..<8 {
-            scrollToItem(at: path, at: .top, animated: false)
+            if let distance = distance(to: row), abs(distance) < 1 { return true }
+            scrollToItem(at: IndexPath(item: row, section: 0), at: .top, animated: false)
             layoutIfNeeded()
-            if let place = layoutAttributesForItem(at: path), abs(place.frame.minY - line) < 1 { return true }
         }
-        // The list ends before the row can stand at the top.
-        return true
+        if let distance = distance(to: row), abs(distance) < 1 { return true }
+        // The list may end before the row can stand at the top.
+        return contentOffset.y >= contentSize.height + adjustedContentInset.bottom - bounds.height - 1
     }
+
+    fileprivate var isMovedByHand: Bool { isTracking || isDragging || isDecelerating }
 }
 #endif
