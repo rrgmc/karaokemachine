@@ -10,6 +10,7 @@ import com.rrgmc.karaokemachine.remotenative.app.AppTab
 import com.rrgmc.karaokemachine.remotenative.app.LocalNetwork
 import com.rrgmc.karaokemachine.remotenative.app.NetworkAccess
 import com.rrgmc.karaokemachine.remotenative.app.RootView
+import com.rrgmc.karaokemachine.remotenative.app.installer
 import com.rrgmc.karaokemachine.remotenative.core.SessionConfig
 import com.rrgmc.karaokemachine.remotenative.favorites.CodeCamera
 import com.rrgmc.karaokemachine.remotenative.favorites.DeviceCamera
@@ -26,7 +27,7 @@ open class MainActivity : ComponentActivity() {
 
     /** What the session is opened with. A debug build has an activity that chooses its own. */
     protected open val config
-        get() = SessionConfig(filesDir.resolve("remote").path, app.languages, null)
+        get() = SessionConfig(filesDir.resolve("remote").path, app.languages, installer = installer())
 
     /** What reads a folder's code. A debug build can put a stand-in here. */
     protected open val camera: CodeCamera get() = DeviceCamera

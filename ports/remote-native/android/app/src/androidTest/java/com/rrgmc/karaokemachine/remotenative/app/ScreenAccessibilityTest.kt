@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import com.rrgmc.karaokemachine.remotenative.core.BrowseMode
+import com.rrgmc.karaokemachine.remotenative.core.License
 import com.rrgmc.karaokemachine.remotenative.core.Words
 import com.rrgmc.karaokemachine.remotenative.enableAndroidsChecks
 import com.rrgmc.karaokemachine.remotenative.host.HostModel
@@ -57,6 +58,14 @@ class ScreenAccessibilityTest(
         Host({ it.hosting.part = HostModel.Part.Queue }),
         Singers({ it.hosting.part = HostModel.Part.Singers }),
         Setup({ it.show(AppTab.Setup) }),
+        Licenses({
+            it.show(AppTab.Setup)
+            it.licenses.open()
+        }),
+        License({
+            it.show(AppTab.Setup)
+            it.licenses.open(License("JNA", null, "A text.\n\nAnother paragraph of it."))
+        }),
     }
 
     @get:Rule val compose = createComposeRule()

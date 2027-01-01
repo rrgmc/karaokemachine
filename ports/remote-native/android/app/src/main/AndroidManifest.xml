@@ -8,6 +8,11 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- The search for a machine is multicast, which Android drops for an app that holds no lock. -->
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+    <!-- Play reads that permission as a need for Wi-Fi, and would hide the app from a television or
+         computer on a network cable. -->
+    <uses-feature
+        android:name="android.hardware.wifi"
+        android:required="false" />
     <!-- Since Android 17 the person decides whether an app may use the home network. -->
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
     <!-- For the code of a favorites folder. A device with no camera can still take the digits, and the

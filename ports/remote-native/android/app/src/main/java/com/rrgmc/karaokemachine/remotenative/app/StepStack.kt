@@ -13,6 +13,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.RowScope
@@ -104,17 +105,14 @@ fun BackButton(back: () -> Unit) {
     }
 }
 
-/**
- * One page of a [StepStack]: a title with the way back, and one column that scrolls. The [content] is told
- * how much height is visible at once, for what is of use only as a whole.
- */
+/** One page of a [StepStack]: a title with the way back, and the [content] under it. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun StepScreen(
+fun StepFrame(
     title: String,
     back: (() -> Unit)?,
     actions: @Composable RowScope.() -> Unit = {},
-    content: @Composable ColumnScope.(height: Dp) -> Unit,
+    content: @Composable BoxWithConstraintsScope.() -> Unit,
 ) {
     Column {
         TopAppBar({ Text(title) }, navigationIcon = { if (back != null) BackButton(back) }, actions = actions)
@@ -125,19 +123,32 @@ fun StepScreen(
                 .windowInsetsPadding(
                     WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
                 ),
-        ) {
-            val height = maxHeight
-            Column(
-                Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .wrapContentWidth()
-                    .widthIn(max = 560.dp)
-                    .fillMaxWidth()
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-                horizontalAlignment = Alignment.Start,
-            ) { content(height) }
-        }
+            content = content,
+        )
     }
+}
+
+/**
+ * One page of a [StepStack]: a title with the way back, and one column that scrolls. The [content] is told
+ * how much height is visible at once, for what is of use only as a whole.
+ */
+@Composable
+fun StepScreen(
+    title: String,
+    back: (() -> Unit)?,
+    actions: @Composable RowScope.() -> Unit = {},
+    content: @Composable ColumnScope.(height: Dp) -> Unit,
+) = StepFrame(title, back, actions) {
+    val height = maxHeight
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .wrapContentWidth()
+            .widthIn(max = 560.dp)
+            .fillMaxWidth()
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+        horizontalAlignment = Alignment.Start,
+    ) { content(height) }
 }
