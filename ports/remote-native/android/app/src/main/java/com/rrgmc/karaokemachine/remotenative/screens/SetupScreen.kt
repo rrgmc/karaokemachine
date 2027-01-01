@@ -13,7 +13,7 @@ import com.rrgmc.karaokemachine.remotenative.machine.VersionLine
 import com.rrgmc.karaokemachine.remotenative.sing.AccessSection
 import com.rrgmc.karaokemachine.remotenative.sing.SingerSection
 
-/** The machine, the singers, the access code, the backup, the language and the version. */
+/** The machine, the singers, the access code, the backup, the language, the version and the privacy policy. */
 @Composable
 fun SetupScreen() = BackupStack {
     TabPage(LocalStore.current.words("tab-setup")) {

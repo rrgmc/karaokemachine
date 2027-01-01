@@ -27,15 +27,26 @@ struct LanguageSection: View {
     }
 }
 
-/// The version, at the end of Setup, for somebody who reports a fault.
+/// The end of Setup: the version, for somebody who reports a fault, and the privacy policy in the browser.
 struct VersionLine: View {
+    @Environment(RemoteStore.self) private var store
+
     var body: some View {
-        if let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String {
-            // A name and a number, the same in every language.
-            Text(verbatim: "KaraokeMachine \(version)")
-                .font(.detail)
-                .foregroundStyle(Color(.textDim))
-                .accessibilityIdentifier("version")
+        let words = store.words
+        VStack(alignment: .leading, spacing: 10) {
+            if let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String {
+                // A name and a number, the same in every language.
+                Text(verbatim: "KaraokeMachine \(version)")
+                    .font(.detail)
+                    .foregroundStyle(Color(.textDim))
+                    .accessibilityIdentifier("version")
+            }
+            // The address is a text of the catalog: each language has its own page.
+            if let policy = URL(string: words("privacy-url")) {
+                Link(destination: policy) { Text(verbatim: words("privacy-link")) }
+                    .buttonStyle(.remote(.plain, .field))
+                    .accessibilityIdentifier("privacy")
+            }
         }
     }
 }

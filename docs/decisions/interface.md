@@ -2996,6 +2996,9 @@ password to read the policy. `km-admin` has the link too, because the policy cov
 The address is a translated text, so each language opens its own page. The link asks for a new window,
 which every webview here hands to the browser.
 
+The native remotes have it too, under the version at the end of Setup, and in the Mac's Settings window.
+A button there opens the same address in the browser.
+
 ## The window title says what is playing
 
 **The one fact about this machine an operating system will draw for a window nobody is looking at.**
