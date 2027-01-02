@@ -339,19 +339,22 @@ changing these files.
 
 Each one starts from release 1.42.0 with favorites, a singer, an access code and a typed address.
 
-- [ ] Android: on the emulators, over an older version with the same key. The icon on the home screen
-      stays.
-- [ ] iOS: on the simulators.
+- [x] Android: on the emulators, over an older version with the same key. The icon on the home screen
+      stays. `tools/port/remote/android/update-test.sh` repeats it.
+- [x] iOS: on a simulator, with the released app itself. `tools/port/remote/apple/update-test.sh` repeats it.
 - [ ] macOS: with both packages, over an older version, and the uninstallers. Not in the account of the
-      person whose Mac it is.
-- [ ] Windows and Linux: the current packages install over the older ones, and the checks of each
-      package pass.
+      person whose Mac it is. `installer-test.sh --released` checks the files of 1.42.0 in an invented
+      installation. Left: macOS's Installer itself, in another account or on another Mac.
+- [x] Linux: the current packages install over the older ones, and the checks of each package pass.
+      `tools/platform/linux/verify-deb-update.sh` repeats it.
+- [ ] Windows: the same. The setup scripts and the names of the files are those of 1.42.0. Left: a real
+      installation over 1.42.0, with the remote open.
 
 #### 10f. Documents and release
 
 - [x] Decisions, architecture, `BUILDING.md`, `DEPLOYING.md`, the manual, the site, the privacy policy,
       the changelog, and the texts for Google Play.
-- [ ] The new pictures in the manual, on the site and for Google Play. Left: to merge pull request 451.
+- [x] The new pictures in the manual, on the site and for Google Play.
 - [ ] The owner's full test on real devices.
 - [ ] One pull request from `remote-native` into `master`. Then a normal release. Its draft holds the
       signed packages, and the owner updates a device from them before publishing it.

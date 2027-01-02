@@ -4,14 +4,18 @@
 # uninstallers leave. It builds no product, installs nothing and needs no password.
 #
 #   tools/platform/macos/installer-test.sh
+#   tools/platform/macos/installer-test.sh --released <folder>
+#                     # with the two packages of release 1.42.0 in that folder: is released-1.42.0.txt true?
 #
 # Two halves:
 #
 #   1. **Installer itself is asked** what it would offer. Each Distribution goes into a package with empty
 #      components, and `installer -showChoicesXML` reads it without installing. This Mac is newer than the
 #      minimum of KM Remote, so the older Mac is a package that asks for a macOS nobody has.
-#   2. **The scripts run against a folder that stands for the disk**, with an invented older installation
-#      in it. The folder's own SystemVersion.plist says which macOS it is.
+#   2. **The scripts run against a folder that stands for the disk**, with an older installation in it. The
+#      folder's own SystemVersion.plist says which macOS it is. The older installation has every file, link
+#      and receipt of release 1.42.0, which released-1.42.0.txt names, and nothing in the files. After an
+#      uninstaller, the disk has to be what it was before the older installation, file by file.
 #
 # **What it cannot show is Installer doing the work.** The second half deletes what an older receipt holds
 # and the new payload does not, because Installer does, and it does so at both moments Installer could.
@@ -24,6 +28,13 @@ cd "$(dirname "$0")/../../.."
 . tools/dist/common.sh
 . tools/platform/macos/pkg.sh
 DIST_SCRIPT=installer-test
+
+RELEASED=""
+case "${1:-}" in
+  "") ;;
+  --released) RELEASED="${2:?--released needs the folder with the two packages}" ;;
+  *) echo "installer-test: unknown option $1" >&2; exit 2 ;;
+esac
 
 [ "$(dist_platform)" = macos ] || { echo "installer-test: this runs on macOS alone." >&2; exit 1; }
 pkg_require_tools
@@ -42,6 +53,42 @@ says() { if [ "$1" = "$2" ]; then ok; else fail "expected '$2', found '$1'"; fi;
 OLD=1.42.0
 NEW=9.0.0
 REFUSED=99.0
+
+# What the two packages of the release before the native remote place: receipt, file, and the ID of the
+# application whose Info.plist the file is, with tabs between. A receipt without files has a line too.
+RELEASED_FILES="tools/platform/macos/released-$OLD.txt"
+
+released_files() { # <folder with the packages>
+  python3 - "$1" "$OLD" "$WORK/released" <<'PY'
+import pathlib, subprocess, sys
+import xml.etree.ElementTree as xml
+folder, version, work = sys.argv[1:]
+lines = []
+for name in ("karaokemachine", "km-remote"):
+    package, = pathlib.Path(folder).glob(f"{name}-setup-{version}-macos-*.pkg")
+    out = pathlib.Path(work, name)
+    out.parent.mkdir(exist_ok=True)
+    subprocess.run(["pkgutil", "--expand", package, out], check=True)
+    for info in sorted(out.glob("*.pkg/PackageInfo")):
+        root = xml.parse(info).getroot()
+        receipt, place = root.get("identifier"), root.get("install-location", "")
+        apps = {b.get("path")[2:]: b.get("id") for b in root.findall("bundle")}
+        bom = info.parent / "Bom"
+        files = subprocess.run(["lsbom", "-f", "-l", "-s", bom], check=True, capture_output=True,
+                               text=True).stdout.splitlines() if bom.exists() else []
+        for file in files or [""]:
+            file = file[2:]  # without its "./"
+            app = apps.get(file[: -len("/Contents/Info.plist")], "") if file.endswith(".app/Contents/Info.plist") else ""
+            lines.append("\t".join([receipt, f"{place}/{file}".lstrip("/") if file else "", app]).rstrip())
+print("\n".join(sorted(lines)))
+PY
+}
+if [ -n "$RELEASED" ]; then
+  released_files "$RELEASED" > "$WORK/$OLD.txt"
+  diff "$RELEASED_FILES" "$WORK/$OLD.txt" || { echo "installer-test: $RELEASED_FILES is not what the packages place." >&2; exit 1; }
+  echo "verified: $RELEASED_FILES names what the two packages of $OLD place."
+  exit
+fi
 
 # -- 1. what Installer offers ------------------------------------------------------------------------
 
@@ -133,6 +180,13 @@ disk() { # <macOS version> -- a new disk, with what is somebody else's already o
   app "Another App" org.example.another 1.0
   ln -s /usr/local/another/km-video-fetch "$ROOT/usr/local/bin/km-video-fetch"
   receipt com.rrgmc.km-video-tools 1.0
+  everything > "$WORK/disks/$DISKS.before"
+}
+everything() { (cd "$ROOT" && find . | sort); }
+as_before() { # -- nothing of ours is left, and nothing else is gone
+  local changed
+  if changed="$(everything | diff "$WORK/disks/$DISKS.before" -)"; then ok; else fail "the disk is not what it was:
+$changed"; fi
 }
 macos() { # <version>
   printf '{"ProductVersion":"%s"}' "$1" \
@@ -140,15 +194,28 @@ macos() { # <version>
 }
 app() { # <name> <bundle id> <version>
   mkdir -p "$ROOT/Applications/$1.app/Contents"
-  printf '{"CFBundleIdentifier":"%s","CFBundleShortVersionString":"%s"}' "$2" "$3" \
-    | plutil -convert xml1 -o "$ROOT/Applications/$1.app/Contents/Info.plist" -
+  cat > "$ROOT/Applications/$1.app/Contents/Info.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+<key>CFBundleIdentifier</key><string>$2</string>
+<key>CFBundleShortVersionString</key><string>$3</string>
+</dict></plist>
+PLIST
 }
 receipt() { # <package id> <version>
-  mkdir -p "$WORK/nothing"
-  mkbom "$WORK/nothing" "$RECEIPTS/$1.bom"
-  printf '{"PackageIdentifier":"%s","PackageVersion":"%s","InstallPrefixPath":"/","InstallProcessName":"installer","PackageFileName":"x.pkg"}' "$1" "$2" \
-    | plutil -convert xml1 -o "$RECEIPTS/$1.plist" -
-  plutil -insert InstallDate -date 2026-01-01T00:00:00Z "$RECEIPTS/$1.plist"
+  [ -f "$WORK/nothing.bom" ] || { mkdir -p "$WORK/nothing"; mkbom "$WORK/nothing" "$WORK/nothing.bom"; }
+  cp "$WORK/nothing.bom" "$RECEIPTS/$1.bom"
+  cat > "$RECEIPTS/$1.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+<key>PackageIdentifier</key><string>$1</string>
+<key>PackageVersion</key><string>$2</string>
+<key>PackageFileName</key><string>x.pkg</string>
+<key>InstallPrefixPath</key><string>/</string>
+<key>InstallProcessName</key><string>installer</string>
+<key>InstallDate</key><date>2026-01-01T00:00:00Z</date>
+</dict></plist>
+PLIST
 }
 receipt_version() { pkgutil --volume "$ROOT" --pkg-info "$1" 2>/dev/null | sed -n 's/^version: //p'; }
 receipts_of() { pkgutil --volume "$ROOT" --pkgs | grep -c "^com\.rrgmc\.$1\." || true; }
@@ -169,24 +236,49 @@ uninstaller() { # <template> <resource folder> <folder on the disk>
   chmod 755 "$ROOT/$3/uninstall.sh"
 }
 
-old_all() { # -- what the released 1.42.0 all-in-one places, as far as this is about it
-  local t c
-  mkdir -p "$ROOT/$PREFIX/lib"
-  for t in "${PKG_TOOL_COMMANDS[@]}" km-remote; do
-    program "$ROOT/$PREFIX/$t" "$t $OLD"
-    echo "$t" > "$ROOT/$PREFIX/README-$t.txt"
-    ln -s "/$PREFIX/$t" "$ROOT/usr/local/bin/$t"
-  done
-  app "$DIST_REMOTE_NAME" "$DIST_REMOTE_ID" "$OLD"
-  app "KM Admin" com.karaokemachine.admin "$OLD"
-  for c in remote admin tools docs; do receipt "com.rrgmc.karaokemachine.$c" "$OLD"; done
+files_of() { # <receipt> -- what the released 1.42.0 placed for it
+  awk -F '\t' -v id="$1" '$1 == id && $2 != "" { print $2 }' "$RELEASED_FILES"
 }
-old_remote() { # -- and the released 1.42.0 package of the remote alone, which places no command
-  local c
-  mkdir -p "$ROOT/$PAPERS"
-  echo old > "$ROOT/$PAPERS/README.txt"
-  app "$DIST_REMOTE_NAME" "$DIST_REMOTE_ID" "$OLD"
-  for c in app docs; do receipt "com.rrgmc.km-remote.$c" "$OLD"; done
+place() { # <file on the disk> [what is in it]
+  mkdir -p "$(dirname "$ROOT/$1")"
+  printf '%s\n' "${2:-}" > "$ROOT/$1"
+}
+machine_command() { # -- the one command that is no link, with the text the package writes
+  sed -n "/<<'SHIM'/,/^SHIM$/p" tools/platform/macos/installer.sh | sed -e 1d -e '$d' > "$ROOT/usr/local/bin/karaokemachine"
+  grep -q 'Installed by the KaraokeMachine setup package' "$ROOT/usr/local/bin/karaokemachine" || fail "no shim"
+}
+released() { # <all|remote> <receipt prefix> -- makes that installation once, for `old` to copy
+  local id file bundle
+  use "released-$1"
+  mkdir -p "$RECEIPTS"
+  while IFS=$'\t' read -r id file bundle; do
+    case "$id" in "$2".*) ;; *) continue ;; esac
+    [ -f "$RECEIPTS/$id.plist" ] || receipt "$id" "$OLD"
+    case "$file" in
+      "") ;;
+      */Contents/Info.plist) file="${file#Applications/}"; app "${file%.app/*}" "$bundle" "$OLD" ;;
+      */lib/*|*.txt|*.sh|*.command|*.app/*) place "$file" ;;
+      *) place "$file"; program "$ROOT/$file" "${file##*/} $OLD" ;;
+    esac
+  done < "$RELEASED_FILES"
+}
+released all com.rrgmc.karaokemachine
+released remote com.rrgmc.km-remote
+
+old_all() { # -- the released all-in-one, with everything ticked, and what its scripts wrote
+  local file
+  cp -Rp "$WORK/disks/released-all/." "$ROOT"
+  for file in $(files_of com.rrgmc.karaokemachine.tools); do
+    case "$file" in */lib/*) ;; *) ln -s "/$file" "$ROOT/usr/local/bin/${file##*/}" ;; esac
+  done
+  machine_command
+}
+old_remote() { # -- and the released package of the remote alone, which places no command
+  cp -Rp "$WORK/disks/released-remote/." "$ROOT"
+}
+old_app_whole() { # -- every file of the older application, for a Mac that keeps it
+  local file
+  while IFS= read -r file; do present "$ROOT/$file"; done < <(files_of com.rrgmc.karaokemachine.remote)
 }
 
 script() { # <component> <preinstall|postinstall> <install location>
@@ -194,35 +286,64 @@ script() { # <component> <preinstall|postinstall> <install location>
     "$WORK/scripts/$1/$2" /x.pkg "$ROOT/$3" "$ROOT" || fail "the $2 of $1 failed"
   fi
 }
+replace_app() { # <name> <bundle id> -- a new version of it; nothing of the older one stays inside
+  rm -rf "${ROOT:?}/Applications/$1.app"
+  app "$1" "$2" "$NEW"
+}
+new_files() { # <tools|docs> -- what the component places now: the commands it knows, and what never was one
+  local file command
+  while IFS= read -r file; do
+    command="${file##*/}"; command="${command#README-}"; command="${command%.txt}"
+    case "$file" in
+      */km-*|*/README-*) case " ${PKG_TOOL_COMMANDS[*]} " in *" $command "*) ;; *) continue ;; esac ;;
+    esac
+    printf '%s\n' "$file"
+  done < <(files_of "com.rrgmc.karaokemachine.$1")
+}
 obsolete() { # -- Installer deletes what an older receipt holds and the new payload does not
-  rm -f "${ROOT:?}/${PREFIX:?}/km-remote" "${ROOT:?}/${PREFIX:?}/README-km-remote.txt"
+  local component file
+  for component in tools docs; do
+    while IFS= read -r file; do
+      rm -f "${ROOT:?}/$file"
+    done < <(files_of "com.rrgmc.karaokemachine.$component" | grep -vxF "$(new_files "$component")")
+  done
 }
 new_all() { # <before|after: when Installer deletes> <0 or 1: is the remote offered here>
-  local t c
+  local id file bundle component
   script tools preinstall "$PREFIX"
   script docs preinstall "$PREFIX"
   if [ "$1" = before ]; then obsolete; fi
-  if [ "$2" -eq 1 ]; then
-    app "$DIST_REMOTE_NAME" "$DIST_REMOTE_ID" "$NEW"
-    script remote postinstall Applications
-  fi
-  app "KM Admin" com.karaokemachine.admin "$NEW"
-  mkdir -p "$ROOT/$PREFIX"
-  for t in "${PKG_TOOL_COMMANDS[@]}"; do program "$ROOT/$PREFIX/$t" "$t $NEW"; done
+  while IFS=$'\t' read -r id file bundle; do
+    case "$id" in com.rrgmc.karaokemachine.*) ;; *) continue ;; esac
+    [ -n "$bundle" ] || continue
+    if [ "$id" = com.rrgmc.karaokemachine.remote ] && [ "$2" -eq 0 ]; then continue; fi
+    file="${file#Applications/}"
+    replace_app "${file%.app/*}" "$bundle"
+  done < "$RELEASED_FILES"
+  if [ "$2" -eq 1 ]; then script remote postinstall Applications; fi
+  for component in tools docs; do
+    while IFS= read -r file; do
+      place "$file"
+      case "$file" in */km-*) program "$ROOT/$file" "${file##*/} $NEW" ;; esac
+    done < <(new_files "$component")
+  done
   uninstaller tools/platform/macos/uninstall.sh pkg "$PREFIX"
+  machine_command
   script tools postinstall "$PREFIX"
   script docs postinstall "$PREFIX"
   if [ "$1" = after ]; then obsolete; fi
-  for c in admin tools docs; do receipt "com.rrgmc.karaokemachine.$c" "$NEW"; done
-  if [ "$2" -eq 1 ]; then receipt com.rrgmc.karaokemachine.remote "$NEW"; fi
+  for id in $(cut -f 1 "$RELEASED_FILES" | grep '^com\.rrgmc\.karaokemachine\.' | sort -u); do
+    if [ "$id" = com.rrgmc.karaokemachine.remote ] && [ "$2" -eq 0 ]; then continue; fi
+    receipt "$id" "$NEW"
+  done
 }
 new_remote() {
-  local c
-  app "$DIST_REMOTE_NAME" "$DIST_REMOTE_ID" "$NEW"
+  local file
+  replace_app "$DIST_REMOTE_NAME" "$DIST_REMOTE_ID"
   script remote postinstall Applications
-  mkdir -p "$ROOT/$PAPERS"
+  while IFS= read -r file; do place "$file"; done < <(files_of com.rrgmc.km-remote.docs)
   uninstaller tools/platform/macos/uninstall-remote.sh pkg-remote "$PAPERS"
-  for c in app docs; do receipt "com.rrgmc.km-remote.$c" "$NEW"; done
+  for file in app docs; do receipt "com.rrgmc.km-remote.$file" "$NEW"; done
 }
 
 no_command() {
@@ -230,6 +351,13 @@ no_command() {
   absent "$ROOT/$PREFIX/km-remote"
   absent "$ROOT/$PREFIX/README-km-remote.txt"
   absent "$ROOT/$PREFIX/web-remote"
+}
+commands_are_new() {
+  local t
+  for t in "${PKG_TOOL_COMMANDS[@]}"; do
+    says "$("$ROOT/$PREFIX/$t")" "$t $NEW"
+    says "$(readlink "$ROOT/usr/local/bin/$t")" "/$PREFIX/$t"
+  done
 }
 others_untouched() {
   present "$ROOT/Applications/Another App.app"
@@ -269,10 +397,11 @@ for version in 14.0 15.6.1 "$(sw_vers -productVersion)"; do
     says "$(app_version)" "$NEW"
     says "$(receipt_version com.rrgmc.karaokemachine.remote)" "$NEW"
     no_command
-    says "$(readlink "$ROOT/usr/local/bin/km-pack")" "/$PREFIX/km-pack"
+    commands_are_new
     others_untouched
     remove_all
     absent "$ROOT/$APP_IN"
+    as_before
   done
 
   CASE="macOS $version, the remote alone over its 1.42.0"
@@ -282,6 +411,7 @@ for version in 14.0 15.6.1 "$(sw_vers -productVersion)"; do
   absent "$ROOT/usr/local/bin/km-remote"
   remove_remote
   absent "$ROOT/$APP_IN"
+  as_before
 
   CASE="macOS $version, both over both, the all-in-one removed first"
   disk "$version"; old_all; old_remote; new_all before 1; new_remote
@@ -290,6 +420,7 @@ for version in 14.0 15.6.1 "$(sw_vers -productVersion)"; do
   says "$(app_version)" "$NEW"
   remove_remote
   absent "$ROOT/$APP_IN"
+  as_before
 
   CASE="macOS $version, both over both, the remote removed first"
   disk "$version"; old_all; old_remote; new_remote; new_all after 1
@@ -297,6 +428,7 @@ for version in 14.0 15.6.1 "$(sw_vers -productVersion)"; do
   says "$(app_version)" "$NEW"
   remove_all
   absent "$ROOT/$APP_IN"
+  as_before
 
   CASE="macOS $version, the remote alone beside a 1.42.0 all-in-one"
   disk "$version"; old_all; new_remote
@@ -309,6 +441,7 @@ for version in 14.0 15.6.1 "$(sw_vers -productVersion)"; do
   no_command
   remove_all
   absent "$ROOT/$APP_IN"
+  as_before
 done
 
 for version in 11.0 13.7.8; do
@@ -316,10 +449,11 @@ for version in 11.0 13.7.8; do
     CASE="macOS $version, over the 1.42.0 all-in-one, deleting $when the scripts"
     disk "$version"; old_all; new_all "$when" 0
     says "$(app_version)" "$OLD"
+    old_app_whole
     says "$(receipt_version com.rrgmc.karaokemachine.remote)" "$OLD"
     says "$(command_says)" "km-remote $OLD"
     present "$ROOT/$PREFIX/web-remote/README-km-remote.txt"
-    says "$("$ROOT/$PREFIX/km-pack")" "km-pack $NEW"
+    commands_are_new
 
     CASE="macOS $version, a second update, deleting $when the scripts"
     new_all "$when" 0
@@ -339,6 +473,7 @@ for version in 11.0 13.7.8; do
     remove_all
     absent "$ROOT/$APP_IN"
     absent "$ROOT/usr/local/bin/km-remote"
+    as_before
   done
 
   CASE="macOS $version, the all-in-one over both"
@@ -348,6 +483,8 @@ for version in 11.0 13.7.8; do
   remove_all
   says "$(app_version)" "$OLD"
   says "$(receipt_version com.rrgmc.km-remote.app)" "$OLD"
+  old_app_whole
+  present "$ROOT/$PAPERS/uninstall.sh"
 
   CASE="macOS $version, the all-in-one beside a 1.42.0 remote alone"
   disk "$version"; old_remote; new_all before 0
