@@ -206,6 +206,26 @@ The cookies were all there after the older app was killed a few seconds after it
 WebKit both load their web engine for the answer, which is why a new app is never asked. An Apple app waits
 five seconds at most, and then opens without the cookies.
 
+**The update is tested over release 1.42.0 itself**, the last release whose app of this name was the
+web-based one. `tools/port/remote/android/update-test.sh` and `tools/port/remote/apple/update-test.sh` take
+its published files, set that app up through its own screens, and install the new app over it. Both then look
+for two folders with a song each, two singers, an access code, the machine's address, a language that the
+system does not have, and ⋯. Nothing was lost on Android 16 and 17 or on iOS 27.
+
+- **Android's two files get one throwaway key**, so the older app is the released code with another
+  signature. The test also refuses the permission of Android 17, starts without a network, and updates an
+  app that nobody ever opened.
+- **The released iOS app runs on a simulator after `vtool` changes the platform in its header.** Both run
+  arm64 code, and the release was built with an SDK that does not ask for a scene life cycle. The web-based
+  app searches the whole network, so the test inserts `loopback-only.c`, which shows it this computer only.
+- **Without a machine, the name comes from the preferences.** The session sends the singers once at the
+  start, also while no machine answers. Screens that waited for one showed an empty box for the name.
+
+**Somebody can go back to 1.42.0, and the favorites go along.** Measured with a native session and the
+web-based program in one folder, in turns: each one reads the folders, the songs and the address that the
+other wrote. What the older app's pages keep in cookies goes its own way. The takeover runs once, so a singer,
+a language, ⋯ or a code that somebody changes after going back does not reach the native app later.
+
 **The records are types of the crate's own.** `km-remote-flows` has no UniFFI in it, because the web
 pages link it. Every number is signed: neither Kotlin's lists nor SwiftUI's take an unsigned one.
 
