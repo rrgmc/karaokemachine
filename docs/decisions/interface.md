@@ -2987,6 +2987,19 @@ that a package builds, FFmpeg, the browser scripts, the font and the sound bank.
 platform, so a program can name a library that only another one has. CI fails when the file is not up
 to date, and `task licenses` writes it again.
 
+**Each native remote app has a list of its own**, because it contains neither the web pages with their
+scripts nor the machine's libraries, font and sounds. It opens under the version at the end of Setup, and
+over the Mac's Settings window. The texts are in the app, so the page works with no network.
+
+- **Cargo names the crates**, with the features that the app's build turns on.
+- **Gradle names what Maven puts in the Android app**, with the licenses that each library gives. The
+  result is `ports/remote-native/android/libraries.txt`. The unit tests and a release build fail when
+  it is old, and `licenses.py` fails for a license that it has no text for.
+- **Two libraries contain code that their own entry does not name**: libffi is in JNA, and libyuv is in
+  CameraX. `licenses.py` names both. JNA offers two licenses, and is used under Apache 2.0.
+- **UniFFI is under the MPL 2.0**, which asks for a link to its source. The link stands over its text.
+- **The Apple app links no package but the Rust library.** `licenses.py` fails when its project names one.
+
 ## The machine and the remote link to the privacy policy
 
 Google Play asks for the privacy policy inside the app, not only on the store page. Both programs

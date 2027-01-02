@@ -167,6 +167,7 @@ const ALL_MESSAGE_IDS: &[&str] = &[
     "native-access-level",
     "native-singer-add",
     "native-camera-hold",
+    "native-licenses-about",
     // Said by `km_remote_flows::settings`.
     "access-code-wrong",
     // Composed in Rust, because each puts a value or a count into a sentence.
@@ -268,7 +269,7 @@ const ALL_MESSAGE_IDS: &[&str] = &[
     "machine-copy-current",
     "machine-copy-imported",
     "machine-copy-not-answering",
-    // The newer-release card's sentences, which `handlers::updates_view` composes.
+    // The newer-release card's sentences, which `km_remote_flows::updates` composes.
     "updates-found",
     "updates-download",
     "updates-failed",

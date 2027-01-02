@@ -38,6 +38,7 @@ use km_remote_flows::sentences::song_count;
 use km_remote_flows::settings::{CodeAnswer, choose_packages};
 use km_remote_flows::sharing::{CodeReading, FolderCode, MergeAnswer, folder_sentence, read_code};
 use km_remote_flows::singers::Naming;
+use km_remote_flows::updates::UpdatesCard;
 use km_songcode::SongCode;
 use serde::Deserialize;
 use sm_locale::Locale;
@@ -705,62 +706,11 @@ pub async fn setup_licenses(State(state): State<Remote>, headers: HeaderMap) -> 
 
 /// The card, from what the checker knows.
 fn updates_view(state: &Remote, locale: Locale) -> views::UpdatesCard {
-    let Some(checker) = &state.updates else {
-        return views::UpdatesCard::default();
-    };
-    let status = checker.status();
-    let words = crate::words::messages(locale);
-    let found = status
-        .available
+    let card = state
+        .updates
         .as_ref()
-        .map(|release| {
-            words
-                .msg_with(
-                    "updates-found",
-                    &[("version", release.version.clone().into())],
-                )
-                .into_owned()
-        })
-        .unwrap_or_default();
-    let download_label = status
-        .available
-        .as_ref()
-        .and_then(|release| release.download.as_ref())
-        .map(|file| {
-            words
-                .msg_with("updates-download", &[("name", file.name.clone().into())])
-                .into_owned()
-        })
-        .unwrap_or_default();
-    let checked_on = status.last_check.map(|at| {
-        let date = time::OffsetDateTime::from(at).date();
-        let date = format!(
-            "{:04}-{:02}-{:02}",
-            date.year(),
-            u8::from(date.month()),
-            date.day()
-        );
-        words
-            .msg_with("updates-checked-on", &[("date", date.into())])
-            .into_owned()
-    });
-    views::UpdatesCard {
-        present: true,
-        automatic: status.automatic,
-        declined: status.declined,
-        checking: status.checking,
-        // The checker's own sentence is English; the card says it in the page's language.
-        failed: matches!(status.last, km_updates::Last::Failed(_))
-            .then(|| words.msg("updates-failed").into_owned()),
-        up_to_date: status.last == km_updates::Last::UpToDate,
-        current: words
-            .msg_with("updates-current", &[("version", status.current.into())])
-            .into_owned(),
-        checked_on,
-        release: status.available,
-        found,
-        download_label,
-    }
+        .map(|checker| UpdatesCard::of(checker.status(), locale));
+    views::UpdatesCard { card }
 }
 
 /// `GET /setup/updates` — the card again, which is how a running check's card refreshes itself.

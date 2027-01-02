@@ -2,6 +2,7 @@ package com.rrgmc.karaokemachine.remotenative.machine
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -43,10 +44,11 @@ fun LanguageSection() {
     }
 }
 
-/** The end of Setup: the version, for somebody who reports a fault, and the privacy policy in the browser. */
+/** The end of Setup: the version, for somebody who reports a fault, the licenses, and the privacy policy. */
 @Composable
 fun VersionLine() = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-    val words = LocalStore.current.words
+    val store = LocalStore.current
+    val words = store.words
     val links = LocalUriHandler.current
     val context = LocalContext.current
     val version = remember(context) { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
@@ -56,5 +58,8 @@ fun VersionLine() = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
     }
     // The address is a text of the catalog: each language has its own page.
     val policy = words("privacy-url")
-    RemoteButton(words("privacy-link"), { links.openUri(policy) }, kind = ButtonKind.Plain)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        RemoteButton(words("licenses-link"), store.licenses::open, kind = ButtonKind.Plain)
+        RemoteButton(words("privacy-link"), { links.openUri(policy) }, kind = ButtonKind.Plain)
+    }
 }

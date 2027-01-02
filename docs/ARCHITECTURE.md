@@ -198,7 +198,7 @@ crates/
     km-updates/            # whether a newer release is out: the daily thread, Check now and
                            # update-check.json, around the shared update-check crate. Notifies,
                            # never installs. The machine and the installed remote take it.
-    km-licenses/           # the license texts of what is in the machine and the remote, for the
+    km-licenses/           # the license texts of what is in the machine and the remotes, for the
                            # Licenses page of each. `tools/dev/licenses.py` collects them.
     km-tray/               # an icon in the OS icon bar. Takes no `tao`: the caller owns the event
                            # loop and passes a closure, so this is not a second window library.

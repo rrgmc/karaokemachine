@@ -23,33 +23,6 @@ use crate::{Config, Core};
 /// different one by accident.
 pub const DEFAULT_PORT: u16 = 8179;
 
-/// Whether the store that installed this program updates it, for the host that decides
-/// [`Config::update_check`].
-pub use km_updates::updated_by_store;
-
-/// The installed remote's update check, started.
-///
-/// **The release page, never a file.** `update.json` maps one download per platform, and that is
-/// the machine's; the remote's own carrier sits beside it on the page. **The switch is kept in the
-/// bookkeeping file**, because this remote's preferences are cookies, one set per browser, and a
-/// daily check is a fact about the installation rather than about a browser. On until somebody turns
-/// it off, as the decision `The machine and the remote say when a newer release is out` says.
-fn update_checker(data_dir: &std::path::Path) -> km_updates::Checker {
-    let checker = km_updates::Checker::new(km_updates::Config {
-        app: "km-remote".to_owned(),
-        version: env!("CARGO_PKG_VERSION").to_owned(),
-        data_dir: data_dir.to_path_buf(),
-        automatic: true,
-        keeps_switch: true,
-        downloads: km_updates::Downloads::ReleasePage,
-        manifest_url: km_updates::manifest_url(),
-        // A copy that a store updates never gets this far: `Config::update_check` is off for it.
-        from_store: false,
-    });
-    checker.start();
-    checker
-}
-
 /// A shutdown somebody can ask for from elsewhere.
 ///
 /// Clone it and hand one half to whatever can ask — a window's close button, an Activity's
@@ -169,7 +142,11 @@ impl Server {
         // `Capabilities::connection` is what its templates read to know that.
         .with_connect(core.connect());
         if update_check {
-            remote = remote.with_updates(update_checker(&core.opened().data_dir));
+            // A copy that a store updates never gets this far: `Config::update_check` is off for it.
+            let checker =
+                crate::updates::checker(&core.opened().data_dir, km_updates::manifest_url(), false);
+            checker.start();
+            remote = remote.with_updates(checker);
         }
 
         let opened = core.opened().clone();

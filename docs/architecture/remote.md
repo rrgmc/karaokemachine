@@ -591,8 +591,9 @@ an app cannot argue over a fixed port; it is also why `Bound::url()` is the loop
 bound address formatted, since `0.0.0.0:8179` is a fine thing to bind and not a thing anything can
 connect to.
 
-**A native app holds a `Core` and builds without `pages`.** Then `km-remote-pages`, `askama` and
-`km-updates` are not in the tree. `axum` still is, because `km-api` holds the DTOs and the machine's own
+**A native app holds a `Core` and builds without `pages`.** Then `km-remote-pages` and `askama` are not
+in the tree. The feature `updates` alone brings `km-updates`, whose checker starts when somebody follows
+the session. `axum` still is, because `km-api` holds the DTOs and the machine's own
 server in one crate. It costs compile time and nothing in the app: in a release library for
 `aarch64-apple-ios` that opens a `Core`, the linker kept 1 KB of it out of 5.3 MB, and none of
 `km-api`'s routes, handlers or server.

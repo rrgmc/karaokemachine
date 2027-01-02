@@ -1,12 +1,16 @@
 //! The licenses of the application, and of the libraries, fonts and sounds in it.
 //!
 //! Most of them ask that their text goes with every copy, and an app from a store has no folder to
-//! put them in. The machine's page for its owner and the remote's Setup tab each have a page that
-//! shows them. `tools/dev/licenses.py` collects the texts, and CI checks that they are up to date.
+//! put them in. The machine's page for its owner, the remote's Setup tab and the native remote apps
+//! each have a page that shows them. `tools/dev/licenses.py` collects the texts, and CI checks that they are up to date.
 
-/// The texts of others: parts divided by [`SEPARATOR`], each a line of names, an empty line and the
+/// The texts of others in the machine and in the remote with web pages: parts divided by [`SEPARATOR`], each a line of names, an empty line and the
 /// text.
 const OTHERS: &str = include_str!("../texts/licenses.txt");
+/// The same, for the native remote app on Android.
+const REMOTE_ANDROID: &str = include_str!("../texts/remote-android.txt");
+/// The same, for the native remote app on iOS and macOS.
+const REMOTE_APPLE: &str = include_str!("../texts/remote-apple.txt");
 const SEPARATOR: &str = "\n\n%%\n\n";
 const MIT: &str = include_str!("../../../../LICENSE-MIT");
 const APACHE: &str = include_str!("../../../../LICENSE-APACHE");
@@ -26,21 +30,34 @@ pub struct License {
     pub text: String,
 }
 
-/// Every license, the application's own first.
+/// Every license of the machine and of the remote with web pages, the application's own first.
 pub fn all() -> Vec<License> {
+    with_own(OTHERS)
+}
+
+/// Every license of the native remote app on Android, the application's own first.
+pub fn native_remote_android() -> Vec<License> {
+    with_own(REMOTE_ANDROID)
+}
+
+/// Every license of the native remote app on iOS and macOS, the application's own first.
+pub fn native_remote_apple() -> Vec<License> {
+    with_own(REMOTE_APPLE)
+}
+
+fn with_own(list: &'static str) -> Vec<License> {
     [
         ("KaraokeMachine (MIT)", MIT),
         ("KaraokeMachine (Apache 2.0)", APACHE),
     ]
     .into_iter()
-    .chain(others())
+    .chain(others(list))
     .map(|(names, text)| license(names, text))
     .collect()
 }
 
-fn others() -> impl Iterator<Item = (&'static str, &'static str)> {
-    OTHERS
-        .split(SEPARATOR)
+fn others(list: &'static str) -> impl Iterator<Item = (&'static str, &'static str)> {
+    list.split(SEPARATOR)
         .filter_map(|part| part.split_once("\n\n"))
 }
 
@@ -94,16 +111,47 @@ mod tests {
 
     #[test]
     fn every_part_has_names_and_a_text() {
-        assert_eq!(others().count(), OTHERS.split(SEPARATOR).count());
-        for (names, text) in others() {
-            assert!(!names.is_empty() && !names.contains('\n'), "{names}");
-            assert!(text.trim().len() > 100, "{names}");
+        for list in [OTHERS, REMOTE_ANDROID, REMOTE_APPLE] {
+            assert_eq!(others(list).count(), list.split(SEPARATOR).count());
+            for (names, text) in others(list) {
+                assert!(!names.is_empty() && !names.contains('\n'), "{names}");
+                assert!(text.trim().len() > 100, "{names}");
+            }
         }
     }
 
     #[test]
+    fn each_native_app_names_what_is_in_it() {
+        let names = |list| -> Vec<&str> { others(list).flat_map(|(n, _)| n.split(", ")).collect() };
+        let (android, apple) = (names(REMOTE_ANDROID), names(REMOTE_APPLE));
+        for name in [
+            "Jetpack Compose",
+            "Material 3",
+            "CameraX",
+            "AndroidX",
+            "Kotlin",
+            "Kotlin coroutines",
+            "ZXing",
+            "JNA",
+            "libffi",
+            "libyuv",
+        ] {
+            assert!(android.contains(&name) && !apple.contains(&name), "{name}");
+        }
+        for name in ["uniffi", "rusqlite", "Rust standard library"] {
+            assert!(android.contains(&name) && apple.contains(&name), "{name}");
+        }
+        for name in ["htmx", "FFmpeg", "DejaVu Sans (font)"] {
+            assert!(!android.contains(&name) && !apple.contains(&name), "{name}");
+        }
+        assert_eq!(native_remote_apple()[0].title, "KaraokeMachine (MIT)");
+    }
+
+    #[test]
     fn what_cargo_does_not_know_is_there() {
-        let names: Vec<&str> = others().flat_map(|(names, _)| names.split(", ")).collect();
+        let names: Vec<&str> = others(OTHERS)
+            .flat_map(|(names, _)| names.split(", "))
+            .collect();
         for name in [
             "SDL",
             "FreeType",

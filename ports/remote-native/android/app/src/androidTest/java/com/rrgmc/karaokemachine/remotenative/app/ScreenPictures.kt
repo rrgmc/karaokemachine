@@ -207,6 +207,25 @@ class ScreenPictures {
         save("backup-done")
     }
 
+    /** A newer release is out, and the licenses are open. */
+    @Test
+    fun theEndOfSetup() {
+        val store = RemoteStore(Dispatchers.Main.immediate) { Wording(bench.words) }
+        bench.show {
+            LaunchedEffect(Unit) { Stage.Evening.open(store, FakeSession(bench.words)) }
+            RootView(store)
+        }
+        compose.waitUntil(20_000) { store.tab == AppTab.Host }
+        tab("tab-setup")
+        compose.onNodeWithText(word("privacy-link")).performScrollTo()
+        save("setup-updates")
+        press("licenses-link")
+        compose.waitUntil(20_000) { store.licenses.licenses.isNotEmpty() }
+        save("licenses")
+        compose.runOnUiThread { store.licenses.open(store.licenses.licenses.first { "JNA" in it.names.orEmpty() }) }
+        save("license")
+    }
+
     @Test
     fun theMadeUpMoments() = Stage.entries.forEach { stage ->
         val store = RemoteStore(Dispatchers.Main.immediate) { Wording(bench.words) }

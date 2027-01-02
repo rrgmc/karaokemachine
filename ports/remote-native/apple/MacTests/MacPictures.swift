@@ -71,6 +71,21 @@ final class MacPictures: XCTestCase {
             settings.close()
         }
 
+        // The Settings window shows it after a scroll.
+        let size = CGSize(width: MacSettings.size.width, height: 300)
+        let about = MacWindow(
+            AboutSection(store: app.store).padding(20).frame(width: size.width, height: size.height, alignment: .top)
+                .background(Color(.screen)).environment(app.store),
+            size: size, isDark: isDark)
+        await about.settle(.milliseconds(700))
+        try write(about, "macos-settings-about-\(look)")
+        about.close()
+        let licenses = MacWindow(
+            LicensesSheet().environment(app.store).tint(Color(.action)), size: LicensesSheet.size, isDark: isDark)
+        await licenses.settle(.seconds(1))
+        try write(licenses, "macos-licenses-\(look)")
+        licenses.close()
+
         // A Mac with no camera says so, and still takes a code that is pasted. Not kept: `register` lasts as
         // long as the tests.
         UserDefaults.standard.register(defaults: ["camera": "missing"])
@@ -118,6 +133,7 @@ struct Evening {
         let session = FakeSession()
         session.languages = [language]
         session.isCopied = true
+        session.updatesCard = Samples.updates()
         session.choices = [FolderChoice(id: 1, name: "Duets", holds: true, songs: 4)]
         session.reader = { Samples.library($0, language) }
         let app = MacModel(store: RemoteStore(languages: [language]))

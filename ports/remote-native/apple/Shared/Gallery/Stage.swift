@@ -6,6 +6,8 @@ import SwiftUI
 /// opens one, and `UITests/ScreenPictures.swift` saves a picture of each.
 enum Stage: String, CaseIterable {
     case looking, none, several, denied, copying, failed, lost, songs, songsAway
+    /// A newer release is out, on the Setup tab.
+    case newer
 
     @MainActor fileprivate func open(_ store: RemoteStore) async {
         let session = FakeSession()
@@ -31,6 +33,11 @@ enum Stage: String, CaseIterable {
             session.isCopied = true
             session.reader = { Samples.library($0, "en") }
             session.showsExtras = self == .songsAway
+        case .newer:
+            session.isCopied = true
+            session.updatesCard = Samples.updates()
+            session.found = session.updatesCard
+            store.tab = .setup
         case .lost:
             session.isCopied = true
             session.held = Connection(
@@ -41,6 +48,7 @@ enum Stage: String, CaseIterable {
         await store.open { session }
         switch self {
         case .looking, .none, .several, .denied: break
+        case .newer: await session.tell(.connection(connection: home))
         case .lost:
             // It was there a moment ago, so the store holds a song and a queue that it must not show.
             let away = session.held

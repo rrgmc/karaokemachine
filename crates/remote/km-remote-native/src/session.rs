@@ -29,7 +29,7 @@ use crate::records::{
     FolderPicker, FoundMachine, HostAnswer, HostLists, ListPlace, MachineAnswer, MachineCard,
     MergeAnswer, MySongs, NamingAnswer, NowCard, PhoneSingers, Position, QueueAnswer, QueueMove,
     QueueRow, RequestChange, RestoreAnswer, Said, SingerChange, SongAction, SongAnswer, SongRow,
-    WaitingSong, WithdrawAnswer, from_count, from_id,
+    UpdatesCard, WaitingSong, WithdrawAnswer, from_count, from_id,
 };
 use crate::takeover::WebRemote;
 use crate::updates::{Outbox, SessionListener, Update};
@@ -38,6 +38,9 @@ use crate::words::{Words, locale_for};
 /// How long closing waits for work that cannot be interrupted. A look over the subnet is the
 /// longest, and ends by itself after six seconds.
 const CLOSING: Duration = Duration::from_secs(8);
+
+/// How often a call looks whether a check for a newer release is over.
+const CHECKING: Duration = Duration::from_millis(50);
 
 /// What an app says when it opens the session.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
@@ -55,6 +58,10 @@ pub struct SessionConfig {
     /// [`web_remote_waits`](crate::web_remote_waits). It is ignored on every later start.
     #[uniffi(default = None)]
     pub web_remote: Option<WebRemote>,
+    /// The name of the program that installed this app, as Android gives it. With a store that
+    /// updates the app itself, the session never looks for a newer release.
+    #[uniffi(default = None)]
+    pub installer: Option<String>,
 }
 
 /// The remote: the song list, the favorites, the machine and this phone's preferences.
@@ -126,6 +133,8 @@ struct Shared {
     /// Held during a press on the player or on the queue. Most presses count from what the machine
     /// has, such as one semitone up, and two of them at once would count from the same place.
     pressing: AsyncMutex<()>,
+    /// The check for a newer release, which runs on a thread of its own.
+    updates: km_updates::Checker,
 }
 
 /// What the screens were last told, without the words, so that another language can say it again.
@@ -178,6 +187,7 @@ impl Session {
             let _entered = runtime.enter();
             shared.core.follow(Follower(Arc::clone(&shared)));
             shared.core.start();
+            shared.updates.start();
             runtime.spawn(Arc::clone(&shared).tell_people());
             runtime.spawn(Arc::clone(&shared).tell_copying());
         }
@@ -794,6 +804,49 @@ impl Session {
         .await
     }
 
+    // -- A newer release -------------------------------------------------------------------------
+
+    /// What Setup says about newer releases of this app, or nothing to draw when a store updates it.
+    /// It asks nobody. Call it when Setup opens.
+    pub fn updates(&self) -> Option<UpdatesCard> {
+        self.shared.updates_card()
+    }
+
+    /// Looks for a newer release now, whatever the switch says. It answers when that is over, which
+    /// takes seconds without the internet.
+    pub async fn check_for_updates(&self) -> Result<Option<UpdatesCard>, SessionError> {
+        self.call(|shared| async move {
+            // The daily check says nothing when it fails, so it is no answer to somebody who waits.
+            shared.checked().await;
+            match shared.updates.check_now() {
+                Ok(()) => shared.checked().await,
+                Err(why) => tracing::debug!(%why, "check now did not start"),
+            }
+            Ok(shared.updates_card())
+        })
+        .await
+    }
+
+    /// Turns the daily check on or off.
+    pub async fn check_daily(&self, on: bool) -> Result<Option<UpdatesCard>, SessionError> {
+        self.call(move |shared| async move {
+            shared.updates.set_automatic(on);
+            Ok(shared.updates_card())
+        })
+        .await
+    }
+
+    /// Says nothing more about a version, until a newer one is out.
+    pub async fn skip_version(&self, version: String) -> Result<Option<UpdatesCard>, SessionError> {
+        self.call(move |shared| async move {
+            if let Err(why) = shared.updates.skip(&version) {
+                tracing::debug!(%why, "not a version to skip");
+            }
+            Ok(shared.updates_card())
+        })
+        .await
+    }
+
     // -- Words and choices ---------------------------------------------------------------------
 
     /// The words, in the session's language. Ask again after [`Self::set_language`].
@@ -829,12 +882,26 @@ impl Session {
         config: SessionConfig,
         locator: Arc<dyn Locator>,
     ) -> Result<Arc<Self>, SessionError> {
+        Self::open_from(config, locator, km_updates::manifest_url()).await
+    }
+
+    /// [`Self::open_with`], with the address of the file that names the newest release.
+    pub async fn open_from(
+        config: SessionConfig,
+        locator: Arc<dyn Locator>,
+        manifest_url: String,
+    ) -> Result<Arc<Self>, SessionError> {
         crate::log::install();
         let locale = locale_for(None, &config.languages);
         let engine = Engine::new().map_err(|error| {
             tracing::error!(%error, "could not start the runtime");
             SessionError::broken(locale)
         })?;
+        let updates = km_remote_core::updates::checker(
+            config.data_folder.as_ref(),
+            manifest_url,
+            km_remote_core::updates::updated_by_store(config.installer.as_deref()),
+        );
         let opening = engine.runtime().spawn(async move {
             std::fs::create_dir_all(&config.data_folder)?;
             // Before the core, which reads the machine's address that this may write down.
@@ -877,6 +944,7 @@ impl Session {
                 people: Notify::new(),
                 choosing: AsyncMutex::default(),
                 pressing: AsyncMutex::default(),
+                updates,
             }),
             engine: Mutex::new(Some(engine)),
         }))
@@ -919,6 +987,21 @@ impl Session {
 }
 
 impl Shared {
+    fn updates_card(&self) -> Option<UpdatesCard> {
+        let status = self.updates.status();
+        status.supported.then(|| {
+            let locale = self.preferences.locale();
+            km_remote_flows::updates::UpdatesCard::of(status, locale).into()
+        })
+    }
+
+    /// Waits until no check for a newer release runs.
+    async fn checked(&self) {
+        while self.updates.status().checking {
+            tokio::time::sleep(CHECKING).await;
+        }
+    }
+
     fn latest(&self) -> MutexGuard<'_, Latest> {
         self.latest
             .lock()
@@ -1212,6 +1295,7 @@ mod tests {
                 languages: Vec::new(),
                 machine: None,
                 web_remote: None,
+                installer: None,
             },
             Arc::new(NoLocator),
         )

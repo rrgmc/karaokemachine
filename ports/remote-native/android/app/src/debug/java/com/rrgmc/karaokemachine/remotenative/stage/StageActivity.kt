@@ -85,6 +85,7 @@ enum class Stage(val open: suspend (RemoteStore, FakeSession) -> Unit) {
     /** A host whose machine kept the last evening, on the Host tab. */
     Evening({ store, session ->
         session.isCopied = true
+        session.updates = Made.updates()
         session.reader = { Made.browse(listOf(Made.song(1001, "Paper Lanterns"), Made.song(1002, "Glass Harbor"))) }
         store.open { session }
         session.tellAnEvening(Made.evening(kept = true))

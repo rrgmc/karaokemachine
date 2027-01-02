@@ -26,7 +26,9 @@ import com.rrgmc.karaokemachine.remotenative.core.Update
 import com.rrgmc.karaokemachine.remotenative.core.WaitingSong
 import com.rrgmc.karaokemachine.remotenative.favorites.FavoritesModel
 import com.rrgmc.karaokemachine.remotenative.host.HostModel
+import com.rrgmc.karaokemachine.remotenative.machine.LicensesModel
 import com.rrgmc.karaokemachine.remotenative.machine.MachineModel
+import com.rrgmc.karaokemachine.remotenative.machine.UpdatesModel
 import com.rrgmc.karaokemachine.remotenative.pieces.MachineGap
 import com.rrgmc.karaokemachine.remotenative.pieces.Notice
 import com.rrgmc.karaokemachine.remotenative.pieces.RowAnswer
@@ -156,6 +158,8 @@ class RemoteStore(
     val machine = MachineModel(this)
     val favorites = FavoritesModel(this)
     val hosting = HostModel(this)
+    val updates = UpdatesModel(this)
+    val licenses = LicensesModel()
     private var isAway = false
 
     /** The last sentence, until it was shown. [noticeCount] tells two equal ones apart. */

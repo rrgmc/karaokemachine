@@ -31,7 +31,9 @@ default = ["mdns", "pages"]
 #
 # `cargo km-lint-no-pages` and `cargo km-test-no-pages` build the crate without it. A workspace build
 # cannot: cargo joins the features every member asks for, and the current remote asks for this one.
-pages = ["dep:km-remote-pages", "dep:km-updates", "dep:axum"]
+pages = ["dep:km-remote-pages", "dep:axum", "updates"]
+# The daily check for a newer release, which every installed remote has.
+updates = ["dep:km-updates"]
 # Finding a machine without anybody typing an address.
 #
 # **Default-on and separable**, and what the separability buys is the `Mdns` *implementation* rather
@@ -66,7 +68,7 @@ sweep = ["dep:if-addrs"]
 km-remote-pages = { workspace = true, optional = true }
 # The traits this crate implements, the types in their signatures, and the feed of updates.
 km-remote-flows = { workspace = true }
-# The daily check for a newer release, which an installed remote runs and hands to the pages.
+# The daily check for a newer release. Optional; see the `updates` feature.
 km-updates = { workspace = true, optional = true }
 # The DTOs on the wire, parsed rather than re-described. See the header of `km-api`'s `dto` module.
 km-api = { workspace = true }

@@ -2572,7 +2572,6 @@ The entries above describe the web pages. The native remote follows them except 
 | A seat handed to a phone says nothing more | A notice says which name the guest types on the other phone | The next step is on a phone that the host does not hold |
 | *All of the above* in the line about the access level | A sentence that names what the phone may do | One level stands alone on the screen, with nothing above it |
 | [A person can hide a package](#a-person-hides-a-package-from-their-own-song-list) | Every package is shown, and there is no such choice | It is one more list to understand, and it complicates the app more than it helps. The search finds a song with every package in it |
-| Setup shows a card for a newer release | It shows none | The trial has no releases |
 | Setup is a tab | On the Mac it is the Settings window | That is where every Mac app has its settings |
 
 **The icons and the colors are generated.** `cargo km-native-assets` writes them for Xcode and Gradle

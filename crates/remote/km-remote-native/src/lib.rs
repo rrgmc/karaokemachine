@@ -77,6 +77,15 @@
 //! - **An action that began always finishes**, also when the screen that asked is gone and its Swift
 //!   task or Kotlin scope was canceled.
 //!
+//! # A newer version
+//!
+//! The session checks once a day for a newer release, by the rules of the web-based remote, and
+//! [`Session::updates`] is what Setup shows. **An app from a store that updates it has none of this**:
+//! the app passes the name of its installer in [`SessionConfig::installer`], and the session then asks
+//! nobody and answers with nothing to draw.
+//!
+//! [`licenses`] are the texts for the Licenses page. They need no session.
+//!
 //! # Words
 //!
 //! What a call returns is in the reader's language already. The labels of the app itself come from
@@ -100,6 +109,7 @@
 //! With neither, a machine is found by its address alone, which is what the tests do.
 
 mod error;
+mod licenses;
 mod log;
 mod preferences;
 mod records;
@@ -113,6 +123,7 @@ use std::sync::{Arc, OnceLock};
 use km_remote_core::find::Locator;
 
 pub use error::{FaultKind, SessionError};
+pub use licenses::{License, licenses};
 pub use records::*;
 pub use session::{Session, SessionConfig};
 pub use takeover::{WebCookie, WebRemote, web_remote_waits};

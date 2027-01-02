@@ -14,6 +14,7 @@ import com.rrgmc.karaokemachine.remotenative.core.ListPlace
 import com.rrgmc.karaokemachine.remotenative.core.MachineAnswer
 import com.rrgmc.karaokemachine.remotenative.core.MachineCard
 import com.rrgmc.karaokemachine.remotenative.core.NamingAnswer
+import com.rrgmc.karaokemachine.remotenative.core.NewerVersion
 import com.rrgmc.karaokemachine.remotenative.core.PhoneSingers
 import com.rrgmc.karaokemachine.remotenative.core.QueueAnswer
 import com.rrgmc.karaokemachine.remotenative.core.QueueMove
@@ -27,6 +28,7 @@ import com.rrgmc.karaokemachine.remotenative.core.SongAction
 import com.rrgmc.karaokemachine.remotenative.core.SongAnswer
 import com.rrgmc.karaokemachine.remotenative.core.TagChoice
 import com.rrgmc.karaokemachine.remotenative.core.Update
+import com.rrgmc.karaokemachine.remotenative.core.UpdatesCard
 import com.rrgmc.karaokemachine.remotenative.core.Words
 import java.lang.reflect.Proxy
 import kotlinx.coroutines.awaitCancellation
@@ -67,6 +69,12 @@ open class FakeSession(private val words: Words) : SessionInterface by unwritten
     var hosted: suspend (HostPress) -> HostAnswer = { error("no answer to $it") }
     var hostFound: suspend (String) -> List<SongRecord> = { error("no answer to a host's search") }
     var hostAdded: suspend (Int, String) -> Said = { _, _ -> error("no answer to a host's song") }
+
+    /** What Setup says about newer releases. None as in an app from Google Play. */
+    var updates: UpdatesCard? = null
+
+    /** What a check finds. Without one, it never ends. */
+    var checked: (() -> UpdatesCard)? = null
 
     /** The language that somebody chose. */
     var language: String? = null
@@ -145,6 +153,20 @@ open class FakeSession(private val words: Words) : SessionInterface by unwritten
         language = tag
     }
 
+    override fun updates() = updates
+    override suspend fun checkForUpdates(): UpdatesCard? {
+        updates = checked?.invoke() ?: awaitCancellation()
+        return updates
+    }
+    override suspend fun checkDaily(on: Boolean): UpdatesCard? {
+        updates = updates?.copy(automatic = on)
+        return updates
+    }
+    override suspend fun skipVersion(version: String): UpdatesCard? {
+        updates = updates?.copy(newer = null)
+        return updates
+    }
+
     private suspend fun answer() = machineAnswer?.invoke() ?: awaitCancellation()
 }
 
@@ -179,6 +201,19 @@ object Made {
         tagChoices = tags,
         offersInitials = true,
         packageProblems = emptyList(),
+    )
+
+    /** What Setup says with a newer release out, or without one. */
+    fun updates(newer: Boolean = true) = UpdatesCard(
+        automatic = true,
+        declined = false,
+        outcome = null,
+        checkedOn = if (newer) "Last checked on 2026-12-10." else null,
+        newer = if (newer) {
+            NewerVersion("9.0.0", "Version 9.0.0 is out.", "https://example.invalid/tag/v9.0.0")
+        } else {
+            null
+        },
     )
 
     fun song(number: Int, title: String) =
