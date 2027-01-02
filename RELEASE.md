@@ -56,11 +56,19 @@ move.
 
 ## 4. Prove the tree
 
+**CI runs clippy and the tests, so a release does not run `task check` here.** Look at the newest CI run
+on `master` first: it tested the code that this release holds, and a failure there stops the release.
+The release's own pull request builds nothing, because it changes only version numbers and prose. CI
+runs everything again on the tag in step 6, and a failure there stops the release too. While CI is
+paused, nothing is tested before the tag, so run `task check` here.
+
+The checks that compile nothing always run before the push:
+
 ```sh
-task check
+task lint:local lint:pin lint:version lint:sdl lint:modes lint:mdns lint:cargo lint:labels lint:ci lint:changelog fmt:check
 ```
 
-**A failure stops the release.** Nothing below is worth doing over a tree that does not pass.
+CI does not fetch the instrument bank, so this runs here:
 
 ```sh
 task release:bank
