@@ -168,6 +168,10 @@ to find.
 Everything in `ci.yml` starts on every pull request, every push to `master`, a Sunday schedule and on
 request. `CI ok` fails when any job failed, and passes when the rest passed or skipped.
 
+**CI can be paused**, with the Actions variable `CI_PAUSED` set to `on`. A pull request then starts no
+job and merges untested, so run the checks yourself and say in the pull request which ones, and on
+which system. A release and a run started by hand still test everything.
+
 | Job | Runs on | Checks | Skips when |
 |---|---|---|---|
 | `guards` | ubuntu | every text check `task check` runs, shellcheck, fmt for both workspaces | never |

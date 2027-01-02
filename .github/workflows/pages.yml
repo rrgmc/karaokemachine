@@ -47,7 +47,8 @@ jobs:
   build:
     name: build the page
     runs-on: ubuntu-latest
-    if: github.repository == 'rrgmc/karaokemachine'
+    # Not while CI is paused; see `ci.yml`. A dispatch publishes what the pause held back.
+    if: github.repository == 'rrgmc/karaokemachine' && (vars.CI_PAUSED != 'on' || github.event_name == 'workflow_dispatch')
 
     steps:
       - uses: actions/checkout@v7
