@@ -10,9 +10,13 @@
 //! can put it in the executable, and nobody should need a Rust toolchain to build an APK. Rendering
 //! is deterministic, so regenerating produces byte-identical files and re-running this is not a diff.
 //!
-//! **Three layers: shards, plate, monogram.** Angular bands of color fill the tile, a near-black
+//! **Three layers: bands, plate, monogram.** Curved bands of color fill the tile, a near-black
 //! square sits over them, and `KM` stands on the square — the K in the theme's near-white, the M in
 //! the hue that names the program.
+//!
+//! **Light falls on all three from above.** Each band shades the one behind it, the plate shades the
+//! bands and catches light along its top edge, and every letter is a little brighter at its top. The
+//! shading needs pixels to be seen, so [`SMALL_UP_TO`] and below are drawn flat.
 //!
 //! **The M is colored because the wordmark colors it.** `site/index.html` sets the name as
 //! `Karaoke<span>Machine</span>` and `site/style.css` gives that span the amber. The machine's icon
@@ -25,7 +29,7 @@
 //! was tried in between (a singer, microphone at a lifted chin) and rejected: it read at 48 pixels
 //! and up and was a smudge below that, where a two-letter monogram is still two letters.
 //!
-//! **One drawing, three palettes.** Each program's shards *lead* with its own hue — the machine
+//! **One drawing, three palettes.** Each program's bands *lead* with its own hue — the machine
 //! with the theme's sung-lyric amber, the package builder with the accent blue, the offline remote
 //! with the second accent green — over the same violet and magenta, which is what holds the three
 //! together as one product. See [`machine_lead`], [`builder_lead`] and [`remote_lead`]. It means
@@ -39,10 +43,10 @@
 //! **The ground is tinted per mark rather than shared.** A shared ground is right while the mark is
 //! a colored glyph on a wash — the glyph carries the difference and a second wash would be a second
 //! design. It is not right for two letters, one of which is the same near-white in all three: the
-//! color has to reach further than one letter, and the shards are where it goes.
+//! color has to reach further than one letter, and the bands are where it goes.
 //!
 //! **Every color comes from [`Theme`]**, and none of them is new: the leads are `lyric_sung`,
-//! `accent` and `accent_alt`, the supporting shards are `icon_ground` and `icon_glow`, the plate is
+//! `accent` and `accent_alt`, the supporting bands are `icon_ground` and `icon_glow`, the plate is
 //! `background` and the K is `lyric_pending`. `background` as the *plate* does not fold the icons'
 //! ground back into the television's — see [`Theme::icon_ground`], which the darkest band is still
 //! derived from. The plate is a dark **object** sitting on a lit ground, and a television's
@@ -54,11 +58,13 @@
 //! antialiasing from one sample per pixel, which is what keeps a 16-pixel icon crisp instead of
 //! soft.
 //!
-//! **One drawing at every size, at nominal weight.** This is the file's oldest lesson, so do not
+//! **The same shapes at every size.** This is the file's oldest lesson, so do not
 //! spend the afternoon on the alternatives: a pictogram drawn a second way for the small sizes is
 //! worse whichever clever thing it does. Dropping elements makes it a trophy; widening every stroke
 //! to a two-pixel floor makes it a blob. There is no `Detail` enum here for the same reason —
-//! nothing in the drawing wants gating by size.
+//! no shape in the drawing wants gating by size. The shading is the one thing that is, because a
+//! shadow three pixels wide on a 32-pixel icon is dirt. The letters also gain a quarter of a pixel of
+//! weight at [`monogram::TINY_UP_TO`] and below, which fills the one pixel a stroke has there.
 //!
 //! **16 pixels is where this design is weakest, and that is a trade taken with eyes open.** Two
 //! letters in a twelve-pixel plate are a smear; what identifies the icon there is the palette, not
@@ -123,7 +129,7 @@ fn machine_lead() -> Color {
 
 /// The package builder's lead: the theme's accent blue.
 ///
-/// **Same shards, same plate, same letters — a different hue.** These programs are run side by side
+/// **Same bands, same plate, same letters — a different hue.** These programs are run side by side
 /// on one desktop, where two windows, two taskbar buttons, two Explorer entries or two Dock icons
 /// wearing the identical icon cannot be told apart. A palette is the smallest thing that separates
 /// them while still saying they belong together; a second *drawing* would say there are two
@@ -159,8 +165,8 @@ fn remote_lead() -> Color {
 ///
 /// **What it costs is one collision, and the collision is deliberately not designed away.**
 /// `icon_glow` is the bright end of the two supporting bands in every mark, so this icon's lead band
-/// and its middle band are the same *hue*. They are not the same *value* — [`Shards::for_lead`]
-/// darkens the lead band's start to 0.76 where the middle band's end is lifted 8% toward white — so
+/// and its middle band are the same *hue*. They are not the same *value* — [`Bands::for_lead`]
+/// darkens the lead band's start to 0.86 where the middle band's end is lifted 8% toward white — so
 /// the tile still reads as three steps, one of which is a fold rather than a hue change.
 ///
 /// The alternative was to tint this icon's supporting bands, and that is the thing not to do:
@@ -169,7 +175,7 @@ fn remote_lead() -> Color {
 /// four designs. **A fourth mark that shares a hue with its own band is a smaller price than a
 /// fourth mark that shares nothing with the other three.**
 /// **It is the theme's magenta *lifted*, and the lift is not a decoration.** Straight `icon_glow`
-/// measures **4.00:1** for the M against the near-black plate, under the 4.5:1 floor
+/// measures **4.05:1** for the M against the near-black plate, under the 4.5:1 floor
 /// `the_letters_clear_the_plate_and_the_plate_clears_its_bands` holds — and that is not bad luck.
 /// `Theme::icon_glow` carries a floor and not a ceiling, because the mark stands on a plate rather
 /// than on the ground. Making it a *mark* color puts the ceiling of a mark back on it, and it
@@ -192,7 +198,7 @@ fn admin_lead() -> Color {
 /// How far the magenta is lifted toward white to clear the letter floor.
 ///
 /// Measured rather than chosen, and bisected rather than guessed: straight `icon_glow` gives the M
-/// **4.00:1** against the plate where the floor is 4.5:1, a lift of 0.04 gives **4.23:1** and still
+/// **4.05:1** against the plate where the floor is 4.5:1, a lift of 0.04 gives **4.28:1** and still
 /// fails, and 0.08 is the first tried that clears.
 ///
 /// **0.12 rather than 0.08, deliberately.** A value chosen to sit exactly on a floor is one rounding
@@ -349,56 +355,48 @@ const ANDROID_DENSITIES: &[(&str, u32, u32)] = &[
 /// program initials would be a second thing saying the same thing, and two of the three would be
 /// initials nobody has ever seen written down.
 ///
-/// **Every stroke is a capsule, and the band is what squares them off.** The letters are cut to a
-/// slab running from [`CAP_TOP`] to [`BASELINE`], so a stroke that runs past it comes back with a
-/// flat end aligned to its neighbors, while the joins *inside* a letter keep their round caps —
-/// which is where round is wanted. That is one intersection standing in for a whole set of oriented
-/// boxes, and it is why there is no rotation anywhere in this file.
+/// **Every stroke is a parallelogram with its corners rounded.** A stroke follows a center line and is
+/// cut level at both ends, so every terminal sits flat on the cap line or the baseline, and one
+/// radius softens the corners of all of them. The corners *between* strokes stay sharp, which is
+/// what keeps the letters crisp at 32 pixels.
 mod monogram {
-    /// How much of its own drawing the mark is set at, about the middle of the plate.
+    /// The lines every terminal is cut to.
     ///
-    /// **One number rather than a nudge per constant.** Everything below is one coordinate system,
-    /// so moving the cap height without moving the arms, the waist and the vertex with it does not
-    /// make the letters smaller — it makes them a different pair of letters. Scaling the *input* to
-    /// [`super::monogram_distance`] moves all of it at once and cannot break a join.
+    /// The baseline leaves a strip of plate under it, which is where a badge goes.
+    pub const CAP_TOP: f32 = 0.303;
+    pub const BASELINE: f32 = 0.692;
+
+    /// Half the weight of a stroke, measured across it.
     ///
-    /// At 1.0 the letters left 10% of the plate clear on each side, which read as a plate the mark
-    /// was too big for at every size and on every platform. This is that gap widened to about a
-    /// sixth. The vertical margin was never the tight one — the band is 41% of the plate tall — so
-    /// the shrink is felt on the sides, which is where it was wanted.
-    pub const SCALE: f32 = 0.85;
+    /// About a fifth of the cap height for the whole stroke. It has to survive being two pixels wide
+    /// at 32 pixels, and the counters of the M have to survive being thinner than that.
+    pub const WEIGHT: f32 = 0.0405;
 
-    /// The band every terminal is cut to. Symmetric about the middle of the plate.
-    pub const CAP_TOP: f32 = 0.295;
-    pub const BASELINE: f32 = 0.705;
-
-    /// Half the weight of a stroke.
+    /// The same, at [`TINY_UP_TO`] pixels and below.
     ///
-    /// A quarter of the cap height, which is heavier than a text face would ever be set and about
-    /// right for a mark: a stroke has to survive being a pixel and a half wide at 32 pixels, and
-    /// the counters have to survive being about as thin.
-    pub const WEIGHT: f32 = 0.052;
+    /// A stroke there is about one pixel wide. At the ordinary weight it never fills that pixel, and
+    /// the letters come out as gray as the plate's own edge.
+    pub const WEIGHT_TINY: f32 = 0.050;
+    pub const TINY_UP_TO: u32 = 24;
 
-    /// How far a stroke runs past the band before the band cuts it.
+    /// The radius of a stroke's corners.
     ///
-    /// Only has to exceed [`WEIGHT`], so that the round cap it is there to hide clears the edge.
-    pub const OVERRUN: f32 = 0.070;
+    /// Under half of [`WEIGHT`], so a terminal is still a flat end with soft corners. At the whole of
+    /// it the ends are half circles, and the letters read as a toy's.
+    pub const CORNER: f32 = 0.019;
 
-    /// **K**: an upright, and two arms meeting it at the waist.
-    pub const K_STEM: f32 = 0.152;
-    pub const K_WAIST: (f32, f32) = (0.152, 0.500);
-    /// Where each arm crosses the band. They are given as the point on the band and extended
-    /// outward from the waist, so moving the band moves the letter rather than breaking it.
-    pub const K_ARM_TIP: (f32, f32) = (0.343, CAP_TOP);
-    pub const K_LEG_TIP: (f32, f32) = (0.360, BASELINE);
-
-    /// **M**: two uprights, and a V between them.
+    /// **K**: an upright, an arm that runs down into it, and a leg that leaves the arm.
     ///
-    /// Each diagonal starts at the top of its own upright, so the two joins at the cap line need no
-    /// help; the round caps meeting at [`M_VERTEX`] are what closes the V at the bottom.
-    pub const M_LEFT: f32 = 0.560;
-    pub const M_RIGHT: f32 = 0.848;
-    pub const M_VERTEX: (f32, f32) = (0.704, 0.612);
+    /// The arm ends inside the upright and the leg starts inside the arm, so neither hidden end
+    /// shows.
+    pub const K_STEM: f32 = 0.193;
+    pub const K_ARM: [(f32, f32); 2] = [(0.392, CAP_TOP), (0.209, 0.530)];
+    pub const K_LEG: [(f32, f32); 2] = [(0.252, 0.440), (0.406, BASELINE)];
+
+    /// **M**: two uprights, and a V between them that stops short of the baseline.
+    pub const M_LEFT: f32 = 0.536;
+    pub const M_RIGHT: f32 = 0.808;
+    pub const M_VERTEX: (f32, f32) = (0.672, 0.630);
 }
 
 /// Signed distance to the **K** and to the **M** separately, in plate units. Negative inside.
@@ -407,43 +405,28 @@ mod monogram {
 /// wordmark sets `Karaoke` in the text color and `Machine` in the amber, and this is that wordmark
 /// with everything but the initials taken away. [`render`] colors them and does not otherwise care
 /// that there are two.
-fn monogram_distance(q: (f32, f32)) -> (f32, f32) {
+fn monogram_distance(q: (f32, f32), weight: f32) -> (f32, f32) {
     use monogram::*;
 
-    // The mark is set at `SCALE` about the middle of the plate, and the cheapest place to do that
-    // is here: the point being asked about is moved into the letters' own coordinates, and the
-    // distance that comes back is scaled to undo it. Every constant below stays the drawing it
-    // always was, and a caller measuring in plate units still gets plate units.
-    let q = ((q.0 - 0.5) / SCALE + 0.5, (q.1 - 0.5) / SCALE + 0.5);
+    let upright = |x: f32| stroke(q, (x, CAP_TOP), (x, BASELINE), weight, CORNER);
+    let k = upright(K_STEM)
+        .min(stroke(q, K_ARM[0], K_ARM[1], weight, CORNER))
+        .min(stroke(q, K_LEG[0], K_LEG[1], weight, CORNER));
 
-    let upright = |x: f32| capsule(q, (x, CAP_TOP - OVERRUN), (x, BASELINE + OVERRUN), WEIGHT);
-    let arm = |tip: (f32, f32)| capsule(q, K_WAIST, extended(tip, K_WAIST, OVERRUN), WEIGHT);
-    let diagonal = |top: f32| {
-        capsule(
-            q,
-            extended((top, CAP_TOP), M_VERTEX, OVERRUN),
-            M_VERTEX,
-            WEIGHT,
-        )
+    // Each diagonal is aimed so that its center line reaches the vertex where the rounding of its
+    // end starts, rather than at the cut itself. Both strokes then end in the same place, and the V
+    // has one foot instead of two.
+    let diagonal = |x: f32| {
+        let (to, cut) = M_VERTEX;
+        let past = (to - x) / (cut - CORNER - CAP_TOP) * CORNER;
+        stroke(q, (x, CAP_TOP), (to + past, cut), weight, CORNER)
     };
-
-    let k = upright(K_STEM).min(arm(K_ARM_TIP)).min(arm(K_LEG_TIP));
     let m = upright(M_LEFT)
         .min(upright(M_RIGHT))
         .min(diagonal(M_LEFT))
         .min(diagonal(M_RIGHT));
 
-    // The band, as an intersection. Wide enough that only its top and bottom edges can ever bite,
-    // which is the whole point: it squares off terminals and never touches a letter's sides.
-    let band = rounded_rect(q, (-1.0, CAP_TOP), (2.0, BASELINE), 0.0);
-    (k.max(band) * SCALE, m.max(band) * SCALE)
-}
-
-/// `from`, pushed `amount` further away from `to` along the line through both.
-fn extended(from: (f32, f32), to: (f32, f32), amount: f32) -> (f32, f32) {
-    let (dx, dy) = (from.0 - to.0, from.1 - to.1);
-    let length = dx.hypot(dy);
-    (from.0 + dx / length * amount, from.1 + dy / length * amount)
+    (k, m)
 }
 
 /// What the mark carries besides the letters.
@@ -620,10 +603,8 @@ fn badge_distance(q: (f32, f32), badge: Badge) -> f32 {
 /// Signed distance to a quarter ring: the circle of `radius` about `center`, thickened by `weight`
 /// and kept to the quadrant above and to the right of the center.
 ///
-/// **The quadrant is an intersection, exactly as the monogram's band is.** Two half planes cut the
-/// ring down to the quarter that is wanted and leave flat ends on the axes, which is the same
-/// squared terminal the letters get and the reason there is still no rotation anywhere in this
-/// file.
+/// **The quadrant is an intersection.** Two half planes cut the ring down to the quarter that is
+/// wanted and leave flat ends on the axes, so no rotation enters this file.
 fn wave(p: (f32, f32), center: (f32, f32), radius: f32, weight: f32) -> f32 {
     let ring = ((p.0 - center.0).hypot(p.1 - center.1) - radius).abs() - weight;
     ring.max(center.0 - p.0).max(p.1 - center.1)
@@ -654,7 +635,7 @@ enum Ground {
     /// rounding it here would round it twice and leave the corners ragged.
     Bleed,
     /// Nothing. Android's foreground layer is transparent by definition — it is composited over the
-    /// background layer, which carries the same shards, so the two line up into one image.
+    /// background layer, which carries the same bands, so the two line up into one image.
     None,
 }
 
@@ -671,47 +652,61 @@ struct Layout {
 
 /// How much of an ordinary tile the plate takes up.
 ///
-/// Enough that the shards read as a frame around an object rather than as a border drawn on one, and
+/// Enough that the bands read as a frame around an object rather than as a border drawn on one, and
 /// not so much that the color is a hairline. The letters live inside this, so every point given
-/// back to the shards is taken off them.
+/// back to the bands is taken off them.
 const PLATE: f32 = 0.62;
 
 /// The same, for the small sizes, and the size up to which it applies.
 ///
 /// **The plate grows rather than going away.** A margin costs the same *fraction* at every size, and
 /// at 16 pixels that fraction is most of the icon: at [`PLATE`] the letters would have ten pixels to
-/// stand in. Trading the shards down to a frame buys it three more in each direction, which is the
+/// stand in. Trading the bands down to a frame buys it three more in each direction, which is the
 /// difference between letters and a smudge.
 ///
-/// The obvious alternative — drop the plate and set the letters straight on the shards — is the
+/// The obvious alternative — drop the plate and set the letters straight on the bands — is the
 /// wrong way round here, because the plate is where all of their contrast comes from. It would have
 /// been right for the colored glyph this replaced, which is presumably why it looks right.
 const PLATE_SMALL: f32 = 0.80;
 const SMALL_UP_TO: u32 = 32;
 
+/// The exponent of every large corner: the tile's and the plate's.
+///
+/// At 2 a corner is a quarter circle, and the eye sees where the straight side stops and the arc
+/// starts. Above 2 the side bends into the corner gradually, as the icons of current phones and
+/// desktops do. See [`rounded_rect`].
+const SMOOTH: f32 = 2.4;
+
+/// A quarter circle's radius, as the radius that cuts the same corner off at [`SMOOTH`].
+///
+/// A smooth corner of the same radius cuts less off the diagonal, so matching a published template
+/// needs a longer one: `(√2 - 1) / (√2 - 2^(1/2 - 1/2.4))`.
+const SMOOTH_FROM_CIRCLE: f32 = 1.168;
+
 /// The plate's corner radius, as a fraction of its own side.
-const PLATE_RADIUS: f32 = 0.16;
+const PLATE_RADIUS: f32 = 0.25;
 
 /// The tile's corner radius, as a fraction of the canvas.
-const TILE_RADIUS: f32 = 0.20;
+const TILE_RADIUS: f32 = 0.25;
 
 /// How far macOS's rounded square is inset from its canvas: 100 of 1024, which is what Apple's
 /// template grid uses.
 const MACOS_INSET: f32 = 0.0977;
 
 /// And its corner radius, on the same grid: 185 of 1024.
-const MACOS_RADIUS: f32 = 0.1807;
+const MACOS_RADIUS: f32 = 0.1807 * SMOOTH_FROM_CIRCLE;
 
 /// How much of an Android adaptive layer the plate takes up.
 ///
 /// Not 66/108 — that is the diameter of the circle the content has to fit *inside*, and a square's
 /// corners stick out of a circle drawn through its edges. The plate's furthest point from its own
-/// center is `√2 × (0.5 - PLATE_RADIUS) + PLATE_RADIUS = 0.641` plate-units, so the plate can be at
-/// most `0.6111 / (2 × 0.641) = 0.477` of the canvas before a round mask starts clipping a corner.
+/// center is `√2 × (0.5 - PLATE_RADIUS) + 2^(1/2 - 1/SMOOTH) × PLATE_RADIUS = 0.618` plate-units, so
+/// the plate can be at most `0.6111 / (2 × 0.618) = 0.494` of the canvas before a round mask starts
+/// clipping a corner.
 ///
 /// Smaller than a tall thin pictogram could take, and that is geometry rather than a loss: a square
 /// pays more to fit in a circle than a pictogram does.
-const ADAPTIVE_PLATE: f32 = 0.476;
+const ADAPTIVE_PLATE: f32 = 0.49;
 
 /// The plate on Google Play's feature graphic, as a fraction of its *width*. About three quarters of
 /// its height.
@@ -749,7 +744,7 @@ impl Layout {
         }
     }
 
-    /// Android's background layer: the shards, on their own.
+    /// Android's background layer: the bands, on their own.
     fn adaptive_background() -> Self {
         Self {
             ground: Ground::Bleed,
@@ -809,19 +804,19 @@ fn write_play_pictures(dir: &Path, lead: Color) -> Result<usize, Box<dyn std::er
     Ok(2)
 }
 
-// -- the shards -----------------------------------------------------------------------------------
+// -- the bands -----------------------------------------------------------------------------------
 
 /// The three bands of color a tile is painted from, as (deep end, bright end).
 ///
-/// Held as resolved channels rather than as [`Color`], because [`shards`] runs once per pixel and
+/// Held as resolved channels rather than as [`Color`], because [`bands`] runs once per pixel and
 /// [`Theme::default`] should not.
-struct Shards {
+struct Bands {
     violet: ([f32; 3], [f32; 3]),
     magenta: ([f32; 3], [f32; 3]),
     lead: ([f32; 3], [f32; 3]),
 }
 
-impl Shards {
+impl Bands {
     /// The palette for one program: its own hue, over the two every program shares.
     ///
     /// Both ends of every band are derived from a [`Theme`] color rather than written out, so a
@@ -840,35 +835,84 @@ impl Shards {
             // somewhere quiet to be.
             violet: (mix(violet, magenta, 0.44), mix(violet, magenta, 0.82)),
             magenta: (mix(magenta, violet, 0.22), toward_white(magenta, 0.08)),
-            lead: (scaled(lead, 0.76), toward_white(lead, 0.12)),
+            lead: (scaled(lead, 0.86), toward_white(lead, 0.12)),
         }
     }
 }
 
-/// Where the first band gives way to the second, and the second to the third, measured along the
-/// top-left-to-bottom-right diagonal.
+/// One edge between two bands: a wave running from the bottom-left corner to the top-right.
 ///
-/// Unequal on purpose. The lead hue gets the largest share because it is the only thing that says
-/// which program this is, and most of the tile is about to be covered by the plate — so what is
-/// really being divided here is the frame around it, not the square.
-const BAND_ONE: f32 = 0.34;
-const BAND_TWO: f32 = 0.58;
+/// Measured along the top-left-to-bottom-right diagonal, where `at` is the middle of the wave, 0 is
+/// the top-left corner and 1 the bottom-right.
+struct Seam {
+    at: f32,
+    amplitude: f32,
+    /// Radians from one end of the edge to the other. Under a whole wave, so an edge is one sweep
+    /// and not a ripple.
+    sweep: f32,
+    phase: f32,
+}
 
-/// The ground color at a point: three straight-edged bands running from the bottom-left corner to
-/// the top-right, each filled with a gradient of its own.
+/// The edge where the second band covers the first, and the one where the third covers the second.
 ///
-/// **Angular rather than the radial wash this replaced.** A radial gradient has no edges in it, so a
-/// tile made of one is a surface and nothing else; bands give the eye something to catch at 16
-/// pixels, which is the size at which an icon is either recognized or not. The cost is that a seam
-/// is a hard edge and needs antialiasing, which is one `coverage` call — the same machinery the
-/// letters use.
-fn shards(p: (f32, f32), shards: &Shards, pixel: f32, row: u32) -> [f32; 3] {
+/// The bands are unequal on purpose. The lead hue gets the largest share because it is the only
+/// thing that says which program this is, and most of the tile is about to be covered by the plate —
+/// so what is really being divided here is the frame around it, not the square.
+///
+/// The two waves differ, so the middle band swells and narrows along its length. Two parallel curves
+/// would read as a stripe.
+const SEAMS: [Seam; 2] = [
+    Seam {
+        at: 0.350,
+        amplitude: 0.060,
+        sweep: 5.2,
+        phase: 0.5,
+    },
+    Seam {
+        at: 0.575,
+        amplitude: 0.075,
+        sweep: 5.0,
+        phase: 1.5,
+    },
+];
+
+impl Seam {
+    /// Signed distance to the edge, in canvas units. Positive on the side of the band in front.
+    ///
+    /// The height above the wave divided by the wave's own steepness there. That is the first-order
+    /// distance, and it is exact where it is used: within a pixel of the edge.
+    fn distance(&self, across: f32, along: f32) -> f32 {
+        let angle = along * self.sweep + self.phase;
+        let slope = self.amplitude * self.sweep * angle.cos();
+        // `across` is measured along the diagonal; the √2 turns it back into canvas units.
+        (across - self.at - self.amplitude * angle.sin()) * std::f32::consts::SQRT_2
+            / 1.0_f32.hypot(slope)
+    }
+}
+
+/// The ground color at a point: three bands with curved edges, each lying over the one before it
+/// and filled with a gradient of its own.
+///
+/// **Bands rather than one radial wash.** A radial gradient has no edges in it, so a tile made of one
+/// is a surface and nothing else; bands give the eye something to catch at 16 pixels, which is the
+/// size at which an icon is either recognized or not.
+///
+/// `lit` adds the shading at each edge: a shadow on the band behind, and a thin light along the lip
+/// of the one in front.
+fn bands(p: (f32, f32), bands: &Bands, pixel: f32, row: u32, lit: bool) -> [f32; 3] {
     /// How much darker the corners are than the middle.
     ///
-    /// Low, and lower than the wash needed: bands already vary across the tile, so this only has to
-    /// stop the four corners reading as flat. Do not take it to zero — some falloff is what makes a
-    /// rounded square read as a lit object rather than a swatch.
-    const VIGNETTE: f32 = 0.12;
+    /// Low: the bands already vary across the tile, so this only has to stop the four corners
+    /// reading as flat. Do not take it to zero — some falloff is what makes a rounded square read as
+    /// a lit object rather than a swatch.
+    const VIGNETTE: f32 = 0.09;
+
+    /// The shadow a band casts on the one behind it: how dark it starts, and how far it takes to
+    /// fade to about a third of that.
+    const SHADOW: (f32, f32) = (0.30, 0.045);
+
+    /// The light along the lip of the band in front, in the same two terms.
+    const LIP: (f32, f32) = (0.16, 0.030);
 
     // Across the bands, 0 at the top-left corner and 1 at the bottom-right.
     let across = (p.0 + p.1) / 2.0;
@@ -876,23 +920,19 @@ fn shards(p: (f32, f32), shards: &Shards, pixel: f32, row: u32) -> [f32; 3] {
     // this, so the light in the tile has one direction rather than three.
     let along = (p.0 - p.1 + 1.0) / 2.0;
 
-    // Perpendicular distance to each seam. The factor turns a difference in `across` — which is
-    // measured along the diagonal — back into a real distance, which is what `pixel` is in.
-    let seam = |at: f32| (across - at) * 2.0 / std::f32::consts::SQRT_2;
-
     let band = |(deep, bright): ([f32; 3], [f32; 3])| mix(bright, deep, along.clamp(0.0, 1.0));
 
-    let mut color = band(shards.violet);
-    color = mix(
-        color,
-        band(shards.magenta),
-        1.0 - coverage(seam(BAND_ONE), pixel),
-    );
-    color = mix(
-        color,
-        band(shards.lead),
-        1.0 - coverage(seam(BAND_TWO), pixel),
-    );
+    let mut color = band(bands.violet);
+    for (seam, front) in SEAMS.iter().zip([bands.magenta, bands.lead]) {
+        let distance = seam.distance(across, along);
+        let mut front = band(front);
+        if lit {
+            let fade = |(strength, reach): (f32, f32)| strength * (-distance.abs() / reach).exp();
+            color = scaled(color, 1.0 - fade(SHADOW));
+            front = toward_white(front, fade(LIP));
+        }
+        color = mix(color, front, 1.0 - coverage(distance, pixel));
+    }
 
     let from_center = ((p.0 - 0.5).powi(2) + (p.1 - 0.5).powi(2)).sqrt() * 2.0;
     let vignette = 1.0 - VIGNETTE * from_center.clamp(0.0, 1.4).powi(2);
@@ -909,6 +949,57 @@ fn shards(p: (f32, f32), shards: &Shards, pixel: f32, row: u32) -> [f32; 3] {
     color.map(|value| value * vignette + dither)
 }
 
+// -- the plate ------------------------------------------------------------------------------------
+
+/// How the plate is lit. Lengths are fractions of the plate's own side, so the shading keeps its
+/// proportions at every size and in every layout.
+mod relief {
+    /// How far the top of the plate is lifted toward white. It falls to nothing at [`LIFT_ENDS`].
+    ///
+    /// A small number: the letters' contrast is measured against this, and so is the purple band's,
+    /// which has little to spare.
+    pub const LIFT: f32 = 0.055;
+    pub const LIFT_ENDS: f32 = 0.80;
+
+    /// The thin light inside the plate's edge: where it sits, half its width, and how strong it is
+    /// at the bottom and at the top.
+    pub const RIM_INSET: f32 = 0.0056;
+    pub const RIM_WEIGHT: f32 = 0.0040;
+    pub const RIM: (f32, f32) = (0.04, 0.24);
+
+    /// The shadow under the plate: how far down it falls, how dark it is, and the distances from
+    /// the fallen plate's edge at which it is whole and at which it is gone.
+    pub const SHADOW_DROP: f32 = 0.029;
+    pub const SHADOW: f32 = 0.42;
+    pub const SHADOW_FROM: f32 = -0.032;
+    pub const SHADOW_TO: f32 = 0.089;
+}
+
+/// The plate's own color at a height on it, 0 at the top and 1 at the bottom.
+///
+/// `edge` is the signed distance to the plate's edge and `pixel` the size of one pixel, both in
+/// plate units. The rim is light on an edge, so it is left out where the drawing is flat.
+fn plate_color(base: [f32; 3], down: f32, edge: f32, pixel: f32, lit: bool) -> [f32; 3] {
+    use relief::*;
+
+    let color = toward_white(base, LIFT * (1.0 - down / LIFT_ENDS).max(0.0));
+    if !lit {
+        return color;
+    }
+    let rim = coverage((edge + RIM_INSET).abs() - RIM_WEIGHT, pixel);
+    toward_white(color, rim * (RIM.1 + (RIM.0 - RIM.1) * down))
+}
+
+/// How dark the plate's shadow is at a point, given in plate units.
+fn plate_shadow(q: (f32, f32)) -> f32 {
+    use relief::*;
+
+    let fallen = (q.0, q.1 - SHADOW_DROP);
+    let distance = rounded_rect(fallen, (0.0, 0.0), (1.0, 1.0), PLATE_RADIUS, SMOOTH);
+    let gone = ((distance - SHADOW_FROM) / (SHADOW_TO - SHADOW_FROM)).clamp(0.0, 1.0);
+    SHADOW * (1.0 - gone).powi(2)
+}
+
 // -- putting one together -------------------------------------------------------------------------
 
 /// Renders one icon.
@@ -922,14 +1013,20 @@ fn shards(p: (f32, f32), shards: &Shards, pixel: f32, row: u32) -> [f32; 3] {
 /// and it takes the lead's own hue rather than a hue of its own. See [`Badge`].
 fn render(size: u32, layout: &Layout, lead: Color, badge: Badge) -> RgbaImage {
     let theme = Theme::default();
-    let shard_palette = Shards::for_lead(lead);
-    let plate_color = channels(theme.background);
+    let band_palette = Bands::for_lead(lead);
+    let plate_base = channels(theme.background);
+    let lit = size > SMALL_UP_TO;
+    let weight = if size <= monogram::TINY_UP_TO {
+        monogram::WEIGHT_TINY
+    } else {
+        monogram::WEIGHT
+    };
     // A gentle vertical gradient on each letter. Invisible at 16 pixels and the difference between
     // "designed" and "clip art" at 512. Derived from the theme color rather than written out, so it
     // cannot drift from the palette.
     let gradient = |color: Color| {
         (
-            toward_white(channels(color), 0.10),
+            toward_white(channels(color), 0.16),
             scaled(channels(color), 0.90),
         )
     };
@@ -945,44 +1042,55 @@ fn render(size: u32, layout: &Layout, lead: Color, badge: Badge) -> RgbaImage {
         let ground_alpha = match layout.ground {
             Ground::None => 0.0,
             Ground::Bleed => 1.0,
-            Ground::Tile => coverage(rounded_rect(p, (0.0, 0.0), (1.0, 1.0), TILE_RADIUS), pixel),
+            Ground::Tile => coverage(
+                rounded_rect(p, (0.0, 0.0), (1.0, 1.0), TILE_RADIUS, SMOOTH),
+                pixel,
+            ),
             Ground::Inset => coverage(
                 rounded_rect(
                     p,
                     (MACOS_INSET, MACOS_INSET),
                     (1.0 - MACOS_INSET, 1.0 - MACOS_INSET),
                     MACOS_RADIUS,
+                    SMOOTH,
                 ),
                 pixel,
             ),
         };
-        let ground = shards(p, &shard_palette, pixel, y);
+        let ground = bands(p, &band_palette, pixel, y, lit);
 
-        let (plate_alpha, letters) = match layout.plate {
-            None => (0.0, [(0.0, [0.0; 3]); 3]),
+        let (shadow, plate_alpha, plate_color, letters) = match layout.plate {
+            None => (0.0, 0.0, plate_base, [(0.0, [0.0; 3]); 3]),
             Some((origin, side)) => {
                 let plate = rounded_rect(
                     p,
                     (origin, origin),
                     (origin + side, origin + side),
                     PLATE_RADIUS * side,
+                    SMOOTH,
                 );
                 let q = ((p.0 - origin) / side, (p.1 - origin) / side);
                 let down = q.1.clamp(0.0, 1.0);
+                // Down the letters themselves, so the whole gradient is spent on them.
+                let down_letter = ((q.1 - monogram::CAP_TOP)
+                    / (monogram::BASELINE - monogram::CAP_TOP))
+                    .clamp(0.0, 1.0);
                 // The distances come back in plate units; scaling them returns them to canvas
                 // units, which is the space `pixel` is measured in. Intersecting with the plate
                 // keeps the mark inside the square it belongs to — the letters clear it
                 // comfortably, so this costs nothing and guarantees the one thing a future mark
                 // might get wrong.
-                let (k, m) = monogram_distance(q);
+                let (k, m) = monogram_distance(q, weight);
                 let letter = |distance: f32, (top, bottom): ([f32; 3], [f32; 3])| {
                     (
                         coverage((distance * side).max(plate), pixel),
-                        mix(top, bottom, down),
+                        mix(top, bottom, down_letter),
                     )
                 };
                 (
+                    if lit { plate_shadow(q) } else { 0.0 },
                     coverage(plate, pixel),
+                    plate_color(plate_base, down, plate / side, pixel / side, lit),
                     [
                         letter(k, k_color),
                         letter(m, m_color),
@@ -995,9 +1103,18 @@ fn render(size: u32, layout: &Layout, lead: Color, badge: Badge) -> RgbaImage {
             }
         };
 
-        // Letters and badge over plate over ground. None of the three touches another, so which
-        // goes on first is arbitrary and the order below is only the order they are read in.
-        let (color, alpha) = over(plate_color, plate_alpha, ground, ground_alpha);
+        // Letters and badge over plate over its shadow over ground. The letters and the badge
+        // never touch, so which goes on first is arbitrary and the order below is only the order
+        // they are read in.
+        //
+        // The shadow stays inside the ground it falls on. Android's foreground layer has no ground
+        // of its own, so there the shadow is drawn and the launcher lays it over the bands.
+        let shadow = match layout.ground {
+            Ground::None => shadow,
+            _ => shadow * ground_alpha,
+        };
+        let (color, alpha) = over([0.0; 3], shadow, ground, ground_alpha);
+        let (color, alpha) = over(plate_color, plate_alpha, color, alpha);
         let (color, alpha) = over(letters[2].1, letters[2].0, color, alpha);
         let (color, alpha) = over(letters[1].1, letters[1].0, color, alpha);
         let (color, alpha) = over(letters[0].1, letters[0].0, color, alpha);
@@ -1016,18 +1133,8 @@ fn render(size: u32, layout: &Layout, lead: Color, badge: Badge) -> RgbaImage {
 /// [`monogram`], so moving a letter moves this with it; a box typed out by hand would be a second
 /// description of the same shape, and the two would part company the first time either moved.
 fn bar_box() -> ((f32, f32), (f32, f32)) {
-    // The letters are set at `SCALE` about the middle of the plate, so their own constants have to
-    // be moved the same way before they describe where the ink is.
-    let set = |v: f32| 0.5 + (v - 0.5) * monogram::SCALE;
-
-    let min = (
-        set(monogram::K_STEM - monogram::WEIGHT),
-        set(monogram::CAP_TOP),
-    );
-    let max = (
-        set(monogram::M_RIGHT + monogram::WEIGHT),
-        set(monogram::BASELINE),
-    );
+    let min = (monogram::K_STEM - monogram::WEIGHT, monogram::CAP_TOP);
+    let max = (monogram::M_RIGHT + monogram::WEIGHT, monogram::BASELINE);
     (min, max)
 }
 
@@ -1073,7 +1180,7 @@ fn render_bar(height: u32) -> RgbaImage {
         );
         // Two distances because the tile colors the letters differently; here they are one shape, so
         // the nearer of the two is the answer.
-        let (k, m) = monogram_distance(q);
+        let (k, m) = monogram_distance(q, monogram::WEIGHT);
         // They come back in plate units; dividing by `unit` puts them in pixels, which is the space
         // a pixel is one of.
         let distance = k.min(m) / unit;
@@ -1128,8 +1235,10 @@ fn over(src: [f32; 3], src_alpha: f32, dst: [f32; 3], dst_alpha: f32) -> ([f32; 
 
 /// Signed distance to a rounded rectangle, given by two opposite corners.
 ///
-/// A plain rectangle is this with `radius` zero.
-fn rounded_rect(p: (f32, f32), min: (f32, f32), max: (f32, f32), radius: f32) -> f32 {
+/// `smooth` is the exponent of its corners: 2 is a quarter circle, and more is a corner the sides bend
+/// into gradually. Above 2 the distance is a few percent off inside a corner, which moves no edge:
+/// the field is still exactly zero on the curve.
+fn rounded_rect(p: (f32, f32), min: (f32, f32), max: (f32, f32), radius: f32, smooth: f32) -> f32 {
     let center = ((min.0 + max.0) / 2.0, (min.1 + max.1) / 2.0);
     let half = (
         (max.0 - min.0) / 2.0 - radius,
@@ -1139,17 +1248,49 @@ fn rounded_rect(p: (f32, f32), min: (f32, f32), max: (f32, f32), radius: f32) ->
         (p.0 - center.0).abs() - half.0,
         (p.1 - center.1).abs() - half.1,
     );
-    let outside = (d.0.max(0.0).powi(2) + d.1.max(0.0).powi(2)).sqrt();
+    let outside = (d.0.max(0.0).powf(smooth) + d.1.max(0.0).powf(smooth)).powf(1.0 / smooth);
     let inside = d.0.max(d.1).min(0.0);
     outside + inside - radius
 }
 
+/// Signed distance to a stroke: the line `a`–`b`, thickened by `weight`, cut level at both ends, with
+/// its corners rounded by `corner`. `a` is the higher end.
+///
+/// A parallelogram shrunk by `corner` and then grown by it, which rounds the corners and puts every
+/// edge back where it was.
+fn stroke(p: (f32, f32), a: (f32, f32), b: (f32, f32), weight: f32, corner: f32) -> f32 {
+    let (dx, dy) = (b.0 - a.0, b.1 - a.1);
+    // A level cut across a slanted stroke is wider than the stroke.
+    let half = (weight - corner) * dx.hypot(dy) / dy;
+    let (top, bottom) = (a.1 + corner, b.1 - corner);
+    let x_at = |y: f32| a.0 + dx * (y - a.1) / dy;
+    polygon(
+        p,
+        &[
+            (x_at(top) - half, top),
+            (x_at(top) + half, top),
+            (x_at(bottom) + half, bottom),
+            (x_at(bottom) - half, bottom),
+        ],
+    ) - corner
+}
+
+/// Signed distance to a convex polygon, whose corners are given clockwise as they are seen.
+fn polygon(p: (f32, f32), corners: &[(f32, f32)]) -> f32 {
+    let mut nearest = f32::MAX;
+    let mut inside = true;
+    for (index, &a) in corners.iter().enumerate() {
+        let b = corners[(index + 1) % corners.len()];
+        nearest = nearest.min(capsule(p, a, b, 0.0));
+        inside &= (b.0 - a.0) * (p.1 - a.1) - (b.1 - a.1) * (p.0 - a.0) >= 0.0;
+    }
+    if inside { -nearest } else { nearest }
+}
+
 /// Signed distance to a capsule: the segment `a`–`b`, thickened by `radius`.
 ///
-/// Every stroke of the monogram is one of these, diagonals included. That is why there is no
-/// rotation helper in this file: a rotated stroke is just a segment whose two ends are somewhere
-/// else, and the round caps a capsule leaves are wanted at the joins and cut off everywhere else by
-/// the band (see [`monogram`]).
+/// The strokes of the badges, and with no radius the sides of a [`polygon`]. A rotated stroke is just a
+/// segment whose two ends are somewhere else, so there is no rotation helper in this file.
 fn capsule(p: (f32, f32), a: (f32, f32), b: (f32, f32), radius: f32) -> f32 {
     let (px, py) = (p.0 - a.0, p.1 - a.1);
     let (bx, by) = (b.0 - a.0, b.1 - a.1);
@@ -1212,7 +1353,7 @@ fn png(image: &RgbaImage) -> Result<Vec<u8>, Box<dyn std::error::Error>> {
 /// it.
 ///
 /// Composited against [`Theme::icon_ground`] rather than against white, so that a partly
-/// transparent pixel resolves towards the darkest shard instead of towards a bright edge. With
+/// transparent pixel resolves towards the darkest band instead of towards a bright edge. With
 /// [`Ground::Bleed`] nothing is actually transparent, so this is the guarantee rather than the fix —
 /// which is the right way round: the guarantee should not depend on the layout.
 fn opaque_png(image: &RgbaImage) -> Result<Vec<u8>, Box<dyn std::error::Error>> {

@@ -36,18 +36,21 @@ not a diff.
 
 ## Three layers, four palettes, one drawing
 
-Every icon here is the same three layers. **Angular bands of color** filling the tile, a **near-black
+Every icon here is the same three layers. **Curved bands of color** filling the tile, a **near-black
 plate** over them, and **`KM`** on the plate. The K takes the theme's near-white, and the M the hue
 that names the program.
 
-The letters are set at **85% of their own drawing**, about the middle of the plate. That is
-`monogram::SCALE` in the example. At full size they left a tenth of the plate clear on each side.
-That read as a plate the mark had outgrown, at every size and on every platform. The vertical margin
-was never the tight one, so the change is felt on the sides.
+The letters leave **about a sixth of the plate clear on each side**. A tenth reads as a plate the mark
+has outgrown, at every size and on every platform. They sit a little above the middle, because the
+strip under them is where a badge goes.
 
-It is one number scaling the *input* to `monogram_distance` rather than a nudge per constant. The
-letters are one coordinate system. Moving the cap height without the arms, the waist and the vertex
-would draw a different pair of letters rather than smaller ones.
+**The light comes from above.** Each band shades the one behind it, and the plate shades the bands. The
+plate catches a thin light along its top edge, and each letter is brighter at its top. At 32 pixels and
+below all of that is left out, because a shadow there is a smudge.
+
+The large corners are *smooth* ones: the side bends into the corner gradually, where a quarter circle
+starts at a point the eye can find. `SMOOTH` in the example is that exponent. The macOS square keeps
+Apple's own cut at the corner, through `SMOOTH_FROM_CIRCLE`.
 
 The **M is colored because the wordmark colors it.** `site/index.html` sets the name as
 `Karaoke<span>Machine</span>`, and `site/style.css` gives that span the amber. The machine's icon is
@@ -134,7 +137,7 @@ Two consequences, both taken deliberately rather than designed away:
   alternative, and it is the thing not to do. `the_hue_reaches_two_places_and_nowhere_else` holds
   that the deep purple, the magenta, the plate and the K are byte-for-byte identical in every mark.
   That is what stops four programs becoming four designs.
-- **The magenta is lifted 12% toward white to lead.** Straight, it measured **4.00:1** for the M
+- **The magenta is lifted 12% toward white to lead.** Straight, it measured **4.05:1** for the M
   against the plate, under the 4.5:1 floor the letters have to clear. That is not bad luck.
   `Theme::icon_glow`'s own note records that it lost its contrast ceiling *when the mark stopped
   standing on the ground*. Making it a mark color again re-imposes exactly that.
@@ -157,7 +160,8 @@ is the one program here somebody runs *while the machine is playing*.
 twelve-pixel plate are a smear. What identifies an icon at that size is the palette rather than the
 letters, which is why the palette carries the identity. Everything from 32 up reads
 `KM` cleanly. The plate *grows* below 32 rather than going away, because the plate is where all of
-the letters' contrast comes from.
+the letters' contrast comes from. At 24 pixels and below the strokes are also about a quarter heavier,
+which fills the one pixel a stroke has there.
 
 The four get different numbers of loose sizes, and the rule is that every file here has a reader.
 
@@ -237,4 +241,4 @@ toolchain to build an APK.
 `assets/` is *shipped*. `tools/platform/windows/dist.sh`, `tools/port/machine/android/assets.sh` and
 the Debian package each copy all of it beside the binary. Nothing here is needed at run time. The two
 icons a running process wants are compiled into it, and installers and build scripts read the rest.
-Putting them in `assets/` would ship three quarters of a megabyte of dead weight to every user.
+Putting them in `assets/` would ship several megabytes of dead weight to every user.
