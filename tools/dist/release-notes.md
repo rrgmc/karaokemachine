@@ -22,8 +22,12 @@ download, including the portable copies and the standalone remote.
 
 ## What changed
 
-- **The iPhone and iPad app no longer contains code for the camera and Bluetooth.** It never used
-  either, and the App Store refused it for having them.
+- **KM Remote is a new app on Android, iPhone, iPad and Mac.** It does what the earlier one did, with
+  each system's own controls, in light and dark colors. On Windows and Linux it does not change.
+- **Updating keeps your favorites**, the machine you use, your name, the access code and the language.
+- **You can drag a song to its place in the queue**, after pressing **⋯** on the Queue tab.
+- **KM Remote now needs iOS 17, iPadOS 17 or macOS 14.** An older device keeps the version it has.
+- **The `km-remote` command is gone on the Mac.** Open KM Remote from the Applications folder instead.
 
 ## Every file
 

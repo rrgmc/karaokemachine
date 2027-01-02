@@ -37,7 +37,7 @@ settings:
   base:
     # Default marketing version when opened directly in Xcode; `tools/port/remote-web/ios/build.sh`
     # overrides this on every build from `Cargo.toml` (stripping any `-rc.N` prerelease suffix).
-    MARKETING_VERSION: "1.42.0"
+    MARKETING_VERSION: "1.43.0"
     SWIFT_VERSION: "5.0"
     # iPhone and iPad both. The page is a phone layout -- one fluid column with a bottom tab bar --
     # and it is perfectly readable on an iPad, which is the device the owner's Go remote actually
