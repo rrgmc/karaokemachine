@@ -45,12 +45,12 @@ download, including the portable copies and the standalone remote.
 | `karaokemachine-portable-@VERSION@-linux-x86_64.tar.gz` | Any 64-bit Linux. **A portable copy**: unpack it anywhere and run it. It includes the machine and every tool, and each one keeps its settings and songs in the `data` folder inside. It does not read or write anything in your home directory. |
 | `karaokemachine-portable-@VERSION@-linux-aarch64.tar.gz` | Any 64-bit Linux on ARM. **A portable copy**, with the same contents as the one above. |
 | `karaokemachine-@VERSION@-android.apk` | The machine on Android and Google TV. One file covers 32-bit and 64-bit ARM. |
-| `km-remote-@VERSION@-android.apk` | The remote, for a phone. It also works when the machine cannot be reached. One file covers both ARM architectures. |
+| `km-remote-@VERSION@-android.apk` | The remote, for a phone or a tablet with Android 8 or later. It also works when the machine cannot be reached. One file covers both ARM architectures. |
 | `karaokemachine-@VERSION@-android.aab` | The machine as an Android App Bundle, the format Google Play uses. It cannot be installed on a device directly; use the `.apk`. |
 | `km-remote-@VERSION@-android.aab` | The remote as an Android App Bundle, for Google Play in the same way. |
 | `karaokemachine-@VERSION@-quest.apk` | The machine on a Meta Quest, on a screen placed in your room, with the room still visible around it. It installs alongside the Android APK instead of replacing it. |
 | `karaokemachine-@VERSION@-ios-unsigned.ipa` | The machine on an iPhone or iPad. Sign it before installing it; see **Before you install** below. |
-| `km-remote-@VERSION@-ios-unsigned.ipa` | The remote on an iPhone or iPad. Sign it the same way. |
+| `km-remote-@VERSION@-ios-unsigned.ipa` | The remote on an iPhone or iPad with iOS 17 or iPadOS 17, or later. Sign it the same way. |
 | `karaokemachine-@VERSION@-tizen.tpk` | The machine as an app on a Samsung television. Tested on a 2025 television with Tizen 10. [Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung) signs it for your television and installs it; see **Before you install** below. |
 | `karaokemachine-@VERSION@-webos.ipk` | The machine as an app on an LG television, **unofficially**. Tested on a 2020 television with webOS 5. It can only be installed in Developer Mode, and the television removes it when the Developer Mode session expires; see **Before you install** below. |
 

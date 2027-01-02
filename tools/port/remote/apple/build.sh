@@ -10,8 +10,14 @@
 #   tools/port/remote/apple/build.sh --mac-only    # the Mac alone, which needs no iOS platform
 #   tools/port/remote/apple/build.sh --no-app      # stop at the project; do not compile it
 #   tools/port/remote/apple/build.sh --package     # the Mac app as the setup packages carry it
+#   tools/port/remote/apple/build.sh --release --device-only --ipa  # the iOS app as a release carries it
+#
+#   dist/km-remote/ios/km-remote-<version>-ios-unsigned.ipa   (--ipa)
 #
 # `--package` is `--mac-only --release`, and tools/platform/macos/remote-app.sh is what runs it.
+#
+# `--ipa` is the one run that leaves the Mac app out: a release builds that one in another job. The file is
+# unsigned, and `dist_ipa` in tools/dist/common.sh says why no other kind can be made here.
 #
 # **A release build for the Mac opens the real favorites of the person whose Mac it is**, because it has
 # the released app's ID. Start a debug build to try something: it has an ID and a folder of its own.
@@ -38,6 +44,7 @@ PORT=ports/remote/apple
 SLICES=("device" "sim")
 APP=1
 PACKAGE=0
+IPA=0
 profile="debug"
 for arg in "$@"; do
   case "$arg" in
@@ -46,10 +53,23 @@ for arg in "$@"; do
     --mac-only) SLICES=() ;;
     --no-app) APP=0 ;;
     --release) profile="release" ;;
+    --ipa) IPA=1 ;;
     --package) PACKAGE=1 SLICES=() profile="release" ;;
     *) echo "$DIST_SCRIPT: unknown argument: $arg" >&2; exit 2 ;;
   esac
 done
+
+# A debug build is slow and chatty, and the name of a file says nothing about it.
+if [ "$IPA" = 1 ]; then
+  if [ "$APP" != 1 ] || [ "${SLICES[*]-}" != device ]; then
+    echo "$DIST_SCRIPT: --ipa packages the app for a device: give it --device-only, and no --no-app." >&2
+    exit 2
+  fi
+  if [ "$profile" != release ]; then
+    echo "$DIST_SCRIPT: --ipa needs --release; a debug build is not for a release page." >&2
+    exit 2
+  fi
+fi
 
 case "$profile" in
   release) configuration=Release ;;
@@ -88,10 +108,10 @@ fi
 
 # -- The Rust core -------------------------------------------------------------------------------
 #
-# `core.sh` clears the output of an earlier run. **The Mac is in every run**, because one project holds
-# both apps, and a change of the shared screens breaks either.
+# `core.sh` clears the output of an earlier run. **The Mac is in every run but `--ipa`'s**, because one
+# project holds both apps, and a change of the shared screens breaks either.
 
-SLICES+=(mac)
+[ "$IPA" = 1 ] || SLICES+=(mac)
 core_args=("${SLICES[@]}")
 [ "$profile" = "release" ] && core_args+=(--release)
 bash tools/port/remote/apple/core.sh "${core_args[@]}"
@@ -100,8 +120,13 @@ bash tools/port/remote/apple/core.sh "${core_args[@]}"
 
 dist_step "generating the Xcode project"
 # Numeric `X.Y.Z`, which is all Apple takes: a prerelease suffix is dropped.
-KM_MARKETING_VERSION="$(dist_manifest_version)"
-export KM_MARKETING_VERSION="${KM_MARKETING_VERSION%%-*}"
+version="$(dist_manifest_version)"
+export KM_MARKETING_VERSION="${version%%-*}"
+# **The iOS app's build number, by the rule of the Android apps' `versionCode`**, in
+# tools/port/android-version.gradle. The web-based remote that had this ID counted its builds by hand, up to
+# 50, and a smaller number would read as the older of the two.
+IFS=. read -r major minor patch <<< "$KM_MARKETING_VERSION"
+export KM_BUILD_NUMBER=$((major * 10000 + minor * 100 + patch))
 (cd "$PORT" && "$XCODEGEN" generate --quiet)
 
 # -- The app -------------------------------------------------------------------------------------
@@ -156,6 +181,24 @@ if [ "$APP" = "1" ]; then
     app="$products/$folder/$name.app"
     printf '  %-10s %s\n' "$slice" "$(du -sh "$app" | cut -f1) $app ($note)"
   done
+fi
+
+# -- The carrier ---------------------------------------------------------------------------------
+#
+# `tools/dist/release.sh` looks for this file under the manifest's whole version, with an `-rc.1`. The
+# bundle's own has no such part, and the two are compared.
+if [ "$IPA" = 1 ]; then
+  bundle="$PORT/build/dd/Build/Products/$configuration-iphoneos/KaraokeRemote.app"
+  bundled="$(dist_bundle_version "$bundle")"
+  if [ "$bundled" != "$KM_MARKETING_VERSION" ]; then
+    echo "$DIST_SCRIPT: the app says $bundled where the manifest says $version." >&2
+    exit 1
+  fi
+  ipa="$(dist_dir km-remote ios)/km-remote-$version-ios-unsigned.ipa"
+  mkdir -p "$(dirname "$ipa")"
+  dist_step "packaging the .ipa"
+  dist_ipa "$bundle" "$ipa"
+  printf '  %-10s %s\n' ipa "$(du -h "$ipa" | cut -f1) $ipa (unsigned)"
 fi
 
 # A package's app is not for starting here, so there is nothing to press Run on.

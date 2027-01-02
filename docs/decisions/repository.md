@@ -1565,21 +1565,21 @@ audit does not propose tiering the platforms.
 **The video build runs on Linux, in `debian:13-slim`**, the base the appliance and the `.deb` are
 built on. So it compiles against the ffmpeg they link.
 
-**Android's native halves are built on `master`, and on a pull request that touches Android's own
-files or what every platform reads**: a manifest, a lockfile, the toolchain or the workflow. They are
-the machine's and the remote's libraries, for arm64, in debug. Code only Android compiles sits behind
+**The machine's Android half is built on `master`, and on a pull request that touches Android's own
+files or what every platform reads**: a manifest, a lockfile, the toolchain or the workflow. It is
+the machine's library, for arm64, in debug. Code only Android compiles sits behind
 `cfg(target_os = "android")`, where no desktop job looks, so a dependency only it names can vanish
 unseen. Moving the mobile glue to songmachine-lib dropped the machine's `jni`, and 1.30.0's release
-build was the first thing to notice (2026-12-10). The APKs and the two released iOS apps are still
+build was the first thing to notice (2026-12-10). The APKs and the iOS apps that a release carries are
 built only from a tag, as
 [`CI builds every release carrier, and a Mac can add the macOS packages`](distribution.md#ci-builds-every-release-carrier-and-a-mac-can-add-the-macos-packages)
 says: Gradle needs the staged assets, and the Java side has `check-sdl-java.sh`.
 
 **The native remote's two apps are compiled on `master`, and on a pull request that touches their own
-files, the crates that they call or their scripts.** No release builds them during the trial, so nothing
-else would find that their Swift or Kotlin and the Rust core no longer fit. Each has a job of its own,
-`apple` and `android-native`. A release's run leaves both out: no release carries those apps, and
-`master` has built the same commit.
+files, the crates that they call or their scripts.** A release would otherwise be the first to find that
+their Swift or Kotlin and the Rust core no longer fit. Each has a job of its own, `apple` and
+`android-native`. A release's run leaves both out: `master` has built the same commit, and `release.yml`
+builds the apps themselves.
 
 - **`apple` compiles** for the simulator, with the shared half for macOS. Its tests stay local, because a
   simulator takes longer to start than the app takes to build. A manifest or a lockfile alone starts it
@@ -1587,6 +1587,12 @@ else would find that their Swift or Kotlin and the Rust core no longer fit. Each
 - **`android-native` compiles for arm64 and runs the unit tests, lint and the bindings' test.** The tests
   that need an emulator are compiled there and run locally. It is not part of `android`, which compiles
   ffmpeg and the machine first.
+
+**The web-based remote's Android app has a job too, `android-web`, which a pull request seldom starts.** No
+release carries that app. So it is built only for its own files, its two crates, `km-remote-core` that they
+call, and the manifest, lockfile and scripts that it is built with. `master` builds it with everything else,
+and a release's run leaves it out. Its iOS app is compiled by no job: `task build:ios:remote-web` is the
+check, on a Mac.
 
 ## A vulnerability is reported privately, through GitHub
 

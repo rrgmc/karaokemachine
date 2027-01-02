@@ -1644,9 +1644,14 @@ is no keyboard.
 
 **Both iOS applications travel as an `.ipa` with `unsigned` in its name**, and whoever installs one
 signs it with their own Apple ID. `karaokemachine-<version>-ios-unsigned.ipa` is the machine, and
-`km-remote-<version>-ios-unsigned.ipa` is the offline remote. Each is a zip holding
-`Payload/<name>.app` and nothing else. `dist_ipa` writes it from the bundle
-`tools/port/*/ios/build.sh` already compiles.
+`km-remote-<version>-ios-unsigned.ipa` is KM Remote, the native app. Each is a zip holding
+`Payload/<name>.app` and nothing else. `dist_ipa` writes it from the bundle that
+`tools/port/machine/ios/build.sh` and `tools/port/remote/apple/build.sh` already compile. The web-based
+remote is in no release. An `.ipa` of it, built by hand, has `km-remote-web` in its name and its folder.
+
+**KM Remote's build number comes from the version**, as `major * 10000 + minor * 100 + patch`, which is the
+rule for the Android apps. The web-based app that had its ID counted builds by hand, and its last release said
+50. A smaller number would make the newer app look like the older one.
 
 **No signature this repository can make would help.** Apple defines four ways off a page like this,
 and each asks for something a release cannot supply:
@@ -3042,7 +3047,7 @@ name the build gave it, so one name holds in `dist/`, in the documents and on th
 
 **The machine's `flat` app and the remote are each built as an Android App Bundle as well as an
 APK.** Google Play accepts only a bundle for a new app, and makes the APK for each device from it.
-`task build:android:bundle` and `task build:android:remote-web:bundle` write them, always as release
+`task build:android:bundle` and `task build:android:remote:bundle` write them, always as release
 builds with both processors. The bundle comes from the same Gradle variant as the APK, so the
 version, the libraries and the key are the same. The APKs do not change.
 
