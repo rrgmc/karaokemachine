@@ -157,6 +157,10 @@ the double. `ScreenAccessibilityTest` does the checks of the gallery on every sc
 session, and `LayoutTest` gives the app a window of each size. A new screen gets a step in both that test
 and `ScreenPictures.kt`.
 
+**The tests run under the released app's ID.** A phone with the released app refuses the test build, because
+its key is another one. Use a virtual device, and never uninstall the released app to make room: that
+deletes its favorites.
+
 **No test looks for a machine on the network**: each starts with an address. The search is tested in
 Rust, and tried by hand.
 
