@@ -1,6 +1,7 @@
 # personal-rules: what this repository opted into. /personal-rules:check audits against it, and
 # the always-on rules read `stage` to decide how work reaches master.
-version: 0.12.0             # personal-rules version last applied
+version: 1.19.0             # personal-rules version last applied
+display-name: KaraokeMachine  # the name people know it by; tools show it
 stage: established          # established: PR-only master, the ci-check required
 language: rust              # the main language, which holds the version
 features: [ci, release, changelog, dependabot, update-check]
