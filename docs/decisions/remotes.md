@@ -2414,7 +2414,7 @@ the phones and the Mac get native screens. Windows and Linux have no native remo
 the native one. On Windows and Linux it is the web-based one.
 
 **The web-based remote can still be built by hand for Android, iOS and macOS**, to compare the two. It is
-*KM Remote Web* there, and no package for the Mac holds it. An ID and a data folder of its own keep it
+*KM Remote Web* there, and no release holds it. An ID and a data folder of its own keep it
 beside the native one, and keep it from ever opening the native one's favorites.
 
 | | ID | Data folder |

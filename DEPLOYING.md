@@ -356,9 +356,9 @@ the same ID. The web-based app built here is *KM Remote Web*, with an ID of its 
 `DEVICE=1` skips the simulator slice — a minute quicker, and the result cannot then run in a
 simulator.
 
-**To hand it to somebody else instead**, `task build:ios:remote-web IPA=1` packages the web-based app as
-`dist/km-remote/ios/km-remote-<version>-ios-unsigned.ipa`, which they sign with their own Apple ID.
-It needs `RELEASE=1`. [The manual](docs/manual/ios.md) has the procedure they follow.
+**To hand it to somebody else instead**, `task build:ios:remote RELEASE=1 DEVICE=1 IPA=1` packages the iOS
+app as `dist/km-remote/ios/km-remote-<version>-ios-unsigned.ipa`, which they sign with their own Apple ID.
+A release carries the same file. [The manual](docs/manual/ios.md) has the procedure they follow.
 
 ### What to know before it goes wrong
 
