@@ -2139,7 +2139,7 @@ tune on every note. The fraction differs from note to note. The dump says `12.00
 
 **The three SoundFont tools answer three different questions, and only the last one is slow.**
 `bank_info` prints one file's contents and what the synthesizer dropped to load it. Those are the
-columns [`soundfont-banks.conf`](crates/machine/km-banks/data/soundfont-banks.conf) carries.
+columns [`soundfont-banks.conf`](tools/setup/soundfont-banks.conf) carries.
 
 `event_census` answers "how rare is that MIDI message, really". Leaving that shape of question
 unmeasured once produced a wrong comment about aftertouch.

@@ -1005,7 +1005,7 @@ start, fetches it through the downloader it already has, and chooses it.
 **The problem it solves is that the bundled bank is the one thing about a fresh install that is
 measurably not the best available.** GeneralUser GS is 30.9 MiB and shipped because it can be. The
 bank survey found three of fifteen redistributable, and
-[`soundfont-banks.conf`](../../crates/machine/km-banks/data/soundfont-banks.conf) carries the terms
+[`soundfont-banks.conf`](../../tools/setup/soundfont-banks.conf) carries the terms
 row by row. ColomboGMGS2 is 261.8 MiB. It was judged the best of the sixty-eight measured, and it is
 [`recommended`](repository.md#which-banks-the-machine-offers) on its row. Without this it arrives
 only for people who already knew instrument banks were a thing they could have an opinion about.

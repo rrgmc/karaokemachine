@@ -1044,7 +1044,7 @@ and takes a derived `libavcodec61` with it.
 
 **What replaces it is a `DT_NEEDED` allowlist over the shipped binary**, in `deb-in-container.sh`:
 an X, Wayland, VA-API, VDPAU or OpenCL library there fails the build. That is the requirement in
-[`An appliance install puts no X library on the box`](../decisions/distribution.md#an-appliance-install-puts-no-x-library-on-the-box)
+[`An appliance install carries no display-server stack`](../decisions/distribution.md#an-appliance-install-carries-no-display-server-stack)
 stated as a check, and it is what notices a new link-time dependency now that nothing derives one.
 
 **Where ffmpeg shows itself moved with it.** A package carrying its own libraries Depends on none. So
