@@ -22,12 +22,9 @@ download, including the portable copies and the standalone remote.
 
 ## What changed
 
-- **KM Remote is a new app on Android, iPhone, iPad and Mac.** It does what the earlier one did, with
-  each system's own controls, in light and dark colors. On Windows and Linux it does not change.
-- **Updating keeps your favorites**, the machine you use, your name, the access code and the language.
-- **You can drag a song to its place in the queue**, after pressing **⋯** on the Queue tab.
-- **KM Remote now needs iOS 17, iPadOS 17 or macOS 14.** An older device keeps the version it has.
-- **The `km-remote` command is gone on the Mac.** Open KM Remote from the Applications folder instead.
+- **Every app has a new icon**, softer and more modern, with curved bands of color and redrawn letters.
+  The colors are the same, so each app is still easy to recognize.
+- **The letters on the icons are easier to read at small sizes.**
 
 ## Every file
 
