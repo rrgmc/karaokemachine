@@ -7,8 +7,9 @@
          under the icon and the only place the short form appears.
 
          **A launcher label names the family and the program, and nine characters is the room it
-         has.** `KaraokeMachine Remote` is twenty-one, and a phone cuts it inside the first word,
-         so `KaraokeMac…` names neither. `KM Remote` says both. The amber and green icons separate
+         has.** `KaraokeMachine Remote Web` is twenty-five, and a phone cuts it inside the first
+         word, so `KaraokeMac…` names neither. `KM Remote Web` says both, and the last word tells it from
+         the native `KM Remote`, which has the same icon. The amber and green icons separate
          the two applications sitting side by side, and a label that says nothing leaves the icon
          doing all of the work.
 
@@ -20,8 +21,8 @@
 
          **Neither is translated, and that is not an omission**: both are the product's name, which
          `What the product is called` settles once for every surface. -->
-    <string name="app_name">KaraokeMachine Remote</string>
-    <string name="app_name_short">KM Remote</string>
+    <string name="app_name">KaraokeMachine Remote Web</string>
+    <string name="app_name_short">KM Remote Web</string>
 
     <!-- The four screens the shell draws before the page exists.
 

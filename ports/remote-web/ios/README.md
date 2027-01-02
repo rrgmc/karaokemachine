@@ -1,23 +1,28 @@
-# The offline remote, as an iOS application
+# The web-based remote, as an iOS application
+
+*KM Remote Web*, `com.rrgmc.karaokemachine.remoteweb`. The app called *KM Remote* is the native one, in
+[`ports/remote/apple`](../../remote/apple/README.md), and both can be on one device.
+[`Two remotes, and which one is called what`](../../../docs/decisions/remotes.md#two-remotes-and-which-one-is-called-what)
+says why.
 
 The same program the desktop runs, on an iPhone or an iPad. This device's own copy of a machine's
 catalog, favorites, and queueing when the machine is switched on. A `WKWebView` on
 `http://127.0.0.1:<port>/`, where the server is a Rust static library linked into the app binary.
 
-The Rust is `crates/remote/km-remote-ios` (the six C functions) over `crates/remote/km-remote-host` (the state
+The Rust is `crates/remote/km-remote-web-ios` (the six C functions) over `crates/remote/km-remote-web-host` (the state
 machine, shared with the Android application) over `crates/remote/km-remote-core` (the server). Nothing in
 this directory is Rust; it is an XcodeGen spec, four Swift files and an asset catalog.
 
 ## Building
 
 ```sh
-tools/port/remote/ios/build.sh              # device + simulator, debug
-tools/port/remote/ios/build.sh --release
-tools/port/remote/ios/build.sh --device-only
-# ...or `task build:ios:remote`, with RELEASE=1 and DEVICE=1.
+tools/port/remote-web/ios/build.sh              # device + simulator, debug
+tools/port/remote-web/ios/build.sh --release
+tools/port/remote-web/ios/build.sh --device-only
+# ...or `task build:ios:remote-web`, with RELEASE=1 and DEVICE=1.
 ```
 
-Then open `KaraokeRemote.xcodeproj` and press Run. Re-run the script whenever the Rust changes; it
+Then open `KaraokeRemoteWeb.xcodeproj` and press Run. Re-run the script whenever the Rust changes; it
 regenerates the project, so **never edit the project in Xcode expecting it to stick** — edit
 `project.yml`.
 
@@ -37,7 +42,7 @@ if it is somewhere other than `/Applications/Xcode.app`.
 
 ## What is different from the Android application, and why
 
-| | `ports/remote/android/` | here |
+| | `ports/remote-web/android/` | here |
 |---|---|---|
 | The library | a `cdylib`, loaded with `System.loadLibrary` | a `staticlib`, linked into the app binary — iOS will not load an arbitrary dynamic library |
 | Handed to the build | staged into `jniLibs/` by a second script | assembled into an `.xcframework`, which is what Xcode consumes; there is no staging step |
@@ -140,7 +145,7 @@ This is an Apple Development certificate for putting a build on the owner's own 
 different thing from the Developer ID `tools/dist/common.sh` reads out of `KM_SIGN_IDENTITY` for
 macOS releases. Same team, two signing worlds; see the decision entry in `docs/decisions/`.
 
-The two databases are in the app container, at `Library/Application Support/km-remote-pages/`. That
+The two databases are in the app container, at `Library/Application Support/km-remote-web/`. That
 is what `Server.dataDirectory` appends, and what the decision entry agrees with. **Backup skips the
 catalog mirror and keeps the favorites**, which is the one thing iOS can do here that Android cannot.
 The mirror is a copy of what the machine holds and comes back in seconds. A collection somebody built
@@ -173,7 +178,7 @@ application, where it was invisible.
 them. The controls, the now-playing card and the transport are unexercised on this platform.
 
 **Sharing and backup shipped from a Windows box unbuilt.** There is no Xcode there, and
-`task build:ios:remote` carries `platforms: [darwin]`. A task whose platform does not match is
+`task build:ios:remote-web` carries `platforms: [darwin]`. A task whose platform does not match is
 **skipped rather than failed**, so a green run of it on that machine was evidence of nothing.
 
 **It shipped not compiling, and the build did not say so.** A rename sweep had anglicised
@@ -187,7 +192,7 @@ holding 155 songs. Five of the seven open questions are answered:
 
 - **The target compiles** — checked by every build now, rather than by remembering to open Xcode.
 - **`NSCameraUsageDescription` is in the built bundle**, read out of the `Info.plist` of a built
-  `KaraokeRemote.app`. Its absence *kills* the app, so the first symptom would have been the app
+  `KaraokeRemoteWeb.app`. Its absence *kills* the app, so the first symptom would have been the app
   vanishing rather than an error anybody can read.
 - **`window.isSecureContext` is true at `http://127.0.0.1:<port>/`**, observed indirectly and
   conclusively. `scan.js` unhides the scan block only where `navigator.mediaDevices.getUserMedia`
@@ -231,9 +236,9 @@ day to write the crate.
 
 Two things worth knowing when a symbol looks missing:
 
-- **A debug build's `KaraokeRemote` is a ~58 KB launcher stub**, and the real binary beside it is
-  `KaraokeRemote.debug.dylib`. Checking the wrong one for `_km_remote_start` finds nothing and
-  suggests the archive never linked. `nm -a KaraokeRemote.app/KaraokeRemote.debug.dylib | grep
+- **A debug build's `KaraokeRemoteWeb` is a ~58 KB launcher stub**, and the real binary beside it is
+  `KaraokeRemoteWeb.debug.dylib`. Checking the wrong one for `_km_remote_start` finds nothing and
+  suggests the archive never linked. `nm -a KaraokeRemoteWeb.app/KaraokeRemoteWeb.debug.dylib | grep
   km_remote_` is the check that means something.
 - The databases are in app-private storage, so there is no `adb push` equivalent. The container is
   reachable from Xcode's Devices and Simulators window.

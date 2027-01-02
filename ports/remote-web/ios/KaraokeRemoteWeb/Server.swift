@@ -3,7 +3,7 @@ import UIKit
 
 /// The six C functions, wearing Swift.
 ///
-/// Nothing here decides anything: the state machine is `km-remote-host`, on the other side of the
+/// Nothing here decides anything: the state machine is `km-remote-web-host`, on the other side of the
 /// boundary. This is the conversion layer, and it is deliberately the only place in the app that
 /// mentions a `km_remote_` symbol.
 enum Server {
@@ -20,7 +20,7 @@ enum Server {
     /// answer here with a path outside the container.
     static var dataDirectory: URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        let dir = base.appendingPathComponent("km-remote-pages", isDirectory: true)
+        let dir = base.appendingPathComponent("km-remote-web", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir
     }
@@ -33,7 +33,7 @@ enum Server {
         dir.withCString { d in
             machine.withCString { m in
                 // **Both buffers die when these closures return**, so the library copies them on
-                // entry — see the module header in `crates/remote/km-remote-ios/src/ffi.rs`. Reading one
+                // entry — see the module header in `crates/remote/km-remote-web-ios/src/ffi.rs`. Reading one
                 // later, from a task, is a use-after-free that presents as a garbled address rather
                 // than as a crash, and the simulator hides it.
                 km_remote_start(d, machine.isEmpty ? nil : m)

@@ -1,7 +1,7 @@
 //! The C surface: six functions, and nothing that thinks.
 //!
 //! The same six the Android shell exports over JNI, which is what
-//! `km-remote-android`'s own `ffi.rs` meant when it said the surface was "deliberately kept to what
+//! `km-remote-web-android`'s own `ffi.rs` meant when it said the surface was "deliberately kept to what
 //! an iOS `staticlib` could export unchanged, so that shell is a calling convention rather than a
 //! redesign". It was, and this is the convention:
 //!
@@ -49,7 +49,7 @@
 use std::ffi::{CStr, CString, c_char};
 use std::sync::{Mutex, OnceLock};
 
-use km_remote_host as state;
+use km_remote_web_host as state;
 
 /// Runs a body, returning `fallback` if it panics.
 ///
@@ -153,7 +153,7 @@ pub unsafe extern "C" fn km_remote_start(data_dir: *const c_char, machine: *cons
             return;
         };
         // **`find::Sweep`, and the decision is made by this crate rather than by a default.**
-        // `km-remote-host` takes a locator because its two shells cannot both browse; this one
+        // `km-remote-web-host` takes a locator because its two shells cannot both browse; this one
         // cannot. See this crate's `lib.rs`, which is also where the one line naming it lives, on
         // the desktop-visible side of the target gate.
         state::start(
@@ -205,7 +205,7 @@ pub extern "C" fn km_remote_machine() -> *const c_char {
     })
 }
 
-/// Asks the server to stop. Returns at once — see `km_remote_host::stop` for why that matters.
+/// Asks the server to stop. Returns at once — see `km_remote_web_host::stop` for why that matters.
 #[expect(unsafe_code, reason = "exporting the C symbol Swift links against")]
 #[unsafe(no_mangle)]
 pub extern "C" fn km_remote_stop() {

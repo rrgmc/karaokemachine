@@ -13,9 +13,9 @@
 //! | Seam | This host |
 //! |---|---|
 //! | `Config::data_dir` | `Context.getFilesDir()`, passed in through `ffi`. **`directories` is never reached**, which matters: it ships `lin.rs`, `mac.rs`, `win.rs` and `wasm.rs` only, so on Android it would silently take the Linux XDG path, which depends on a `$HOME` that is normally unset and falls back to `/`. |
-//! | The port before the slow work | `Bound::bind` is phase 1, so a port exists in milliseconds. It is deliberately **not published until phase 4** — see `km_remote_host`'s `state`. |
+//! | The port before the slow work | `Bound::bind` is phase 1, so a port exists in milliseconds. It is deliberately **not published until phase 4** — see `km_remote_web_host`'s `state`. |
 //! | Shutdown as a future | `Stop`, asked from the Activity's `onDestroy`. |
-//! | Discovery as a trait | `find::Mdns`, handed to [`km_remote_host::start`] — see below. |
+//! | Discovery as a trait | `find::Mdns`, handed to [`km_remote_web_host::start`] — see below. |
 //!
 //! # Why there is no `fork`, and no line to scrape
 //!
@@ -34,7 +34,7 @@
 //! # What thinks, and where it lives
 //!
 //! **Not here.** The four phases, the singleton, the generation counter and the non-blocking stop
-//! are `km-remote-host`, which is an ordinary library shared with the iOS shell and tested by an
+//! are `km-remote-web-host`, which is an ordinary library shared with the iOS shell and tested by an
 //! ordinary `cargo test` on the machine doing the building. This crate is `ffi` and `log` and
 //! nothing else: a string conversion, a guard against unwinding into the JVM, and a call.
 //!

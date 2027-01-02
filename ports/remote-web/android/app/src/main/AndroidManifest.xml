@@ -92,7 +92,7 @@
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden">
             <!-- **`android:label` here is the launcher's label**, and it is the short one on
                  purpose. A launcher reads the activity's label and falls back to the application's,
-                 so this overrides the `KaraokeMachine Remote` above for the icon alone and leaves
+                 so this overrides the `KaraokeMachine Remote Web` above for the icon alone and leaves
                  it in place everywhere Android has room for it. See the comment in
                  `res/values/strings.xml`, which is where the reasoning lives.
 

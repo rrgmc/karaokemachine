@@ -12,8 +12,8 @@
 //!
 //! | Seam | This host |
 //! |---|---|
-//! | `Config::data_dir` | `Library/Application Support/km-remote`, created by Swift and passed in through `ffi`. **`directories` is never reached**, and here it would not even guess wrongly — it ships `lin.rs`, `mac.rs`, `win.rs` and `wasm.rs`, and on iOS would hand back a macOS path that is not inside the container. |
-//! | The port before the slow work | `Bound::bind` is phase 1, so a port exists in milliseconds. It is deliberately **not published until phase 4** — see `km-remote-host`. |
+//! | `Config::data_dir` | `Library/Application Support/km-remote-web`, created by Swift and passed in through `ffi`. **`directories` is never reached**, and here it would not even guess wrongly — it ships `lin.rs`, `mac.rs`, `win.rs` and `wasm.rs`, and on iOS would hand back a macOS path that is not inside the container. |
+//! | The port before the slow work | `Bound::bind` is phase 1, so a port exists in milliseconds. It is deliberately **not published until phase 4** — see `km-remote-web-host`. |
 //! | Shutdown as a future | `Stop`, asked from `applicationWillTerminate`. |
 //! | Discovery as a trait | `find::Sweep`, because this platform will not let us multicast. |
 //!
@@ -38,7 +38,7 @@
 //! # What thinks, and where it lives
 //!
 //! **Not here.** The four phases, the singleton, the generation counter and the non-blocking stop
-//! are `km-remote-host`, shared with the Android shell and tested by an ordinary `cargo test` on
+//! are `km-remote-web-host`, shared with the Android shell and tested by an ordinary `cargo test` on
 //! the machine doing the building. This crate is `ffi` and `log`: a string conversion, a
 //! `catch_unwind`, and a call.
 //!

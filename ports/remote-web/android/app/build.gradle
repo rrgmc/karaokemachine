@@ -18,7 +18,7 @@ if (releaseKeystore && !file(releaseKeystore).exists()) {
 }
 
 android {
-    namespace = 'com.rrgmc.karaokemachine.remote'
+    namespace = 'com.rrgmc.karaokemachine.remoteweb'
     compileSdk = 36
     // Pinned so a side-by-side NDK upgrade does not silently change what the APK was built against.
     // The same pin as the machine's: cargo builds against whatever `tools/port/ndk.sh`
@@ -26,9 +26,10 @@ android {
     ndkVersion = '28.2.13676358'
 
     defaultConfig {
-        // **Must differ from the machine's** so both install on one device -- which is the ordinary
-        // case, since a phone running this may well be the one used to test the machine's APK.
-        applicationId = 'com.rrgmc.karaokemachine.remote'
+        // **Its own, and never the native remote's**, `com.rrgmc.karaokemachine.remote`. So both install
+        // on one device, and this one cannot open the other's favorites. See `Two remotes, and which one
+        // is called what` in docs/decisions/remotes.md.
+        applicationId = 'com.rrgmc.karaokemachine.remoteweb'
         // 26, and the reason is *not* the machine's. There the floor is `libaaudio.so`, which cpal
         // links unconditionally; this library links `liblog`, `libdl`, `libm` and `libc` and nothing
         // else -- verified with `llvm-readelf -d`. 26 is kept for consistency with the machine and
@@ -125,14 +126,14 @@ tasks.register('checkNativeLibs') {
     doLast {
         def dir = file('src/main/jniLibs')
         def missing = !dir.exists() || dir.listFiles()?.every { abi ->
-            !new File(abi, 'libkm_remote_android.so').exists()
+            !new File(abi, 'libkm_remote_web_android.so').exists()
         }
         if (missing) {
             throw new GradleException(
                 "no native libraries in ${dir}.\n" +
                 "Build and stage them first:\n" +
-                "  tools/port/remote/android/build.sh\n" +
-                "  tools/port/remote/android/stage.sh")
+                "  tools/port/remote-web/android/build.sh\n" +
+                "  tools/port/remote-web/android/stage.sh")
         }
     }
 }

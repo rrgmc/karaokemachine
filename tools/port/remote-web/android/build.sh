@@ -2,9 +2,9 @@
 #
 # Cross-compiles the offline remote for Android.
 #
-#   tools/port/remote/android/build.sh                 # arm64 + armv7, debug
-#   tools/port/remote/android/build.sh --release       # arm64 + armv7, release
-#   tools/port/remote/android/build.sh --arm64-only    # skip armv7
+#   tools/port/remote-web/android/build.sh                 # arm64 + armv7, debug
+#   tools/port/remote-web/android/build.sh --release       # arm64 + armv7, release
+#   tools/port/remote-web/android/build.sh --arm64-only    # skip armv7
 #
 # **This is deliberately not `tools/port/machine/android/build.sh` with a flag.** That script is a hundred and
 # ninety lines of CMake generator selection, SDL toolchain files, a ninja check, per-ABI ffmpeg
@@ -57,7 +57,7 @@ done
 ndk_require
 
 dist_step "building the offline remote for ${ABIS[*]}"
-dist_detail "features: ${KM_FEATURES_ANDROID_REMOTE:-<none>}"
+dist_detail "features: ${KM_FEATURES_ANDROID_REMOTE_WEB:-<none>}"
 
 # armv7 first when both are asked for, for the reason `tools/port/machine/android/build.sh` gives: it is
 # where the 32-bit surprises live -- the `LIBC_N` version-node fight was one -- so a failure there
@@ -70,7 +70,7 @@ fi
 
 for abi in "${order[@]}"; do
   # `--lib` because the APK ships exactly one `.so` and this package has no binary at all.
-  cargo ndk -t "$abi" -P "$PLATFORM" build --locked -p km-remote-android --lib "${CARGO_ARGS[@]}"
+  cargo ndk -t "$abi" -P "$PLATFORM" build --locked -p km-remote-web-android --lib "${CARGO_ARGS[@]}"
 done
 
 profile="debug"
@@ -87,7 +87,7 @@ for abi in "${ABIS[@]}"; do
     arm64-v8a) triple="aarch64-linux-android" ;;
     armeabi-v7a) triple="armv7-linux-androideabi" ;;
   esac
-  path="$target_dir/$triple/$profile/libkm_remote_android.so"
+  path="$target_dir/$triple/$profile/libkm_remote_web_android.so"
   if [ -f "$path" ]; then
     echo "  $abi  $path"
   else
@@ -97,4 +97,4 @@ for abi in "${ABIS[@]}"; do
 done
 
 echo
-echo "next: tools/port/remote/android/stage.sh${CARGO_ARGS:+ ${CARGO_ARGS[*]}}${ARM64_ONLY:+ $ARM64_ONLY}"
+echo "next: tools/port/remote-web/android/stage.sh${CARGO_ARGS:+ ${CARGO_ARGS[*]}}${ARM64_ONLY:+ $ARM64_ONLY}"

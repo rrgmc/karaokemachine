@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
-  The offline remote's bundle manifest. `tools/dist/cmd.sh` substitutes @VERSION@ and copies this
-  in; everything else is fixed.
+  The web-based remote's bundle manifest, for a build by hand: the setup packages carry the native
+  remote. `tools/dist/cmd.sh` substitutes @VERSION@ and copies this in; everything else is fixed.
 
   A third plist rather than a parameterised one, on the same reasoning the builder's gives: these are
   different *kinds* of thing. The builder declares a document type and the machine does not; this one
@@ -13,16 +13,17 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleName</key>
-    <string>KM Remote</string>
+    <string>KM Remote Web</string>
     <key>CFBundleDisplayName</key>
-    <string>KM Remote</string>
-    <!-- Distinct from `com.karaokemachine.app` and `com.karaokemachine.packagebuilder`. Two bundles
-         cannot share an identifier: LaunchServices keys its whole database on it, and a collision
-         means one of them silently replaces the other. -->
+    <string>KM Remote Web</string>
+    <!-- Distinct from every other one, and above all from the native remote's,
+         `com.karaokemachine.remote`. Two bundles cannot share an identifier:
+         LaunchServices keys its whole database on it, and a collision means one of them silently
+         replaces the other. -->
     <key>CFBundleIdentifier</key>
-    <string>com.karaokemachine.remote</string>
+    <string>com.karaokemachine.remote-web</string>
     <key>CFBundleExecutable</key>
-    <string>km-remote</string>
+    <string>km-remote-web</string>
     <!-- Without extension. macOS looks for `<this>.icns` in Contents/Resources.
 
          The remote's own mark: the theme's second accent, green, the same drawing the machine wears
@@ -69,11 +70,11 @@
       is discovery, queueing and the catalog refresh.
     -->
     <key>NSLocalNetworkUsageDescription</key>
-    <string>KM Remote looks for your karaoke machine on this network, and sends it the songs you queue.</string>
+    <string>KM Remote Web looks for your karaoke machine on this network, and sends it the songs you queue.</string>
 
     <!--
       **The camera, for the share page's scanner**, which reads a favorites folder's code off another
-      device's screen. Worded identically to the iOS bundle's key in ports/remote/ios/project.yml:
+      device's screen. Worded identically to the iOS bundle's key in ports/remote-web/ios/project.yml:
       one product asking one permission should not word it two ways.
 
       Needed here as well as there because this bundle's window is a WKWebView too, and the same page
@@ -82,7 +83,7 @@
       and it hides its own Scan button when there is no camera to use.
     -->
     <key>NSCameraUsageDescription</key>
-    <string>KaraokeMachine Remote uses the camera to scan a favorites folder's QR code on another phone, to copy those songs to this one.</string>
+    <string>KaraokeMachine Remote Web uses the camera to scan a favorites folder's QR code on another phone, to copy those songs to this one.</string>
 
     <!--
       **No NS*FolderUsageDescription keys here, and that is a difference from the builder rather than

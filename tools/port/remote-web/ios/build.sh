@@ -2,11 +2,11 @@
 #
 # Cross-compiles the offline remote for iOS and generates the Xcode project around it.
 #
-#   tools/port/remote/ios/build.sh                  # device + simulator, debug
-#   tools/port/remote/ios/build.sh --release        # device + simulator, release
-#   tools/port/remote/ios/build.sh --device-only    # skip the simulator slice
-#   tools/port/remote/ios/build.sh --no-app         # stop at the project; do not compile the app
-#   tools/port/remote/ios/build.sh --release --ipa  # ...and package that as a release carrier
+#   tools/port/remote-web/ios/build.sh                  # device + simulator, debug
+#   tools/port/remote-web/ios/build.sh --release        # device + simulator, release
+#   tools/port/remote-web/ios/build.sh --device-only    # skip the simulator slice
+#   tools/port/remote-web/ios/build.sh --no-app         # stop at the project; do not compile the app
+#   tools/port/remote-web/ios/build.sh --release --ipa  # ...and package that as a release carrier
 #
 #   dist/km-remote/ios/km-remote-<version>-ios-unsigned.ipa   (--ipa)
 #
@@ -30,16 +30,16 @@ cd "$(dirname "$0")/../../../.."
 . tools/setup/features.sh
 DIST_SCRIPT=build
 
-# **Must match `deploymentTarget.iOS` in ports/remote/ios/project.yml.** `cc` compiles the SQLite
+# **Must match `deploymentTarget.iOS` in ports/remote-web/ios/project.yml.** `cc` compiles the SQLite
 # amalgamation that `rusqlite` bundles, and it obeys this variable; Xcode compiles the Swift against
 # its own setting. A mismatch is not caught by either -- it is a link error inside Xcode naming
 # object files, long after cargo said `Finished`.
 MIN_IOS=15.0
 export IPHONEOS_DEPLOYMENT_TARGET="$MIN_IOS"
 
-OUT=ports/remote/ios/Frameworks
-BUILD=ports/remote/ios/build/lib
-HEADER=crates/remote/km-remote-ios/include/km_remote.h
+OUT=ports/remote-web/ios/Frameworks
+BUILD=ports/remote-web/ios/build/lib
+HEADER=crates/remote/km-remote-web-ios/include/km_remote.h
 
 # Both slices by default. **`--device-only` is a debugging shortcut and not a thing to ship**, in the
 # sense that a simulator-less xcframework simply cannot be run in a simulator; it is here because the
@@ -49,7 +49,7 @@ SLICES=("device" "sim")
 # For most of this script's life it stopped at generating the project, so it reported success over a
 # target that did not build -- and did so for weeks, because the one command anybody runs for "the
 # iOS build" is this one. `--no-app` exists for the case where only the framework is wanted and
-# `build:ios:remote:native` is too little, not as the normal path.
+# `build:ios:remote-web:native` is too little, not as the normal path.
 APP=1
 # **`--ipa` is a release carrier, asked for by name the way `--notarize` is one platform over.** It
 # packages the app this script has just compiled, unsigned, which is the only kind of `.ipa` anything
@@ -131,12 +131,12 @@ if [ "$IPA" = "1" ]; then
 fi
 
 dist_step "building the offline remote for ${SLICES[*]} (iOS $MIN_IOS, $profile)"
-dist_detail "features: ${KM_FEATURES_IOS_REMOTE:-<none>}"
+dist_detail "features: ${KM_FEATURES_IOS_REMOTE_WEB:-<none>}"
 dist_detail "developer dir: $DEVELOPER_DIR"
 
 for slice in "${SLICES[@]}"; do
   # `--lib` because this package has no binary at all: an app links the archive, nothing runs it.
-  cargo build --locked -p km-remote-ios --lib --target "$(triple_of "$slice")" \
+  cargo build --locked -p km-remote-web-ios --lib --target "$(triple_of "$slice")" \
     ${CARGO_ARGS+"${CARGO_ARGS[@]}"}
 done
 
@@ -155,7 +155,7 @@ mkdir -p "$OUT"
 args=()
 for slice in "${SLICES[@]}"; do
   triple="$(triple_of "$slice")"
-  archive="$target_dir/$triple/$profile/libkm_remote_ios.a"
+  archive="$target_dir/$triple/$profile/libkm_remote_web_ios.a"
   if [ ! -f "$archive" ]; then
     # The directory is named because "the build failed" is only one of the two reasons to get here,
     # and it is the one a person will believe. The other is that cargo built somewhere this script
@@ -166,17 +166,17 @@ for slice in "${SLICES[@]}"; do
   mkdir -p "$BUILD/$slice/inc"
   cp "$archive" "$BUILD/$slice/"
   cp "$HEADER" "$BUILD/$slice/inc/"
-  args+=(-library "$BUILD/$slice/libkm_remote_ios.a" -headers "$BUILD/$slice/inc")
+  args+=(-library "$BUILD/$slice/libkm_remote_web_ios.a" -headers "$BUILD/$slice/inc")
 done
 
-dist_step "assembling KmRemote.xcframework"
+dist_step "assembling KmRemoteWeb.xcframework"
 # **The two archives are separate `-library` arguments and never one fat archive.** Both slices are
 # arm64, and `lipo` would happily merge them into something no linker can tell apart -- which is the
 # problem the xcframework format exists to solve.
-xcodebuild -create-xcframework "${args[@]}" -output "$OUT/KmRemote.xcframework" >/dev/null
+xcodebuild -create-xcframework "${args[@]}" -output "$OUT/KmRemoteWeb.xcframework" >/dev/null
 
 dist_step "generating the Xcode project"
-(cd ports/remote/ios && "$XCODEGEN" generate --quiet)
+(cd ports/remote-web/ios && "$XCODEGEN" generate --quiet)
 
 # -- Compile the app -----------------------------------------------------------------------------
 #
@@ -185,7 +185,7 @@ dist_step "generating the Xcode project"
 # with `RootViewController.swift` in a state no compiler will accept. That happened: a rename sweep
 # turned Foundation's `NSURLErrorCancelled` into `NSURLErrorCanceled`, and the app did not build for
 # as long as it took somebody to open Xcode. Nothing reported it -- `cargo km-test` never sees the
-# Swift, `task check` never sees this target, and `task build:ios:remote` carries
+# Swift, `task check` never sees this target, and `task build:ios:remote-web` carries
 # `platforms: [darwin]`, so off macOS it is *skipped rather than failed* and prints a green line.
 #
 # **`CODE_SIGNING_ALLOWED=NO`, because the question here is whether the code compiles.** Signing
@@ -209,11 +209,11 @@ if [ "$APP" = "1" ]; then
     *)       configuration=Debug   ;;
   esac
   dist_step "compiling the app ($configuration)"
-  app_log="ports/remote/ios/build/xcodebuild.log"
+  app_log="ports/remote-web/ios/build/xcodebuild.log"
   mkdir -p "$(dirname "$app_log")"
-  if ! (cd ports/remote/ios && xcodebuild \
-          -project KaraokeRemote.xcodeproj \
-          -scheme KaraokeRemote \
+  if ! (cd ports/remote-web/ios && xcodebuild \
+          -project KaraokeRemoteWeb.xcodeproj \
+          -scheme KaraokeRemoteWeb \
           -configuration "$configuration" \
           -destination 'generic/platform=iOS' \
           -derivedDataPath build/dd \
@@ -225,7 +225,7 @@ if [ "$APP" = "1" ]; then
     grep -E 'error:' "$app_log" >&2 || tail -30 "$app_log" >&2
     exit 1
   fi
-  APP_BUNDLE="ports/remote/ios/build/dd/Build/Products/$configuration-iphoneos/KaraokeRemote.app"
+  APP_BUNDLE="ports/remote-web/ios/build/dd/Build/Products/$configuration-iphoneos/KaraokeRemoteWeb.app"
 fi
 
 # -- The carrier -----------------------------------------------------------------------------------
@@ -239,7 +239,7 @@ if [ "$IPA" = "1" ]; then
   bundled="$(dist_bundle_version "$APP_BUNDLE")"
   if [ "$bundled" != "$short_version" ]; then
     echo "$DIST_SCRIPT: the bundle says $bundled where the manifest expects $short_version (from $version)." >&2
-    echo "       CFBundleShortVersionString in ports/remote/ios/project.yml should expand \$(MARKETING_VERSION)." >&2
+    echo "       CFBundleShortVersionString in ports/remote-web/ios/project.yml should expand \$(MARKETING_VERSION)." >&2
     exit 1
   fi
   IPA_PATH="$(dist_dir km-remote ios)/km-remote-$version-ios-unsigned.ipa"
@@ -252,7 +252,7 @@ echo
 echo "built:"
 for slice in "${SLICES[@]}"; do
   triple="$(triple_of "$slice")"
-  printf '  %-8s %s\n' "$slice" "$(du -h "$BUILD/$slice/libkm_remote_ios.a" | cut -f1)"
+  printf '  %-8s %s\n' "$slice" "$(du -h "$BUILD/$slice/libkm_remote_web_ios.a" | cut -f1)"
 done
 
 if [ "$APP" = "1" ]; then
@@ -268,4 +268,4 @@ if [ "$IPA" = "1" ]; then
 fi
 
 echo
-echo "now:  open ports/remote/ios/KaraokeRemote.xcodeproj  and press Run"
+echo "now:  open ports/remote-web/ios/KaraokeRemoteWeb.xcodeproj  and press Run"

@@ -45,7 +45,7 @@ pub fn install() {
 /// stream is noise somebody else has to scroll past.
 ///
 /// A debug build gets the four crates that make up this application, which is the same grouping
-/// `km-remote`'s `-v` offers and the same one the Android shell picks. **The build type is what
+/// `km-remote-web`'s `-v` offers and the same one the Android shell picks. **The build type is what
 /// asks**, rather than a flag: there is no command line to put a `-v` on, and while `RUST_LOG`
 /// could in principle be set with a scheme's environment variables, a build somebody is debugging
 /// in Xcode is exactly the build that should already be talking.

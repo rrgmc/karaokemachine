@@ -1,4 +1,4 @@
-// The Android wrapper around the offline remote. See README.md beside this file.
+// The Android wrapper around the web-based remote. See README.md beside this file.
 //
 // **A project of its own rather than a second module in `ports/machine/android/`**, and that is a
 // decision rather than an accident of layout. That project carries SDL's Java verbatim and a guard
@@ -14,5 +14,5 @@ pluginManagement {
     }
 }
 
-rootProject.name = 'karaokemachine-remote'
+rootProject.name = 'karaokemachine-remote-web'
 include ':app'

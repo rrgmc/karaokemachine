@@ -1,4 +1,4 @@
-package com.rrgmc.karaokemachine.remote;
+package com.rrgmc.karaokemachine.remoteweb;
 
 /**
  * The server, running inside this process.
@@ -17,11 +17,11 @@ package com.rrgmc.karaokemachine.remote;
  */
 final class Native {
 
-    /** The tag every line from the Rust side carries. {@code adb logcat -s km-remote}. */
-    static final String TAG = "km-remote";
+    /** The tag every line from the Rust side carries. {@code adb logcat -s km-remote-web}. */
+    static final String TAG = "km-remote-web";
 
     static {
-        System.loadLibrary("km_remote_android");
+        System.loadLibrary("km_remote_web_android");
     }
 
     private Native() {

@@ -507,7 +507,7 @@ extension RootViewController: WKUIDelegate {
         decisionHandler: @escaping (WKPermissionDecision) -> Void
     ) {
         guard type == .camera, isOurHost(origin.host) else {
-            NSLog("km-remote: refused a \(type) capture request from \(origin.host)")
+            NSLog("km-remote-web: refused a \(type) capture request from \(origin.host)")
             decisionHandler(.deny)
             return
         }
@@ -541,7 +541,7 @@ extension RootViewController: WKDownloadDelegate {
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         } catch {
-            NSLog("km-remote: could not make a place for the backup: \(error)")
+            NSLog("km-remote-web: could not make a place for the backup: \(error)")
             completionHandler(nil)
             return
         }
@@ -563,7 +563,7 @@ extension RootViewController: WKDownloadDelegate {
     /// which call `clear()` — so routing this there would take the page off screen because a file
     /// did not get saved.
     func download(_ download: WKDownload, didFailWithError error: Error, resumeData: Data?) {
-        NSLog("km-remote: the backup was not saved: \(error)")
+        NSLog("km-remote-web: the backup was not saved: \(error)")
         downloaded = nil
         let alert = UIAlertController(
             title: text("save_failed.title"),
@@ -578,7 +578,7 @@ extension RootViewController: WKDownloadDelegate {
     ///
     /// **The popover anchor is required rather than tidy.** On an iPad a share sheet with no anchor
     /// *raises* instead of presenting, and an iPad is the device this port has actually been run on
-    /// — see `ports/remote/ios/README.md`. Anchored to the middle of the view, because the control
+    /// — see `ports/remote-web/ios/README.md`. Anchored to the middle of the view, because the control
     /// that started this is inside the web view and has no frame this side of it.
     private func share(_ file: URL) {
         let sheet = UIActivityViewController(activityItems: [file], applicationActivities: nil)

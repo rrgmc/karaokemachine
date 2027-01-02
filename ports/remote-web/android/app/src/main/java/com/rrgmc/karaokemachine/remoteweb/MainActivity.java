@@ -1,4 +1,4 @@
-package com.rrgmc.karaokemachine.remote;
+package com.rrgmc.karaokemachine.remoteweb;
 
 import android.Manifest;
 import android.annotation.TargetApi;
@@ -55,9 +55,9 @@ import java.util.regex.Pattern;
 public final class MainActivity extends Activity {
 
     /** Where the remote's two databases go. Under {@code filesDir}, so app-private. */
-    private static final String DATA_SUBDIR = "remote";
+    private static final String DATA_SUBDIR = "km-remote-web";
 
-    private static final String PREFS = "km-remote";
+    private static final String PREFS = "km-remote-web";
     private static final String PREF_MACHINE = "machine";
 
     /**
@@ -898,7 +898,7 @@ public final class MainActivity extends Activity {
      * sweep loses its packets to the local-network prompt and the screen is therefore the common
      * first-run case, and then confirmed on a phone.
      *
-     * <p>The fix is in {@code km-remote-host}, shared by both shells: it holds the live client
+     * <p>The fix is in {@code km-remote-web-host}, shared by both shells: it holds the live client
      * rather than a snapshot of the first answer. Nothing in this file changed.
      */
     private void watchForMachine(int port) {

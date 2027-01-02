@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 #
-# Copies what tools/port/remote/android/build.sh produced into the Gradle source set.
+# Copies what tools/port/remote-web/android/build.sh produced into the Gradle source set.
 #
-#   tools/port/remote/android/stage.sh                 # the debug build, both ABIs
-#   tools/port/remote/android/stage.sh --release       # the release build
-#   tools/port/remote/android/stage.sh --arm64-only    # arm64 alone, and armv7 removed if present
+#   tools/port/remote-web/android/stage.sh                 # the debug build, both ABIs
+#   tools/port/remote-web/android/stage.sh --release       # the release build
+#   tools/port/remote-web/android/stage.sh --arm64-only    # arm64 alone, and armv7 removed if present
 #
 # One file per ABI, and that is the whole job. The machine's equivalent also has to find SDL's two
 # libraries under hashed build-script output directories and read `libkm_app.so`'s DT_NEEDED to
@@ -40,14 +40,14 @@ done
 # directory somebody put there by hand would be a surprise, and there is no ABI beyond these two.
 KNOWN_ABIS=("arm64-v8a" "armeabi-v7a")
 
-DEST="ports/remote/android/app/src/main/jniLibs"
+DEST="ports/remote-web/android/app/src/main/jniLibs"
 
 # Asked of cargo, never spelled. See the same comment in build.sh: a worktree, a container and
 # another machine all put this somewhere else, and guessing produces a script that reports a missing
 # file on the line after cargo said `Finished`.
 TARGET_DIR="$(dist_target_dir)"
 
-dist_step "staging libkm_remote_android.so ($PROFILE) into $DEST"
+dist_step "staging libkm_remote_web_android.so ($PROFILE) into $DEST"
 
 staged=0
 staged_abis=()
@@ -56,12 +56,12 @@ for abi in "${ABIS[@]}"; do
     arm64-v8a) triple="aarch64-linux-android" ;;
     armeabi-v7a) triple="armv7-linux-androideabi" ;;
   esac
-  src="$TARGET_DIR/$triple/$PROFILE/libkm_remote_android.so"
+  src="$TARGET_DIR/$triple/$PROFILE/libkm_remote_web_android.so"
   [ -f "$src" ] || continue
 
   mkdir -p "$DEST/$abi"
   cp "$src" "$DEST/$abi/"
-  printf '  %-12s %s\n' "$abi" "$(du -h "$DEST/$abi/libkm_remote_android.so" | cut -f1)"
+  printf '  %-12s %s\n' "$abi" "$(du -h "$DEST/$abi/libkm_remote_web_android.so" | cut -f1)"
   staged=$((staged + 1))
   staged_abis+=("$abi")
 done
@@ -70,8 +70,8 @@ if [ "$staged" -eq 0 ]; then
   # The directory is named because "run build.sh first" is only one of the two reasons to get here,
   # and it is the one a person will believe. The other is that cargo built somewhere this script did
   # not look, which is unsayable when the path is a literal `target/`.
-  echo "$DIST_SCRIPT: nothing to stage -- no libkm_remote_android.so under $TARGET_DIR/<triple>/$PROFILE." >&2
-  echo "       Run tools/port/remote/android/build.sh first." >&2
+  echo "$DIST_SCRIPT: nothing to stage -- no libkm_remote_web_android.so under $TARGET_DIR/<triple>/$PROFILE." >&2
+  echo "       Run tools/port/remote-web/android/build.sh first." >&2
   exit 1
 fi
 
@@ -105,4 +105,4 @@ echo "staged $staged ABI(s) into $DEST"
 # This is a phone application. It reaches no television, and repeating that warning here would send
 # somebody to read about a device this APK never runs on.
 
-echo "now:  cd ports/remote/android && ./gradlew assembleDebug"
+echo "now:  cd ports/remote-web/android && ./gradlew assembleDebug"

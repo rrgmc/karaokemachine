@@ -49,7 +49,7 @@ use jni::objects::{JClass, JString};
 use jni::sys::jint;
 use jni::{Env, EnvUnowned, Outcome};
 
-use km_remote_host as state;
+use km_remote_web_host as state;
 
 /// Turns an outcome into a value, reporting anything that was not success.
 ///
@@ -92,7 +92,7 @@ fn read(env: &Env, value: &JString) -> jni::errors::Result<Option<String>> {
     reason = "exporting the C symbol the JVM looks up by name; the body touches no raw pointers"
 )]
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_rrgmc_karaokemachine_remote_Native_start<'local>(
+pub extern "system" fn Java_com_rrgmc_karaokemachine_remoteweb_Native_start<'local>(
     mut unowned: EnvUnowned<'local>,
     _class: JClass<'local>,
     data_dir: JString<'local>,
@@ -115,7 +115,7 @@ pub extern "system" fn Java_com_rrgmc_karaokemachine_remote_Native_start<'local>
                 return Ok(());
             };
             // **`find::Mdns`, and the decision is made by this crate rather than by a default.**
-            // `km-remote-host` takes a locator because its other shell may not multicast at all;
+            // `km-remote-web-host` takes a locator because its other shell may not multicast at all;
             // this one may, for as long as MainActivity holds the lock. See this crate's `lib.rs`.
             state::start(
                 std::path::PathBuf::from(data_dir),
@@ -135,7 +135,7 @@ pub extern "system" fn Java_com_rrgmc_karaokemachine_remote_Native_start<'local>
     reason = "exporting the C symbol the JVM looks up by name; the body touches no raw pointers"
 )]
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_rrgmc_karaokemachine_remote_Native_port<'local>(
+pub extern "system" fn Java_com_rrgmc_karaokemachine_remoteweb_Native_port<'local>(
     mut unowned: EnvUnowned<'local>,
     _class: JClass<'local>,
 ) -> jint {
@@ -154,7 +154,7 @@ pub extern "system" fn Java_com_rrgmc_karaokemachine_remote_Native_port<'local>(
     reason = "exporting the C symbol the JVM looks up by name; the body touches no raw pointers"
 )]
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_rrgmc_karaokemachine_remote_Native_songs<'local>(
+pub extern "system" fn Java_com_rrgmc_karaokemachine_remoteweb_Native_songs<'local>(
     mut unowned: EnvUnowned<'local>,
     _class: JClass<'local>,
 ) -> jint {
@@ -170,7 +170,7 @@ pub extern "system" fn Java_com_rrgmc_karaokemachine_remote_Native_songs<'local>
     reason = "exporting the C symbol the JVM looks up by name; the body only builds a Java string"
 )]
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_rrgmc_karaokemachine_remote_Native_failure<'local>(
+pub extern "system" fn Java_com_rrgmc_karaokemachine_remoteweb_Native_failure<'local>(
     mut unowned: EnvUnowned<'local>,
     _class: JClass<'local>,
 ) -> JString<'local> {
@@ -191,7 +191,7 @@ pub extern "system" fn Java_com_rrgmc_karaokemachine_remote_Native_failure<'loca
     reason = "exporting the C symbol the JVM looks up by name; the body only builds a Java string"
 )]
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_rrgmc_karaokemachine_remote_Native_machine<'local>(
+pub extern "system" fn Java_com_rrgmc_karaokemachine_remoteweb_Native_machine<'local>(
     mut unowned: EnvUnowned<'local>,
     _class: JClass<'local>,
 ) -> JString<'local> {
@@ -212,7 +212,7 @@ pub extern "system" fn Java_com_rrgmc_karaokemachine_remote_Native_machine<'loca
     reason = "exporting the C symbol the JVM looks up by name; the body touches no raw pointers"
 )]
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_rrgmc_karaokemachine_remote_Native_stop<'local>(
+pub extern "system" fn Java_com_rrgmc_karaokemachine_remoteweb_Native_stop<'local>(
     mut unowned: EnvUnowned<'local>,
     _class: JClass<'local>,
 ) {

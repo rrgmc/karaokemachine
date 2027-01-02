@@ -16,9 +16,9 @@ static ONCE: Once = Once::new();
 pub fn install() {
     ONCE.call_once(|| {
         tracing_subscriber::fmt()
-            // `adb logcat -s km-remote` then shows this app and not the machine, which is the whole
+            // `adb logcat -s km-remote-web` then shows this app and not the machine, which is the whole
             // reason `sm-androidlog` takes a tag rather than holding one.
-            .with_writer(sm_androidlog::Logcat::new(c"km-remote"))
+            .with_writer(sm_androidlog::Logcat::new(c"km-remote-web"))
             // No terminal on the other end; escape codes would be noise in logcat.
             .with_ansi(false)
             // Nor a clock worth printing: logcat stamps every line already.
@@ -37,7 +37,7 @@ pub fn install() {
 /// stream is noise somebody else has to scroll past.
 ///
 /// A debug build gets the four crates that make up this application, which is the same grouping
-/// `km-remote`'s `-v` offers and for the same reason — a fault is almost never in only one of
+/// `km-remote-web`'s `-v` offers and for the same reason — a fault is almost never in only one of
 /// them. **The build type is what asks**, rather than a flag: `RUST_LOG` cannot be set for an
 /// Activity, and there is no command line to put a `-v` on.
 fn filter() -> tracing_subscriber::EnvFilter {
