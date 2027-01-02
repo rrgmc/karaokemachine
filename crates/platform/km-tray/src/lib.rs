@@ -785,7 +785,7 @@ mod tests {
         /// What each picture is, so the arithmetic below is checked against the files rather than
         /// against itself.
         const TILE: (u32, u32) = (256, 256);
-        const LETTERS: (u32, u32) = (218, 128);
+        const LETTERS: (u32, u32) = (203, 128);
 
         for (png, (source_width, source_height)) in [
             (
