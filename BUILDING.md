@@ -2314,6 +2314,7 @@ task dist NO_VIDEO=1  ZIP=1  VERBOSE=1
 tools/platform/linux/verify-deb.sh          # install that .deb in a clean container
 tools/platform/linux/verify-deb.sh --system-ffmpeg   # ...the one from system-ffmpeg/
 tools/platform/linux/verify-deb.sh --tools           # the tools package, installed beside the machine
+tools/platform/linux/verify-deb-update.sh <folder>   # both, over the released .deb files in that folder
 tools/platform/linux/verify-tarball.sh      # unpack + run it in a clean container
 tools/platform/linux/verify-tarball.sh --image fedora:42 | --bare | --refresh
 tools/platform/linux/prewarm.sh [--all|--check|--refresh]
@@ -2369,6 +2370,7 @@ task build:android:remote RELEASE=1 | ARM64=1 | NOAPP=1
 task test:android:remote [-- avd...]                  # ...its tests on a device, after a build
 tools/port/remote/android/app-test.sh --pictures <folder> [avd...]   # a picture of each screen
 tools/port/remote/android/gallery.sh <folder> [avd...]   # a picture of each of its shared pieces
+tools/port/remote/android/update-test.sh <released .apk> <new .apk> <avd...>   # release 1.42.0, updated to this one
 task build:android:bundle             # the machine as an App Bundle, for Google Play
 task build:android:remote:bundle      # ...and KM Remote. A release attaches both
 task build:android:remote-web         # the web-based remote, KM Remote Web (RELEASE=1 | ARM64=1)
@@ -2382,12 +2384,18 @@ task build:ios:remote RELEASE=1 | DEVICE=1 | SIM=1 | NOAPP=1
 task build:ios:remote RELEASE=1 DEVICE=1 IPA=1   # ...the iOS app as an unsigned .ipa, which a release holds
 task test:ios:remote [AUDIT=1] # ...its tests on a simulator, after a build
 tools/port/remote/apple/app-test.sh --pictures <folder>   # a picture of each screen
+tools/port/remote/apple/update-test.sh <released .ipa>    # release 1.42.0, updated to this one
 task build:macos:remote [RELEASE=1 | NOAPP=1]   # its Mac app alone, with no iOS platform
 task test:macos:remote         # ...its tests, after a build
 tools/port/remote/apple/mac-test.sh --pictures <folder>   # and a picture of each screen
 tools/port/remote/apple/gallery.sh <folder>   # a picture of each of its shared pieces
 ```
 
+- **The two `update-test.sh` scripts start from the files of release 1.42.0**, the last one whose KM Remote
+  was the web-based app. Get them with `gh release download v1.42.0 -R rrgmc/karaokemachine -p <file>`. Each
+  script sets that app up through its own screens, installs the new one over it, and looks for everything
+  that was there. Run them before a release that changes `takeover.rs`, where an app keeps its data, or a
+  shared file format.
 - **`ARM64=1` is not a thing to ship.** Every Google TV device runs a 32-bit OS and loads
   `armeabi-v7a` alone. An APK without it installs on a phone and fails on a television.
 - **`JAVA_HOME` must name a JDK 17 or 21.** The one already on a machine with Android Studio is the
