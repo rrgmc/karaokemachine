@@ -37,6 +37,11 @@ run-name: >-
 # request that touches Android's own files or what every platform reads. The two remotes' Android apps
 # are built on `master` and on a pull request that touches their own files or what they are built from.
 # The APKs and iOS apps that people install are built by `release.yml`, from a tag.
+#
+# **The Actions variable `CI_PAUSED` set to `on` pauses all of this.** `changes` and `guards` read it in
+# an `if`, which GitHub answers without a runner, and every other job is skipped with them. `CI ok` is
+# skipped too, and a skipped check lets a pull request merge, so the person or session making the
+# change runs the checks instead. A release's tag and a dispatch still run everything.
 
 on:
   push:
@@ -102,6 +107,7 @@ jobs:
   # or lockfile, and every line changed in them is the workspace version moving, `bump` says so and
   # `code`, `assets` and `deps` are all false. The push to `master` and the tag build it all anyway.
   changes:
+    if: vars.CI_PAUSED != 'on' || github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     # Every job runs: anything but a pull request, or one labelled `ci:full`.
@@ -187,6 +193,7 @@ jobs:
   # The conventions `task check` runs locally, made unskippable. They read the same files on every
   # platform, so they run once.
   guards:
+    if: vars.CI_PAUSED != 'on' || github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -548,10 +555,11 @@ jobs:
           cargo deny --locked --manifest-path tools/cmd/assets/Cargo.toml --config deny.toml check advisories
 
   # The one check branch protection requires. It fails when any job failed or was cancelled, and
-  # passes when the rest passed or skipped.
+  # passes when the rest passed or skipped. `changes` is skipped only when CI is paused, and then this
+  # is skipped with it.
   ci-ok:
     name: CI ok
-    if: always()
+    if: always() && needs.changes.result != 'skipped'
     needs: [changes, guards, linux, desktop, android, android-native, android-web, apple, assets, supply-chain]
     runs-on: ubuntu-latest
     timeout-minutes: 5
