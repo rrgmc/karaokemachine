@@ -106,9 +106,18 @@ final class MacAppTests: XCTestCase {
         let app = MacModel(store: RemoteStore(languages: ["en"]))
         await app.store.open { session }
         let window = MacWindow(MainView(app: app))
+        // A slow computer can take longer than any fixed time. Before the songs are there, the longest table is
+        // the sidebar's, and nothing can be selected.
+        for _ in 0..<400 where !hasItsSongs(app, window) { await window.settle(.milliseconds(25)) }
+        XCTAssertTrue(hasItsSongs(app, window), "the songs are in their table, which has the keyboard")
         await window.settle(.seconds(1))
         let list = try XCTUnwrap(app.screens.songs?.list)
         return (window, list, try XCTUnwrap(tables(window).last))
+    }
+
+    private func hasItsSongs(_ app: MacModel, _ window: MacWindow) -> Bool {
+        guard let list = app.screens.songs?.list, list.count > 0, let table = tables(window).last else { return false }
+        return table.numberOfRows > list.count && window.window.firstResponder === table
     }
 
     /// The tables of a window, the shortest first.
