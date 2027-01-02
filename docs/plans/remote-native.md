@@ -331,7 +331,7 @@ changing these files.
 | Windows setup programs, `.deb`, portable copies | no change for the person |
 
 - [ ] The file names on the release page stay, and CI builds all of them.
-- [ ] The Mac uninstallers also remove what the older version installed.
+- [x] The Mac uninstallers also remove what the older version installed.
 - [ ] CI builds the web-based app for Android only when its own files change, and for iOS and the Mac as
       it does today.
 

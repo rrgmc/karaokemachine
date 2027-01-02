@@ -779,14 +779,14 @@ A second carrier on each desktop platform, holding `km-remote` and nothing else;
 payload on Windows. The product decision is `A setup program for the remote alone`; this is how it is
 built.
 
-**The payload is `dist/km-remote/<platform>/km-remote-<version>-<triple>`**, which
+**The Windows payload is `dist/km-remote/windows/km-remote-<version>-<triple>`**, which
 `tools/dist/cmd.sh` already stages: five files, two seconds. The alternative, `dist/bin/<platform>`,
 is every product and a six-minute run. The folder is *found* rather than named. `dist_staged_dir`
 takes a version, and the version comes out of the binary inside the folder. So the driver globs for
 one match and refuses two, the shape `release.sh`'s `one_match` uses.
 
-The driver refuses a `-no-desktop` payload by looking for what `cmd.sh` stages only alongside a
-window: the console twin on Windows, the `.app` on macOS. A setup program installing a remote that
+The Windows driver refuses a `-no-desktop` payload by looking for what `cmd.sh` stages only alongside a
+window: the console twin. A setup program installing a remote that
 cannot open one is not what it promises. That is the same refusal the all-in-one makes about a
 payload with no ffmpeg in it.
 
@@ -840,6 +840,12 @@ owned the other's README.
 
 ### The macOS half
 
+**Its payload is one application, `dist/km-remote-native/macos/KM Remote.app`**, which
+`tools/platform/macos/remote-app.sh` stages. It runs `tools/port/remote-native/apple/build.sh --package`, adds
+the two license texts, and signs with the entitlements of the port. **Nothing starts that application to
+check it**: it has the released app's ID, so a start would open the favorites of the person whose Mac is
+building. `pkg_verify_remote_app` reads the bundle instead, before packaging and again from the archive.
+
 `tools/platform/macos/pkg.sh` is what `inno.sh` is one platform over. The same question drives the
 selection: which of these, copied and drifted, produces something that *looks* fine? It holds:
 
@@ -866,17 +872,19 @@ stays, because it names the application and two bundles may not share one — so
 the same `/Applications/KM Remote.app`. Each uninstaller therefore asks whether the other's receipt
 is present before taking it, and says so on the line where it does not.
 
-**The payload is two paths, because that is the shape `cmd.sh` stages.** `KM Remote.app` sits beside
-the versioned folder rather than inside it. A product's platform folder holds exactly one bundle, its
-own, and `dist_stage_macos_bundle` takes a second one as the fossil of a rename. So the application
-comes from one path and the licence texts from the other. The absent bundle is what a `-no-desktop`
-staging looks like here.
+**The file count is the bundle's files and five papers**: the two license texts, the README, the uninstaller
+and its double-clickable wrapper. Any other number stops the build.
 
-**The claim table is a `case` with one arm and two named exclusions.** The two licence texts are all
-the driver asks the folder for. The bare `km-remote` and `README.txt`, the terminal form and the
-folder document, are the exclusions. The file-count reconciliation subtracts the skipped entries on
-one side. It adds the bundle's own files and the three generated ones on the other, each kept
-separate so they cannot cancel.
+**Installer deletes by receipt, in an update.** It removes what the older receipt of a component holds and the
+new payload does not, and its log names this *receipt-based obsoleting*. The bundles ask for that with
+`upgrade-bundle`. For the `tools` and `docs` components it means that the file of a command that is gone goes
+by itself, and the link in `/usr/local/bin` does not, because a script made the link. It also means that a
+file which must stay needs a copy outside every receipt. `pkg/web-remote.sh` does both.
+
+**The choice of the remote is three expressions in the Distribution**, for `visible`, `selected` and
+`enabled`, over `system.compareVersions`. `visible` alone hides a component that is then installed.
+`installer -pkg <package> -showChoicesXML -target /` prints what Installer makes of them and installs
+nothing, and a package that asks for macOS 99 shows the older Mac.
 
 **Each half can be verified only on its own platform.** `pkgbuild`, `productbuild`, `pkgutil`,
 `codesign`, `spctl` and notarization are all macOS. Its `--install` arm needs a password on the Mac it
@@ -884,7 +892,7 @@ runs on. The Windows half installs and uninstalls on the developer's own account
 round trip is the only thing standing between a payload rule changing and a package shipping short.
 
 **Coexistence is the one thing neither round trip covers**, because it needs both packages on one
-Mac at once. The check runs each uninstaller first in turn. The one that runs first keeps
+Mac at once. `tools/platform/macos/installer-test.sh` covers it with invented installations in a folder. The check runs each uninstaller first in turn. The one that runs first keeps
 `/Applications/KM Remote.app` and says so, because the other carrier's receipt still claims it. The
 one that runs second takes it.
 
@@ -914,6 +922,8 @@ for `@rpath/...` dependencies and finding none. Two copies of one build, two rpa
 
 The plists differ, and each difference is a decision:
 
+- **The remote below is the web-based one, which no macOS package carries.** `tools/dist/cmd.sh km-remote`
+  still stages it. The native app's manifest is in `ports/remote-native/apple/project.yml`.
 - **The remote declares no document type.** It opens no document and takes no positional argument. The
   builder's plist argues that declaring a type you cannot open is worse than declaring none; this is
   that argument in the negative. Hence `--no-desktop` takes the bundle **and** the window together. A
