@@ -8,7 +8,7 @@ tells it from the web-based one in [`ports/remote-web/ios`](../../remote-web/ios
 ## Building
 
 ```sh
-task build:ios:remote                    # both apps; RELEASE=1, DEVICE=1, SIM=1, NOAPP=1
+task build:ios:remote                    # both apps; RELEASE=1, DEVICE=1, SIM=1, NOAPP=1, IPA=1
 task build:macos:remote                  # the Mac app alone; RELEASE=1, NOAPP=1
 tools/port/remote/apple/build.sh         # ...the same
 open ports/remote/apple/KaraokeRemote.xcodeproj
