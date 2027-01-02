@@ -85,7 +85,7 @@ ports/machine/android/app/src/main/assets/
 # The sample songs, which the same script stages for the phone and tablet app alone.
 ports/machine/android/app/src/flat/assets/
 
-# The offline remote's Android application, which is a second Gradle project with the same three
+# The web-based remote's Android application, which is a second Gradle project with the same three
 # kinds of build product. There is no `assets/` line here and there should not be: `km-remote-pages`
 # compiles its templates, its stylesheet and its script into the library, so there is nothing to
 # stage and nothing to unpack on a device.

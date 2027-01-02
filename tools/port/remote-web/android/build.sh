@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Cross-compiles the offline remote for Android.
+# Cross-compiles the web-based remote for Android.
 #
 #   tools/port/remote-web/android/build.sh                 # arm64 + armv7, debug
 #   tools/port/remote-web/android/build.sh --release       # arm64 + armv7, release
@@ -56,7 +56,7 @@ done
 
 ndk_require
 
-dist_step "building the offline remote for ${ABIS[*]}"
+dist_step "building the web-based remote for ${ABIS[*]}"
 dist_detail "features: ${KM_FEATURES_ANDROID_REMOTE_WEB:-<none>}"
 
 # armv7 first when both are asked for, for the reason `tools/port/machine/android/build.sh` gives: it is

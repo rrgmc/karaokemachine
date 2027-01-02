@@ -1,4 +1,4 @@
-# XcodeGen spec for the offline remote's iOS application.
+# XcodeGen spec for the web-based remote's iOS application.
 #
 # **Generate the project with `tools/port/remote-web/ios/build.sh`**, which builds the Rust staticlib first —
 # the app cannot compile without the xcframework it produces.

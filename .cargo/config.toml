@@ -170,10 +170,10 @@ km-pack = "run -p km-pack --"
 km-pack-video = "run -p km-pack --features video --"
 km-lyrics = "run -p km-lyrics --"
 km-site-pack = "run -p km-site-pack --"
-# The offline remote. The alias and the package are now the same word, so this one saves no
-# keystrokes and is kept for the reason the others exist: every command in CLAUDE.md is a `cargo
-# km-*`, and the one that is spelled `cargo run -p` instead is the one somebody gets wrong. The
-# pages both modes share are `km-remote-pages`, a library and not a command.
+# The web-based remote. The alias and the package are the same word, so this one saves no keystrokes. It
+# is here because every command in CLAUDE.md is a `cargo km-*`, and the one that is spelled `cargo run
+# -p` instead is the one somebody gets wrong. The pages both modes share are `km-remote-pages`, a
+# library and not a command.
 km-remote-web = "run -p km-remote-web --"
 # The song library server, headless; `km-library-desktop` below is its icon and window.
 km-library = "run -p km-library --"

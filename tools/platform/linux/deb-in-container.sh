@@ -152,6 +152,8 @@ if [ "$TOOLS" -eq 1 ]; then
     case "$t" in
       km-package-builder|km-package-simple) args=(-p "$t" "${FEATURES[@]+"${FEATURES[@]}"}") ;;
       km-admin) args=(--manifest-path tools/cmd/assets/Cargo.toml -p km-admin) ;;
+      # The program of the crate `km-remote-web` is called `km-remote`.
+      km-remote) args=(-p km-remote-web) ;;
       *) args=(-p "$t") ;;
     esac
     dist_run "cargo build ($t)" cargo build --release --locked "${args[@]}"

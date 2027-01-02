@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    The offline remote. A WebView on the server running inside this process.
+    The web-based remote. A WebView on the server running inside this process.
 
     Note when editing: a double hyphen cannot appear inside an XML comment, and the manifest merger
     reports that only as `Error parsing AndroidManifest.xml` with no line number unless you pass

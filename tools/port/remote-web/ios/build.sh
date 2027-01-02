@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Cross-compiles the offline remote for iOS and generates the Xcode project around it.
+# Cross-compiles the web-based remote for iOS and generates the Xcode project around it.
 #
 #   tools/port/remote-web/ios/build.sh                  # device + simulator, debug
 #   tools/port/remote-web/ios/build.sh --release        # device + simulator, release
@@ -130,7 +130,7 @@ if [ "$IPA" = "1" ]; then
   fi
 fi
 
-dist_step "building the offline remote for ${SLICES[*]} (iOS $MIN_IOS, $profile)"
+dist_step "building the web-based remote for ${SLICES[*]} (iOS $MIN_IOS, $profile)"
 dist_detail "features: ${KM_FEATURES_IOS_REMOTE_WEB:-<none>}"
 dist_detail "developer dir: $DEVELOPER_DIR"
 
