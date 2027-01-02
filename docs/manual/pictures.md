@@ -53,16 +53,16 @@ is turned off. This is the one on Windows and Linux.</sub></td>
 
 <table>
 <tr>
-<td width="25%"><img src="../images/remote-phone-favorites.png" alt="KM Remote on an iPhone: a search
-box, a switch between songs, artists and favorites, and three favorites folders with the number of
-songs in each"></td>
+<td width="25%"><img src="../images/remote-phone-songs.png" alt="KM Remote on an iPhone: a search
+box, a switch between songs, artists and favorites, and a list of songs with artist, duration and
+number, each with a star, a button to look it up on YouTube and a button to add it to the queue"></td>
 <td width="75%"><img src="../images/remote-mac.png" alt="KM Remote on a Mac: a sidebar with songs,
-artists, favorites, now, queue and host, a favorites folder named Duets with three songs, and a bar
-along the bottom with the song that is playing"></td>
+artists, favorites, now, queue and setup, the song list with a star and a button to add each song to
+the queue, and a bar along the bottom with the song that is playing"></td>
 </tr>
 <tr>
-<td><sub><b>The offline remote on an iPhone</b>, with favorites in folders. It is the same app on
-Android.</sub></td>
+<td><sub><b>The offline remote on an iPhone</b>, with favorites in folders. Android has the same
+app.</sub></td>
 <td><sub><b>On a Mac</b>, with a sidebar and the song that is playing along the bottom.</sub></td>
 </tr>
 </table>

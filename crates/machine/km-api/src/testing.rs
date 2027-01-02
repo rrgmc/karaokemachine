@@ -34,6 +34,8 @@ use crate::machine::{
     SoundKind, TransportCommand, WallpaperState,
 };
 
+pub mod evening;
+
 /// What a curation tool had settled about a song, as the test machine received it.
 ///
 /// The owned twin of [`crate::machine::Audition`], which borrows. Everything a test wants to assert

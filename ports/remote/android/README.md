@@ -223,8 +223,25 @@ bundletool signs with the debug key, so uninstall a release build first.
 
 The texts and pictures are in [`play/`](play/): a folder of texts per language, `icon-512.png`,
 `feature-graphic.png` and `screenshots/`. `cargo run -p km-display --example icon` draws the icon and
-the feature graphic with the other icons. The screenshots show the real app with a machine that plays
-the project's own package of public domain carols, and invented names.
+the feature graphic with the other icons. The screenshots show the real app, and every song and singer in
+them is invented. To take them again, on a phone and a tablet that are virtual:
+
+```sh
+tools/port/remote/android/core.sh --arm64-only
+tools/port/remote/pictures.sh android <phone avd> <tablet avd>
+```
+
+The script starts the machine, sets the size of each screen and a clean status bar, runs
+`PublishedPictures.kt`, and writes the seven files. The songs and the queue are in
+[`testing/evening.rs`](../../../crates/machine/km-api/src/testing/evening.rs). **Look at each picture before
+you commit it.** Google Play has a place for each kind of device:
+
+| Files | Place in Play Console | Size in pixels |
+|---|---|---|
+| `1-songs.png` to `5-share.png` | Phone | 1080 by 2160 |
+| `tablet-1-songs.png`, `tablet-2-queue.png` | 7-inch tablet and 10-inch tablet | 2560 by 1440 |
+
+It takes PNG files with no alpha channel, and the script removes it.
 
 Google Play's limits are 30 characters for the title, 80 for the short description and 4000 for the
 full description. `wc -m play/*/*.txt` counts them, with one more for the line end.

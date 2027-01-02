@@ -4,6 +4,7 @@
 //! cargo run -p km-api --example dev_server --features testing
 //! cargo run -p km-api --example dev_server --features testing -- --lan --password hunter2
 //! cargo run -p km-api --example dev_server --features testing -- --port 8277
+//! cargo run -p km-api --example dev_server --features testing -- --evening
 //! ```
 //!
 //! Why this exists: M6's exit criteria include "drive every feature from the dev remote in a
@@ -16,7 +17,7 @@
 
 use std::path::PathBuf;
 
-use km_api::testing::TestMachine;
+use km_api::testing::{TestMachine, evening};
 use km_api::{ApiConfig, ApiState, bind, bind_with};
 
 #[tokio::main]
@@ -31,6 +32,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut lan = false;
     let mut password: Option<String> = None;
     let mut songs = 40_u32;
+    let mut has_evening = false;
     let mut port = km_api::DEFAULT_PORT;
     let mut stream_dir: Option<PathBuf> = None;
     let mut args = std::env::args().skip(1);
@@ -46,6 +48,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                     .and_then(|value| value.parse().ok())
                     .unwrap_or(songs)
             }
+            // Invented songs and singers in place of the plain catalog, with a song that plays. The
+            // published pictures of the remote show this evening.
+            "--evening" => has_evening = true,
             // **Unlike `--songs`, a value that will not read is fatal here.** A mistyped song count
             // gives a differently-sized catalog and you notice; a mistyped port silently binds
             // 8177, which is the collision the flag was typed to avoid, and the machine it collides
@@ -65,7 +70,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             }
             "--help" | "-h" => {
                 println!(
-                    "usage: dev_server [--lan] [--password <password>] [--songs <n>] \
+                    "usage: dev_server [--lan] [--password <password>] [--songs <n> | --evening] \
                      [--port <n>] [--stream-dir <dir>]\n\n\
                      Serves the API over an in-memory machine, with the dev remote at /dev/.\n\
                      With --stream-dir, also serves that directory at /stream/ and the watch \
@@ -85,7 +90,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let dev_remote = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../tools/dev/remote");
 
     let mut config = ApiConfig::default().with_dev_remote(dev_remote.clone());
-    config.machine_name = "Dev Machine".to_owned();
+    config.machine_name = if has_evening {
+        evening::NAME
+    } else {
+        "Dev Machine"
+    }
+    .to_owned();
     config.bind.set_port(port);
     if lan {
         config = config.on_all_interfaces(port);
@@ -97,7 +107,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             .map_err(|error| format!("could not hash the password: {error}"))?;
     }
 
-    let machine = TestMachine::with_catalog(songs).shared();
+    let machine = if has_evening {
+        TestMachine::with_evening()
+    } else {
+        TestMachine::with_catalog(songs)
+    }
+    .shared();
     let state = ApiState::from_machine(machine, config);
     let listening = match &stream_dir {
         Some(dir) => {

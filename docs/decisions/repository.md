@@ -533,8 +533,14 @@ else's work` governs what the tree carries, where a `.kar` in it *is* the song a
 playable leaves with a PNG. The script regenerates from any corpus, so the pictures follow whatever
 the demo corpus holds.
 
-**The one exception is the animated picture**, which shows a public-domain carol. See
+**One exception is the animated picture**, which shows a public-domain carol. See
 `The animated picture is of a public-domain carol`.
+
+**The other is the native remote, in the manual and on Google Play. It shows invented songs and
+singers.** A store listing is an advertisement, and a real artist in one could read as an endorsement.
+The songs are an evening in `km-api`'s double, `dev_server --evening`, whose titles read as a collection
+and not as a test. So `tools/port/remote/pictures.sh` takes these pictures again on any machine, with no
+corpus.
 
 The corpus stays out of the repository as `CLAUDE.local.md` requires. The pictures are built from a
 copy outside the tree. `tools/dev/screenshots.sh` **will not write a published picture on a machine
