@@ -4,7 +4,7 @@
 [`BUILDING.md`](BUILDING.md) is what produced the artifact — this is what puts it on the phone, the
 television or the box under it.
 
-Eight targets, and they are not equally finished. One has a script that does the whole job. Five stop
+Nine targets, and they are not equally finished. One has a script that does the whole job. Six stop
 at a file you install by hand, and two are a project you open and press Run in.
 
 | Target | Build | Onto the device |
@@ -213,8 +213,8 @@ This is *KM Remote*, the native app. The web-based one is in
 shares nothing with it.
 
 A much smaller build than the machine's: no ffmpeg, no ninja, no libclang, no CMake and no assets
-step. The prerequisites are the machine's first four and nothing else — NDK, `cargo-ndk`, the two
-rustup targets, `ANDROID_HOME`, and a JDK 17 or 21.
+step. It needs the NDK, `cargo-ndk`, the two rustup targets, `ANDROID_HOME`, the SDK's Android 37
+platform, and a JDK 17 or 21.
 
 ```sh
 task build:android:remote
@@ -239,8 +239,8 @@ a build from before the release key therefore uninstalls to take one. An uninsta
 `favorites.sqlite`, the one file in this product that nothing can rebuild. `adb install -r` reports
 this as `INSTALL_FAILED_UPDATE_INCOMPATIBLE`.
 
-**Save a backup first**: the folder list's *Backup* → *Save a backup*, which writes
-`km-favorites-<date>.json` wherever the document picker is pointed. Restore it after installing the
+**Save a backup first**: *Setup* → *Backup*. One button saves `km-favorites-<date>.json` where you choose,
+and the other sends it to another app. Restore it after installing the
 new build. The sequence is cheap and the omission is not recoverable.
 
 ```sh
@@ -340,12 +340,12 @@ xcodebuild -downloadPlatform iOS        # if the iOS platform is not installed
 
 `xcode-select` does **not** have to be pointing at Xcode — the build exports `DEVELOPER_DIR` for its
 own process rather than asking for a machine-wide `sudo`. Set `XCODE=` if Xcode is somewhere other
-than `/Applications/Xcode.app`. All four of these are checked before anything is built.
+than `/Applications/Xcode.app`. All of this is checked before anything is built.
 
 ### Build and run
 
 ```sh
-task build:ios:remote                              # RELEASE=1, DEVICE=1
+task build:ios:remote                              # RELEASE=1, DEVICE=1, SIM=1, NOAPP=1, IPA=1
 open ports/remote/apple/KaraokeRemote.xcodeproj    # the scheme KaraokeRemote, the device, Run
 ```
 

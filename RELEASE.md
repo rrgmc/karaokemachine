@@ -46,7 +46,7 @@ point of upload, because it chooses what to read through `git ls-files`.
 
 ## 3. Raise the number
 
-The two manifests, then both lockfiles, then the eight places written by hand that no script checks —
+The two manifests, then both lockfiles, then the places written by hand that no script checks:
 [`Bumping the version`](BUILDING.md#bumping-the-version) has the commands and the table.
 
 `git grep -F <old version>` afterwards is the check that exists. The changelog's headings are hits it

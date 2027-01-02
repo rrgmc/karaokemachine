@@ -121,7 +121,7 @@ with a sentence beside each. Neither a cargo alias file nor a directory of scrip
 | `task native-assets` | writes the native remote's icons and colors for its two projects; `task lint:native-assets` asserts the committed ones match their sources |
 | `task lint:native-words` | asserts every word that the native remote's apps ask for is in the catalog |
 | `task check:linux` | what CI's Linux job runs, in Docker, on this machine |
-| `task dist` | stages every release this platform can carry — the machine, then all eight tools |
+| `task dist` | stages every release this platform can carry: the machine, then every tool |
 | `task run` | starts the staged machine, at whatever version this workspace is on, and hands the prompt back |
 | `task run:package-builder` | the same for the curation tool; `-- /path/to/songs` is forwarded |
 | `task run:remote-web` / `task run:assets` | the same for the other two products that are servers with a page |
@@ -536,8 +536,8 @@ tools/platform/linux/deb.sh --tools     # ...and karaokemachine-tools, the three
 tools/platform/linux/verify-deb.sh      # install that .deb in a clean container (--tools for the other)
 tools/platform/linux/tarball.sh         # a portable Linux folder + .tar.gz, built in Docker
 tools/platform/linux/verify-tarball.sh  # unpack and run it in a clean container (--image to pick one)
-tools/dist/cmd.sh            # all nine: km-pack, km-lyrics, km-site-pack, km-package-builder,
-                             #   km-package-simple, km-song-sync, km-remote, km-admin, km-wallpaper-pack
+tools/dist/cmd.sh            # all ten: km-pack, km-lyrics, km-site-pack, km-package-builder, km-package-simple,
+                             #   km-song-sync, km-remote, km-admin, km-library, km-wallpaper-pack
                              #   on macOS without the remote, which the setup packages carry as a native app
 tools/dist/cmd.sh km-package-builder  #   ...or just one of them
 tools/dist/cmd.sh --no-video #   ...without the video feature; every script above takes this
@@ -553,7 +553,7 @@ tools/platform/macos/installer-remote.sh    #   the same on macOS: KM Remote in 
 tools/platform/macos/remote-app.sh          # the native remote those two macOS packages carry, signed
 tools/platform/macos/installer-test.sh      #   ...and what they do to an older installation, installing nothing
 task build:ios RELEASE=1 DEVICE=1 IPA=1         # an unsigned .ipa: the machine, for sideloading
-task build:ios:remote-web RELEASE=1 DEVICE=1 IPA=1  #   ...and the web-based remote
+task build:ios:remote RELEASE=1 DEVICE=1 IPA=1  #   ...and KM Remote
 bash tools/port/machine/tizen/package.sh    # the .tpk for a Samsung television, test-signed; Docker and .NET
 bash tools/port/machine/webos/build.sh      # the .ipk for an LG television, unofficial; Docker
 bash tools/dist/changelog.sh preview      # the changelog section the files in changelog.d/ would make
@@ -1121,17 +1121,19 @@ where no check and no CI step will catch a miss:
 
 | | |
 |---|---|
-| `ports/machine/ios/project.yml` | `CFBundleShortVersionString`, and `CFBundleVersion` up by one |
-| `ports/remote-web/ios/project.yml` | the same pair, on a counter of its own |
+| `ports/machine/ios/project.yml` | `MARKETING_VERSION`, and `CFBundleVersion` up by one |
+| `ports/remote-web/ios/project.yml` | `MARKETING_VERSION` alone. No release holds this app, so its build number stays |
 | `BUILDING.md` | the sample staged paths under [Releases](#releases) |
 | `tools/platform/windows/installer.iss` | the sample `ISCC.exe` line in its header comment |
 | `tools/platform/windows/installer-remote.iss` | the same, three lines of it |
 
-**Read each build counter out of its own file**, not off the last release commit — an intermediate
-build may have spent one.
+**Read the machine's build number out of the file**, not off the last release commit: an intermediate
+build may have used one.
 
-**The two APKs are not on the list.** They take the version from the root `Cargo.toml` through
-`tools/port/android-version.gradle`, which also derives their `versionCode`.
+**The Android apps and KM Remote are not on the list.** The Android apps take the version from the root
+`Cargo.toml` through `tools/port/android-version.gradle`, which also derives their `versionCode`. For iOS and
+macOS, `tools/port/remote/apple/build.sh` passes the same version to Xcode. The iOS app's build number is
+`major * 10000 + minor * 100 + patch`, and the Mac app's is the version itself.
 
 `git grep -F <old version>` afterwards is the check that exists. It finds prose too. A kernel version
 in a sample journal line, a date-stamped record in an architecture note and a test fixture are all
@@ -2270,7 +2272,7 @@ task dist NO_VIDEO=1  ZIP=1  VERBOSE=1
 | `tools/platform/linux/deb.sh --system-ffmpeg` | the same, linking Debian's ffmpeg instead |
 | `tools/platform/linux/deb.sh --tools` | `karaokemachine-tools`: the package builder, the remote and km-admin |
 | `tools/platform/linux/tarball.sh` | a portable folder + `.tar.gz`, built in Docker |
-| `tools/dist/cmd.sh` | the six command-line tools, one folder each |
+| `tools/dist/cmd.sh` | the ten tools, one folder each. On macOS nine, without the web-based remote |
 | `tools/dist/bin.sh` | one folder with **every** executable in it |
 | `tools/dist/portable.sh` | the portable copy: that folder with a marker and a `data` folder, as a `.zip` or a `.tar.gz`, and the console folder made portable beside it |
 | `tools/platform/linux/portable.sh` | its Linux half: the tarball folder plus every tool, built in Docker |
@@ -2279,7 +2281,7 @@ task dist NO_VIDEO=1  ZIP=1  VERBOSE=1
 | `tools/platform/windows/installer-remote.sh` | a second, small one carrying the remote alone |
 | `tools/platform/macos/installer-remote.sh` | the same as a `.pkg` — must run on macOS |
 | `tools/port/machine/ios/build.sh --ipa` | the machine as an unsigned `.ipa` — must run on macOS |
-| `tools/port/remote-web/ios/build.sh --ipa` | the web-based remote as one |
+| `tools/port/remote/apple/build.sh --release --device-only --ipa` | KM Remote as one |
 | `tools/port/machine/tizen/package.sh` | the machine as a `.tpk` for a Samsung television, test-signed for Apps2Samsung to sign again |
 | `tools/port/machine/webos/build.sh` | the machine as an `.ipk` for an LG television, installed in Developer Mode |
 
@@ -2365,15 +2367,16 @@ task test:android:remote [-- avd...]                  # ...its tests on a device
 tools/port/remote/android/app-test.sh --pictures <folder> [avd...]   # a picture of each screen
 tools/port/remote/android/gallery.sh <folder> [avd...]   # a picture of each of its shared pieces
 task build:android:bundle             # the machine as an App Bundle, for Google Play
-task build:android:remote:bundle      # ...and KM Remote
+task build:android:remote:bundle      # ...and KM Remote. A release attaches both
 task build:android:remote-web         # the web-based remote, KM Remote Web (RELEASE=1 | ARM64=1)
-task build:android:remote-web:bundle  # ...as an App Bundle, which a release attaches
+task build:android:remote-web:bundle  # ...as an App Bundle. No release holds it
 task build:ios                        # the machine as an .app, assets and ffmpeg included
 task build:ios RELEASE=1 | DEVICE=1 | NOAPP=1 | NO_VIDEO=1
 task build:ios:native                 # ...the cargo half, no xcframework and no project
 task build:ios:remote-web [RELEASE=1 | DEVICE=1 | NOAPP=1 | IPA=1]   # KM Remote Web, macOS only
 task build:ios:remote          # KM Remote, which is the native remote
 task build:ios:remote RELEASE=1 | DEVICE=1 | SIM=1 | NOAPP=1
+task build:ios:remote RELEASE=1 DEVICE=1 IPA=1   # ...the iOS app as an unsigned .ipa, which a release holds
 task test:ios:remote [AUDIT=1] # ...its tests on a simulator, after a build
 tools/port/remote/apple/app-test.sh --pictures <folder>   # a picture of each screen
 task build:macos:remote [RELEASE=1 | NOAPP=1]   # its Mac app alone, with no iOS platform
