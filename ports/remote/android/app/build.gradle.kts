@@ -15,10 +15,15 @@ val appVersionCode = extra["appVersionCode"] as Int
 // `KM_ANDROID_KEYSTORE` names the release key, as for the web-based remote. Without it, the debug key
 // signs the release build. A name with no file behind it is an error. See `How the Android
 // applications are signed` in docs/decisions/remotes.md.
-val releaseKeystore = System.getenv("KM_ANDROID_KEYSTORE")?.takeIf { it.isNotEmpty() }
+//
+// An empty variable counts as none: the release workflow passes a secret that nobody set as one.
+fun variable(name: String): String? = System.getenv(name)?.takeIf { it.isNotEmpty() }
+val releaseKeystore = variable("KM_ANDROID_KEYSTORE")
 if (releaseKeystore != null && !file(releaseKeystore).exists()) {
     throw GradleException("KM_ANDROID_KEYSTORE names a keystore that is not there: $releaseKeystore")
 }
+
+val processors = (findProperty("abis") as String? ?: "arm64-v8a,armeabi-v7a").split(',')
 
 android {
     namespace = "com.rrgmc.karaokemachine.remote"
@@ -37,10 +42,8 @@ android {
         versionName = appVersionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // Only what cargo built. A library from Maven brings more, and an app that holds one ABI for a
-        // part of its libraries installs on that ABI and then fails.
-        ndk {
-            abiFilters += (findProperty("abis") as String? ?: "arm64-v8a,armeabi-v7a").split(',')
-        }
+        // part of its libraries installs on that ABI and then fails. `checkNativeLibs` compares the two.
+        ndk { abiFilters += processors }
     }
 
     sourceSets["main"].kotlin.directories += "build/generated/km"
@@ -49,10 +52,9 @@ android {
         if (releaseKeystore != null) {
             create("release") {
                 storeFile = file(releaseKeystore)
-                storePassword = System.getenv("KM_ANDROID_KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("KM_ANDROID_KEY_ALIAS") ?: "karaokemachine"
-                keyPassword =
-                    System.getenv("KM_ANDROID_KEY_PASSWORD") ?: System.getenv("KM_ANDROID_KEYSTORE_PASSWORD")
+                storePassword = variable("KM_ANDROID_KEYSTORE_PASSWORD")
+                keyAlias = variable("KM_ANDROID_KEY_ALIAS") ?: "karaokemachine"
+                keyPassword = variable("KM_ANDROID_KEY_PASSWORD") ?: variable("KM_ANDROID_KEYSTORE_PASSWORD")
                 enableV2Signing = true
                 enableV3Signing = true
             }
@@ -222,3 +224,28 @@ val checkLibraries = tasks.register<Libraries>("checkLibraries") {
     list = rootProject.layout.projectDirectory.file("libraries.txt")
 }
 tasks.matching { it.name == "testDebugUnitTest" || it.name == "preReleaseBuild" }.configureEach { dependsOn(checkLibraries) }
+
+/** Fails where an ABI that the release is for has no Rust core, as after a build with one ABI alone. */
+abstract class NativeLibs : DefaultTask() {
+    @get:Input
+    abstract val abis: ListProperty<String>
+
+    @get:Internal
+    abstract val folder: DirectoryProperty
+
+    @TaskAction
+    fun check() {
+        val missing = abis.get().filterNot { folder.file("$it/libkm_remote_native.so").get().asFile.exists() }
+        if (missing.isNotEmpty()) {
+            throw GradleException(
+                "no Rust core for ${missing.joinToString()}. Run: tools/port/remote/android/core.sh --release",
+            )
+        }
+    }
+}
+val checkNativeLibs = tasks.register<NativeLibs>("checkNativeLibs") {
+    description = "Fails when an ABI of the release has no Rust core"
+    abis = processors
+    folder = layout.projectDirectory.dir("src/main/jniLibs")
+}
+tasks.matching { it.name == "preReleaseBuild" }.configureEach { dependsOn(checkNativeLibs) }
