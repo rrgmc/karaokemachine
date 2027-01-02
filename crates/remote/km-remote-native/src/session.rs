@@ -1156,7 +1156,8 @@ impl Shared {
     /// they hold may have changed.
     ///
     /// **A machine that is away is not asked, and the screens keep the lists they have.** A connection
-    /// that drops for a second would otherwise empty them. They hear the level that it told last.
+    /// that drops for a second would otherwise empty them. They hear the level that it told last, and at
+    /// the start the name that somebody sings under, because this phone keeps both.
     async fn tell_people(self: Arc<Self>) {
         loop {
             self.people.notified().await;
@@ -1166,6 +1167,12 @@ impl Shared {
             if access.remembered {
                 if replaced(&mut self.latest().people.access, &access) {
                     self.outbox.put(Update::Access { access });
+                }
+                if self.latest().people.singers.is_none() {
+                    let singers = self.singers().await;
+                    if replaced(&mut self.latest().people.singers, &singers) {
+                        self.outbox.put(Update::Singers { singers });
+                    }
                 }
                 continue;
             }

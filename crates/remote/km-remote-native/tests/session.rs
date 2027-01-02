@@ -554,6 +554,13 @@ async fn a_first_start_over_the_web_based_remotes_data() {
     assert!(session.extra_actions());
     assert_eq!(session.connection().address, web.connection().address);
     assert!(!web_remote_waits(config(&after).data_folder), "only once");
+    // The machine is off, and the screens still hear who sings here.
+    let told = Told::follow(&session);
+    told.find("the name without a machine", |update| match update {
+        Update::Singers { singers } if singers.singing_as == "Luísa" => Some(()),
+        _ => None,
+    })
+    .await;
     session.shutdown().await;
 }
 
