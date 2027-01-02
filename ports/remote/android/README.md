@@ -188,8 +188,9 @@ release APK, so the version, the libraries and the key are the same. The decisio
 a bundle of the phone app and of the remote` in
 [`docs/decisions/distribution.md`](../../../docs/decisions/distribution.md).
 
-**The `km-remote-<version>-android.aab` of a GitHub release is still the web-based remote's.** It has
-another ID, so Google Play refuses it for this listing. Upload the one that the task writes.
+**A GitHub release carries the same bundle**, as `km-remote-<version>-android.aab`, signed with the
+release key. Upload that one. It needs no mark that it is for Google Play: the app asks Android who
+installed it, as below.
 
 **Uploading is a person's step.** Nothing in the repository or in CI talks to Google Play.
 

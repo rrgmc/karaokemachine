@@ -598,7 +598,7 @@ tasks:
       - task: build:android:remote-web:native
       - task: build:android:remote-web:gradle
 
-  # The machine's bundle, for the web-based remote. See `build:android:bundle`. The release attaches it.
+  # The machine's bundle, for the web-based remote. See `build:android:bundle`. No release carries it.
   build:android:remote-web:bundle:
     desc: 'Build, stage and package the web-based remote as an App Bundle -- needs JAVA_HOME'
     cmds:
@@ -644,13 +644,14 @@ tasks:
     cmds:
       - '"{{.SH}}" tools/port/remote/android/build.sh {{if .RELEASE}}--release{{end}} {{if .ARM64}}--arm64-only{{end}} {{if .NOAPP}}--no-app{{end}}'
 
-  # The machine's bundle, for the native remote. See `build:android:bundle`.
+  # The machine's bundle, for the native remote. See `build:android:bundle`. The release attaches it.
   build:android:remote:bundle:
     desc: 'Build the native remote as an App Bundle for Google Play -- needs JAVA_HOME'
     cmds:
       - task: _java-home
       - '"{{.SH}}" tools/port/remote/android/build.sh --release --no-app'
       - '"{{.SH}}" tools/port/gradle.sh ports/remote/android bundleRelease {{.CLI_ARGS}}'
+      - '"{{.SH}}" tools/port/apk-pages.sh ports/remote/android/app/build/outputs/bundle/release/app-release.aab'
       - '"{{.SH}}" tools/port/apk-signer.sh ports/remote/android/app/build/outputs/bundle/release/app-release.aab'
 
   # **One task where Android has three, and `platforms: [darwin]` where Android has none.**
@@ -701,10 +702,10 @@ tasks:
       - 'cargo build -p km-remote-web-ios --lib --target aarch64-apple-ios-sim {{if .RELEASE}}--release{{end}}'
 
   build:ios:remote:
-    desc: 'Build the native remote for iOS: the Rust core, the Xcode project and the app (RELEASE=1, DEVICE=1, SIM=1, NOAPP=1) -- needs Xcode'
+    desc: 'Build the native remote for iOS: the Rust core, the Xcode project and the app (RELEASE=1, DEVICE=1, SIM=1, NOAPP=1, IPA=1) -- needs Xcode'
     platforms: [darwin]
     cmds:
-      - '"{{.SH}}" tools/port/remote/apple/build.sh {{if .RELEASE}}--release{{end}} {{if .DEVICE}}--device-only{{end}} {{if .SIM}}--sim-only{{end}} {{if .NOAPP}}--no-app{{end}}'
+      - '"{{.SH}}" tools/port/remote/apple/build.sh {{if .RELEASE}}--release{{end}} {{if .DEVICE}}--device-only{{end}} {{if .SIM}}--sim-only{{end}} {{if .NOAPP}}--no-app{{end}} {{if .IPA}}--ipa{{end}}'
 
   build:macos:remote:
     desc: 'Build the native remote for macOS alone, signed ad hoc (RELEASE=1, NOAPP=1) -- needs Xcode'

@@ -1,35 +1,44 @@
 #!/usr/bin/env bash
 #
-# Checks that every 64-bit library in an APK runs on a device with 16 KB memory pages.
+# Checks that every 64-bit library in an APK or an App Bundle runs on a device with 16 KB memory pages.
 #
-#   bash tools/port/apk-pages.sh <apk>
+#   bash tools/port/apk-pages.sh <apk or aab>
 #
 # Two things have to be right, and a library from Maven can get the first one wrong as easily as one
 # of our own: the segments inside each library, and the place of the library inside the APK, which
 # Android maps without unpacking it. A device with such pages refuses to load a library that fails
 # either. All of these devices are 64-bit, so a 32-bit library is not checked.
+#
+# **In a bundle, only the segments are checked.** Google Play makes the APKs from it, and places the
+# libraries then.
 
 set -euo pipefail
 
 . "$(dirname "$0")/ndk.sh"
 
-[ $# -eq 1 ] || { echo "usage: bash tools/port/apk-pages.sh <apk>" >&2; exit 2; }
+[ $# -eq 1 ] || { echo "usage: bash tools/port/apk-pages.sh <apk or aab>" >&2; exit 2; }
 apk="$1"
-[ -f "$apk" ] || { echo "apk-pages: no such APK: $apk" >&2; exit 2; }
+[ -f "$apk" ] || { echo "apk-pages: no such file: $apk" >&2; exit 2; }
 
 ndk_require
 
-zipalign="$(find "$(android_sdk)/build-tools" -maxdepth 2 \( -name zipalign -o -name zipalign.exe \) | sort -V | tail -1)"
-if [ -z "$zipalign" ]; then
-  echo "apk-pages: no zipalign in the Android SDK's build-tools" >&2
-  exit 1
-fi
+case "$apk" in
+  *.aab) base=base/ ;;
+  *)
+    base=""
+    zipalign="$(find "$(android_sdk)/build-tools" -maxdepth 2 \( -name zipalign -o -name zipalign.exe \) | sort -V | tail -1)"
+    if [ -z "$zipalign" ]; then
+      echo "apk-pages: no zipalign in the Android SDK's build-tools" >&2
+      exit 1
+    fi
+    ;;
+esac
 
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
-libraries="$(unzip -Z1 "$apk" 'lib/*.so' 2>/dev/null | grep -E '^lib/(arm64-v8a|x86_64)/' || true)"
+libraries="$(unzip -Z1 "$apk" "${base}lib/*.so" 2>/dev/null | grep -E "^${base}lib/(arm64-v8a|x86_64)/" || true)"
 if [ -z "$libraries" ]; then
-  echo "   pages   no 64-bit library in the APK"
+  echo "   pages   no 64-bit library in $(basename "$apk")"
   exit 0
 fi
 
@@ -48,7 +57,7 @@ while IFS= read -r library; do
   done <<< "$segments"
 done <<< "$libraries"
 
-if ! "$zipalign" -c -P 16 4 "$apk"; then
+if [ -z "$base" ] && ! "$zipalign" -c -P 16 4 "$apk"; then
   echo "apk-pages: a library does not start on a 16 KB boundary inside the APK" >&2
   failed=1
 fi

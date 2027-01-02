@@ -15,8 +15,9 @@ ci-check: CI ok
 ci-mode: full
 # The native shells in ports/, built from the scripts under tools/port/ that mirror them. webOS has
 # no folder in ports/: its shell is the main binary, with its own module and scripts. Every port is
-# release-only, except the two apps of the native remote: ci.yml skips the others, and release.yml builds
-# each of them from a tag.
+# release-only, except the remotes: ci.yml skips the others, and release.yml builds each of them from a
+# tag. No release carries the web-based remote's two apps. ci.yml builds the Android one when its own
+# files change, and the iOS one is built by hand.
 components:
   - name: machine-android
     language: android
@@ -27,7 +28,6 @@ components:
     language: android
     path: ports/remote-web/android tools/port/remote-web/android
     native: rust
-    release-only: true
   - name: machine-ios
     language: ios
     path: ports/machine/ios tools/port/machine/ios

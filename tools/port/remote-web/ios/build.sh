@@ -6,9 +6,12 @@
 #   tools/port/remote-web/ios/build.sh --release        # device + simulator, release
 #   tools/port/remote-web/ios/build.sh --device-only    # skip the simulator slice
 #   tools/port/remote-web/ios/build.sh --no-app         # stop at the project; do not compile the app
-#   tools/port/remote-web/ios/build.sh --release --ipa  # ...and package that as a release carrier
+#   tools/port/remote-web/ios/build.sh --release --ipa  # ...and package that, unsigned, to hand over
 #
-#   dist/km-remote/ios/km-remote-<version>-ios-unsigned.ipa   (--ipa)
+#   dist/km-remote-web/ios/km-remote-web-<version>-ios-unsigned.ipa   (--ipa)
+#
+# **No release carries that file.** `km-remote-<version>-ios-unsigned.ipa` is the native remote's, which
+# tools/port/remote/apple/build.sh makes.
 #
 # **One script where Android has two**, and the missing one is `stage.sh`. There is nothing to stage:
 # an `.xcframework` is what Xcode consumes directly, so the archives are assembled into one rather
@@ -51,9 +54,8 @@ SLICES=("device" "sim")
 # iOS build" is this one. `--no-app` exists for the case where only the framework is wanted and
 # `build:ios:remote-web:native` is too little, not as the normal path.
 APP=1
-# **`--ipa` is a release carrier, asked for by name the way `--notarize` is one platform over.** It
-# packages the app this script has just compiled, unsigned, which is the only kind of `.ipa` anything
-# here can produce; `dist_ipa` in tools/dist/common.sh says why there is no signed path to one.
+# **`--ipa` is for handing the app to somebody, and is asked for by name.** It packages the app this
+# script has just compiled, unsigned, which is the only kind of `.ipa` anything here can produce; `dist_ipa` in tools/dist/common.sh says why there is no signed path to one.
 IPA=0
 CARGO_ARGS=()
 for arg in "$@"; do
@@ -117,7 +119,7 @@ fi
 profile="debug"
 for arg in ${CARGO_ARGS+"${CARGO_ARGS[@]}"}; do [ "$arg" = "--release" ] && profile="release"; done
 
-# **The refusals are about what goes on a release page.** A debug build is slow and chatty, and a
+# **The refusals are about what is handed over.** A debug build is slow and chatty, and a
 # file name says nothing about either.
 if [ "$IPA" = "1" ]; then
   if [ "$APP" != "1" ]; then
@@ -230,8 +232,8 @@ fi
 
 # -- The carrier -----------------------------------------------------------------------------------
 #
-# **Named from the manifest and checked against the bundle.** `tools/dist/release.sh` goes looking for
-# this file under the manifest's full version (including any `-rc.N` suffix), while Apple's
+# **Named from the manifest and checked against the bundle.** The name holds the manifest's full version
+# (including any `-rc.N` suffix), while Apple's
 # `CFBundleShortVersionString` must be numeric `X.Y.Z` (`short_version`, passed via MARKETING_VERSION).
 if [ "$IPA" = "1" ]; then
   version="$(dist_manifest_version)"
@@ -242,7 +244,7 @@ if [ "$IPA" = "1" ]; then
     echo "       CFBundleShortVersionString in ports/remote-web/ios/project.yml should expand \$(MARKETING_VERSION)." >&2
     exit 1
   fi
-  IPA_PATH="$(dist_dir km-remote ios)/km-remote-$version-ios-unsigned.ipa"
+  IPA_PATH="$(dist_dir km-remote-web ios)/km-remote-web-$version-ios-unsigned.ipa"
   mkdir -p "$(dirname "$IPA_PATH")"
   dist_step "packaging the .ipa"
   dist_ipa "$APP_BUNDLE" "$IPA_PATH"

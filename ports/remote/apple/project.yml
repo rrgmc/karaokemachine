@@ -20,7 +20,8 @@ settings:
   base:
     # From `Cargo.toml`, through the build script, so the number is written once.
     MARKETING_VERSION: ${KM_MARKETING_VERSION}
-    CURRENT_PROJECT_VERSION: "1"
+    # The iOS app's. The Mac app has its own below.
+    CURRENT_PROJECT_VERSION: ${KM_BUILD_NUMBER}
     # **Swift 6 for everything written here.** UniFFI's own support is partial: its manual says that
     # generated async code does not conform. So the bindings are a module of their own in the Swift 5
     # mode.
