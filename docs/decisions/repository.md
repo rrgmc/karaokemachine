@@ -1600,6 +1600,21 @@ call, and the manifest, lockfile and scripts that it is built with. `master` bui
 and a release's run leaves it out. Its iOS app is compiled by no job: `task build:ios:remote-web` is the
 check, on a Mac.
 
+**One Actions variable pauses CI: `CI_PAUSED`, set to `on`.** It is for a time when no runner can be
+used, or none should be paid for. Each job that starts a run reads it in its `if`, and GitHub answers
+that without a runner. So a paused pull request, push or weekly run starts nothing. The site's
+publishing and the two label workflows pause with it. Any other value, or none, leaves CI running.
+
+- **A paused pull request can merge untested.** `CI ok` is skipped, and GitHub counts a skipped check as
+  passed. The checks run on a contributor's computer instead, and the pull request says which ones ran
+  and on which system.
+- **A release still runs everything.** Its tag ignores the variable, so nothing is published untested. A
+  run started by hand ignores it too, and tests one branch during a pause.
+- **It is a variable and not a file.** Changing a file takes a pull request, which is what a pause
+  cannot test. An organization can set one variable for all its repositories.
+- **After a pause, `master` holds commits that some systems never tested.**
+  `gh workflow run ci.yml --ref master` tests them, and `gh workflow run pages.yml` publishes the site.
+
 ## A vulnerability is reported privately, through GitHub
 
 **A security report goes through GitHub's private vulnerability reporting, and nowhere else.**

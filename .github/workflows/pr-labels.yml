@@ -34,7 +34,8 @@ concurrency:
 
 jobs:
   label:
-    if: github.event.pull_request.head.repo.full_name == github.repository
+    # Not while CI is paused; see `ci.yml`. `tools/dev/pr-labels.sh` labels a pull request by hand.
+    if: github.event.pull_request.head.repo.full_name == github.repository && vars.CI_PAUSED != 'on'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

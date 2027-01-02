@@ -146,7 +146,8 @@ Each of these has cost real time. The reasoning is in `BUILDING.md`; these are t
   [`docs/architecture/distribution.md`](docs/architecture/distribution.md).
 - **`master` takes pull requests only, and requires one check, `CI ok`.** A new CI job goes into
   `ci.yml` and under `ci-ok`'s `needs`. A workflow of its own with path filters would never report on
-  the pull requests it skips, and those could never merge.
+  the pull requests it skips, and those could never merge. A job that needs no other reads
+  `vars.CI_PAUSED` in its `if`, as `changes` does, or a pause does not reach it.
 - **A changelog entry is a new file in `changelog.d/`, never an edit to `CHANGELOG.md`.** Editing
   `## [Unreleased]` made every pair of pull requests conflict. The format is in
   [`changelog.d/README.md`](changelog.d/README.md); only a release writes `CHANGELOG.md`.
@@ -166,6 +167,16 @@ Each of these has cost real time. The reasoning is in `BUILDING.md`; these are t
   `fatal: 'master' is already used by worktree` **after** the merge has gone through. The branch is
   merged, the remote copy is gone, and the message reads like a merge that failed. `git branch -d`
   from the main checkout is the second half, once the worktree holding the branch is removed.
+
+### When CI is paused
+
+With the Actions variable `CI_PAUSED` set to `on`, `CI ok` passes without testing anything. Run these in
+its place, and write in the pull request what ran, on which system, and what did not:
+
+- `task check` on this system, and `task check:linux`, which is the `linux` job in Docker.
+- For a change that reaches them: `task build:android:remote` and `task build:android:native` on any
+  system, `task build:ios:remote` and `task build:macos:remote` on a Mac.
+- `actionlint` for a changed workflow. Windows has no stand-in here, so name it as not tested.
 
 ## Working in parallel
 
