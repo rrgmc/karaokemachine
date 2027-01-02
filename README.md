@@ -1,6 +1,6 @@
 <h1>
   <img src="icon/icon-64.png" width="48" align="absmiddle"
-       alt="The KaraokeMachine icon: the letters KM on a near-black plate, over angular bands of
+       alt="The KaraokeMachine icon: the letters KM on a near-black plate, over curved bands of
 color, with the M in amber">
   KaraokeMachine
 </h1>

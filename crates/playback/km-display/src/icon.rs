@@ -72,22 +72,25 @@ mod tests {
     // the canvas and centered, so at this size it covers 49 to 207 — which is what puts the three
     // band samples outside it and the first two inside.
     //
-    // The two letter samples also carry `monogram::SCALE`, which sets the mark at 0.85 of its own
-    // drawing about the middle of the plate: the K's upright is at 0.152 of the letters' own space,
-    // so 0.5 + (0.152 - 0.5) × 0.85 = 0.204 of the plate, which is x = 81 here. Moving that number
-    // moves these two, and the failure is loud — the sample lands on bare plate and the contrast
-    // assertion reports 1.00:1.
+    // The two letter samples are the centers of two uprights, in the plate's own fractions: the K's
+    // is at 0.193, which is x = 79 here, and the M's left one at 0.536, which is x = 134. Moving
+    // either letter moves these, and the failure is loud — the sample lands on bare plate and the
+    // contrast assertion reports about 1:1.
+    //
+    // The bands have curved edges, so their samples stand where each band is wide. The dark one is
+    // deliberately the hard case: close to the plate's edge, where the next band's shadow falls.
 
     /// Inside the K's upright, halfway down the letters. Near-white in all four.
-    const LETTER_K: (u32, u32) = (81, 128);
+    const LETTER_K: (u32, u32) = (79, 128);
     /// Inside the M's left upright, on the same row. This one takes the program's own hue.
-    const LETTER_M: (u32, u32) = (136, 128);
-    /// Bare plate, above the letters and clear of them.
+    const LETTER_M: (u32, u32) = (134, 128);
+    /// Bare plate, above the letters and clear of them. The plate is lightest near its top, so this is
+    /// also where the contrast against it is hardest to keep.
     const PLATE: (u32, u32) = (70, 70);
     /// The deep purple band, just above the plate's top edge.
     const BAND_DARK: (u32, u32) = (100, 40);
-    /// The magenta band, just left of the plate.
-    const BAND_MID: (u32, u32) = (40, 180);
+    /// The magenta band, below the plate's left edge.
+    const BAND_MID: (u32, u32) = (40, 225);
     /// The band that leads with this program's own hue, past the plate's bottom-right corner.
     const BAND_LEAD: (u32, u32) = (215, 215);
 

@@ -129,7 +129,7 @@ guessing the other half. No setup program pre-writes any of the four keys.
 
 ## Application icon
 
-**`KM` on a near-black plate, over three angular bands of color — generated rather than drawn.** One
+**`KM` on a near-black plate, over three curved bands of color, generated rather than drawn.** One
 design serves every platform: Windows, macOS, Linux, Android and the two web pages. It has three
 layers:
 
@@ -147,8 +147,18 @@ programs and **one product**. `PB` and `RM` are initials nobody has ever seen wr
 in a twelve-pixel plate are a smear, so at that size the palette carries the identity rather than the
 mark.
 
-**The bands are straight-edged, and the ground has a floor rather than a ceiling.** Angular rather
-than radial: a tile made of a radial gradient is a surface and nothing else. The mark stands on the
+**The drawing is soft at its edges and solid in its shapes.** The edges between the bands are curves,
+and the corners of the tile, the plate and the letters are rounded. Each layer casts a light shadow on
+the one below it. Straight bands and square-cut letters made the icon look unfinished beside other
+current applications. Letters with fully round ends were tried and refused, because they read as a
+toy's. The layers, the letters and the colors are what makes the icon recognizable, so a change of
+style leaves those alone.
+
+**No shadow is drawn at 32 pixels and below.** It would be a smudge there. The letters are
+a little heavier at 24 pixels and below, where a stroke is one pixel wide.
+
+**The ground has a floor rather than a ceiling.** It is bands rather than one radial gradient, because
+a tile made of a gradient is a surface and nothing else. The mark stands on the
 plate and clears it by 15:1, so what constrains the bands is a floor. `icon_ground` neat is **1.2:1**
 against the plate, which is a missing edge rather than a dark one.
 
@@ -158,9 +168,8 @@ band. Two numbers because a letter has to be *read* and a plate edge only has to
 
 **Rendered from signed distance fields by `km-display`'s `icon` example**, for the reason the
 wallpapers and the TV banner are generated. The artwork is defined once, in the display's own `Theme`,
-so it cannot drift from the app or between platforms. Every stroke is a capsule, and the letters are
-cut to a cap-height band so terminals come out flat. Joins inside a letter keep their round caps —
-that intersection is why there is no rotation anywhere in the renderer. **No full wordmark inside
+so it cannot drift from the app or between platforms. Every stroke of a letter is cut level on the cap
+line or the baseline, and one radius softens its corners. **No full wordmark inside
 the icon**: two initials are not the name. The name appears only on the Android TV banner, the one
 tile a launcher draws no label for.
 
@@ -193,8 +202,8 @@ So its lead band and its middle band are the same hue differing in
 value. The tile reads as three steps with one a fold. **The collision is accepted rather than
 designed away**, because tinting its supporting bands is what turns four programs into four designs.
 
-**The magenta is lifted 12% toward white to be a letter.** Straight, the M measures **4.00:1** against
-the plate, under the floor. The number was bisected: 0.04 still fails at 4.23:1, and 0.08 is the first
+**The magenta is lifted 12% toward white to be a letter.** Straight, the M measures **4.05:1** against
+the plate, under the floor. The number was bisected: 0.04 still fails at 4.28:1, and 0.08 is the first
 that clears. 0.12 is used because a value sitting exactly on a floor is one rounding change from
 failing. It is applied where the palette is *read*, never in `Theme`. Lifting it there would change
 the bands of all four marks to fix one letter.
