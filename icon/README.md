@@ -12,7 +12,8 @@ remote's under `ports/remote-web/android/app/src/main/res/mipmap-*/`. The iOS ic
 `ports/machine/ios/KaraokeMachine/Assets.xcassets/AppIcon.appiconset/icon-1024.png` and
 `ports/remote-web/ios/KaraokeRemoteWeb/Assets.xcassets/AppIcon.appiconset/icon-1024.png`. It also writes the
 icon and the feature graphic of both Google Play listings, under `ports/machine/android/play/` and
-`ports/remote/android/play/`.
+`ports/remote/android/play/`. Last, it writes `docs/icon.png`, the machine's 512-pixel tile. That is the
+place where tools that list repositories look for a project's icon.
 
 The renderer is
 [`crates/playback/km-display/examples/icon.rs`](../crates/playback/km-display/examples/icon.rs), and

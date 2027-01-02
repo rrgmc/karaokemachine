@@ -83,6 +83,12 @@ use sdl3::pixels::Color;
 /// Where the platform-neutral icons go.
 const ICON_DIR: &str = "icon";
 
+/// The icon of the repository itself, where tools that list repositories look for one.
+///
+/// The machine's 512-pixel tile again. No build reads it.
+const REPOSITORY_ICON: &str = "docs/icon.png";
+const REPOSITORY_ICON_SIZE: u32 = 512;
+
 /// Where Android's launcher resources go.
 const ANDROID_RES: &str = "ports/machine/android/app/src/main/res";
 
@@ -1459,6 +1465,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         )?;
         written += 1;
     }
+
+    write(
+        Path::new(REPOSITORY_ICON),
+        &png(&render(
+            REPOSITORY_ICON_SIZE,
+            &Layout::tile(REPOSITORY_ICON_SIZE),
+            machine_lead(),
+            Badge::None,
+        ))?,
+    )?;
+    written += 1;
 
     // An LG television's launch screen, its `appinfo.json` `splashBackground`.
     write(&icons.join("splash-1920x1080.png"), &png(&render_splash())?)?;
