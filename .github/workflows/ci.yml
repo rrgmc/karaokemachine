@@ -23,7 +23,8 @@ run-name: >-
 # | desktop   | windows, macos                  | the `-no-video` twins                               |
 # | android   | ubuntu, the NDK                 | the machine's and the remote's native halves, arm64 |
 # | apple     | macos                           | the native remote's two apps, for the simulator and |
-# |           |                                 | for macOS, and the tests of the macOS one           |
+# |           |                                 | for macOS, the tests of the macOS one, and the      |
+# |           |                                 | setup package that installs it                      |
 # | assets    | ubuntu                          | `tools/cmd/assets`, the second workspace            |
 # | supply-chain | ubuntu                       | `cargo deny` over both lockfiles                    |
 #
@@ -108,8 +109,8 @@ jobs:
       assets: ${{ env.FULL == 'true' || steps.filter.outputs.assets == 'true' && steps.bump.outputs.only != 'true' }}
       deps: ${{ env.FULL == 'true' || steps.filter.outputs.deps == 'true' && steps.bump.outputs.only != 'true' }}
       android: ${{ env.FULL == 'true' || steps.filter.outputs.android == 'true' && steps.bump.outputs.only != 'true' }}
-      # Neither of the two is for a release, which carries no native remote. The push of the same commit
-      # to `master` has built both.
+      # Neither of the two runs for a release. The push of the same commit to `master` has built both, and
+      # `release.yml` builds the Mac app that its packages carry.
       android-native: ${{ inputs.ref == '' && (env.FULL == 'true' || steps.filter.outputs.android-native == 'true' && steps.bump.outputs.only != 'true') }}
       apple: ${{ inputs.ref == '' && (env.FULL == 'true' || steps.filter.outputs.apple == 'true') }}
     steps:
@@ -160,7 +161,7 @@ jobs:
               - '{ports/remote-native/android/**,crates/remote/km-remote-native/**,crates/remote/km-remote-flows/**,crates/remote/km-remote-core/**,tools/port/remote-native/common.sh,tools/port/remote-native/android/**,tools/port/ndk.sh,tools/port/gradle.sh,tools/port/apk-pages.sh,tools/port/android-version.gradle,Cargo.toml,Cargo.lock,rust-toolchain.toml,.github/workflows/ci.yml}'
               - '!**/*.md'
             apple:
-              - '{ports/remote-native/apple/**,ports/remote/ios/KaraokeRemote/Assets.xcassets/**,icon/km-remote.icns,crates/remote/km-remote-native/**,crates/remote/km-remote-flows/**,crates/remote/km-remote-core/**,tools/port/remote-native/common.sh,tools/port/remote-native/apple/build.sh,tools/port/remote-native/apple/core.sh,tools/port/remote-native/apple/mac-test.sh,rust-toolchain.toml,.github/workflows/ci.yml}'
+              - '{ports/remote-native/apple/**,ports/remote/ios/KaraokeRemote/Assets.xcassets/**,icon/km-remote.icns,crates/remote/km-remote-native/**,crates/remote/km-remote-flows/**,crates/remote/km-remote-core/**,tools/port/remote-native/common.sh,tools/port/remote-native/apple/build.sh,tools/port/remote-native/apple/core.sh,tools/port/remote-native/apple/mac-test.sh,tools/platform/macos/pkg/**,tools/platform/macos/pkg-remote/**,tools/platform/macos/pkg.sh,tools/platform/macos/remote-app.sh,tools/platform/macos/installer-remote.sh,tools/platform/macos/installer-test.sh,tools/platform/macos/uninstall.sh,tools/platform/macos/uninstall-remote.sh,tools/platform/macos/uninstall-remote.command,tools/dist/common.sh,rust-toolchain.toml,.github/workflows/ci.yml}'
               - '!**/*.md'
 
       # Skipped when `read` moved: a change to this script, or to anything a build reads from a
@@ -406,6 +407,11 @@ jobs:
   # too, and they hold the unit tests that both apps share. The iOS app's own tests start a simulator,
   # and that costs more time than the build.
   #
+  # **The two macOS setup packages carry that Mac app**, so the small one is built here too, signed ad hoc:
+  # the app in release, its entitlements and its hardened runtime, and what the package holds. The
+  # package of every product needs every product, so `release.yml` alone builds it; what it does to an
+  # older installation is in `installer-test.sh`, which needs none.
+  #
   # A pull request runs it for that app's own files, the three crates that it calls, and the scripts. A
   # manifest or a lockfile alone does not start it, because a Mac's minute is the expensive one:
   # `master` builds it on every push. The Xcode is the runner image's own, as for `desktop`.
@@ -413,7 +419,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.apple == 'true'
     runs-on: macos-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
         with:
@@ -429,6 +435,8 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/master' }}
       - run: bash tools/port/remote-native/apple/build.sh --sim-only
       - run: bash tools/port/remote-native/apple/mac-test.sh --no-machine
+      - run: bash tools/platform/macos/installer-test.sh
+      - run: bash tools/platform/macos/installer-remote.sh
       # The errors alone are in the log above. This is the whole of what Xcode said.
       - if: failure()
         uses: actions/upload-artifact@v7
