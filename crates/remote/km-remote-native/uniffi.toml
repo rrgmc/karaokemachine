@@ -1,0 +1,19 @@
+# How `uniffi-bindgen` writes the Swift and the Kotlin. See `tools/port/remote/`.
+
+[bindings.swift]
+module_name = "KmRemoteNative"
+ffi_module_name = "KmRemoteNativeFFI"
+# A screen draws what it is given. It never edits a record.
+generate_immutable_records = true
+# A request is the exception: a screen builds one and changes a field.
+mutable_records = ["BrowseRequest"]
+
+[bindings.kotlin]
+# Not `…remote` itself, which is the app's own package and holds its `R`.
+package_name = "com.rrgmc.karaokemachine.remote.core"
+cdylib_name = "km_remote_native"
+generate_immutable_records = true
+mutable_records = ["BrowseRequest"]
+# The app starts at API 26, and `java.lang.ref.Cleaner` needs 33. JNA's own cleaner then frees what
+# an app forgot to. The same Kotlin runs on a desktop, which is where its test is.
+java_8_compatible = true

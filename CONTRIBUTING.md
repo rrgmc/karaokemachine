@@ -21,6 +21,8 @@ bash tools/dev/check-cargo-config.sh      # or: task lint:cargo  — every value
 bash tools/dev/labels.sh check            # or: task lint:labels — a label for every platform, program and path row
 bash tools/dev/check-ci-paths.sh          # or: task lint:ci     — a file a build job reads starts that job
 bash tools/dist/changelog.sh check        # or: task lint:changelog — every file in changelog.d/ is well formed
+cargo km-native-assets --check             # or: task lint:native-assets — the native remote's icons and colors
+bash tools/dev/check-native-words.sh       # or: task lint:native-words — every word its apps ask for is in the catalog
 cargo fmt --all
 cargo km-lint                        # clippy over every target, -D warnings
 cargo km-test                        # the test suite
@@ -169,7 +171,7 @@ request. `CI ok` fails when any job failed, and passes when the rest passed or s
 | Job | Runs on | Checks | Skips when |
 |---|---|---|---|
 | `guards` | ubuntu | every text check `task check` runs, shellcheck, fmt for both workspaces | never |
-| `linux` | `debian:13-slim` | `cargo km-lint`, `cargo km-test`: the video build | only Markdown or `docs/` changed |
+| `linux` | `debian:13-slim` | `cargo km-lint`, `cargo km-test`: the video build; `cargo km-lint-no-pages`, `cargo km-test-no-pages`: `km-remote-core` without the web pages | only Markdown or `docs/` changed |
 | `desktop` | windows, macos | `cargo km-lint-no-video`, `cargo km-test-no-video` | only Markdown or `docs/` changed |
 | `assets` | ubuntu | `cargo km-lint-assets`, `cargo km-test-assets` | that directory, the toolchain pin and `ci.yml` are untouched |
 | `supply-chain` | ubuntu | `cargo deny` over both lockfiles: licenses, sources and bans, and advisories on the schedule or on request | only Markdown or `docs/` changed |
@@ -601,7 +603,7 @@ codebase's prose deliberately points at things that are not:
   `crate::recent::path`, `crate::display::settings_wallpaper_dir`, `crate::engine::choose_instrument`.
   Satisfying the lint means widening each to `pub(crate)`, which is changing the code to suit a tool.
 - **A `#[cfg(target_os = "android")]` module cannot resolve on any host that builds the docs.**
-  `km-remote-android` and `km-remote-ios` document their `ffi` and `log` modules, and no CI runner
+  `km-remote-web-android` and `km-remote-web-ios` document their `ffi` and `log` modules, and no CI runner
   can see either.
 - **A feature-gated item vanishes with its feature**, so the check would have to name every feature.
   That includes `km-remote-core/sweep`, which is off everywhere else, and `--all-features` is out for

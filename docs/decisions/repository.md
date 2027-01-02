@@ -533,8 +533,14 @@ else's work` governs what the tree carries, where a `.kar` in it *is* the song a
 playable leaves with a PNG. The script regenerates from any corpus, so the pictures follow whatever
 the demo corpus holds.
 
-**The one exception is the animated picture**, which shows a public-domain carol. See
+**One exception is the animated picture**, which shows a public-domain carol. See
 `The animated picture is of a public-domain carol`.
+
+**The other is the native remote, in the manual and on Google Play. It shows invented songs and
+singers.** A store listing is an advertisement, and a real artist in one could read as an endorsement.
+The songs are an evening in `km-api`'s double, `dev_server --evening`, whose titles read as a collection
+and not as a test. So `tools/port/remote/pictures.sh` takes these pictures again on any machine, with no
+corpus.
 
 The corpus stays out of the repository as `CLAUDE.local.md` requires. The pictures are built from a
 copy outside the tree. `tools/dev/screenshots.sh` **will not write a published picture on a machine
@@ -1042,7 +1048,7 @@ built:
 - the **author line** in `README.md` and in the two site footers;
 - the `.deb` `maintainer` field and the installer's `AppPublisher`;
 - the repository URL and the bundle id `com.rrgmc.karaokemachine`;
-- the **Apple team identifier** in `ports/remote/ios/project.yml`;
+- the **Apple team identifier** in the iOS applications' `project.yml` files;
 - the two **Developer ID certificate common names** in `tools/platform/macos/installer.sh`.
 
 The team identifier is the one that has to be argued rather than assumed. It is ten characters that
@@ -1057,8 +1063,8 @@ outside the App Store. This one is an **Apple Development** certificate under au
 putting a build on the owner's own phone. Same team, two signing worlds.
 
 If they ever must be one value, the fix is not a third literal. It is
-`tools/port/remote/ios/build.sh` preferring `dist_team_id` when `KM_SIGN_IDENTITY` is set, and
-substituting it into the generated project.
+the iOS build scripts preferring `dist_team_id` when `KM_SIGN_IDENTITY` is set, and
+substituting it into the generated projects.
 
 **The certificate common names are a separate argument from the team identifier, and need one.** The
 team identifier is ten anonymous characters. `Developer ID Application: <name> (<team>)` carries a
@@ -1530,9 +1536,9 @@ script and the Linux job runs the other.
 
 **`task lint:ci` keeps `read` true.** `tools/dev/check-ci-paths.sh` reads both filters out of the
 workflow. It fails when Rust names a file in a skipped area that `read` does not hold. It fails when
-a build job runs such a script. It fails when a `read` pattern matches no tracked file, which is
-what a move leaves behind. It sees a string literal that starts with `../`, and cannot see a path
-built at run time.
+a build job runs such a script, unless a filter of that job's own name holds it. It fails when a
+`read` pattern matches no tracked file, which is what a move leaves behind. It sees a string literal
+that starts with `../`, and cannot see a path built at run time.
 
 **A release's version bump builds nothing on its pull request.** It moves one number in the two
 workspace manifests, and cargo moves the members in the two lockfiles, so every build job would
@@ -1565,14 +1571,34 @@ audit does not propose tiering the platforms.
 **The video build runs on Linux, in `debian:13-slim`**, the base the appliance and the `.deb` are
 built on. So it compiles against the ffmpeg they link.
 
-**Android's native halves are built on `master`, and on a pull request that touches Android's own
-files or what every platform reads**: a manifest, a lockfile, the toolchain or the workflow. They are
-the machine's and the remote's libraries, for arm64, in debug. Code only Android compiles sits behind
+**The machine's Android half is built on `master`, and on a pull request that touches Android's own
+files or what every platform reads**: a manifest, a lockfile, the toolchain or the workflow. It is
+the machine's library, for arm64, in debug. Code only Android compiles sits behind
 `cfg(target_os = "android")`, where no desktop job looks, so a dependency only it names can vanish
 unseen. Moving the mobile glue to songmachine-lib dropped the machine's `jni`, and 1.30.0's release
-build was the first thing to notice (2026-12-10). The APKs and iOS are still built only from a tag, as
+build was the first thing to notice (2026-12-10). The APKs and the iOS apps that a release carries are
+built only from a tag, as
 [`CI builds every release carrier, and a Mac can add the macOS packages`](distribution.md#ci-builds-every-release-carrier-and-a-mac-can-add-the-macos-packages)
 says: Gradle needs the staged assets, and the Java side has `check-sdl-java.sh`.
+
+**The native remote's two apps are compiled on `master`, and on a pull request that touches their own
+files, the crates that they call or their scripts.** A release would otherwise be the first to find that
+their Swift or Kotlin and the Rust core no longer fit. Each has a job of its own, `apple` and
+`android-native`. A release's run leaves both out: `master` has built the same commit, and `release.yml`
+builds the apps themselves.
+
+- **`apple` compiles** for the simulator, with the shared half for macOS. Its tests stay local, because a
+  simulator takes longer to start than the app takes to build. A manifest or a lockfile alone starts it
+  on `master` only, because it holds a Mac.
+- **`android-native` compiles for arm64 and runs the unit tests, lint and the bindings' test.** The tests
+  that need an emulator are compiled there and run locally. It is not part of `android`, which compiles
+  ffmpeg and the machine first.
+
+**The web-based remote's Android app has a job too, `android-web`, which a pull request seldom starts.** No
+release carries that app. So it is built only for its own files, its two crates, `km-remote-core` that they
+call, and the manifest, lockfile and scripts that it is built with. `master` builds it with everything else,
+and a release's run leaves it out. Its iOS app is compiled by no job: `task build:ios:remote-web` is the
+check, on a Mac.
 
 ## A vulnerability is reported privately, through GitHub
 
@@ -1698,7 +1724,9 @@ machine's binary. Both APKs read it out of the root `Cargo.toml`, or out of `-Pa
 build names one, through `tools/port/android-version.gradle`. Their `versionCode` is derived from it as
 `major * 10000 + minor * 100 + patch`, so it rises with every release without being kept by hand.
 Before 1.30.1 each APK kept a counter of its own, which stopped at 39 and 34; 13001 is above both,
-so an installed copy still takes the next release as an update.
+so an installed copy still takes the next release as an update. KM Remote for iOS has the same rule for its
+build number, for
+[the same reason](distribution.md#an-ios-carrier-is-unsigned-and-the-person-installing-signs-it).
 
 **The number is written down twice and cannot be written down once.** `tools/cmd/assets` is
 `exclude`d from the root workspace, and nothing is inherited across that boundary: not a workspace
@@ -1796,7 +1824,8 @@ same failure the name was moved here to prevent.
 **Every catalog is in the crate whose words they are**, `include_str!`-ed by it:
 
 - `km-display/i18n/`;
-- `km-remote-pages/i18n/` and `km-admin-pages/i18n/`;
+- `km-remote-flows/i18n/`, for every interface of the remote;
+- `km-admin-pages/i18n/`;
 - `km-api/i18n/` for the printed book;
 - `tools/cmd/assets/km-admin/i18n/`;
 - `crates/song/km-curation/i18n/` for the package builder.
@@ -1805,6 +1834,10 @@ That is the same judgement `km-admin-pages` already makes by copying its own ass
 sharing one. These words belong to *these* pages. A rename that orphans a key should be caught in one
 crate rather than found on somebody else's screen. `include_str!` is used for `Bundling assets`'
 reason: this code ships inside a `.deb`, a macOS bundle, an APK and an iOS app.
+
+**The remote's catalog is not beside its markup**, because its native screens say the same sentences
+and link no web page. The test that compares the templates with the catalog is in `km-remote-pages`,
+where the templates are.
 
 **A program whose pages are half somebody else's keeps a catalog for its own half only.** `km-admin`
 draws *This machine*, Songs, Pictures and Sound from `km-admin-pages`. It draws its front door,

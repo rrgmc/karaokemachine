@@ -20,7 +20,7 @@ use km_api::dto::{
     SingersDto, SongDto, StateDto, TransportDto,
 };
 use km_api::events::Event;
-use km_remote_pages::machine::{
+use km_remote_flows::machine::{
     ArtistRow, BrowseQuery, Connect, Connection, Copied, CopyOutcome, Favorites, Features,
     FolderRow, LanguageRow, Machine, MachineStatus, Miss, Offer, PackageRow, Reconciliation,
     RemoteError, Resolution, Scan, Scanned, SongPage, SongRef, Songs, TagRow, Transport, codes,

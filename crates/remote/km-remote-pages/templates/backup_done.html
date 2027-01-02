@@ -7,12 +7,12 @@
 <div class="outcome">
   <div class="outcome-tick" aria-hidden="true">{{ crate::icons::CHECK|safe }}</div>
   <div class="outcome-what">
-    <span class="outcome-name">{{ added }}</span>
-    <span class="song-sub">{{ detail }}</span>
+    <span class="outcome-name">{{ report.added }}</span>
+    <span class="song-sub">{{ report.detail }}</span>
   </div>
 </div>
 
-{% match left_out %}
+{% match report.left_out %}
 {% when Some with (line) %}
 <p class="step-note">{{ line }}</p>
 {% when None %}
@@ -20,17 +20,17 @@
 
 {# One line per remedy, not per song: a pack that can be installed is a different answer from a
    recording that is nowhere here. #}
-{% for line in unplaced %}
+{% for line in report.unplaced %}
 <p class="step-note">{{ line }}</p>
 {% endfor %}
 
-{% match unreadable %}
+{% match report.unreadable %}
 {% when Some with (line) %}
 <p class="step-note">{{ line }}</p>
 {% when None %}
 {% endmatch %}
 
-{% match format_note %}
+{% match report.format_note %}
 {% when Some with (line) %}
 {# A format number is compared and *reported*, never enforced: a file refused by an older build is
    a recovery that did not happen. #}

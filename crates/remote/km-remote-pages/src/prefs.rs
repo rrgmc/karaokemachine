@@ -36,6 +36,8 @@ use axum::http::header::{self, SET_COOKIE};
 use km_songcode::SongCode;
 use sm_locale::Locale;
 
+use km_remote_flows::phone::{self, Phone, PhoneSeats, hidden_packages};
+
 use crate::model::Mode;
 
 /// Where you were: mode, query, filters, the artist or folder you had opened.
@@ -53,17 +55,11 @@ pub const DEVICE: &str = "km_device";
 /// The singers this phone holds: which evening they belong to, which one is singing, and each
 /// one's id and token. See [`PhoneSeats`].
 pub const SEATS: &str = "km_seats";
-/// The most singers one phone holds. A tablet passed round a room has a handful, and the cookie
-/// that carries them has four kilobytes.
-pub const MAX_PHONE_SEATS: usize = 16;
 /// The packages this phone leaves out of its song list, as package ids joined by `.`.
 ///
 /// A preference, so it lasts a year like [`SINGER`]. `.` because a package id is sixteen hexadecimal
 /// characters and a dot needs no escaping, which keeps the most ids inside a cookie's size.
 pub const HIDDEN: &str = "km_hidden";
-/// The most package ids [`HIDDEN`] holds: 128 ids of seventeen characters is about 2.2 KB, well
-/// inside the 4 KB a browser keeps for one cookie.
-pub const MAX_HIDDEN: usize = 128;
 /// What language this viewer reads the pages in.
 ///
 /// **Per viewer, not per machine**, which is the whole difference between this and
@@ -108,12 +104,6 @@ pub const AT: &str = "km_at";
 const BROWSE_MAX_AGE: u32 = 60 * 60 * 2;
 /// A year. What you prefer does not go stale.
 const PREF_MAX_AGE: u32 = 60 * 60 * 24 * 365;
-
-/// The longest name that will be stored, in characters.
-///
-/// Not a validation rule so much as a refusal to put an essay in a header. It is truncated rather
-/// than rejected: somebody who pasted something silly gets a short name, not an error page.
-const MAX_SINGER: usize = 40;
 
 /// The row somebody was looking at, and the list it was in.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -167,209 +157,35 @@ impl Prefs {
             token: cookie(headers, TOKEN)
                 .or_else(|| cookie(headers, OWNER_TOKEN))
                 .filter(|token| !token.is_empty()),
-            device: cookie(headers, DEVICE).filter(|id| is_word(id)),
+            device: cookie(headers, DEVICE).filter(|id| phone::is_word(id)),
             seats: cookie(headers, SEATS)
                 .map(|value| PhoneSeats::parse(&value))
                 .unwrap_or_default(),
         }
     }
+
+    /// The part of it that a step needs. The rest is about how this browser draws the pages.
+    pub fn phone(&self) -> Phone {
+        Phone {
+            locale: self.locale,
+            token: self.token.clone(),
+            hidden_packages: self.hidden_packages.clone(),
+            singer: self.singer.clone(),
+            device: self.device.clone(),
+            seats: self.seats.clone(),
+        }
+    }
 }
 
-/// One singer this phone holds: the seat the machine issued, and the token that proves it.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct PhoneSeat {
-    /// The seat's id on the machine.
-    pub id: u64,
-    /// The token the machine issued for it.
-    pub token: String,
-}
-
-/// The singers this phone holds, as its cookie carries them.
+/// The `Set-Cookie` value for [`SEATS`]. A phone with no singers clears the cookie.
 ///
 /// **The token never reaches the page.** The cookie is `HttpOnly`, and a handler reads it and sends
 /// the token to the machine itself. No script and no markup ever holds one.
-///
-/// **The evening rides with the seats.** A seat ends when the machine stops, and ids start again
-/// from zero. An id kept from an earlier evening would name somebody else's seat, so a phone keeps
-/// the machine's word for the evening and drops its seats when that word differs.
-///
-/// The value is `<evening>.<current>.<id>-<token>.<id>-<token>`. Every part is a number or a run
-/// of hexadecimal, so none of it needs escaping.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct PhoneSeats {
-    /// The machine's word for the evening these seats belong to.
-    pub evening: String,
-    /// Which of the seats is singing now, as a seat id.
-    current: Option<u64>,
-    /// Every seat, in the order this phone registered them.
-    seats: Vec<PhoneSeat>,
-}
-
-impl PhoneSeats {
-    /// Reads the cookie. **Anything malformed is dropped rather than refused**, for the reason
-    /// [`anchor`] gives: anybody can edit a cookie, and the answer to a bad one is the page without
-    /// it. A phone with no seats registers one when it next asks for a song.
-    pub fn parse(value: &str) -> Self {
-        let mut parts = value.split('.');
-        let evening = parts.next().unwrap_or("").to_owned();
-        if !is_word(&evening) {
-            return Self::default();
-        }
-        let current = parts.next().and_then(|id| id.parse::<u64>().ok());
-        let mut seats: Vec<PhoneSeat> = Vec::new();
-        for part in parts {
-            let Some((id, token)) = part.split_once('-') else {
-                continue;
-            };
-            let Ok(id) = id.parse::<u64>() else {
-                continue;
-            };
-            if is_word(token)
-                && seats.len() < MAX_PHONE_SEATS
-                && seats.iter().all(|seat| seat.id != id)
-            {
-                seats.push(PhoneSeat {
-                    id,
-                    token: token.to_owned(),
-                });
-            }
-        }
-        Self {
-            evening,
-            current: current.filter(|id| seats.iter().any(|seat| seat.id == *id)),
-            seats,
-        }
+pub fn seats_cookie(seats: &PhoneSeats) -> String {
+    match seats.to_text() {
+        Some(value) => set_pref(SEATS, &value),
+        None => clear(SEATS),
     }
-
-    /// The `Set-Cookie` value that stores these seats, or clears the cookie when there are none.
-    pub fn cookie(&self) -> String {
-        if self.seats.is_empty() || !is_word(&self.evening) {
-            return clear(SEATS);
-        }
-        let mut value = format!(
-            "{}.{}",
-            self.evening,
-            self.current
-                .map_or_else(|| "-".to_owned(), |id| id.to_string())
-        );
-        for seat in &self.seats {
-            value.push_str(&format!(".{}-{}", seat.id, seat.token));
-        }
-        set_pref(SEATS, &value)
-    }
-
-    /// Every seat, in the order this phone registered them.
-    pub fn seats(&self) -> &[PhoneSeat] {
-        &self.seats
-    }
-
-    /// Whether this phone holds no singer.
-    pub fn is_empty(&self) -> bool {
-        self.seats.is_empty()
-    }
-
-    /// The singer who is singing now: the chosen one, or the first where none is chosen.
-    pub fn current(&self) -> Option<&PhoneSeat> {
-        self.current
-            .and_then(|id| self.get(id))
-            .or_else(|| self.seats.first())
-    }
-
-    /// One seat by id, when this phone holds it.
-    pub fn get(&self, id: u64) -> Option<&PhoneSeat> {
-        self.seats.iter().find(|seat| seat.id == id)
-    }
-
-    /// Makes one of this phone's seats the singer. Answers whether the phone holds it.
-    pub fn choose(&mut self, id: u64) -> bool {
-        let held = self.get(id).is_some();
-        if held {
-            self.current = Some(id);
-        }
-        held
-    }
-
-    /// Takes a seat the machine just issued, and makes it the singer.
-    ///
-    /// A seat of another evening empties the list first. A seat this phone already holds takes the
-    /// new token, which is what a name that came back brings.
-    pub fn hold(&mut self, evening: &str, id: u64, token: &str) {
-        if self.evening != evening {
-            self.seats.clear();
-            evening.clone_into(&mut self.evening);
-        }
-        if let Some(seat) = self.seats.iter_mut().find(|seat| seat.id == id) {
-            token.clone_into(&mut seat.token);
-        } else if self.seats.len() < MAX_PHONE_SEATS {
-            self.seats.push(PhoneSeat {
-                id,
-                token: token.to_owned(),
-            });
-        } else {
-            return;
-        }
-        self.current = Some(id);
-    }
-
-    /// Drops one seat, which the machine no longer holds.
-    pub fn drop_seat(&mut self, id: u64) {
-        self.seats.retain(|seat| seat.id != id);
-        if self.current == Some(id) {
-            self.current = None;
-        }
-    }
-
-    /// Keeps the seats the machine still holds, given its word for the evening and its singers.
-    ///
-    /// A different evening drops every seat. Within one evening, a seat whose id the machine does
-    /// not list is dropped. Answers whether anything changed, so a caller knows to set the cookie.
-    pub fn keep_known(&mut self, evening: &str, known: impl Fn(u64) -> bool) -> bool {
-        let before = self.seats.len();
-        if self.evening == evening {
-            self.seats.retain(|seat| known(seat.id));
-        } else {
-            self.seats.clear();
-        }
-        if self.current.is_some_and(|id| self.get(id).is_none()) {
-            self.current = None;
-        }
-        self.seats.len() != before
-    }
-}
-
-/// Whether a value is a short run of letters and digits, which is every id and token kept here.
-fn is_word(value: &str) -> bool {
-    !value.is_empty() && value.len() <= 64 && value.bytes().all(|byte| byte.is_ascii_alphanumeric())
-}
-
-/// A new id for this phone: sixteen random bytes, in hexadecimal.
-///
-/// # Panics
-///
-/// If the operating system will not produce entropy, which is no state a remote can serve from.
-pub fn new_device_id() -> String {
-    let mut bytes = [0_u8; 16];
-    getrandom::fill(&mut bytes).expect("the OS must be able to produce entropy for a device id");
-    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
-}
-
-/// The package ids worth keeping from a list somebody sent: generated ids only, each once, and no
-/// more than [`MAX_HIDDEN`].
-///
-/// **Anything else is dropped rather than refused**, for the reason [`anchor`] gives: anybody can
-/// edit a cookie, and the answer to a bad one is the page without it. A machine refuses a package
-/// whose id is not of the generated shape, so no other value can name a package.
-pub fn hidden_packages<'a>(ids: impl IntoIterator<Item = &'a str>) -> Vec<String> {
-    let mut kept: Vec<String> = Vec::new();
-    for id in ids.into_iter().map(str::trim) {
-        if kept.len() == MAX_HIDDEN {
-            break;
-        }
-        if km_kmpkg::PackageMeta::is_generated_id(id) && !kept.iter().any(|known| known == id) {
-            kept.push(id.to_owned());
-        }
-    }
-    kept
 }
 
 /// The `Set-Cookie` value for [`HIDDEN`]. An empty list clears the cookie.
@@ -502,15 +318,6 @@ pub fn attach(headers: &mut HeaderMap, cookie: String) {
     }
 }
 
-/// Trims a typed name to something worth storing.
-pub fn tidy_singer(raw: &str) -> Option<String> {
-    let trimmed = raw.trim();
-    if trimmed.is_empty() {
-        return None;
-    }
-    Some(trimmed.chars().take(MAX_SINGER).collect())
-}
-
 /// The query string that would restore this browse state.
 ///
 /// Returns `None` for a state that is entirely default, which is the signal to clear the cookie
@@ -556,43 +363,7 @@ pub fn browse_state(
     }
 }
 
-/// Percent-encodes everything a cookie value or a query parameter may not carry.
-///
-/// Conservative on purpose — anything outside the unreserved set goes through — because the values
-/// here are song titles and people's names out of a corpus that contains every punctuation mark
-/// there is.
-///
-/// **Not the same codec as `km-package-builder`'s `form::encode`, and not to be merged with it.**
-/// They were read as duplicates in a review and are not: that one is *form* encoding and writes a
-/// space as `+`, because it is the inverse of a form body's parser. This one writes `%20`, because
-/// what it mostly encodes is a **cookie value**, where `+` is a plus sign and nothing else. Sharing
-/// one function would mean choosing one of those two meanings for a space and being wrong about the
-/// other half of the callers.
-///
-/// The same reason rules out `form_urlencoded::byte_serialize` here, which is what the builder's now
-/// uses: it is the form convention, `+` and all. `percent-encoding` with RFC 3986's unreserved set is
-/// the codec that writes `%20`.
-pub fn encode(value: &str) -> String {
-    percent_encoding::utf8_percent_encode(value, NOT_UNRESERVED).to_string()
-}
-
-/// Everything outside RFC 3986's unreserved set: letters, digits, `-`, `.`, `_` and `~`.
-const NOT_UNRESERVED: &percent_encoding::AsciiSet = &percent_encoding::NON_ALPHANUMERIC
-    .remove(b'-')
-    .remove(b'.')
-    .remove(b'_')
-    .remove(b'~');
-
-/// Undoes [`encode`], and leaves anything malformed alone rather than failing.
-///
-/// A cookie is attacker-controlled in the sense that anybody can edit one; the right response to a
-/// stray `%` is to render it, not to refuse the page. A `+` reads as a space, which is harmless for a
-/// cookie because [`encode`] never writes one.
-pub fn decode(value: &str) -> String {
-    percent_encoding::percent_decode_str(&value.replace('+', " "))
-        .decode_utf8_lossy()
-        .into_owned()
-}
+pub use km_remote_flows::escape::{decode, encode};
 
 #[cfg(test)]
 mod tests {
@@ -630,20 +401,6 @@ mod tests {
         let headers = headers_with(&format!("km_hidden={value}"));
         assert_eq!(Prefs::read(&headers).hidden_packages, ids);
 
-        let messy = hidden_packages([
-            "1f4a9c8e2b7d0356",
-            "vol1",
-            "1F4A9C8E2B7D0356",
-            "1f4a9c8e2b7d0356",
-            "",
-        ]);
-        assert_eq!(messy, ["1f4a9c8e2b7d0356"]);
-
-        let many: Vec<String> = (0..MAX_HIDDEN + 10).map(|n| format!("{n:016x}")).collect();
-        assert_eq!(
-            hidden_packages(many.iter().map(String::as_str)).len(),
-            MAX_HIDDEN
-        );
         assert!(
             set_hidden(&[]).contains("Max-Age=0"),
             "nothing hidden clears it"
@@ -715,78 +472,23 @@ mod tests {
     fn a_phones_seats_round_trip_through_the_cookie() {
         let mut seats = PhoneSeats::default();
         seats.hold("ab12", 7, "t0ken7");
-        seats.hold("ab12", 9, "t0ken9");
-        assert_eq!(
-            seats.current().map(|seat| seat.id),
-            Some(9),
-            "the newest sings"
+        let cookie = seats_cookie(&seats);
+        assert!(
+            cookie.starts_with("km_seats=ab12.7.7-t0ken7;"),
+            "nothing in it needs escaping: {cookie}"
         );
-        assert!(seats.choose(7));
-        assert!(!seats.choose(8), "a seat this phone does not hold");
-
-        let cookie = seats.cookie();
-        let value = cookie
-            .split(';')
-            .next()
-            .and_then(|pair| pair.split_once('='))
-            .map(|(_, value)| value)
-            .expect("a cookie value");
-        assert_eq!(
-            value, "ab12.7.7-t0ken7.9-t0ken9",
-            "nothing in it needs escaping"
-        );
-        assert_eq!(PhoneSeats::parse(value), seats);
         assert!(
             cookie.contains("HttpOnly"),
             "a token is never a script's to read"
         );
-    }
-
-    #[test]
-    fn a_seat_of_another_evening_empties_the_list() {
-        let mut seats = PhoneSeats::default();
-        seats.hold("ab12", 7, "old");
-        seats.hold("cd34", 0, "new");
-        assert_eq!(seats.seats().len(), 1);
-        assert_eq!(seats.current().map(|seat| seat.token.as_str()), Some("new"));
-
-        // And a list read against a machine that has restarted keeps nothing.
-        let mut kept = PhoneSeats::parse("ab12.7.7-old");
-        assert!(kept.keep_known("cd34", |_| true));
-        assert!(kept.is_empty());
+        assert_eq!(
+            Prefs::read(&headers_with("km_seats=ab12.7.7-t0ken7")).seats,
+            seats
+        );
         assert!(
-            kept.cookie().contains("Max-Age=0"),
+            seats_cookie(&PhoneSeats::default()).contains("Max-Age=0"),
             "an empty list clears the cookie"
         );
-    }
-
-    #[test]
-    fn a_seat_the_machine_no_longer_lists_is_dropped() {
-        let mut seats = PhoneSeats::parse("ab12.7.7-a.9-b");
-        assert!(seats.keep_known("ab12", |id| id == 9));
-        assert_eq!(seats.current().map(|seat| seat.id), Some(9));
-        assert!(
-            !seats.keep_known("ab12", |id| id == 9),
-            "nothing left to drop"
-        );
-    }
-
-    #[test]
-    fn a_cookie_somebody_edited_is_read_as_far_as_it_makes_sense() {
-        assert!(PhoneSeats::parse("").is_empty());
-        assert!(PhoneSeats::parse("not a cookie").is_empty());
-        let seats = PhoneSeats::parse("ab12.99.7-a.x-b.7-c.8.9-");
-        assert_eq!(seats.seats().len(), 1, "one well-formed seat, once");
-        assert_eq!(seats.current().map(|seat| seat.id), Some(7));
-        assert_eq!(new_device_id().len(), 32);
-    }
-
-    #[test]
-    fn a_long_name_is_shortened_rather_than_refused() {
-        let long = "a".repeat(200);
-        assert_eq!(tidy_singer(&long).expect("a name").chars().count(), 40);
-        assert_eq!(tidy_singer("   "), None);
-        assert_eq!(tidy_singer("  Ana  ").as_deref(), Some("Ana"));
     }
 
     #[test]

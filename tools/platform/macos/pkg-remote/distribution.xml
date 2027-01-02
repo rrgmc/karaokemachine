@@ -2,9 +2,9 @@
 <!--
   The remote-only setup program's outline. Compiled by tools/platform/macos/installer-remote.sh,
   which is the only thing that should use it — that script stages the payload, builds the two
-  component packages, reads the version out of the bundle and substitutes the two placeholders.
-  @VERSION@ is the workspace version; @ARCHS@ is asked of the staged executable with `lipo -archs`,
-  never of a flag.
+  component packages and substitutes the placeholders. @VERSION@ is the workspace version; @ARCHS@ is
+  asked of the staged executable with `lipo -archs`, never of a flag; @REMOTE_MIN@ is the first macOS of
+  KM Remote, from tools/dist/common.sh.
 
   **`customize="never"`, which is the opposite of the all-in-one's answer and the same argument.**
   There, `customize="always"` opens on the component list because somebody who never finds the
@@ -35,13 +35,25 @@
 
     <domains enable_anywhere="false" enable_currentUserHome="false" enable_localSystem="true"/>
 
-    <!-- Declarative rather than an `<installation-check script="...">`: JavaScript in a Distribution
-         is deprecated and increasingly disabled, and there is nothing to compute. 11.0 is exactly
-         what Info.remote.plist declares in LSMinimumSystemVersion, and installer-remote.sh asserts
-         that this number and that one still agree rather than trusting them to. -->
+    <!-- **The refusal in our own words, before the first page.** `volume-check` below asks the same
+         question, and Installer then says only that the software cannot be installed on this disk. This
+         one names both versions. -->
+    <installation-check script="km_check_macos()"/>
+    <script><![CDATA[
+function km_check_macos() {
+    if (system.compareVersions(system.version.ProductVersion, '@REMOTE_MIN@') >= 0) { return true; }
+    my.result.title = 'This Mac needs a later macOS';
+    my.result.message = 'KM Remote needs macOS @REMOTE_MIN@ or later, and this Mac has macOS ' + system.version.ProductVersion + '. Nothing was changed, so a KM Remote that is already installed stays as it is.';
+    my.result.type = 'Fatal';
+    return false;
+}
+]]></script>
+
+    <!-- The same minimum without a script, for a volume with an older macOS than this one.
+         installer-remote.sh asserts that the application in the package declares the same number. -->
     <volume-check>
         <allowed-os-versions>
-            <os-version min="11.0"/>
+            <os-version min="@REMOTE_MIN@"/>
         </allowed-os-versions>
     </volume-check>
 

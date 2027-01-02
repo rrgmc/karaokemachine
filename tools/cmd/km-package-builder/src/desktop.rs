@@ -20,7 +20,7 @@
 //!   the way out, and there are runs with no window to close.
 //! - **The webview fallback does not park the thread forever.** A `sleep` loop there lets a Ctrl-C
 //!   in a terminal shut the server down and leave the process alive; that fault is recorded in
-//!   `crates/remote/km-remote/src/desktop.rs` and is closed here by the same arrangement, because a
+//!   `crates/remote/km-remote-web/src/desktop.rs` and is closed here by the same arrangement, because a
 //!   windowless run is an ordinary run of the loop rather than a dead end.
 //!
 //! **The event loop owns the main thread and never returns.** `tao`'s `run` diverges, and on exit it
@@ -406,7 +406,7 @@ fn build_tray(
 ///
 /// **It used to park this thread in a `sleep` loop forever**, which meant a Ctrl-C in a terminal
 /// shut the server down and left the process alive — tokio's handler having suppressed the default
-/// terminate. `km-remote`'s twin of this function recorded that fault and said this one could
+/// terminate. `km-remote-web`'s twin of this function recorded that fault and said this one could
 /// take the same fix; what actually fixed it was the tray, because a windowless run is now an
 /// ordinary run of the event loop rather than a shape of its own.
 fn fall_back(url: &str, reason: String) -> Option<(tao::window::Window, wry::WebView)> {

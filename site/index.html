@@ -136,9 +136,16 @@
            alt="The offline remote showing its song list, with a favorites view, an A to Z list, and
                 a star next to each song for adding it to favorites">
       <figcaption><b>The offline remote</b> also has favorites and an A–Z list, and works even when
-        the machine is turned off.</figcaption>
+        the machine is turned off. This is the one on Windows and Linux.</figcaption>
     </figure>
   </div>
+  <figure class="shot shot-host">
+    <img loading="lazy" src="images/remote-mac.png" width="1400" height="1082"
+         alt="The offline remote on a Mac: a sidebar with songs, artists, favorites, now, queue and
+              setup, the song list, and a bar along the bottom with the song that is playing">
+    <figcaption><b>On Android, iPhone, iPad and Mac, the offline remote is a native app</b>, with
+      light and dark colors. A tablet or a Mac gets a sidebar.</figcaption>
+  </figure>
 
   <h3 class="gallery-title">In a VR headset, the screen appears on your wall</h3>
   <figure class="shot shot-headset">
@@ -215,7 +222,8 @@
         <li><b>The machine hosts its own web remote.</b> Any phone on the network can open it by
           scanning the QR code on the idle screen. No app to install.</li>
         <li><b>A separate offline remote app</b> keeps its own copy of a machine's catalog, so you can
-          browse, search and manage favorites while the machine is turned off.</li>
+          browse, search and manage favorites while the machine is turned off. It is a native app on
+          Android, iPhone, iPad and Mac, and also runs on Windows and Linux.</li>
         <li><b>An HTTP API with a WebSocket event stream</b> for search, the queue, playback
           controls, settings, packages, wallpapers, demo mode, microphones and audio output.</li>
         <li><b>mDNS</b> lets devices find the machine on the network automatically.</li>
@@ -367,7 +375,8 @@
         <th scope="row">macOS</th>
         <td>A macOS installer package with the same seven programs. Apps are installed in
           <code>/Applications</code> and command-line tools in <code>/usr/local</code>, which is
-          already on your <code>PATH</code>. It asks for your administrator password once.</td>
+          already on your <code>PATH</code>. It asks for your administrator password once. The offline
+          remote needs macOS 14.</td>
       </tr>
       <tr>
         <th scope="row">Debian, Ubuntu</th>
@@ -385,7 +394,8 @@
       </tr>
       <tr>
         <th scope="row">Android, Google TV</th>
-        <td>An APK that includes both supported ABIs, so it installs on phones and on TVs.</td>
+        <td>An APK that includes both supported ABIs, so it installs on phones and on TVs. The
+          offline remote is a second APK, for phones and tablets.</td>
       </tr>
       <tr>
         <th scope="row">Meta Quest</th>
@@ -395,7 +405,7 @@
       <tr>
         <th scope="row">iPhone, iPad</th>
         <td>An <code>.ipa</code> for the machine and one for the remote, both <b>unsigned</b>. You
-          sign them yourself with your own Apple ID. The iOS app is the full machine, and you add
+          sign them yourself with your own Apple ID. The remote needs iOS 17. The iOS app is the full machine, and you add
           songs through the Files app.</td>
       </tr>
       <tr>

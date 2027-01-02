@@ -1,0 +1,144 @@
+com.rrgmc.karaokemachine.admin	Applications/KM Admin.app/Contents/Info.plist	com.karaokemachine.admin
+com.rrgmc.karaokemachine.admin	Applications/KM Admin.app/Contents/MacOS/km-admin
+com.rrgmc.karaokemachine.admin	Applications/KM Admin.app/Contents/PkgInfo
+com.rrgmc.karaokemachine.admin	Applications/KM Admin.app/Contents/Resources/LICENSE-APACHE.txt
+com.rrgmc.karaokemachine.admin	Applications/KM Admin.app/Contents/Resources/LICENSE-MIT.txt
+com.rrgmc.karaokemachine.admin	Applications/KM Admin.app/Contents/Resources/km-admin.icns
+com.rrgmc.karaokemachine.admin	Applications/KM Admin.app/Contents/_CodeSignature/CodeResources
+com.rrgmc.karaokemachine.builder	Applications/KM Package Builder.app/Contents/Frameworks/libavcodec.61.dylib
+com.rrgmc.karaokemachine.builder	Applications/KM Package Builder.app/Contents/Frameworks/libavformat.61.dylib
+com.rrgmc.karaokemachine.builder	Applications/KM Package Builder.app/Contents/Frameworks/libavutil.59.dylib
+com.rrgmc.karaokemachine.builder	Applications/KM Package Builder.app/Contents/Frameworks/libopenh264.8.dylib
+com.rrgmc.karaokemachine.builder	Applications/KM Package Builder.app/Contents/Frameworks/libswresample.5.dylib
+com.rrgmc.karaokemachine.builder	Applications/KM Package Builder.app/Contents/Info.plist	com.karaokemachine.packagebuilder
+com.rrgmc.karaokemachine.builder	Applications/KM Package Builder.app/Contents/MacOS/km-package-builder
+com.rrgmc.karaokemachine.builder	Applications/KM Package Builder.app/Contents/PkgInfo
+com.rrgmc.karaokemachine.builder	Applications/KM Package Builder.app/Contents/Resources/LICENSE-APACHE.txt
+com.rrgmc.karaokemachine.builder	Applications/KM Package Builder.app/Contents/Resources/LICENSE-MIT.txt
+com.rrgmc.karaokemachine.builder	Applications/KM Package Builder.app/Contents/Resources/ffmpeg/COPYING.GPLv2
+com.rrgmc.karaokemachine.builder	Applications/KM Package Builder.app/Contents/Resources/ffmpeg/COPYING.GPLv3
+com.rrgmc.karaokemachine.builder	Applications/KM Package Builder.app/Contents/Resources/ffmpeg/COPYING.LGPLv2.1
+com.rrgmc.karaokemachine.builder	Applications/KM Package Builder.app/Contents/Resources/ffmpeg/COPYING.LGPLv3
+com.rrgmc.karaokemachine.builder	Applications/KM Package Builder.app/Contents/Resources/ffmpeg/LICENSE.md
+com.rrgmc.karaokemachine.builder	Applications/KM Package Builder.app/Contents/Resources/ffmpeg/README.txt
+com.rrgmc.karaokemachine.builder	Applications/KM Package Builder.app/Contents/Resources/km-package-builder.icns
+com.rrgmc.karaokemachine.builder	Applications/KM Package Builder.app/Contents/_CodeSignature/CodeResources
+com.rrgmc.karaokemachine.docs	usr/local/karaokemachine/LICENSE-APACHE.txt
+com.rrgmc.karaokemachine.docs	usr/local/karaokemachine/LICENSE-MIT.txt
+com.rrgmc.karaokemachine.docs	usr/local/karaokemachine/README-km-admin.txt
+com.rrgmc.karaokemachine.docs	usr/local/karaokemachine/README-km-library.txt
+com.rrgmc.karaokemachine.docs	usr/local/karaokemachine/README-km-lyrics.txt
+com.rrgmc.karaokemachine.docs	usr/local/karaokemachine/README-km-pack.txt
+com.rrgmc.karaokemachine.docs	usr/local/karaokemachine/README-km-package-builder.txt
+com.rrgmc.karaokemachine.docs	usr/local/karaokemachine/README-km-package-simple.txt
+com.rrgmc.karaokemachine.docs	usr/local/karaokemachine/README-km-remote.txt
+com.rrgmc.karaokemachine.docs	usr/local/karaokemachine/README-km-site-pack.txt
+com.rrgmc.karaokemachine.docs	usr/local/karaokemachine/README-km-song-sync.txt
+com.rrgmc.karaokemachine.docs	usr/local/karaokemachine/README-km-wallpaper-pack.txt
+com.rrgmc.karaokemachine.docs	usr/local/karaokemachine/README.txt
+com.rrgmc.karaokemachine.docs	usr/local/karaokemachine/Uninstall KaraokeMachine.command
+com.rrgmc.karaokemachine.docs	usr/local/karaokemachine/uninstall.sh
+com.rrgmc.karaokemachine.library	Applications/KM Library.app/Contents/Info.plist	com.karaokemachine.library
+com.rrgmc.karaokemachine.library	Applications/KM Library.app/Contents/MacOS/km-library
+com.rrgmc.karaokemachine.library	Applications/KM Library.app/Contents/PkgInfo
+com.rrgmc.karaokemachine.library	Applications/KM Library.app/Contents/Resources/LICENSE-APACHE.txt
+com.rrgmc.karaokemachine.library	Applications/KM Library.app/Contents/Resources/LICENSE-MIT.txt
+com.rrgmc.karaokemachine.library	Applications/KM Library.app/Contents/Resources/km-library.icns
+com.rrgmc.karaokemachine.library	Applications/KM Library.app/Contents/_CodeSignature/CodeResources
+com.rrgmc.karaokemachine.machine	Applications/KM Stream.app/Contents/Info.plist	com.karaokemachine.app.stream
+com.rrgmc.karaokemachine.machine	Applications/KM Stream.app/Contents/MacOS/karaokemachine-stream
+com.rrgmc.karaokemachine.machine	Applications/KM Stream.app/Contents/PkgInfo
+com.rrgmc.karaokemachine.machine	Applications/KM Stream.app/Contents/Resources/LICENSE-APACHE.txt
+com.rrgmc.karaokemachine.machine	Applications/KM Stream.app/Contents/Resources/LICENSE-MIT.txt
+com.rrgmc.karaokemachine.machine	Applications/KM Stream.app/Contents/Resources/karaokemachine-stream.icns
+com.rrgmc.karaokemachine.machine	Applications/KM Stream.app/Contents/_CodeSignature/CodeDirectory
+com.rrgmc.karaokemachine.machine	Applications/KM Stream.app/Contents/_CodeSignature/CodeRequirements
+com.rrgmc.karaokemachine.machine	Applications/KM Stream.app/Contents/_CodeSignature/CodeResources
+com.rrgmc.karaokemachine.machine	Applications/KM Stream.app/Contents/_CodeSignature/CodeSignature
+com.rrgmc.karaokemachine.machine	Applications/Karaoke Machine.app/Contents/Frameworks/libavcodec.61.dylib
+com.rrgmc.karaokemachine.machine	Applications/Karaoke Machine.app/Contents/Frameworks/libavformat.61.dylib
+com.rrgmc.karaokemachine.machine	Applications/Karaoke Machine.app/Contents/Frameworks/libavutil.59.dylib
+com.rrgmc.karaokemachine.machine	Applications/Karaoke Machine.app/Contents/Frameworks/libopenh264.8.dylib
+com.rrgmc.karaokemachine.machine	Applications/Karaoke Machine.app/Contents/Frameworks/libswresample.5.dylib
+com.rrgmc.karaokemachine.machine	Applications/Karaoke Machine.app/Contents/Info.plist	com.karaokemachine.app
+com.rrgmc.karaokemachine.machine	Applications/Karaoke Machine.app/Contents/MacOS/karaokemachine
+com.rrgmc.karaokemachine.machine	Applications/Karaoke Machine.app/Contents/PkgInfo
+com.rrgmc.karaokemachine.machine	Applications/Karaoke Machine.app/Contents/Resources/LICENSE-APACHE.txt
+com.rrgmc.karaokemachine.machine	Applications/Karaoke Machine.app/Contents/Resources/LICENSE-MIT.txt
+com.rrgmc.karaokemachine.machine	Applications/Karaoke Machine.app/Contents/Resources/assets/soundfont/GeneralUser-GS.sf2
+com.rrgmc.karaokemachine.machine	Applications/Karaoke Machine.app/Contents/Resources/assets/soundfont/LICENSE.txt
+com.rrgmc.karaokemachine.machine	Applications/Karaoke Machine.app/Contents/Resources/assets/wallpapers/CREDITS.md
+com.rrgmc.karaokemachine.machine	Applications/Karaoke Machine.app/Contents/Resources/assets/wallpapers/default-wallpapers.zip
+com.rrgmc.karaokemachine.machine	Applications/Karaoke Machine.app/Contents/Resources/ffmpeg/COPYING.GPLv2
+com.rrgmc.karaokemachine.machine	Applications/Karaoke Machine.app/Contents/Resources/ffmpeg/COPYING.GPLv3
+com.rrgmc.karaokemachine.machine	Applications/Karaoke Machine.app/Contents/Resources/ffmpeg/COPYING.LGPLv2.1
+com.rrgmc.karaokemachine.machine	Applications/Karaoke Machine.app/Contents/Resources/ffmpeg/COPYING.LGPLv3
+com.rrgmc.karaokemachine.machine	Applications/Karaoke Machine.app/Contents/Resources/ffmpeg/LICENSE.md
+com.rrgmc.karaokemachine.machine	Applications/Karaoke Machine.app/Contents/Resources/ffmpeg/README.txt
+com.rrgmc.karaokemachine.machine	Applications/Karaoke Machine.app/Contents/Resources/karaokemachine.icns
+com.rrgmc.karaokemachine.machine	Applications/Karaoke Machine.app/Contents/_CodeSignature/CodeResources
+com.rrgmc.karaokemachine.remote	Applications/KM Remote.app/Contents/Info.plist	com.karaokemachine.remote
+com.rrgmc.karaokemachine.remote	Applications/KM Remote.app/Contents/MacOS/km-remote
+com.rrgmc.karaokemachine.remote	Applications/KM Remote.app/Contents/PkgInfo
+com.rrgmc.karaokemachine.remote	Applications/KM Remote.app/Contents/Resources/LICENSE-APACHE.txt
+com.rrgmc.karaokemachine.remote	Applications/KM Remote.app/Contents/Resources/LICENSE-MIT.txt
+com.rrgmc.karaokemachine.remote	Applications/KM Remote.app/Contents/Resources/km-remote.icns
+com.rrgmc.karaokemachine.remote	Applications/KM Remote.app/Contents/_CodeSignature/CodeResources
+com.rrgmc.karaokemachine.simple	Applications/KM Simple Package.app/Contents/Frameworks/libavcodec.61.dylib
+com.rrgmc.karaokemachine.simple	Applications/KM Simple Package.app/Contents/Frameworks/libavformat.61.dylib
+com.rrgmc.karaokemachine.simple	Applications/KM Simple Package.app/Contents/Frameworks/libavutil.59.dylib
+com.rrgmc.karaokemachine.simple	Applications/KM Simple Package.app/Contents/Frameworks/libopenh264.8.dylib
+com.rrgmc.karaokemachine.simple	Applications/KM Simple Package.app/Contents/Frameworks/libswresample.5.dylib
+com.rrgmc.karaokemachine.simple	Applications/KM Simple Package.app/Contents/Info.plist	com.karaokemachine.package-simple
+com.rrgmc.karaokemachine.simple	Applications/KM Simple Package.app/Contents/MacOS/km-package-simple
+com.rrgmc.karaokemachine.simple	Applications/KM Simple Package.app/Contents/PkgInfo
+com.rrgmc.karaokemachine.simple	Applications/KM Simple Package.app/Contents/Resources/LICENSE-APACHE.txt
+com.rrgmc.karaokemachine.simple	Applications/KM Simple Package.app/Contents/Resources/LICENSE-MIT.txt
+com.rrgmc.karaokemachine.simple	Applications/KM Simple Package.app/Contents/Resources/ffmpeg/COPYING.GPLv2
+com.rrgmc.karaokemachine.simple	Applications/KM Simple Package.app/Contents/Resources/ffmpeg/COPYING.GPLv3
+com.rrgmc.karaokemachine.simple	Applications/KM Simple Package.app/Contents/Resources/ffmpeg/COPYING.LGPLv2.1
+com.rrgmc.karaokemachine.simple	Applications/KM Simple Package.app/Contents/Resources/ffmpeg/COPYING.LGPLv3
+com.rrgmc.karaokemachine.simple	Applications/KM Simple Package.app/Contents/Resources/ffmpeg/LICENSE.md
+com.rrgmc.karaokemachine.simple	Applications/KM Simple Package.app/Contents/Resources/ffmpeg/README.txt
+com.rrgmc.karaokemachine.simple	Applications/KM Simple Package.app/Contents/Resources/km-package-simple.icns
+com.rrgmc.karaokemachine.simple	Applications/KM Simple Package.app/Contents/_CodeSignature/CodeResources
+com.rrgmc.karaokemachine.soundfont
+com.rrgmc.karaokemachine.sync	Applications/KM Song Sync.app/Contents/Info.plist	com.karaokemachine.song-sync
+com.rrgmc.karaokemachine.sync	Applications/KM Song Sync.app/Contents/MacOS/km-song-sync
+com.rrgmc.karaokemachine.sync	Applications/KM Song Sync.app/Contents/PkgInfo
+com.rrgmc.karaokemachine.sync	Applications/KM Song Sync.app/Contents/Resources/LICENSE-APACHE.txt
+com.rrgmc.karaokemachine.sync	Applications/KM Song Sync.app/Contents/Resources/LICENSE-MIT.txt
+com.rrgmc.karaokemachine.sync	Applications/KM Song Sync.app/Contents/Resources/km-song-sync.icns
+com.rrgmc.karaokemachine.sync	Applications/KM Song Sync.app/Contents/_CodeSignature/CodeResources
+com.rrgmc.karaokemachine.tools	usr/local/karaokemachine/km-admin
+com.rrgmc.karaokemachine.tools	usr/local/karaokemachine/km-library
+com.rrgmc.karaokemachine.tools	usr/local/karaokemachine/km-lyrics
+com.rrgmc.karaokemachine.tools	usr/local/karaokemachine/km-pack
+com.rrgmc.karaokemachine.tools	usr/local/karaokemachine/km-package-builder
+com.rrgmc.karaokemachine.tools	usr/local/karaokemachine/km-package-simple
+com.rrgmc.karaokemachine.tools	usr/local/karaokemachine/km-remote
+com.rrgmc.karaokemachine.tools	usr/local/karaokemachine/km-site-pack
+com.rrgmc.karaokemachine.tools	usr/local/karaokemachine/km-song-sync
+com.rrgmc.karaokemachine.tools	usr/local/karaokemachine/km-wallpaper-pack
+com.rrgmc.karaokemachine.tools	usr/local/karaokemachine/lib/COPYING.GPLv2
+com.rrgmc.karaokemachine.tools	usr/local/karaokemachine/lib/COPYING.GPLv3
+com.rrgmc.karaokemachine.tools	usr/local/karaokemachine/lib/COPYING.LGPLv2.1
+com.rrgmc.karaokemachine.tools	usr/local/karaokemachine/lib/COPYING.LGPLv3
+com.rrgmc.karaokemachine.tools	usr/local/karaokemachine/lib/LICENSE.md
+com.rrgmc.karaokemachine.tools	usr/local/karaokemachine/lib/libavcodec.61.dylib
+com.rrgmc.karaokemachine.tools	usr/local/karaokemachine/lib/libavformat.61.dylib
+com.rrgmc.karaokemachine.tools	usr/local/karaokemachine/lib/libavutil.59.dylib
+com.rrgmc.karaokemachine.tools	usr/local/karaokemachine/lib/libopenh264.8.dylib
+com.rrgmc.karaokemachine.tools	usr/local/karaokemachine/lib/libswresample.5.dylib
+com.rrgmc.km-remote.app	Applications/KM Remote.app/Contents/Info.plist	com.karaokemachine.remote
+com.rrgmc.km-remote.app	Applications/KM Remote.app/Contents/MacOS/km-remote
+com.rrgmc.km-remote.app	Applications/KM Remote.app/Contents/PkgInfo
+com.rrgmc.km-remote.app	Applications/KM Remote.app/Contents/Resources/LICENSE-APACHE.txt
+com.rrgmc.km-remote.app	Applications/KM Remote.app/Contents/Resources/LICENSE-MIT.txt
+com.rrgmc.km-remote.app	Applications/KM Remote.app/Contents/Resources/km-remote.icns
+com.rrgmc.km-remote.app	Applications/KM Remote.app/Contents/_CodeSignature/CodeResources
+com.rrgmc.km-remote.docs	usr/local/km-remote/LICENSE-APACHE.txt
+com.rrgmc.km-remote.docs	usr/local/km-remote/LICENSE-MIT.txt
+com.rrgmc.km-remote.docs	usr/local/km-remote/README.txt
+com.rrgmc.km-remote.docs	usr/local/km-remote/Uninstall KM Remote.command
+com.rrgmc.km-remote.docs	usr/local/km-remote/uninstall.sh

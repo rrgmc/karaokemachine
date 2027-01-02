@@ -1,0 +1,54 @@
+[package]
+name = "km-remote-flows"
+description = "The singer's remote without an interface: its traits, models, words and file formats"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+# The wire format and the event enum, used as this crate's own model types. Using the API's DTOs
+# rather than mapping them into a parallel set is deliberate: the online mode is the same process as
+# the API, and the offline mode parses exactly these off a socket, so a third description of a song
+# would be a third thing to keep in step. See the header of `km-api`'s `dto` module.
+#
+# It brings `axum` into this crate's tree, because the API's server is in the same crate as its DTOs.
+km-api = { workspace = true }
+# `wait::remaining_ms`, the time left in the playing song. The machine's screen counts a queued
+# song's wait from the same rule.
+km-queue = { workspace = true }
+km-songcode = { workspace = true }
+# `text::fold` and `text::initial`, the accent folding that makes "coracao" find "Coração" outside
+# SQLite, and the bucket the A–Z filter sorts by. Deliberately the function the catalog's search
+# implies, so a song found by the search box and the same song under its initial cannot disagree
+# about what it starts with.
+km-song = { workspace = true }
+# Drawing a folder's share code as modules, which each interface paints in its own way. Neither of
+# the crate's two renderers is asked for.
+qrcode = { workspace = true }
+# The remote's own words. No `askama` feature: rendering one into markup is `km-remote-pages`'.
+sm-locale = { workspace = true }
+# `SongKind` and `PackageFlags`, which a model and a row carry. Also the compiled-in ISO 639-1 table,
+# so the language picker names a code the same way packaging and the curation tool do. A second table
+# would be a second thing to disagree with the one the codes were written from.
+km-kmpkg = { workspace = true }
+
+# `broadcast`, the channel a machine's events arrive on, and the clock the updates are paced by.
+tokio = { workspace = true }
+async-trait = { workspace = true }
+# The id a phone makes for itself the first time it registers a singer.
+getrandom = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+percent-encoding = { workspace = true }
+# What a check for a newer release found, which the Setup screen says.
+km-updates = { workspace = true }
+# The date in a backup file, and of the last check for a newer release.
+time = { workspace = true }
+thiserror = { workspace = true }
+tracing = { workspace = true }

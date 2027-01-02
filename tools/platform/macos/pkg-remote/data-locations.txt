@@ -1,7 +1,9 @@
 Your song list and your favorites are not touched by installing or removing this.
 They are under:
 
-  ~/Library/Application Support/km-remote     catalog.sqlite, favorites.sqlite
+  ~/Library/Application Support/km-remote     catalog.sqlite, favorites.sqlite,
+                                              preferences.json
 
-catalog.sqlite is the copy of a machine's song list, and favorites.sqlite is your
-folders and the songs in them. Delete these by hand if you want them gone.
+catalog.sqlite is the copy of a machine's song list, favorites.sqlite is your
+folders and the songs in them, and preferences.json is your machines and
+settings. Delete these by hand if you want them gone.

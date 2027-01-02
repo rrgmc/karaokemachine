@@ -1,6 +1,6 @@
 [package]
 name = "km-remote-core"
-description = "The offline karaoke remote as a library: the mirror, the favorites, the machine client, and a server with no command line in it"
+description = "The offline karaoke remote as a library: the mirror, the favorites, the machine client, and optionally a server with no command line in it"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -15,14 +15,25 @@ workspace = true
 # `crates/machine/karaokemachine` is. That crate is the Android application itself -- SDL's activity loads one
 # library and calls `SDL_main` in it -- so the cdylib has to be the crate that holds the program.
 # Here the Android and iOS shells will be crates of their own *over* this one, exactly as
-# `km-remote` is, so that `jni`, `ndk-context` and a `JNI_OnLoad` export never enter a desktop
+# `km-remote-web` is, so that `jni`, `ndk-context` and a `JNI_OnLoad` export never enter a desktop
 # build and a `cargo build --workspace` never produces a shared object nothing loads.
 [lib]
 name = "km_remote_core"
 path = "src/lib.rs"
 
 [features]
-default = ["mdns"]
+default = ["mdns", "pages"]
+# The web pages, and the HTTP server that answers with them.
+#
+# **On for every host that opens a web view or a browser, and off for a native app**, which opens a
+# `Core` and draws its own screens. Without it neither `km-remote-pages` nor `askama` is compiled.
+# `axum` still is: `km-api` holds the DTOs and the machine's own server in one crate.
+#
+# `cargo km-lint-no-pages` and `cargo km-test-no-pages` build the crate without it. A workspace build
+# cannot: cargo joins the features every member asks for, and the web-based remote asks for this one.
+pages = ["dep:km-remote-pages", "dep:axum", "updates"]
+# The daily check for a newer release, which every installed remote has.
+updates = ["dep:km-updates"]
 # Finding a machine without anybody typing an address.
 #
 # **Default-on and separable**, and what the separability buys is the `Mdns` *implementation* rather
@@ -34,7 +45,7 @@ default = ["mdns"]
 # a non-optional dependency of this crate and reaches `mdns-sd` through `sm-discover`
 # unconditionally, because the machine advertises itself and keeps a registry -- so the crate is in
 # every dependent's build
-# whatever this flag says. `km-remote-host`'s manifest has said as much all along. Corrected here
+# whatever this flag says. `km-remote-web-host`'s manifest has said as much all along. Corrected here
 # rather than left standing, because a feature that reads as saving a dependency is one somebody
 # eventually contorts a design to preserve.
 mdns = ["dep:mdns-sd"]
@@ -52,11 +63,13 @@ mdns = ["dep:mdns-sd"]
 sweep = ["dep:if-addrs"]
 
 [dependencies]
-# The pages. Everything a person sees comes from here; this crate is the half that knows where the
-# songs are kept and how to reach a machine.
-km-remote-pages = { workspace = true }
-# The daily check for a newer release, which an installed remote runs and hands to the pages.
-km-updates = { workspace = true }
+# The pages. Everything a person sees in the web-based remote comes from here; this crate is the half
+# that knows where the songs are kept and how to reach a machine. Optional; see the `pages` feature.
+km-remote-pages = { workspace = true, optional = true }
+# The traits this crate implements, the types in their signatures, and the feed of updates.
+km-remote-flows = { workspace = true }
+# The daily check for a newer release. Optional; see the `updates` feature.
+km-updates = { workspace = true, optional = true }
 # The DTOs on the wire, parsed rather than re-described. See the header of `km-api`'s `dto` module.
 km-api = { workspace = true }
 km-songcode = { workspace = true }
@@ -70,7 +83,7 @@ km-song = { workspace = true }
 # re-exports `SongKind` from it; named here because this crate uses it directly.
 km-kmpkg = { workspace = true }
 
-axum = { workspace = true }
+axum = { workspace = true, optional = true }
 tokio = { workspace = true }
 async-trait = { workspace = true }
 # Talking to a machine. No TLS, deliberately: this speaks to a box on the same home network over
@@ -103,12 +116,14 @@ tracing = { workspace = true }
 # no `directories`, no `km-console`. Every one of those answers a question that belongs to a *host*
 # rather than to a server -- how it was invoked, where it logs, where its files go, whether anybody
 # is reading -- and every one of them has a different answer on Android and iOS than on a desktop.
-# They live in `crates/remote/km-remote`, and their absence here is what makes a second and third shell
+# They live in `crates/remote/km-remote-web`, and their absence here is what makes a second and third shell
 # possible. Three of them being absent from this table is a compile error rather than a review
 # comment, which is the point of writing it down as a dependency list instead of a rule.
 
 [dev-dependencies]
 km-testkit = { workspace = true }
+# Serving that machine double on a loopback port, whether or not `pages` is on.
+axum = { workspace = true }
 # A machine double served over the routes every host shares, for `tests/library_mode.rs`. The same
 # crate as the normal dependency, with the feature that builds the double.
 km-api = { workspace = true, features = ["testing"] }

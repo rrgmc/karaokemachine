@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The gallery of the shared pieces, a check of the Rust core, and the app on made-up machines. None has an
+     icon in the launcher, where the person who tries a debug build would take it for another app: `adb`
+     starts them. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <activity
+            android:name=".gallery.GalleryActivity"
+            android:exported="true"
+            android:label="@string/gallery" />
+        <activity
+            android:name=".gallery.CoreActivity"
+            android:exported="true" />
+        <activity
+            android:name=".stage.StageActivity"
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".stage.TryActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustResize" />
+    </application>
+</manifest>

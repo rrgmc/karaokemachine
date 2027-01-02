@@ -8,6 +8,11 @@ The machine as an iOS application. The requirements row is
 [`android.md`](android.md) is the sibling to read beside this one. The two shells solve the same
 problem and disagree about almost every mechanism.
 
+KM Remote, the remote's iOS app, is a native app with nothing of SDL, ffmpeg or an asset tree in it:
+[`remote.md`](remote.md#the-bindings-for-swift-and-kotlin) says how it works, and
+[`distribution.md`](distribution.md#the-remote-on-a-phone) how its `.ipa`, build number and privacy manifest are
+made.
+
 ## SDL builds from source for a phone
 
 **`sdl3-sys` and `sdl3-ttf-sys` build SDL3 and SDL3_ttf from source for `aarch64-apple-ios` with no
@@ -92,8 +97,7 @@ to be able to complain about a directory. So both call `karaokemachine::install_
 
 **Deployed to an iPad (6th generation, A1893) on iPadOS 17.7, release build, signed with an Apple
 Development certificate.** `devicectl` installed and launched it, and it needs no Xcode window.
-The recipe is in `ports/remote/ios/`'s own notes. It is the same for both ports and differs only in
-the scheme and the bundle identifier.
+Every iOS app here is installed the same way, and only the scheme and the bundle identifier differ.
 
 `build.sh --release --device-only --no-app` produces the xcframework and the project. One signed
 `xcodebuild` then produces what is installed. The unsigned app that `build.sh` compiles by default

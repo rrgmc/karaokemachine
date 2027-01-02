@@ -23,28 +23,35 @@
 # it carries the application alone. A sweep of that directory would therefore be a sweep looking for
 # something this package never wrote.
 #
+# `--root=<folder>` removes from a folder that stands for the disk, receipts included, and needs no
+# password. tools/platform/macos/installer-test.sh is what uses it.
+#
 # `sh` rather than `bash`, and no `set -o pipefail`: this runs on somebody else's Mac, as root, and
 # the smallest shell that can do the job is the right one.
 
 set -eu
 
 VERSION="@VERSION@"
-PREFIX=/usr/local/km-remote
-APP="/Applications/KM Remote.app"
 APP_ID=com.karaokemachine.remote
 RECEIPT_PREFIX='^com\.rrgmc\.km-remote\.'
 OTHER_RECEIPT=com.rrgmc.karaokemachine.remote
 
 DRY=0
+ROOT=""
 for arg in "$@"; do
   case "$arg" in
     --dry-run) DRY=1 ;;
+    --root=/?*) ROOT="${arg#--root=}"; ROOT="${ROOT%/}" ;;
     -h|--help) echo "usage: sudo $0 [--dry-run]"; exit 0 ;;
     *) echo "uninstall: unknown option $arg" >&2; exit 2 ;;
   esac
 done
+PREFIX="$ROOT/usr/local/km-remote"
+APP="$ROOT/Applications/KM Remote.app"
 
-if [ "$DRY" -eq 0 ] && [ "$(id -u)" != 0 ]; then
+receipts() { pkgutil --volume "${ROOT:-/}" --pkgs 2>/dev/null; }
+
+if [ "$DRY" -eq 0 ] && [ -z "$ROOT" ] && [ "$(id -u)" != 0 ]; then
   echo "uninstall: this removes files from /Applications and /usr/local, so it needs sudo." >&2
   echo "           sudo $0" >&2
   exit 1
@@ -85,11 +92,11 @@ say ""
 # claims it would leave that install pointing at nothing. So the karaoke machine's own receipt is
 # what decides, and this stops at its own folder instead.
 app_is_shared() {
-  pkgutil --pkgs 2>/dev/null | grep -qx "$OTHER_RECEIPT"
+  receipts | grep -qx "$OTHER_RECEIPT"
 }
 
 app_path() {
-  for candidate in /Applications/*.app; do
+  for candidate in "$ROOT"/Applications/*.app; do
     [ -d "$candidate" ] || continue
     id=$(plutil -extract CFBundleIdentifier raw -o - "$candidate/Contents/Info.plist" 2>/dev/null) || continue
     [ "$id" = "$APP_ID" ] || continue
@@ -118,8 +125,8 @@ take "$PREFIX" "the documents and this uninstaller"
 # `rmdir` and not `rm -rf`: /usr/local is not ours and may hold Homebrew's entire installation. This
 # removes it only when this package was the last thing in it, which is the case on a Mac that never
 # had Homebrew.
-if [ "$DRY" -eq 0 ] && [ -d /usr/local ]; then
-  rmdir /usr/local 2>/dev/null || true
+if [ "$DRY" -eq 0 ] && [ -d "$ROOT/usr/local" ]; then
+  rmdir "$ROOT/usr/local" 2>/dev/null || true
 fi
 
 # -- the receipts -------------------------------------------------------------------------------------
@@ -130,8 +137,8 @@ fi
 # the version they were typed in. The prefix is this carrier's own and reaches nothing of the
 # all-in-one's, which lives under `com.rrgmc.karaokemachine.`.
 if [ "$DRY" -eq 0 ]; then
-  for id in $(pkgutil --pkgs 2>/dev/null | grep "$RECEIPT_PREFIX" || true); do
-    pkgutil --forget "$id" >/dev/null 2>&1 || true
+  for id in $(receipts | grep "$RECEIPT_PREFIX" || true); do
+    pkgutil --volume "${ROOT:-/}" --forget "$id" >/dev/null 2>&1 || true
   done
 fi
 

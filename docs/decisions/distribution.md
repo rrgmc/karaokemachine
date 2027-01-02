@@ -694,6 +694,10 @@ and the plain form of the rest. `bin-console/` takes the console form, and the s
 Windows spells the same pairing as `km-remote.exe` beside `km-remote-console.exe`; this is the way
 macOS spells it.
 
+**The remote on macOS is the native app, which has no console form.** So `bin/` holds `KM Remote.app`, and
+`bin-console/` holds nothing for it. `tools/platform/macos/remote-app.sh` builds and stages it, because Xcode
+builds it and `tools/dist/cmd.sh` is about cargo.
+
 **The two are symmetrical in shape and not in purpose.** They share three rules, one gather and one
 zip. But `bin/` is the release in one folder, and `bin-console/` is the copy to reach for when
 something will not start. `tools/dev/soundfont.sh` drives the machine out of
@@ -916,7 +920,7 @@ video songs and refuses to read them.
 
 **The macOS package has no console-twin half to take, and has a mirror image of that problem.** There
 the *machine* has no bare executable at all, because it is staged only as a bundle. So what goes on
-the `PATH` is not a second file but a two-line shim into the one inside the `.app`. The six real
+the `PATH` is not a second file but a two-line shim into the one inside the `.app`. The real
 commands are symlinks. `The macOS installer` in the architecture notes measures which of the two
 each product gets.
 
@@ -1001,7 +1005,7 @@ start, fetches it through the downloader it already has, and chooses it.
 **The problem it solves is that the bundled bank is the one thing about a fresh install that is
 measurably not the best available.** GeneralUser GS is 30.9 MiB and shipped because it can be. The
 bank survey found three of fifteen redistributable, and
-[`soundfont-banks.conf`](../../crates/machine/km-banks/data/soundfont-banks.conf) carries the terms
+[`soundfont-banks.conf`](../../tools/setup/soundfont-banks.conf) carries the terms
 row by row. ColomboGMGS2 is 261.8 MiB. It was judged the best of the sixty-eight measured, and it is
 [`recommended`](repository.md#which-banks-the-machine-offers) on its row. Without this it arrives
 only for people who already knew instrument banks were a thing they could have an opinion about.
@@ -1159,7 +1163,7 @@ it fails in the test suite rather than on somebody's television.
 `/Applications` and `/usr/local` for every account on the Mac.** It is the sibling of
 `A Windows setup program`, and the argument for having one at all is that row's. Every other macOS
 carrier is something you unpack. So a recipient gets 150 MB they must not move files out of, and no
-`/Applications` entry unless they dragged one. They get six command-line tools with nowhere to be
+`/Applications` entry unless they dragged one. They get command-line tools with nowhere to be
 typed from.
 
 It has six component ticks over seven component packages, because `pkgbuild` takes one install
@@ -1219,8 +1223,8 @@ one. A remote is what somebody holds while *somebody else's* machine plays, so a
 it wants none of the rest. Offer that person a 77 MiB download with five tick boxes and a page of
 instrument-bank terms. It is not the same offer as a 5 MiB one with nothing to decide.
 
-**The windowed program, and no second thing.** No PATH entry, no console twin, no command in
-`/usr/local/bin`, no file association, no instrument-bank tick box, no pre-written settings file.
+**The windowed program, and no second thing.** On macOS that is the native app. No PATH entry, no console
+twin, no command in `/usr/local/bin`, no file association, no instrument-bank tick box, no pre-written settings file.
 Every one of those configures something this carrier does not install. The settings file and the bank
 belong to the machine.
 
@@ -1250,13 +1254,58 @@ cannot avoid reaching the same application, so each asks whether the other's rec
 before taking it. Windows has no equivalent, because the two installs are two folders holding two
 copies.
 
-**The payload is the remote's own staged folder**, `dist/km-remote/<platform>/`, rather than
-`dist/bin/<platform>`. The all-in-one gathers every product because it installs every product. A
-carrier holding one of them has no reason to stage the other six, and the difference is two seconds
+**The payload is the remote's own staged folder** rather than `dist/bin/<platform>`:
+`dist/km-remote/windows/`, and on macOS the folder of `tools/platform/macos/remote-app.sh`. The all-in-one
+gathers every product because it installs every product. A carrier holding one of them has no reason to stage the other six, and the difference is two seconds
 against six minutes.
 
 **No Linux one, for the reason there is no Linux setup program.** The `.deb` and the tarball already
 carry the remote. A third answer to a question the package manager has answered is not a gap.
+
+## The remote needs a later macOS than its package
+
+**Both macOS packages install the native remote, which needs macOS 14. Everything else in them needs
+macOS 11.** What happens on a Mac between the two is decided for each package.
+
+| | macOS 11 to 13 | macOS 14 and later |
+|---|---|---|
+| The remote alone | Refuses, and says which macOS it needs and which one this is | Installs the native app |
+| The all-in-one | Does not offer the remote, and installs the rest | Offers it |
+| An older remote, already installed | Stays: its application, its `km-remote` command and its receipt | Is replaced, and the command goes |
+
+**An application that does not start is worse than an older one that does.** So nothing takes the older
+remote away where its successor does not run.
+
+**The `km-remote` command has no successor.** The native app is a window and has no terminal form. Packages
+up to 1.42.0 placed the command, its README and a link in `/usr/local/bin`, in the all-in-one alone. An
+update on macOS 14 removes the three. It takes the link only when it points into
+`/usr/local/karaokemachine`, because that directory is not ours. The package of the remote alone never
+placed a command, and it leaves the one of an older all-in-one where it is.
+
+**`/usr/local/km-remote` stays.** It is the folder of the remote's own package, with the license texts and the
+uninstaller, and the package needs it as before.
+
+**On an older macOS the command goes on from a copy.** Installer deletes a file that an older receipt of a
+component holds and the new payload does not. So a script copies the command first, into a folder that no
+receipt names, and points the link there. It is the `tools` and `docs` components that get this update,
+and not the remote's.
+
+**Installer decides on the macOS it runs on, in the Distribution.** A choice that is not selected installs
+nothing and removes nothing, which is what keeps the older application and its receipt. The refusal of the
+remote alone is an `installation-check`, because the declarative `allowed-os-versions` names no version in
+what it shows. The declarative one is there as well.
+
+**The two minimum versions are each in one place.** 11.0 is in `tools/platform/macos/Info*.plist`, and
+`installer.sh` checks that the Distribution says the same. 14.0 is in `tools/dist/common.sh`, and both
+drivers check it against the application that Xcode built.
+
+**An update in place needs the same name, ID and executable.** The application stays
+`/Applications/KM Remote.app`, `com.karaokemachine.remote` and `km-remote`. Its build number is the product
+version, because the older application has that there.
+
+**`tools/platform/macos/installer-test.sh` holds all of this to account.** It asks Installer what each
+Distribution offers, and runs the scripts and both uninstallers against a folder that stands for the disk,
+with an invented 1.42.0 in it. It installs nothing, so CI runs it.
 
 ## An uninstaller finds its own work, and never by name
 
@@ -1319,7 +1368,7 @@ directory is Homebrew's and belongs to the user, so ours would quietly break `br
 
 **The shim is the part that was measured rather than reasoned.** dyld resolves `@executable_path`
 against the *realpath* of the executable. So a symlink in `/usr/local/bin` finds the `lib/` beside
-the real file, and all six commands work as symlinks. Rust's `std::env::current_exe()` on Apple
+the real file, and every command works as a symlink. Rust's `std::env::current_exe()` on Apple
 platforms does **not**, because it is `_NSGetExecutablePath` with no `realpath`.
 
 So through a symlink, the machine's `discover_asset_dir` sees `/usr/local/bin`. It matches neither
@@ -1328,7 +1377,7 @@ machine then comes up on a sine test tone over a plain gradient, with nothing on
 Verified both ways on hardware.
 
 `exec` from a two-line shim makes the kernel record the real path, and the bundle's
-`Resources/assets` is found. Of the seven, only the machine reads anything relative to its own
+`Resources/assets` is found. Of them all, only the machine reads anything relative to its own
 executable, so only the machine gets a shim. The installer asserts **both** halves
 on every build. An assertion that only checked the shim would keep passing on the day somebody
 simplifies `discover_asset_dir` and makes the shim unnecessary.
@@ -1337,6 +1386,15 @@ simplifies `discover_asset_dir` and makes the shim unnecessary.
 
 **`KM_SIGN_IDENTITY` unset means ad-hoc; set to a Developer ID it signs everything, and `--notarize`
 finishes the job.**
+
+**One application has an entitlement, and it has one.** The native remote reads a QR code with the camera,
+and the hardened runtime that notarization requires closes the camera without
+`com.apple.security.device.camera`. It is not sandboxed, so the network, the Bonjour search and a file the
+person chooses need none. It records no sound and loads no library, so those have none either.
+`tools/platform/macos/remote-app.sh` signs it again after Xcode, whose own signature carries
+`get-task-allow`, and notarization refuses that. Its ad-hoc build has the hardened runtime too, so that a
+missing entitlement shows before a release. The drivers compare the entitlements of the packaged
+application with the committed file, and fail on one more or one less.
 
 **Ad-hoc is the default, and that is the whole design.** A fresh clone, another developer's Mac and
 the CI runners have no certificates. Mandatory signing would make macOS the one platform you cannot
@@ -1506,7 +1564,8 @@ is filed nowhere. No line in any log says so.
 `tools/platform/macos/installer.sh` reads every `tools/platform/macos/Info*.plist` by glob and
 refuses a missing or unknown value. **Found by glob rather than named**, so a fifth product is covered
 the day its manifest is added, not the day somebody remembers the list. The same pass checks
-`LSMinimumSystemVersion` across all four.
+`LSMinimumSystemVersion` across them. The native remote has no manifest there. `pkg_verify_remote_app` reads
+its category and its own minimum from the built application.
 
 ## What the machine *is*, on iOS
 
@@ -1585,9 +1644,18 @@ is no keyboard.
 
 **Both iOS applications travel as an `.ipa` with `unsigned` in its name**, and whoever installs one
 signs it with their own Apple ID. `karaokemachine-<version>-ios-unsigned.ipa` is the machine, and
-`km-remote-<version>-ios-unsigned.ipa` is the offline remote. Each is a zip holding
-`Payload/<name>.app` and nothing else. `dist_ipa` writes it from the bundle
-`tools/port/*/ios/build.sh` already compiles.
+`km-remote-<version>-ios-unsigned.ipa` is KM Remote, the native app. Each is a zip holding
+`Payload/<name>.app` and nothing else. `dist_ipa` writes it from the bundle that
+`tools/port/machine/ios/build.sh` and `tools/port/remote/apple/build.sh` already compile. The web-based
+remote is in no release. An `.ipa` of it, built by hand, has `km-remote-web` in its name and its folder.
+
+**KM Remote's build number comes from the version**, as `major * 10000 + minor * 100 + patch`, which is the
+rule for the Android apps. The web-based app that had its ID counted builds by hand, and its last release said
+50. A smaller number would make the newer app look like the older one.
+
+**Both apps hold Apple's privacy manifest**, `PrivacyInfo.xcprivacy`. It says that the app collects nothing
+and tracks nobody, and gives the reason for each system function that Apple asks about. KM Remote names two:
+the times of its own files, and `UserDefaults`, where the web-based remote kept the address of the machine.
 
 **No signature this repository can make would help.** Apple defines four ways off a page like this,
 and each asks for something a release cannot supply:
@@ -3169,8 +3237,10 @@ would hand a headset the phone's APK. The release page names both.
 and that is the machine's. The remote's own setup program sits beside it on the page. Its notice is
 a card on its Setup tab. **Its switch is kept in `update-check.json`**, beside the bookkeeping,
 because the remote's preferences are cookies, one set per browser, and a daily check belongs to the
-installation. Every installed remote checks: the desktop window, the Android app and the iOS app,
-all three downloaded from the release page. The pages a machine serves to phones check nothing and
+installation. Every installed remote checks: the web-based one on Windows and Linux, and the native
+apps on Android, iOS and macOS, all downloaded from the release page. **The native apps use the same code**,
+words and bookkeeping file, through `km-remote-native`. Their card is at the end of Setup, and in the Mac's
+Settings window. The pages a machine serves to phones check nothing and
 draw no card.
 
 **A copy that Google Play installed checks nothing and offers nothing.** The store updates it, and
@@ -3180,6 +3250,11 @@ starts. `km_updates::updated_by_store` holds the one name that counts, `com.andr
 copy sends no request, not even for **Check now**, and shows no notice, card or switch. `GET /updates`
 says `"supported": false`. A copy from the release page or another installer keeps the check. An
 answer Android cannot give is read as "not from the store".
+
+**The native Android app does this when it opens its session**: `SessionConfig.installer` is the package
+name that Android gives. `Session.updates` then answers with nothing, so the screen has nothing to draw,
+and the other calls of the check do nothing. On iOS and the Mac the field stays empty, because the remote
+is in no store there.
 
 **A copy from the App Store or TestFlight is treated the same way.** iOS does not say who installed an
 app, and the app's own files do. A signed copy from the release page carries the provisioning profile
@@ -3193,6 +3268,9 @@ fetch unasked. **Check now** still works there, because somebody pressed it.
 `KM_NO_UPDATE_CHECK=0` in front of one command asks for the daily check back, and `KM_UPDATE_URL`
 points a run at a manifest of its own, a `file://` path included. Nothing an owner installs runs
 through cargo. Tests read a manifest on disk, never the network.
+
+**A debug build does not check on its own either.** An app that Xcode or Gradle starts on a device never
+sees those variables, and the tests start it often. A release is never a debug build.
 
 ## The appliance's machine comes first on a shared CPU
 

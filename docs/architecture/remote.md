@@ -102,6 +102,26 @@ Four traits are the seam:
 They are `async` and used as `dyn`, which is the whole reason `async-trait` is a dependency. The mode
 is a compile-time fact per binary, but making forty handlers generic over it would buy nothing.
 
+**The steps behind a button are in `km-remote-flows`, and a handler only calls them.** `Flows` holds
+the four traits, and each step is a method on it. *Play now*, for example, is `Flows::add_song`: it
+queues the song, moves it to the front, then skips or plays. The rules for a step are the same
+everywhere:
+
+- It takes plain typed input. `Phone` is what one phone holds: its language, its token, its singers
+  and the packages it hides. The pages read it from cookies.
+- It checks the phone's access level itself, through `Flows::permit`. `Offers::at` says what to draw
+  at a level.
+- It answers with a typed result, and the interface decides how to draw it. *Already in the queue*
+  is one of the results of `add_song`, not a page.
+- A sentence in a result is a finished `String` in the phone's language. `Said` is a sentence with
+  its tone, which the pages draw as a toast.
+- What a phone must keep, such as a singer that was just registered, comes back in the result as
+  `Kept`. The pages write it to a cookie.
+
+`handlers.rs` keeps what only a web page has: the query string, the cookies, the choice of fragment,
+and the pump that feeds the event stream. The steps are tested in `km-remote-flows` against one set
+of fakes, in `testing.rs`.
+
 **A hidden package reaches every catalog query as a list of ids.** `BrowseQuery::hidden_packages`
 and the `hidden` argument of `Songs::artists`, `languages` and `tags` come from the `km_hidden`
 cookie through `Prefs::read`, and never from a link. Both catalogs turn the list into
@@ -117,6 +137,145 @@ reaching a hidden song. `Songs::packages` names the packages for `/setup/package
 and a data directory are all the core's, and the online mode has none of them to lend. It cost the
 pages crate a struct, a trait and a builder step. In return the Android and iOS shells got the card
 with no edit at all, **which is the second-caller proof the seam existed for.**
+
+## The bindings for Swift and Kotlin
+
+`km-remote-native` is the offline remote for a native app. An app holds one `Session`, which owns a
+`km_remote_core::Core` and calls the steps in `km-remote-flows`. The crate's documentation is the
+guide for whoever writes a screen. This is how it works underneath.
+
+**The session owns its tokio runtime, and every call runs on it as a task of its own.** An app has no
+runtime to offer. A call that began then finishes even when the screen that asked is gone. *Play now*
+is several calls to the machine, and half of them would leave the song in the wrong place. A panic
+ends that task alone and reaches the app as an error of the kind `Broken`.
+
+**The listener is `async`, and that is what paces it.** `Outbox` holds the newest update of each kind,
+in the order in which the kinds first changed. The next one goes out when the call before it has
+returned. So a slow screen, or a phone that was frozen, gets the present once. A call that returned at
+once would let the platform's own queue fill instead. A Swift class on the main actor and a Kotlin
+`withContext(Dispatchers.Main)` both wait for the screen without more code.
+
+**The updates come from `km_remote_flows::feed`, like the web pump's.** The feed sends no list of
+requests or singers after a gap. The session therefore asks for them, and for the access level, when a
+connection arrives online and when one of them may have changed. It asks nothing while the machine is
+away, and the screens keep what they have. It sends only what differs from what it sent before.
+
+**Several machines on a first start are told by nobody.** `Core::machine_watch` takes the only machine
+it sees and none of several, and that changes no connection. `Session::machines_in_sight` reads what the
+looks so far turned up, and asks nobody.
+
+**Presses on the player and the queue run one after another.** Each step reads the key, the tempo or the
+queue from the machine and then sends the next value. Three quick presses on *key up* at once would
+read the same key and move it once. `Session` therefore holds one lock over such a step.
+
+**Nobody announces another access level.** The machine sends no event when its owner changes the room's
+level or clears a code. A web page asks each time it is drawn. An app calls `Session::screen_opened`
+when somebody goes to another tab, and the level comes to the listener. Until the first machine has
+answered there is no level at all. Android can end the app and start it again on its Host tab, so that tab
+stays until the first level says whether this phone has it.
+
+**The offline remote holds a code's token twice.** The phone's own, in the cookie or in the app's
+preferences, lasts beyond the app. `MachineClient` sends the other with every command, and starts
+without one each time the app starts and each time it is pointed at a machine. It therefore takes up the
+phone's token when it asks the machine for the level, and only when that machine raises the phone with it.
+An empty code clears both.
+
+**A screen holds still while somebody changes it.** The machine tells its state four times a second, so
+an update that left before a press can arrive after its answer. An app shows the answer, and shows what
+the feed told in the meantime half a second later. That is `Held` in both apps.
+
+**The words are resolved before they cross.** `Session::set_language` sends everything again, from the
+last values it holds, so a new language needs no answer from the machine.
+
+**What the web-based remote left is handed over in `SessionConfig`.** An app calls `web_remote_waits` with its
+data folder first. Only a yes makes it read the system's cookie store, in `WebRemoteData` of each app. The
+session maps the cookies before anything else is open, in `takeover.rs`, and writes `preferences.json` at
+once, so the next answer is no. The typed address becomes a remembered machine with no identity in
+`last-machine.json`.
+
+Measured on an emulator, a simulator and a Mac, over cookies that the web-based app's own web view had
+written:
+
+| | Read with | Cost, once | Tells when a cookie ends |
+|---|---|---|---|
+| Android | `CookieManager`, on a background thread, with no web view on the screen | 0.1 s | no |
+| iOS | `WKHTTPCookieStore` | 0.4 s | yes |
+| macOS | `WKHTTPCookieStore` | 0.03 s | yes |
+
+The cookies were all there after the older app was killed a few seconds after it wrote the last one. Android and
+WebKit both load their web engine for the answer, which is why a new app is never asked. An Apple app waits
+five seconds at most, and then opens without the cookies.
+
+**The update is tested over release 1.42.0 itself**, the last release whose app of this name was the
+web-based one. `tools/port/remote/android/update-test.sh` and `tools/port/remote/apple/update-test.sh` take
+its published files, set that app up through its own screens, and install the new app over it. Both then look
+for two folders with a song each, two singers, an access code, the machine's address, a language that the
+system does not have, and ⋯. Nothing was lost on Android 16 and 17 or on iOS 27.
+
+- **Android's two files get one throwaway key**, so the older app is the released code with another
+  signature. The test also refuses the permission of Android 17, starts without a network, and updates an
+  app that nobody ever opened.
+- **The released iOS app runs on a simulator after `vtool` changes the platform in its header.** Both run
+  arm64 code, and the release was built with an SDK that does not ask for a scene life cycle. The web-based
+  app searches the whole network, so the test inserts `loopback-only.c`, which shows it this computer only.
+- **Without a machine, the name comes from the preferences.** The session sends the singers once at the
+  start, also while no machine answers. Screens that waited for one showed an empty box for the name.
+
+**Somebody can go back to 1.42.0, and the favorites go along.** Measured with a native session and the
+web-based program in one folder, in turns: each one reads the folders, the songs and the address that the
+other wrote. What the older app's pages keep in cookies goes its own way. The takeover runs once, so a singer,
+a language, ⋯ or a code that somebody changes after going back does not reach the native app later.
+
+**The records are types of the crate's own.** `km-remote-flows` has no UniFFI in it, because the web
+pages link it. Every number is signed: neither Kotlin's lists nor SwiftUI's take an unsigned one.
+
+**The crate is a plain Rust library.** The scripts ask for an archive or a shared library with
+`cargo rustc --crate-type`. With both in the manifest, every build of the workspace would link them.
+
+**The two generators are binaries of this crate, behind the feature `bindgen`.** So the generator and
+the library are always one version of UniFFI, which refuses any other pair. The version is pinned with
+`=` for the same reason.
+
+**UniFFI's Swift for `async` calls does not compile in the Swift 6 mode.** The bindings are a module of
+their own in the Swift 5 mode, and the app's code uses the Swift 6 mode. The Swift test is built that
+way.
+
+**Kotlin calls the library through JNA.** `java_8_compatible` keeps the generated code off
+`java.lang.ref.Cleaner`, which needs Android 13. Both ABIs of JNA's own library are aligned to
+16 KB pages, and `core.sh` refuses an `arm64-v8a` library of ours that is not. A 32-bit one stays at
+4 KB, because no device with larger pages runs it.
+
+**The iOS and macOS apps are two targets over one folder, `Shared`.** The Mac app's module has the iOS
+app's name, `KaraokeRemote`, so the same unit tests are compiled for both and run on the Mac with no
+simulator. What only a Mac has is in `ports/remote/apple/macOS`.
+
+**The tests of the Mac app show nothing on the screen.** The test host runs no scene and has no icon in the
+Dock. A test lays a window out in memory and draws it with `cacheDisplay`, which needs no permission to
+record the screen. What the system draws behind a window is missing from such a picture.
+
+**The menu bar is made from values.** `MenuBar` returns each command with its title, its shortcut and
+whether it can be used, and SwiftUI draws them. A test therefore reads the same list as the menus.
+
+**The songs on Apple's platforms are a `List`, and no view reads where it stands.** A `LazyVStack` with
+`scrollPosition(id:)` writes the place for each row that goes by, each write draws the screen again, and an old
+iPad then shows about ten frames a second. A menu and a popover on each row cost as much. `ListScroll` reads the
+place from the system's own view behind the `List`, once the scrolling has stopped.
+
+**A list goes back to its row in steps.** The system guesses the height of rows that it has not drawn, so one
+jump lands beside the row. `ListScroll` jumps, lays out, and looks again until the row stands at the top. The
+list is invisible until then, and is shown after half a second in any case. On iOS it then watches the row for
+half a second more, because the heights above it can still be corrected, such as when the next page comes.
+
+**SwiftUI cannot put the keyboard in a search field before macOS 15.** `SearchField` therefore asks AppKit's
+own toolbar item, which is under SwiftUI's.
+
+**The Mac reads a QR code in each picture of the camera, with Vision.** iOS reads it in the capture itself.
+A release build with the hardened runtime needs the entitlement `com.apple.security.device.camera`, or the
+system refuses the camera without a question.
+
+**What it costs in a release build**: about 8 MB for each Android ABI after stripping, or 3.5 MB
+compressed. JNA adds less than 0.2 MB. An iOS archive is 20 MB before the linker drops what the app
+does not reach.
 
 ## The connection budget
 
@@ -249,7 +408,7 @@ machine when it says no.
   `GET /access` when the connection dot turns on, replaces the `access-` class on `<body>`, and
   fires `km:requests` and `km:singers`.
 
-`Server::open` asks the network about a stale record in a task of its own. `Radar::poke` on a
+`Core::open` asks the network about a stale record in a task of its own. `Radar::poke` on a
 `Sweep` is the whole sweep, six seconds when nothing answers, and the host publishes its port only
 after `open` returns.
 
@@ -390,7 +549,7 @@ rendered twice.
 
 **There is no host seam behind it, and none is needed.** All three webviews route a URL that is not
 their own loopback out to the real browser: wry's `with_new_window_req_handler`
-(`km-remote/src/desktop.rs`), Android's `shouldOverrideUrlLoading`, iOS's `decidePolicyFor`. The
+(`km-remote-web/src/desktop.rs`), Android's `shouldOverrideUrlLoading`, iOS's `decidePolicyFor`. The
 YouTube link in `_rows.html` exercises all three. A `POST /browser` route with a trait behind it
 would carry an answer every host already agrees on.
 
@@ -432,8 +591,10 @@ unless a rescan filled it, so nothing can leave a stale recommendation on screen
 
 ## The core, and why a `main` is not portable
 
-`km-remote-core` holds the mirror, the favorites database, the machine client, discovery, sync and
-the server. `km-remote` is the desktop's command line, data directory, banner and window.
+`km-remote-core` holds the mirror, the favorites database, the machine client, discovery and sync.
+`Core` is all of those, open. With the `pages` feature, on by default, the crate also holds `Server`:
+a `Core`, a socket, and the pages. `km-remote-web` is the desktop's command line, data directory, banner
+and window.
 
 **The rule the split enforces is one sentence: a `main` is the one part of a server that does not
 travel.** It reads `argv`, derives paths, installs a log subscriber, prints, and blocks on Ctrl-C, and
@@ -449,6 +610,24 @@ being a type of its own is what makes `bind: 0` answerable, which a phone needs 
 an app cannot argue over a fixed port; it is also why `Bound::url()` is the loopback form and not the
 bound address formatted, since `0.0.0.0:8179` is a fine thing to bind and not a thing anything can
 connect to.
+
+**A native app holds a `Core` and builds without `pages`.** Then `km-remote-pages` and `askama` are not
+in the tree. The feature `updates` alone brings `km-updates`, whose checker starts when somebody follows
+the session. `axum` still is, because `km-api` holds the DTOs and the machine's own
+server in one crate. It costs compile time and nothing in the app: in a release library for
+`aarch64-apple-ios` that opens a `Core`, the linker kept 1 KB of it out of 5.3 MB, and none of
+`km-api`'s routes, handlers or server.
+
+The four phases become three calls: `open`, `start` and `shutdown`. `follow` hands the updates to a
+listener, `copying` says how far a copy of the catalog is, and `resume` tries the machine at once when
+the app comes back to the front. A page opening its event stream calls the same function.
+
+**Every task the remote runs belongs to its `Core`.** `shutdown` ends them and waits for them, and
+dropping the `Core` ends them without waiting. A phone's process outlives the remote inside it, so a
+task that only the end of the process would stop is a second reconnecting client the next time the
+app opens. `tests/no_socket.rs` counts the tasks left. Two things are not tasks and do outlive it: a
+search that has begun runs to its own time limit on a blocking thread, and the mDNS daemon of a
+`find::Mdns` stays until the process ends, so a host keeps one locator and passes it again.
 
 **Discovery is a trait and could not have been a `cfg`.** An mDNS browse on Android sees nothing
 unless Java holds a multicast lock; on iOS it needs a prompt only the application can raise. The
@@ -510,6 +689,11 @@ Six things that each decided a piece of the design:
   *offline* remote has no machine to follow at all and needs the hub regardless; one hub means one set
   of renderers across both modes; and a page that opened its own socket to the machine would hold one
   of a browser's six connections per tab. Kept, with the reasoning corrected rather than the code.
+- **What an event means is decided once, in `km_remote_flows::feed`, and drawn twice.** `feed::run`
+  turns the machine's events into typed updates: player, position, queue, connection, requests and
+  singers. The web pump renders each into fragments, and a native app hands them to its screens. The
+  feed says a position is `due` once a second at most. The pump also looks at the ones between, because
+  it compares the card it rendered.
 - **The state event is split, and that is why nothing needs `hx-preserve`.** The player *card* is
   republished only when the song or the settings actually change; the elapsed time and progress bar are
   a separate fragment sent at most once a second. The reference implementation replaced the whole card
@@ -518,13 +702,13 @@ Six things that each decided a piece of the design:
 - **The latest value of every state-bearing event is replayed to a new subscriber**, and the queue
   *count* is a different event from the queue *list* — one event cannot be swapped into two places, and
   the badge is on every page while the list is on one.
-- **The pump holds the queue between two events, and sends the list again when a wait changes.** A
+- **The feed holds the queue between two events, and sends the list again when a wait changes.** A
   row's wait is `ahead_ms` plus the time left in the playing song, and the two arrive on two events.
-  `QueueFeed` keeps the entries from `queue_changed` and the time left from each `state`. Once a
+  `feed::Queue` keeps the entries from `queue_changed` and the time left from each `state`. Once a
   second it compares the waits with the ones it sent, as `km_queue::Wait` values. The list goes out
   only when one differs, because the list holds the row buttons. `QueueBlock` is built per language,
   because each wait is a sentence with a figure in it. `queue_changed` arrives before the first
-  `state` of a new song. So `QueueFeed::replace` takes the whole length of an entry that left the
+  `state` of a new song. So `Queue::replace` takes the whole length of an entry that left the
   head as the time left.
 - **A favorites folder is assembled in Rust, not in SQL.** It is a bounded personal list, so pushing
   an `id IN (...)` into the catalog would put the remote's furniture inside the machine's catalog
@@ -687,8 +871,8 @@ one without the other makes the remote answer every browse with `no such column`
 
 ## A folder as a code, and the collection as a file
 
-Two formats, one write. `km_remote_pages::share` encodes one folder as decimal digits;
-`km_remote_pages::backup` carries the whole collection as JSON; both end at
+Two formats, one write. `km_remote_flows::share` encodes one folder as decimal digits;
+`km_remote_flows::backup` carries the whole collection as JSON; both end at
 `Favorites::add_songs`, which is `INSERT OR IGNORE` in one transaction and cannot remove anything.
 The *why* of each is a decision entry — this is what the code does and what was measured doing it.
 
@@ -733,9 +917,9 @@ the mirror copies and nothing holds a copy of this, so the columns arrive by `AL
 empty. That is safe precisely because a null resolves exactly as every favorite did before the
 columns existed.
 
-**Both live in `km-remote-pages` rather than in `km-remote-core`, and the layering settles it rather
-than taste**: the core implements the traits this crate defines, so it depends on this one and never
-the reverse. The handlers are the only caller either has.
+**Both live in `km-remote-flows` rather than in `km-remote-core`, and the layering settles it rather
+than taste**: the core implements the traits `km-remote-flows` defines, so it depends on that crate
+and never the reverse.
 
 **They are entered from different places, which is the one thing about them that is not common.**
 Sharing is offered by a folder's own header in `_browse.html`; the backup is a `.big-choice` on
@@ -760,13 +944,18 @@ the `viewBox` the module count and the browser rasterizes at whatever the screen
 library's own `shape-rendering="crispEdges"` keeping the modules square. A 25-module code comes out
 33 units square, which is the quiet zone the standard requires being drawn rather than trimmed.
 
-`qrcode` takes `default-features = false, features = ["svg"]` here. The defaults are two renderers,
+**The step hands over the modules, and each interface paints them.** `Flows::folder_code` answers with
+a `CodePicture`: how many modules a side has, and which of them are dark. The pages turn that into the
+SVG, and a native app draws the squares itself. Both leave the four light modules around the code
+that a reader needs, because the picture does not hold them.
+
+`qrcode` takes `default-features = false, features = ["svg"]` in the pages. The defaults are two renderers,
 and the `image` one would pull that crate into a library compiled into the appliance's binary, an
 APK and an iOS app for a page none of them draws. The `svg` feature is string formatting with no
 dependency at all. The workspace entry had to lose its defaults for a member to be able to say that
 — cargo refuses `default-features = false` on a member whose workspace entry does not already
-declare it — which turned out to be an improvement: `km-display` and the machine use `QrCode::new`
-and `to_colors` and want neither renderer.
+declare it — which turned out to be an improvement: `km-display`, the machine and
+`km-remote-flows` use `QrCode::new` and `to_colors` and want neither renderer.
 
 **The end-to-end check is worth describing because it is the one nobody runs by accident.** Encode a
 folder, fetch `code.svg`, parse its one-rect-per-module path back into a bitmap, and hand that to
@@ -823,6 +1012,8 @@ feature test hides its button and leaves the paste box, which is the reference i
 "the camera is never required" design handling a case that project never met.
 
 ## The shells grew three callbacks
+
+This is about the web-based remote, whose page asks its window or web view for the camera and for a file.
 
 All four shells needed the same two grants, and the page could not have made either.
 
@@ -885,10 +1076,14 @@ was any statement of where it landed. Linux needs neither, because it opens the 
 
 ## The remote on Android
 
+**This is the web-based remote's shell**, *KM Remote Web*, which is built by hand and is in no release. *KM
+Remote*, the app that people have, is native and has no web view:
+[`The bindings for Swift and Kotlin`](#the-bindings-for-swift-and-kotlin).
+
 **`state.rs` had no Android in it, and that was the load-bearing decision** — everything genuinely
 easy to get wrong lives there (an idempotent start, a stop that must not block its caller, and a
 superseded run that must not overwrite the state of the run that replaced it), exercised by an
-ordinary `cargo test` on the machine doing the building. It is now `km-remote-host`, shared with iOS.
+ordinary `cargo test` on the machine doing the building. It is now `km-remote-web-host`, shared with iOS.
 
 Three things about the FFI that are not obvious:
 
@@ -928,6 +1123,9 @@ searching and favorites all answer from the mirror — so on a network with no m
 perfectly and a failure screen would never appear, which is exactly when an address field is needed.
 
 ## The remote on iOS
+
+**This too is the shell of *KM Remote Web*.** The sweep below is in `km-remote-core`, and the native app uses it
+as well.
 
 The third host, and the one that proved the crate boundary was in the right place: the pages crate was
 not touched at all, and the core gained one additive, default-off feature.
@@ -1043,9 +1241,9 @@ wires 24 templates.
 composed in Rust through `Catalog::msg_with` and arrives as a field, which is the rule `model.rs`
 already states about formatting: arithmetic in markup is where it stops being testable. `ListBlock`'s
 count, the empty-list table, every toast and badge, the per-row song counts and the machine card's
-copy count are all composed that way; `Mode::label_key`, `Mode::placeholder_key`,
-`PlayerView::title_key` and `MachineBlock::how_key` return a key for the markup to render, which is
-the same rule where the choice is a `match` rather than an interpolation.
+two sentences are all composed that way; `Mode::label_key`, `Mode::placeholder_key` and
+`PlayerView::title_key` return a key for the markup to render, which is the same rule where the
+choice is a `match` rather than an interpolation.
 
 ### Rendering a refusal
 

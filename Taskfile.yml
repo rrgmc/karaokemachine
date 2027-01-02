@@ -204,10 +204,14 @@ tasks:
   # alone leaves a change to those compiling green here and broken there.
   # tools/platform/linux/check.sh runs the same two, and this pair is what makes the local run agree
   # with the containerised one.
+  #
+  # **And `km-remote-core` a second time, without its web pages.** A remote with native screens links
+  # that build, and a workspace build never makes it.
   test:
-    desc: 'The test suite, video included, and tools/cmd/assets -- `cargo km-test`'
+    desc: 'The test suite, video included, the remote without its pages, and tools/cmd/assets -- `cargo km-test`'
     cmds:
       - cargo km-test {{.CLI_ARGS}}
+      - cargo km-test-no-pages {{.CLI_ARGS}}
       - cargo km-test-assets {{.CLI_ARGS}}
 
   test:no-video:
@@ -215,15 +219,56 @@ tasks:
     cmds:
       - cargo km-test-no-video {{.CLI_ARGS}}
 
+  # The native remote's bindings, called from Swift and from Kotlin on this computer. Neither needs a
+  # phone, a simulator or the Android SDK. **Not part of `task test`**: Swift is on a Mac alone, and
+  # Kotlin needs Gradle, which downloads a compiler the first time.
+  test:remote:swift:
+    desc: 'Load the native remote''s library from Swift, call it and receive updates -- macOS only'
+    platforms: [darwin]
+    cmds:
+      - '"{{.SH}}" tools/port/remote/apple/test.sh'
+
+  # Compiles the app and not the Rust core, which `task build:ios:remote SIM=1` builds.
+  test:ios:remote:
+    desc: 'Test the native remote''s iOS app on a simulator: finding, singing, favorites and hosting (AUDIT=1 adds the accessibility audit) -- needs Xcode'
+    platforms: [darwin]
+    cmds:
+      - '"{{.SH}}" tools/port/remote/apple/app-test.sh {{if .AUDIT}}--audit{{end}} {{.CLI_ARGS}}'
+
+  test:macos:remote:
+    desc: 'Test the native remote''s macOS app: the store, the lists, the menu bar and its folder, with no window on the screen'
+    platforms: [darwin]
+    cmds:
+      - '"{{.SH}}" tools/port/remote/apple/mac-test.sh {{.CLI_ARGS}}'
+
+  # **Not part of `task test`**, because it runs on a Mac alone. It installs nothing and builds no product.
+  test:setup:macos:
+    desc: 'Test what the macOS setup packages do to an older installation, in a folder that stands for the disk'
+    platforms: [darwin]
+    cmds:
+      - '"{{.SH}}" tools/platform/macos/installer-test.sh'
+
+  test:remote:kotlin:
+    desc: 'Load the native remote''s library from Kotlin, call it and receive updates -- needs Gradle 9 and a JDK 17+'
+    cmds:
+      - '"{{.SH}}" tools/port/remote/android/test.sh'
+
+  # Compiles the app and not the Rust core, which `task build:android:remote ARM64=1` builds.
+  test:android:remote:
+    desc: 'Test the native remote''s Android app on a device or on the virtual devices named after --: finding, singing, favorites, hosting and the accessibility checks -- needs JAVA_HOME'
+    cmds:
+      - '"{{.SH}}" tools/port/remote/android/app-test.sh {{.CLI_ARGS}}'
+
   # **The two lint tasks are the exception to the `{{.CLI_ARGS}}` rule above, and it is not an
   # oversight.** `km-lint` ends in `-- -D warnings`, so anything appended lands after that `--` and
   # reaches rustc rather than cargo: `task lint -- -p km-audio` would become `clippy ... -- -D
   # warnings -p km-audio` and fail describing a rustc flag nobody typed. Narrowing a clippy run is
   # `cargo clippy -p km-audio ...` spelled out, which is what the alias is short for anyway.
   lint:
-    desc: 'Clippy over every target, warnings denied, video included, and tools/cmd/assets'
+    desc: 'Clippy over every target, warnings denied, video included, the remote without its pages, and tools/cmd/assets'
     cmds:
       - cargo km-lint
+      - cargo km-lint-no-pages
       - cargo km-lint-assets
 
   lint:no-video:
@@ -242,6 +287,12 @@ tasks:
     cmds:
       - cargo km-fmt
       - cargo km-fmt-assets
+
+  # Never part of `build`: what it writes is committed, and it changes only with its sources.
+  native-assets:
+    desc: 'Write the native remote''s icons and colors, for its Apple and Android projects'
+    cmds:
+      - cargo km-native-assets
 
   fmt:check:
     desc: '...check the formatting instead of applying it'
@@ -356,6 +407,22 @@ tasks:
     cmds:
       - '"{{.SH}}" tools/dist/changelog.sh check'
 
+  # The native remote's icons and colors are committed, because neither Xcode nor Gradle can run the
+  # program that writes them. This asserts they are what `icons.rs` and the color table say. The
+  # program has no dependency and builds in about a second. The standing decision is `What the native
+  # remote draws differently` in docs/decisions/remotes.md.
+  lint:native-assets:
+    desc: 'Check that the native remote''s committed icons and colors match their sources'
+    cmds:
+      - cargo km-native-assets --check
+
+  # The native apps draw the words of the web pages, by keys that neither Swift nor Kotlin can check.
+  # Reads the apps and one catalog, and says one line.
+  lint:native-words:
+    desc: 'Check that every word the native apps ask for is in the catalog'
+    cmds:
+      - '"{{.SH}}" tools/dev/check-native-words.sh'
+
   # In the order a failure is cheapest to read: the text checks are a second each and say one
   # line, formatting says one thing, clippy says a few, and the test suite is the long one. `check:linux`
   # below is the part that only fails on Linux, and CI's `linux` job runs its equivalent.
@@ -365,7 +432,7 @@ tasks:
   # `task build:no-video` is how you confirm the video-less tree still compiles. CI's `linux` job runs
   # the same build; its Windows and macOS jobs run the `-no-video` twins.
   check:
-    desc: 'The pass before a push -- local refs, the two pins, the SDL Java, script modes, the daemon, cargo config, issue labels, the CI paths, the changelog entries, formatting, clippy, then the tests'
+    desc: 'The pass before a push -- local refs, the two pins, the SDL Java, script modes, the daemon, cargo config, issue labels, the CI paths, the changelog entries, the native remote''s icons, colors and words, formatting, clippy, then the tests'
     cmds:
       - task: lint:local
       - task: lint:pin
@@ -377,6 +444,8 @@ tasks:
       - task: lint:labels
       - task: lint:ci
       - task: lint:changelog
+      - task: lint:native-assets
+      - task: lint:native-words
       - task: lint:licenses
       - task: fmt:check
       - task: lint
@@ -481,7 +550,7 @@ tasks:
       - '"{{.SH}}" tools/port/machine/android/stage.sh {{if .RELEASE}}--release{{end}} {{if .ARM64}}--arm64-only{{end}}'
       - '"{{.SH}}" tools/port/machine/android/assets.sh'
 
-  # **One command for all three platforms, the same as the offline remote's below.** A `platforms:`
+  # **One command for all three platforms, the same as the web-based remote's below.** A `platforms:`
   # fan-out here -- `cmd /c gradlew.bat` on Windows, `./gradlew` elsewhere -- over an internal task
   # carrying `dir: android` cannot work on Windows.
   #
@@ -513,35 +582,37 @@ tasks:
       - '"{{.SH}}" tools/port/gradle.sh ports/machine/android assemble{{if .QUEST}}Headset{{else}}Flat{{end}}{{if .RELEASE}}Release{{else}}Debug{{end}} {{.CLI_ARGS}}'
       - '{{if .RELEASE}}"{{.SH}}" tools/port/apk-signer.sh ports/machine/android/app/build/outputs/apk/{{if .QUEST}}headset{{else}}flat{{end}}/release/app-{{if .QUEST}}headset{{else}}flat{{end}}-release.apk{{else}}true{{end}}'
 
-  # -- the offline remote's APK ----------------------------------------------------------------------
+  # -- the web-based remote's APK --------------------------------------------------------------------
   #
   # A second Android application over the same workspace, and a much smaller build than the machine's:
   # no ffmpeg, no ninja, no libclang, no CMake and no assets step. `km-remote-pages` compiles its templates,
   # its stylesheet and its script in, so there is nothing to unpack on a device and no counterpart to
   # `tools/port/machine/android/assets.sh`.
   #
-  build:android:remote:
-    desc: 'Build, stage and package the offline remote as an APK (RELEASE=1, ARM64=1) -- needs JAVA_HOME'
+  # **The plain `remote` names the native app**, whose tasks follow these. See `Two remotes, and which
+  # one is called what` in docs/decisions/remotes.md.
+  build:android:remote-web:
+    desc: 'Build, stage and package the web-based remote as an APK (RELEASE=1, ARM64=1) -- needs JAVA_HOME'
     cmds:
       - task: _java-home
-      - task: build:android:remote:native
-      - task: build:android:remote:gradle
+      - task: build:android:remote-web:native
+      - task: build:android:remote-web:gradle
 
-  # The machine's bundle, for the remote. See `build:android:bundle`.
-  build:android:remote:bundle:
-    desc: 'Build, stage and package the offline remote as an App Bundle for Google Play -- needs JAVA_HOME'
+  # The machine's bundle, for the web-based remote. See `build:android:bundle`. No release carries it.
+  build:android:remote-web:bundle:
+    desc: 'Build, stage and package the web-based remote as an App Bundle -- needs JAVA_HOME'
     cmds:
       - task: _java-home
-      - task: build:android:remote:native
+      - task: build:android:remote-web:native
         vars: { RELEASE: '1' }
-      - '"{{.SH}}" tools/port/gradle.sh ports/remote/android bundleRelease {{.CLI_ARGS}}'
-      - '"{{.SH}}" tools/port/apk-signer.sh ports/remote/android/app/build/outputs/bundle/release/app-release.aab'
+      - '"{{.SH}}" tools/port/gradle.sh ports/remote-web/android bundleRelease {{.CLI_ARGS}}'
+      - '"{{.SH}}" tools/port/apk-signer.sh ports/remote-web/android/app/build/outputs/bundle/release/app-release.aab'
 
-  build:android:remote:native:
-    desc: '...the cargo half alone: both ABIs, staged into the remote APK''s jniLibs (RELEASE=1, ARM64=1)'
+  build:android:remote-web:native:
+    desc: '...the cargo half alone: both ABIs, staged into the web-based remote''s jniLibs (RELEASE=1, ARM64=1)'
     cmds:
-      - '"{{.SH}}" tools/port/remote/android/build.sh {{if .RELEASE}}--release{{end}} {{if .ARM64}}--arm64-only{{end}}'
-      - '"{{.SH}}" tools/port/remote/android/stage.sh {{if .RELEASE}}--release{{end}} {{if .ARM64}}--arm64-only{{end}}'
+      - '"{{.SH}}" tools/port/remote-web/android/build.sh {{if .RELEASE}}--release{{end}} {{if .ARM64}}--arm64-only{{end}}'
+      - '"{{.SH}}" tools/port/remote-web/android/stage.sh {{if .RELEASE}}--release{{end}} {{if .ARM64}}--arm64-only{{end}}'
 
   # **One command for all three platforms, and no `cmd /c` -- which is the opposite of the machine's
   # arrangement below and is the more robust of the two.**
@@ -561,11 +632,27 @@ tasks:
   # **`assembleRelease` is a real thing to ask for**, here and in the machine's task above: both
   # release build types name a signingConfig, so what comes out installs. The report after it names
   # the key, for the reason the machine's task gives.
-  build:android:remote:gradle:
+  build:android:remote-web:gradle:
     internal: true
     cmds:
-      - '"{{.SH}}" tools/port/gradle.sh ports/remote/android {{if .RELEASE}}assembleRelease{{else}}assembleDebug{{end}} {{.CLI_ARGS}}'
-      - '{{if .RELEASE}}"{{.SH}}" tools/port/apk-signer.sh ports/remote/android/app/build/outputs/apk/release/app-release.apk{{else}}true{{end}}'
+      - '"{{.SH}}" tools/port/gradle.sh ports/remote-web/android {{if .RELEASE}}assembleRelease{{else}}assembleDebug{{end}} {{.CLI_ARGS}}'
+      - '{{if .RELEASE}}"{{.SH}}" tools/port/apk-signer.sh ports/remote-web/android/app/build/outputs/apk/release/app-release.apk{{else}}true{{end}}'
+
+  # One script does both halves, because `core.sh` puts the libraries where Gradle looks.
+  build:android:remote:
+    desc: 'Build the native remote as an APK: the Rust core, its Kotlin bindings and the app (RELEASE=1, ARM64=1, NOAPP=1) -- needs JAVA_HOME'
+    cmds:
+      - '"{{.SH}}" tools/port/remote/android/build.sh {{if .RELEASE}}--release{{end}} {{if .ARM64}}--arm64-only{{end}} {{if .NOAPP}}--no-app{{end}}'
+
+  # The machine's bundle, for the native remote. See `build:android:bundle`. The release attaches it.
+  build:android:remote:bundle:
+    desc: 'Build the native remote as an App Bundle for Google Play -- needs JAVA_HOME'
+    cmds:
+      - task: _java-home
+      - '"{{.SH}}" tools/port/remote/android/build.sh --release --no-app'
+      - '"{{.SH}}" tools/port/gradle.sh ports/remote/android bundleRelease {{.CLI_ARGS}}'
+      - '"{{.SH}}" tools/port/apk-pages.sh ports/remote/android/app/build/outputs/bundle/release/app-release.aab'
+      - '"{{.SH}}" tools/port/apk-signer.sh ports/remote/android/app/build/outputs/bundle/release/app-release.aab'
 
   # **One task where Android has three, and `platforms: [darwin]` where Android has none.**
   #
@@ -601,18 +688,30 @@ tasks:
       - 'cargo build -p km-machine-ios --lib --target aarch64-apple-ios {{if .RELEASE}}--release{{end}}'
       - 'cargo build -p km-machine-ios --lib --target aarch64-apple-ios-sim {{if .RELEASE}}--release{{end}}'
 
-  build:ios:remote:
-    desc: 'Build the offline remote for iOS, generate the Xcode project and compile the app (RELEASE=1, DEVICE=1, NOAPP=1, IPA=1) -- needs Xcode'
+  build:ios:remote-web:
+    desc: 'Build the web-based remote for iOS, generate the Xcode project and compile the app (RELEASE=1, DEVICE=1, NOAPP=1, IPA=1) -- needs Xcode'
     platforms: [darwin]
     cmds:
-      - '"{{.SH}}" tools/port/remote/ios/build.sh {{if .RELEASE}}--release{{end}} {{if .DEVICE}}--device-only{{end}} {{if .NOAPP}}--no-app{{end}} {{if .IPA}}--ipa{{end}}'
+      - '"{{.SH}}" tools/port/remote-web/ios/build.sh {{if .RELEASE}}--release{{end}} {{if .DEVICE}}--device-only{{end}} {{if .NOAPP}}--no-app{{end}} {{if .IPA}}--ipa{{end}}'
 
-  build:ios:remote:native:
+  build:ios:remote-web:native:
     desc: '...the cargo half alone: both slices, no xcframework and no project (RELEASE=1)'
     platforms: [darwin]
     cmds:
-      - 'cargo build -p km-remote-ios --lib --target aarch64-apple-ios {{if .RELEASE}}--release{{end}}'
-      - 'cargo build -p km-remote-ios --lib --target aarch64-apple-ios-sim {{if .RELEASE}}--release{{end}}'
+      - 'cargo build -p km-remote-web-ios --lib --target aarch64-apple-ios {{if .RELEASE}}--release{{end}}'
+      - 'cargo build -p km-remote-web-ios --lib --target aarch64-apple-ios-sim {{if .RELEASE}}--release{{end}}'
+
+  build:ios:remote:
+    desc: 'Build the native remote for iOS: the Rust core, the Xcode project and the app (RELEASE=1, DEVICE=1, SIM=1, NOAPP=1, IPA=1) -- needs Xcode'
+    platforms: [darwin]
+    cmds:
+      - '"{{.SH}}" tools/port/remote/apple/build.sh {{if .RELEASE}}--release{{end}} {{if .DEVICE}}--device-only{{end}} {{if .SIM}}--sim-only{{end}} {{if .NOAPP}}--no-app{{end}} {{if .IPA}}--ipa{{end}}'
+
+  build:macos:remote:
+    desc: 'Build the native remote for macOS alone, signed ad hoc (RELEASE=1, NOAPP=1) -- needs Xcode'
+    platforms: [darwin]
+    cmds:
+      - '"{{.SH}}" tools/port/remote/apple/build.sh --mac-only {{if .RELEASE}}--release{{end}} {{if .NOAPP}}--no-app{{end}}'
 
   # The guard is its own task because three callers want it up front -- `build:android`, its headset
   # twin and the remote's -- so a wrong JDK fails before the cross-compile rather than after it. It
@@ -937,7 +1036,7 @@ tasks:
   # **Not a fan-out, because there is nothing to fan out to.** tools/platform/windows/installer.sh
   # takes `--no-build`, `-v` and `-h` and knows nothing about certificates; Windows signing, where
   # it happens, is in the release workflow through SignPath, which no local task reaches. So this is gated on
-  # darwin directly, the way `build:ios:remote` is, rather than dispatching to a pair.
+  # darwin directly, the way `build:ios:remote-web` is, rather than dispatching to a pair.
   #
   # **Nothing is validated here and no certificate is named here.** Both belong to the script: it
   # resolves the three values and refuses every bad combination *before staging*, so a wrong one
@@ -1230,13 +1329,16 @@ tasks:
   # and `bundle_icns` name all three -- so the shape these need was already built and only the tasks
   # that start them were missing. The remaining four tools take arguments and exit; there is nothing
   # for a `run:` to do with one.
-  run:remote:
-    desc: 'Run the staged offline remote -- `task run:remote -- --machine 192.168.1.5` (WAIT=1 CONSOLE=1)'
+  #
+  # **The web-based remote is `km-remote` where it is the product, and `KM Remote Web.app` on macOS**,
+  # where the product is the native app. Nothing here starts that one: it opens your real favorites.
+  run:remote-web:
+    desc: 'Run the staged web-based remote -- `task run:remote-web -- --machine 192.168.1.5` (WAIT=1 CONSOLE=1)'
     cmds:
-      - task: run:remote:folder
-      - task: run:remote:bundle
+      - task: run:remote-web:folder
+      - task: run:remote-web:bundle
 
-  run:remote:folder:
+  run:remote-web:folder:
     internal: true
     platforms: [windows, linux]
     cmds:
@@ -1246,15 +1348,15 @@ tasks:
           BIN: '{{if .CONSOLE}}km-remote-console{{else}}km-remote{{end}}'
           STAGE: 'dist:tools -- km-remote'
 
-  run:remote:bundle:
+  run:remote-web:bundle:
     internal: true
     platforms: [darwin]
     cmds:
       - task: _staged_bundle
         vars:
-          BUNDLE: 'dist/km-remote/macos/KM Remote.app'
-          BIN: km-remote
-          STAGE: 'dist:tools -- km-remote'
+          BUNDLE: 'dist/km-remote-web/macos/KM Remote Web.app'
+          BIN: km-remote-web
+          STAGE: 'dist:tools -- km-remote-web'
 
   run:assets:
     desc: 'Run the staged asset finder -- `task run:assets -- --machine 192.168.1.5` (WAIT=1 CONSOLE=1)'

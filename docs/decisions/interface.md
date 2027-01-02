@@ -2969,10 +2969,11 @@ which is what makes the line an answer rather than a constant printed twice.
 translator handed `KaraokeMachine 1.8.0` can only make it wrong. Every surface that has a catalog
 keeps this out of it; what a version's tooltip says around it is a key like any other.
 
-**What is still hand-copied is the mobile shells' own version** — `ports/*/android/app/build.gradle`
-and `ports/remote/ios/project.yml` — which `check-version-pin.sh` does not read, because it reads
-Cargo manifests. Those name the *package* to an app store rather than the build to a person. Rust
-serves the line inside the remote either way.
+**Two Xcode projects still hold a copy by hand**, `ports/machine/ios/project.yml` and
+`ports/remote-web/ios/project.yml`. `check-version-pin.sh` does not read them, because it reads Cargo
+manifests. The build scripts pass the version of `Cargo.toml` over that copy. The Android apps and KM Remote
+take theirs from `Cargo.toml` too, and hold no copy. All of these name the *package* to an app store rather
+than the build to a person. The line inside an app comes from Rust either way.
 
 ## The machine and the remote show the licenses of what is in them
 
@@ -2987,6 +2988,19 @@ that a package builds, FFmpeg, the browser scripts, the font and the sound bank.
 platform, so a program can name a library that only another one has. CI fails when the file is not up
 to date, and `task licenses` writes it again.
 
+**Each native remote app has a list of its own**, because it contains neither the web pages with their
+scripts nor the machine's libraries, font and sounds. It opens under the version at the end of Setup, and
+over the Mac's Settings window. The texts are in the app, so the page works with no network.
+
+- **Cargo names the crates**, with the features that the app's build turns on.
+- **Gradle names what Maven puts in the Android app**, with the licenses that each library gives. The
+  result is `ports/remote/android/libraries.txt`. The unit tests and a release build fail when
+  it is old, and `licenses.py` fails for a license that it has no text for.
+- **Two libraries contain code that their own entry does not name**: libffi is in JNA, and libyuv is in
+  CameraX. `licenses.py` names both. JNA offers two licenses, and is used under Apache 2.0.
+- **UniFFI is under the MPL 2.0**, which asks for a link to its source. The link stands over its text.
+- **The Apple app links no package but the Rust library.** `licenses.py` fails when its project names one.
+
 ## The machine and the remote link to the privacy policy
 
 Google Play asks for the privacy policy inside the app, not only on the store page. Both programs
@@ -2995,6 +3009,9 @@ the remote at the foot of Setup. The machine's sign-in page has it as well, so n
 password to read the policy. `km-admin` has the link too, because the policy covers every program.
 The address is a translated text, so each language opens its own page. The link asks for a new window,
 which every webview here hands to the browser.
+
+The native remotes have it too, under the version at the end of Setup, and in the Mac's Settings window.
+A button there opens the same address in the browser.
 
 ## The window title says what is playing
 

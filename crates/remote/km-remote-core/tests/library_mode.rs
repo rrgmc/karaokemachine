@@ -19,7 +19,7 @@ use km_api::testing::TestMachine;
 use km_api::{ApiConfig, ApiState};
 use km_remote_core::client::Api;
 use km_remote_core::mirror::Mirror;
-use km_remote_core::sync::{Outcome, refresh};
+use km_remote_core::sync::{Outcome, refresh, refresh_telling};
 
 /// The three reads a catalog copy makes, as `sync::refresh` makes them.
 ///
@@ -61,7 +61,12 @@ async fn a_catalog_is_copied_over_the_shared_routes_alone() {
     let folder = km_testkit::Scratch::new("library-mode-copy");
     let mirror = Arc::new(Mutex::new(Mirror::open(folder.path()).expect("a mirror")));
 
-    let first = refresh(&api, &mirror, false).await.expect("the copy");
+    let told = Mutex::new(Vec::new());
+    let first = refresh_telling(&api, &mirror, false, |copied, of| {
+        told.lock().expect("not poisoned").push((copied, of));
+    })
+    .await
+    .expect("the copy");
     assert!(
         matches!(first.outcome, Outcome::Imported { songs: 25, .. }),
         "{:?}",
@@ -70,6 +75,12 @@ async fn a_catalog_is_copied_over_the_shared_routes_alone() {
     assert_eq!(
         mirror.lock().expect("not poisoned").count().expect("count"),
         25
+    );
+
+    // Somebody waiting for it is told how many there will be before the first page arrives.
+    assert_eq!(
+        *told.lock().expect("not poisoned"),
+        [(0, Some(25)), (25, Some(25))]
     );
 
     let second = refresh(&api, &mirror, false)

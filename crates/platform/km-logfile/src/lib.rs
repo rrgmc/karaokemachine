@@ -4,7 +4,7 @@
 //! stdout. That is the right answer for a run somebody typed — and it is no answer at all for the
 //! runs these three programs are mostly *used* in. `karaokemachine.exe` is GUI-subsystem on Windows,
 //! so a double-click hands it a null standard output handle and every line it writes goes nowhere;
-//! `km-package-builder` and `km-remote` are the same the moment they are started by their icon
+//! `km-package-builder` and `km-remote-web` are the same the moment they are started by their icon
 //! rather than by typing their name. The lines are not suppressed, they are *discarded* — which is
 //! why nothing was ever visibly wrong, and why "it did not start and I do not know why" has had no
 //! answer short of finding a terminal and running it again.

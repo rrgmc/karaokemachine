@@ -2,7 +2,7 @@
 #
 # Stages portable builds of the command-line tools.
 #
-#   tools/dist/cmd.sh                    # all ten
+#   tools/dist/cmd.sh                    # all ten, and nine on macOS
 #   tools/dist/cmd.sh km-pack            # just one, or any subset
 #   tools/dist/cmd.sh --zip              # also produce a .zip beside each folder
 #   tools/dist/cmd.sh --no-video         # build the video-capable tools without the `video` feature
@@ -67,7 +67,17 @@ cd "$(dirname "$0")/../.."
 . tools/dist/common.sh
 DIST_SCRIPT=dist-tools
 
-ALL_TOOLS=(km-pack km-lyrics km-site-pack km-package-builder km-package-simple km-song-sync km-remote km-admin km-library km-wallpaper-pack)
+TARGET="$(dist_host_triple)"
+PLATFORM="$(dist_platform "$TARGET")"
+EXT="$(dist_exe_ext "$TARGET")"
+
+# **On macOS the web-based remote is `km-remote-web`, and a run that names no tool leaves it out.** The
+# remote there is the native app, which tools/platform/macos/remote-app.sh stages as `km-remote`, and no
+# carrier holds the web-based one. On Windows and Linux the web-based remote *is* `km-remote`. See `Two
+# remotes, and which one is called what` in docs/decisions/remotes.md.
+REMOTE=km-remote
+if [ "$PLATFORM" = macos ]; then REMOTE=km-remote-web; fi
+ALL_TOOLS=(km-pack km-lyrics km-site-pack km-package-builder km-package-simple km-song-sync "$REMOTE" km-admin km-library km-wallpaper-pack)
 
 # Which tools can be built with video, and which simply have no such feature. km-lyrics parses MIDI
 # text and never touches a container, so asking for `--features video` there is not a smaller build --
@@ -79,7 +89,7 @@ video_capable() { case "$1" in km-pack|km-package-builder|km-package-simple) ret
 
 # Which tools have a window to build, and on which platforms it is a good idea.
 #
-# **Two of them: km-package-builder and km-remote.** Both are local web servers whose page is the
+# **Two of them: km-package-builder and the web-based remote.** Both are local web servers whose page is the
 # whole interface, which is exactly the shape a webview frames well; the other four are commands that
 # run and exit, and have nothing to put in a window.
 #
@@ -95,7 +105,7 @@ video_capable() { case "$1" in km-pack|km-package-builder|km-package-simple) ret
 # stays one file with no runtime dependency beyond libc.
 desktop_capable() {
   case "$1" in
-    km-package-builder|km-package-simple|km-song-sync|km-remote|km-admin|km-library) [ "$PLATFORM" != "linux" ] ;;
+    km-package-builder|km-package-simple|km-song-sync|km-remote|km-remote-web|km-admin|km-library) [ "$PLATFORM" != "linux" ] ;;
     *) return 1 ;;
   esac
 }
@@ -111,12 +121,9 @@ desktop_capable() {
 # macOS only, because a bundle is a macOS thing; Windows gets the same double-click from the exe's own
 # resource and Linux from the `.desktop` entry `--register` writes.
 #
-# **Two of them now, and the second is here for the setup program.** km-remote is the other local
-# web server with a window, and until the macOS installer there was nothing on that platform for its
-# `remote` component to install that somebody could start without a terminal. It declares no document
-# type -- it opens no files -- so its `tools/platform/macos/Info.remote.plist` is the short kind, and the one
-# thing it does declare that neither sibling does is `NSLocalNetworkUsageDescription`, mDNS being how
-# it finds a machine at all.
+# **km-remote-web is here for a build by hand.** The setup programs install the native remote instead. This
+# one declares no document type, because it opens no files, so its
+# `tools/platform/macos/Info.remote-web.plist` is the short kind.
 #
 # **`--no-desktop` takes the bundle with it, and that is not tidiness.** For the builder the reason is
 # sharp: a document double-clicked on macOS arrives as an Apple Event, which needs an event loop to
@@ -128,7 +135,7 @@ desktop_capable() {
 # See `bundle=` in the staging loop, which is where the two are actually combined.
 bundle_capable() {
   case "$1" in
-    km-package-builder|km-package-simple|km-song-sync|km-remote|km-admin|km-library) [ "$PLATFORM" = "macos" ] ;;
+    km-package-builder|km-package-simple|km-song-sync|km-remote|km-remote-web|km-admin|km-library) [ "$PLATFORM" = "macos" ] ;;
     *) return 1 ;;
   esac
 }
@@ -148,7 +155,7 @@ bundle_name()  {
     km-package-builder) printf 'KM Package Builder' ;;
     km-package-simple)  printf 'KM Simple Package' ;;
     km-song-sync)       printf 'KM Song Sync' ;;
-    km-remote)          printf 'KM Remote' ;;
+    km-remote-web)      printf 'KM Remote Web' ;;
     km-admin)           printf 'KM Admin' ;;
     km-library)         printf 'KM Library' ;;
     *) echo "dist-tools: no bundle name for $1" >&2; exit 1 ;;
@@ -159,7 +166,7 @@ bundle_plist() {
     km-package-builder) printf 'tools/platform/macos/Info.package-builder.plist' ;;
     km-package-simple)  printf 'tools/platform/macos/Info.package-simple.plist' ;;
     km-song-sync)       printf 'tools/platform/macos/Info.song-sync.plist' ;;
-    km-remote)          printf 'tools/platform/macos/Info.remote.plist' ;;
+    km-remote-web)      printf 'tools/platform/macos/Info.remote-web.plist' ;;
     km-admin)           printf 'tools/platform/macos/Info.admin.plist' ;;
     km-library)         printf 'tools/platform/macos/Info.library.plist' ;;
     *) echo "dist-tools: no bundle plist for $1" >&2; exit 1 ;;
@@ -170,7 +177,7 @@ bundle_icns()  {
     km-package-builder) printf 'icon/km-package-builder.icns' ;;
     km-package-simple)  printf 'icon/km-package-simple.icns' ;;
     km-song-sync)       printf 'icon/km-song-sync.icns' ;;
-    km-remote)          printf 'icon/km-remote.icns' ;;
+    km-remote-web)      printf 'icon/km-remote.icns' ;;
     km-admin)           printf 'icon/km-admin.icns' ;;
     km-library)         printf 'icon/km-library.icns' ;;
     *) echo "dist-tools: no bundle icon for $1" >&2; exit 1 ;;
@@ -207,7 +214,17 @@ tool_build_args() { # <tool>  -> prints the cargo arguments that select it
   case "$1" in
     km-wallpaper-pack|km-admin)
       printf -- '--manifest-path tools/cmd/assets/Cargo.toml -p %s' "$1" ;;
+    # The crate has the longer name on every platform.
+    km-remote|km-remote-web) printf -- '-p km-remote-web' ;;
     *) printf -- '-p %s' "$1" ;;
+  esac
+}
+# What cargo calls the executable: the tool's own name, except that the web-based remote's is `km-remote`
+# on macOS too. Staging gives it the tool's name.
+tool_bin() { # <tool>
+  case "$1" in
+    km-remote-web) printf 'km-remote' ;;
+    *) printf '%s' "$1" ;;
   esac
 }
 tool_exe() { # <tool> <exe extension>  -> prints where cargo will have put it
@@ -223,7 +240,7 @@ for arg in "$@"; do
   case "$arg" in
     --zip) ZIP=1 ;;
     --no-video) VIDEO=0 ;;
-    # Declines the window on km-package-builder and km-remote, leaving each the browser-served
+    # Declines the window on km-package-builder and the web-based remote, leaving each the browser-served
     # tool it has always been. Nothing else has one. Named on the declined build below, as
     # `-no-video` is, because the plain name should name what the plain command produces.
     --no-desktop) DESKTOP=0 ;;
@@ -246,11 +263,13 @@ for arg in "$@"; do
       ;;
   esac
 done
-if [ "${#TOOLS[@]}" -eq 0 ]; then TOOLS=("${ALL_TOOLS[@]}"); fi
 
-TARGET="$(dist_host_triple)"
-PLATFORM="$(dist_platform "$TARGET")"
-EXT="$(dist_exe_ext "$TARGET")"
+if [ "${#TOOLS[@]}" -eq 0 ]; then
+  for t in "${ALL_TOOLS[@]}"; do
+    if [ "$t" = km-remote-web ]; then continue; fi
+    TOOLS+=("$t")
+  done
+fi
 
 # -- video, unless it was declined -------------------------------------------------------------------
 
@@ -920,6 +939,13 @@ Notes
 km-remote is MIT OR Apache-2.0, at your option; both texts are next to this file.
 README
 }
+# The same program under the name that it has on macOS.
+readme_km_remote_web() {
+  readme_km_remote "$@"
+  sed -e 's/km-remote/km-remote-web/g' -e 's/KM Remote/KM Remote Web/g' \
+      -e '2s/.*/=============/' "$1" > "$1.web"
+  mv "$1.web" "$1"
+}
 readme_km_package_builder() { # <file> <video: 1 or 0> <console twin: 1 or 0> <macOS bundle: 1 or 0>
   cat > "$1" <<'README'
 km-package-builder
@@ -1476,7 +1502,7 @@ for tool in "${TOOLS[@]}"; do
   build_started=$SECONDS
   # `--no-console` names the tool's own executable, which is what stops cargo building its twin.
   BINS=()
-  if [ "$CONSOLE" -eq 0 ]; then BINS=(--bin "$tool"); fi
+  if [ "$CONSOLE" -eq 0 ]; then BINS=(--bin "$(tool_bin "$tool")"); fi
   # Word-split on purpose: `tool_build_args` prints either `-p <name>` or `--manifest-path <path>`,
   # and `dist_cargo_quiet` prints one flag or nothing at all.
   # shellcheck disable=SC2046
@@ -1486,7 +1512,7 @@ for tool in "${TOOLS[@]}"; do
   # in a row is otherwise several silent minutes with nothing saying which one is running.
   printf '   built in %s\n' "$(dist_elapsed "$build_started")"
 
-  EXE="$(tool_exe "$tool" "$EXT")"
+  EXE="$(tool_exe "$(tool_bin "$tool")" "$EXT")"
   if [ ! -f "$EXE" ]; then
     echo "dist-tools: $EXE was not produced" >&2
     exit 1
@@ -1512,7 +1538,7 @@ for tool in "${TOOLS[@]}"; do
   # never has the feature at all, so the question does not arise.
   twin=0
   if [ "$desktop" -eq 1 ] && [ "$PLATFORM" = "windows" ] && [ "$CONSOLE" -eq 1 ]; then
-    TWIN="$(tool_exe "$tool-console" "$EXT")"
+    TWIN="$(tool_exe "$(tool_bin "$tool")-console" "$EXT")"
     if [ ! -f "$TWIN" ]; then
       echo "dist-tools: $TWIN was not produced" >&2
       exit 1
@@ -1540,7 +1566,7 @@ for tool in "${TOOLS[@]}"; do
   # **A tool with no video feature is never signed by anything else**, and that is the gap this
   # closes: on macOS the executable only ever reached `codesign` as the last step of
   # `dist_stage_ffmpeg_macos`, which runs only for the three tools that link ffmpeg. km-lyrics,
-  # km-wallpaper-pack and km-remote were staged by a plain `cp` and kept whatever the linker gave
+  # km-wallpaper-pack and km-remote-web were staged by a plain `cp` and kept whatever the linker gave
   # them -- fine while everything was ad-hoc, and a mixed folder the moment an identity is set.
   # Only when signing, so an unsigned build stages exactly the bytes it always did.
   if [ "$PLATFORM" = macos ] && dist_signing; then
@@ -1789,7 +1815,7 @@ for d in "${staged[@]}"; do
         printf '    cd %s && ./%s%s --register   # double-click .kmbuild from then on\n' \
           "$d" "$exe" "$EXT"
       fi ;;
-    km-remote)
+    km-remote|km-remote-web)
       # The console executable where there is one, for the reason given above the km-package-builder
       # arm: a GUI-subsystem exe run from a prompt appears to say nothing at all.
       #
@@ -1802,11 +1828,11 @@ for d in "${staged[@]}"; do
       # never opens a window whatever the build** -- that is what it is for. So it is precisely the
       # case that still needs `--open`. The only line without the flag is the one naming a windowed
       # executable, which is a desktop build anywhere except Windows.
-      exe="km-remote"
+      exe="$tool"
       open=" --open"
-      if desktop_capable km-remote && [ "$DESKTOP" -eq 1 ]; then
+      if desktop_capable "$tool" && [ "$DESKTOP" -eq 1 ]; then
         if [ "$PLATFORM" = "windows" ] && [ "$CONSOLE" -eq 1 ]; then
-          exe="km-remote-console"
+          exe="$tool-console"
         else
           open=""
         fi

@@ -32,7 +32,7 @@ rustflags = "-C link-arg=-Wl,--version-script=tools/port/libc_n.map"
 # docs/decisions/api-and-network.md.
 #
 # A plain entry here does not override a variable already in the environment, so
-# `KM_NO_MDNS=0 cargo run -p km-remote -- --port 8279` asks for mDNS back for that one command --
+# `KM_NO_MDNS=0 cargo run -p km-remote-web -- --port 8279` asks for mDNS back for that one command --
 # which is what testing discovery from a phone needs. Read with `env::var_os` at runtime and never
 # `env!`, so setting it triggers no rebuild.
 [env]
@@ -96,7 +96,7 @@ KM_NO_UPDATE_CHECK = "1"
 # and in that order, since the check is a literal match.
 #
 # **Nothing here is `--all-features`, and that is not a style rule.** The flag turns on
-# `km-package-builder/desktop` and `km-remote/desktop`, whose `wry` links libwebkit2gtk -- a
+# `km-package-builder/desktop` and `km-remote-web/desktop`, whose `wry` links libwebkit2gtk -- a
 # library a Linux build of either tool is deliberately never given (`The package builder's window`
 # and `The remote's window, and its portable core` in docs/decisions/). So the one flag meaning
 # "everything" asks Linux for the one thing the platform is designed not to provide. Neither
@@ -122,6 +122,14 @@ km-lint = "clippy --workspace --all-targets --features km-song/testing,km-api/te
 km-build-no-video = "build --workspace --features km-song/testing,km-api/testing"
 km-test-no-video = "test --workspace --features km-song/testing,km-api/testing"
 km-lint-no-video = "clippy --workspace --all-targets --features km-song/testing,km-api/testing -- -D warnings"
+
+# The offline remote's library with neither its web pages nor their HTTP server, which is the build a
+# remote with native screens links. **A command of its own because no `--workspace` build can say it**:
+# cargo joins the features that every member asks for, and the web-based remote asks for `pages`. `sweep`
+# is on for the search that iOS uses. `KM_FEATURES_NO_PAGES` in tools/setup/features.sh is the same
+# list, and check.sh asserts it.
+km-test-no-pages = "test -p km-remote-core --no-default-features --features sweep"
+km-lint-no-pages = "clippy -p km-remote-core --no-default-features --all-targets --features sweep -- -D warnings"
 
 # Running things. Arguments append, so `cargo km -- --headless` and
 # `cargo km-package-builder ./songs --init --scan --open` both work.
@@ -162,24 +170,26 @@ km-pack = "run -p km-pack --"
 km-pack-video = "run -p km-pack --features video --"
 km-lyrics = "run -p km-lyrics --"
 km-site-pack = "run -p km-site-pack --"
-# The offline remote. The alias and the package are now the same word, so this one saves no
-# keystrokes and is kept for the reason the others exist: every command in CLAUDE.md is a `cargo
-# km-*`, and the one that is spelled `cargo run -p` instead is the one somebody gets wrong. The
-# pages both modes share are `km-remote-pages`, a library and not a command.
-km-remote = "run -p km-remote --"
+# The web-based remote. The alias and the package are the same word, so this one saves no keystrokes. It
+# is here because every command in CLAUDE.md is a `cargo km-*`, and the one that is spelled `cargo run
+# -p` instead is the one somebody gets wrong. The pages both modes share are `km-remote-pages`, a
+# library and not a command.
+km-remote-web = "run -p km-remote-web --"
 # The song library server, headless; `km-library-desktop` below is its icon and window.
 km-library = "run -p km-library --"
 # The carol pack builder and the terminal picker `tools/dev/screenshots.sh` drives. Neither is a
 # daily command; both are here because the rule above is *every* command, not *every frequent one*.
 km-carols = "run -p km-carols --"
 km-pick = "run -p km-pick --"
+# The native remote's icons and colors, for Xcode and Gradle. `--check` is in `task check`.
+km-native-assets = "run -p km-native-assets --"
 
 # **The windowed builds, asked for by name.** `desktop` is deliberately absent from the four
 # workspace aliases at the top -- that omission is what stops Linux being asked for libwebkit2gtk --
 # and naming it here does not weaken it: this is opt-in on one crate, exactly as `-video` is, and it
 # is the spelling BUILDING.md used to document as a bare `cargo run -p ... --features desktop`.
 # Do not add these to `tools/setup/features.sh`; they are not part of any whole-workspace run.
-km-remote-desktop = "run -p km-remote --features desktop --"
+km-remote-web-desktop = "run -p km-remote-web --features desktop --"
 km-pkgbuild-desktop = "run -p km-package-builder --features desktop --"
 km-package-simple-desktop = "run -p km-package-simple --features desktop --"
 km-song-sync-desktop = "run -p km-song-sync --features desktop --"

@@ -122,7 +122,7 @@ would mean changing the machine to ask a question about it.
 
 **Built, and rendered by the machine rather than dropped in as files.**
 `crates/remote/km-remote-pages` is one set of askama templates and htmx handlers serving two modes.
-It is linked into `km-app` for the online one and into `km-remote` for the offline one. There is no
+It is linked into `km-app` for the online one and into `km-remote-web` for the offline one. There is no
 `ServeDir` seam beside it. Two mechanisms that can disagree about what `/` is are what the
 `Where a song's media lives` and `Where packages live` rows already refused twice.
 `api.serve_remote: false` turns it off, matching `serve_dev_remote`.
@@ -130,7 +130,7 @@ It is linked into `km-app` for the online one and into `km-remote` for the offli
 ## Two remotes, and which is the smaller one
 
 **The offline app is the whole remote; the one the machine serves is a subset of it.** Favorites with
-folders belong to `km-remote` alone, and are **absent** from the machine's own remote rather than
+folders belong to the offline app alone, native or web-based, and are **absent** from the machine's own remote rather than
 present and disabled. A favorites collection living on the appliance would be a shared list nobody
 owns. Every phone in the room would edit it, with no story for two of them at once. A personal list
 belongs on the phone that holds it.
@@ -151,6 +151,9 @@ offline app is where features land.** A feature belongs to both unless it is a p
 somebody owns.
 
 ## The remote's palette
+
+The native remote differs; see
+[`What the native remote draws differently`](#what-the-native-remote-draws-differently).
 
 **Light, and pinned light — no dark palette and no `prefers-color-scheme` branch.** A phone set to
 dark mode still gets the light remote. That matches the owner's Go remote for a Videoke unit
@@ -529,6 +532,10 @@ page's dialogs**, which is what keeps the Songs tab's folder ✕ working.
 On top of that, a confirm behind a ⋯ is the second tap the transport decision already argued
 against. And queueing your own song again undoes taking it out of a queue.
 
+**The native remote follows this**, with dragging and swiping behind the same ⋯, so a thumb that scrolls
+moves nobody's song. It closes when the tab is left. The host's own screen shows the buttons at all times,
+because a host changes the queue all evening. This phone's own songs keep their ✕ without the ⋯.
+
 **The folder ✕ still asks, and that is not an inconsistency.** Nothing is folded in front of it. It
 edits a list somebody built up over weeks rather than an evening. And putting a song back into a
 folder means finding it again.
@@ -543,6 +550,12 @@ no new markup and keep every row to two buttons. It was declined, because the qu
 raise is not *which song* but *whether this phone does this sort of thing at all*. Somebody who wants
 to cut ahead wants it for the evening, and somebody who does not should never meet the control. One
 answer, given once, is the shape of that.
+
+**The native remote has the same one ⋯**, at the end of its row of pickers, with one more action behind it:
+*add with no singer*. A host's phone has *add for a singer* there too. While the ⋯ is off, nothing on a row
+skips the line: no button, no long press, and no action that a screen reader offers. A ⋯ menu on each row was
+tried there and declined, because it stands beside the `+` on every row, and a finger that misses the `+`
+opens it.
 
 The toggle is a parameter on the browse route rather than a route of its own. A route of its own
 would be a route on this page that reaches no machine at all, and every other one does.
@@ -605,7 +618,7 @@ a list that stops at fifty rows with nothing to press.
 **`revealed` and not `intersect`.** htmx constructs an `IntersectionObserver` before it binds
 anything, and nothing in its trigger loop catches a throw. So a browser without that constructor loses
 the whole `htmx.process` of the swapped-in page. It loses the stars, the queue buttons and the action
-targets, not merely this one control. A remote ships as an Android WebView shell, which is exactly
+targets, not merely this one control. The web-based remote also runs in an Android WebView, which is exactly
 where a missing constructor cannot be investigated. `revealed` binds its listeners first and asks only
 for `scroll`, `resize` and a timer.
 
@@ -973,7 +986,7 @@ competing with it.
 **One difference, and it is in the page rather than in the window: there is no Quit button, and no
 *Open in browser* beside it.** `km-remote-pages`'s layout is a singer's phone UI with no header to put
 one in. It has a body, a banner, a `<main>`, and a bottom tab bar with a safe-area inset. It is also
-the one page in this repository that ships on a phone, where a tab reading "Quit" would be
+the one page in this repository that also runs in an app on a phone, where a tab reading "Quit" would be
 meaningless. Closing the window asks for the identical shutdown Ctrl-C asks for.
 
 **The case that is lost is narrow, and it is accepted.** A *double-clicked*
@@ -1009,11 +1022,12 @@ None of it touches `km-remote-pages` itself, which is the constraint rather than
 
 ## The offline remote as an Android application
 
-**The offline remote ships as an APK, and it is the same program the desktop runs rather than a second
-one.** The owner's original brief said from the start that it "will, in a next step become, a
-web-based Android and iOS app". This is a *requirements* row rather than a technical one, because it
-makes a phone a supported place to run this product. `crates/remote/km-remote-android` is a `cdylib`
-with six JNI functions over `km-remote-core`. `ports/remote/android/` is the Gradle project.
+**A phone is a supported place to run the offline remote, and the app there is the native one.** The release
+has it as an APK, and as an App Bundle for Google Play. `crates/remote/km-remote-native` is its Rust core, and
+`ports/remote/android/` is the Gradle project. What its screens do is in
+[`The native remote's screens call the Rust core`](#the-native-remotes-screens-call-the-rust-core). The
+web-based remote is a `cdylib` with six JNI functions, `crates/remote/km-remote-web-android`, and a project
+of its own in `ports/remote-web/android/`. It is built by hand, and the rules below hold for both.
 
 **A Gradle project of its own rather than a module inside the machine's.** That project carries SDL's
 Java verbatim, and a guard that refuses to build without the machine's ~150 MB library staged. A
@@ -1021,19 +1035,16 @@ module inside it would make every build of this small application first build th
 
 **Both ABIs, but for a weaker reason than the machine's.** There it is compulsory, since every Google
 TV device runs a 32-bit OS and loads `armeabi-v7a` alone. A remote is a phone application, and armv7
-is only for old hardware. So `--arm64-only` is an acceptable build here and is not there. The staging
-script deliberately does *not* repeat the machine's warning about televisions.
+is only for old hardware. So `--arm64-only` is an acceptable build here and is not there. The build
+deliberately does *not* repeat the machine's warning about televisions.
 
 **`minSdk 26` for consistency and not for necessity.** The machine's floor is `libaaudio.so`, which
-cpal links unconditionally. This library links `liblog`, `libdl`, `libm` and `libc` and nothing else.
-
-**Zero dependencies in the APK**, because an Activity and a WebView are framework classes. That keeps
-the build offline, and it is why the code wires the back gesture by hand for both eras.
+cpal links unconditionally. Neither remote links it.
 
 **The one thing Android genuinely adds is discovery.** Sending multicast is unrestricted, so the
 machine advertises happily. But **receiving** it needs `CHANGE_WIFI_MULTICAST_STATE` *and* a
 `WifiManager.MulticastLock` held for the duration of a browse. Without them, the browse finds nothing
-and reports success. Java holds the lock across `onStart`/`onStop`, and the Rust side is untouched.
+and reports success. The activity holds the lock while it is on the screen, and the Rust side is untouched.
 
 Not holding it while backgrounded is correct rather than a compromise. A browse then finds nothing, and
 the recovery logic answers "stay where you are". That permission also makes Android *imply*
@@ -1092,9 +1103,10 @@ copy back and a rescan rather than a loss: a package is a file somebody still ha
 **Both release build types name a key**, so `assembleRelease` produces an installable APK in either
 project, and `RELEASE=1` reaches Gradle in both. A release build buys one thing that matters for an
 APK handed to somebody: `android:debuggable` is off. Anything holding ADB access can attach to a
-debuggable application and run code as it. Neither project shrinks. `minifyEnabled` is false in both,
-so the ProGuard files they name are inert. The native library is optimized under `RELEASE=1` either
-way.
+debuggable application and run code as it. **Only the native remote shrinks its code**, because Compose and its
+other libraries hold much that the app never calls. The rules for R8 are in
+`ports/remote/android/app/proguard-rules.pro`. The machine's APK is not shrunk. Its Java is small, and the Rust
+library is optimized under `RELEASE=1` either way.
 
 ## The mirror is thrown away when its shape moves; the favorites are refused
 
@@ -1144,7 +1156,7 @@ folder as a QR code, and the other the collection as a file. Neither involves a 
 nothing leaves unasked. What the app does on its own is keep the collection where only it can read
 it.
 
-The data directory is **passed in from Java**. The crate that answers this on a desktop ships modules
+The data directory is **passed in from the app**. The crate that answers this on a desktop ships modules
 for Linux, macOS, Windows and the web and nothing else. On Android it silently takes the Linux XDG
 path. That path depends on a `$HOME` that is normally unset there, and it falls back to `/`.
 
@@ -1165,8 +1177,8 @@ alone, so the quota is beside the point. Auto Backup stays off.
 `connectedDevice` foreground service, because a dropped session costs one of its karaoke unit's five
 client slots. Nothing here is being held: the machine serves any number of callers, and this remote
 never names itself to one. Its link is an ordinary HTTP client plus an event stream that reconnects
-with backoff. The server is also *in this process* rather than a forked child. So backgrounding cannot
-move its port the way a restart moves theirs.
+with backoff. There is also no child process whose port could move. The native app serves nothing, and the
+web-based one serves its pages from its own process.
 
 **What that absence buys** is the absence of two traps that have cost that project real time. The
 `connectedDevice` service type requires a second permission from a fixed allow-list. Without it,
@@ -1175,28 +1187,28 @@ produced an eleven-day crash loop. In it, the *system* repeatedly resurrected th
 immediate crash. Neither is fixed here; both are unreachable.
 
 **What is lost is small and stated.** If Android kills the process while backgrounded, returning is a
-cold start of a couple of seconds. It lands on the first page rather than where you were. A first
+cold start. The place in the song list is kept for two hours, as
+[`Where you were lasts two hours`](#where-you-were-lasts-two-hours) says. A first
 catalog import interrupted that way starts again, because the import replaces the mirror in one
 transaction rather than accumulating. Bringing a service back would need this row changed first.
 
 ## The offline remote as an iOS application
 
-**The offline remote ships as an iOS app too, and it is the same program again rather than a third
-one.** `crates/remote/km-remote-ios` is a `staticlib` with six `extern "C"` functions.
-`ports/remote/ios/` is the XcodeGen project, and **`km-remote-pages` is untouched**. This is a
-*requirements* row rather than a technical one, because it makes an iPhone and an iPad supported places
-to run this product.
+**An iPhone and an iPad are supported places to run the offline remote, and the app there is the native
+one.** `crates/remote/km-remote-native` is its Rust core, and `ports/remote/apple/` is the XcodeGen project,
+which also holds the Mac app. The web-based remote is a `staticlib` with six `extern "C"` functions,
+`crates/remote/km-remote-web-ios`, and a project of its own in `ports/remote-web/ios/`. It is built by hand.
 
 **A `staticlib` where Android has a `cdylib`, and that is the platform rather than a preference.** iOS
-will not load an arbitrary dynamic library, and it forbids `fork` and `exec`. So linking the server
-into the app binary is the only shape available. It is also the shape `km-remote-android`'s six JNI
-functions were deliberately kept to, so the difference comes out as a calling convention.
+will not load an arbitrary dynamic library, and it forbids `fork` and `exec`. So both remotes link the Rust
+code into the app binary.
 
-**The host state machine is a crate of its own**, `km-remote-host`. It has no platform in it. This
-repository calls that part "easy to get wrong", and it is not a thing to keep two of. The
-`Locator` is an argument to `start` rather than `Config::new`'s default, because the two shells cannot
-both browse. And a test is a host. So a host chooses its locator, rather than a `cfg` substituting
-`NoLocator` inside `serve`.
+**The web-based remote's host state machine is a crate of its own**, `km-remote-web-host`. It has no platform
+in it, and both of its phone apps use it. It is easy to get wrong, so there is one.
+
+**The `Locator` is an argument and not a default**, in both remotes, because the two phones cannot both
+browse. A test is a host too. So a host chooses its locator, rather than a `cfg` substituting
+`NoLocator` inside the core.
 
 ## Finding a machine without multicast
 
@@ -1244,7 +1256,8 @@ seconds.
 
 ## Where an iPhone keeps its favorites
 
-**`Library/Application Support/km-remote-pages/`, and the two databases are backed up differently.**
+**In a folder of its own in `Library/Application Support/`, and the two databases are backed up
+differently.** The folder is `km-remote-pages` for the native app and `km-remote-web` for the web-based one.
 Application Support rather than Documents, because the catalog is this device's copy of what the
 machine already holds. Documents is backed up to iCloud *and* exposable in the Files app. And
 Application Support rather than Caches, which the system may empty between launches, taking the
@@ -1258,14 +1271,14 @@ it would answer with a path outside the container.
 thing this platform can do that Android cannot. The mirror comes back from the machine in seconds, and
 the collection does not come back at all.
 
-**A backup saved from the pages goes to `temporaryDirectory` and never to `Documents`**, and that is
+**A saved backup goes to `temporaryDirectory` and never to `Documents`**, and that is
 what keeps the exclusion above a two-file array. `Documents` is iCloud-backed and exposed in the Files
 app. So a file written there would be a third thing the array had to know about. And a *derived* copy
 of the collection landing in iCloud is the opposite of what excluding the mirror is for.
 
-Each save gets a fresh directory too. WebKit refuses a destination that already exists, and two
-backups taken on one day carry the same dated name. The file is handed to a share sheet, which is
-where a person chooses whether it goes to Files, Dropbox or Drive.
+The file is handed to a share sheet, which is where a person chooses whether it goes to Files, Dropbox or
+Drive. The native app replaces the file of an earlier save. The web-based app makes a new directory for each
+one, because WebKit refuses a destination that already exists.
 
 ## What a favorite is
 
@@ -1718,7 +1731,7 @@ actions: type an address, rescan the network, refresh the song list. Typing an a
 machine; Rescan is how the pin comes off.**
 
 **A typed address means the same thing `--machine` means**, so it pins: that is somebody saying *that
-one*. **Rescan clearing the pin is a debt rather than an invention.** `find.rs` and `km-remote-host`
+one*. **Rescan clearing the pin is a debt rather than an invention.** `find.rs` and `km-remote-web-host`
 both say a host offering pinning owes a way to clear it. A command line never needed one, because
 restarting is the way out of a flag.
 
@@ -1736,6 +1749,9 @@ passes `NoLocator`, which cannot browse at all. There the Rescan button is **abs
 disabled, per `Two remotes`.
 
 ## Setup is a fourth tab, and it is the narrow one
+
+The native remote differs; see
+[`What the native remote draws differently`](#what-the-native-remote-draws-differently).
 
 **The bar is Songs, Now, Queue and Setup. Setup is a gear with no word under it, at a fixed width
 while the other three share what is left.** Both remotes. The rule that the bar holds three items and no fourth
@@ -1958,7 +1974,7 @@ functions". Rejected for two reasons, the second better than the first:
   and the advert, and it would leave the remote calling it the old thing. The refresh-time name is at
   most one refresh old.
 
-**Nothing reaches the native shells, and that is not a gap.** Android and iOS poll
+**Nothing reaches the shells of the web-based remote, and that is not a gap.** Android and iOS poll
 `km_remote_machine()` as a null check: is there one yet? Once there is, the WebView draws this card.
 The name arrives through the page, which is the only chrome either shell has.
 
@@ -1999,7 +2015,7 @@ those is somebody looking at the remote again. A `POST` of its own would have to
 three. It would spend a second request against the six connections a browser allows one host, and it
 could drift out of step with the reopen. Here the reopen *is* the request.
 
-**Nothing reaches the native shells**, on the same argument `The card says which machine` makes. The C
+**Nothing reaches the shells of the web-based remote**, on the same argument `The card says which machine` makes. The C
 surface stays at six functions, and the page they already host covers both mobile shells and the
 desktop. `Machine::wake` is a defaulted no-op. So the online mode, where the machine is this process
 and there is no link to retry, needs no edit at all.
@@ -2058,7 +2074,8 @@ that nobody is looking at.
 `The Android remote holds no foreground service`. So Android is free to freeze the process the moment
 the screen goes off. That is exactly why coming back has to be cheap. The page reopens its stream, and
 the reopen replays every fragment and asks the link to retry. And the banner waits before it says
-anything.
+anything. The native apps have no page: they try the machine again when they return to the
+screen, and show its answer.
 
 **A song does not change this.** A remote is never the thing showing the words. That is the
 television's job, and the singer's remote deliberately has no lyrics view at all. So there is no moment
@@ -2138,7 +2155,8 @@ list, and its language and tag pickers, counts included.
 
 Nothing changes on the machine or on anybody else's phone.
 
-**Both remotes, stored in the `km_hidden` cookie for a year.** A hide list is about the person holding
+**Both web remotes, stored in the `km_hidden` cookie for a year.** The native one does not offer it; see
+[`What the native remote draws differently`](#what-the-native-remote-draws-differently). A hide list is about the person holding
 the phone, as the singer's name and the language are. So it follows their rule rather than the
 favorites'. It is not a collection somebody owns, which is the reason
 [`Two remotes, and which is the smaller one`](#two-remotes-and-which-is-the-smaller-one) gives for
@@ -2384,3 +2402,367 @@ catalog.
 the playing song plus the lengths ahead. Counting from a time left of zero made every row read
 "under a minute", which is wrong for every row. An entry the server sends with `ahead_ms: null`
 already shows no wait; this covers the playing song too.
+
+## Two remotes, and which one is called what
+
+**The *native* remote is `km-remote-native`: the offline remote with native screens, on Android, iOS and
+macOS. The *web-based* remote is `km-remote-web`: the same offline remote with web pages, in a window or a
+web view.** Web pages cannot follow each platform's own controls, gestures and accessibility settings, so
+the phones and the Mac get native screens. Windows and Linux have no native remote.
+
+**A person meets one remote, and it is called *KM Remote* everywhere.** On Android, iOS and macOS that is
+the native one. On Windows and Linux it is the web-based one.
+
+**The web-based remote can still be built by hand for Android, iOS and macOS**, to compare the two. It is
+*KM Remote Web* there, and no release holds it. An ID and a data folder of its own keep it
+beside the native one, and keep it from ever opening the native one's favorites.
+
+| | ID | Data folder |
+|---|---|---|
+| *KM Remote* on Android | `com.rrgmc.karaokemachine.remote` | `files/remote` |
+| *KM Remote* on iOS | `com.rrgmc.karaokemachine.remote` | `Application Support/km-remote-pages` |
+| *KM Remote* on macOS | `com.karaokemachine.remote` | `Application Support/km-remote` |
+| ...a debug build of it | `com.karaokemachine.remote.dev` | `Application Support/km-remote-dev` |
+| *KM Remote* on Windows and Linux | none | the platform's data folder, `km-remote` |
+| *KM Remote Web* on Android | `com.rrgmc.karaokemachine.remoteweb` | `files/km-remote-web` |
+| *KM Remote Web* on iOS | `com.rrgmc.karaokemachine.remoteweb` | `Application Support/km-remote-web` |
+| *KM Remote Web* on macOS | `com.karaokemachine.remote-web` | `Application Support/km-remote-web` |
+
+**The IDs and folders of *KM Remote* are those of the copies that people have**, so that
+[an update keeps everything](#a-native-remote-takes-over-from-the-web-based-one). On Android the first
+activity must also stay `com.rrgmc.karaokemachine.remote.MainActivity`: the home screen keeps an icon under
+that full name. The IDs on a phone have no hyphen, because Android allows none.
+
+**The code says `web` and a person on Windows or Linux never reads it.** The crate is `km-remote-web`, and its
+programs there are `km-remote` and `km-remote-console`. Their shortcuts, firewall rules, packages, data
+folder and log lines have that name as well, so the crate's library keeps the name `km_remote`, which each
+log line starts with. On macOS the staging gives the same program the name `km-remote-web`.
+
+| In the code | The native remote | The web-based remote |
+|---|---|---|
+| The crates of its own | `km-remote-native` | `km-remote-web`, `km-remote-web-host`, `km-remote-web-android`, `km-remote-web-ios`, `km-remote-pages` |
+| Shared by both | `km-remote-core`, `km-remote-flows` | the same |
+| The platform projects | `ports/remote/` | `ports/remote-web/` |
+| The build scripts | `tools/port/remote/` | `tools/port/remote-web/` |
+| The tasks | `build:android:remote`, `build:ios:remote`, `build:macos:remote` | `build:android:remote-web`, `build:ios:remote-web`, `run:remote-web` |
+
+## The native remote's screens call the Rust core
+
+**Swift and Kotlin draw the screens. The Rust core does everything else, through generated
+bindings.** The core holds the catalog copy, the favorites, the machine client, discovery, folder
+codes and the backup file. Writing those again in two languages would give three programs that can
+disagree about what a search finds or when a machine has gone.
+
+**What a button does is written once, in Rust, for the web pages and the native apps.** This is
+[`One implementation of each operation`](#one-implementation-of-each-operation) applied to the
+remote. *Play now* is several calls to the machine in an order that matters. The step returns a
+result, and each interface draws it.
+
+**There is no web server inside the native app.** A local JSON API was the alternative. It would keep
+a server running on the phone and add a second API to maintain.
+
+**The sentences come from the Rust catalogs too**, so both remotes say the same thing in the same
+languages. Only text that the system itself shows, such as a permission request, is in a platform
+file.
+
+**The Android app has dependencies, unlike the web-based one.** Compose, the bindings' runtime, the
+camera and a QR reader are libraries that Gradle downloads. The web-based app has none because it is one web
+view.
+None of the libraries may need Google Play services.
+
+**Every version is pinned in one catalog**, `ports/remote/android/gradle/libs.versions.toml`.
+Compose stays on the last one that compiles against Android 37.0, because the newer ones ask for the
+SDK's 37.1. Raising the SDK is a change of its own.
+
+**It targets Android 17.** An app that does so must ask the person before it may reach the home
+network. [The first start](#the-native-remotes-first-start) asks.
+
+**On iOS the native remote still sweeps the subnet.** The app now has more Swift in it, but the
+reasons in [`Finding a machine without multicast`](#finding-a-machine-without-multicast) still hold:
+the search stays where the tests reach it.
+
+## The native remote's preferences are one file
+
+**What a browser keeps in cookies, the native remote keeps in `preferences.json` in its data
+folder**: the language, the singer's name, the singers on this phone, the access token, the
+access level that the machine told last, whether the song lists show their extra buttons, and the place in the
+song list. The Rust core reads and writes
+it, with the limits that the pages apply to a cookie. Each platform has a store of its own for this, and two stores would be two
+sets of rules.
+
+**The file is written at the first start, and its absence means that there was none.** That is when an app
+[takes over the web-based remote's cookies](#a-native-remote-takes-over-from-the-web-based-one).
+
+**It is written whole or not at all**, through a second file that replaces the first. A phone that
+loses power keeps the old one.
+
+**A damaged file never stops the app.** The app starts with the defaults and keeps the file as
+`preferences.damaged.json`, because the singers in it cannot be typed again. A key that this version
+does not know is ignored.
+
+**The access token is in it, and only the app can read the file.** The token opens the machine at one
+level and ends by itself, so it is worth less than a password. It is never logged. The platform's
+keychain would be a second store with a second way to fail.
+
+## A native remote takes over from the web-based one
+
+**A person who updates from the web-based remote keeps everything and types nothing again.** The native app
+has the same ID, and opens the same data folder: `files/remote` on Android, `km-remote-pages` on iOS and
+`km-remote` on the Mac. The favorites, the song list and the last machine are files that both apps write
+through `km-remote-core`, so nothing is converted. What the older app had not yet moved out of SQLite's
+own log files when it ended is read from there.
+
+**The first start reads the web view's cookies through the system's cookie store.** They hold the language,
+the singer's name, the singers on this phone, the phone's id, the access code's token, and whether the
+song lists show their extra buttons. `HttpOnly` hides a cookie from a page and not from the app. The choice
+of hidden packages and the last list are not taken over, because the native app has no such choice and
+starts at the top.
+
+**The mapping is in Rust, once.** An app hands over names, values and the typed address, and
+`km-remote-native` applies the limits of the web pages. A value that is damaged or unknown is skipped, and
+never keeps the app from opening.
+
+**It happens once, and only where there is something to take over**: a data folder with files in it and no
+`preferences.json`. A new app and every later start ask the web view for nothing. A damaged
+`preferences.json` does not bring the old cookies back. Nothing of the older app is changed or deleted.
+
+**The machine that answered last is used before the typed address.** The typed one counts only when no
+machine is known. It is then used like an address of an earlier start: a machine on the network takes its place
+when it does not answer.
+
+**A token whose end is not told lasts twelve hours**, which is the time that a machine gives one unless its
+owner chose another. Android's cookie store tells no end, and Apple's does. The machine has the last word: it
+treats a token that has ended like no token, so a wrong guess opens nothing.
+
+**On the Mac, only the released app opens `km-remote`.** Every program there shares Application Support, so a
+build for a trial could change the real favorites. The app therefore chooses the folder by its own ID:
+`com.karaokemachine.remote` opens `km-remote`, and every other ID opens `km-remote-dev`. A debug build has the
+ID `com.karaokemachine.remote.dev`. On a phone, the folder is inside the app and needs no such rule.
+
+## The native remote's first start
+
+**A device with no song list shows one screen and no tabs.** It looks for a machine, offers a box for an
+address, and shows the list arriving. Nothing else works without that list. A device that holds one
+opens on it, with the machine on or off.
+
+**Of several machines, the person picks one.** A device that never met a machine takes the only one that
+answers, and none of several. The session then has nothing in hand and tells nobody, so the screen asks
+it for the machines in sight and lists them. *Rescan* keeps its own rule, which is
+[to take the first one and offer the others](#a-remote-looks-again-when-its-machine-goes-quiet). On iOS
+the search ends at the first answer, so a list appears on Android and on the Mac alone.
+
+**A refused local network is said, with a button to the system's settings.** Without the permission,
+every search finds nothing, and a quiet house looks the same. iOS has no call that says what the person
+chose. The app therefore keeps a Bonjour browser open while no machine answers, and reads the refusal
+from its state. What the browser finds is not used.
+
+**On Android the app asks for that permission when it opens**, because Android 17 lets no app reach the
+home network without it, and nothing works before. It asks once in each run, and Android stops asking
+after a second refusal. Older versions have no such question. The app looks at the permission again each
+time it returns to the screen, so a change in the system's settings counts at once. Android calls the
+permission *Nearby devices*, so the sentence after a refusal does too.
+
+**On Android the search needs a multicast lock, and the app holds it only while it is on the screen.**
+Without the lock, Android drops the answers of the machines and reports no error. The lock costs battery,
+and an app in the background looks for nothing.
+
+## What the native remote draws differently
+
+**The platform's own controls, with this remote's icons, colors and meanings.** Blue still means
+*this can be pressed*, and amber still means *this is happening now*. Android's colors taken from the
+wallpaper stay off, because they would remove those meanings. A mark that the platform draws itself,
+such as the back button or the search field's glass, is the platform's.
+
+The entries above describe the web pages, and the web views that showed them on a phone. Where one speaks of a
+page, a WebView, a cookie or an event stream, the native remote keeps the rule and has its own means. It
+follows the entries except for these:
+
+| Web pages | Native remote | Why |
+|---|---|---|
+| [Always light](#the-remotes-palette) | Follows the system, with a dark set built from the television's colors | Both platforms expect an app to follow the setting |
+| [Setup and Host are marks with no word](#setup-is-a-fourth-tab-and-it-is-the-narrow-one) | Every tab has a word | Both platforms ask for one, and their tab bars give each tab the same width |
+| Amber marks as bright as a shape can be | A darker amber for the star, a folder and the progress bar, in the light set | A mark needs 3:1 against what is behind it |
+| A red strip across the top says that the machine is away | [A message over the page, and nothing moves](#the-native-apps-say-that-the-machine-is-away-without-moving-the-page) | Both platforms report such a thing over the page or in a place of its own |
+| [The ✕ of a share leaves to the list of folders](#sharing-is-reachable-only-from-inside-a-folder-a-backup-only-from-the-setup-tab) | It leaves to the folder | The steps open over the folder, and closing them shows what was under them |
+| A button starts and stops the camera | The camera runs while its screen is open | Leaving the screen is what stops it, and a phone's own scanners have no such button |
+| The language and tag pickers stand over the list of folders | They stand over songs, artists and the songs of a folder | They never narrow the list of folders |
+| *Now* and *Queue* keep the last song and queue | They say that the machine is not reachable, and show neither | Both are the machine's, and old ones look like the present. The songs are on the device, so *Songs* goes on |
+| A row's `+` can be pressed with the machine away, and the answer is an error | It is gray and disabled, and says that the machine is not reachable. So are the buttons of the ⋯ | An app knows at each moment whether the machine answers |
+| The demo button is there at all times, and disabled while a song plays | It is there while nothing plays | A disabled control says why, and that sentence would stand over the key and the tempo of every song |
+| A song of the queue moves one place for each press | While the ⋯ of the queue is on, it can also be dragged to its place and removed by a swipe | Both platforms use these gestures for a list. The buttons keep every step, for whoever cannot drag |
+| The row somebody was at is kept for an hour | It is kept for two, like the filters | One file holds both, so they have one age |
+| One column at every size | A sidebar and a player bar on tablets and the Mac. A tablet has a phone's tabs in a narrow window and with the largest sizes of text | There is room to keep what is playing in view. The largest text breaks each word of a sidebar |
+| [A new evening is behind a fold, with no dialog](#the-hosts-tab-is-in-the-singers-remote) | The system asks before a new evening, and before a singer is removed | An app can show a dialog, and it is each platform's usual question before something that cannot be taken back |
+| *Up next* stands alone while no song plays | The title of the next song is under it | The player bar and *Now* do not show the queue |
+| [The transport on the Queue tab stays open](#the-transport-is-folded-away-and-only-on-the-queue-tab) until somebody folds it or leaves | On a tablet and the Mac it also folds away by itself, five seconds after the last press on it | A tablet stands on the table with the Queue screen open. The next touch must not find *stop* |
+| A seat handed to a phone says nothing more | A notice says which name the guest types on the other phone | The next step is on a phone that the host does not hold |
+| *All of the above* in the line about the access level | A sentence that names what the phone may do | One level stands alone on the screen, with nothing above it |
+| [A person can hide a package](#a-person-hides-a-package-from-their-own-song-list) | Every package is shown, and there is no such choice | It is one more list to understand, and it complicates the app more than it helps. The search finds a song with every package in it |
+| Setup is a tab | On the Mac it is the Settings window | That is where every Mac app has its settings |
+
+**The icons and the colors are generated.** `cargo km-native-assets` writes them for Xcode and Gradle
+from two sources: `km-remote-pages/src/icons.rs`, and the table in
+`tools/dev/km-native-assets/src/palette.rs`. The output is committed, and `task check` and CI fail
+when it differs. The table names a color by its purpose, such as `action` or `now`, and gives it a
+light and a dark value. The light values are the web page's. The dark ones are built from the
+television's.
+
+**The transport is on the Queue screen and on the Host screen alone, at every width.** The player bar of a
+tablet and of the Mac is on every screen, so it has none of the four: not even pause. It shows what plays, and
+opens the player's card, which has none either. The Host screen has them open and without a fold, because a
+host skips and stops all night.
+
+**On a wide Queue screen the four stand on the line of the title, before the chevron.** Opening and folding
+them moves no row of the queue, and does not move the chevron, so two quick presses on it only open and fold.
+Where the largest text leaves no room beside the title, they stand under it. They stay open while a screen
+reader is on, and while the keyboard is on one of them. A new song does not fold them.
+
+**While no machine is reachable, a button that asks the machine stays in its place, gray.** A button that
+vanishes looks like a fault, and a row that loses one moves the others. This phone remembers the last level
+that a machine told it, and draws what that level offers. Before any machine answered, it is the level that
+asks for songs. The memory only decides what is drawn: the machine still checks each step.
+
+- The buttons turn gray when the app says that the machine is away, and not at each short gap. No row changes its
+  height.
+- What the phone does by itself goes on: the star, YouTube, a folder's ✕ and the ⋯.
+- The Host tab stays on a phone that had it, and says that the machine is not reachable. Setup names no
+  level then, and offers no box for a code.
+- *View only* is an answer from the machine, so its buttons are hidden and not gray.
+- The level belongs to one machine. Connecting to another one drops it, and so does forgetting the code.
+
+**The top of a song list stays while the songs scroll**: the switch between the lists, the search box, the
+pickers, the chips and the choice of the singer. Finding a song is what the screen is for, and the ⋯ is there
+too. The count and the notices scroll with the songs. In a window with no room for about three songs under the
+top, it scrolls away with them. That is a phone on its side, a phone with the largest text, or one with its
+keyboard open. On Android it comes back with the first pull down. On an iPhone and an iPad it is then a part of
+the list, as the platform does it, and comes back at the top of the list. The search field is in the
+navigation bar there, so it always stays.
+
+**A round button keeps its size at every text size of the system.** The text on the screen grows, and a button
+with words grows with them. A mark in a circle is as easy to find at any text size, and larger ones on every
+row push the song's words away. On a row the circle is 34 dp on Android, close to the web page's, and 36 points
+on an iPhone and an iPad. The Mac's is smaller, for a pointer. What answers a finger is as large as the row allows without two of them touching. This holds for the apps on every
+platform.
+
+**On Android a tab has no title bar.** The chosen tab says the name already, or the entry of the sidebar, and
+the height goes to the rows. A screen reader still hears the name when the screen opens. A screen that opens over a tab
+has a small bar with its title and the way back.
+
+**On Android the top looks like the web page's**: the switch is a filled track, and the search box and the
+pickers are filled and rounded, with amber over the favorites. Material's own search bar and outlined boxes
+look like any other app. The iPhone, the iPad and the Mac keep their platform's controls there.
+
+**No native app offers a choice of packages**, and neither does the Rust core behind them. In the
+first try it only made the app more complicated. A preferences file that still names
+packages to hide is read, and hides none.
+
+**Key and tempo keep the web page's shape**, two round buttons with the value between them. The iOS
+stepper has no room for the value, and each half of it is 32 points high. A touch target there is at
+least 44. Material has no such control.
+
+**On Android, back follows the platform.** From an artist's page it leads to the list, and the finger that
+swipes sees the list under the page. From another tab it leads to Songs, and from there out of the app.
+Songs pressed again closes the artist's page, or goes to the top of the list.
+
+**A long press picks up a song of the queue** while the ⋯ of the queue is on. On a song in a list, a long press,
+a swipe and a right click do nothing: what skips the line is behind the ⋯ alone. On the Mac the menu bar still
+has every step for the selected song, because nobody chooses a menu or a shortcut by a slip of a finger.
+
+**On an iPhone, an iPad and the Mac the ⋯ of the queue is in the bar with the title**, where these platforms
+put the button that edits a list. There it stays while the queue scrolls. The Host screen's queue has its
+buttons at all times, because to correct the queue is what a host opens it for.
+
+**On Android a swipe shows a button and does nothing by itself.** Material's own swipe removes the row at
+once. This row may be somebody else's turn, and nothing brings it back.
+
+**On Android the steps of a share and of the backup are pages in their tab, and not a sheet.** A sheet
+there closes with back and with a pull, so it would throw away several steps at once. As pages, back
+goes one step at a time and then to the folder or to Setup. Once a code was added or a file restored,
+back skips the step that read it.
+
+**On Android the backup has two buttons, one that saves the file and one that sends it to another app.**
+Android has one screen for choosing a place and another for sharing, and neither leads to the other.
+
+**The sidebar has an entry for *Now* too**, above the queue, on the tablets and the Mac. The button in the player
+bar opens the same card over any other screen, and is easy to miss as the only way to it.
+
+**On Android the sidebar needs a window of 600 by 480 dp, and text below one and a half times its normal
+size.** A phone on its side is wide enough, and too low for a player bar above its keyboard and lists. It
+keeps the tabs, which are lower there, with the names beside the icons. From 840 dp the sidebar has its
+names beside the icons, and below that it is Material's rail, with the names under them.
+
+**On Android the singers that one can be merged into are shown in the same menu**, in place of its
+entries. Material has no menu that opens beside another.
+
+**On Android a press is a ripple**, which is Material's own, and the web page's darker colors for a
+pressed button are not used. A notice is Material's snackbar, in the colors of the other set: dark on
+a light screen. The buttons and the snackbar are the only pieces where the two apps differ in more
+than the platform's own shapes.
+
+**Every color is checked for contrast in both sets**: 4.5:1 for words, and 3:1 for marks and
+controls, on each ground that they stand on. The web page's amber misses that in two places, so the
+native light set is darker there: its star, folder and progress bar, which are below 3:1, and its
+amber words on a pressed button, which are just below 4.5:1. The web page keeps its own values.
+
+**The access level still decides which buttons there are**, as on the web page. A phone that may do nothing
+behind a ⋯ has no ⋯.
+
+**A gesture is never the only way to do something.** Swiping and dragging a row repeat what its
+buttons offer, because nothing on the screen says that a gesture exists.
+
+## The native apps say that the machine is away without moving the page
+
+**Nothing stands at the top, and no page moves.** A red strip there is the web page's way. It pushed every
+screen down, and on *Now* and *Queue* it said what the screen said already.
+
+- **On a phone a message comes once, over the page, and goes by itself**: a snackbar with *Try again* on
+  Android, and a banner on the iPhone. It comes on *Songs* and *Setup*. After it, the *Now* tab keeps a small
+  mark until the machine answers. The gray buttons say the rest.
+- ***Now*, *Queue* and the host's screen say it themselves**, in the middle of the page, with *Try again*.
+- **With a sidebar, the player bar's place says it**, on the tablets and on the Mac, until the machine answers.
+  The place stays when the machine is away, so no list changes its height.
+- **All of these have the color of a fault**: a red mark, and a soft red ground under the words.
+- **The machine is called by its name**, and by its address only while it has told no name. The device keeps the
+  name, so it is there with the machine off from the start.
+- It is said after five seconds of silence. Most gaps end before that.
+
+## The native remote on the Mac
+
+**It is the tablet's app with a Mac's own ways around it**: a menu bar, a Settings window, a right click
+on the queue, the keyboard, and the panels for files. The screens are the shared ones. macOS 14 is the minimum.
+
+**There is one window, and closing it ends the app.** Two windows would show one queue twice. Its size and
+place are kept.
+
+**Setup is the Settings window (`⌘,`)**, with a pane for each part of the phone's long screen: the machine
+with the language, the singers with the access code, and the backup. An entry at the bottom of the
+sidebar opens it too.
+
+**Every command of the app is in the menu bar and has a shortcut.** A command that can do nothing now is
+disabled and stays in its place. While a sheet is open, a command only beeps, because it would change the
+screen beneath. The player card is the exception. The *Song* and *Queue* menus act on the selected row, which
+the arrow keys move. Return queues the selected song, or opens the selected artist or folder.
+
+| Menu | Shortcuts |
+|---|---|
+| File | `⇧⌘S` save a backup, `⌘O` restore one |
+| Edit | `⌘F` find a song |
+| View | `⌘1` to `⌘6` songs, artists, favorites, now, queue and host, `⌘[` back, `⇧⌘P` the player, `⌃⌘S` the sidebar |
+| Song | `⌘↩` queue, `⌥⌘↩` next, `⌃⌘↩` now, `⇧⌘↩` no singer, `⌥⇧⌘↩` for a singer, `⌘D` favorites, `⇧⌘D` take out of the folder, `⌘Y` YouTube |
+| Queue | `⌥⌘↑` and `⌥⌘↓` move, `⌥⌘⌫` remove |
+| Player | `⌘P` play or pause, `⌃⌘←` restart, `⌃⌘→` skip, `⌃⌘.` stop, `⌃⌘G` demo song, `⌃⌘↑` `⌃⌘↓` `⌃⌘K` key, `⌃⌘=` `⌃⌘-` `⌃⌘0` tempo, `⌃⌘]` `⌃⌘[` volume, `⌃⌘M` guide melody |
+| Host | `⌥⌘R` requests, `⌥⌘E` continue the evening, `⌥⌘N` new evening |
+| Machine | `⌘R` refresh the songs, `⇧⌘R` rescan, `⇧⌘B` the web page, `⇧⌘L` the song book |
+
+**No shortcut is a key that edits text, and the space bar plays nothing.** The menu bar answers before a
+text field, so a correction in the search box would skip somebody's song. A stray press of the space bar
+would stop the television.
+
+**A pointer gets smaller targets than a finger**: 32 points in place of 44. The rows are lower too.
+
+**Only the released app shares the data folder of the web-based remote.** Any other build has
+`km-remote-dev`, so it runs beside the released one and never reads its files. See
+[`A native remote takes over from the web-based one`](#a-native-remote-takes-over-from-the-web-based-one).
+
+**The app is not in the App Store's sandbox.** It reads and writes the favorites that an older version left in
+Application Support.

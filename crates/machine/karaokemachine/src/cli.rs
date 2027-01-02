@@ -105,7 +105,7 @@ struct Cli {
     #[arg(long, value_name = "ADDR")]
     api_bind: Option<String>,
 
-    // The spelling the other three servers use: `km-package-builder`, `km-remote` and `km-admin`
+    // The spelling the other three servers use: `km-package-builder`, `km-remote-web` and `km-admin`
     // all take `--port` and `--lan`, as does `km-api`'s `dev_server` example.
     /// Serve the API on this port for this run. Same as `--api-bind <port>`.
     #[arg(long, value_name = "PORT", conflicts_with = "api_bind")]
@@ -750,7 +750,7 @@ fn init_logging(cli: &Cli, paths: &Paths) -> Option<km_logfile::LogFile> {
 
 /// Which of the two executables is running.
 ///
-/// **Not a flag**, exactly as it is not one in `km-package-builder` and `km-remote`: a person
+/// **Not a flag**, exactly as it is not one in `km-package-builder` and `km-remote-web`: a person
 /// does not choose this, they choose which icon to double-click or which name to type. It exists for
 /// one question — whether a console this process was handed is one it wanted — and the machine is
 /// the last of the three programs in this shape to be asked it.

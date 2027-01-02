@@ -45,7 +45,7 @@ use crate::server::State;
 /// Holds the whole [`State`] rather than a client, because the client is *replaceable*: somebody
 /// picks a different machine on the *This machine* pane and `State::set_machine` swaps it. A host
 /// that had captured a client at construction would go on talking to the machine chosen at startup —
-/// which is `km-remote-host`'s `client_slot` bug one program over, and the reason that crate's
+/// which is `km-remote-web-host`'s `client_slot` bug one program over, and the reason that crate's
 /// `machine()` reads a live client rather than a snapshot.
 pub struct RemoteMachine(State);
 

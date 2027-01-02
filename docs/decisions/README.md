@@ -337,6 +337,13 @@ it are the same entry. How the thing is built is [`ARCHITECTURE.md`](../ARCHITEC
 - [On a phone, the machine shows its own remote over the screen](remotes.md#on-a-phone-the-machine-shows-its-own-remote-over-the-screen)
 - [On Windows and macOS, the window has a Menu](remotes.md#on-windows-and-macos-the-window-has-a-menu)
 - [A song length of zero is unknown, and a wait built on it is not shown](remotes.md#a-song-length-of-zero-is-unknown-and-a-wait-built-on-it-is-not-shown)
+- [Two remotes, and which one is called what](remotes.md#two-remotes-and-which-one-is-called-what)
+- [The native remote's screens call the Rust core](remotes.md#the-native-remotes-screens-call-the-rust-core)
+- [The native remote's preferences are one file](remotes.md#the-native-remotes-preferences-are-one-file)
+- [A native remote takes over from the web-based one](remotes.md#a-native-remote-takes-over-from-the-web-based-one)
+- [The native remote's first start](remotes.md#the-native-remotes-first-start)
+- [What the native remote draws differently](remotes.md#what-the-native-remote-draws-differently)
+- [The native remote on the Mac](remotes.md#the-native-remote-on-the-mac)
 
 ## [The API and the network](api-and-network.md)
 
@@ -529,6 +536,7 @@ it are the same entry. How the thing is built is [`ARCHITECTURE.md`](../ARCHITEC
 - [The setup programs pre-write a settings file](distribution.md#the-setup-programs-pre-write-a-settings-file)
 - [A macOS setup program](distribution.md#a-macos-setup-program)
 - [A setup program for the remote alone](distribution.md#a-setup-program-for-the-remote-alone)
+- [The remote needs a later macOS than its package](distribution.md#the-remote-needs-a-later-macos-than-its-package)
 - [An uninstaller finds its own work, and never by name](distribution.md#an-uninstaller-finds-its-own-work-and-never-by-name)
 - [Where a command lives on macOS](distribution.md#where-a-command-lives-on-macos)
 - [Signing a macOS release](distribution.md#signing-a-macos-release)

@@ -381,7 +381,7 @@ this workspace holds to throughout:
 
 > **Library crates use `thiserror`. Binary crates use `anyhow`.**
 
-`anyhow` appears in **fourteen** crates — the four binaries `karaokemachine`, `km-remote`,
+`anyhow` appears in **fourteen** crates — the four binaries `karaokemachine`, `km-remote-web`,
 `km-remote-core` and `km-tray`, and every tool: the seven under `tools/cmd/`, `km-pick` under
 `tools/dev/`, and `km-admin` and `km-wallpaper-pack` in the separate `tools/cmd/assets/` workspace.
 Every `km-*` library another crate depends on uses `thiserror` only, more than thirty error enums in
@@ -462,7 +462,7 @@ extraction, no dependency injection framework, and no change to `Player`.
   of the code per concrete `S`, everything inlinable.
 - `crates/machine/km-api/src/server.rs:46` — `catalog: Arc<dyn Catalog>`, with `Arc<dyn Controller>`
   beside it at `:47`. Type-erased, one copy of the code, a vtable, and the concrete type not known
-  until run time. Four more at `crates/remote/km-remote-pages/src/lib.rs:188-198`, two of them
+  until run time. Four more at `crates/remote/km-remote-pages/src/lib.rs:192-202`, two of them
   wrapped in `Option` because the page works without them.
 
 Read them back to back. Same language feature, two dispatch strategies, chosen per use.
@@ -799,8 +799,8 @@ so every one of these is a deliberate, argued exception.
 
 **FFI**, and it has moved to the ports. Eleven `extern "C"` exports across four files, two
 `extern "C"` import blocks, and seven `extern "system"` exports across two files: the Swift-facing
-exports in `crates/remote/km-remote-ios/src/ffi.rs` and `crates/machine/km-machine-ios/src/ffi.rs`,
-and the six JNI exports in `crates/remote/km-remote-android/src/ffi.rs`, which are `"system"` rather
+exports in `crates/remote/km-remote-web-ios/src/ffi.rs` and `crates/machine/km-machine-ios/src/ffi.rs`,
+and the six JNI exports in `crates/remote/km-remote-web-android/src/ffi.rs`, which are `"system"` rather
 than `"C"` because that is the ABI the JVM calls on. Note the two `tests/header_matches.rs` beside the iOS ones: a test that
 checks a hand-written C header against the Rust exports, which is the seam C++ leaves to the
 compiler and Rust leaves to you.

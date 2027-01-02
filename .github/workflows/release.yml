@@ -379,12 +379,13 @@ jobs:
   # secret is named here instead. See `How the Android applications are signed` in
   # docs/decisions/remotes.md.
   #
-  # The NDK is installed at the version both `build.gradle` files pin and named in
-  # `ANDROID_NDK_HOME`, because the runner exports its own default there and `tools/port/ndk.sh`
-  # reads that first -- which would build the Rust half and the Gradle half with two NDKs.
+  # The NDK is installed at the version both projects pin and named in `ANDROID_NDK_HOME`, because the
+  # runner exports its own default there and `tools/port/ndk.sh` reads that first -- which would build
+  # the Rust half and the Gradle half with two NDKs. The remote is compiled against Android 37, and its
+  # project lets Gradle install nothing, so that platform is installed here too.
   #
   # The alias and key password are optional secrets. An unset one reaches Gradle as an empty string,
-  # which its `?:` treats as absent, so the defaults in `build.gradle` still apply.
+  # which both projects treat as absent, so their defaults still apply.
   android:
     needs: [tag, carols]
     runs-on: ubuntu-latest
@@ -414,10 +415,10 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: NDK
+      - name: NDK and platform
         run: |
           ndk="$(sed -n "s/.*ndkVersion = '\([^']*\)'.*/\1/p" ports/machine/android/app/build.gradle)"
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$ndk" > /dev/null
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$ndk" "platforms;android-37.0" > /dev/null
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$ndk" >> "$GITHUB_ENV"
 
       # ffmpeg-sys-next runs bindgen, which needs the host's libclang; the NDK ships none.
@@ -458,12 +459,13 @@ jobs:
           bash tools/port/apk-signer.sh ports/machine/android/app/build/outputs/apk/headset/release/app-headset-release.apk
           bash tools/port/apk-signer.sh ports/machine/android/app/build/outputs/bundle/flatRelease/app-flat-release.aab
 
+      # The native app. `build.sh` makes the APK, checks its libraries for 16 KB memory pages and says who
+      # signed it. The bundle comes from the same Gradle variant.
       - name: The remote
         run: |
           bash tools/port/remote/android/build.sh --release
-          bash tools/port/remote/android/stage.sh --release
-          bash ports/remote/android/gradlew -p ports/remote/android assembleRelease bundleRelease
-          bash tools/port/apk-signer.sh ports/remote/android/app/build/outputs/apk/release/app-release.apk
+          bash tools/port/gradle.sh ports/remote/android bundleRelease
+          bash tools/port/apk-pages.sh ports/remote/android/app/build/outputs/bundle/release/app-release.aab
           bash tools/port/apk-signer.sh ports/remote/android/app/build/outputs/bundle/release/app-release.aab
 
       # Several share the name `app-release`, so the artifact keeps the tree from `ports/` down and the
@@ -532,7 +534,7 @@ jobs:
   # **The programs build in four parallel parts, for the reason `windows-build` gives.** One runner
   # staged the machine and ten tools in sequence, each ending in a link-time optimization pass, and
   # took 28 of the job's 31 minutes. The parts are the Windows ones, and each stages exactly as
-  # `tools/dist/bin.sh` would.
+  # `tools/dist/bin.sh` would. The remote is the native app, which Xcode builds from the same checkout.
   #
   # **Each part signs what it stages**, with the Developer ID Application identity, because staging
   # is where a bundle is sealed: signing afterwards would mean re-sealing every bundle outside the
@@ -558,7 +560,7 @@ jobs:
           - part: tools
             stage: tools/dist/cmd.sh km-pack km-lyrics km-site-pack km-package-builder
           - part: remote
-            stage: tools/dist/cmd.sh km-package-simple km-song-sync km-remote km-library
+            stage: tools/dist/cmd.sh km-package-simple km-song-sync km-library && bash tools/platform/macos/remote-app.sh
           - part: assets
             stage: tools/dist/cmd.sh km-admin km-wallpaper-pack
     env:
@@ -571,11 +573,11 @@ jobs:
       - run: bash tools/platform/macos/ci-keychain.sh create
 
       # The LGPL ffmpeg that `fetch-ffmpeg.sh` builds takes openh264 from Homebrew, and staging
-      # copies it into each bundle from there.
+      # copies it into each bundle from there. `xcodegen` makes the project of the native remote.
       - name: Tools
         run: |
           rustup toolchain install --no-self-update
-          brew install openh264
+          brew install openh264 xcodegen
       - uses: actions/cache@v6
         with:
           path: ~/Library/Caches/karaokemachine/assets
@@ -648,6 +650,9 @@ jobs:
   # Unsigned on purpose: the person installing signs with their own Apple ID. See `An iOS carrier is
   # unsigned, and the person installing signs it` in docs/decisions/distribution.md. So this job,
   # alone among the Mac's, needs no secret.
+  #
+  # The remote is the native app. Its Swift is compiled with the runner image's own Xcode, as in `ci.yml`'s
+  # `apple`. Its Mac half is left out here, because `macos-build` makes that one.
   ios:
     needs: [tag, carols]
     runs-on: macos-latest
@@ -659,7 +664,7 @@ jobs:
       - name: Tools
         run: |
           rustup toolchain install --no-self-update
-          rustup target add aarch64-apple-ios aarch64-apple-ios-sim
+          rustup target add aarch64-apple-ios
           brew install xcodegen
       - uses: actions/cache@v6
         with:
@@ -674,7 +679,7 @@ jobs:
           path: dist/samples
 
       - run: bash tools/port/machine/ios/build.sh --release --device-only --ipa
-      - run: bash tools/port/remote/ios/build.sh --release --device-only --ipa
+      - run: bash tools/port/remote/apple/build.sh --release --device-only --ipa
 
       - uses: actions/upload-artifact@v7
         with:

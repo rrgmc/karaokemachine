@@ -28,7 +28,7 @@ Two neighbors worth knowing before you start:
 | [`songbook.md`](architecture/songbook.md) | `km-songbook`, the printed book |
 | [`api.md`](architecture/api.md) | `km-api` — control surface, admin mode, discovery |
 | [`display.md`](architecture/display.md) | `km-display`, the now bar, the browse bar, the keypad, the queue overlay, the lyric timing offset |
-| [`remote.md`](architecture/remote.md) | the two remotes, the portable core, the Android and iOS shells, the connection budget, carrying favorites off a phone |
+| [`remote.md`](architecture/remote.md) | the two remotes, the portable core, the native apps' bindings, the web-based remote's shells, the connection budget, carrying favorites off a phone |
 | [`admin.md`](architecture/admin.md) | the owner's page and its two hosts, the trait-per-tab seam, `AdminError`, which types cross it and which does not |
 | [`desktop-shell.md`](architecture/desktop-shell.md) | the icon in the bar, the event loop, the webview's profile |
 | [`persistence.md`](architecture/persistence.md) | settings, catalog, what is written where |
@@ -166,19 +166,30 @@ crates/
                            # is `km_app` -- the tracing target, and `libkm_app.so` on Android.
     km-machine-ios/        # a staticlib the app binary links: the entry point and the two
                            # directories Swift hands down. A staticlib for the reason
-                           # km-remote-ios is one, and a shim crate so that the desktop and
+                           # km-remote-web-ios is one, and a shim crate so that the desktop and
                            # Android crate above keeps its two crate-types.
-  remote/                  # the singer's remote: one set of pages, five hosts
+  remote/                  # the singer's remote: one set of pages with five hosts, and the native apps' core
+    km-remote-flows/       # the remote with no interface: the four traits, the models, the words
+                           # and their catalogs, the folder codes, the backup file, the steps behind
+                           # each button and screen, and the feed that turns a machine's events into
+                           # updates. No askama and no route, so a remote with native screens can
+                           # link it.
     km-remote-pages/       # askama templates + htmx handlers serving BOTH modes, with
                            # `Capabilities` as the seam. Linked into karaokemachine for the
-                           # online remote at `/` and into km-remote for the offline one.
+                           # online remote at `/` and into km-remote-web for the
+                           # offline one.
     km-remote-core/        # the offline remote as a library: mirror, favorites, machine client,
-                           # discovery, and a server with no `main` in it
-    km-remote-host/        # what a host has to drive: the four phases, the process-wide
+                           # discovery. `Core` is all of it with no socket; the `pages` feature
+                           # adds `Server`, with no `main` in it
+    km-remote-native/      # the offline remote for screens written in Swift and Kotlin: one session
+                           # object, one listener, the preferences file. The only crate that names
+                           # UniFFI, whose generators are two binaries of it behind a feature.
+    km-remote-web-host/    # what a host has to drive: the four phases, the process-wide
                            # singleton, the non-blocking stop. No platform in any of it.
-    km-remote/         # the desktop shell: clap, directories, km-console, tokio::signal
-    km-remote-android/     # a cdylib the APK loads; six JNI functions and nothing that thinks
-    km-remote-ios/         # a staticlib the app binary links; six extern "C" functions. A
+    km-remote-web/         # the desktop shell: clap, directories, km-console, tokio::signal. Its
+                           # programs are `km-remote` and `km-remote-console`.
+    km-remote-web-android/ # a cdylib the APK loads; six JNI functions and nothing that thinks
+    km-remote-web-ios/     # a staticlib the app binary links; six extern "C" functions. A
                            # staticlib because iOS forbids fork and exec.
   platform/                # what a host asks for, rather than what karaoke does -- the operating
                            # system, and the person in front of it
@@ -189,7 +200,7 @@ crates/
     km-updates/            # whether a newer release is out: the daily thread, Check now and
                            # update-check.json, around the shared update-check crate. Notifies,
                            # never installs. The machine and the installed remote take it.
-    km-licenses/           # the license texts of what is in the machine and the remote, for the
+    km-licenses/           # the license texts of what is in the machine and the remotes, for the
                            # Licenses page of each. `tools/dev/licenses.py` collects them.
     km-tray/               # an icon in the OS icon bar. Takes no `tao`: the caller owns the event
                            # loop and passes a closure, so this is not a second window library.
@@ -276,13 +287,21 @@ tools/                     # six folders and nothing loose -- see "How things he
     machine/android/       # build, stage, assets, ffmpeg -- the machine as an APK
     machine/tizen/         # the build image, build, package, load and songs -- the machine as a .tpk
     machine/webos/         # the build image, the SDL3 patch, build and run, the probe -- the machine as a .ipk
-    remote/android/        # build, stage -- the offline remote as an APK
-    remote/ios/            # build -- the xcframework and the generated Xcode project
+    remote-web/android/    # build, stage -- the web-based remote as an APK
+    remote-web/ios/        # build -- the xcframework and the generated Xcode project
+    remote/apple/          # core, build, gallery -- the native remote's library, its two apps, and pictures
+                           # of its pieces. test -- the bindings from Swift, on this computer.
+                           # app-test -- the iOS app on a simulator, and pictures of its screens.
+                           # mac-test -- the same for the macOS app, with no window on the screen
+    remote/android/        # core, build, gallery -- the native remote's library, its app, and pictures
+                           # of its pieces. test -- the bindings from Kotlin, on this computer.
+                           # app-test -- the app on a device, and pictures of its screens
   platform/                # what a platform asks for, rather than what karaoke does. The same word
                            # crates/platform/ uses, for the same reason.
     linux/                 # the .deb, the tarball, their verifiers, the build image, and deploy.sh
-    macos/                 # the .app bundle, two .pkg drivers over one pkg.sh, two uninstallers,
-                           # four Info.plist
+    macos/                 # the .app bundle, two .pkg drivers over one pkg.sh, the native
+                           # remote they carry, two uninstallers and the test of an update,
+                           # and the Info.plist files
     windows/               # the portable folder, and two Inno Setup installers over one inno.sh
   dist/                    # producing something to hand over
     common.sh              # sourced by fourteen callers; asserts the caller reached the repo root
@@ -299,13 +318,16 @@ tools/                     # six folders and nothing loose -- see "How things he
                            # choice. Knows nothing of what it is listing.
     km-testkit/            # what more than one crate's tests need: a scratch folder that removes
                            # itself, and a router driven with no socket. A dev-dependency only.
+    km-native-assets/      # writes the native remote's icons and colors, for Xcode and Gradle, and
+                           # checks the committed ones. No dependency, so CI's `guards` can run it.
     remote/                # dev web remote: one static HTML page + curl/websocat scripts. Staged
                            # as `remote-dev/` beside an executable -- see the note on that name.
   setup/                   # what a build here needs, and where it comes from
     fetch-assets.sh fetch-ffmpeg.sh ffmpeg-pin.sh features.sh
     asset-cache.sh         # where the fetched things live -- one definition, four readers
-ports/                     # the native application shells: machine/android, machine/tizen, remote/android,
-                           # remote/ios. Gradle, Xcode and .NET projects only -- the Rust is in crates/.
+ports/                     # the native application shells: machine/android, machine/ios,
+                           # machine/tizen, remote/apple, remote/android, remote-web/android,
+                           # remote-web/ios. Gradle, Xcode and .NET projects only -- the Rust is in crates/.
 icon/                      # generated application icons. NOT under assets/, because nothing reads
                            # them at run time.
 assets/
@@ -333,7 +355,7 @@ crate here. `km-audio` rather than `km-engine`, an engine of what.
 alternatives — `song`, `api`, `audio` — are names other people's crates already have.
 
 **`crates/`' five folders are the dependency layering, written down.** The graph is six clean layers,
-and a flat listing of twenty-two peers says none of that. Worse, six of those names begin
+and a flat listing of twenty-two peers says none of that. Worse, seven of those names begin
 `km-remote-`, so an alphabetical listing reads as a third remote by volume. The folders are
 organizational and enforce nothing — `remote/km-remote-pages` depending on `machine/km-api` is
 correct.
@@ -361,15 +383,19 @@ They look identical in a grep, and only one of them is free to move.
   Java calls.
 - **`karaokemachine` is a Debian package name, a systemd unit, `/opt/karaokemachine` and an
   on-`PATH` command.** Renaming it would orphan every installed unit on upgrade.
-- **The remote's data directory is `km-remote`** — `ProjectDirs`, `%APPDATA%\km-remote`,
-  `~/Library/Application Support/km-remote` — and moving it would orphan a `favorites.sqlite`
+- **The crate `km-remote-web` has the library `km_remote` and the programs `km-remote` and
+  `km-remote-console`.** The library's name is the tracing target, so it stands in the log lines that a
+  person sees, and in a `RUST_LOG` that somebody wrote down. See
+  [`Two remotes, and which one is called what`](decisions/remotes.md#two-remotes-and-which-one-is-called-what).
+- **The remote's data directory is `km-remote`** — `ProjectDirs`, `%APPDATA%\km-remote`, and
+  `~/Library/Application Support/km-remote` for the native app — and moving it would orphan a `favorites.sqlite`
   somebody built up over a year. The code that opens a *file* inside that directory can rename it,
   because that code knows both names. A moved *directory* is one nothing is left looking in.
 - **`tools/dev/remote/` is staged as `remote-dev/`**, beside a staged executable and inside the
   APK's assets. The machine *looks for* that directory at run time, and `api.dev_remote_dir`
   defaults to it. Renaming the deployed name would make every installed machine
   look for a folder that is not there.
-- **`include/km_remote.h`** belongs to `km-remote-ios` and is a C header other people compile
+- **`include/km_remote.h`** belongs to `km-remote-web-ios` and is a C header other people compile
   against.
 
 ### A tracing filter names a target the compiler never checks
@@ -378,12 +404,13 @@ They look identical in a grep, and only one of them is free to move.
 and a test asserting the string still passes; `-v` simply stops printing.
 
 So those names are derived rather than typed. A crate's own target is `env!("CARGO_CRATE_NAME")`.
-The ones named from elsewhere use an exported `LOG_TARGET` from `km-remote-pages`, `km-remote-core`
-and `km-api`. `CARGO_CRATE_NAME` answers only for whoever is compiling, and an example is its own
-crate.
+The ones named from elsewhere use an exported `LOG_TARGET` from `km-remote-flows`,
+`km-remote-pages`, `km-remote-core` and `km-api`. `CARGO_CRATE_NAME` answers only for whoever is
+compiling, and an example is its own crate.
 
-`km-remote-core` re-exports the pages' as `PAGES_LOG_TARGET`. None of the three mobile and desktop
-shells depends on that crate directly, and a dependency edge is too much to add for a string.
+`km-remote-core` re-exports the pages' as `PAGES_LOG_TARGET` and the flows' as `FLOWS_LOG_TARGET`.
+None of the three mobile and desktop shells depends on those crates directly, and a dependency edge is
+too much to add for a string.
 **The tests keep their literals on purpose.** With the name derived in the code and spelled in the
 test, a rename fails loudly in one place rather than silently in none.
 

@@ -27,13 +27,15 @@ members = [
     "crates/machine/km-admin-pages",
     "crates/machine/karaokemachine",
     "crates/machine/km-machine-ios",
-    # The remote, in its five hosts and the pages they all serve.
+    # The remote, in its five hosts, the pages they all serve and what those pages draw.
+    "crates/remote/km-remote-flows",
     "crates/remote/km-remote-pages",
     "crates/remote/km-remote-core",
-    "crates/remote/km-remote-host",
-    "crates/remote/km-remote",
-    "crates/remote/km-remote-android",
-    "crates/remote/km-remote-ios",
+    "crates/remote/km-remote-web-host",
+    "crates/remote/km-remote-web",
+    "crates/remote/km-remote-web-android",
+    "crates/remote/km-remote-web-ios",
+    "crates/remote/km-remote-native",
     # What the operating system asks for, rather than what karaoke does.
     "crates/platform/km-console",
     "crates/platform/km-tray",
@@ -64,6 +66,8 @@ members = [
     # What more than one crate's tests need. A dev-dependency only, and it depends on no `km-*`
     # crate, so every crate here can take it without a cycle.
     "tools/dev/km-testkit",
+    # The native remote's icons and colors, written for Xcode and Gradle.
+    "tools/dev/km-native-assets",
 ]
 
 # `tools/cmd/assets` is a **second workspace** and deliberately not part of this one. Cargo unifies
@@ -273,33 +277,38 @@ km-library = { path = "crates/machine/km-library" }
 km-admin-pages = { path = "crates/machine/km-admin-pages" }
 km-display = { path = "crates/playback/km-display" }
 # The singer-facing remote: one set of templates and handlers serving two modes. `km-app` links it to
-# serve the reduced online remote at `/`, and `km-remote` links it to serve the full offline one.
+# serve the reduced online remote at `/`, and `km-remote-web` links it to serve the full offline one.
 # A library rather than a page dropped into a directory, because both modes render server-side and a
 # second copy of the markup is a second thing to keep in step.
 km-remote-pages = { path = "crates/remote/km-remote-pages" }
+# What the pages draw, with no page in it: the traits a machine answers through, the models, every
+# sentence, the folder codes and the backup file. A crate of its own so that a remote whose screens
+# are not web pages can link it without askama or the routes.
+km-remote-flows = { path = "crates/remote/km-remote-flows" }
 # The offline remote's whole substance, with no command line in it: the catalog mirror, the
-# favorites, the client for a machine, and the server that puts `km-remote-pages`'s pages in front of
-# them. `km-remote` is a thin shell over this, and the Android and iOS applications will be two
+# favorites, the client for a machine, and, with its `pages` feature, the server that puts
+# `km-remote-pages`'s pages in front of them. `km-remote-web` is a thin shell over this, and the Android and iOS applications will be two
 # more. A library rather than a `main`, because a `main` is the one part of a server that is not
 # portable -- it reads argv, derives paths, installs a log subscriber and waits for Ctrl-C, and a
 # phone has none of those.
 # **`default-features = false` here, so every host names the locator it wants.** That crate's own
 # `default = ["mdns"]` stays, for a consumer outside this workspace; inside it, discovery is the one
 # thing the four hosts genuinely disagree about -- a desktop and an Android APK may browse over
-# mDNS, an iOS app may not multicast at all, and `km-remote-host` has no opinion because it is not a
+# mDNS, an iOS app may not multicast at all, and `km-remote-web-host` has no opinion because it is not a
 # host. Naming it per consumer is the same bargain the rest of this file makes about features, and
 # cargo also leaves no choice: an inherited dependency cannot turn a default off at the far end.
+# `pages` is named per consumer for the same reason: a remote with native screens links no server.
 km-remote-core = { path = "crates/remote/km-remote-core", default-features = false }
 # What a host has to drive: the four phases, the singleton, the generation counter and the
 # non-blocking stop, with no platform in any of it. **This one really is a link in a chain** -- both
 # mobile shells take it -- which is the difference between it and the entry below.
-km-remote-host = { path = "crates/remote/km-remote-host" }
+km-remote-web-host = { path = "crates/remote/km-remote-web-host" }
 # The Android shell over those two: a `cdylib` the APK loads, six JNI functions and no logic.
 # Declared here for consistency rather than because anything depends on it -- nothing does, and
 # nothing should. It is a leaf in the other direction: the end of a chain, not a link in one. The
 # iOS shell beside it is the same shape and gets the same note.
-km-remote-android = { path = "crates/remote/km-remote-android" }
-km-remote-ios = { path = "crates/remote/km-remote-ios" }
+km-remote-web-android = { path = "crates/remote/km-remote-web-android" }
+km-remote-web-ios = { path = "crates/remote/km-remote-web-ios" }
 # The machine's own library, taken by the iOS shell below and by nothing else: `km-app` is a binary
 # in that same crate, and every other consumer here reaches the machine through its API instead.
 # **It links SDL3 and SDL3_ttf**, which is what makes it the wrong dependency for a crate that only
@@ -452,8 +461,8 @@ sdl3-sys = { version = "0.7.4", default-features = false }
 image = { version = "0.25.10", default-features = false, features = ["jpeg", "png", "webp"] }
 # **`default-features = false`, and each consumer names what it draws with.** The defaults are
 # `image` and `svg`, which are two renderers; the crate's own `QrCode::new` and `to_colors` need
-# neither, and that raw module matrix is all `km-display` and the machine want -- they draw the code
-# with SDL. Turning them off here is what lets `km-remote-pages` ask for `svg` alone: cargo refuses a
+# neither, and that raw module matrix is all `km-display`, the machine and `km-remote-flows` want.
+# Turning them off here is what lets `km-remote-pages` ask for `svg` alone: cargo refuses a
 # member's `default-features = false` when the workspace entry does not already say it, so the choice
 # has to be made in this table rather than at each use.
 qrcode = { version = "0.14.1", default-features = false }
@@ -470,7 +479,7 @@ winresource = "0.1.31"
 windows-registry = "0.6.1"
 
 # The desktop shell for the two programs here that have a window which is not SDL's:
-# `tools/cmd/km-package-builder` and `crates/remote/km-remote`. `tao` owns the window and the event loop;
+# `tools/cmd/km-package-builder` and `crates/remote/km-remote-web`. `tao` owns the window and the event loop;
 # `wry` puts a platform webview in it -- WebView2 on Windows, WKWebView on macOS. Neither is ever
 # reached on Linux, where `wry` links libwebkit2gtk at load time and a build carrying it would not
 # start at all; see `The package builder's window` in docs/decisions/curation.md.
@@ -525,7 +534,7 @@ getrandom = "0.4.3"
 mdns-sd = "0.21.1"
 if-addrs = "0.15.0"
 # A real WebSocket client, for proving the event stream works against a listening server rather
-# than only unit-testing the fan-out. Test-only for `km-api`; `km-remote` uses it in earnest, to
+# than only unit-testing the fan-out. Test-only for `km-api`; `km-remote-web` uses it in earnest, to
 # follow a machine's event stream from outside the process.
 #
 # **0.29 because that is what `axum` pins**, and 0.30 exists. `axum` 0.8.9 depends on
@@ -540,6 +549,10 @@ tokio-tungstenite = "0.29.0"
 # This is the whole reason for the dependency: it is a proc macro that rewrites those methods into
 # boxed futures, and nothing here uses it for anything else.
 async-trait = "0.1.92"
+# The Swift and Kotlin of `km-remote-native`, generated from its Rust. **An exact version**, because
+# the generator and the library must be one version: they compare it when an app starts, and refuse
+# to run when it differs. The generator is a program of that crate, so this line pins both.
+uniffi = { version = "=0.33.0", default-features = false, features = ["macro-scaffolding"] }
 
 # Storage + packages
 rusqlite = { version = "0.41.1", features = ["bundled"] }

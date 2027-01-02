@@ -6141,10 +6141,10 @@ mod tests {
             crate::library_songs::LIBRARY_OFFLINE,
         ];
         for code in codes {
-            let key = km_remote_pages::words::refusal_key(code);
+            let key = km_remote_flows::words::refusal_key(code);
             assert_ne!(
                 key,
-                km_remote_pages::words::ERROR_UNAVAILABLE,
+                km_remote_flows::words::ERROR_UNAVAILABLE,
                 "`{code}` fell through to the generic refusal on the remote"
             );
         }
@@ -6162,7 +6162,7 @@ mod tests {
             (SongKind::Unknown, "other"),
         ] {
             assert_eq!(
-                km_remote_pages::words::refusal_kind(no_key_code(kind)),
+                km_remote_flows::words::refusal_kind(no_key_code(kind)),
                 expected,
                 "{kind:?}"
             );

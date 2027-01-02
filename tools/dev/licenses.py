@@ -1,14 +1,21 @@
 #!/usr/bin/env python3
 """Collects the license texts of what is in the machine and the remote, for their Licenses pages.
 
-    python3 tools/dev/licenses.py          # writes crates/platform/km-licenses/texts/licenses.txt
-    python3 tools/dev/licenses.py --check  # fails when that file is not up to date
+    python3 tools/dev/licenses.py          # writes three files in crates/platform/km-licenses/texts
+    python3 tools/dev/licenses.py --check  # fails when one of them is not up to date
+
+`licenses.txt` is for the machine and the remote with web pages, `remote-android.txt` and
+`remote-apple.txt` are for the native remote apps.
 
 It asks cargo which libraries each program links on each platform, and takes the license files from
 their packages. NATIVE and OTHERS name what cargo does not know about. A library that offers a choice of licenses is used under the first of CHOICE that
 it offers. Most packages without a license file get the standard text with their authors.
 
-The file is a list of parts, each a line of names, an empty line, and a text, with SEPARATOR
+The native Android app also holds libraries from Maven. Its Gradle build lists them with their
+licenses in `ports/remote/android/libraries.txt`, and fails when that list is old. A license
+without a text here is an error. The native Apple app links no package but the Rust library.
+
+A file is a list of parts, each a line of names, an empty line, and a text, with SEPARATOR
 between the parts. It names no versions, so most dependency updates leave it as it is.
 It needs Python 3.8 and cargo, and downloads the packages of all platforms.
 """
@@ -21,7 +28,8 @@ from collections import defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-OUTPUT = ROOT / "crates/platform/km-licenses/texts/licenses.txt"
+TEXTS = ROOT / "crates/platform/km-licenses/texts"
+OUTPUT = TEXTS / "licenses.txt"
 SEPARATOR = "\n\n%%\n\n"
 WINDOWED = ["aarch64-apple-darwin", "x86_64-pc-windows-msvc"]
 DESKTOP = WINDOWED + ["x86_64-unknown-linux-gnu"]
@@ -29,13 +37,44 @@ ANDROID = ["aarch64-linux-android", "armv7-linux-androideabi"]
 APPS = [
     *[("karaokemachine", target) for target in DESKTOP + ANDROID],
     ("km-machine-ios", "aarch64-apple-ios"),
-    *[("km-remote", target) for target in DESKTOP],
-    *[("km-remote-android", target) for target in ANDROID],
-    ("km-remote-ios", "aarch64-apple-ios"),
+    *[("km-remote-web", target) for target in DESKTOP],
+    *[("km-remote-web-android", target) for target in ANDROID],
+    ("km-remote-web-ios", "aarch64-apple-ios"),
 ]
+NATIVE_REMOTE = "km-remote-native"
+# The feature that each build script of the native apps turns on, by target.
+NATIVE_ANDROID = {target: "mdns" for target in ANDROID}
+NATIVE_APPLE = {"aarch64-apple-ios": "sweep", "aarch64-apple-darwin": "mdns"}
+APPLE_PROJECT = ROOT / "ports/remote/apple/project.yml"
+LIBRARIES = ROOT / "ports/remote/android/libraries.txt"
+# What people call a library from Maven, by the start of its name. Another one keeps its own name.
+LIBRARY_NAMES = {
+    "androidx.compose.material3:": "Material 3",
+    "androidx.compose.": "Jetpack Compose",
+    "androidx.camera": "CameraX",
+    "androidx.": "AndroidX",
+    "org.jetbrains.kotlin:": "Kotlin",
+    "org.jetbrains.kotlinx:kotlinx-coroutines": "Kotlin coroutines",
+    "org.jetbrains.kotlinx:kotlinx-serialization": "Kotlin serialization",
+    "org.jetbrains.kotlinx:atomicfu": "AtomicFU",
+    "com.google.zxing:": "ZXing",
+    "com.google.guava:": "Guava",
+    "com.google.dagger:": "Dagger",
+    "net.java.dev.jna:": "JNA",
+}
+# The licenses that a library from Maven names and that have one text for everybody.
+LIBRARY_LICENSES = {
+    "The Apache Software License, Version 2.0": "Apache-2.0",
+    "The Apache License, Version 2.0": "Apache-2.0",
+    "Apache License, Version 2.0": "Apache-2.0",
+    "Apache 2.0": "Apache-2.0",
+    "Apache-2.0": "Apache-2.0",
+}
+# JNA offers two licenses, and is used under the other one.
+LIBRARY_DECLINED = {("net.java.dev.jna:jna", "LGPL-2.1-or-later")}
 VIDEO = "karaokemachine/video"
 # The tray icon and the remote's window, which only the Windows and macOS programs have.
-WINDOWS = "karaokemachine/tray,km-remote/desktop"
+WINDOWS = "karaokemachine/tray,km-remote-web/desktop"
 # C libraries that a package builds from source, by package: the name people know, and the file.
 # Cargo calls these packages build dependencies, but their code is in the programs.
 NATIVE = {
@@ -66,6 +105,8 @@ NOTES = {
     "FFmpeg": "This software uses the libraries of the FFmpeg project under the LGPL version 2.1 or later. "
               "They are not modified. The source of the version in the phone apps is at {url}",
 }
+UNIFFI = "The source of this library, which is not modified, is at https://github.com/mozilla/uniffi-rs"
+NOTES.update({name: UNIFFI for name in ("uniffi", "uniffi_core", "uniffi_pipeline")})
 CHOICE = ["MIT", "MIT-0", "ISC", "Zlib", "BSD-2-Clause", "BSD-3-Clause", "BSL-1.0", "Apache-2.0"]
 # Words that only the text of that license has. A file is recognized by them.
 WORDS = {
@@ -113,6 +154,16 @@ TERMS AND CONDITIONS FOR COPYING, DISTRIBUTION AND MODIFICATION
 0. You just DO WHAT THE FUCK YOU WANT TO."""
 
 
+# A license whose text names its holder: what the text is for, and the text.
+LIBRARY_TEXTS = {
+    ("androidx.camera:camera-core", "BSD-3-Clause"): ("libyuv", TEXTS / "libyuv-LICENSE.txt"),
+    ("org.checkerframework:checker-qual", "The MIT License"):
+        ("checker-qual", MIT.format(authors="2004-present by the Checker Framework developers")),
+}
+# What a library from Maven has inside and does not name: JNA holds the code of libffi.
+LIBRARY_PARTS = {"net.java.dev.jna:jna": ("libffi", TEXTS / "libffi-LICENSE.txt")}
+
+
 def ffmpeg_url():
     pin = (ROOT / "tools/setup/ffmpeg-pin.sh").read_text(encoding="utf-8")
     version = re.search(r'^FF_SRC_VER="(.+)"', pin, re.MULTILINE).group(1)
@@ -150,6 +201,50 @@ def linked():
     if set(native) != set(NATIVE):
         raise SystemExit(f"cargo does not know {sorted(set(NATIVE) - set(native))}: update NATIVE")
     return sorted(found.values(), key=lambda p: (p["name"], p["version"])), native
+
+
+def linked_by_native_remote(targets):
+    """The packages of others that a native remote app links.
+
+    `cargo tree` gives the features of this program alone. `cargo metadata` joins those of the whole
+    workspace, and the pages of the other remote would be in the answer.
+    """
+    data = json.loads(subprocess.check_output(["cargo", "metadata", "--format-version", "1", "--locked"], cwd=ROOT))
+    packages = {(p["name"], p["version"]): p for p in data["packages"]}
+    found = {}
+    for target, feature in targets.items():
+        tree = subprocess.check_output(
+            ["cargo", "tree", "--locked", "-p", NATIVE_REMOTE, "--target", target, "--features", feature,
+             "--edges", "normal,no-proc-macro", "--prefix", "none", "--format", "{p}"], cwd=ROOT)
+        for line in tree.decode().splitlines():
+            name, version = line.split()[:2]
+            package = packages[name, version[1:]]
+            if package["source"]:
+                found[name, version] = package
+    carried = {name for name, _ in found} & set(NATIVE)
+    if carried:
+        raise SystemExit(f"the native remote links {sorted(carried)}, whose C libraries are not in its list")
+    return [found[key] for key in sorted(found)]
+
+
+def android_libraries(spare):
+    """A name and a text for each library in `libraries.txt`."""
+    for line in LIBRARIES.read_text(encoding="utf-8").splitlines():
+        module, licenses = line.split(" | ")
+        name = next((name for start, name in LIBRARY_NAMES.items() if module.startswith(start)), module.split(":")[1])
+        for license in licenses.split("; "):
+            if (module, license) in LIBRARY_DECLINED:
+                continue
+            if (module, license) in LIBRARY_TEXTS:
+                name, text = LIBRARY_TEXTS[module, license]
+                yield name, read(text) if isinstance(text, Path) else text
+            elif license in LIBRARY_LICENSES:
+                yield name, spare[LIBRARY_LICENSES[license]]
+            else:
+                raise SystemExit(f"{module} has the license {license!r}, and there is no text for it")
+        if module in LIBRARY_PARTS:
+            name, path = LIBRARY_PARTS[module]
+            yield name, read(path)
 
 
 def files_of(package):
@@ -199,15 +294,19 @@ def standard(package, name, spare):
     return spare[name]
 
 
-def generate():
-    packages, native = linked()
-    spare = {"WTFPL": WTFPL}
+def spare_texts(packages):
+    spare = {"WTFPL": WTFPL, "MPL-2.0": read(TEXTS / "MPL-2.0.txt")}
     for package in packages:
         for text in files_of(package):
             for name, words in WORDS.items():
                 # Only a text that names no one in particular fits another package.
                 if words in flat(text) and name in ("Apache-2.0", "Unlicense", "BSL-1.0") and name not in spare:
                     spare[name] = text
+    return spare
+
+
+def joined(others, packages, spare):
+    """The file: what `others` names, the standard library, and the packages."""
     names, texts = defaultdict(list), {}
     def add(name, text):
         if name in NOTES:
@@ -215,11 +314,8 @@ def generate():
         texts.setdefault(flat(text), text)
         if name not in names[flat(text)]:
             names[flat(text)].append(name)
-    for name, path in OTHERS.items():
-        add(name, read(ROOT / path))
-    for package, files in NATIVE.items():
-        for name, path in files.items():
-            add(name, read(Path(native[package]["manifest_path"]).parent / path))
+    for name, text in others:
+        add(name, text)
     add("Rust standard library", MIT.format(authors="The Rust Project Contributors"))
     for package in packages:
         for text in texts_of(package, spare):
@@ -228,13 +324,37 @@ def generate():
     return SEPARATOR.join(", ".join(names[key]) + "\n\n" + texts[key] for key in parts) + "\n"
 
 
+def generate():
+    """Each file with its text."""
+    packages, native = linked()
+    others = [(name, read(ROOT / path)) for name, path in OTHERS.items()]
+    for package, files in NATIVE.items():
+        folder = Path(native[package]["manifest_path"]).parent
+        others += [(name, read(folder / path)) for name, path in files.items()]
+    yield OUTPUT, joined(others, packages, spare_texts(packages))
+
+    packages = linked_by_native_remote(NATIVE_ANDROID)
+    spare = spare_texts(packages)
+    yield TEXTS / "remote-android.txt", joined(android_libraries(spare), packages, spare)
+
+    if re.search(r"^[\s-]*(packages|package|carthage):|\.xcframework\b(?<!KmRemoteNative\.xcframework)",
+                 APPLE_PROJECT.read_text(encoding="utf-8"), re.MULTILINE):
+        raise SystemExit(f"{APPLE_PROJECT.relative_to(ROOT)} names a package: put its license in the Apple list")
+    packages = linked_by_native_remote(NATIVE_APPLE)
+    yield TEXTS / "remote-apple.txt", joined([], packages, spare_texts(packages))
+
+
 def main():
-    result = generate()
-    if "--check" not in sys.argv[1:]:
-        OUTPUT.write_bytes(result.encode())
-        print(f"{OUTPUT.relative_to(ROOT)}: {len(result.split(SEPARATOR))} texts, {len(result) // 1024} KB")
-    elif not OUTPUT.exists() or OUTPUT.read_bytes() != result.encode():
-        raise SystemExit(f"{OUTPUT.relative_to(ROOT)} is not up to date. Run: python3 tools/dev/licenses.py")
+    old = []
+    for output, result in generate():
+        name = output.relative_to(ROOT)
+        if "--check" not in sys.argv[1:]:
+            output.write_bytes(result.encode())
+            print(f"{name}: {len(result.split(SEPARATOR))} texts, {len(result) // 1024} KB")
+        elif not output.exists() or output.read_bytes() != result.encode():
+            old.append(str(name))
+    if old:
+        raise SystemExit(f"not up to date: {', '.join(old)}. Run: python3 tools/dev/licenses.py")
 
 
 if __name__ == "__main__":

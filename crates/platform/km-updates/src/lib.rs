@@ -40,6 +40,9 @@ pub const BOOKKEEPING_FILE: &str = "update-check.json";
 /// The shape of `KM_NO_MDNS`: any value but `0` declines, so `KM_NO_UPDATE_CHECK=0` asks for the
 /// check back for one command where `.cargo/config.toml` sets it for everything else. It declines
 /// only the automatic check; **Check now** is somebody asking, and it still runs.
+///
+/// **A debug build declines without it.** No release holds one, and an app that Xcode or Gradle starts on
+/// a device never sees cargo's variables.
 pub const NO_UPDATE_CHECK_ENV_VAR: &str = "KM_NO_UPDATE_CHECK";
 
 /// The environment variable that points a run at a manifest of its own, a `file://` path or a local
@@ -69,15 +72,18 @@ const FIRST_DELAY: Duration = Duration::from_secs(60);
 const TICK: Duration = Duration::from_secs(60 * 60);
 
 /// What the variable means, apart from the process it is read from, so the rule is a unit test.
-fn declined_by(value: Option<&std::ffi::OsStr>) -> bool {
-    value.is_some_and(|value| value != "0")
+fn declined_by(value: Option<&std::ffi::OsStr>, debug: bool) -> bool {
+    value.map_or(debug, |value| value != "0")
 }
 
 /// Whether this process was told not to check on its own. Read once and held.
 #[must_use]
 pub fn automatic_declined() -> bool {
     static DECLINED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *DECLINED.get_or_init(|| declined_by(std::env::var_os(NO_UPDATE_CHECK_ENV_VAR).as_deref()))
+    *DECLINED.get_or_init(|| {
+        let value = std::env::var_os(NO_UPDATE_CHECK_ENV_VAR);
+        declined_by(value.as_deref(), cfg!(debug_assertions))
+    })
 }
 
 /// The manifest this process reads: [`UPDATE_URL_ENV_VAR`] when set, the latest release otherwise.
@@ -276,7 +282,7 @@ impl Checker {
         }
         if automatic_declined() {
             tracing::info!(
-                "not checking for a newer release on its own: {NO_UPDATE_CHECK_ENV_VAR} declines it"
+                "not checking for a newer release on its own: {NO_UPDATE_CHECK_ENV_VAR} or a debug build declines it"
             );
             return;
         }
@@ -562,10 +568,13 @@ mod tests {
 
     #[test]
     fn zero_asks_for_the_check_back_and_anything_else_declines() {
-        assert!(!declined_by(None));
-        assert!(!declined_by(Some("0".as_ref())));
-        assert!(declined_by(Some("1".as_ref())));
-        assert!(declined_by(Some("".as_ref())));
+        for debug in [false, true] {
+            assert!(!declined_by(Some("0".as_ref()), debug));
+            assert!(declined_by(Some("1".as_ref()), debug));
+            assert!(declined_by(Some("".as_ref()), debug));
+        }
+        assert!(!declined_by(None, false), "a release checks");
+        assert!(declined_by(None, true), "a debug build does not");
     }
 
     #[test]

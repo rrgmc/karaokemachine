@@ -8,9 +8,9 @@ cargo run -p km-display --example icon
 
 That writes this directory, **two** sets of Android launcher resources, and **two** iOS app icons. The
 machine's Android set is under `ports/machine/android/app/src/main/res/mipmap-*/` and the offline
-remote's under `ports/remote/android/app/src/main/res/mipmap-*/`. The iOS icons are at
+remote's under `ports/remote-web/android/app/src/main/res/mipmap-*/`. The iOS icons are at
 `ports/machine/ios/KaraokeMachine/Assets.xcassets/AppIcon.appiconset/icon-1024.png` and
-`ports/remote/ios/KaraokeRemote/Assets.xcassets/AppIcon.appiconset/icon-1024.png`. It also writes the
+`ports/remote-web/ios/KaraokeRemoteWeb/Assets.xcassets/AppIcon.appiconset/icon-1024.png`. It also writes the
 icon and the feature graphic of both Google Play listings, under `ports/machine/android/play/` and
 `ports/remote/android/play/`.
 
@@ -205,9 +205,9 @@ The machine's iOS icon is drawn the same way, in the amber.
 | `km-package-builder.ico` | `tools/cmd/km-package-builder/build.rs`, which puts it in the Windows executable — and `km_webshell::with_icons` then reads it back out of the running process for the title bar and the taskbar, as `km-tray` does for the notification area. Windows therefore decodes no PNG for either |
 | `km-package-builder.icns` | `tools/dist/cmd.sh`, which puts it in `KM Package Builder.app/Contents/Resources`. Its name without the extension is what `tools/platform/macos/Info.package-builder.plist` holds in `CFBundleIconFile` — and in the document type's `CFBundleTypeIconFile` and `UTTypeIconFile`, so a `.kmbuild` in the Finder wears it too |
 | `km-remote-32.png` | `crates/remote/km-remote-pages`, as `ICON_REMOTE_PNG` — the favicon the *offline* remote serves at `/static/icon.png`. That crate holds both marks and `km-remote-core` picks this one, because the same pages are served by the machine, where the amber is right |
-| `km-remote-256.png` | `crates/playback/km-display/src/icon.rs`'s test, which samples it to check each program's hue is still its own — and `crates/remote/km-remote/src/desktop.rs`, which hands it to `km-tray` for the **macOS menu bar**, on the same terms as the package builder's |
-| `km-remote.ico` | `crates/remote/km-remote/build.rs`, which puts it in the Windows executable — and `km_webshell::with_icons` then reads it back out of the running process for the title bar and the taskbar, as `km-tray` does for the notification area |
-| `km-remote.icns` | `tools/dist/cmd.sh`, which puts it in `KM Remote.app/Contents/Resources`. Its name without the extension is what `tools/platform/macos/Info.remote.plist` holds in `CFBundleIconFile` — once and not three times, unlike the builder's, because the remote declares no document type |
+| `km-remote-256.png` | `crates/playback/km-display/src/icon.rs`'s test, which samples it to check each program's hue is still its own — and `crates/remote/km-remote-web/src/desktop.rs`, which hands it to `km-tray` for the **macOS menu bar**, on the same terms as the package builder's |
+| `km-remote.ico` | `crates/remote/km-remote-web/build.rs`, which puts it in the Windows executable — and `km_webshell::with_icons` then reads it back out of the running process for the title bar and the taskbar, as `km-tray` does for the notification area |
+| `km-remote.icns` | `tools/dist/cmd.sh`, which puts it in `KM Remote Web.app/Contents/Resources`, and `ports/remote/apple/project.yml`, which puts it in `KM Remote.app`. Its name without the extension is what `tools/platform/macos/Info.remote-web.plist` holds in `CFBundleIconFile` — once and not three times, unlike the builder's, because the remote declares no document type |
 | `km-admin-32.png` | `tools/cmd/assets/km-admin/src/server.rs`, as `ICON_PNG` — the favicon that tool's own page serves |
 | `km-admin-256.png` | `crates/playback/km-display/src/icon.rs`'s tests, which sample it with the other three and check its lead is the magenta and nobody else's hue — and `tools/cmd/assets/km-admin/src/desktop.rs`, which hands it to `km-tray` for the **macOS menu bar**, on the same terms as the package builder's |
 | `km-admin.ico` | `tools/cmd/assets/km-admin/build.rs`, which puts it in the Windows executable — and `km_webshell::with_icons` then reads it back out of the running process, at 16 for the title bar and at the large metric for the taskbar, as `km-tray` does for the notification area. It was the last of the three to ask for one, and looked right in the taskbar the whole time it did not — then stopped looking right the moment it got one, which is how the missing second slot was found |

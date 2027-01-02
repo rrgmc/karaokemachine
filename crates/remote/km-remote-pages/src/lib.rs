@@ -6,12 +6,12 @@
 //!   playing, and the controls a song allows. Nothing else, and that is the whole design: the
 //!   machine is an appliance under a television, so a favorites collection living there would be a
 //!   shared list nobody owns.
-//! * **Offline** — linked into `km-remote`, which holds its own mirror of the catalog and adds
+//! * **Offline** — linked into `km-remote-web`, which holds its own mirror of the catalog and adds
 //!   favorites with folders and the A–Z strip. It browses and searches with the karaoke machine
 //!   switched off, which is the reason it exists.
 //!
 //! The difference between them is [`Capabilities`] and the implementations behind
-//! [`machine`]'s three traits. **The templates branch on capabilities, never on a mode**, so moving
+//! `km_remote_flows::machine`'s traits. **The templates branch on capabilities, never on a mode**, so moving
 //! one feature between the modes is a line here rather than an edit to the markup.
 //!
 //! This is server-rendered HTML with htmx, not a JSON client — the same shape as
@@ -21,24 +21,27 @@
 
 /// This crate's tracing target, for the hosts that name it in a filter string.
 ///
-/// Four of them do — `km-remote`, the Android and iOS shells, and the machine's own `-v` ladder
+/// Four of them do — `km-remote-web`, the Android and iOS shells, and the machine's own `-v` ladder
 /// — and none of them can ask cargo for it, because `CARGO_CRATE_NAME` answers for the crate doing
 /// the asking. Spelling `km_remote_pages` in four places was a rename away from four filters that
 /// name a target which does not exist, which is not an error anywhere and shows up only as `-v`
 /// having stopped working.
 pub const LOG_TARGET: &str = env!("CARGO_CRATE_NAME");
 
-pub mod backup;
 pub mod form;
 pub mod handlers;
 mod icons;
-pub mod machine;
-pub mod model;
+#[cfg(test)]
+mod markup;
 pub mod prefs;
-pub mod share;
 pub mod sse;
 pub mod views;
-pub mod words;
+
+/// The two file formats, whose routes this crate serves.
+pub use km_remote_flows::{backup, share};
+/// The rest of `km-remote-flows` that every module here draws from. Private, so another crate names
+/// `km_remote_flows` itself.
+use km_remote_flows::{feed, machine, model, words};
 
 use std::sync::Arc;
 
@@ -64,7 +67,7 @@ const LIVE_JS: &str = include_str!("../static/live.js");
 /// Reading a shared folder's code with the camera, and feeding a picked file into a form.
 ///
 /// **A quarter of a megabyte of it lands in the machine's binary too**, since this crate is linked
-/// by `karaokemachine` as well as by `km-remote` and `include_str!` is unconditional. That is the
+/// by `karaokemachine` as well as by `km-remote-web` and `include_str!` is unconditional. That is the
 /// accepted cost: `Bundling assets` admits an exception only for size on
 /// the order of the 31 MiB SoundFont or for a license that forbids redistribution, and jsQR is
 /// neither — a page the online mode never draws is not one of the two reasons. Gating it behind a
@@ -159,7 +162,7 @@ impl Capabilities {
         }
     }
 
-    /// What `km-remote` serves.
+    /// What `km-remote-web` serves.
     pub fn offline() -> Self {
         Self {
             favorites: true,
@@ -201,7 +204,7 @@ pub struct Remote {
     pub capabilities: Capabilities,
     // **There is no guard here and no `/login` page.** Nothing the singer's remote serves is an
     // admin action, and a phone opens at the room level. Each write handler checks the phone's
-    // level through `Machine::access` before it acts. See `handlers::permit`.
+    // level through `Machine::access` before it acts. See `Flows::permit`.
     /// What the browser tab shows, as PNG bytes served at `/static/icon.png`.
     ///
     /// Defaults to [`ICON_MACHINE_PNG`], so the mode that is *inside* the machine needs to say

@@ -21,7 +21,7 @@ km-songcode = { workspace = true }
 # and for the engine half that was aspiration rather than fact: `dto`, `machine`, `ops`, `error` and
 # `testing` all named `km_audio`, for five value types and two constants that needed no synthesizer.
 # So anything that described a machine linked `rustysynth`, `cpal` and `rtrb` -- `km-remote-pages`,
-# `km-remote-core`, `km-remote` and the Android remote among them, none of which can play a note.
+# `km-remote-core`, `km-remote-web` and the Android remote among them, none of which can play a note.
 # See `crates/machine/km-queue/src/lib.rs`.
 km-queue = { workspace = true }
 # Named only by the two debug audition routes, which carry a curator's corrections through to a

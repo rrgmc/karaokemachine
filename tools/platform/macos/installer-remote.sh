@@ -12,21 +12,17 @@
 #      ...-macos-<arch>-unnotarized.pkg   signed only, which spctl still refuses
 #      ...-macos-<arch>-unsigned.pkg      ad-hoc, the default
 #
-# **It gathers; it does not build.** The payload is `dist/km-remote/macos/`, which tools/dist/cmd.sh
-# stages -- so every fact about how a macOS load command is rewritten and what the README says stays
-# there. The all-in-one gathers `dist/bin/macos` and `dist/bin-console/macos` instead, which is every
-# product and a far longer run for a carrier that installs one of them.
+# **It gathers; it does not build.** The payload is the native app that tools/platform/macos/remote-app.sh
+# builds, signs and stages. The all-in-one gathers `dist/bin/macos` and `dist/bin-console/macos` instead,
+# which is every product and a far longer run for a carrier that installs one of them.
 #
-# **Two sources rather than one, because that is the shape `tools/dist/cmd.sh` stages.** The folder
-# `km-remote-<version>-<triple>` holds the terminal form and the papers; `KM Remote.app` sits *beside*
-# it, because a product's platform folder holds exactly one bundle -- its own -- and
-# `dist_stage_macos_bundle` takes any second one as the fossil of a rename.
+# **It needs the first macOS of that app, and refuses an older one in its own words**, before the first
+# page. See `The remote needs a later macOS than its package` in docs/decisions/distribution.md.
 #
-# **The windowed application alone.** `KM Remote.app` goes to /Applications and the bare `km-remote`
-# beside it in the staged folder is deliberately left out: nothing here reaches /usr/local/bin, so
-# there is no command to type. The one postinstall is the icon refresh every bundle component gets
+# **The application alone.** `KM Remote.app` goes to /Applications, and nothing here reaches
+# /usr/local/bin, so there is no command to type. The one postinstall is the icon refresh every bundle component gets
 # (`pkg_bundle_refresh_prelude` in pkg.sh), and it cannot fail. What does go to /usr/local/km-remote is
-# the two licence texts, a README for an installed build, and the uninstaller -- because a .pkg has no
+# the two license texts, a README for an installed build, and the uninstaller -- because a .pkg has no
 # Add/Remove Programs to register with and no folder somebody unpacked, so the one way off has to be
 # a file it places. See the `A setup program for the remote alone` decision in docs/decisions/.
 #
@@ -47,7 +43,6 @@ RES=tools/platform/macos/pkg-remote          # the Distribution, the two panes, 
 SNIPPETS=tools/platform/macos/pkg            # the two Gatekeeper snippets, shared unchanged
 UNINSTALL_TEMPLATE=tools/platform/macos/uninstall-remote.sh
 UNINSTALL_COMMAND=tools/platform/macos/uninstall-remote.command
-PLIST=tools/platform/macos/Info.remote.plist
 
 # **`com.rrgmc.km-remote` and never `com.rrgmc.karaokemachine.remote`.** Sharing the
 # all-in-one's namespace would make Installer treat one install as an upgrade of the other, and its
@@ -99,47 +94,27 @@ if [ "$BUILD" -eq 1 ]; then
   staging_started=$SECONDS
   args=()
   if dist_verbose; then args=(-v); fi
-  dist_run "dist-cmd.sh" tools/dist/cmd.sh "${args[@]+"${args[@]}"}" km-remote
+  tools/platform/macos/remote-app.sh "${args[@]+"${args[@]}"}"
   printf '   staged in %s\n' "$(dist_elapsed "$staging_started")"
 fi
 
-# **Named by the checkout's version, and never found by a glob.** The folder of an earlier version
-# stays under `dist/` until somebody sweeps it. A glob would then match two folders, and this
-# script has no reason to prefer either. `dist_manifest_version` reads the manifests, because the
-# folder comes before the bundle that could print a version.
-#
-# **The plain name only.** tools/dist/cmd.sh marks a *declined* build, so `-no-desktop` is a remote
-# with no window, and the window is the whole of what this carrier installs.
-# The empty suffix is how `dist_staged_dir` is told that.
-PARENT="$(dist_dir km-remote macos)"
-if ! PAYLOAD="$(dist_staged_dir km-remote macos "$(dist_manifest_version)" "")"; then
+APP="$DIST_REMOTE_STAGED"
+if [ ! -d "$APP" ]; then
+  echo "installer-remote: nothing staged at $APP." >&2
   if [ "$BUILD" -eq 0 ]; then
     echo "                  --no-build was given, so nothing was staged for it here either. Run" >&2
-    echo "                  this script without it, or tools/dist/cmd.sh km-remote first." >&2
+    echo "                  this script without it, or tools/platform/macos/remote-app.sh first." >&2
   fi
   exit 1
 fi
 
-# **Beside the folder, never inside it.** `dist_stage_macos_bundle` writes the bundle into the
-# product's platform folder, one level above the versioned one, and its absence is what a
-# `--no-desktop` staging looks like here -- the same refusal the Windows driver makes by looking for
-# the console twin, which is a file macOS has no equivalent of.
-APP="$PARENT/KM Remote.app"
-if [ ! -d "$APP" ]; then
-  echo "installer-remote: there is no KM Remote.app beside $(basename "$PAYLOAD"), so the remote was" >&2
-  echo "                  staged without a window. A setup program installing a remote that cannot" >&2
-  echo "                  open one is not what it promises. Run tools/dist/cmd.sh km-remote without" >&2
-  echo "                  --no-desktop." >&2
-  exit 1
-fi
-
-# **A nested `.DS_Store` is refused outright, where a top-level one is merely skipped.** `pkgbuild`
+# **A `.DS_Store` is refused outright.** `pkgbuild`
 # drops every one of them at any depth by its own default filter, so one inside the bundle would be
 # staged, dropped, and surface as a payload mismatch rather than as its cause. It does not break the
 # seal -- `.DS_Store` is in codesign's own default exclusions -- so the mismatch is the whole of the
 # reason. Asked of the payload rather than the staging root, so the message names a path somebody can
 # go and delete.
-stray="$(find "$PAYLOAD" "$APP" -name .DS_Store -not -path "$PAYLOAD/.DS_Store" || true)"
+stray="$(find "$APP" -name .DS_Store || true)"
 if [ -n "$stray" ]; then
   echo "installer-remote: a .DS_Store is sitting where pkgbuild will drop it:" >&2
   printf '  %s\n' "$stray" >&2
@@ -148,38 +123,21 @@ if [ -n "$stray" ]; then
   exit 1
 fi
 
-APP_EXE="$APP/Contents/MacOS/km-remote"
-VERSION="$(dist_version "$APP_EXE")"
+# **From the manifests, and the application has to agree.** The other setup program asks its binary, and
+# this one is never started: see `pkg_verify_remote_app`, which also compares the minimum macOS of the
+# application with the one this package asks for.
+VERSION="$(dist_manifest_version)"
+pkg_verify_remote_app "$APP" "$VERSION"
 
-TARGET="$(dist_host_triple)"; TARGET="${TARGET%%-*}"      # aarch64 | x86_64
-
-# Asked of the artifact rather than of a flag. An arm64 build says arm64; an x86_64 build says both,
-# because Rosetta will run it and refusing an Apple silicon Mac a build it can execute would be wrong.
-case "$(lipo -archs "$APP_EXE")" in
-  *arm64*) ARCHS="arm64" ;;
-  *)       ARCHS="x86_64,arm64" ;;
-esac
-
-# The minimum is stated in two places here -- the remote's manifest and this Distribution -- and this
-# is what notices when they stop agreeing. **`plutil` rather than `sed`, because a missing key has to
-# be a failure**: a pattern match over a manifest that does not declare the key returns an empty
-# string, and an empty string reads as agreement.
-dist_min="$(sed -n 's/.*<os-version min="\([^"]*\)".*/\1/p' "$RES/distribution.xml")"
-if ! plist_min="$(plutil -extract LSMinimumSystemVersion raw -o - "$PLIST" 2>/dev/null)"; then
-  echo "installer-remote: $PLIST declares no LSMinimumSystemVersion." >&2
-  exit 1
-fi
-if [ "$plist_min" != "$dist_min" ]; then
-  echo "installer-remote: $PLIST says LSMinimumSystemVersion $plist_min and" >&2
-  echo "                  $RES/distribution.xml says os-version min $dist_min. They have drifted." >&2
-  exit 1
-fi
+# The application is built for Apple silicon alone.
+TARGET="$(dist_host_triple)"; TARGET="${TARGET%%-*}"
+ARCHS=arm64
 
 dist_step "macos setup package -- the remote alone"
-dist_detail "payload   $PAYLOAD"
+dist_detail "payload   $APP"
 dist_detail "version   $VERSION"
 dist_detail "arch      $TARGET (hostArchitectures $ARCHS)"
-dist_detail "min os    $dist_min"
+dist_detail "min os    $DIST_REMOTE_MIN_MACOS"
 
 # -- staging -----------------------------------------------------------------------------------------
 
@@ -191,40 +149,8 @@ trap cleanup EXIT
 mkdir -p "$STAGE/pkgs" "$STAGE/plists" "$STAGE/resources"
 for comp in "${COMPONENTS[@]}"; do mkdir -p "$STAGE/root/$comp"; done
 
-# The whole of the app component, taken from beside the folder rather than out of it.
-ditto "$APP" "$STAGE/root/app/KM Remote.app"
-
-# **Every entry in the folder is claimed or the build stops**, which is the rule the all-in-one's
-# `claim()` enforces with a five-way table and this one needs a one-way one for: the two licence
-# texts are all it takes from there. The bare `km-remote` is the named exclusion -- it is the terminal
-# form, and this carrier installs the windowed program alone. `README.txt` is the second: it is the
-# folder document, and `dist_installed_readme` writes the one an installed build gets. `.DS_Store` is
-# the Finder's, written the moment anybody opens the staged folder in a window, and a staged folder is
-# not cleared between builds.
-SKIPPED=()
-# `dotglob`, or the `.DS_Store` arm below never fires and the file-count reconciliation then fails
-# with arithmetic instead of with the name of the file. `nullglob` so an empty folder is not a loop
-# over the literal pattern.
-shopt -s nullglob dotglob
-for entry in "$PAYLOAD"/*; do
-  base="$(basename "$entry")"
-  case "$base" in
-    LICENSE-MIT.txt|LICENSE-APACHE.txt)
-      ditto "$entry" "$STAGE/root/docs/$base" ;;
-    km-remote)
-      SKIPPED+=("$base -- the terminal form; this package installs the application alone") ;;
-    README.txt)
-      SKIPPED+=("$base -- the folder document; dist_installed_readme writes the installed one") ;;
-    .DS_Store)
-      SKIPPED+=("$base -- the Finder's own folder metadata, not a build artifact") ;;
-    *)
-      echo "installer-remote: $PAYLOAD holds $base, which nothing here claims." >&2
-      echo "                  Add it to the case above with the component that needs it, or name" >&2
-      echo "                  the exclusion. Nothing is dropped from a carrier by accident." >&2
-      exit 1 ;;
-  esac
-done
-shopt -u nullglob dotglob
+ditto "$APP" "$STAGE/root/app/$DIST_REMOTE_NAME.app"
+dist_stage_app_licenses "$STAGE/root/docs"
 
 # The uninstaller and its double-clickable wrapper, with the substitutions counted. They ride with the
 # READMEs deliberately: the one way to take this off again must not be something a tick could decline.
@@ -237,11 +163,10 @@ pkg_fill_command "$UNINSTALL_COMMAND" "$VERSION" "$STAGE/root/docs/Uninstall KM 
 chmod 755 "$STAGE/root/docs/Uninstall KM Remote.command"
 sh -n "$STAGE/root/docs/Uninstall KM Remote.command"
 
-# The README an installed build gets, in place of the folder document the loop above left behind.
+# The README an installed build gets.
 dist_installed_readme macos km-remote > "$STAGE/root/docs/README.txt"
 
-# A component whose case arm matched nothing produces a smaller package and no error, which is the
-# failure this notices.
+# An empty component produces a smaller package and no error, which is the failure this notices.
 for comp in "${COMPONENTS[@]}"; do
   if [ -z "$(ls -A "$STAGE/root/$comp")" ]; then
     echo "installer-remote: the $comp component staged nothing." >&2
@@ -249,20 +174,14 @@ for comp in "${COMPONENTS[@]}"; do
   fi
 done
 
-# **The strong half of the reconciliation**: a `ditto` that silently dropped something *inside* the
-# bundle is invisible to the loop above, and this is what sees it. Three files are staged that did not
-# come from the payload -- the uninstaller, the .command beside it and the installed README -- and
-# they are named rather than allowed for as a slack of three, so the number moves when the list does.
-# The skipped entries are subtracted on the other side for the same reason.
-payload_files="$(find "$PAYLOAD" -type f | wc -l | tr -d ' ')"
+# A `ditto` that dropped something inside the bundle is silent, and this is what sees it. Five files are
+# staged beside it: the two license texts, the uninstaller, the .command beside it and the README.
 app_files="$(find "$APP" -type f | wc -l | tr -d ' ')"
 staged_files="$(find "$STAGE/root" -type f | wc -l | tr -d ' ')"
-GENERATED=3
-expected=$((payload_files - ${#SKIPPED[@]} + app_files + GENERATED))
-if [ "$staged_files" -ne "$expected" ]; then
-  echo "installer-remote: $payload_files folder file(s) less ${#SKIPPED[@]} skipped, plus the" >&2
-  echo "                  $app_files in the bundle and the $GENERATED generated ones, is" >&2
-  echo "                  $expected -- but $staged_files staged." >&2
+PAPERS=5
+if [ "$staged_files" -ne $((app_files + PAPERS)) ]; then
+  echo "installer-remote: the $app_files files of the bundle and $PAPERS papers is" >&2
+  echo "                  $((app_files + PAPERS)) -- but $staged_files staged." >&2
   exit 1
 fi
 
@@ -296,7 +215,7 @@ done
 
 # -- the product archive --------------------------------------------------------------------------------
 
-sed -e "s/@VERSION@/$VERSION/g" -e "s/@ARCHS@/$ARCHS/g" \
+sed -e "s/@VERSION@/$VERSION/g" -e "s/@ARCHS@/$ARCHS/g" -e "s/@REMOTE_MIN@/$DIST_REMOTE_MIN_MACOS/g" \
     "$RES/distribution.xml" > "$STAGE/distribution.xml"
 xmllint --noout "$STAGE/distribution.xml"
 
@@ -360,9 +279,7 @@ if dist_signing; then
 else
   printf '  a recipient right-clicks it and picks Open\n'
 fi
-for s in ${SKIPPED[@]+"${SKIPPED[@]}"}; do
-  printf '  skipped %s\n' "$s"
-done
+printf '  needs macOS %s or later\n' "$DIST_REMOTE_MIN_MACOS"
 
 if [ "$NOTARIZE" -eq 1 ]; then
   pkg_notarize "$PKG"
@@ -428,7 +345,8 @@ find "$APP_PAYLOAD" -name 'libav*' -o -name 'libsw*' | grep -q . \
 find "$EXPANDED" -name '*.sf2' | grep -q . \
   && fail "an instrument bank is in the payload; the remote plays nothing"
 [ -e "$DOCS_PAYLOAD/km-remote" ] && fail "the terminal form was archived; this installs the application alone"
-[ -d "$APP_PAYLOAD/KM Remote.app" ] || fail "KM Remote.app is not in the app component"
+pkg_verify_remote_app "$APP_PAYLOAD/$DIST_REMOTE_NAME.app" "$VERSION" \
+  || fail "the packaged application is not the one an update in place needs"
 for other in "Karaoke Machine" "KM Stream" "KM Package Builder" "KM Simple Package" "KM Song Sync" "KM Admin" "KM Library"; do
   [ -d "$APP_PAYLOAD/$other.app" ] && fail "$other.app was archived by the remote's own package"
 done
@@ -461,7 +379,15 @@ for ref in $(sed -n 's/.*<pkg-ref id="\([^"]*\)" version.*/\1/p' "$STAGE/distrib
   esac
 done
 
-# 10. What signing bought, asserted rather than assumed.
+# 10. The package asks for the macOS its application needs, in the check that speaks and in the one that
+# does not. What Installer does with the two is tools/platform/macos/installer-test.sh.
+xmllint --noout "$EXPANDED/Distribution"
+grep -q "compareVersions(system.version.ProductVersion, '$DIST_REMOTE_MIN_MACOS')" "$EXPANDED/Distribution" \
+  || fail "the installation check does not ask for macOS $DIST_REMOTE_MIN_MACOS"
+grep -q "<os-version min=\"$DIST_REMOTE_MIN_MACOS\"/>" "$EXPANDED/Distribution" \
+  || fail "the volume check does not ask for macOS $DIST_REMOTE_MIN_MACOS"
+
+# 11. What signing bought, asserted rather than assumed.
 if dist_signing; then
   pkgutil --check-signature "$PKG" | grep -q "Developer ID Installer" \
     || fail "the .pkg is not signed with a Developer ID Installer certificate"

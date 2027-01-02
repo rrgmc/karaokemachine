@@ -371,7 +371,7 @@ compile. The helper therefore takes the name as a `&JNIStr` and the two callers 
 **The listener stores one integer.** It arrives on Android's main thread, which is the thread an ANR
 is measured on. So it does what SDL's visibility watch does and leaves the work to `Machine::poll`.
 `Java_com_rrgmc_karaokemachine_AudioFocus_onAudioFocusChange` is the exported symbol, name-mangled
-the way `km-remote-android` exports its six.
+the way `km-remote-web-android` exports its six.
 
 ### A GPU texture leak, and it was on every platform
 

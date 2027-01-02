@@ -85,15 +85,15 @@ ports/machine/android/app/src/main/assets/
 # The sample songs, which the same script stages for the phone and tablet app alone.
 ports/machine/android/app/src/flat/assets/
 
-# The offline remote's Android application, which is a second Gradle project with the same three
+# The web-based remote's Android application, which is a second Gradle project with the same three
 # kinds of build product. There is no `assets/` line here and there should not be: `km-remote-pages`
 # compiles its templates, its stylesheet and its script into the library, so there is nothing to
 # stage and nothing to unpack on a device.
-ports/remote/android/.gradle/
-ports/remote/android/build/
-ports/remote/android/app/build/
-ports/remote/android/local.properties
-ports/remote/android/app/src/main/jniLibs/
+ports/remote-web/android/.gradle/
+ports/remote-web/android/build/
+ports/remote-web/android/app/build/
+ports/remote-web/android/local.properties
+ports/remote-web/android/app/src/main/jniLibs/
 
 # A signing key belongs nowhere git reaches, and `KM_ANDROID_KEYSTORE` names one outside the checkout
 # for that reason. This is the guard against the copy somebody drops in to try something.
@@ -101,14 +101,23 @@ ports/remote/android/app/src/main/jniLibs/
 *.keystore
 
 # ...and its iOS application, where the same three kinds of build product have different names. The
-# xcframework holds the Rust staticlib and is rebuilt by `tools/port/remote/ios/build.sh`; the
-# `.xcodeproj` and the `Info.plist` are both generated from `ports/remote/ios/project.yml` by
+# xcframework holds the Rust staticlib and is rebuilt by `tools/port/remote-web/ios/build.sh`; the
+# `.xcodeproj` and the `Info.plist` are both generated from `ports/remote-web/ios/project.yml` by
 # xcodegen and are never edited by hand, which is the same treatment the jniLibs directory above
 # gets. No `assets/` line here either, and for the same reason.
-ports/remote/ios/Frameworks/
-ports/remote/ios/build/
-ports/remote/ios/KaraokeRemote.xcodeproj/
-ports/remote/ios/KaraokeRemote/Info.plist
+ports/remote-web/ios/Frameworks/
+ports/remote-web/ios/build/
+ports/remote-web/ios/KaraokeRemoteWeb.xcodeproj/
+ports/remote-web/ios/KaraokeRemoteWeb/Info.plist
+
+# The native remote's Apple project: the same, plus the Swift bindings, which
+# `tools/port/remote/apple/core.sh` writes. `Shared/Generated/` is committed.
+ports/remote/apple/Frameworks/
+ports/remote/apple/Bindings/
+ports/remote/apple/build/
+ports/remote/apple/KaraokeRemote.xcodeproj/
+ports/remote/apple/iOS/Info.plist
+ports/remote/apple/macOS/Info.plist
 
 # The machine's iOS application: the same four, plus the one the remote's port does not have. The
 # asset tree *is* staged here, because a bundle needs the bank, the wallpapers and the font as files
@@ -119,7 +128,7 @@ ports/machine/ios/build/
 ports/machine/ios/KaraokeMachine.xcodeproj/
 ports/machine/ios/KaraokeMachine/Info.plist
 ports/machine/ios/KaraokeMachine/assets/
-# The one `ports/remote/ios/` has no counterpart for: the xcframework list `project.yml` includes,
+# The one `ports/remote-web/ios/` has no counterpart for: the xcframework list `project.yml` includes,
 # which is written per build because `--no-video` produces none of them and xcodegen refuses a
 # dependency that is not on disk.
 ports/machine/ios/ffmpeg.yml
@@ -128,3 +137,16 @@ ports/machine/ios/ffmpeg.yml
 
 # Working folder for hand-run verification: sample videos, built packages, throwaway data dirs.
 /scratch/
+
+# The native remote on Android: the Rust core and its Kotlin bindings, which
+# `tools/port/remote/android/core.sh` writes, and what Gradle writes. The Kotlin test of the
+# bindings is a Gradle project too.
+ports/remote/android/app/src/main/jniLibs/
+ports/remote/android/app/build/
+ports/remote/android/build/
+ports/remote/android/.gradle/
+ports/remote/android/.kotlin/
+ports/remote/android/local.properties
+crates/remote/km-remote-native/tests/kotlin/.gradle/
+crates/remote/km-remote-native/tests/kotlin/.kotlin/
+crates/remote/km-remote-native/tests/kotlin/build/

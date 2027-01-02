@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<lint>
+    <!-- The generated icons are one set for both apps, and a screen that needs one may come later. -->
+    <issue id="UnusedResources">
+        <ignore regexp="R\.drawable\.icon_" />
+    </issue>
+</lint>

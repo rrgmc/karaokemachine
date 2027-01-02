@@ -2,7 +2,7 @@
 
 A phone works as the machine's remote. A singer uses it to search the catalog, queue a song, and see
 what is playing. There are two remotes: a web page that the machine serves itself, and a separate
-program that works while the machine is turned off.
+app, KM Remote, that also works while the machine is turned off.
 
 ## The remote the machine serves
 
@@ -67,8 +67,7 @@ tab and above the list on the **Songs** tab.
 is already in the queue, the row says so. Tap **Ask anyway** to request it, or **Leave it** to
 cancel.
 
-**A phone with the host code shows a Host tab.** It is the tab with the check-box icon in the tab
-bar. A host uses it to run the evening:
+**A phone with the host code shows a Host tab.** It is the tab with the check-box icon. A host uses it to run the evening:
 
 | To | On the Host tab |
 |---|---|
@@ -97,18 +96,108 @@ same. If you switch to another app, the machine loses the screen and pauses.
 
 ## The offline remote
 
-**The offline remote is a separate program**, `km-remote`. It keeps its own copy of a machine's
-catalog, so browsing, searching and favorites work **while the machine is turned off**. You can
-choose your songs before the machine is on.
+**The offline remote is a separate app, KM Remote.** It keeps its own copy of a machine's catalog, so
+browsing, searching and favorites work **while the machine is turned off**. You can choose your songs
+before the machine is on.
 
 It finds a machine on the network and remembers it. It also adds two features that the served
 remote does not have: favorites, and an A–Z picker.
 
+**It has its own download for every platform it runs on.** See
+[Installing](installing.md#which-systems-km-remote-needs) for the files and the system versions.
+
+### On Android, iPhone, iPad and Mac
+
+<table>
+<tr>
+<td width="33%"><img src="../images/remote-phone-songs.png" alt="KM Remote on an iPhone: a search
+box, a switch between songs, artists and favorites, and a list of songs with artist, duration and
+number, each with a star, a button to look it up on YouTube and a button to add it to the queue"></td>
+<td width="33%"><img src="../images/remote-phone-queue.png" alt="The Queue tab on an iPhone: the song
+that is playing, then six songs by place, title, artist and singer, each with about how long until it
+starts"></td>
+<td width="33%"><img src="../images/remote-phone-now.png" alt="The Now tab on an iPhone: the song, the
+singer it was queued for, a progress bar, buttons for key and tempo, a music volume slider and a
+guide melody switch"></td>
+</tr>
+<tr>
+<td><sub><b>Find a song</b> by its title, its artist or its number, and press <b>+</b> to add it to the
+queue.</sub></td>
+<td><sub><b>Who is next</b>, and about how long until each song starts.</sub></td>
+<td><sub><b>The song that is playing</b>, with its key, tempo, music volume and guide
+melody.</sub></td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td width="33%"><img src="../images/remote-phone-favorites.png" alt="The favorites folder Friday night
+on an iPhone, with eight songs. Each one has a button to take it out of the folder"></td>
+<td width="33%"><img src="../images/remote-phone-share.png" alt="Sharing a favorites folder on an
+iPhone: a QR code for the other device to read, and a button for a device that cannot scan it"></td>
+</tr>
+<tr>
+<td><sub><b>Keep favorites in folders.</b> They are on your device, so you can open them with the
+machine turned off.</sub></td>
+<td><sub><b>Share a folder</b> with another device by QR code.</sub></td>
+</tr>
+</table>
+
+**The app uses each system's own controls**, and it follows the system's light or dark setting.
+
+**The app asks for access to your network the first time it starts.** Allow it, or the app cannot find
+or reach the machine. An iPhone, an iPad and a Mac call this permission *Local Network*. Android 17
+calls it *Nearby devices*, and older versions of Android do not ask.
+
+**On a tablet or a Mac, the tabs are in a sidebar.** A bar along the bottom shows the song that is
+playing on every screen. Press the arrow in the bar for the key, the tempo, the volume and the guide
+melody.
+
 <p align="center">
-<img src="../images/remote-offline.png" width="33%"
-     alt="The offline remote showing its song list, with a favorites mode, an A to Z picker, and a
-star beside each song for filing it as a favorite">
-<br><sub><b>The offline remote</b>, with its favorites mode and its A–Z picker.</sub>
+<img src="../images/remote-ipad.png" width="80%"
+     alt="KM Remote on an iPad: a sidebar with songs, artists, favorites, now, queue and setup, the song
+list beside it, and a bar along the bottom with the song that is playing">
+<br><sub><b>KM Remote on an iPad.</b> An Android tablet has the same sidebar and player bar.</sub>
 </p>
 
-It has its own download for every platform it runs on. See [Installing](installing.md).
+<p align="center">
+<img src="../images/remote-mac.png" width="80%"
+     alt="KM Remote on a Mac: a sidebar with songs,
+artists, favorites, now, queue and setup, the song list with a star and a button to add each song to
+the queue, and a bar along the bottom with the song that is playing">
+<br><sub><b>KM Remote on a Mac</b>, with the sidebar and the player bar.</sub>
+</p>
+
+**On a Mac, every command is in the menu bar with its shortcut.** For example, `⌘1` to `⌘6` open the
+screens, `⌘F` searches, and `⌘↩` adds the selected song to the queue. The **Setup** tab is the
+Settings window, `⌘,`.
+
+**To change the order of the queue, press ⋯ on the Queue tab.** Each song then shows buttons to move it
+and remove it. You can also drag a song to its place, and on a phone or tablet swipe it to remove it.
+The ⋯ is there only when your device may change the queue.
+
+**An update keeps your favorites, the song list and the machine you use.** It also keeps your name, the
+access code and the language.
+
+### On Windows and Linux
+
+<p align="center">
+<img src="../images/remote-offline.png" width="33%"
+     alt="The offline remote on Windows or Linux showing its song list, with a favorites mode, an A to Z
+picker, and a star beside each song for filing it as a favorite">
+<br><sub><b>KM Remote on Windows and Linux</b>, with its favorites mode and its A–Z picker.</sub>
+</p>
+
+KM Remote opens in a window on Windows and in the browser on Linux. You can also start it from a
+terminal with `km-remote`. It has the same functions, with these differences:
+
+| | Android, iPhone, iPad and Mac | Windows and Linux |
+|---|---|---|
+| Colors | Light or dark, as the system is set | Always light |
+| A wide window | A sidebar and a player bar | One column, as on a phone |
+| While the machine is off | The buttons that need the machine are gray, and the **Now** and **Queue** tabs say that it is not reachable | The buttons show an error when you press them, and the two tabs keep the last song and queue |
+| Changing the order of the queue | Buttons or dragging | Buttons |
+| Hiding a song package from your list | Not available | **Packages**, at the top of the **Setup** tab, when the machine has more than one package |
+
+**Your favorites can move between all of them.** Share a folder by QR code, or use **Backup** on the
+**Setup** tab to save all your folders to a file. Then restore the file on the other device.

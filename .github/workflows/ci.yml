@@ -18,17 +18,25 @@ run-name: >-
 # | Job       | Runs on                         | Checks                                              |
 # |-----------|---------------------------------|-----------------------------------------------------|
 # | guards    | ubuntu                          | every text check `task check` runs, shellcheck, fmt |
-# | linux     | debian:13, the appliance's base | `cargo km-lint`, `cargo km-test`: the video build   |
+# | linux     | debian:13, the appliance's base | `cargo km-lint`, `cargo km-test`: the video build;  |
+# |           |                                 | and `km-remote-core` without its web pages          |
 # | desktop   | windows, macos                  | the `-no-video` twins                               |
-# | android   | ubuntu, the NDK                 | the machine's and the remote's native halves, arm64 |
+# | android   | ubuntu, the NDK                 | the machine's native half, arm64                    |
+# | android-native | ubuntu, the NDK            | the native remote's app, arm64, its unit tests,     |
+# |           |                                 | lint and bindings                                   |
+# | android-web | ubuntu, the NDK               | the web-based remote's app, arm64                   |
+# | apple     | macos                           | the native remote's two apps, for the simulator and |
+# |           |                                 | for macOS, the tests of the macOS one, and the      |
+# |           |                                 | setup package that installs it                      |
 # | assets    | ubuntu                          | `tools/cmd/assets`, the second workspace            |
 # | supply-chain | ubuntu                       | `cargo deny` over both lockfiles                    |
 #
 # Linux carries the video build because Debian 13 is the ffmpeg the appliance links, and the other
 # two platforms find ffmpeg through a download that `tools/setup/fetch-ffmpeg.sh` owns and that
-# finds nothing the Linux job does not. Android's native halves are built on `master` and on a pull
-# request that touches Android's own files or what every platform reads; its APKs, and iOS, are
-# built by `release.yml`, from a tag.
+# finds nothing the Linux job does not. The machine's Android half is built on `master` and on a pull
+# request that touches Android's own files or what every platform reads. The two remotes' Android apps
+# are built on `master` and on a pull request that touches their own files or what they are built from.
+# The APKs and iOS apps that people install are built by `release.yml`, from a tag.
 
 on:
   push:
@@ -104,6 +112,11 @@ jobs:
       assets: ${{ env.FULL == 'true' || steps.filter.outputs.assets == 'true' && steps.bump.outputs.only != 'true' }}
       deps: ${{ env.FULL == 'true' || steps.filter.outputs.deps == 'true' && steps.bump.outputs.only != 'true' }}
       android: ${{ env.FULL == 'true' || steps.filter.outputs.android == 'true' && steps.bump.outputs.only != 'true' }}
+      # None of the three runs for a release. The push of the same commit to `master` has built them all.
+      # `release.yml` builds the native remote itself, and no release carries the web-based app.
+      android-native: ${{ inputs.ref == '' && (env.FULL == 'true' || steps.filter.outputs.android-native == 'true' && steps.bump.outputs.only != 'true') }}
+      android-web: ${{ inputs.ref == '' && (env.FULL == 'true' || steps.filter.outputs.android-web == 'true' && steps.bump.outputs.only != 'true') }}
+      apple: ${{ inputs.ref == '' && (env.FULL == 'true' || steps.filter.outputs.apple == 'true') }}
     steps:
       # Two commits: on a pull request HEAD is the merge into the base, and `HEAD^1` is the base.
       - uses: actions/checkout@v7
@@ -141,13 +154,22 @@ jobs:
               - '!tools/setup/**'
               - '!Taskfile.yml'
             read:
-              - '{tools/dev/ci-version-bump.sh,tools/dev/km-*/**,tools/port/ndk.sh,tools/port/machine/android/build.sh,tools/port/machine/android/ffmpeg.sh,tools/port/remote/android/build.sh,tools/setup/ffmpeg-pin.sh,tools/dev/remote/**,ports/machine/android/app/src/main/res/xml/**,tools/dist/portable-settings.example.json,tools/platform/linux/apt-deps.sh,tools/platform/linux/grub-appliance-edit.sh,LICENSE-APACHE,LICENSE-MIT}'
+              - '{tools/dev/ci-version-bump.sh,tools/dev/km-*/**,tools/port/ndk.sh,tools/port/gradle.sh,tools/port/apk-pages.sh,tools/port/android-version.gradle,tools/port/machine/android/build.sh,tools/port/machine/android/ffmpeg.sh,tools/setup/ffmpeg-pin.sh,tools/dev/remote/**,ports/machine/android/app/src/main/res/xml/**,tools/dist/portable-settings.example.json,tools/platform/linux/apt-deps.sh,tools/platform/linux/grub-appliance-edit.sh,LICENSE-APACHE,LICENSE-MIT}'
             deps:
-              - '{**/Cargo.toml,**/Cargo.lock,deny.toml,.cargo/**,**/*LICENSE*,crates/platform/km-licenses/**,tools/dev/licenses.py,tools/setup/ffmpeg-pin.sh,rust-toolchain.toml,.github/workflows/ci.yml}'
+              - '{**/Cargo.toml,**/Cargo.lock,deny.toml,.cargo/**,**/*LICENSE*,crates/platform/km-licenses/**,ports/remote/android/libraries.txt,ports/remote/apple/project.yml,tools/dev/licenses.py,tools/setup/ffmpeg-pin.sh,rust-toolchain.toml,.github/workflows/ci.yml}'
             assets:
               - '{tools/cmd/assets/**,rust-toolchain.toml,.github/workflows/ci.yml}'
             android:
-              - '{crates/**/*android*,crates/**/android/**,ports/*/android/app/build.gradle,tools/port/ndk.sh,tools/port/*/android/build.sh,tools/port/machine/android/ffmpeg.sh,tools/setup/ffmpeg-pin.sh,**/Cargo.toml,**/Cargo.lock,rust-toolchain.toml,.github/workflows/ci.yml}'
+              - '{crates/**/*android*,crates/**/android/**,ports/machine/android/app/build.gradle,tools/port/ndk.sh,tools/port/gradle.sh,tools/port/apk-pages.sh,tools/port/android-version.gradle,tools/port/machine/android/build.sh,tools/port/machine/android/ffmpeg.sh,tools/setup/ffmpeg-pin.sh,**/Cargo.toml,**/Cargo.lock,rust-toolchain.toml,.github/workflows/ci.yml}'
+            android-native:
+              - '{ports/remote/android/**,ports/remote-web/android/app/src/main/res/mipmap-*/**,crates/remote/km-remote-native/**,crates/remote/km-remote-flows/**,crates/remote/km-remote-core/**,crates/platform/km-licenses/**,crates/platform/km-updates/**,tools/port/remote/common.sh,tools/port/remote/android/**,tools/port/ndk.sh,tools/port/gradle.sh,tools/port/apk-pages.sh,tools/port/android-version.gradle,Cargo.toml,Cargo.lock,rust-toolchain.toml,.github/workflows/ci.yml}'
+              - '!**/*.md'
+            android-web:
+              - '{ports/remote-web/android/**,tools/port/remote-web/android/**,crates/remote/km-remote-web-android/**,crates/remote/km-remote-web-host/**,crates/remote/km-remote-core/**,tools/port/ndk.sh,tools/port/gradle.sh,tools/port/android-version.gradle,tools/port/libc_n.map,Cargo.toml,Cargo.lock,rust-toolchain.toml,.github/workflows/ci.yml}'
+              - '!**/*.md'
+            apple:
+              - '{ports/remote/apple/**,ports/remote-web/ios/KaraokeRemoteWeb/Assets.xcassets/**,icon/km-remote.icns,crates/remote/km-remote-native/**,crates/remote/km-remote-flows/**,crates/remote/km-remote-core/**,crates/platform/km-licenses/**,crates/platform/km-updates/**,tools/port/remote/common.sh,tools/port/remote/apple/build.sh,tools/port/remote/apple/core.sh,tools/port/remote/apple/mac-test.sh,tools/platform/macos/pkg/**,tools/platform/macos/pkg-remote/**,tools/platform/macos/pkg.sh,tools/platform/macos/remote-app.sh,tools/platform/macos/installer-remote.sh,tools/platform/macos/installer-test.sh,tools/platform/macos/released-*.txt,tools/platform/macos/uninstall.sh,tools/platform/macos/uninstall-remote.sh,tools/platform/macos/uninstall-remote.command,tools/dist/common.sh,rust-toolchain.toml,.github/workflows/ci.yml}'
+              - '!**/*.md'
 
       # Skipped when `read` moved: a change to this script, or to anything a build reads from a
       # skipped area, builds whatever else it carries. The file list is JSON, never interpolated.
@@ -191,7 +213,13 @@ jobs:
           bash tools/dev/check-cargo-config.sh
           bash tools/dev/labels.sh check
           bash tools/dev/check-ci-paths.sh
+          bash tools/dev/check-native-words.sh
           bash tools/dist/changelog.sh check
+
+      # The native remote's icons and colors, which Xcode and Gradle read from committed files. The
+      # program has no dependency, so this builds one small crate and nothing else.
+      - name: The native remote's icons and colors
+        run: cargo --locked km-native-assets --check
 
       # `-S error` is clean. `warning` adds SC2034 "appears unused" throughout the sourced libraries
       # -- `features.sh`, `common.sh` -- whose variables the caller reads.
@@ -248,6 +276,10 @@ jobs:
       # No separate build: `clippy --all-targets` type-checks every target and `cargo test` links them.
       - run: cargo --locked km-lint
       - run: cargo --locked km-test
+      # The remote's library as a native app links it. The two above cannot build it: a workspace
+      # build turns on `pages`, because the web-based remote's hosts ask for it.
+      - run: cargo --locked km-lint-no-pages
+      - run: cargo --locked km-test-no-pages
 
   desktop:
     needs: changes
@@ -275,10 +307,11 @@ jobs:
   # workspace means excluded from every other job here. Pure Rust with none of the main workspace's
   # C dependencies, so Ubuntu and no apt step. Its tests drive the providers against `wiremock`
   # and never touch the network. Formatting is in `guards`.
-  # **Android's native halves, for arm64, in debug.** Code only Android compiles hides behind
+  # **The machine's native half for Android, for arm64, in debug.** Code only Android compiles hides behind
   # `cfg(target_os = "android")`, so no other job sees it, and a dependency it alone names can go
-  # missing unnoticed: 1.30.0's release build was the first to find `jni` gone. The APKs are left to
-  # `release.yml`, because Gradle needs the staged assets, and the Java side has its own guard.
+  # missing unnoticed: 1.30.0's release build was the first to find `jni` gone. The APK is left to
+  # `release.yml`, because Gradle needs the staged assets, and the Java side has its own guard. The two
+  # remotes need no assets, so the two jobs below build their APKs.
   #
   # On a pull request it runs when Android's own files move, or what every platform reads: a
   # manifest, a lockfile, the toolchain or this workflow. `master` builds it on every push.
@@ -325,7 +358,140 @@ jobs:
       - run: bash tools/port/machine/android/ffmpeg.sh arm64-v8a
 
       - run: bash tools/port/machine/android/build.sh --arm64-only
+
+  # **The native remote's app for Android**: compiled for arm64, with its unit tests and lint. The tests
+  # that need a device are compiled and never run, because an emulator takes longer than all the rest.
+  #
+  # Beside `android` and not in it: that job compiles ffmpeg and the machine first, and this app needs
+  # neither. A pull request runs it for the app's own files, the three crates that it calls and the
+  # scripts.
+  android-native:
+    needs: changes
+    if: needs.changes.outputs.android-native == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+
+      # The NDK as in `android`. Compose asks for a newer platform than the other two apps do.
+      - name: NDK and platform
+        run: |
+          ndk="$(sed -n 's/.*ndkVersion = "\([^"]*\)".*/\1/p' ports/remote/android/app/build.gradle.kts)"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$ndk" "platforms;android-37.0" > /dev/null
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$ndk" >> "$GITHUB_ENV"
+
+      - name: Rust
+        run: |
+          rustup toolchain install --no-self-update
+          rustup target add aarch64-linux-android
+          cargo install cargo-ndk --locked
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: android-native
+          save-if: ${{ github.ref == 'refs/heads/master' }}
+
+      # Gradle takes a JDK 17 or 21, and the runner's own is newer. `release.yml` uses the same one.
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+
       - run: bash tools/port/remote/android/build.sh --arm64-only
+      - run: >-
+          bash tools/port/gradle.sh ports/remote/android -Pabis=arm64-v8a
+          testDebugUnitTest lintDebug assembleDebugAndroidTest
+
+      # The bindings, called from Kotlin on the runner itself. Here and not in `linux`, whose container
+      # has no JDK and no Gradle. This runner has both.
+      - run: bash tools/port/remote/android/test.sh
+
+  # **The web-based remote's app for Android, for arm64, in debug.** No release carries it, so nothing but
+  # this job finds that it no longer builds.
+  #
+  # A pull request runs it for the app's own files, its two crates, `km-remote-core` that they call, and
+  # the manifest, lockfile and scripts that it is built with. The crates below `km-remote-core` have no code
+  # for Android, so the jobs for the desktop check them.
+  android-web:
+    needs: changes
+    if: needs.changes.outputs.android-web == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: NDK and platform
+        run: |
+          ndk="$(sed -n "s/.*ndkVersion = '\([^']*\)'.*/\1/p" ports/remote-web/android/app/build.gradle)"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$ndk" "platforms;android-36" > /dev/null
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$ndk" >> "$GITHUB_ENV"
+
+      - name: Rust
+        run: |
+          rustup toolchain install --no-self-update
+          rustup target add aarch64-linux-android
+          cargo install cargo-ndk --locked
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: android-web
+          save-if: ${{ github.ref == 'refs/heads/master' }}
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - run: bash tools/port/remote-web/android/build.sh --arm64-only
+      - run: bash tools/port/remote-web/android/stage.sh --arm64-only
+      - run: bash tools/port/gradle.sh ports/remote-web/android assembleDebug
+
+  # **The native remote's two apps, compiled for the simulator and for macOS.** Their Swift is in no
+  # other job: a call of the Rust core that changed its shape is found here. The Mac app's tests run
+  # too, and they hold the unit tests that both apps share. The iOS app's own tests start a simulator,
+  # and that costs more time than the build.
+  #
+  # **The two macOS setup packages carry that Mac app**, so the small one is built here too, signed ad hoc:
+  # the app in release, its entitlements and its hardened runtime, and what the package holds. The
+  # package of every product needs every product, so `release.yml` alone builds it; what it does to an
+  # older installation is in `installer-test.sh`, which needs none.
+  #
+  # A pull request runs it for that app's own files, the three crates that it calls, and the scripts. A
+  # manifest or a lockfile alone does not start it, because a Mac's minute is the expensive one:
+  # `master` builds it on every push. The Xcode is the runner image's own, as for `desktop`.
+  apple:
+    needs: changes
+    if: needs.changes.outputs.apple == 'true'
+    runs-on: macos-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+      - name: Tools
+        run: |
+          rustup toolchain install --no-self-update
+          rustup target add aarch64-apple-ios-sim aarch64-apple-darwin
+          brew install xcodegen
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: apple
+          save-if: ${{ github.ref == 'refs/heads/master' }}
+      - run: bash tools/port/remote/apple/build.sh --sim-only
+      - run: bash tools/port/remote/apple/mac-test.sh --no-machine
+      - run: bash tools/platform/macos/installer-test.sh
+      - run: bash tools/platform/macos/installer-remote.sh
+      # The errors alone are in the log above. This is the whole of what Xcode said.
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: apple-xcodebuild
+          path: ports/remote/apple/build/*.log
+          if-no-files-found: ignore
 
   assets:
     needs: changes
@@ -386,7 +552,7 @@ jobs:
   ci-ok:
     name: CI ok
     if: always()
-    needs: [changes, guards, linux, desktop, android, assets, supply-chain]
+    needs: [changes, guards, linux, desktop, android, android-native, android-web, apple, assets, supply-chain]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

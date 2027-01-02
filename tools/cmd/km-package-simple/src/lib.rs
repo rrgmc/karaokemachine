@@ -9,7 +9,7 @@
 //! this crate adds is a page to change the description on, and the division into volumes past 999
 //! songs.
 //!
-//! It is a **library with two binaries hanging off it**, in the arrangement `km-remote` and
+//! It is a **library with two binaries hanging off it**, in the arrangement `km-remote-web` and
 //! `km-package-builder` use: `#![windows_subsystem]` belongs to a binary's root, and the two builds
 //! disagree about it.
 //!

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What another app may be handed: the backup file, and nothing else of this app's data. -->
+<paths>
+    <cache-path
+        name="backup"
+        path="backup/" />
+</paths>

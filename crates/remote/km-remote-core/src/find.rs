@@ -35,7 +35,7 @@ pub use km_api::discover::normalize;
 ///
 /// **Blocking rather than `async`**, also deliberately. `mdns-sd` is a `recv_timeout` loop and a JNI
 /// implementation has to attach a thread anyway, so an `async fn` here would be a wrapper around a
-/// blocking call wearing an async hat. [`crate::Server::open`] calls this under
+/// blocking call wearing an async hat. [`crate::Core::open`] calls this under
 /// `tokio::task::spawn_blocking`, which is a fix as much as an accommodation: the binary this crate
 /// came out of called it straight from `#[tokio::main]`, so a browse for a television that is
 /// switched off stalled the whole runtime for a second and a half.
@@ -470,7 +470,7 @@ where
 ///
 /// A 200 whose body parses as a `km_api::discover::Discovery` **naming this application**. Not an
 /// open port, and not merely valid JSON: a home network has routers, printers and set-top boxes on
-/// it, and the cost of believing one of them is not a retry but a memory — `Server::machine_watch`
+/// it, and the cost of believing one of them is not a retry but a memory — `Core::machine_watch`
 /// writes an address down as soon as it reports online, and [`locate`] then prefers what was
 /// remembered over looking again. A false positive is a remote that opens on a printer every
 /// morning.
@@ -542,7 +542,7 @@ impl Locator for Sweep {
 
         // `try_current` rather than `current`: a `Sweep` built by a host with no runtime, or in a
         // test, should answer "nothing found" rather than panicking. Blocking here is correct —
-        // `Server::open` calls a locator inside `spawn_blocking`, and a blocking-pool thread holds
+        // `Core::open` calls a locator inside `spawn_blocking`, and a blocking-pool thread holds
         // the runtime's handle without being marked as an async context.
         let Ok(handle) = tokio::runtime::Handle::try_current() else {
             tracing::debug!("no runtime on this thread; a sweep cannot run from here");
@@ -701,9 +701,9 @@ pub const BROWSE_TIMEOUT: Duration = Duration::from_millis(1500);
 ///
 /// **Gated, where [`BROWSE_TIMEOUT`] above needs no gate**, and the difference is only that this one
 /// is private: its single use is inside `impl Locator for Mdns`, so a build with `mdns` off — which
-/// is what `km-remote-ios` asks for, since Apple grants multicast only after a manual review — has
-/// a constant nothing reads and says so. Nothing on CI compiles that combination, and `task check`
-/// lints the desktop feature set where `mdns` is on, so the warning appears only in the iOS build.
+/// is what `km-remote-web-ios` asks for, since Apple grants multicast only after a manual review — has
+/// a constant nothing reads and says so. `cargo km-lint-no-pages` is what compiles that combination
+/// on CI.
 #[cfg(feature = "mdns")]
 const LOOK_POLL: Duration = Duration::from_millis(25);
 
@@ -767,7 +767,7 @@ pub fn write_known(dir: &Path, record: &Known) {
 /// one either.** The remembered address is preferred because opening instantly beats opening in a
 /// second and a half, and it is not verified here — checking would mean a request, and the event
 /// stream is about to make one anyway. What that reasoning used to miss is that a stale address was
-/// then never replaced; [`Radar`](crate::find::Radar) and `Server::machine_watch` are the other half, looking in
+/// then never replaced; [`Radar`](crate::find::Radar) and `Core::machine_watch` are the other half, looking in
 /// the background rather than making this function slower.
 ///
 /// The third rung reads the registry rather than starting a browse, so a watcher that has been

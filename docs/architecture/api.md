@@ -730,9 +730,9 @@ says so. See
 
 **The kind is in the code rather than beside it**, because a sentence the machine composed cannot be
 taken apart again. `article_name()` bakes English's article agreement in, and Portuguese needs its
-own. `km-remote-pages` strips the suffix to find the message family. It reads the code again to pick
+own. `km-remote-flows` strips the suffix to find the message family. It reads the code again to pick
 the Fluent variant.
 
-**The two vocabularies are not one dependency.** The machine links the pages, so the codes are spelled
+**The two vocabularies are not one dependency.** The machine links `km-remote-flows`, so the codes are spelled
 on both sides. `every_refusal_this_machine_sends_is_a_sentence_the_remote_has`, in `karaokemachine`,
 is the one place where both spellings can be seen at once. It is what stops them drifting.

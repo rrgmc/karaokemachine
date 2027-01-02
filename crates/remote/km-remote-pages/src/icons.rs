@@ -11,6 +11,9 @@
 //! Each carries its name as a second class, which is how a test finds one in a page. **An icon has no
 //! accessible name**: the button around it needs a label or an `aria-label`.
 //!
+//! **The native remote draws these too.** `cargo km-native-assets` turns this file into its icons, and
+//! `task check` fails until that has run after a change here.
+//!
 //! The set follows the owner's Go remote, which drew most of these first.
 
 /// One icon: the name in its class, and what is drawn inside the 24-unit box.
@@ -29,6 +32,12 @@ macro_rules! icon {
 pub const PLUS: &str = icon!("plus", r#"<path d="M12 5v14M5 12h14"/>"#);
 pub const MINUS: &str = icon!("minus", r#"<path d="M5 12h14"/>"#);
 pub const CLOSE: &str = icon!("close", r#"<path d="M6 6l12 12M18 6L6 18"/>"#);
+/// Something failed.
+#[expect(dead_code, reason = "only the native remote draws it")]
+pub const ALERT: &str = icon!(
+    "alert",
+    r#"<path d="M12 4L21.5 20h-19zM12 10v4.5M12 17.2v.1"/>"#
+);
 pub const CHECK: &str = icon!("check", r#"<path d="M5 12.5l4.5 4.5L19 7.5"/>"#);
 pub const UP: &str = icon!("up", r#"<path d="M12 19V5M6 11l6-6 6 6"/>"#);
 pub const DOWN: &str = icon!("down", r#"<path d="M12 5v14M6 13l6 6 6-6"/>"#);
@@ -121,3 +130,7 @@ pub const DOWNLOAD: &str = icon!("download", r#"<path d="M12 4v11M7 10.5l5 5 5-5
 pub const UPLOAD: &str = icon!("upload", r#"<path d="M12 15V4M7 8.5l5-5 5 5M5 20h14"/>"#);
 pub const SEND: &str = icon!("send", r#"<path d="M7 17L17 7M8.5 7H17v8.5"/>"#);
 pub const RECEIVE: &str = icon!("receive", r#"<path d="M17 7L7 17M15.5 17H7V8.5"/>"#);
+
+/// The YouTube mark: a badge whose triangle is a hole, so it takes the button's color too. It is
+/// wider than it is high, so it has a box and a class of its own, and nothing strokes it.
+pub const YOUTUBE: &str = r#"<svg class="yt-icon" viewBox="0 0 24 17" aria-hidden="true" focusable="false"><path fill="currentColor" fill-rule="evenodd" d="M3.4 0h17.2A3.4 3.4 0 0 1 24 3.4v10.2a3.4 3.4 0 0 1-3.4 3.4H3.4A3.4 3.4 0 0 1 0 13.6V3.4A3.4 3.4 0 0 1 3.4 0zm6.4 4.4v8.2l7.1-4.1z"/></svg>"#;
