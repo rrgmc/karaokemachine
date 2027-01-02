@@ -330,10 +330,10 @@ changing these files.
 | both macOS packages | the native app, signed and notarized, with the camera entitlement; the remote is not offered before macOS 14 |
 | Windows setup programs, `.deb`, portable copies | no change for the person |
 
-- [ ] The file names on the release page stay, and CI builds all of them.
+- [x] The file names on the release page stay, and CI builds all of them.
 - [x] The Mac uninstallers also remove what the older version installed.
-- [ ] CI builds the web-based app for Android only when its own files change, and for iOS and the Mac as
-      it does today.
+- [x] CI builds the web-based app for Android only when its own files change, or what it is built from, and
+      for iOS and the Mac as it does today.
 
 #### 10e. Update tests
 
