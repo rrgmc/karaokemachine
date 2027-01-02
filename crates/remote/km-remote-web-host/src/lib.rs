@@ -1,4 +1,4 @@
-//! Driving the offline remote's server from a host that is not a `main`.
+//! Driving the web-based remote's server from a host that is not a `main`.
 //!
 //! **The whole crate compiles and is tested on every platform**, which is the point of it existing
 //! apart from any one shell. Everything here is the part that is easy to get wrong — an idempotent

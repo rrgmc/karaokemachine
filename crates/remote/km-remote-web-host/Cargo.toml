@@ -6,7 +6,7 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 publish.workspace = true
-description = "Starting, stopping and reporting on the offline remote's server, for a host that has no main."
+description = "Starting, stopping and reporting on the web-based remote's server, for a host that has no main."
 
 # An ordinary library, and deliberately not a `cdylib` or a `staticlib`. Those are the shells'
 # business: this crate is what both of them link, and what `cargo test` runs on the machine doing

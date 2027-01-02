@@ -6,7 +6,7 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 publish.workspace = true
-description = "The offline remote as an iOS application: a WKWebView over the server in the same process."
+description = "The web-based remote as an iOS application: a WKWebView over the server in the same process."
 
 # **`staticlib`, where the Android shell is a `cdylib`** -- and that is the platform talking rather
 # than a preference. iOS forbids `fork` and `exec` from a sandboxed app and will not load an

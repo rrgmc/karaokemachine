@@ -1,4 +1,4 @@
-//! The offline remote as an iOS application.
+//! The web-based remote as an iOS application.
 //!
 //! A `staticlib` linked into the app binary, holding the same `km-remote-core` server the desktop
 //! shell runs. The view controller is a `WKWebView` on `http://127.0.0.1:<port>/` and nothing else:

@@ -1,4 +1,4 @@
-//! The offline remote as an Android application.
+//! The web-based remote as an Android application.
 //!
 //! A `cdylib` the APK loads with `System.loadLibrary`, holding the same `km-remote-core` server the
 //! desktop shell runs. The Activity is a `WebView` on `http://127.0.0.1:<port>/` and nothing else:

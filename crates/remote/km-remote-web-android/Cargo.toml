@@ -6,7 +6,7 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 publish.workspace = true
-description = "The offline remote as an Android application: a WebView over the server in the same process."
+description = "The web-based remote as an Android application: a WebView over the server in the same process."
 
 # **`cdylib` and nothing else**, which is the difference between this and `km-app`. That crate is
 # `["lib", "cdylib"]` because a desktop binary links the same library the APK loads; here there is no
