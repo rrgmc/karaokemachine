@@ -8,11 +8,14 @@
 #   tools/port/remote/android/app-test.sh --only <class> [avd...] # one class of the tests
 #   tools/port/remote/android/app-test.sh --pictures <folder> [avd...]
 #                                                       # a picture of each screen in each look instead
+#   tools/port/remote/android/app-test.sh --published <folder> [avd...]
+#                                                       # the pictures for Google Play instead
 #
 # It compiles the Kotlin and not the Rust core, so run core.sh first. The machine is `km-api`'s double on
 # a loopback port, or the one that MACHINE names as this computer sees it, such as 127.0.0.1:8251.
 #
-# `--pictures` changes the device's dark mode and text size, and puts both back.
+# `--pictures` changes the device's dark mode and text size, and puts both back. `--published` also sets the
+# size of the screen and what the status bar shows, and puts them back. tools/port/remote/pictures.sh runs it.
 
 set -euo pipefail
 
@@ -27,6 +30,7 @@ DIST_SCRIPT='app-test'
 PORT=ports/remote/android
 TESTS="$APP"
 pictures=""
+published=""
 only=""
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -34,6 +38,13 @@ while [ $# -gt 0 ]; do
       [ $# -gt 1 ] || { echo "$DIST_SCRIPT: --pictures needs a folder" >&2; exit 2; }
       mkdir -p "$2"
       pictures="$(cd "$2" && pwd)"
+      shift
+      ;;
+    --published)
+      [ $# -gt 1 ] || { echo "$DIST_SCRIPT: --published needs a folder" >&2; exit 2; }
+      mkdir -p "$2"
+      pictures="$(cd "$2" && pwd)"
+      published=1
       shift
       ;;
     --only)
@@ -56,7 +67,9 @@ dist_step "building the app and its tests"
 bash tools/port/gradle.sh "$PORT" --quiet assembleDebug assembleDebugAndroidTest -Pabis=arm64-v8a
 
 NATIVE_MACHINE_PID=""
-[ -n "${MACHINE:-}" ] || native_test_machine "$PORT/app/build/machine.log" 300 # several pages
+songs=300 # several pages
+[ -z "$published" ] || songs=evening
+[ -n "${MACHINE:-}" ] || native_test_machine "$PORT/app/build/machine.log" "$songs"
 trap '[ -z "$NATIVE_MACHINE_PID" ] || kill "$NATIVE_MACHINE_PID" 2>/dev/null || true; stop_device' EXIT
 
 # Runs tests, and shows what failed.
@@ -87,7 +100,7 @@ run_tests() { # <name> [adb option...]
   shift
   dist_step "testing the app on $name"
   prepare "$@"
-  if [ -n "$only" ]; then what=(-e class "$only"); else what=(-e notClass "$TESTS.app.ScreenPictures"); fi
+  if [ -n "$only" ]; then what=(-e class "$only"); else what=(-e notClass "$TESTS.app.ScreenPictures,$TESTS.app.PublishedPictures"); fi
   instrument "$log" "$@" -- "${what[@]}"
   grep '^OK (' "$log"
 }
@@ -112,15 +125,59 @@ take_pictures() { # <name> [adb option...]
   else
     "$ADB" "$@" shell settings put system font_scale "$scale"
   fi
+  fetch_pictures "$name" "$@"
+  return "$status"
+}
+
+fetch_pictures() { # <name> [adb option...]
+  local name="$1"
+  shift
   mkdir -p "$pictures/$name"
   "$ADB" "$@" exec-out "run-as $APP tar -c -C files/screens ." | tar -x -C "$pictures/$name"
   "$ADB" "$@" shell "run-as $APP rm -rf files/screens"
   find "$pictures/$name" -name '*.png' | wc -l | xargs printf '  %s pictures\n'
+}
+
+status_bar() { # <command and its values> [adb option...]
+  local what="$1"
+  shift
+  "$ADB" "$@" shell am broadcast -a com.android.systemui.demo -e command $what >/dev/null
+}
+
+# The pictures that are published: in light and in English, at a size that Google Play takes, with a status
+# bar that shows a full battery and no notice. A phone is 1080 by 2160 pixels, and a tablet 2560 by 1440.
+take_published() { # <name> [adb option...]
+  local name="$1" night size status=0
+  shift
+  dist_step "taking the published pictures on $name"
+  prepare "$@"
+  night="$("$ADB" "$@" shell cmd uimode night | tr -d '\r' | sed 's/.*: *//')"
+  size="$("$ADB" "$@" shell wm size | sed -n 's/^Physical size: //p' | tr -d '\r')"
+  if [ "${size%x*}" -gt "${size#*x}" ]; then size=2560x1440; else size=1080x2160; fi
+  "$ADB" "$@" shell wm size "$size"
+  "$ADB" "$@" shell cmd uimode night no >/dev/null
+  "$ADB" "$@" shell settings put global sysui_demo_allowed 1
+  status_bar enter "$@"
+  status_bar 'clock -e hhmm 0941' "$@"
+  # The demo mode's own way to hide the notices leaves them on Android 17. No mobile network is asked for, so
+  # none is drawn.
+  "$ADB" "$@" shell cmd statusbar send-disable-flag notification-icons
+  status_bar 'battery -e level 100 -e plugged false' "$@"
+  status_bar 'network -e wifi show -e level 4 -e fully true' "$@"
+  sleep 3 # The system draws the new size.
+  instrument "$PORT/app/build/published-$name.log" "$@" -- -e class "$TESTS.app.PublishedPictures" || status=1
+  status_bar exit "$@"
+  "$ADB" "$@" shell cmd statusbar send-disable-flag none
+  "$ADB" "$@" shell settings delete global sysui_demo_allowed >/dev/null
+  "$ADB" "$@" shell cmd uimode night "$night" >/dev/null
+  "$ADB" "$@" shell wm size reset
+  fetch_pictures "$name" "$@"
   return "$status"
 }
 
 work=run_tests
 [ -z "$pictures" ] || work=take_pictures
+[ -z "$published" ] || work=take_published
 if [ $# -eq 0 ]; then
   "$work" device
   exit
