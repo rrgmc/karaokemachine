@@ -9,7 +9,7 @@
 # the caller's shell.
 #
 # **This exists because `--all-features` is wrong on Linux and cannot be made right.** It turns on
-# `km-package-builder/desktop` **and, since M21, `km-remote/desktop`** -- both of which pull in
+# `km-package-builder/desktop` **and, since M21, `km-remote-web/desktop`** -- both of which pull in
 # `wry`, which links libwebkit2gtk at load time -- and `tools/platform/linux/apt-deps.sh` deliberately does
 # not install that, because a Linux build of either tool never has a window. That is a standing
 # decision (`The package builder's window` and `The remote's window, and its portable core` in
@@ -73,7 +73,7 @@ KM_FEATURES_VIDEO="$KM_FEATURES,km-video/ffmpeg,km-stream/ffmpeg,karaokemachine/
 # an HTTP server of its own.
 #
 # **It takes `-p km-remote-core` and not `--workspace`.** Cargo joins the features that every member of
-# a workspace asks for, and the hosts of the current remote ask for `pages`, so the lists above always
+# a workspace asks for, and the hosts of the web-based remote ask for `pages`, so the lists above always
 # build it. `sweep` is the search for machines that iOS uses, and nothing else here turns it on
 # without `mdns` beside it.
 #
@@ -135,8 +135,8 @@ KM_FEATURES_WEBOS="video,webos"
 # **Empty is a statement, which is why both are written down.** Each builds
 # as `-p km-remote-<platform> --lib` and takes no feature of its own, and the one thing that could
 # plausibly belong here -- how that shell looks for a machine -- is named in its own manifest
-# instead: `km-remote-android` takes `km-remote-core` with `mdns` and
-# `km-remote-ios` with `sweep`, each beside `pages`, because the workspace entry turns that crate's
+# instead: `km-remote-web-android` takes `km-remote-core` with `mdns` and
+# `km-remote-web-ios` with `sweep`, each beside `pages`, because the workspace entry turns that crate's
 # default off so every host has to say. Repeating either here would be a second spelling of a
 # decision that already has one, which is exactly the drift this file exists to prevent.
 #
@@ -146,5 +146,5 @@ KM_FEATURES_WEBOS="video,webos"
 # No `.cargo/config.toml` alias mirrors either, for the reason given above: a cargo alias cannot
 # express `cargo ndk`, and the iOS build needs an `IPHONEOS_DEPLOYMENT_TARGET` and a `--target` per
 # slice that an alias cannot carry.
-KM_FEATURES_ANDROID_REMOTE=""
-KM_FEATURES_IOS_REMOTE=""
+KM_FEATURES_ANDROID_REMOTE_WEB=""
+KM_FEATURES_IOS_REMOTE_WEB=""

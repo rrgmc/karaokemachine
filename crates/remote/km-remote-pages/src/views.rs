@@ -286,7 +286,7 @@ pub struct Chrome {
     /// Which build is serving this page, for the line at the foot of the Setup tab.
     ///
     /// **The version of the process, not of the catalog it is showing.** These pages are mounted by
-    /// five hosts: in the offline app it is `km-remote`'s build, and on the machine it is the
+    /// five hosts: in the offline app it is `km-remote-web`'s build, and on the machine it is the
     /// machine's. Both are true statements about the thing answering the request, which is what
     /// somebody comparing two surfaces needs — and both are the one repository version anyway, since
     /// every crate here takes `version.workspace = true`.

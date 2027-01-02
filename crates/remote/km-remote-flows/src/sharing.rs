@@ -258,7 +258,7 @@ impl Flows {
     /// the blocking pool.
     ///
     /// **A catalog holding nothing keeps everything, and that case is not academic**: it is a
-    /// `km-remote` that has never reached a machine, which is this app's normal starting state.
+    /// `km-remote-web` that has never reached a machine, which is this app's normal starting state.
     /// Filtering against an empty mirror would discard somebody's whole collection at the exact
     /// moment they were restoring it, and report the loss as a count. The temporary drift is a state
     /// this app already accepts — a favorite is allowed to outlive the package its song came from —

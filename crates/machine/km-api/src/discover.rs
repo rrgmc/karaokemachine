@@ -155,7 +155,7 @@ pub struct Discovery {
     /// that is itself `'static`, so `serde_json::from_str` over a response body somebody just read
     /// off a socket does not compile. It is a bound on the derived impl and not a runtime cost, so
     /// it fails at the call site with a lifetime error that says nothing about the real cause.
-    /// `km-remote` reads this type, so it has to be readable.
+    /// `km-remote-web` reads this type, so it has to be readable.
     pub app: Cow<'static, str>,
     /// The build's version.
     pub version: Cow<'static, str>,

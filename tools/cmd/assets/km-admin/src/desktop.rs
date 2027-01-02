@@ -2,7 +2,7 @@
 //!
 //! **A viewer over the page this program already serves**, and nothing else — there is no second
 //! front end, and the webview loads the same loopback URL a browser would. That is the arrangement
-//! `km-package-builder` and `km-remote` both use, and it is what keeps one set of templates
+//! `km-package-builder` and `km-remote-web` both use, and it is what keeps one set of templates
 //! answering for the window and the browser alike.
 //!
 //! **`tao`'s event loop owns the main thread and its `run` never returns**, which is the whole

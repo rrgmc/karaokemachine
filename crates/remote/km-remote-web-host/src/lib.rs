@@ -8,7 +8,7 @@
 //!
 //! # A crate rather than a module, because there are two mobile shells
 //!
-//! This was `km-remote-android`'s `state.rs` while there was one of them. `km-remote-ios` needs the
+//! This was `km-remote-web-android`'s `state.rs` while there was one of them. `km-remote-web-ios` needs the
 //! identical thing — the same four phases, the same generation counter, the same non-blocking stop
 //! — and the only honest ways to give it that were a second copy or a crate. The same bargain
 //! `sm-androidlog` made when there were two Android applications, and the one
@@ -383,7 +383,7 @@ mod tests {
     /// `#[cfg(test)]` inside `serve` to decide.** `find::Mdns::browse` reaches
     /// `mdns_sd::ServiceDaemon::new()`, which binds `0.0.0.0:5353` and `[::]:5353` on every
     /// interface — so a Windows developer is asked by the Firewall on every relink, the rule it
-    /// writes naming a `deps/km_remote_host-<hash>.exe` whose hash has already changed.
+    /// writes naming a `deps/km_remote_web_host-<hash>.exe` whose hash has already changed.
     fn quiet() -> Arc<dyn Locator> {
         Arc::new(km_remote_core::find::NoLocator)
     }

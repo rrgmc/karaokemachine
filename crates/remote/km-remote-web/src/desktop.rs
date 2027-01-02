@@ -105,9 +105,9 @@ const TRAY_ICON_PNG: &[u8] = include_bytes!("../../../../icon/km-remote-256.png"
 /// **The whole name, not the `KM Remote` an icon says.** A title bar, the macOS app menu and the
 /// tray tooltip — the three things this constant feeds — are each read one at a time and have the
 /// room; the abbreviation is for a Dock and a launcher, where four siblings sit side by side. See
-/// `What the product is called` in docs/decisions/, and `ports/remote/android`'s `app_name` beside
+/// `What the product is called` in docs/decisions/, and `ports/remote-web/android`'s `app_name` beside
 /// `app_name_short`, which is the same split one platform over.
-const TITLE: &str = "KaraokeMachine Remote";
+const TITLE: &str = crate::NAME;
 
 /// The size the window asks for, in logical pixels, before the screen gets a say.
 ///
@@ -478,7 +478,7 @@ fn open_browser(url: &str) {
 fn webview_data_dir() -> Option<std::path::PathBuf> {
     // The qualifier `resolve_data_dir` already uses, so this program has one identity under
     // `directories` rather than two.
-    let dirs = km_dirs::for_app("km-remote")?;
+    let dirs = km_dirs::for_app(crate::FOLDER)?;
     let dir = dirs.cache.join("webview");
 
     // Created here rather than left to WebView2, so that a failure becomes this function's `None`

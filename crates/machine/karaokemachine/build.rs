@@ -33,7 +33,7 @@
 //! `LegalCopyright` is left empty. There is no `authors` field in the workspace to derive one from,
 //! and a copyright line is a claim rather than a build detail — not something to invent here.
 //!
-//! `tools/cmd/km-package-builder/build.rs` and `crates/remote/km-remote/build.rs` are the same script for
+//! `tools/cmd/km-package-builder/build.rs` and `crates/remote/km-remote-web/build.rs` are the same script for
 //! the curation tool and the offline remote. Each attaches a **different** icon — the same
 //! microphone in the theme's accent blue and its second accent green rather than this one's amber,
 //! because all three are run side by side on one desktop and an identical icon there is an icon

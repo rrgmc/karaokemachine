@@ -10,7 +10,7 @@
 //! without breaking a client that expected an array.
 //!
 //! **Every type here derives both halves of serde**, whichever direction it actually travels in.
-//! That is not symmetry for its own sake: `km-remote` is a client of this API written in this
+//! That is not symmetry for its own sake: `km-remote-web` is a client of this API written in this
 //! workspace, so it parses the responses this server only ever sends and sends the requests this
 //! server only ever parses. The alternative is a second set of structs describing the same wire
 //! format, free to drift from this file — exactly the failure the first paragraph exists to prevent,

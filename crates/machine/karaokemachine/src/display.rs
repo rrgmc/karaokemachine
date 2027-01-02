@@ -5306,7 +5306,7 @@ fn press(
 /// **Off the display thread, always.** `sm_osopen::open` waits for the child to exit, and both
 /// `xdg-open` consulting a desktop and `cmd /c start` spawning a shell take long enough to drop
 /// frames in the middle of a song. `km-package-builder` wraps the identical call in `spawn_blocking`
-/// and `km-remote` in a thread of its own for exactly this reason; there is no runtime here, so it is
+/// and `km-remote-web` in a thread of its own for exactly this reason; there is no runtime here, so it is
 /// a thread. It is not joined: the press is finished as far as this loop is concerned, and what the
 /// thread has to say comes back through the channel.
 ///

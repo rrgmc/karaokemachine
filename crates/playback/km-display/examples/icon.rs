@@ -85,7 +85,7 @@ const ANDROID_RES: &str = "ports/machine/android/app/src/main/res";
 /// A second Android application, so a second res tree. It gets the same three files per density that
 /// the machine does and nothing else — no `drawable-xhdpi/banner.png`, because a banner is the tile a
 /// television's home row draws and a remote never reaches one.
-const ANDROID_REMOTE_RES: &str = "ports/remote/android/app/src/main/res";
+const ANDROID_REMOTE_RES: &str = "ports/remote-web/android/app/src/main/res";
 
 /// Where the machine's Google Play listing keeps its pictures. Nothing in the APK reads them.
 const PLAY_DIR: &str = "ports/machine/android/play";
@@ -105,7 +105,8 @@ const PLAY_FEATURE: (u32, u32) = (1024, 500);
 /// superellipse mask and resamples one image for every size it needs, so there is no layer split
 /// and no ladder. See the `ios` layout and [`opaque_png`] for the two things that are different
 /// about drawing it.
-const IOS_REMOTE_ASSETS: &str = "ports/remote/ios/KaraokeRemote/Assets.xcassets/AppIcon.appiconset";
+const IOS_REMOTE_ASSETS: &str =
+    "ports/remote-web/ios/KaraokeRemoteWeb/Assets.xcassets/AppIcon.appiconset";
 
 /// Where the *machine's* iOS app icon goes. One file, as the remote's is.
 const IOS_MACHINE_ASSETS: &str =
@@ -1470,7 +1471,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // macOS. The same small/large split as the two above.
     //
-    // `Info.remote.plist` names this file once, in `CFBundleIconFile`, and only once -- unlike the
+    // `Info.remote-web.plist` names this file once, in `CFBundleIconFile`, and only once -- unlike the
     // builder's, which names it three times because it also dresses a document type. The remote
     // declares none.
     let members: Vec<(&[u8; 4], RgbaImage)> = ICNS_MEMBERS

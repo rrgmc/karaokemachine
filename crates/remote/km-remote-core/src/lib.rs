@@ -2,13 +2,13 @@
 //!
 //! Everything the remote *is* — this device's own copy of a machine's catalog, the favorites
 //! collection, and the client for a machine that may be switched off. [`Core`] is all three, open.
-//! Everything the remote *runs as* is somewhere else: `km-remote` is the desktop shell over this
+//! Everything the remote *runs as* is somewhere else: `km-remote-web` is the desktop shell over this
 //! crate, and the Android and iOS applications are two more.
 //!
 //! # With pages, and without
 //!
 //! The `pages` feature, on by default, adds [`Server`]: a [`Core`] with a socket and
-//! `km-remote-pages`' web pages in front of it. The current remote is one of those. A remote with
+//! `km-remote-pages`' web pages in front of it. The web-based remote is one of those. A remote with
 //! native screens opens the [`Core`] by itself, and builds this crate without the feature: then
 //! neither the pages, nor their templates, nor the HTTP server is compiled.
 //!
@@ -497,7 +497,7 @@ impl Core {
     /// are we talking to *now*".
     ///
     /// **Added because both mobile shells got that wrong in the same way**, which is what a shared
-    /// `km-remote-host` made visible: each showed a "no machine found" screen, polled the snapshot
+    /// `km-remote-web-host` made visible: each showed a "no machine found" screen, polled the snapshot
     /// waiting for it to change, and waited for ever while the log showed the remote finding a
     /// machine, mirroring the catalog and connecting. The screen was a dead end on a first run on
     /// a quiet network — the exact case the polling was written to rescue.

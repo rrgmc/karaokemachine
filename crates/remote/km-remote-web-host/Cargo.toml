@@ -1,5 +1,5 @@
 [package]
-name = "km-remote-host"
+name = "km-remote-web-host"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -12,7 +12,7 @@ description = "Starting, stopping and reporting on the offline remote's server, 
 # business: this crate is what both of them link, and what `cargo test` runs on the machine doing
 # the building. It is the whole reason the state machine is tested without a phone in the room.
 [lib]
-name = "km_remote_host"
+name = "km_remote_web_host"
 
 [lints]
 workspace = true

@@ -1,7 +1,7 @@
 //! A window of its own, and an icon in the OS icon bar whether or not there is a window.
 //!
 //! Behind the `desktop` feature, which is on when staging for Windows and macOS and never on
-//! Linux. It is `km-remote`'s `desktop.rs` with the camera and the downloads taken out, and that
+//! Linux. It is `km-remote-web`'s `desktop.rs` with the camera and the downloads taken out, and that
 //! file carries the reasoning at length: why the event loop is not conditional on the window, why
 //! it ends when the server ends, and why the webview falling back to a browser is not a dead end.
 //!

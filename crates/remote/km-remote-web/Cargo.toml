@@ -1,5 +1,5 @@
 [package]
-name = "km-remote"
+name = "km-remote-web"
 description = "Offline karaoke remote: keeps a local copy of the song catalog and controls the machine when it is available"
 version.workspace = true
 edition.workspace = true
@@ -7,7 +7,7 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 publish.workspace = true
-# **Required once there are two binaries**, not a nicety: without it `cargo run -p km-remote`
+# **Required once there are two binaries**, not a nicety: without it `cargo run -p km-remote-web`
 # refuses with "could not determine which binary to run", and CLAUDE.md writes that command five
 # times. Same fix and same reason as `crates/machine/karaokemachine` and `tools/cmd/km-package-builder`. The windowed one
 # is the default because it is the product; the twin is asked for by name.
@@ -19,10 +19,16 @@ workspace = true
 # A library with two binaries hanging off it, because `#![windows_subsystem]` is a property of a
 # binary crate root and the two builds disagree about it. Everything is here; each binary is three
 # lines and a `Shell`.
+#
+# **Its name is `km_remote` and not the crate's**, because the name of a library stands in each line of
+# its log, and in a `RUST_LOG` that somebody wrote.
 [lib]
 name = "km_remote"
 path = "src/lib.rs"
 
+# **Both programs keep the name `km-remote`, and the crate alone is called `km-remote-web`.** The
+# packages for Windows and Linux install them under these names, and a shortcut, a firewall rule and a
+# command are tied to them. See `Two remotes, and which one is called what` in docs/decisions/remotes.md.
 [[bin]]
 name = "km-remote"
 path = "src/main.rs"

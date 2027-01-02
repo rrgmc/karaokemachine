@@ -42,8 +42,9 @@ use tracing_subscriber::util::SubscriberInitExt as _;
 
 /// This library's own tracing target, asked of cargo rather than typed out.
 ///
-/// `km_remote` today. Its three companions in the filter string cannot be derived here — see the
-/// note in [`Cli::log_filter`] — and export their own [`km_remote_core::LOG_TARGET`],
+/// `km_remote`, and the manifest says why that is not the crate's name. Its three companions in the
+/// filter string cannot be derived here — see the note in [`Cli::log_filter`] — and export their own
+/// [`km_remote_core::LOG_TARGET`],
 /// [`km_remote_core::FLOWS_LOG_TARGET`] and [`km_remote_core::PAGES_LOG_TARGET`] instead.
 const SELF_TARGET: &str = env!("CARGO_CRATE_NAME");
 
@@ -53,7 +54,28 @@ const SELF_TARGET: &str = env!("CARGO_CRATE_NAME");
 /// several connected programs out of a list reads this, so it is the `FileDescription` string
 /// `build.rs` gives Windows — one product, and this is which program in it. The machine, the package
 /// builder and the picture-and-bank tool spell theirs the same way.
-const VIEWER_NAME: &str = "KaraokeMachine Remote";
+const VIEWER_NAME: &str = NAME;
+
+/// The product's name, in a title bar and in the ECAppLog viewer.
+///
+/// **On the Mac, *KaraokeMachine Remote* is the native app**, so this one, which somebody builds by
+/// hand there, says which of the two it is. See `Two remotes, and which one is called what` in
+/// docs/decisions/remotes.md.
+const NAME: &str = if cfg!(target_os = "macos") {
+    "KaraokeMachine Remote Web"
+} else {
+    "KaraokeMachine Remote"
+};
+
+/// The folder of this program's files, and the start of a log file's name.
+///
+/// **Its own on the Mac**, where the native app keeps its favorites in `km-remote`. On Windows and
+/// Linux this program is the remote that people have, so its folder is theirs and never moves.
+const FOLDER: &str = if cfg!(target_os = "macos") {
+    "km-remote-web"
+} else {
+    "km-remote"
+};
 
 /// The offline karaoke remote.
 #[derive(Parser, Debug)]
@@ -421,7 +443,7 @@ fn init_logging(cli: &Cli, data_dir: Option<&PathBuf>) -> Option<km_logfile::Log
     let (file, failure) = match dir
         .as_ref()
         .filter(|_| wanted)
-        .map(|dir| km_logfile::LogFile::open(dir, "km-remote"))
+        .map(|dir| km_logfile::LogFile::open(dir, FOLDER))
     {
         Some(Ok(file)) => (Some(file), None),
         Some(Err(error)) => (None, Some(error.to_string())),
@@ -477,8 +499,8 @@ fn resolve_data_dir(asked_for: Option<PathBuf>) -> Result<PathBuf> {
     if let Some(dir) = asked_for {
         return Ok(dir);
     }
-    let dirs = km_dirs::for_app("km-remote")
-        .context("this platform has no data directory; pass --data-dir")?;
+    let dirs =
+        km_dirs::for_app(FOLDER).context("this platform has no data directory; pass --data-dir")?;
     Ok(dirs.data)
 }
 
@@ -757,6 +779,24 @@ mod tests {
         assert_eq!(
             filter(5),
             "debug,km_remote=trace,km_remote_core=trace,km_remote_flows=trace,km_remote_pages=trace"
+        );
+    }
+
+    /// The two folders and names that a person already has, and the Mac's, which are never the native
+    /// app's.
+    #[test]
+    fn only_on_the_mac_is_this_another_program() {
+        let (folder, name) = if cfg!(target_os = "macos") {
+            ("km-remote-web", "KaraokeMachine Remote Web")
+        } else {
+            ("km-remote", "KaraokeMachine Remote")
+        };
+        assert_eq!((FOLDER, NAME), (folder, name));
+        let dir = resolve_data_dir(None).expect("resolve");
+        assert!(
+            dir.components().any(|part| part.as_os_str() == folder),
+            "{}",
+            dir.display()
         );
     }
 

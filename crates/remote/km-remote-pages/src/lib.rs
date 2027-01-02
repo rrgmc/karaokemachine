@@ -6,7 +6,7 @@
 //!   playing, and the controls a song allows. Nothing else, and that is the whole design: the
 //!   machine is an appliance under a television, so a favorites collection living there would be a
 //!   shared list nobody owns.
-//! * **Offline** — linked into `km-remote`, which holds its own mirror of the catalog and adds
+//! * **Offline** — linked into `km-remote-web`, which holds its own mirror of the catalog and adds
 //!   favorites with folders and the A–Z strip. It browses and searches with the karaoke machine
 //!   switched off, which is the reason it exists.
 //!
@@ -21,7 +21,7 @@
 
 /// This crate's tracing target, for the hosts that name it in a filter string.
 ///
-/// Four of them do — `km-remote`, the Android and iOS shells, and the machine's own `-v` ladder
+/// Four of them do — `km-remote-web`, the Android and iOS shells, and the machine's own `-v` ladder
 /// — and none of them can ask cargo for it, because `CARGO_CRATE_NAME` answers for the crate doing
 /// the asking. Spelling `km_remote_pages` in four places was a rename away from four filters that
 /// name a target which does not exist, which is not an error anywhere and shows up only as `-v`
@@ -67,7 +67,7 @@ const LIVE_JS: &str = include_str!("../static/live.js");
 /// Reading a shared folder's code with the camera, and feeding a picked file into a form.
 ///
 /// **A quarter of a megabyte of it lands in the machine's binary too**, since this crate is linked
-/// by `karaokemachine` as well as by `km-remote` and `include_str!` is unconditional. That is the
+/// by `karaokemachine` as well as by `km-remote-web` and `include_str!` is unconditional. That is the
 /// accepted cost: `Bundling assets` admits an exception only for size on
 /// the order of the 31 MiB SoundFont or for a license that forbids redistribution, and jsQR is
 /// neither — a page the online mode never draws is not one of the two reasons. Gating it behind a
@@ -162,7 +162,7 @@ impl Capabilities {
         }
     }
 
-    /// What `km-remote` serves.
+    /// What `km-remote-web` serves.
     pub fn offline() -> Self {
         Self {
             favorites: true,

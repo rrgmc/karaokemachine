@@ -1,6 +1,6 @@
 //! Mirroring the catalog: the keyset export and the version that says whether to bother.
 //!
-//! These exist for `km-remote`, which keeps its own copy of a machine's catalog so it can be
+//! These exist for `km-remote-web`, which keeps its own copy of a machine's catalog so it can be
 //! browsed with the machine switched off. Two properties matter to it and to nothing else, so they
 //! are pinned here rather than left to the API's tests: **a page boundary never loses or repeats a
 //! song**, and **the version moves if and only if the set of songs did**.

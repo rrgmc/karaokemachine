@@ -2878,40 +2878,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "km-remote"
-version = "1.42.0"
-dependencies = [
- "anyhow",
- "clap",
- "km-console",
- "km-dirs",
- "km-ecapplog",
- "km-logfile",
- "km-remote-core",
- "km-tray",
- "sm-osopen",
- "sm-webshell",
- "tao",
- "tokio",
- "tracing",
- "tracing-subscriber",
- "winresource",
- "wry",
-]
-
-[[package]]
-name = "km-remote-android"
-version = "1.42.0"
-dependencies = [
- "jni 0.22.4",
- "km-remote-core",
- "km-remote-host",
- "sm-androidlog",
- "tracing",
- "tracing-subscriber",
-]
-
-[[package]]
 name = "km-remote-core"
 version = "1.42.0"
 dependencies = [
@@ -2964,26 +2930,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "km-remote-host"
-version = "1.42.0"
-dependencies = [
- "km-remote-core",
- "km-testkit",
- "tokio",
- "tracing",
-]
-
-[[package]]
-name = "km-remote-ios"
-version = "1.42.0"
-dependencies = [
- "km-remote-core",
- "km-remote-host",
- "tracing",
- "tracing-subscriber",
-]
-
-[[package]]
 name = "km-remote-native"
 version = "1.42.0"
 dependencies = [
@@ -3030,6 +2976,60 @@ dependencies = [
  "tokio",
  "tower",
  "tracing",
+]
+
+[[package]]
+name = "km-remote-web"
+version = "1.42.0"
+dependencies = [
+ "anyhow",
+ "clap",
+ "km-console",
+ "km-dirs",
+ "km-ecapplog",
+ "km-logfile",
+ "km-remote-core",
+ "km-tray",
+ "sm-osopen",
+ "sm-webshell",
+ "tao",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
+ "winresource",
+ "wry",
+]
+
+[[package]]
+name = "km-remote-web-android"
+version = "1.42.0"
+dependencies = [
+ "jni 0.22.4",
+ "km-remote-core",
+ "km-remote-web-host",
+ "sm-androidlog",
+ "tracing",
+ "tracing-subscriber",
+]
+
+[[package]]
+name = "km-remote-web-host"
+version = "1.42.0"
+dependencies = [
+ "km-remote-core",
+ "km-testkit",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
+name = "km-remote-web-ios"
+version = "1.42.0"
+dependencies = [
+ "km-remote-core",
+ "km-remote-web-host",
+ "tracing",
+ "tracing-subscriber",
 ]
 
 [[package]]
