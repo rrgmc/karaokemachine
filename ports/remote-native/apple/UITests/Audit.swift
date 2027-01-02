@@ -63,5 +63,7 @@ extension XCUIApplication {
             || element.label.count < 4 || element.label == "--:--"
             // The same for one short word, such as `blake2`, on a row as wide as the screen.
             || element.label.count < 8 && element.frame.width > 300
+            // And for a paragraph in capitals in a license, where the paragraphs beside it pass.
+            || element.label.count > 300
     }
 }
