@@ -4,9 +4,10 @@
   component package answers each tick.
 
   Compiled by tools/platform/macos/installer.sh, which is the only thing that should use it — that script
-  stages the payload, builds the five component packages, reads the version out of a binary and
-  substitutes the two placeholders below. @VERSION@ is the workspace version; @ARCHS@ is asked of
-  the staged executable with `lipo -archs`, never of a flag.
+  stages the payload, builds the component packages, reads the version out of a binary and
+  substitutes the placeholders below. @VERSION@ is the workspace version; @ARCHS@ is asked of
+  the staged executable with `lipo -archs`, never of a flag; @REMOTE_MIN@ is the first macOS of
+  KM Remote, from tools/dist/common.sh.
 
   **This file names the choices; the driver names the files.** The claim table in installer.sh is
   what decides which payload entry lands in which component package, and it is also what builds the
@@ -40,10 +41,10 @@
 
     <domains enable_anywhere="false" enable_currentUserHome="false" enable_localSystem="true"/>
 
-    <!-- Declarative rather than an `<installation-check script="...">`: JavaScript in a Distribution
-         is deprecated and increasingly disabled, and there is nothing to compute. 11.0 is exactly
-         what all three Info.plists declare in LSMinimumSystemVersion, and installer.sh asserts that
-         this number and that one still agree rather than trusting them to. -->
+    <!-- Declarative rather than an `<installation-check script="...">`, because there is nothing to
+         compute. 11.0 is exactly what every tools/platform/macos/Info*.plist declares in
+         LSMinimumSystemVersion, and installer.sh asserts that this number and those still agree.
+         KM Remote has a later minimum of its own, at its choice below. -->
     <volume-check>
         <allowed-os-versions>
             <os-version min="11.0"/>
@@ -86,7 +87,15 @@
             description="Puts words on a MIDI file: paste the words, choose the file, and tap them in the machine's sync editor. Needs KaraokeMachine.">
         <pkg-ref id="com.rrgmc.karaokemachine.sync"/>
     </choice>
-    <choice id="remote" visible="true" start_selected="true" start_enabled="true"
+    <!-- **Offered from the first macOS it runs on, and not there at all before it.** A choice that is
+         not selected installs nothing and removes nothing, so an older remote keeps its application and
+         its receipt. The three attributes are expressions, and each says the same thing: `visible`
+         alone would hide a component that is then installed. -->
+    <choice id="remote"
+            visible="system.compareVersions(system.version.ProductVersion, '@REMOTE_MIN@') &gt;= 0"
+            selected="my.choice.selected &amp;&amp; system.compareVersions(system.version.ProductVersion, '@REMOTE_MIN@') &gt;= 0"
+            enabled="system.compareVersions(system.version.ProductVersion, '@REMOTE_MIN@') &gt;= 0"
+            start_selected="true"
             title="KM Remote"
             description="Search and queue from this computer, with your own copy of the song list.">
         <pkg-ref id="com.rrgmc.karaokemachine.remote"/>
@@ -105,13 +114,13 @@
             description="Holds the household's song packages and pictures on this Mac, for every karaoke machine on the network. Asks at its first start whether to start whenever you log in.">
         <pkg-ref id="com.rrgmc.karaokemachine.library"/>
     </choice>
-    <!-- All ten commands, not four: on macOS the two package builders, song sync, the remote, Assets and the library each have a
-         terminal form as well as an application, and this is the tick that installs it. That is a
-         real difference from Windows, where one tick gives both because everything lands in one
+    <!-- All nine commands, not four: on macOS the two package builders, song sync, Assets and the library
+         each have a terminal form as well as an application, and this is the tick that installs it.
+         KM Remote has none. That is a real difference from Windows, where one tick gives both because everything lands in one
          folder. -->
     <choice id="tools" visible="true" start_selected="true" start_enabled="true"
             title="Command-line tools"
-            description="km-pack, km-lyrics, km-site-pack, km-wallpaper-pack, and the terminal forms of the two package builders, song sync, the remote, Assets and the library. Installed in /usr/local/bin.">
+            description="km-pack, km-lyrics, km-site-pack, km-wallpaper-pack, and the terminal forms of the two package builders, song sync, Assets and the library. Installed in /usr/local/bin.">
         <pkg-ref id="com.rrgmc.karaokemachine.tools"/>
     </choice>
     <!-- **The one choice that installs no files.** Its component package is built with pkgbuild's

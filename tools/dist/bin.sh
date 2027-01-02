@@ -6,7 +6,8 @@
 #   tools/dist/bin.sh --no-build       # gather what is already staged; build nothing
 #   tools/dist/bin.sh --zip            # also produce a versioned .zip of each folder
 #   tools/dist/bin.sh --no-video       # the smaller build, throughout
-#   tools/dist/bin.sh --no-desktop     # km-package-builder and km-remote without their windows
+#   tools/dist/bin.sh --no-desktop     # km-package-builder and km-remote without their windows; on
+#                                      # macOS no remote at all, which is a window and nothing else
 #   tools/dist/bin.sh --no-console     # no Windows console twins; bin-console/ holds the GUI forms
 #   tools/dist/bin.sh -v               # watch the builds; quiet is the default
 #
@@ -42,9 +43,9 @@
 #
 # **Rules 1 and 2 are the same rule, said from each end.** A product with two forms puts the one you
 # double-click in `bin/` and the one with somewhere to print in `bin-console/`; what differs is only
-# how the platform spells the pair. Windows spells it as two files under two names, `km-remote.exe`
-# beside `km-remote-console.exe`. macOS spells it as a bundle beside the executable it wraps -- so
-# `KM Remote.app` is the GUI form and the `km-remote` in the staged folder is the console
+# how the platform spells the pair. Windows spells it as two files under two names, `km-admin.exe`
+# beside `km-admin-console.exe`. macOS spells it as a bundle beside the executable it wraps -- so
+# `KM Admin.app` is the GUI form and the `km-admin` in the staged folder is the console
 # one, and copying that bare binary into `bin/` as well put a second, worse way to start the same
 # program next to the icon: a browser tab with no Dock entry behind it, in the folder whose own README
 # says it holds the one you double-click. `karaokemachine` on macOS has always been gathered this way
@@ -55,6 +56,10 @@
 # their terms -- go to both. `README.txt` is renamed `README-<app>.txt`, because seven of them collide
 # on one name and each is a document somebody actually reads; a short `README.txt` written here says
 # what the folder is and points at them.
+#
+# **On macOS the remote is the native app**, which tools/platform/macos/remote-app.sh stages in a folder
+# of its own. It is a bundle with no console form, so it goes to `bin/` only. The web-based remote is not
+# gathered there; `tools/dist/cmd.sh km-remote` still stages it by name.
 #
 # **Rules and not a table, so that an eighth product needs no edit here.** The alternative was a list
 # naming each product's GUI and console executable, which is the same list tools/dist/cmd.sh already
@@ -184,6 +189,14 @@ TARGET="$(dist_host_triple)"
 PLATFORM="$(dist_platform "$TARGET")"
 EXT="$(dist_exe_ext "$TARGET")"
 
+if [ "$PLATFORM" = macos ]; then
+  kept=()
+  for app in "${ALL_APPS[@]}"; do
+    if [ "$app" != km-remote ]; then kept+=("$app"); fi
+  done
+  ALL_APPS=("${kept[@]}")
+fi
+
 # From the manifest, not from an artifact -- this script is looking for the artifact and so has
 # nothing to run. The same two-strip idiom and the same reason as tools/dist/clean.sh: `cargo pkgid`
 # prints `...#karaokemachine@1.2.0` when the package name differs from its directory and `...#1.2.0`
@@ -236,6 +249,11 @@ if [ "$BUILD" -eq 1 ]; then
   if [ "$DESKTOP" -ne 1 ]; then TOOL_FLAGS+=(--no-desktop); fi
   if [ "$CONSOLE" -ne 1 ]; then TOOL_FLAGS+=(--no-console); fi
   tools/dist/cmd.sh "${TOOL_FLAGS[@]+"${TOOL_FLAGS[@]}"}"
+  if [ "$PLATFORM" = macos ] && [ "$DESKTOP" -eq 1 ]; then
+    REMOTE_FLAGS=()
+    if dist_verbose; then REMOTE_FLAGS=(-v); fi
+    tools/platform/macos/remote-app.sh "${REMOTE_FLAGS[@]+"${REMOTE_FLAGS[@]}"}"
+  fi
   echo
 fi
 
@@ -446,6 +464,18 @@ for app in "${ALL_APPS[@]}"; do
   # `if` rather than `&&`, for the `set -e` reason given where the flags are assembled.
   if [ "$PLATFORM" = "macos" ]; then gather_bundles "$app"; fi
 done
+
+# -- the macOS remote, which is staged by a script of its own ------------------------------------------
+
+if [ "$PLATFORM" = macos ] && [ "$DESKTOP" -eq 1 ]; then
+  if [ ! -d "$DIST_REMOTE_STAGED" ]; then
+    echo "dist-bin: nothing staged at $DIST_REMOTE_STAGED. Run tools/platform/macos/remote-app.sh." >&2
+    exit 1
+  fi
+  ditto "$DIST_REMOTE_STAGED" "$BIN/$(basename "$DIST_REMOTE_STAGED")"
+  GUI_COUNT=$((GUI_COUNT + 1))
+  GATHERED+=(km-remote)
+fi
 
 # -- the macOS machine, which has no folder to gather from --------------------------------------------
 
