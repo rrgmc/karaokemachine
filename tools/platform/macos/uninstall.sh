@@ -5,6 +5,12 @@
 #   sudo /usr/local/karaokemachine/uninstall.sh
 #   sudo /usr/local/karaokemachine/uninstall.sh --dry-run    # say what would go, remove nothing
 #
+# `--root=<folder>` removes from a folder that stands for the disk, receipts included, and needs no
+# password. tools/platform/macos/installer-test.sh is what uses it.
+#
+# **It removes what every earlier version installed too**, because nothing here is found by a name of
+# this version.
+#
 # **It never touches your songs, settings or catalog.** Those live under
 # ~/Library/Application Support and are yours to delete or not; the last thing this prints is where
 # they are. The same promise the Windows uninstaller makes, in the same words -- and the words come
@@ -26,19 +32,25 @@
 set -eu
 
 VERSION="@VERSION@"
-PREFIX=/usr/local/karaokemachine
-BINDIR=/usr/local/bin
+INSTALLED=/usr/local/karaokemachine      # as a link in /usr/local/bin says it
 
 DRY=0
+ROOT=""
 for arg in "$@"; do
   case "$arg" in
     --dry-run) DRY=1 ;;
+    --root=/?*) ROOT="${arg#--root=}"; ROOT="${ROOT%/}" ;;
     -h|--help) echo "usage: sudo $0 [--dry-run]"; exit 0 ;;
     *) echo "uninstall: unknown option $arg" >&2; exit 2 ;;
   esac
 done
+APPS="$ROOT/Applications"
+PREFIX="$ROOT$INSTALLED"
+BINDIR="$ROOT/usr/local/bin"
 
-if [ "$DRY" -eq 0 ] && [ "$(id -u)" != 0 ]; then
+receipts() { pkgutil --volume "${ROOT:-/}" --pkgs 2>/dev/null; }
+
+if [ "$DRY" -eq 0 ] && [ -z "$ROOT" ] && [ "$(id -u)" != 0 ]; then
   echo "uninstall: this removes files from /Applications and /usr/local, so it needs sudo." >&2
   echo "           sudo $0" >&2
   exit 1
@@ -102,20 +114,20 @@ say ""
 APP_ID_PREFIX=com.karaokemachine.
 
 app_candidates() {
-  for app in /Applications/*.app; do
+  for app in "$APPS"/*.app; do
     [ -d "$app" ] || continue
     id=$(plutil -extract CFBundleIdentifier raw -o - "$app/Contents/Info.plist" 2>/dev/null) || continue
     case "$id" in "$APP_ID_PREFIX"*) printf '%s\n' "$app" ;; esac
   done
   printf '%s\n' \
-    "/Applications/Karaoke Machine.app" \
-    "/Applications/KM Stream.app" \
-    "/Applications/KM Package Builder.app" \
-    "/Applications/KM Simple Package.app" \
-    "/Applications/KM Song Sync.app" \
-    "/Applications/KM Remote.app" \
-    "/Applications/KM Admin.app" \
-    "/Applications/KM Library.app"
+    "$APPS/Karaoke Machine.app" \
+    "$APPS/KM Stream.app" \
+    "$APPS/KM Package Builder.app" \
+    "$APPS/KM Simple Package.app" \
+    "$APPS/KM Song Sync.app" \
+    "$APPS/KM Remote.app" \
+    "$APPS/KM Admin.app" \
+    "$APPS/KM Library.app"
 }
 
 # **Read from a here-document rather than a pipe**, so the loop runs in this shell. `take` counts
@@ -132,7 +144,7 @@ REMOTE_APP_ID=com.karaokemachine.remote
 REMOTE_RECEIPT=com.rrgmc.km-remote.app
 
 remote_is_theirs() { # <path to a bundle>
-  pkgutil --pkgs 2>/dev/null | grep -qx "$REMOTE_RECEIPT" || return 1
+  receipts | grep -qx "$REMOTE_RECEIPT" || return 1
   id=$(plutil -extract CFBundleIdentifier raw -o - "$1/Contents/Info.plist" 2>/dev/null) || return 1
   [ "$id" = "$REMOTE_APP_ID" ]
 }
@@ -143,7 +155,7 @@ remote_is_theirs() { # <path to a bundle>
 # owner and nobody else, and says so. Best effort: an app that is not there, or a run with no sudo
 # user behind it, leaves macOS to drop a login item whose app has gone.
 LIBRARY_EXE="/Applications/KM Library.app/Contents/MacOS/km-library"
-if [ -x "$LIBRARY_EXE" ] && [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != root ]; then
+if [ -z "$ROOT" ] && [ -x "$LIBRARY_EXE" ] && [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != root ]; then
   if [ "$DRY" -eq 1 ]; then
     say "  would ask     KM Library to stop starting at login for $SUDO_USER"
   elif sudo -u "$SUDO_USER" "$LIBRARY_EXE" --autostart off >/dev/null 2>&1; then
@@ -184,7 +196,7 @@ ours() { # <path in /usr/local/bin> -> true if this package put it there
                     && pwd)/$(basename "$target")" ;;
     esac
     case "$target" in
-      "$PREFIX"/*) return 0 ;;
+      "$PREFIX"/*|"$INSTALLED"/*) return 0 ;;
       *) return 1 ;;
     esac
   fi
@@ -212,7 +224,7 @@ done
 # /usr/local/bin/km-pack is Homebrew's, or somebody else's build, rather than assuming the uninstall
 # missed it. Anything taken above no longer exists, so this only ever speaks about what stayed.
 for name in karaokemachine km-pack km-lyrics km-site-pack km-wallpaper-pack \
-            km-package-builder km-package-simple km-song-sync km-remote km-admin km-library
+            km-package-builder km-package-simple km-song-sync km-admin km-library
 do
   entry="$BINDIR/$name"
   { [ -e "$entry" ] || [ -L "$entry" ]; } || continue
@@ -230,7 +242,7 @@ take "$PREFIX" "the tools, their libraries and this script"
 # Only if they are empty, and never forced. /usr/local/bin may well be Homebrew's.
 if [ "$DRY" -eq 0 ]; then
   rmdir "$BINDIR" 2>/dev/null || true
-  rmdir /usr/local 2>/dev/null || true
+  rmdir "$ROOT/usr/local" 2>/dev/null || true
 fi
 
 # -- the receipts -------------------------------------------------------------------------------------
@@ -243,8 +255,8 @@ fi
 # its own bundle exactly that way, and its receipt sat beside the live `admin` one with nothing
 # listing it.
 if [ "$DRY" -eq 0 ]; then
-  for id in $(pkgutil --pkgs 2>/dev/null | grep '^com\.rrgmc\.karaokemachine\.' || true); do
-    pkgutil --forget "$id" >/dev/null 2>&1 || true
+  for id in $(receipts | grep '^com\.rrgmc\.karaokemachine\.' || true); do
+    pkgutil --volume "${ROOT:-/}" --forget "$id" >/dev/null 2>&1 || true
   done
 fi
 

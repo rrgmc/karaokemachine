@@ -27,6 +27,11 @@
 # and it silently cost `/usr/local/bin` three of its six commands -- see the second staging pass
 # below.
 #
+# **The remote is the one product with a macOS of its own.** It is the native app, which needs a later
+# macOS than the rest of the package. Where it does not run, the package does not offer it, installs the
+# rest, and leaves an older remote as it is. See `The remote needs a later macOS than its package` in
+# docs/decisions/distribution.md.
+#
 # **There is no --no-video.** The installer is always the build that can play every kind of song a
 # catalog can hold; a person double-clicking a .pkg is not choosing a feature matrix. The portable
 # folder is still where `--no-video` means something. If ffmpeg is missing this stops rather than
@@ -132,7 +137,7 @@ claim() { # <basename of a top-level payload entry> -> prints the component, or 
     # Every bare executable and the libraries they share. `lib/` has to sit beside them: every one
     # of them was staged with `@executable_path/lib`, and splitting them across components would mean
     # either a second copy of those 15 MB or a package that cannot stand on its own.
-    km-pack|km-lyrics|km-site-pack|km-wallpaper-pack|km-package-builder|km-package-simple|km-song-sync|km-remote|km-admin|km-library|lib)
+    km-pack|km-lyrics|km-site-pack|km-wallpaper-pack|km-package-builder|km-package-simple|km-song-sync|km-admin|km-library|lib)
                                    printf 'tools'   ;;
     # The READMEs and this workspace's own license texts. `docs` is the hidden always-on component,
     # so these are installed whatever was ticked -- which for the licenses is not a convenience:
@@ -296,7 +301,12 @@ CATEGORIES=(public.app-category.music public.app-category.utilities)
 
 # The minimum is stated in five places -- the four manifests and the Distribution -- and this is what
 # notices when they stop agreeing. A plist is the authority: it is what LaunchServices reads.
+#
+# **The remote's own is a second number, and it is checked against the staged app**: what project.yml built
+# is what `pkg_verify_remote_app` reads, and `@REMOTE_MIN@` in the Distribution and the Read Me is filled
+# with the same `DIST_REMOTE_MIN_MACOS`.
 dist_min="$(sed -n 's/.*<os-version min="\([^"]*\)".*/\1/p' "$RES/distribution.xml")"
+pkg_verify_remote_app "$PAYLOAD/$DIST_REMOTE_NAME.app" "$VERSION"
 
 for plist in "${PLISTS[@]}"; do
   if ! plist_min="$(plutil -extract LSMinimumSystemVersion raw -o - "$plist" 2>/dev/null)"; then
@@ -332,7 +342,7 @@ done
 dist_step "macos setup package"
 dist_detail "version   $VERSION"
 dist_detail "arch      $TARGET (hostArchitectures $ARCHS)"
-dist_detail "min os    $dist_min"
+dist_detail "min os    $dist_min, and $DIST_REMOTE_MIN_MACOS for the remote"
 
 # -- staging -------------------------------------------------------------------------------------------
 
@@ -369,7 +379,7 @@ done
 # **The console halves, from the other folder, and only the ones the first pass did not find.**
 #
 # `tools/dist/bin.sh` rule 1 sends a bundled product's bare executable to `bin-console/` *alone*, so
-# `km-package-builder`, `km-remote` and `km-admin` are in `bin/` only as `.app` bundles. Their
+# `km-package-builder` and `km-admin`, among others, are in `bin/` only as `.app` bundles. Their
 # command-line copies are what `/usr/local/bin` is made of, and reading one folder missed all three:
 # the package built, every `.app` was correct, and an install quietly put three commands on the PATH
 # instead of six. The round trip below is what caught it, three minutes after the fact.
@@ -488,22 +498,9 @@ for comp in "${COMPONENTS[@]}"; do
   pkg_bundle_refresh_prelude "$STAGE/root/$comp" "$STAGE/scripts/$comp/postinstall"
 done
 
-cat > "$STAGE/scripts/tools/postinstall" <<'POST'
-#!/bin/sh
-set -eu
-# mkdir -p, and never chown or chmod: see the note in installer.sh. This creates the directory only
-# when it is missing and touches nothing else about it.
-[ -d /usr/local/bin ] || { mkdir -p /usr/local/bin; chmod 755 /usr/local/bin; }
-# Symlinks rather than shims, and that is verified rather than assumed: dyld resolves
-# @executable_path against the *realpath* of the executable, not against the symlink, so
-# /usr/local/bin/km-pack finds /usr/local/karaokemachine/lib. None of them reads anything
-# relative to its own path, which is the other half of why a symlink is enough here and is not
-# enough for the machine.
-for t in km-pack km-lyrics km-site-pack km-wallpaper-pack km-package-builder km-package-simple km-song-sync km-remote km-admin km-library; do
-  ln -sfn "/usr/local/karaokemachine/$t" "/usr/local/bin/$t"
-done
-exit 0
-POST
+# What puts the commands on the PATH, and what an update does with the one that is gone. Written by
+# tools/platform/macos/pkg.sh, so that tools/platform/macos/installer-test.sh runs the same scripts.
+pkg_command_scripts "$STAGE/scripts/tools" "$STAGE/scripts/docs"
 
 cat >> "$STAGE/scripts/machine/postinstall" <<'POST'
 set -eu
@@ -682,7 +679,7 @@ chmod 755 "$STAGE"/scripts/*/postinstall
 # that will not parse fails the *install* under require-scripts="true", on somebody else's Mac, with
 # nothing on screen naming the line -- and these are heredocs, which is exactly where a stray
 # unbalanced quote goes unnoticed.
-for script in "$STAGE"/scripts/*/postinstall; do sh -n "$script"; done
+for script in "$STAGE"/scripts/*/preinstall "$STAGE"/scripts/*/postinstall; do sh -n "$script"; done
 
 # -- the component packages ---------------------------------------------------------------------------
 
@@ -730,6 +727,7 @@ done
 sed -e "s/@VERSION@/$VERSION/g" -e "s/@ARCHS@/$ARCHS/g" \
     -e "s/@BANK_NAME@/$BANK_NAME/g" -e "s/@BANK_SIZE@/$BANK_SIZE/g" \
     -e "s/@BANK_LICENSE@/$BANK_LICENSE/g" \
+    -e "s/@REMOTE_MIN@/$DIST_REMOTE_MIN_MACOS/g" \
     "$RES/distribution.xml" > "$STAGE/distribution.xml"
 xmllint --noout "$STAGE/distribution.xml"
 
@@ -947,11 +945,9 @@ run() { env -u DYLD_LIBRARY_PATH -u DYLD_FALLBACK_LIBRARY_PATH -u DYLD_INSERT_LI
 tools_payload="$(payload_of tools)"
 
 # **The commands this package puts on the PATH, named once for the three checks below.**
-# The postinstall above spells them again and has to: it is a quoted heredoc that runs on somebody
-# else's machine, where this array does not exist. Everywhere *here* shares one list, so the two
-# counts in the closing summary are read off it rather than typed. A typed count is a number three
-# separate places have to remember when a command is added, and they do not.
-TOOL_COMMANDS=(km-pack km-lyrics km-site-pack km-wallpaper-pack km-package-builder km-package-simple km-song-sync km-remote km-admin km-library)
+# The same list wrote the links, so the two counts in the closing summary are read off it too. A typed
+# count is a number that separate places have to remember when a command is added, and they do not.
+TOOL_COMMANDS=("${PKG_TOOL_COMMANDS[@]}")
 for t in "${TOOL_COMMANDS[@]}"; do
   [ -f "$tools_payload/$t" ] || fail "$t was not packaged"
   ( cd "$tools_payload" && run "./$t" --version >/dev/null 2>&1 ) \
@@ -978,7 +974,6 @@ BUNDLE_STARTS=(
   "builder|KM Package Builder.app/Contents/MacOS/km-package-builder|--version|package builder would not start"
   "simple|KM Simple Package.app/Contents/MacOS/km-package-simple|--version|simple package builder would not start"
   "sync|KM Song Sync.app/Contents/MacOS/km-song-sync|--version|song sync page would not start"
-  "remote|KM Remote.app/Contents/MacOS/km-remote|--version|remote would not start"
   "admin|KM Admin.app/Contents/MacOS/km-admin|--version|admin tool would not start"
   "library|KM Library.app/Contents/MacOS/km-library|--version|song library would not start"
 )
@@ -996,7 +991,12 @@ done
 #    unquarantined, or is taken away again. Derived, for the reason `claim()` derives what it takes
 #    from `bin-console/`: a fifth bundle is a row in one table, and everything that counts bundles
 #    already has it.
-APP_BUNDLES=()
+#
+#    **The remote is checked and never started**, for the reason `pkg_verify_remote_app` gives, so it is
+#    named here instead of in the table.
+pkg_verify_remote_app "$(payload_of remote)/$DIST_REMOTE_NAME.app" "$VERSION" \
+  || fail "the packaged remote is not the one an update in place needs"
+APP_BUNDLES=("$DIST_REMOTE_NAME")
 for record in "${BUNDLE_STARTS[@]}"; do
   IFS='|' read -r _ bexe _ _ <<<"$record"
   APP_BUNDLES+=("${bexe%%.app/*}")
@@ -1010,6 +1010,8 @@ find "$(payload_of machine)" -name '*.sf2' | grep -q . \
 find "$tools_payload" -name '*.sf2' | grep -q . && fail "the tools carry the SoundFont"
 find "$tools_payload" -name '*.app' | grep -q . && fail "the tools carry an application bundle"
 [ -d "$tools_payload/lib" ] || fail "the tools carry no lib/, so nothing that needs ffmpeg would run"
+[ -e "$tools_payload/km-remote" ] && fail "the tools carry the km-remote command, which this package does not install"
+[ -e "$(payload_of docs)/README-km-remote.txt" ] && fail "the documents describe a km-remote command that is not installed"
 find "$(payload_of remote)" -name 'libav*' | grep -q . && fail "the remote carries ffmpeg"
 find "$(payload_of remote)" -name '*.sf2' | grep -q . && fail "the remote carries the SoundFont"
 [ -f "$(payload_of docs)/uninstall.sh" ] || fail "the uninstaller was not packaged"
@@ -1087,6 +1089,14 @@ for id in $(sed -n 's/.*<pkg-ref id="\([^"]*\)".*/\1/p' "$EXPANDED/Distribution"
   [ -d "$EXPANDED/karaokemachine-${id##*.}.pkg" ] || fail "$id has no component package"
 done
 
+#    **The remote is offered from its own first macOS, and nothing else is refused there.** The two numbers
+#    are read back from the archive, and what Installer does with them is
+#    tools/platform/macos/installer-test.sh.
+grep -q "compareVersions(system.version.ProductVersion, '$DIST_REMOTE_MIN_MACOS')" "$EXPANDED/Distribution" \
+  || fail "the Distribution does not offer the remote from macOS $DIST_REMOTE_MIN_MACOS"
+grep -q "<os-version min=\"$dist_min\"/>" "$EXPANDED/Distribution" \
+  || fail "the Distribution does not say that the package needs macOS $dist_min"
+
 # 8. **The installed shape, built in a scratch directory and run.** Everything above tests the
 #    package; this tests the *layout the postinstall scripts make*, which is the half a
 #    file-by-file check cannot reach and the half where both of this milestone's real surprises
@@ -1095,6 +1105,7 @@ done
 SIM="$SCRATCH/usr-local"
 mkdir -p "$SIM/karaokemachine" "$SIM/bin"
 ditto "$tools_payload" "$SIM/karaokemachine"
+# Relative, where the postinstall's are absolute: this folder is not /usr/local.
 for t in "${TOOL_COMMANDS[@]}"; do
   ln -sfn "../karaokemachine/$t" "$SIM/bin/$t"
 done
@@ -1182,8 +1193,7 @@ if [ "$INSTALL" -eq 1 ]; then
       && fail "$app.app was installed quarantined; the readme pane's claim is wrong"
   done
 
-  for c in karaokemachine km-pack km-lyrics km-site-pack km-wallpaper-pack \
-           km-package-builder km-package-simple km-song-sync km-remote km-admin km-library; do
+  for c in karaokemachine "${TOOL_COMMANDS[@]}"; do
     [ -e "/usr/local/bin/$c" ] || fail "/usr/local/bin/$c was not created"
     ( PATH=/usr/bin:/bin "/usr/local/bin/$c" --version >/dev/null 2>&1 ) \
       || fail "/usr/local/bin/$c would not start"
@@ -1206,8 +1216,7 @@ if [ "$INSTALL" -eq 1 ]; then
     [ -d "/Applications/$app.app" ] && fail "the uninstaller left /Applications/$app.app behind"
   done
   [ -d /usr/local/karaokemachine ] && fail "the uninstaller left /usr/local/karaokemachine behind"
-  for c in karaokemachine km-pack km-lyrics km-site-pack km-wallpaper-pack \
-           km-package-builder km-package-simple km-song-sync km-remote km-admin km-library; do
+  for c in karaokemachine "${TOOL_COMMANDS[@]}"; do
     [ -e "/usr/local/bin/$c" ] && fail "the uninstaller left /usr/local/bin/$c behind"
   done
   pkgutil --pkgs | grep -q "^$PRODUCT\." && fail "the uninstaller left receipts behind"

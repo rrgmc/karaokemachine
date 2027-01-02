@@ -580,6 +580,29 @@ https://github.com/BtbN/FFmpeg-Builds/releases
 NOTE
 }
 
+# -- the remote that the macOS packages carry -----------------------------------------------------------
+#
+# The native app, and everything about it that more than one script has to agree on. **Each value is
+# here once**: tools/port/remote-native/apple/build.sh builds by them, tools/platform/macos/remote-app.sh
+# signs and stages, tools/dist/bin.sh gathers, and both macOS setup programs package and check.
+
+# The project, and the script that builds it.
+DIST_REMOTE_PORT=ports/remote-native/apple
+DIST_REMOTE_BUILD=tools/port/remote-native/apple/build.sh
+
+# What an update in place replaces. The ID names the product and not the carrier, and both packages
+# place the same application under it.
+DIST_REMOTE_ID=com.karaokemachine.remote
+DIST_REMOTE_NAME="KM Remote"
+DIST_REMOTE_EXE=km-remote
+
+# The first macOS it runs on. Everything else in the packages runs on the 11.0 of `Info*.plist`.
+DIST_REMOTE_MIN_MACOS=14.0
+
+# Where it is staged. **Not `dist/km-remote`**, which tools/dist/cmd.sh fills with the web-based remote
+# when somebody asks it for that one by name.
+DIST_REMOTE_STAGED="dist/km-remote-native/macos/$DIST_REMOTE_NAME.app"
+
 # -- the README an installed build carries ------------------------------------------------------------
 
 # **An installed build is not a folder you unpacked, and it needed its own document.** Both setup
@@ -657,11 +680,11 @@ that no longer exist. Either way, the song list and your favorites are not remov
 BODY
       ;;
     macos)
-      cat <<'BODY'
+      sed "s/@REMOTE_MIN@/${DIST_REMOTE_MIN_MACOS%.0}/" <<'BODY'
 What was installed
 ------------------
 
-    KM Remote          the remote, in /Applications
+    KM Remote          the remote, in /Applications; it needs macOS @REMOTE_MIN@ or later
     this folder        /usr/local/km-remote: the licenses, this document and the uninstaller
 
 Nothing was added to /usr/local/bin: this package contains only the application, with no km-remote
@@ -809,7 +832,7 @@ catalog are not removed, and the uninstaller shows the folders where they are st
 BODY
       ;;
     macos)
-      cat <<'BODY'
+      sed "s/@REMOTE_MIN@/${DIST_REMOTE_MIN_MACOS%.0}/" <<'BODY'
 This folder, /usr/local/karaokemachine, holds the command-line tools and the uninstaller. The
 applications (KaraokeMachine, KM Package Builder, KM Simple Package, KM Song Sync, KM Remote,
 KM Admin and KM Library) are in /Applications. The commands here are added to your PATH through
@@ -825,16 +848,19 @@ it again to add one you left out:
     KM Remote           search and queue songs from this Mac    /Applications
     KM Admin            find pictures and instrument banks      /Applications
     KM Library          store songs for all your machines       /Applications
-    Command-line tools  ten commands                            here
+    Command-line tools  nine commands                           here
 
-The ten commands are km-pack, km-lyrics, km-site-pack, km-wallpaper-pack, km-package-builder,
-km-package-simple, km-song-sync, km-remote, km-admin and km-library. The last six are both an
+KM Remote needs macOS @REMOTE_MIN@ or later. On an older macOS the installer does not offer it, and a
+KM Remote that was already installed stays as it is, its km-remote command included.
+
+The nine commands are km-pack, km-lyrics, km-site-pack, km-wallpaper-pack, km-package-builder,
+km-package-simple, km-song-sync, km-admin and km-library. The last five are both an
 application and a command; the commands are installed with the command-line tools, not with the
 applications. The machine also has a command, karaokemachine, which is installed with its
 application.
 
 Each command has its own README next to this file, such as README-km-pack.txt and
-README-km-remote.txt. They explain what each program does, how to run it, and the licenses of the
+README-km-admin.txt. They explain what each program does, how to run it, and the licenses of the
 libraries included with it. All of them are installed whatever you selected, so you can also read
 about the components you did not install.
 

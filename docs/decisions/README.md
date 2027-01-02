@@ -536,6 +536,7 @@ it are the same entry. How the thing is built is [`ARCHITECTURE.md`](../ARCHITEC
 - [The setup programs pre-write a settings file](distribution.md#the-setup-programs-pre-write-a-settings-file)
 - [A macOS setup program](distribution.md#a-macos-setup-program)
 - [A setup program for the remote alone](distribution.md#a-setup-program-for-the-remote-alone)
+- [The remote needs a later macOS than its package](distribution.md#the-remote-needs-a-later-macos-than-its-package)
 - [An uninstaller finds its own work, and never by name](distribution.md#an-uninstaller-finds-its-own-work-and-never-by-name)
 - [Where a command lives on macOS](distribution.md#where-a-command-lives-on-macos)
 - [Signing a macOS release](distribution.md#signing-a-macos-release)
