@@ -349,8 +349,9 @@ Each one starts from release 1.42.0 with favorites, a singer, an access code and
 
 #### 10f. Documents and release
 
-- [ ] Decisions, architecture, `BUILDING.md`, `DEPLOYING.md`, the manual with new pictures, the site,
-      the privacy policy, the changelog, and the texts and pictures for Google Play.
+- [x] Decisions, architecture, `BUILDING.md`, `DEPLOYING.md`, the manual, the site, the privacy policy,
+      the changelog, and the texts for Google Play.
+- [ ] The new pictures in the manual, on the site and for Google Play. Left: to merge pull request 451.
 - [ ] The owner's full test on real devices.
 - [ ] One pull request from `remote-native` into `master`. Then a normal release. Its draft holds the
       signed packages, and the owner updates a device from them before publishing it.
