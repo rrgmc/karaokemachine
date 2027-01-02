@@ -116,7 +116,7 @@ out that a resampled bitmap cannot give.
   80% at 32 pixels and below. A margin is a *fraction* of the canvas, so at 16 pixels that proportion
   is most of the icon.
 - **The shading can stop where it would only blur.** The shadows of the bands and the plate, and the
-  light on their edges, are drawn above 32 pixels. At 32 and below the same shapes are flat.
+  light on their edges, are drawn above 32 pixels. At 32 and below they are left out.
 - **The letters can gain weight where a stroke is one pixel wide.** At 24 pixels and below the strokes
   are about a quarter heavier, which fills that pixel.
 

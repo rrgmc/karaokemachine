@@ -46,7 +46,7 @@ strip under them is where a badge goes.
 
 **The light comes from above.** Each band shades the one behind it, and the plate shades the bands. The
 plate catches a thin light along its top edge, and each letter is brighter at its top. At 32 pixels and
-below all of that is left out, because a shadow there is a smudge.
+below the shadows and the edge light are left out, because they would be a smudge there.
 
 The large corners are *smooth* ones: the side bends into the corner gradually, where a quarter circle
 starts at a point the eye can find. `SMOOTH` in the example is that exponent. The macOS square keeps

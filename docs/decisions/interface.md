@@ -154,7 +154,7 @@ current applications. Letters with fully round ends were tried and refused, beca
 toy's. The layers, the letters and the colors are what makes the icon recognizable, so a change of
 style leaves those alone.
 
-**Nothing but the shapes is drawn at 32 pixels and below.** A shadow there is a smudge. The letters are
+**No shadow is drawn at 32 pixels and below.** It would be a smudge there. The letters are
 a little heavier at 24 pixels and below, where a stroke is one pixel wide.
 
 **The ground has a floor rather than a ceiling.** It is bands rather than one radial gradient, because
