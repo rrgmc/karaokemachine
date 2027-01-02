@@ -128,11 +128,18 @@ targets:
       base:
         OTHER_LDFLAGS: -liconv
         PRODUCT_BUNDLE_IDENTIFIER: com.rrgmc.karaokemachine.remotenative
-        PRODUCT_NAME: KM Native
+        # The bundle's name and its executable's are settings of this target's own, so that `build.sh --package`
+        # can give both. `PRODUCT_NAME` on its command line would rename the bindings' library too.
+        KM_APP_NAME: KM Native
+        KM_APP_EXECUTABLE: $(KM_APP_NAME)
+        PRODUCT_NAME: $(KM_APP_NAME)
+        EXECUTABLE_NAME: $(KM_APP_EXECUTABLE)
         PRODUCT_MODULE_NAME: KaraokeRemoteNative
         # Ad hoc: it runs on the Mac that built it, and needs no certificate and no team.
         CODE_SIGN_STYLE: Manual
         CODE_SIGN_IDENTITY: "-"
+        # The camera, which the hardened runtime of a released app closes without it.
+        CODE_SIGN_ENTITLEMENTS: macOS/KaraokeRemote.entitlements
       configs:
         Debug:
           # **Never the released app's ID**, which opens the real favorites of the person whose Mac it is.
@@ -141,7 +148,7 @@ targets:
     info:
       path: macOS/Info.plist
       properties:
-        CFBundleDisplayName: KM Native
+        CFBundleDisplayName: "$(KM_APP_NAME)"
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         CFBundleIconFile: km-remote

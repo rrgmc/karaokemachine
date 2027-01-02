@@ -9,6 +9,11 @@
 #   tools/port/remote-native/apple/build.sh --sim-only    # the simulator and the Mac, without the device
 #   tools/port/remote-native/apple/build.sh --mac-only    # the Mac alone, which needs no iOS platform
 #   tools/port/remote-native/apple/build.sh --no-app      # stop at the project; do not compile it
+#   tools/port/remote-native/apple/build.sh --package     # the Mac app as the setup packages carry it
+#
+# `--package` is `--mac-only --release` with the released app's name, executable, ID and version, and
+# tools/platform/macos/remote-app.sh is what runs it. **That app opens the real favorites of the person
+# whose Mac it is**, so start the other forms to try something.
 #
 # **Nothing here signs with a certificate**, because a compile check must not depend on one. Xcode signs
 # when somebody presses Run on a device, with the team in `project.yml`. The Mac app is signed ad hoc:
@@ -31,6 +36,7 @@ PORT=ports/remote-native/apple
 
 SLICES=("device" "sim")
 APP=1
+PACKAGE=0
 profile="debug"
 for arg in "$@"; do
   case "$arg" in
@@ -39,6 +45,7 @@ for arg in "$@"; do
     --mac-only) SLICES=() ;;
     --no-app) APP=0 ;;
     --release) profile="release" ;;
+    --package) PACKAGE=1 SLICES=() profile="release" ;;
     *) echo "$DIST_SCRIPT: unknown argument: $arg" >&2; exit 2 ;;
   esac
 done
@@ -123,12 +130,28 @@ compile() { # <what> <scheme> <destination> [setting...]
   fi
 }
 
+# What the setup packages need the Mac app to be called, which `project.yml` does not say. An update in
+# place replaces an app of this name, this ID and this executable. The build number is the version: an
+# older app in /Applications has one, and a smaller number would read as the older of the two.
+mac_settings=()
+mac_name='KM Native'
+if [ "$PACKAGE" = "1" ]; then
+  mac_name="$DIST_REMOTE_NAME"
+  mac_settings=(
+    "PRODUCT_BUNDLE_IDENTIFIER=$DIST_REMOTE_ID"
+    "KM_APP_NAME=$DIST_REMOTE_NAME"
+    "KM_APP_EXECUTABLE=$DIST_REMOTE_EXE"
+    "CURRENT_PROJECT_VERSION=$KM_MARKETING_VERSION"
+  )
+fi
+
 if [ "$APP" = "1" ]; then
   for slice in "${SLICES[@]}"; do
     case "$slice" in
       device) compile device KaraokeRemoteNative 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO ;;
       sim) compile simulator KaraokeRemoteNative 'generic/platform=iOS Simulator' ;;
-      mac) compile macos KaraokeRemoteNativeMac 'platform=macOS,arch=arm64' ;;
+      mac) compile macos KaraokeRemoteNativeMac 'platform=macOS,arch=arm64' \
+             ${mac_settings[@]+"${mac_settings[@]}"} ;;
     esac
   done
 
@@ -140,12 +163,15 @@ if [ "$APP" = "1" ]; then
     case "$slice" in
       device) folder="$configuration-iphoneos" note="unsigned; Xcode signs it on Run" ;;
       sim) folder="$configuration-iphonesimulator" note="for the simulator" ;;
-      mac) folder="$configuration" name='KM Native' note="signed ad hoc, for this Mac" ;;
+      mac) folder="$configuration" name="$mac_name" note="signed ad hoc, for this Mac" ;;
     esac
     app="$products/$folder/$name.app"
     printf '  %-10s %s\n' "$slice" "$(du -sh "$app" | cut -f1) $app ($note)"
   done
 fi
+
+# A package's app is not for starting here, so there is nothing to press Run on.
+[ "$PACKAGE" = "0" ] || exit 0
 
 echo
 echo "now:  open $PORT/KaraokeRemoteNative.xcodeproj  and press Run"
