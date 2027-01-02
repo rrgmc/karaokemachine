@@ -9,6 +9,8 @@
 #   tools/port/remote/apple/app-test.sh --audit [simulator]   # and the accessibility audit
 #   tools/port/remote/apple/app-test.sh --pictures <folder> [simulator]
 #                                                                    # a picture of each screen instead
+#   tools/port/remote/apple/app-test.sh --published <folder> [simulator]
+#                                                                    # the pictures of the manual instead
 #
 # LOOKS="largest side" takes those pictures alone, of light, dark, largest and side.
 #
@@ -31,14 +33,16 @@ tests=(-only-testing:UnitTests -only-testing:UITests/FindASong -only-testing:UIT
        -only-testing:UITests/EndOfSetup)
 name=""
 pictures=""
+published=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --audit) tests+=(-only-testing:UITests/GalleryAudit -only-testing:UITests/ScreenAudit) ;;
-    --pictures)
-      [ $# -gt 1 ] || { echo "$DIST_SCRIPT: --pictures needs a folder" >&2; exit 2; }
+    --pictures | --published)
+      [ $# -gt 1 ] || { echo "$DIST_SCRIPT: $1 needs a folder" >&2; exit 2; }
       mkdir -p "$2"
       pictures="$(cd "$2" && pwd)"
       tests=(-only-testing:UITests/ScreenPictures)
+      [ "$1" = --pictures ] || { tests=(-only-testing:UITests/PublishedPictures) published=1; }
       shift
       ;;
     -*) echo "$DIST_SCRIPT: unknown argument: $1" >&2; exit 2 ;;
@@ -66,9 +70,18 @@ fi
 
 mkdir -p "$PORT/build"
 NATIVE_MACHINE_PID=""
-[ -n "${MACHINE:-}" ] || native_test_machine "$PORT/build/machine.log" 300 # several pages
+songs=300 # several pages
+[ -z "$published" ] || songs=evening
+[ -n "${MACHINE:-}" ] || native_test_machine "$PORT/build/machine.log" "$songs"
 if [[ "$line" != *"(Booted)"* ]]; then
   trap '[ -z "$NATIVE_MACHINE_PID" ] || kill "$NATIVE_MACHINE_PID" 2>/dev/null || true; xcrun simctl shutdown "$id" 2>/dev/null || true' EXIT
+fi
+
+if [ -n "$published" ]; then
+  # A simulator forgets this when it is turned off.
+  xcrun simctl bootstatus "$id" -b >/dev/null
+  xcrun simctl status_bar "$id" override --time 9:41 --dataNetwork wifi --wifiMode active --wifiBars 3 \
+    --cellularMode active --cellularBars 4 --batteryState discharging --batteryLevel 100
 fi
 
 dist_step "testing the app on $name"
@@ -87,4 +100,5 @@ if ! TEST_RUNNER_MACHINE="$MACHINE" TEST_RUNNER_PICTURES="$pictures" \
   grep -E 'error:|audit:' "$log" >&2 || tail -30 "$log" >&2
   exit 1
 fi
+[ -z "$published" ] || xcrun simctl status_bar "$id" clear
 grep -E "^Test Case .* passed" "$log" | sed -E "s/^Test Case '-\[(.*)\]' passed/  ok  \1/"

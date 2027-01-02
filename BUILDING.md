@@ -460,6 +460,7 @@ cargo km-banner            # the Android TV banner; needs icon-128.png first
 cargo km-preview           # every screen to target/preview
 tools/dev/screenshots.sh   # the eight pictures in docs/images that the manual shows
 tools/dev/screen-animation.sh  # the ninth, screen-singing.webp: a carol sung, animated
+tools/port/remote/pictures.sh <android|ios|macos>  # the native remote's, for the manual and Google Play
 tools/dev/sync-pictures.sh # the song sync page and the lyric sync editor, on a carol
 tools/dev/promo-video.sh   # the promotional video, into dist/promo; needs Node with Playwright
 ```

@@ -173,6 +173,18 @@ simulator never refuses the local network either, so that screen is drawn from a
 
 The pictures are in light, in dark with Portuguese, with the largest text, and on the device's side.
 
+**The manual's pictures of the iPhone, iPad and Mac app have a script of their own**, which writes them to
+`docs/images/`. Every song and singer in them is invented:
+
+```sh
+tools/port/remote/apple/build.sh --sim-only
+tools/port/remote/pictures.sh ios [iphone] [ipad]
+tools/port/remote/pictures.sh macos
+```
+
+It runs `PublishedPictures.swift` of the iOS or of the Mac tests. **Look at each picture before you commit
+it.**
+
 **A new screen gets a step in `UITests/ScreenPictures.swift` and one in `UITests/ScreenAudit.swift`.**
 A control that a test presses gets an identifier, because its label is another in each language.
 
