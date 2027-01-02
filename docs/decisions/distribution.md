@@ -1653,6 +1653,10 @@ remote is in no release. An `.ipa` of it, built by hand, has `km-remote-web` in 
 rule for the Android apps. The web-based app that had its ID counted builds by hand, and its last release said
 50. A smaller number would make the newer app look like the older one.
 
+**Both apps hold Apple's privacy manifest**, `PrivacyInfo.xcprivacy`. It says that the app collects nothing
+and tracks nobody, and gives the reason for each system function that Apple asks about. KM Remote names two:
+the times of its own files, and `UserDefaults`, where the web-based remote kept the address of the machine.
+
 **No signature this repository can make would help.** Apple defines four ways off a page like this,
 and each asks for something a release cannot supply:
 
@@ -3233,8 +3237,8 @@ would hand a headset the phone's APK. The release page names both.
 and that is the machine's. The remote's own setup program sits beside it on the page. Its notice is
 a card on its Setup tab. **Its switch is kept in `update-check.json`**, beside the bookkeeping,
 because the remote's preferences are cookies, one set per browser, and a daily check belongs to the
-installation. Every installed remote checks: the desktop window, the Android app and the iOS app,
-all three downloaded from the release page. **The native remote apps do the same**, with the same code,
+installation. Every installed remote checks: the web-based one on Windows and Linux, and the native
+apps on Android, iOS and macOS, all downloaded from the release page. **The native apps use the same code**,
 words and bookkeeping file, through `km-remote-native`. Their card is at the end of Setup, and in the Mac's
 Settings window. The pages a machine serves to phones check nothing and
 draw no card.
