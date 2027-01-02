@@ -79,8 +79,8 @@ is switched off. This is the one on Windows and Linux.</sub></td>
 </table>
 
 <img src="docs/images/remote-mac.png" alt="KM Remote on a Mac: a sidebar with songs,
-artists, favorites, now, queue and host, a favorites folder named Duets with three songs, and a bar
-along the bottom with the song that is playing">
+artists, favorites, now, queue and setup, the song list with a star and a button to add each song to
+the queue, and a bar along the bottom with the song that is playing">
 
 <sub><b>The offline remote on a Mac.</b> On a phone it has the same lists, with tabs along the
 bottom.</sub>

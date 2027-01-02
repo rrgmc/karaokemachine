@@ -533,8 +533,14 @@ else's work` governs what the tree carries, where a `.kar` in it *is* the song a
 playable leaves with a PNG. The script regenerates from any corpus, so the pictures follow whatever
 the demo corpus holds.
 
-**The one exception is the animated picture**, which shows a public-domain carol. See
+**One exception is the animated picture**, which shows a public-domain carol. See
 `The animated picture is of a public-domain carol`.
+
+**The other is the native remote, in the manual and on Google Play. It shows invented songs and
+singers.** A store listing is an advertisement, and a real artist in one could read as an endorsement.
+The songs are an evening in `km-api`'s double, `dev_server --evening`, whose titles read as a collection
+and not as a test. So `tools/port/remote/pictures.sh` takes these pictures again on any machine, with no
+corpus.
 
 The corpus stays out of the repository as `CLAUDE.local.md` requires. The pictures are built from a
 copy outside the tree. `tools/dev/screenshots.sh` **will not write a published picture on a machine
@@ -1057,8 +1063,8 @@ outside the App Store. This one is an **Apple Development** certificate under au
 putting a build on the owner's own phone. Same team, two signing worlds.
 
 If they ever must be one value, the fix is not a third literal. It is
-`tools/port/remote-web/ios/build.sh` preferring `dist_team_id` when `KM_SIGN_IDENTITY` is set, and
-substituting it into the generated project.
+the iOS build scripts preferring `dist_team_id` when `KM_SIGN_IDENTITY` is set, and
+substituting it into the generated projects.
 
 **The certificate common names are a separate argument from the team identifier, and need one.** The
 team identifier is ten anonymous characters. `Developer ID Application: <name> (<team>)` carries a
@@ -1718,7 +1724,9 @@ machine's binary. Both APKs read it out of the root `Cargo.toml`, or out of `-Pa
 build names one, through `tools/port/android-version.gradle`. Their `versionCode` is derived from it as
 `major * 10000 + minor * 100 + patch`, so it rises with every release without being kept by hand.
 Before 1.30.1 each APK kept a counter of its own, which stopped at 39 and 34; 13001 is above both,
-so an installed copy still takes the next release as an update.
+so an installed copy still takes the next release as an update. KM Remote for iOS has the same rule for its
+build number, for
+[the same reason](distribution.md#an-ios-carrier-is-unsigned-and-the-person-installing-signs-it).
 
 **The number is written down twice and cannot be written down once.** `tools/cmd/assets` is
 `exclude`d from the root workspace, and nothing is inherited across that boundary: not a workspace

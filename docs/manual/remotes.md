@@ -110,20 +110,35 @@ remote does not have: favorites, and an A–Z picker.
 
 <table>
 <tr>
-<td width="33%"><img src="../images/remote-phone-favorites.png" alt="KM Remote on an iPhone: a search
-box, a switch between songs, artists and favorites, and three favorites folders with the number of
-songs in each"></td>
+<td width="33%"><img src="../images/remote-phone-songs.png" alt="KM Remote on an iPhone: a search
+box, a switch between songs, artists and favorites, and a list of songs with artist, duration and
+number, each with a star, a button to look it up on YouTube and a button to add it to the queue"></td>
+<td width="33%"><img src="../images/remote-phone-queue.png" alt="The Queue tab on an iPhone: the song
+that is playing, then six songs by place, title, artist and singer, each with about how long until it
+starts"></td>
 <td width="33%"><img src="../images/remote-phone-now.png" alt="The Now tab on an iPhone: the song, the
 singer it was queued for, a progress bar, buttons for key and tempo, a music volume slider and a
 guide melody switch"></td>
+</tr>
+<tr>
+<td><sub><b>Find a song</b> by its title, its artist or its number, and press <b>+</b> to add it to the
+queue.</sub></td>
+<td><sub><b>Who is next</b>, and about how long until each song starts.</sub></td>
+<td><sub><b>The song that is playing</b>, with its key, tempo, music volume and guide
+melody.</sub></td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td width="33%"><img src="../images/remote-phone-favorites.png" alt="The favorites folder Friday night
+on an iPhone, with eight songs. Each one has a button to take it out of the folder"></td>
 <td width="33%"><img src="../images/remote-phone-share.png" alt="Sharing a favorites folder on an
 iPhone: a QR code for the other device to read, and a button for a device that cannot scan it"></td>
 </tr>
 <tr>
 <td><sub><b>Keep favorites in folders.</b> They are on your device, so you can open them with the
 machine turned off.</sub></td>
-<td><sub><b>The song that is playing</b>, with its key, tempo, music volume and guide
-melody.</sub></td>
 <td><sub><b>Share a folder</b> with another device by QR code.</sub></td>
 </tr>
 </table>
@@ -139,10 +154,17 @@ playing on every screen. Press the arrow in the bar for the key, the tempo, the 
 melody.
 
 <p align="center">
+<img src="../images/remote-ipad.png" width="80%"
+     alt="KM Remote on an iPad: a sidebar with songs, artists, favorites, now, queue and setup, the song
+list beside it, and a bar along the bottom with the song that is playing">
+<br><sub><b>KM Remote on an iPad.</b> An Android tablet has the same sidebar and player bar.</sub>
+</p>
+
+<p align="center">
 <img src="../images/remote-mac.png" width="80%"
      alt="KM Remote on a Mac: a sidebar with songs,
-artists, favorites, now, queue and host, a favorites folder named Duets with three songs, and a bar
-along the bottom with the song that is playing">
+artists, favorites, now, queue and setup, the song list with a star and a button to add each song to
+the queue, and a bar along the bottom with the song that is playing">
 <br><sub><b>KM Remote on a Mac</b>, with the sidebar and the player bar.</sub>
 </p>
 

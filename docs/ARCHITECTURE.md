@@ -28,7 +28,7 @@ Two neighbors worth knowing before you start:
 | [`songbook.md`](architecture/songbook.md) | `km-songbook`, the printed book |
 | [`api.md`](architecture/api.md) | `km-api` — control surface, admin mode, discovery |
 | [`display.md`](architecture/display.md) | `km-display`, the now bar, the browse bar, the keypad, the queue overlay, the lyric timing offset |
-| [`remote.md`](architecture/remote.md) | the two remotes, the portable core, the Android and iOS shells, the connection budget, carrying favorites off a phone |
+| [`remote.md`](architecture/remote.md) | the two remotes, the portable core, the native apps' bindings, the web-based remote's shells, the connection budget, carrying favorites off a phone |
 | [`admin.md`](architecture/admin.md) | the owner's page and its two hosts, the trait-per-tab seam, `AdminError`, which types cross it and which does not |
 | [`desktop-shell.md`](architecture/desktop-shell.md) | the icon in the bar, the event loop, the webview's profile |
 | [`persistence.md`](architecture/persistence.md) | settings, catalog, what is written where |
@@ -168,7 +168,7 @@ crates/
                            # directories Swift hands down. A staticlib for the reason
                            # km-remote-web-ios is one, and a shim crate so that the desktop and
                            # Android crate above keeps its two crate-types.
-  remote/                  # the singer's remote: one set of pages, five hosts
+  remote/                  # the singer's remote: one set of pages with five hosts, and the native apps' core
     km-remote-flows/       # the remote with no interface: the four traits, the models, the words
                            # and their catalogs, the folder codes, the backup file, the steps behind
                            # each button and screen, and the feed that turns a machine's events into
@@ -325,9 +325,9 @@ tools/                     # six folders and nothing loose -- see "How things he
   setup/                   # what a build here needs, and where it comes from
     fetch-assets.sh fetch-ffmpeg.sh ffmpeg-pin.sh features.sh
     asset-cache.sh         # where the fetched things live -- one definition, four readers
-ports/                     # the native application shells: machine/android, machine/tizen, remote/apple,
-                           # remote/android, remote-web/android, remote-web/ios. Gradle, Xcode
-                           # and .NET projects only -- the Rust is in crates/.
+ports/                     # the native application shells: machine/android, machine/ios,
+                           # machine/tizen, remote/apple, remote/android, remote-web/android,
+                           # remote-web/ios. Gradle, Xcode and .NET projects only -- the Rust is in crates/.
 icon/                      # generated application icons. NOT under assets/, because nothing reads
                            # them at run time.
 assets/

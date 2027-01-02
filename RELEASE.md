@@ -46,7 +46,7 @@ point of upload, because it chooses what to read through `git ls-files`.
 
 ## 3. Raise the number
 
-The two manifests, then both lockfiles, then the eight places written by hand that no script checks —
+The two manifests, then both lockfiles, then the places written by hand that no script checks:
 [`Bumping the version`](BUILDING.md#bumping-the-version) has the commands and the table.
 
 `git grep -F <old version>` afterwards is the check that exists. The changelog's headings are hits it
@@ -69,7 +69,7 @@ task release:bank
 **This fetches the recommended instrument bank the way a fresh install does**, and checks it against
 the digests in the bank table. It downloads a few hundred megabytes. A failure stops the release
 too: correct the row in
-[`soundfont-banks.conf`](crates/machine/km-banks/data/soundfont-banks.conf), or move the
+[`soundfont-banks.conf`](tools/setup/soundfont-banks.conf), or move the
 recommendation. See
 [`The recommended bank is fetched before a release is tagged`](docs/decisions/distribution.md#the-recommended-bank-is-fetched-before-a-release-is-tagged).
 
