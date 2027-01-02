@@ -166,7 +166,7 @@ crates/
                            # is `km_app` -- the tracing target, and `libkm_app.so` on Android.
     km-machine-ios/        # a staticlib the app binary links: the entry point and the two
                            # directories Swift hands down. A staticlib for the reason
-                           # km-remote-ios is one, and a shim crate so that the desktop and
+                           # km-remote-web-ios is one, and a shim crate so that the desktop and
                            # Android crate above keeps its two crate-types.
   remote/                  # the singer's remote: one set of pages, five hosts
     km-remote-flows/       # the remote with no interface: the four traits, the models, the words
@@ -176,18 +176,20 @@ crates/
                            # link it.
     km-remote-pages/       # askama templates + htmx handlers serving BOTH modes, with
                            # `Capabilities` as the seam. Linked into karaokemachine for the
-                           # online remote at `/` and into km-remote for the offline one.
+                           # online remote at `/` and into km-remote-web for the
+                           # offline one.
     km-remote-core/        # the offline remote as a library: mirror, favorites, machine client,
                            # discovery. `Core` is all of it with no socket; the `pages` feature
                            # adds `Server`, with no `main` in it
     km-remote-native/      # the offline remote for screens written in Swift and Kotlin: one session
                            # object, one listener, the preferences file. The only crate that names
                            # UniFFI, whose generators are two binaries of it behind a feature.
-    km-remote-host/        # what a host has to drive: the four phases, the process-wide
+    km-remote-web-host/    # what a host has to drive: the four phases, the process-wide
                            # singleton, the non-blocking stop. No platform in any of it.
-    km-remote/         # the desktop shell: clap, directories, km-console, tokio::signal
-    km-remote-android/     # a cdylib the APK loads; six JNI functions and nothing that thinks
-    km-remote-ios/         # a staticlib the app binary links; six extern "C" functions. A
+    km-remote-web/         # the desktop shell: clap, directories, km-console, tokio::signal. Its
+                           # programs are `km-remote` and `km-remote-console`.
+    km-remote-web-android/ # a cdylib the APK loads; six JNI functions and nothing that thinks
+    km-remote-web-ios/     # a staticlib the app binary links; six extern "C" functions. A
                            # staticlib because iOS forbids fork and exec.
   platform/                # what a host asks for, rather than what karaoke does -- the operating
                            # system, and the person in front of it
@@ -285,13 +287,13 @@ tools/                     # six folders and nothing loose -- see "How things he
     machine/android/       # build, stage, assets, ffmpeg -- the machine as an APK
     machine/tizen/         # the build image, build, package, load and songs -- the machine as a .tpk
     machine/webos/         # the build image, the SDL3 patch, build and run, the probe -- the machine as a .ipk
-    remote/android/        # build, stage -- the offline remote as an APK
-    remote/ios/            # build -- the xcframework and the generated Xcode project
-    remote-native/apple/   # core, build, gallery -- the native remote's library, its two apps, and pictures
+    remote-web/android/    # build, stage -- the web-based remote as an APK
+    remote-web/ios/        # build -- the xcframework and the generated Xcode project
+    remote/apple/          # core, build, gallery -- the native remote's library, its two apps, and pictures
                            # of its pieces. test -- the bindings from Swift, on this computer.
                            # app-test -- the iOS app on a simulator, and pictures of its screens.
                            # mac-test -- the same for the macOS app, with no window on the screen
-    remote-native/android/ # core, build, gallery -- the native remote's library, its app, and pictures
+    remote/android/        # core, build, gallery -- the native remote's library, its app, and pictures
                            # of its pieces. test -- the bindings from Kotlin, on this computer.
                            # app-test -- the app on a device, and pictures of its screens
   platform/                # what a platform asks for, rather than what karaoke does. The same word
@@ -323,8 +325,8 @@ tools/                     # six folders and nothing loose -- see "How things he
   setup/                   # what a build here needs, and where it comes from
     fetch-assets.sh fetch-ffmpeg.sh ffmpeg-pin.sh features.sh
     asset-cache.sh         # where the fetched things live -- one definition, four readers
-ports/                     # the native application shells: machine/android, machine/tizen, remote/android,
-                           # remote/ios, remote-native/apple, remote-native/android. Gradle, Xcode
+ports/                     # the native application shells: machine/android, machine/tizen, remote/apple,
+                           # remote/android, remote-web/android, remote-web/ios. Gradle, Xcode
                            # and .NET projects only -- the Rust is in crates/.
 icon/                      # generated application icons. NOT under assets/, because nothing reads
                            # them at run time.
@@ -381,15 +383,19 @@ They look identical in a grep, and only one of them is free to move.
   Java calls.
 - **`karaokemachine` is a Debian package name, a systemd unit, `/opt/karaokemachine` and an
   on-`PATH` command.** Renaming it would orphan every installed unit on upgrade.
-- **The remote's data directory is `km-remote`** — `ProjectDirs`, `%APPDATA%\km-remote`,
-  `~/Library/Application Support/km-remote` — and moving it would orphan a `favorites.sqlite`
+- **The crate `km-remote-web` has the library `km_remote` and the programs `km-remote` and
+  `km-remote-console`.** The library's name is the tracing target, so it stands in the log lines that a
+  person sees, and in a `RUST_LOG` that somebody wrote down. See
+  [`Two remotes, and which one is called what`](decisions/remotes.md#two-remotes-and-which-one-is-called-what).
+- **The remote's data directory is `km-remote`** — `ProjectDirs`, `%APPDATA%\km-remote`, and
+  `~/Library/Application Support/km-remote` for the native app — and moving it would orphan a `favorites.sqlite`
   somebody built up over a year. The code that opens a *file* inside that directory can rename it,
   because that code knows both names. A moved *directory* is one nothing is left looking in.
 - **`tools/dev/remote/` is staged as `remote-dev/`**, beside a staged executable and inside the
   APK's assets. The machine *looks for* that directory at run time, and `api.dev_remote_dir`
   defaults to it. Renaming the deployed name would make every installed machine
   look for a folder that is not there.
-- **`include/km_remote.h`** belongs to `km-remote-ios` and is a C header other people compile
+- **`include/km_remote.h`** belongs to `km-remote-web-ios` and is a C header other people compile
   against.
 
 ### A tracing filter names a target the compiler never checks

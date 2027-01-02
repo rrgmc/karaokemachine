@@ -122,7 +122,7 @@ would mean changing the machine to ask a question about it.
 
 **Built, and rendered by the machine rather than dropped in as files.**
 `crates/remote/km-remote-pages` is one set of askama templates and htmx handlers serving two modes.
-It is linked into `km-app` for the online one and into `km-remote` for the offline one. There is no
+It is linked into `km-app` for the online one and into `km-remote-web` for the offline one. There is no
 `ServeDir` seam beside it. Two mechanisms that can disagree about what `/` is are what the
 `Where a song's media lives` and `Where packages live` rows already refused twice.
 `api.serve_remote: false` turns it off, matching `serve_dev_remote`.
@@ -1025,8 +1025,8 @@ None of it touches `km-remote-pages` itself, which is the constraint rather than
 **The offline remote ships as an APK, and it is the same program the desktop runs rather than a second
 one.** The owner's original brief said from the start that it "will, in a next step become, a
 web-based Android and iOS app". This is a *requirements* row rather than a technical one, because it
-makes a phone a supported place to run this product. `crates/remote/km-remote-android` is a `cdylib`
-with six JNI functions over `km-remote-core`. `ports/remote/android/` is the Gradle project.
+makes a phone a supported place to run this product. `crates/remote/km-remote-web-android` is a `cdylib`
+with six JNI functions over `km-remote-core`. `ports/remote-web/android/` is the Gradle project.
 
 **A Gradle project of its own rather than a module inside the machine's.** That project carries SDL's
 Java verbatim, and a guard that refuses to build without the machine's ~150 MB library staged. A
@@ -1195,17 +1195,17 @@ transaction rather than accumulating. Bringing a service back would need this ro
 ## The offline remote as an iOS application
 
 **The offline remote ships as an iOS app too, and it is the same program again rather than a third
-one.** `crates/remote/km-remote-ios` is a `staticlib` with six `extern "C"` functions.
-`ports/remote/ios/` is the XcodeGen project, and **`km-remote-pages` is untouched**. This is a
+one.** `crates/remote/km-remote-web-ios` is a `staticlib` with six `extern "C"` functions.
+`ports/remote-web/ios/` is the XcodeGen project, and **`km-remote-pages` is untouched**. This is a
 *requirements* row rather than a technical one, because it makes an iPhone and an iPad supported places
 to run this product.
 
 **A `staticlib` where Android has a `cdylib`, and that is the platform rather than a preference.** iOS
 will not load an arbitrary dynamic library, and it forbids `fork` and `exec`. So linking the server
-into the app binary is the only shape available. It is also the shape `km-remote-android`'s six JNI
+into the app binary is the only shape available. It is also the shape `km-remote-web-android`'s six JNI
 functions were deliberately kept to, so the difference comes out as a calling convention.
 
-**The host state machine is a crate of its own**, `km-remote-host`. It has no platform in it. This
+**The host state machine is a crate of its own**, `km-remote-web-host`. It has no platform in it. This
 repository calls that part "easy to get wrong", and it is not a thing to keep two of. The
 `Locator` is an argument to `start` rather than `Config::new`'s default, because the two shells cannot
 both browse. And a test is a host. So a host chooses its locator, rather than a `cfg` substituting
@@ -1257,7 +1257,8 @@ seconds.
 
 ## Where an iPhone keeps its favorites
 
-**`Library/Application Support/km-remote-pages/`, and the two databases are backed up differently.**
+**In a folder of its own in `Library/Application Support/`, and the two databases are backed up
+differently.** The folder is `km-remote-pages` for the native app and `km-remote-web` for the web-based one.
 Application Support rather than Documents, because the catalog is this device's copy of what the
 machine already holds. Documents is backed up to iCloud *and* exposable in the Files app. And
 Application Support rather than Caches, which the system may empty between launches, taking the
@@ -1731,7 +1732,7 @@ actions: type an address, rescan the network, refresh the song list. Typing an a
 machine; Rescan is how the pin comes off.**
 
 **A typed address means the same thing `--machine` means**, so it pins: that is somebody saying *that
-one*. **Rescan clearing the pin is a debt rather than an invention.** `find.rs` and `km-remote-host`
+one*. **Rescan clearing the pin is a debt rather than an invention.** `find.rs` and `km-remote-web-host`
 both say a host offering pinning owes a way to clear it. A command line never needed one, because
 restarting is the way out of a flag.
 
@@ -2402,26 +2403,48 @@ the playing song plus the lengths ahead. Counting from a time left of zero made 
 "under a minute", which is wrong for every row. An entry the server sends with `ahead_ms: null`
 already shows no wait; this covers the playing song too.
 
-## The native remote is a trial beside the current one
+## Two remotes, and which one is called what
 
-**`km-remote-native` is the offline remote with native screens: iOS, Android and macOS first.** It
-does what `km-remote` does. The current remote draws web pages in a web view, and those pages cannot
-follow each platform's own controls, gestures and accessibility settings.
+**The *native* remote is `km-remote-native`: the offline remote with native screens, on Android, iOS and
+macOS. The *web-based* remote is `km-remote-web`: the same offline remote with web pages, in a window or a
+web view.** Web pages cannot follow each platform's own controls, gestures and accessibility settings, so
+the phones and the Mac get native screens. Windows and Linux have no native remote.
 
-**The current remote stays and does not change for the person using it.** The native app has an app
-ID of its own, `com.rrgmc.karaokemachine.remotenative`, so both install on one device. The last part
-is not `native`, because Java reserves that word and Android refuses it in a package name. Whether
-the native app replaces the current one is decided for each platform at the end of the trial.
+**A person meets one remote, and it is called *KM Remote* everywhere.** On Android, iOS and macOS that is
+the native one. On Windows and Linux it is the web-based one.
 
-**While the IDs differ, favorites cross by the backup file.** An app cannot read another app's data. The
-current remote saves the file and the native one restores it; see
-[`The favorites travel as a file as well`](#the-favorites-travel-as-a-file-as-well-and-the-two-are-not-one-feature).
-A native app that is released under the current app's ID
-[takes the data over](#a-native-remote-takes-over-from-the-web-based-one) instead.
+**The web-based remote can still be built by hand for Android, iOS and macOS**, to compare the two. It is
+*KM Remote Web* there, and no package for the Mac holds it. An ID and a data folder of its own keep it
+beside the native one, and keep it from ever opening the native one's favorites.
 
-**The work is on the branch `remote-native`, and reaches `master` only when the trial is accepted.**
-Pull requests go into that branch, and CI checks them as it checks any other. During the trial there
-are local builds and no releases, so the app shows no notice about a newer one.
+| | ID | Data folder |
+|---|---|---|
+| *KM Remote* on Android | `com.rrgmc.karaokemachine.remote` | `files/remote` |
+| *KM Remote* on iOS | `com.rrgmc.karaokemachine.remote` | `Application Support/km-remote-pages` |
+| *KM Remote* on macOS | `com.karaokemachine.remote` | `Application Support/km-remote` |
+| ...a debug build of it | `com.karaokemachine.remote.dev` | `Application Support/km-remote-dev` |
+| *KM Remote* on Windows and Linux | none | the platform's data folder, `km-remote` |
+| *KM Remote Web* on Android | `com.rrgmc.karaokemachine.remoteweb` | `files/km-remote-web` |
+| *KM Remote Web* on iOS | `com.rrgmc.karaokemachine.remoteweb` | `Application Support/km-remote-web` |
+| *KM Remote Web* on macOS | `com.karaokemachine.remote-web` | `Application Support/km-remote-web` |
+
+**The IDs and folders of *KM Remote* are those of the copies that people have**, so that
+[an update keeps everything](#a-native-remote-takes-over-from-the-web-based-one). On Android the first
+activity must also stay `com.rrgmc.karaokemachine.remote.MainActivity`: the home screen keeps an icon under
+that full name. The IDs on a phone have no hyphen, because Android allows none.
+
+**The code says `web` and a person on Windows or Linux never reads it.** The crate is `km-remote-web`, and its
+programs there are `km-remote` and `km-remote-console`. Their shortcuts, firewall rules, packages, data
+folder and log lines have that name as well, so the crate's library keeps the name `km_remote`, which each
+log line starts with. On macOS the staging gives the same program the name `km-remote-web`.
+
+| In the code | The native remote | The web-based remote |
+|---|---|---|
+| The crates of its own | `km-remote-native` | `km-remote-web`, `km-remote-web-host`, `km-remote-web-android`, `km-remote-web-ios`, `km-remote-pages` |
+| Shared by both | `km-remote-core`, `km-remote-flows` | the same |
+| The platform projects | `ports/remote/` | `ports/remote-web/` |
+| The build scripts | `tools/port/remote/` | `tools/port/remote-web/` |
+| The tasks | `build:android:remote`, `build:ios:remote`, `build:macos:remote` | `build:android:remote-web`, `build:ios:remote-web`, `run:remote-web` |
 
 ## The native remote's screens call the Rust core
 
@@ -2442,11 +2465,12 @@ a server running on the phone and add a second API to maintain.
 languages. Only text that the system itself shows, such as a permission request, is in a platform
 file.
 
-**The Android app has dependencies, unlike the current one.** Compose, the bindings' runtime, the
-camera and a QR reader are libraries that Gradle downloads. The current app has none because it is one web view.
+**The Android app has dependencies, unlike the web-based one.** Compose, the bindings' runtime, the
+camera and a QR reader are libraries that Gradle downloads. The web-based app has none because it is one web
+view.
 None of the libraries may need Google Play services.
 
-**Every version is pinned in one catalog**, `ports/remote-native/android/gradle/libs.versions.toml`.
+**Every version is pinned in one catalog**, `ports/remote/android/gradle/libs.versions.toml`.
 Compose stays on the last one that compiles against Android 37.0, because the newer ones ask for the
 SDK's 37.1. Raising the SDK is a change of its own.
 
@@ -2735,8 +2759,8 @@ would stop the television.
 **A pointer gets smaller targets than a finger**: 32 points in place of 44. The rows are lower too.
 
 **Only the released app shares the data folder of the web-based remote.** Any other build has
-`km-remote-dev`, so it runs beside the current remote and never reads its files. See
+`km-remote-dev`, so it runs beside the released one and never reads its files. See
 [`A native remote takes over from the web-based one`](#a-native-remote-takes-over-from-the-web-based-one).
 
-**The app is not in the App Store's sandbox**, like the current remote. During the trial it is signed for
-the Mac that built it.
+**The app is not in the App Store's sandbox.** It reads and writes the favorites that an older version left in
+Application Support.

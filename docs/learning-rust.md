@@ -381,7 +381,7 @@ this workspace holds to throughout:
 
 > **Library crates use `thiserror`. Binary crates use `anyhow`.**
 
-`anyhow` appears in **fourteen** crates — the four binaries `karaokemachine`, `km-remote`,
+`anyhow` appears in **fourteen** crates — the four binaries `karaokemachine`, `km-remote-web`,
 `km-remote-core` and `km-tray`, and every tool: the seven under `tools/cmd/`, `km-pick` under
 `tools/dev/`, and `km-admin` and `km-wallpaper-pack` in the separate `tools/cmd/assets/` workspace.
 Every `km-*` library another crate depends on uses `thiserror` only, more than thirty error enums in
@@ -799,8 +799,8 @@ so every one of these is a deliberate, argued exception.
 
 **FFI**, and it has moved to the ports. Eleven `extern "C"` exports across four files, two
 `extern "C"` import blocks, and seven `extern "system"` exports across two files: the Swift-facing
-exports in `crates/remote/km-remote-ios/src/ffi.rs` and `crates/machine/km-machine-ios/src/ffi.rs`,
-and the six JNI exports in `crates/remote/km-remote-android/src/ffi.rs`, which are `"system"` rather
+exports in `crates/remote/km-remote-web-ios/src/ffi.rs` and `crates/machine/km-machine-ios/src/ffi.rs`,
+and the six JNI exports in `crates/remote/km-remote-web-android/src/ffi.rs`, which are `"system"` rather
 than `"C"` because that is the ABI the JVM calls on. Note the two `tests/header_matches.rs` beside the iOS ones: a test that
 checks a hand-written C header against the Rust exports, which is the seam C++ leaves to the
 compiler and Rust leaves to you.

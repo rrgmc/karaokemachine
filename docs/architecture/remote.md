@@ -226,8 +226,8 @@ way.
 4 KB, because no device with larger pages runs it.
 
 **The iOS and macOS apps are two targets over one folder, `Shared`.** The Mac app's module has the iOS
-app's name, `KaraokeRemoteNative`, so the same unit tests are compiled for both and run on the Mac with no
-simulator. What only a Mac has is in `ports/remote-native/apple/macOS`.
+app's name, `KaraokeRemote`, so the same unit tests are compiled for both and run on the Mac with no
+simulator. What only a Mac has is in `ports/remote/apple/macOS`.
 
 **The tests of the Mac app show nothing on the screen.** The test host runs no scene and has no icon in the
 Dock. A test lays a window out in memory and draws it with `cacheDisplay`, which needs no permission to
@@ -529,7 +529,7 @@ rendered twice.
 
 **There is no host seam behind it, and none is needed.** All three webviews route a URL that is not
 their own loopback out to the real browser: wry's `with_new_window_req_handler`
-(`km-remote/src/desktop.rs`), Android's `shouldOverrideUrlLoading`, iOS's `decidePolicyFor`. The
+(`km-remote-web/src/desktop.rs`), Android's `shouldOverrideUrlLoading`, iOS's `decidePolicyFor`. The
 YouTube link in `_rows.html` exercises all three. A `POST /browser` route with a trait behind it
 would carry an answer every host already agrees on.
 
@@ -573,7 +573,7 @@ unless a rescan filled it, so nothing can leave a stale recommendation on screen
 
 `km-remote-core` holds the mirror, the favorites database, the machine client, discovery and sync.
 `Core` is all of those, open. With the `pages` feature, on by default, the crate also holds `Server`:
-a `Core`, a socket, and the pages. `km-remote` is the desktop's command line, data directory, banner
+a `Core`, a socket, and the pages. `km-remote-web` is the desktop's command line, data directory, banner
 and window.
 
 **The rule the split enforces is one sentence: a `main` is the one part of a server that does not
@@ -1057,7 +1057,7 @@ was any statement of where it landed. Linux needs neither, because it opens the 
 **`state.rs` had no Android in it, and that was the load-bearing decision** — everything genuinely
 easy to get wrong lives there (an idempotent start, a stop that must not block its caller, and a
 superseded run that must not overwrite the state of the run that replaced it), exercised by an
-ordinary `cargo test` on the machine doing the building. It is now `km-remote-host`, shared with iOS.
+ordinary `cargo test` on the machine doing the building. It is now `km-remote-web-host`, shared with iOS.
 
 Three things about the FFI that are not obvious:
 

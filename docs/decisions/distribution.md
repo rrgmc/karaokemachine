@@ -3042,7 +3042,7 @@ name the build gave it, so one name holds in `dist/`, in the documents and on th
 
 **The machine's `flat` app and the remote are each built as an Android App Bundle as well as an
 APK.** Google Play accepts only a bundle for a new app, and makes the APK for each device from it.
-`task build:android:bundle` and `task build:android:remote:bundle` write them, always as release
+`task build:android:bundle` and `task build:android:remote-web:bundle` write them, always as release
 builds with both processors. The bundle comes from the same Gradle variant as the APK, so the
 version, the libraries and the key are the same. The APKs do not change.
 

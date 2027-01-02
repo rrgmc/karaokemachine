@@ -89,13 +89,13 @@ lock held by the app, and the subnet sweep on iOS.
 |---|---|
 | `crates/remote/km-remote-flows` | the steps, the models, the words |
 | `crates/remote/km-remote-native` | the UniFFI bindings |
-| `ports/remote-native/apple` | the XcodeGen project: `Shared`, `iOS`, `macOS` |
-| `ports/remote-native/android` | the Gradle project |
-| `tools/port/remote-native/apple`, `.../android` | the build scripts, which mirror `ports/` |
+| `ports/remote/apple` | the XcodeGen project: `Shared`, `iOS`, `macOS` |
+| `ports/remote/android` | the Gradle project |
+| `tools/port/remote/apple`, `.../android` | the build scripts, which mirror `ports/` |
 
-The app ID is `com.rrgmc.karaokemachine.remotenative` on every platform. A last part of `.native` is
-not possible: `native` is a reserved word in Java, so Android refuses it in a package name. The name
-under the icon is *KM Native* during the trial.
+The web-based remote is in `ports/remote-web` and `tools/port/remote-web`. The IDs, names and data folders
+of both are in
+[`Two remotes, and which one is called what`](../decisions/remotes.md#two-remotes-and-which-one-is-called-what).
 
 ## What the person sees
 
@@ -158,7 +158,7 @@ app was run on a simulator or device against a real machine, not only compiled.
 ### 0. The decision and the branch
 
 - [x] Push `remote-native`, with this plan as its first pull request.
-- [x] Entries in [`remotes.md`](../decisions/remotes.md): the native remote and why it is a trial; the
+- [x] Entries in [`remotes.md`](../decisions/remotes.md): the native remote and why there are two; the
       Rust core behind native screens; dark mode for the native apps only; the sidebar and player bar.
 - [x] An entry for the new dependencies. The current Android app has none by decision; Compose and
       UniFFI's runtime end that for this app only.
@@ -186,7 +186,7 @@ app was run on a simulator or device against a real machine, not only compiled.
 
 ### 3. iOS: find a machine and browse
 
-- [x] The XcodeGen project, the build script and `task build:ios:remote-native`.
+- [x] The XcodeGen project, the build script and `task build:ios:remote`.
 - [x] Colors, icons, rows, buttons, banner and badge as shared SwiftUI pieces, with a preview of each
       in light and dark.
 - [x] First start: the local network permission, finding a machine, typing an address, the catalog
@@ -228,7 +228,7 @@ app was run on a simulator or device against a real machine, not only compiled.
 
 ### 7. Android: browse and sing
 
-- [x] The Gradle project, the build script and `task build:android:remote-native`.
+- [x] The Gradle project, the build script and `task build:android:remote`.
 - [x] The shared Compose pieces, in light and dark.
 - [x] First start, with the multicast lock held while the app is visible.
 - [x] Everything in milestones 3 and 4, with Android's back gesture and edge-to-edge drawing.
@@ -314,12 +314,12 @@ firewall rules, commands and favorites stay as they are.
 In one pull request that only renames, made when 10a and 10b are merged, because `master` keeps
 changing these files.
 
-- [ ] `km-remote`, `km-remote-host`, `km-remote-android` and `km-remote-ios` become `km-remote-web`,
+- [x] `km-remote`, `km-remote-host`, `km-remote-android` and `km-remote-ios` become `km-remote-web`,
       `km-remote-web-host`, `km-remote-web-android` and `km-remote-web-ios`. The crates `-core`,
       `-flows`, `-pages` and `-native` keep their names.
-- [ ] `ports/remote` becomes `ports/remote-web`, and `ports/remote-native` becomes `ports/remote`. The
+- [x] `ports/remote` becomes `ports/remote-web`, and `ports/remote-native` becomes `ports/remote`. The
       same in `tools/port/`, and in the names of the tasks.
-- [ ] The IDs and names above. The store listing moves to the native Android project.
+- [x] The IDs and names above. The store listing moves to the native Android project.
 
 #### 10d. The packages
 

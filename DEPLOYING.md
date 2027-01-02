@@ -208,6 +208,10 @@ Opening a `.kmpkg` from the headset's Files application is the route that needs 
 
 ## The remote → Android
 
+This is *KM Remote*, the native app. The web-based one is in
+[`ports/remote-web/android`](ports/remote-web/android/README.md), installs beside it as *KM Remote Web*, and
+shares nothing with it.
+
 A much smaller build than the machine's: no ffmpeg, no ninja, no libclang, no CMake and no assets
 step. The prerequisites are the machine's first four and nothing else — NDK, `cargo-ndk`, the two
 rustup targets, `ANDROID_HOME`, and a JDK 17 or 21.
@@ -217,8 +221,6 @@ task build:android:remote
 adb install -r ports/remote/android/app/build/outputs/apk/debug/app-debug.apk
 adb logcat -s km-remote
 ```
-
-25 MB debug, 12 MB release.
 
 - **`RELEASE=1` produces an installable APK** —
   `ports/remote/android/app/build/outputs/apk/release/app-release.apk`, signed with the key
@@ -257,14 +259,9 @@ again.
 
 ### The camera, the first time
 
-The share page's scanner asks twice on the first run. Android's own `CAMERA` prompt comes first, and
-then the page's request, which the shell grants once somebody answers the first. Both happen with
-nothing to do but tap *Allow*.
-
-**Denied twice, Android stops asking**, and there is then no way back from inside the app. The toast
-names the way: Settings → Apps → KaraokeMachine Remote → Permissions → Camera. The launcher's icon
-says `KM Remote`, while Settings reads the application label, which is the whole name. The page's
-*Can't scan it?* box takes a pasted code and needs no camera, so nothing is unreachable either way.
+Receiving a folder asks for the camera, with Android's own prompt. **Denied twice, Android stops asking.**
+The screen then has a button to the app's settings: Settings → Apps → KM Remote → Permissions → Camera. The
+field for a pasted code needs no camera.
 
 ---
 
@@ -349,19 +346,23 @@ than `/Applications/Xcode.app`. All four of these are checked before anything is
 
 ```sh
 task build:ios:remote                              # RELEASE=1, DEVICE=1
-open ports/remote/ios/KaraokeRemote.xcodeproj      # pick the device, press Run
+open ports/remote/apple/KaraokeRemote.xcodeproj    # the scheme KaraokeRemote, the device, Run
 ```
+
+This is *KM Remote*, the native app. It opens the web-based one's favorites when it replaces that app under
+the same ID. The web-based app built here is *KM Remote Web*, with an ID of its own, from
+`task build:ios:remote-web`.
 
 `DEVICE=1` skips the simulator slice — a minute quicker, and the result cannot then run in a
 simulator.
 
-**To hand it to somebody else instead**, `IPA=1` packages the build as
+**To hand it to somebody else instead**, `task build:ios:remote-web IPA=1` packages the web-based app as
 `dist/km-remote/ios/km-remote-<version>-ios-unsigned.ipa`, which they sign with their own Apple ID.
 It needs `RELEASE=1`. [The manual](docs/manual/ios.md) has the procedure they follow.
 
 ### What to know before it goes wrong
 
-- **Never edit the project in Xcode.** It is generated from `ports/remote/ios/project.yml` by every
+- **Never edit the project in Xcode.** It is generated from `ports/remote/apple/project.yml` by every
   build, and the next one discards the change. Edit `project.yml`.
 - **Signing is Automatic**, from the development team named in `project.yml`. That is an Apple
   Development certificate for putting a build on your own devices. It is a different thing from the
@@ -372,11 +373,9 @@ It needs `RELEASE=1`. [The manual](docs/manual/ios.md) has the procedure they fo
   first does not.**
 - **Installing is not launching.** `xcrun devicectl device install app` succeeds even in the state
   above, so a successful install says nothing about whether the app starts.
-- **The camera prompt is iOS's, and it is asked once.** The app's `WKUIDelegate` answers WebKit's own
-  prompt, which a web view never remembers and would otherwise raise on every scan. The system prompt
-  is then the only one anybody sees, remembered and revocable in Settings → KaraokeMachine Remote.
+- **The camera prompt is iOS's, and it is asked once.** The answer is in Settings → KM Remote.
 
-  **If the app vanishes the instant the receive page opens rather than prompting**, the built bundle
+  **If the app vanishes the instant the camera opens rather than prompting**, the built bundle
   has no `NSCameraUsageDescription`. iOS kills an app that asks for the camera without one, and that
   is the whole of the symptom.
 - **A saved backup goes through the share sheet**, into Files, Dropbox, Drive or whatever else is
@@ -683,7 +682,7 @@ task shell:linux                    # an interactive shell in the trixie build i
 Then, inside the container — `/src` is the checkout, and `CARGO_TARGET_DIR` is `/build/target`:
 
 ```sh
-cargo build --release -p km-remote
+cargo build --release -p km-remote-web
 cp /build/target/release/km-remote /src/dist/
 exit
 ```
@@ -751,7 +750,7 @@ no login session, so none of the machine's `-t` caveat applies.
 | Remote → Android | `task build:android:remote` | `ports/remote/android/app/build/outputs/apk/debug/app-debug.apk` | `com.rrgmc.karaokemachine.remote` |
 | Machine → Google Play | `task build:android:bundle` | `ports/machine/android/app/build/outputs/bundle/flatRelease/app-flat-release.aab` | uploaded by a person, not installed |
 | Remote → Google Play | `task build:android:remote:bundle` | `ports/remote/android/app/build/outputs/bundle/release/app-release.aab` | uploaded by a person, not installed |
-| Remote → iOS | `task build:ios:remote` | `ports/remote/ios/KaraokeRemote.xcodeproj` | `com.rrgmc.karaokemachine.remote` |
+| Remote → iOS | `task build:ios:remote` | `ports/remote/apple/KaraokeRemote.xcodeproj` | `com.rrgmc.karaokemachine.remote` |
 | Machine → Linux | `task deploy:linux HOST=user@box` | `dist/karaokemachine/linux/*.deb` | `/opt/karaokemachine`, `karaokemachine.service` |
 | …and its boot, once | `task deploy:linux:boot HOST=user@box` | nothing built | `/etc/default/grub`, the `karaokemachine` Plymouth theme |
 | Remote → Linux | `task shell:linux`, then by hand | `dist/km-remote` | wherever you put it |

@@ -59,8 +59,8 @@ replace.
 | `cargo km-pack-video` | …with `--features video` |
 | `cargo km-lyrics` | `run -p km-lyrics --` |
 | `cargo km-site-pack` | `run -p km-site-pack --` |
-| `cargo km-remote` | `run -p km-remote --` |
-| `cargo km-remote-desktop` | …with `--features desktop`, the windowed build |
+| `cargo km-remote-web` | `run -p km-remote-web --` |
+| `cargo km-remote-web-desktop` | …with `--features desktop`, the windowed build |
 | `cargo km-library` | `run -p km-library --` |
 | `cargo km-library-desktop` | …with `--features desktop`, the icon in the bar and the window |
 | `cargo km-carols` | `run -p km-carols --` |
@@ -124,18 +124,18 @@ with a sentence beside each. Neither a cargo alias file nor a directory of scrip
 | `task dist` | stages every release this platform can carry — the machine, then all eight tools |
 | `task run` | starts the staged machine, at whatever version this workspace is on, and hands the prompt back |
 | `task run:package-builder` | the same for the curation tool; `-- /path/to/songs` is forwarded |
-| `task run:remote` / `task run:assets` | the same for the other two products that are servers with a page |
+| `task run:remote-web` / `task run:assets` | the same for the other two products that are servers with a page |
 | `task clean` / `task clean:old` | takes staged releases away; `:old` keeps the current version |
 | `task verify` | installs the built `.deb` and unpacks the tarball, each in a clean container |
 | `task deploy:linux HOST=user@box` | builds the `.deb`, sends it to the box over ssh, installs it and starts the service; `task deploy:linux:boot` is the once-per-box boot appearance |
 | `task build:android` | cross-compiles both ABIs, stages them, and builds the debug APK |
-| `task build:android:remote-native` | the native remote's APK, a trial with no release |
+| `task build:android:remote` | KM Remote's APK, which is the native remote; `…:remote-web` is [the web-based one](#the-web-based-remote) |
 | `task build:ios` | cross-compiles both slices, stages the assets, and compiles the `.app` — macOS only |
-| `task test:android:remote-native` | its tests on a device: finding, singing, favorites, hosting and the accessibility checks |
-| `task build:ios:remote-native` | the native remote's app, a trial with no release (macOS only) |
-| `task test:ios:remote-native` | its tests on a simulator: finding, singing, favorites and hosting (macOS only) |
-| `task build:macos:remote-native` | the native remote's Mac app, signed for this Mac alone (macOS only) |
-| `task test:macos:remote-native` | its tests, with no window on the screen (macOS only) |
+| `task test:android:remote` | its tests on a device: finding, singing, favorites, hosting and the accessibility checks |
+| `task build:ios:remote` | the native remote's app; `…:remote-web` is the web-based one (macOS only) |
+| `task test:ios:remote` | its tests on a simulator: finding, singing, favorites and hosting (macOS only) |
+| `task build:macos:remote` | the native remote's Mac app, signed for this Mac alone (macOS only) |
+| `task test:macos:remote` | its tests, with no window on the screen (macOS only) |
 | `task test:setup:macos` | what the two macOS packages do to an older installation, in a folder that stands for the disk (macOS only) |
 | `task assets` / `task ffmpeg` | the two once-per-machine fetches |
 
@@ -538,7 +538,7 @@ tools/platform/linux/tarball.sh         # a portable Linux folder + .tar.gz, bui
 tools/platform/linux/verify-tarball.sh  # unpack and run it in a clean container (--image to pick one)
 tools/dist/cmd.sh            # all nine: km-pack, km-lyrics, km-site-pack, km-package-builder,
                              #   km-package-simple, km-song-sync, km-remote, km-admin, km-wallpaper-pack
-                             #   on macOS without km-remote, which the setup packages carry as a native app
+                             #   on macOS without the remote, which the setup packages carry as a native app
 tools/dist/cmd.sh km-package-builder  #   ...or just one of them
 tools/dist/cmd.sh --no-video #   ...without the video feature; every script above takes this
 tools/dist/bin.sh              # one folder with every executable in it, instead of one per product
@@ -553,7 +553,7 @@ tools/platform/macos/installer-remote.sh    #   the same on macOS: KM Remote in 
 tools/platform/macos/remote-app.sh          # the native remote those two macOS packages carry, signed
 tools/platform/macos/installer-test.sh      #   ...and what they do to an older installation, installing nothing
 task build:ios RELEASE=1 DEVICE=1 IPA=1         # an unsigned .ipa: the machine, for sideloading
-task build:ios:remote RELEASE=1 DEVICE=1 IPA=1  #   ...and the offline remote
+task build:ios:remote-web RELEASE=1 DEVICE=1 IPA=1  #   ...and the web-based remote
 bash tools/port/machine/tizen/package.sh    # the .tpk for a Samsung television, test-signed; Docker and .NET
 bash tools/port/machine/webos/build.sh      # the .ipk for an LG television, unofficial; Docker
 bash tools/dist/changelog.sh preview      # the changelog section the files in changelog.d/ would make
@@ -699,7 +699,8 @@ Apple silicon Mac. `tools/platform/macos/remote-app.sh` builds and signs it, and
 The app needs macOS 14 where the rest needs macOS 11. The package of the remote alone refuses an older
 macOS. The other one installs the rest there, and leaves an older KM Remote as it is. See
 [`The remote needs a later macOS than its package`](docs/decisions/distribution.md#the-remote-needs-a-later-macos-than-its-package).
-No macOS package carries the web-based remote. `tools/dist/cmd.sh km-remote` still stages it on a Mac.
+No macOS package carries the web-based remote. `tools/dist/cmd.sh km-remote-web` stages it on a
+Mac, as `dist/km-remote-web/macos/KM Remote Web.app`.
 
 **`task test:setup:macos` tests an update without an installation.** It asks Installer what each package
 offers, and runs the scripts and the uninstallers against invented older installations in a temporary
@@ -897,10 +898,10 @@ workflow, is [`What CI runs`](CONTRIBUTING.md#what-ci-runs) in `CONTRIBUTING.md`
 | `crates/machine/km-api` | HTTP + WebSocket control surface |
 | `crates/playback/km-display` | The SDL3 user interface |
 | `crates/remote/km-remote-flows` | The singer's remote without an interface: the traits it reaches a machine through, the models, the words, the folder codes, the backup file, and the steps behind each button and screen. Used by the pages, by `km-remote-core` and by `km-app` |
-| `crates/remote/km-remote-pages` | The singer's remote — one template set, two modes. Linked into `km-app` for the reduced remote the machine serves at `/`, and into `km-remote` for the full one |
+| `crates/remote/km-remote-pages` | The singer's remote — one template set, two modes. Linked into `km-app` for the reduced remote the machine serves at `/`, and into `km-remote-web` for the full one |
 | `crates/remote/km-remote-core` | The offline remote as a library — the catalog mirror, the favorites, the machine client, discovery and, with its `pages` feature, the web server. No command line, no data-directory guess, nothing that prints, no signal handler: the desktop, Android and iOS shells each supply those |
-| `crates/remote/km-remote-native` | The offline remote for screens written in Swift and Kotlin, through [UniFFI](https://mozilla.github.io/uniffi-rs/). Its scripts are in `tools/port/remote-native/`, and its tests from both languages are `task test:remote-native:swift` and `task test:remote-native:kotlin` |
-| `crates/remote/km-remote` | The desktop shell over it: the standalone offline remote, in a window of its own on Windows and macOS |
+| `crates/remote/km-remote-native` | The offline remote for screens written in Swift and Kotlin, through [UniFFI](https://mozilla.github.io/uniffi-rs/). Its scripts are in `tools/port/remote/`, and its tests from both languages are `task test:remote:swift` and `task test:remote:kotlin` |
+| `crates/remote/km-remote-web` | The desktop shell over it: the standalone offline remote, in a window of its own on Windows and macOS |
 | `crates/platform/km-tray` | The icon in the OS icon bar for a tool that runs a web server — so a run with no window is still visible, and can still be closed. Shared by `km-package-builder` and `km-remote` |
 | `crates/platform/km-folders` | One page of the folders under a folder, for the in-page folder picker. Shared by `km-package-builder`, `km-package-simple` and `km-song-sync`, which asks for a folder's MIDI files too |
 | `crates/platform/km-dirs` | Where a program keeps its files: the per-user directories, or the `data` folder beside a portable copy. Every program asks it, and `clippy.toml` refuses any other source |
@@ -1121,7 +1122,7 @@ where no check and no CI step will catch a miss:
 | | |
 |---|---|
 | `ports/machine/ios/project.yml` | `CFBundleShortVersionString`, and `CFBundleVersion` up by one |
-| `ports/remote/ios/project.yml` | the same pair, on a counter of its own |
+| `ports/remote-web/ios/project.yml` | the same pair, on a counter of its own |
 | `BUILDING.md` | the sample staged paths under [Releases](#releases) |
 | `tools/platform/windows/installer.iss` | the sample `ISCC.exe` line in its header comment |
 | `tools/platform/windows/installer-remote.iss` | the same, three lines of it |
@@ -2044,18 +2045,24 @@ cargo km-admin-desktop --browser
   three. The tray does not depend on the window: the run that declined one is the run with nothing
   else to show for itself.
 
-## The offline remote
+## The web-based remote
+
+**`km-remote-web` is the offline remote with web pages.** It is the *KM Remote* of Windows and Linux, where
+its program is `km-remote`. Android, iOS and macOS have the native one, built by the tasks in
+[Android and iOS](#android-and-ios). [`Two remotes, and which one is called what`](docs/decisions/remotes.md#two-remotes-and-which-one-is-called-what)
+has the IDs and the data folders of both. On a Mac, these commands keep their files in
+`~/Library/Application Support/km-remote-web`, away from the native app's favorites.
 
 ```sh
-cargo km-remote                             # http://127.0.0.1:8179
-cargo km-remote --machine 192.168.1.5       # when discovery cannot find one
-cargo km-remote --refresh                   # re-read the catalog regardless
-cargo km-remote --port 8379 --lan           # a second one, reachable from the house
-cargo km-remote --data-dir ./scratch        # keep a run out of the real favorites
-cargo km-remote --open                      # ...and open a browser at it
-cargo km-remote --log-file                  # ...and into a logs folder; -v / -vv say more
-cargo km-remote-desktop                     # ...in a window, icon in the bar
-cargo km-remote-desktop --browser
+cargo km-remote-web                             # http://127.0.0.1:8179
+cargo km-remote-web --machine 192.168.1.5       # when discovery cannot find one
+cargo km-remote-web --refresh                   # re-read the catalog regardless
+cargo km-remote-web --port 8379 --lan           # a second one, reachable from the house
+cargo km-remote-web --data-dir ./scratch        # keep a run out of the real favorites
+cargo km-remote-web --open                      # ...and open a browser at it
+cargo km-remote-web --log-file                  # ...and into a logs folder; -v / -vv say more
+cargo km-remote-web-desktop                     # ...in a window, icon in the bar
+cargo km-remote-web-desktop --browser
 ```
 
 Holds **this device's own copy** of a machine's catalog, so browsing, searching and favorites work
@@ -2272,7 +2279,7 @@ task dist NO_VIDEO=1  ZIP=1  VERBOSE=1
 | `tools/platform/windows/installer-remote.sh` | a second, small one carrying the remote alone |
 | `tools/platform/macos/installer-remote.sh` | the same as a `.pkg` — must run on macOS |
 | `tools/port/machine/ios/build.sh --ipa` | the machine as an unsigned `.ipa` — must run on macOS |
-| `tools/port/remote/ios/build.sh --ipa` | the offline remote as one |
+| `tools/port/remote-web/ios/build.sh --ipa` | the web-based remote as one |
 | `tools/port/machine/tizen/package.sh` | the machine as a `.tpk` for a Samsung television, test-signed for Apps2Samsung to sign again |
 | `tools/port/machine/webos/build.sh` | the machine as an `.ipk` for an LG television, installed in Developer Mode |
 
@@ -2337,7 +2344,7 @@ task run                        # the staged machine; -- args forwarded
 task run WAIT=1                 # ...and wait for it
 task run CONSOLE=1              # ...the Windows twin that prints (waits)
 task run:package-builder -- /path/to/songs
-task run:remote -- --machine 192.168.1.5    # the offline remote, staged
+task run:remote-web -- --machine 192.168.1.5    # the web-based remote, staged
 task run:assets                             # the asset finder, staged
 ```
 
@@ -2352,26 +2359,27 @@ task build:android                    # all four steps, out comes app-flat-debug
 task build:android RELEASE=1 | ARM64=1 | NO_VIDEO=1
 task build:android:quest              # the headset APK, out comes app-headset-debug.apk
 task build:android:native             # ...the cargo half, no Gradle and no JDK
-task build:android:remote             # the offline remote, a much smaller APK
-task build:android:remote-native      # the native remote, which is a trial
-task build:android:remote-native RELEASE=1 | ARM64=1 | NOAPP=1
-task test:android:remote-native [-- avd...]                  # ...its tests on a device, after a build
-tools/port/remote-native/android/app-test.sh --pictures <folder> [avd...]   # a picture of each screen
-tools/port/remote-native/android/gallery.sh <folder> [avd...]   # a picture of each of its shared pieces
+task build:android:remote             # KM Remote, which is the native remote
+task build:android:remote RELEASE=1 | ARM64=1 | NOAPP=1
+task test:android:remote [-- avd...]                  # ...its tests on a device, after a build
+tools/port/remote/android/app-test.sh --pictures <folder> [avd...]   # a picture of each screen
+tools/port/remote/android/gallery.sh <folder> [avd...]   # a picture of each of its shared pieces
 task build:android:bundle             # the machine as an App Bundle, for Google Play
-task build:android:remote:bundle      # ...and the remote
+task build:android:remote:bundle      # ...and KM Remote
+task build:android:remote-web         # the web-based remote, KM Remote Web (RELEASE=1 | ARM64=1)
+task build:android:remote-web:bundle  # ...as an App Bundle, which a release attaches
 task build:ios                        # the machine as an .app, assets and ffmpeg included
 task build:ios RELEASE=1 | DEVICE=1 | NOAPP=1 | NO_VIDEO=1
 task build:ios:native                 # ...the cargo half, no xcframework and no project
-tools/port/remote/ios/build.sh [--release] [--device-only] [--no-app]
-task build:ios:remote-native          # the native remote, which is a trial
-task build:ios:remote-native RELEASE=1 | DEVICE=1 | SIM=1 | NOAPP=1
-task test:ios:remote-native [AUDIT=1] # ...its tests on a simulator, after a build
-tools/port/remote-native/apple/app-test.sh --pictures <folder>   # a picture of each screen
-task build:macos:remote-native [RELEASE=1 | NOAPP=1]   # its Mac app alone, with no iOS platform
-task test:macos:remote-native         # ...its tests, after a build
-tools/port/remote-native/apple/mac-test.sh --pictures <folder>   # and a picture of each screen
-tools/port/remote-native/apple/gallery.sh <folder>   # a picture of each of its shared pieces
+task build:ios:remote-web [RELEASE=1 | DEVICE=1 | NOAPP=1 | IPA=1]   # KM Remote Web, macOS only
+task build:ios:remote          # KM Remote, which is the native remote
+task build:ios:remote RELEASE=1 | DEVICE=1 | SIM=1 | NOAPP=1
+task test:ios:remote [AUDIT=1] # ...its tests on a simulator, after a build
+tools/port/remote/apple/app-test.sh --pictures <folder>   # a picture of each screen
+task build:macos:remote [RELEASE=1 | NOAPP=1]   # its Mac app alone, with no iOS platform
+task test:macos:remote         # ...its tests, after a build
+tools/port/remote/apple/mac-test.sh --pictures <folder>   # and a picture of each screen
+tools/port/remote/apple/gallery.sh <folder>   # a picture of each of its shared pieces
 ```
 
 - **`ARM64=1` is not a thing to ship.** Every Google TV device runs a 32-bit OS and loads
@@ -2380,7 +2388,8 @@ tools/port/remote-native/apple/gallery.sh <folder>   # a picture of each of its 
   bundled JBR, which is the version Gradle refuses.
 - **Songs reach a device through a public folder** that needs no permission and takes a plain
   `adb push` with no `run-as`. `--show-paths` names both.
-- **`adb logcat -s karaokemachine`** for the machine, `-s km-remote` for the remote. **iOS writes to
+- **`adb logcat -s karaokemachine`** for the machine, `-s km-remote` for the remote and `-s km-remote-web`
+  for the web-based one. **iOS writes to
   stderr**, which Xcode's console shows, so there is no equivalent command and no bridge crate.
 - **Never edit an iOS project in Xcode.** All three are generated, and the next build discards the
   change.

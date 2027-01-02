@@ -2970,7 +2970,7 @@ translator handed `KaraokeMachine 1.8.0` can only make it wrong. Every surface t
 keeps this out of it; what a version's tooltip says around it is a key like any other.
 
 **What is still hand-copied is the mobile shells' own version** — `ports/*/android/app/build.gradle`
-and `ports/remote/ios/project.yml` — which `check-version-pin.sh` does not read, because it reads
+and `ports/remote-web/ios/project.yml` — which `check-version-pin.sh` does not read, because it reads
 Cargo manifests. Those name the *package* to an app store rather than the build to a person. Rust
 serves the line inside the remote either way.
 
@@ -2993,7 +2993,7 @@ over the Mac's Settings window. The texts are in the app, so the page works with
 
 - **Cargo names the crates**, with the features that the app's build turns on.
 - **Gradle names what Maven puts in the Android app**, with the licenses that each library gives. The
-  result is `ports/remote-native/android/libraries.txt`. The unit tests and a release build fail when
+  result is `ports/remote/android/libraries.txt`. The unit tests and a release build fail when
   it is old, and `licenses.py` fails for a license that it has no text for.
 - **Two libraries contain code that their own entry does not name**: libffi is in JNA, and libyuv is in
   CameraX. `licenses.py` names both. JNA offers two licenses, and is used under Apache 2.0.
