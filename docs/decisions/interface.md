@@ -2969,10 +2969,11 @@ which is what makes the line an answer rather than a constant printed twice.
 translator handed `KaraokeMachine 1.8.0` can only make it wrong. Every surface that has a catalog
 keeps this out of it; what a version's tooltip says around it is a key like any other.
 
-**What is still hand-copied is the mobile shells' own version** — `ports/*/android/app/build.gradle`
-and `ports/remote-web/ios/project.yml` — which `check-version-pin.sh` does not read, because it reads
-Cargo manifests. Those name the *package* to an app store rather than the build to a person. Rust
-serves the line inside the remote either way.
+**Two Xcode projects still hold a copy by hand**, `ports/machine/ios/project.yml` and
+`ports/remote-web/ios/project.yml`. `check-version-pin.sh` does not read them, because it reads Cargo
+manifests. The build scripts pass the version of `Cargo.toml` over that copy. The Android apps and KM Remote
+take theirs from `Cargo.toml` too, and hold no copy. All of these name the *package* to an app store rather
+than the build to a person. The line inside an app comes from Rust either way.
 
 ## The machine and the remote show the licenses of what is in them
 

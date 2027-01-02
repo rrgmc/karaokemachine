@@ -130,7 +130,7 @@ It is linked into `km-app` for the online one and into `km-remote-web` for the o
 ## Two remotes, and which is the smaller one
 
 **The offline app is the whole remote; the one the machine serves is a subset of it.** Favorites with
-folders belong to `km-remote` alone, and are **absent** from the machine's own remote rather than
+folders belong to the offline app alone, native or web-based, and are **absent** from the machine's own remote rather than
 present and disabled. A favorites collection living on the appliance would be a shared list nobody
 owns. Every phone in the room would edit it, with no story for two of them at once. A personal list
 belongs on the phone that holds it.
@@ -618,7 +618,7 @@ a list that stops at fifty rows with nothing to press.
 **`revealed` and not `intersect`.** htmx constructs an `IntersectionObserver` before it binds
 anything, and nothing in its trigger loop catches a throw. So a browser without that constructor loses
 the whole `htmx.process` of the swapped-in page. It loses the stars, the queue buttons and the action
-targets, not merely this one control. A remote ships as an Android WebView shell, which is exactly
+targets, not merely this one control. The web-based remote also runs in an Android WebView, which is exactly
 where a missing constructor cannot be investigated. `revealed` binds its listeners first and asks only
 for `scroll`, `resize` and a timer.
 
@@ -986,7 +986,7 @@ competing with it.
 **One difference, and it is in the page rather than in the window: there is no Quit button, and no
 *Open in browser* beside it.** `km-remote-pages`'s layout is a singer's phone UI with no header to put
 one in. It has a body, a banner, a `<main>`, and a bottom tab bar with a safe-area inset. It is also
-the one page in this repository that ships on a phone, where a tab reading "Quit" would be
+the one page in this repository that also runs in an app on a phone, where a tab reading "Quit" would be
 meaningless. Closing the window asks for the identical shutdown Ctrl-C asks for.
 
 **The case that is lost is narrow, and it is accepted.** A *double-clicked*
@@ -1022,11 +1022,12 @@ None of it touches `km-remote-pages` itself, which is the constraint rather than
 
 ## The offline remote as an Android application
 
-**The offline remote ships as an APK, and it is the same program the desktop runs rather than a second
-one.** The owner's original brief said from the start that it "will, in a next step become, a
-web-based Android and iOS app". This is a *requirements* row rather than a technical one, because it
-makes a phone a supported place to run this product. `crates/remote/km-remote-web-android` is a `cdylib`
-with six JNI functions over `km-remote-core`. `ports/remote-web/android/` is the Gradle project.
+**A phone is a supported place to run the offline remote, and the app there is the native one.** The release
+has it as an APK, and as an App Bundle for Google Play. `crates/remote/km-remote-native` is its Rust core, and
+`ports/remote/android/` is the Gradle project. What its screens do is in
+[`The native remote's screens call the Rust core`](#the-native-remotes-screens-call-the-rust-core). The
+web-based remote is a `cdylib` with six JNI functions, `crates/remote/km-remote-web-android`, and a project
+of its own in `ports/remote-web/android/`. It is built by hand, and the rules below hold for both.
 
 **A Gradle project of its own rather than a module inside the machine's.** That project carries SDL's
 Java verbatim, and a guard that refuses to build without the machine's ~150 MB library staged. A
@@ -1034,19 +1035,16 @@ module inside it would make every build of this small application first build th
 
 **Both ABIs, but for a weaker reason than the machine's.** There it is compulsory, since every Google
 TV device runs a 32-bit OS and loads `armeabi-v7a` alone. A remote is a phone application, and armv7
-is only for old hardware. So `--arm64-only` is an acceptable build here and is not there. The staging
-script deliberately does *not* repeat the machine's warning about televisions.
+is only for old hardware. So `--arm64-only` is an acceptable build here and is not there. The build
+deliberately does *not* repeat the machine's warning about televisions.
 
 **`minSdk 26` for consistency and not for necessity.** The machine's floor is `libaaudio.so`, which
-cpal links unconditionally. This library links `liblog`, `libdl`, `libm` and `libc` and nothing else.
-
-**Zero dependencies in the APK**, because an Activity and a WebView are framework classes. That keeps
-the build offline, and it is why the code wires the back gesture by hand for both eras.
+cpal links unconditionally. Neither remote links it.
 
 **The one thing Android genuinely adds is discovery.** Sending multicast is unrestricted, so the
 machine advertises happily. But **receiving** it needs `CHANGE_WIFI_MULTICAST_STATE` *and* a
 `WifiManager.MulticastLock` held for the duration of a browse. Without them, the browse finds nothing
-and reports success. Java holds the lock across `onStart`/`onStop`, and the Rust side is untouched.
+and reports success. The activity holds the lock while it is on the screen, and the Rust side is untouched.
 
 Not holding it while backgrounded is correct rather than a compromise. A browse then finds nothing, and
 the recovery logic answers "stay where you are". That permission also makes Android *imply*
@@ -1105,9 +1103,10 @@ copy back and a rescan rather than a loss: a package is a file somebody still ha
 **Both release build types name a key**, so `assembleRelease` produces an installable APK in either
 project, and `RELEASE=1` reaches Gradle in both. A release build buys one thing that matters for an
 APK handed to somebody: `android:debuggable` is off. Anything holding ADB access can attach to a
-debuggable application and run code as it. Neither project shrinks. `minifyEnabled` is false in both,
-so the ProGuard files they name are inert. The native library is optimized under `RELEASE=1` either
-way.
+debuggable application and run code as it. **Only the native remote shrinks its code**, because Compose and its
+other libraries hold much that the app never calls. The rules for R8 are in
+`ports/remote/android/app/proguard-rules.pro`. The machine's APK is not shrunk. Its Java is small, and the Rust
+library is optimized under `RELEASE=1` either way.
 
 ## The mirror is thrown away when its shape moves; the favorites are refused
 
@@ -1157,7 +1156,7 @@ folder as a QR code, and the other the collection as a file. Neither involves a 
 nothing leaves unasked. What the app does on its own is keep the collection where only it can read
 it.
 
-The data directory is **passed in from Java**. The crate that answers this on a desktop ships modules
+The data directory is **passed in from the app**. The crate that answers this on a desktop ships modules
 for Linux, macOS, Windows and the web and nothing else. On Android it silently takes the Linux XDG
 path. That path depends on a `$HOME` that is normally unset there, and it falls back to `/`.
 
@@ -1178,8 +1177,8 @@ alone, so the quota is beside the point. Auto Backup stays off.
 `connectedDevice` foreground service, because a dropped session costs one of its karaoke unit's five
 client slots. Nothing here is being held: the machine serves any number of callers, and this remote
 never names itself to one. Its link is an ordinary HTTP client plus an event stream that reconnects
-with backoff. The server is also *in this process* rather than a forked child. So backgrounding cannot
-move its port the way a restart moves theirs.
+with backoff. There is also no child process whose port could move. The native app serves nothing, and the
+web-based one serves its pages from its own process.
 
 **What that absence buys** is the absence of two traps that have cost that project real time. The
 `connectedDevice` service type requires a second permission from a fixed allow-list. Without it,
@@ -1188,28 +1187,28 @@ produced an eleven-day crash loop. In it, the *system* repeatedly resurrected th
 immediate crash. Neither is fixed here; both are unreachable.
 
 **What is lost is small and stated.** If Android kills the process while backgrounded, returning is a
-cold start of a couple of seconds. It lands on the first page rather than where you were. A first
+cold start. The place in the song list is kept for two hours, as
+[`Where you were lasts two hours`](#where-you-were-lasts-two-hours) says. A first
 catalog import interrupted that way starts again, because the import replaces the mirror in one
 transaction rather than accumulating. Bringing a service back would need this row changed first.
 
 ## The offline remote as an iOS application
 
-**The offline remote ships as an iOS app too, and it is the same program again rather than a third
-one.** `crates/remote/km-remote-web-ios` is a `staticlib` with six `extern "C"` functions.
-`ports/remote-web/ios/` is the XcodeGen project, and **`km-remote-pages` is untouched**. This is a
-*requirements* row rather than a technical one, because it makes an iPhone and an iPad supported places
-to run this product.
+**An iPhone and an iPad are supported places to run the offline remote, and the app there is the native
+one.** `crates/remote/km-remote-native` is its Rust core, and `ports/remote/apple/` is the XcodeGen project,
+which also holds the Mac app. The web-based remote is a `staticlib` with six `extern "C"` functions,
+`crates/remote/km-remote-web-ios`, and a project of its own in `ports/remote-web/ios/`. It is built by hand.
 
 **A `staticlib` where Android has a `cdylib`, and that is the platform rather than a preference.** iOS
-will not load an arbitrary dynamic library, and it forbids `fork` and `exec`. So linking the server
-into the app binary is the only shape available. It is also the shape `km-remote-web-android`'s six JNI
-functions were deliberately kept to, so the difference comes out as a calling convention.
+will not load an arbitrary dynamic library, and it forbids `fork` and `exec`. So both remotes link the Rust
+code into the app binary.
 
-**The host state machine is a crate of its own**, `km-remote-web-host`. It has no platform in it. This
-repository calls that part "easy to get wrong", and it is not a thing to keep two of. The
-`Locator` is an argument to `start` rather than `Config::new`'s default, because the two shells cannot
-both browse. And a test is a host. So a host chooses its locator, rather than a `cfg` substituting
-`NoLocator` inside `serve`.
+**The web-based remote's host state machine is a crate of its own**, `km-remote-web-host`. It has no platform
+in it, and both of its phone apps use it. It is easy to get wrong, so there is one.
+
+**The `Locator` is an argument and not a default**, in both remotes, because the two phones cannot both
+browse. A test is a host too. So a host chooses its locator, rather than a `cfg` substituting
+`NoLocator` inside the core.
 
 ## Finding a machine without multicast
 
@@ -1272,14 +1271,14 @@ it would answer with a path outside the container.
 thing this platform can do that Android cannot. The mirror comes back from the machine in seconds, and
 the collection does not come back at all.
 
-**A backup saved from the pages goes to `temporaryDirectory` and never to `Documents`**, and that is
+**A saved backup goes to `temporaryDirectory` and never to `Documents`**, and that is
 what keeps the exclusion above a two-file array. `Documents` is iCloud-backed and exposed in the Files
 app. So a file written there would be a third thing the array had to know about. And a *derived* copy
 of the collection landing in iCloud is the opposite of what excluding the mirror is for.
 
-Each save gets a fresh directory too. WebKit refuses a destination that already exists, and two
-backups taken on one day carry the same dated name. The file is handed to a share sheet, which is
-where a person chooses whether it goes to Files, Dropbox or Drive.
+The file is handed to a share sheet, which is where a person chooses whether it goes to Files, Dropbox or
+Drive. The native app replaces the file of an earlier save. The web-based app makes a new directory for each
+one, because WebKit refuses a destination that already exists.
 
 ## What a favorite is
 
@@ -1975,7 +1974,7 @@ functions". Rejected for two reasons, the second better than the first:
   and the advert, and it would leave the remote calling it the old thing. The refresh-time name is at
   most one refresh old.
 
-**Nothing reaches the native shells, and that is not a gap.** Android and iOS poll
+**Nothing reaches the shells of the web-based remote, and that is not a gap.** Android and iOS poll
 `km_remote_machine()` as a null check: is there one yet? Once there is, the WebView draws this card.
 The name arrives through the page, which is the only chrome either shell has.
 
@@ -2016,7 +2015,7 @@ those is somebody looking at the remote again. A `POST` of its own would have to
 three. It would spend a second request against the six connections a browser allows one host, and it
 could drift out of step with the reopen. Here the reopen *is* the request.
 
-**Nothing reaches the native shells**, on the same argument `The card says which machine` makes. The C
+**Nothing reaches the shells of the web-based remote**, on the same argument `The card says which machine` makes. The C
 surface stays at six functions, and the page they already host covers both mobile shells and the
 desktop. `Machine::wake` is a defaulted no-op. So the online mode, where the machine is this process
 and there is no link to retry, needs no edit at all.
@@ -2075,7 +2074,8 @@ that nobody is looking at.
 `The Android remote holds no foreground service`. So Android is free to freeze the process the moment
 the screen goes off. That is exactly why coming back has to be cheap. The page reopens its stream, and
 the reopen replays every fragment and asks the link to retry. And the banner waits before it says
-anything.
+anything. The native apps have no page: they try the machine again when they return to the
+screen, and show its answer.
 
 **A song does not change this.** A remote is never the thing showing the words. That is the
 television's job, and the singer's remote deliberately has no lyrics view at all. So there is no moment
@@ -2573,7 +2573,9 @@ and an app in the background looks for nothing.
 wallpaper stay off, because they would remove those meanings. A mark that the platform draws itself,
 such as the back button or the search field's glass, is the platform's.
 
-The entries above describe the web pages. The native remote follows them except for these:
+The entries above describe the web pages, and the web views that showed them on a phone. Where one speaks of a
+page, a WebView, a cookie or an event stream, the native remote keeps the rule and has its own means. It
+follows the entries except for these:
 
 | Web pages | Native remote | Why |
 |---|---|---|

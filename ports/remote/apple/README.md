@@ -2,8 +2,7 @@
 
 The native remote: the offline remote drawn with SwiftUI, as an iOS app and a macOS app.
 [`Two remotes, and which one is called what`](../../../docs/decisions/remotes.md#two-remotes-and-which-one-is-called-what)
-tells it from the web-based one in [`ports/remote-web/ios`](../../remote-web/ios/README.md), and
-[the plan](../../../docs/plans/remote-native.md) says where the work stands.
+tells it from the web-based one in [`ports/remote-web/ios`](../../remote-web/ios/README.md).
 
 ## Building
 
@@ -19,7 +18,12 @@ needs Xcode's iOS platform. **The script signs nothing with a certificate.** To 
 in Xcode, which signs with the team in `project.yml`. The Mac app is signed ad hoc, for the Mac that built
 it.
 
-**The project is generated, so edit `project.yml` and never the project.**
+**The project is generated, so edit `project.yml` and never the project.** It holds no version: the script
+passes the one of the root `Cargo.toml`, and the build number that comes from it.
+
+**`IPA=1` packages the iOS app as a release carries it**, and needs `RELEASE=1 DEVICE=1`. It writes
+`dist/km-remote/ios/km-remote-<version>-ios-unsigned.ipa` and leaves the Mac app out.
+[`distribution.md`](../../../docs/architecture/distribution.md#the-remote-on-a-phone) has the rest.
 
 **On the Mac, the app's ID decides which favorites it opens**, in `Shared/App/RemoteFolder.swift`:
 
@@ -44,7 +48,7 @@ it.
 | `Shared/Pieces/` | the buttons, rows, filters, banners, player and states that every screen is made of |
 | `Shared/Gallery/` | every piece with its samples, in a debug build |
 | `Shared/Generated/` | the icons and colors, from `cargo km-native-assets`. Never edit them |
-| `iOS/` | the app's start, and the two texts that the system shows |
+| `iOS/` | the app's start, the two texts that the system shows, and Apple's privacy manifest |
 | `macOS/` | the same for the Mac, with the menu bar, the Settings window and the file panels |
 | `UnitTests/` | the store, the lists, singing and hosting, with a made-up session, and the first start after an update. Both apps run them |
 | `MacTests/` | the Mac's menu bar, folder, panels, codes and window, and the pictures of its screens |
