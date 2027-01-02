@@ -695,7 +695,7 @@ if [ "$DO_WEB" = 1 ]; then
     rm -f "$OFFLINE_DIR"/catalog.sqlite* "$OFFLINE_DIR"/favorites.sqlite*
 
     echo "starting the offline remote (:8279)"
-    cargo run -q -p km-remote -- --machine 127.0.0.1:8277 \
+    cargo run -q -p km-remote-web -- --machine 127.0.0.1:8277 \
       --data-dir "$OFFLINE_DIR" --port 8279 >"$SHOT_DIR/offline.log" 2>&1 &
     PIDS="$PIDS $!"
     wait_for "$OFFLINE/" || warn "the offline remote never answered"

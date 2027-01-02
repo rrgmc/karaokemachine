@@ -59,7 +59,7 @@
 #
 # **On macOS the remote is the native app**, which tools/platform/macos/remote-app.sh stages in a folder
 # of its own. It is a bundle with no console form, so it goes to `bin/` only. The web-based remote is not
-# gathered there; `tools/dist/cmd.sh km-remote` still stages it by name.
+# gathered there; `tools/dist/cmd.sh km-remote-web` stages it by name.
 #
 # **Rules and not a table, so that an eighth product needs no edit here.** The alternative was a list
 # naming each product's GUI and console executable, which is the same list tools/dist/cmd.sh already

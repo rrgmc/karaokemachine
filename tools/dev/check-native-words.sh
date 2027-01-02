@@ -4,7 +4,7 @@
 #
 #   bash tools/dev/check-native-words.sh     # exit 1 and name every key that is not
 #
-# The apps in `ports/remote-native/` draw the sentences of the web pages, through `Words` in
+# The apps in `ports/remote/` draw the sentences of the web pages, through `Words` in
 # `crates/remote/km-remote-native`. A key is text there, so neither compiler sees a wrong one, and the
 # app would draw it in `⟦brackets⟧`.
 #
@@ -27,12 +27,12 @@ known="$(sed -nE 's/^([a-z0-9-]+) =.*/\1/p' "$catalog" | sort -u)"
 
 # `--others` as well, for a screen that is not committed yet.
 asked="$(git ls-files --cached --others --exclude-standard -- \
-    'ports/remote-native/*.swift' 'ports/remote-native/*.kt' \
+    'ports/remote/*.swift' 'ports/remote/*.kt' \
   | while IFS= read -r file; do [ -f "$file" ] && cat "$file"; done \
   | grep -oE 'words\("[^"]*"' | sed -E 's/^words\("(.*)"$/\1/' | sort -u || true)"
 
 if [ -z "$asked" ]; then
-  echo "$self: found no key in ports/remote-native -- the search is broken" >&2
+  echo "$self: found no key in ports/remote -- the search is broken" >&2
   exit 1
 fi
 
