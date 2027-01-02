@@ -15,6 +15,14 @@ Changes for the next release are kept as one file per change in [`changelog.d/`]
 that two pull requests never edit the same lines here. A release collects them into a section below;
 see [`RELEASE.md`](RELEASE.md). `bash tools/dist/changelog.sh preview` prints that section now.
 
+## [1.44.0] - 2027-01-02
+
+### Changed
+
+- **New app icons.** Every app's icon has a softer, more modern look, with curved bands of color and
+  redrawn letters. The colors are the same, so each app is still easy to recognize. The letters are
+  also easier to read at small sizes.
+
 ## [1.43.0] - 2027-01-02
 
 ### Changed
