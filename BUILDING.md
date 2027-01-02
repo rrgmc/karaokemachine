@@ -703,8 +703,10 @@ No macOS package carries the web-based remote. `tools/dist/cmd.sh km-remote-web`
 Mac, as `dist/km-remote-web/macos/KM Remote Web.app`.
 
 **`task test:setup:macos` tests an update without an installation.** It asks Installer what each package
-offers, and runs the scripts and the uninstallers against invented older installations in a temporary
-folder. Run it after a change to anything in `tools/platform/macos/`.
+offers, and runs the scripts and the uninstallers against older installations in a temporary folder. Each
+has every file, link and receipt of release 1.42.0, from the list `tools/platform/macos/released-1.42.0.txt`.
+Run it after a change to anything in `tools/platform/macos/`. `installer-test.sh --released <folder>` checks
+that list against the two packages of the release in that folder.
 
 **With a Developer ID it signs and notarizes**, and then it opens on an ordinary double-click:
 
