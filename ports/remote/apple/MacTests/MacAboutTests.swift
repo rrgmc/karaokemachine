@@ -3,7 +3,7 @@ import KmRemoteNative
 import SwiftUI
 import XCTest
 
-@testable import KaraokeRemoteNative
+@testable import KaraokeRemote
 
 /// What the Mac's Settings window says about the app: newer releases, and the licenses.
 @MainActor

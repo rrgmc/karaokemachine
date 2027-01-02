@@ -3,4 +3,4 @@
 -dontwarn java.awt.**
 
 # The bindings are called from native code, and JNA reads their fields and methods by name.
--keep class com.rrgmc.karaokemachine.remotenative.core.** { *; }
+-keep class com.rrgmc.karaokemachine.remote.core.** { *; }

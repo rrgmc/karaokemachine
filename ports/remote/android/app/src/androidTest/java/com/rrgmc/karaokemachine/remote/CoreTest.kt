@@ -1,14 +1,14 @@
-package com.rrgmc.karaokemachine.remotenative
+package com.rrgmc.karaokemachine.remote
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.rrgmc.karaokemachine.remotenative.core.FaultKind
-import com.rrgmc.karaokemachine.remotenative.core.Session
-import com.rrgmc.karaokemachine.remotenative.core.SessionConfig
-import com.rrgmc.karaokemachine.remotenative.core.SessionException
-import com.rrgmc.karaokemachine.remotenative.core.SessionListener
-import com.rrgmc.karaokemachine.remotenative.core.Update
-import com.rrgmc.karaokemachine.remotenative.core.Words
+import com.rrgmc.karaokemachine.remote.core.FaultKind
+import com.rrgmc.karaokemachine.remote.core.Session
+import com.rrgmc.karaokemachine.remote.core.SessionConfig
+import com.rrgmc.karaokemachine.remote.core.SessionException
+import com.rrgmc.karaokemachine.remote.core.SessionListener
+import com.rrgmc.karaokemachine.remote.core.Update
+import com.rrgmc.karaokemachine.remote.core.Words
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking

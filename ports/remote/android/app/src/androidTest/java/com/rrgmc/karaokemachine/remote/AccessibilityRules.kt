@@ -1,4 +1,4 @@
-package com.rrgmc.karaokemachine.remotenative
+package com.rrgmc.karaokemachine.remote
 
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks

@@ -1,4 +1,4 @@
-package com.rrgmc.karaokemachine.remotenative.app
+package com.rrgmc.karaokemachine.remote.app
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -9,9 +9,9 @@ import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import com.rrgmc.karaokemachine.remotenative.core.Words
-import com.rrgmc.karaokemachine.remotenative.machine.VersionLine
-import com.rrgmc.karaokemachine.remotenative.theme.RemoteTheme
+import com.rrgmc.karaokemachine.remote.core.Words
+import com.rrgmc.karaokemachine.remote.machine.VersionLine
+import com.rrgmc.karaokemachine.remote.theme.RemoteTheme
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
 import org.junit.Rule

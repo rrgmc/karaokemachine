@@ -1,23 +1,23 @@
-package com.rrgmc.karaokemachine.remotenative.sing
+package com.rrgmc.karaokemachine.remote.sing
 
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.ui.Modifier
-import com.rrgmc.karaokemachine.remotenative.R
-import com.rrgmc.karaokemachine.remotenative.app.AppTab
-import com.rrgmc.karaokemachine.remotenative.app.QueueRecord
-import com.rrgmc.karaokemachine.remotenative.app.RemoteStore
-import com.rrgmc.karaokemachine.remotenative.core.QueueMove
-import com.rrgmc.karaokemachine.remotenative.core.WaitingSong
-import com.rrgmc.karaokemachine.remotenative.pieces.EmptyState
-import com.rrgmc.karaokemachine.remotenative.pieces.Offer
-import com.rrgmc.karaokemachine.remotenative.pieces.QueueEntry
-import com.rrgmc.karaokemachine.remotenative.pieces.QueueRow
-import com.rrgmc.karaokemachine.remotenative.pieces.Reorder
-import com.rrgmc.karaokemachine.remotenative.pieces.RowAction
-import com.rrgmc.karaokemachine.remotenative.pieces.RowLine
-import com.rrgmc.karaokemachine.remotenative.pieces.Singer
-import com.rrgmc.karaokemachine.remotenative.pieces.SwipeRow
+import com.rrgmc.karaokemachine.remote.R
+import com.rrgmc.karaokemachine.remote.app.AppTab
+import com.rrgmc.karaokemachine.remote.app.QueueRecord
+import com.rrgmc.karaokemachine.remote.app.RemoteStore
+import com.rrgmc.karaokemachine.remote.core.QueueMove
+import com.rrgmc.karaokemachine.remote.core.WaitingSong
+import com.rrgmc.karaokemachine.remote.pieces.EmptyState
+import com.rrgmc.karaokemachine.remote.pieces.Offer
+import com.rrgmc.karaokemachine.remote.pieces.QueueEntry
+import com.rrgmc.karaokemachine.remote.pieces.QueueRow
+import com.rrgmc.karaokemachine.remote.pieces.Reorder
+import com.rrgmc.karaokemachine.remote.pieces.RowAction
+import com.rrgmc.karaokemachine.remote.pieces.RowLine
+import com.rrgmc.karaokemachine.remote.pieces.Singer
+import com.rrgmc.karaokemachine.remote.pieces.SwipeRow
 import kotlinx.coroutines.launch
 
 /**

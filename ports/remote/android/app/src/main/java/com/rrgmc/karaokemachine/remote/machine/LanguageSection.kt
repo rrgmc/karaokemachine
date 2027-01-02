@@ -1,4 +1,4 @@
-package com.rrgmc.karaokemachine.remotenative.machine
+package com.rrgmc.karaokemachine.remote.machine
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -13,14 +13,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
-import com.rrgmc.karaokemachine.remotenative.app.LocalStore
-import com.rrgmc.karaokemachine.remotenative.app.SectionTitle
-import com.rrgmc.karaokemachine.remotenative.core.languages
-import com.rrgmc.karaokemachine.remotenative.pieces.ButtonKind
-import com.rrgmc.karaokemachine.remotenative.pieces.FilterMenu
-import com.rrgmc.karaokemachine.remotenative.pieces.FilterOption
-import com.rrgmc.karaokemachine.remotenative.pieces.RemoteButton
-import com.rrgmc.karaokemachine.remotenative.theme.palette
+import com.rrgmc.karaokemachine.remote.app.LocalStore
+import com.rrgmc.karaokemachine.remote.app.SectionTitle
+import com.rrgmc.karaokemachine.remote.core.languages
+import com.rrgmc.karaokemachine.remote.pieces.ButtonKind
+import com.rrgmc.karaokemachine.remote.pieces.FilterMenu
+import com.rrgmc.karaokemachine.remote.pieces.FilterOption
+import com.rrgmc.karaokemachine.remote.pieces.RemoteButton
+import com.rrgmc.karaokemachine.remote.theme.palette
 import kotlinx.coroutines.launch
 
 /** Setup's part about the language of the app, which follows the device until somebody chooses one. */

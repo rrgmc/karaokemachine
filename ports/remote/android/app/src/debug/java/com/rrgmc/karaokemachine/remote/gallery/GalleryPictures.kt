@@ -1,4 +1,4 @@
-package com.rrgmc.karaokemachine.remotenative.gallery
+package com.rrgmc.karaokemachine.remote.gallery
 
 import android.content.res.Configuration
 import android.graphics.Bitmap
@@ -26,7 +26,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
-import com.rrgmc.karaokemachine.remotenative.theme.RemoteTheme
+import com.rrgmc.karaokemachine.remote.theme.RemoteTheme
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -44,7 +44,7 @@ private enum class Look(val dark: Boolean, val fontScale: Float) {
  * its page, so nothing has to be scrolled to be seen.
  *
  * They go to `files/pictures`, with a file `done` at the end.
- * `tools/port/remote-native/android/gallery.sh` starts this and fetches them.
+ * `tools/port/remote/android/gallery.sh` starts this and fetches them.
  */
 @Composable
 internal fun GalleryPictures(onDone: () -> Unit) {

@@ -2,8 +2,8 @@
 #
 # Saves a picture of every shared SwiftUI piece, in light, in dark and with the largest text.
 #
-#   tools/port/remote-native/apple/gallery.sh <folder> [simulator...]
-#   tools/port/remote-native/apple/gallery.sh /tmp/pieces 'iPhone 17' 'iPad (A16)'
+#   tools/port/remote/apple/gallery.sh <folder> [simulator...]
+#   tools/port/remote/apple/gallery.sh /tmp/pieces 'iPhone 17' 'iPad (A16)'
 #
 # The pictures go to `<folder>/<simulator>/`, one for each page of the gallery and each look. The
 # default is one iPhone and one iPad. A simulator that was off is turned off again.
@@ -26,10 +26,10 @@ shift
 XCODE="${XCODE:-/Applications/Xcode.app}"
 export DEVELOPER_DIR="${DEVELOPER_DIR:-$XCODE/Contents/Developer}"
 
-BUNDLE=com.rrgmc.karaokemachine.remotenative
-APP=ports/remote-native/apple/build/dd/Build/Products/Debug-iphonesimulator/KaraokeRemoteNative.app
+BUNDLE=com.rrgmc.karaokemachine.remote
+APP=ports/remote/apple/build/dd/Build/Products/Debug-iphonesimulator/KaraokeRemote.app
 if [ ! -d "$APP" ]; then
-  echo "gallery: no debug app for the simulator -- run tools/port/remote-native/apple/build.sh --sim-only" >&2
+  echo "gallery: no debug app for the simulator -- run tools/port/remote/apple/build.sh --sim-only" >&2
   exit 1
 fi
 

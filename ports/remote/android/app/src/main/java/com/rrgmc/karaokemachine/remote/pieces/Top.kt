@@ -1,4 +1,4 @@
-package com.rrgmc.karaokemachine.remotenative.pieces
+package com.rrgmc.karaokemachine.remote.pieces
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -19,9 +19,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.rrgmc.karaokemachine.remotenative.R
-import com.rrgmc.karaokemachine.remotenative.theme.Palette
-import com.rrgmc.karaokemachine.remotenative.theme.palette
+import com.rrgmc.karaokemachine.remote.R
+import com.rrgmc.karaokemachine.remote.theme.Palette
+import com.rrgmc.karaokemachine.remote.theme.palette
 
 /** The corners of a field, of a picker, and of a button with a word. */
 internal val FieldShape = RoundedCornerShape(12.dp)

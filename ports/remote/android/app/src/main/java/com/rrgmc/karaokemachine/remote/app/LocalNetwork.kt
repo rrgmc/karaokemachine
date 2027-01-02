@@ -1,4 +1,4 @@
-package com.rrgmc.karaokemachine.remotenative.app
+package com.rrgmc.karaokemachine.remote.app
 
 import android.content.Context
 import android.content.pm.PackageManager
@@ -15,7 +15,7 @@ class LocalNetwork(private val context: Context) {
      * reports no error. It costs battery, so it is held only while the app is on the screen.
      */
     private val lock = context.getSystemService(WifiManager::class.java)
-        .createMulticastLock("km-remote-native").apply { setReferenceCounted(false) }
+        .createMulticastLock("km-remote").apply { setReferenceCounted(false) }
 
     fun hear() = lock.acquire()
 

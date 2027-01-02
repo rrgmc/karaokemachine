@@ -1,4 +1,4 @@
-package com.rrgmc.karaokemachine.remotenative.machine
+package com.rrgmc.karaokemachine.remote.machine
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -23,13 +23,13 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.rrgmc.karaokemachine.remotenative.app.LocalStore
-import com.rrgmc.karaokemachine.remotenative.app.SectionTitle
-import com.rrgmc.karaokemachine.remotenative.core.NewerVersion
-import com.rrgmc.karaokemachine.remotenative.pieces.ButtonKind
-import com.rrgmc.karaokemachine.remotenative.pieces.RemoteButton
-import com.rrgmc.karaokemachine.remotenative.pieces.TouchTarget
-import com.rrgmc.karaokemachine.remotenative.theme.palette
+import com.rrgmc.karaokemachine.remote.app.LocalStore
+import com.rrgmc.karaokemachine.remote.app.SectionTitle
+import com.rrgmc.karaokemachine.remote.core.NewerVersion
+import com.rrgmc.karaokemachine.remote.pieces.ButtonKind
+import com.rrgmc.karaokemachine.remote.pieces.RemoteButton
+import com.rrgmc.karaokemachine.remote.pieces.TouchTarget
+import com.rrgmc.karaokemachine.remote.theme.palette
 
 /** Setup's part about newer releases. An app that a store updates has none. */
 @Composable

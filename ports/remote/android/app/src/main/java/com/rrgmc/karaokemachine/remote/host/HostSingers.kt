@@ -1,4 +1,4 @@
-package com.rrgmc.karaokemachine.remotenative.host
+package com.rrgmc.karaokemachine.remote.host
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -22,20 +22,20 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.rrgmc.karaokemachine.remotenative.R
-import com.rrgmc.karaokemachine.remotenative.app.LocalStore
-import com.rrgmc.karaokemachine.remotenative.app.RemoteStore
-import com.rrgmc.karaokemachine.remotenative.core.HostSinger
-import com.rrgmc.karaokemachine.remotenative.core.SingerChange
-import com.rrgmc.karaokemachine.remotenative.pieces.ButtonKind
-import com.rrgmc.karaokemachine.remotenative.pieces.DOT
-import com.rrgmc.karaokemachine.remotenative.pieces.ListHead
-import com.rrgmc.karaokemachine.remotenative.pieces.MoreMenu
-import com.rrgmc.karaokemachine.remotenative.pieces.RemoteButton
-import com.rrgmc.karaokemachine.remotenative.pieces.RowAction
-import com.rrgmc.karaokemachine.remotenative.pieces.RowLine
-import com.rrgmc.karaokemachine.remotenative.pieces.Singer
-import com.rrgmc.karaokemachine.remotenative.theme.palette
+import com.rrgmc.karaokemachine.remote.R
+import com.rrgmc.karaokemachine.remote.app.LocalStore
+import com.rrgmc.karaokemachine.remote.app.RemoteStore
+import com.rrgmc.karaokemachine.remote.core.HostSinger
+import com.rrgmc.karaokemachine.remote.core.SingerChange
+import com.rrgmc.karaokemachine.remote.pieces.ButtonKind
+import com.rrgmc.karaokemachine.remote.pieces.DOT
+import com.rrgmc.karaokemachine.remote.pieces.ListHead
+import com.rrgmc.karaokemachine.remote.pieces.MoreMenu
+import com.rrgmc.karaokemachine.remote.pieces.RemoteButton
+import com.rrgmc.karaokemachine.remote.pieces.RowAction
+import com.rrgmc.karaokemachine.remote.pieces.RowLine
+import com.rrgmc.karaokemachine.remote.pieces.Singer
+import com.rrgmc.karaokemachine.remote.theme.palette
 import kotlinx.coroutines.launch
 
 /** Whether phones may ask for songs, and the switch. What waits already keeps its turn. */

@@ -1,4 +1,4 @@
-package com.rrgmc.karaokemachine.remotenative.favorites
+package com.rrgmc.karaokemachine.remote.favorites
 
 import com.google.zxing.BinaryBitmap
 import com.google.zxing.DecodeHintType

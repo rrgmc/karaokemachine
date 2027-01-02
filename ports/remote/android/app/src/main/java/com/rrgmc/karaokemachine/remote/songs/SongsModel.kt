@@ -1,17 +1,17 @@
-package com.rrgmc.karaokemachine.remotenative.songs
+package com.rrgmc.karaokemachine.remote.songs
 
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import com.rrgmc.karaokemachine.remotenative.app.RemoteStore
-import com.rrgmc.karaokemachine.remotenative.core.BrowseMode
-import com.rrgmc.karaokemachine.remotenative.core.BrowseRequest
-import com.rrgmc.karaokemachine.remotenative.core.FolderRow
-import com.rrgmc.karaokemachine.remotenative.core.ListPlace
-import com.rrgmc.karaokemachine.remotenative.core.SessionException
-import com.rrgmc.karaokemachine.remotenative.favorites.ShareModel
+import com.rrgmc.karaokemachine.remote.app.RemoteStore
+import com.rrgmc.karaokemachine.remote.core.BrowseMode
+import com.rrgmc.karaokemachine.remote.core.BrowseRequest
+import com.rrgmc.karaokemachine.remote.core.FolderRow
+import com.rrgmc.karaokemachine.remote.core.ListPlace
+import com.rrgmc.karaokemachine.remote.core.SessionException
+import com.rrgmc.karaokemachine.remote.favorites.ShareModel
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest

@@ -1,16 +1,16 @@
-package com.rrgmc.karaokemachine.remotenative.favorites
+package com.rrgmc.karaokemachine.remote.favorites
 
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import com.rrgmc.karaokemachine.remotenative.app.RemoteStore
-import com.rrgmc.karaokemachine.remotenative.core.BackupContents
-import com.rrgmc.karaokemachine.remotenative.core.BackupFile
-import com.rrgmc.karaokemachine.remotenative.core.RestoreAnswer
-import com.rrgmc.karaokemachine.remotenative.core.Said
-import com.rrgmc.karaokemachine.remotenative.core.Tone
+import com.rrgmc.karaokemachine.remote.app.RemoteStore
+import com.rrgmc.karaokemachine.remote.core.BackupContents
+import com.rrgmc.karaokemachine.remote.core.BackupFile
+import com.rrgmc.karaokemachine.remote.core.RestoreAnswer
+import com.rrgmc.karaokemachine.remote.core.Said
+import com.rrgmc.karaokemachine.remote.core.Tone
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream

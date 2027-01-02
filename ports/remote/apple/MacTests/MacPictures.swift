@@ -2,7 +2,7 @@ import KmRemoteNative
 import SwiftUI
 import XCTest
 
-@testable import KaraokeRemoteNative
+@testable import KaraokeRemote
 
 /// Saves a picture of each screen of the Mac app, in light and in dark, with invented songs.
 ///

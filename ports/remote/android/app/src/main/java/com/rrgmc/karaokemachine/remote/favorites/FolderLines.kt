@@ -1,4 +1,4 @@
-package com.rrgmc.karaokemachine.remotenative.favorites
+package com.rrgmc.karaokemachine.remote.favorites
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -13,13 +13,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.rrgmc.karaokemachine.remotenative.R
-import com.rrgmc.karaokemachine.remotenative.app.LocalStore
-import com.rrgmc.karaokemachine.remotenative.app.RemoteStore
-import com.rrgmc.karaokemachine.remotenative.app.SongRecord
-import com.rrgmc.karaokemachine.remotenative.pieces.Mark
-import com.rrgmc.karaokemachine.remotenative.pieces.RowAction
-import com.rrgmc.karaokemachine.remotenative.theme.palette
+import com.rrgmc.karaokemachine.remote.R
+import com.rrgmc.karaokemachine.remote.app.LocalStore
+import com.rrgmc.karaokemachine.remote.app.RemoteStore
+import com.rrgmc.karaokemachine.remote.app.SongRecord
+import com.rrgmc.karaokemachine.remote.pieces.Mark
+import com.rrgmc.karaokemachine.remote.pieces.RowAction
+import com.rrgmc.karaokemachine.remote.theme.palette
 
 /** What a folder holds and this machine cannot play. Without it, a folder would seem to have lost songs. */
 @Composable

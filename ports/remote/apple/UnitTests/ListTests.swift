@@ -1,7 +1,7 @@
 import KmRemoteNative
 import XCTest
 
-@testable import KaraokeRemoteNative
+@testable import KaraokeRemote
 
 /// A list of songs, and the place in it that the Songs tab returns to.
 @MainActor

@@ -1,4 +1,4 @@
-package com.rrgmc.karaokemachine.remotenative.gallery
+package com.rrgmc.karaokemachine.remote.gallery
 
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable

@@ -1,4 +1,4 @@
-package com.rrgmc.karaokemachine.remotenative.pieces
+package com.rrgmc.karaokemachine.remote.pieces
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
@@ -18,7 +18,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.rrgmc.karaokemachine.remotenative.theme.palette
+import com.rrgmc.karaokemachine.remote.theme.palette
 
 /** What an empty list offers to do about it. */
 class Offer(val title: String, val perform: () -> Unit)

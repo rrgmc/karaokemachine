@@ -2,7 +2,7 @@ import KmRemoteNative
 import WebKit
 import XCTest
 
-@testable import KaraokeRemoteNative
+@testable import KaraokeRemote
 
 /// The first start of an app that was the web-based remote until its update. The machine is the one that
 /// `app-test.sh` and `mac-test.sh` start, and the web view's cookies are in a store of the test's own.

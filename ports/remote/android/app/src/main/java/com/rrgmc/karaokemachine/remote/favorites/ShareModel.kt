@@ -1,16 +1,16 @@
-package com.rrgmc.karaokemachine.remotenative.favorites
+package com.rrgmc.karaokemachine.remote.favorites
 
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.rrgmc.karaokemachine.remotenative.app.RemoteStore
-import com.rrgmc.karaokemachine.remotenative.core.CodePicture
-import com.rrgmc.karaokemachine.remotenative.core.CodeReading
-import com.rrgmc.karaokemachine.remotenative.core.FolderCode
-import com.rrgmc.karaokemachine.remotenative.core.MergeAnswer
-import com.rrgmc.karaokemachine.remotenative.core.SessionInterface
-import com.rrgmc.karaokemachine.remotenative.pieces.QrCode
+import com.rrgmc.karaokemachine.remote.app.RemoteStore
+import com.rrgmc.karaokemachine.remote.core.CodePicture
+import com.rrgmc.karaokemachine.remote.core.CodeReading
+import com.rrgmc.karaokemachine.remote.core.FolderCode
+import com.rrgmc.karaokemachine.remote.core.MergeAnswer
+import com.rrgmc.karaokemachine.remote.core.SessionInterface
+import com.rrgmc.karaokemachine.remote.pieces.QrCode
 import kotlin.coroutines.cancellation.CancellationException
 
 /**

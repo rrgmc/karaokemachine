@@ -1,4 +1,4 @@
-package com.rrgmc.karaokemachine.remotenative.app
+package com.rrgmc.karaokemachine.remote.app
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.SemanticsMatcher

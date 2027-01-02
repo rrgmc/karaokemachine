@@ -1,4 +1,4 @@
-package com.rrgmc.karaokemachine.remotenative.machine
+package com.rrgmc.karaokemachine.remote.machine
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -17,15 +17,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.rrgmc.karaokemachine.remotenative.R
-import com.rrgmc.karaokemachine.remotenative.app.LocalStore
-import com.rrgmc.karaokemachine.remotenative.app.RemoteStore
-import com.rrgmc.karaokemachine.remotenative.app.SectionTitle
-import com.rrgmc.karaokemachine.remotenative.app.place
-import com.rrgmc.karaokemachine.remotenative.pieces.ButtonKind
-import com.rrgmc.karaokemachine.remotenative.pieces.Mark
-import com.rrgmc.karaokemachine.remotenative.pieces.RemoteButton
-import com.rrgmc.karaokemachine.remotenative.theme.palette
+import com.rrgmc.karaokemachine.remote.R
+import com.rrgmc.karaokemachine.remote.app.LocalStore
+import com.rrgmc.karaokemachine.remote.app.RemoteStore
+import com.rrgmc.karaokemachine.remote.app.SectionTitle
+import com.rrgmc.karaokemachine.remote.app.place
+import com.rrgmc.karaokemachine.remote.pieces.ButtonKind
+import com.rrgmc.karaokemachine.remote.pieces.Mark
+import com.rrgmc.karaokemachine.remote.pieces.RemoteButton
+import com.rrgmc.karaokemachine.remote.theme.palette
 
 /** Setup's part about the machine: which one, another search, another address, and the song list again. */
 @Composable

@@ -15,5 +15,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "karaokemachine-remote-native"
+rootProject.name = "karaokemachine-remote"
 include(":app")

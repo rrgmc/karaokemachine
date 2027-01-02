@@ -1,4 +1,4 @@
-package com.rrgmc.karaokemachine.remotenative.app
+package com.rrgmc.karaokemachine.remote.app
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
@@ -48,22 +48,22 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.rrgmc.karaokemachine.remotenative.R
-import com.rrgmc.karaokemachine.remotenative.favorites.FavoritesHost
-import com.rrgmc.karaokemachine.remotenative.machine.FirstStartScreen
-import com.rrgmc.karaokemachine.remotenative.pieces.EmptyState
-import com.rrgmc.karaokemachine.remotenative.pieces.Mark
-import com.rrgmc.karaokemachine.remotenative.pieces.Notice
-import com.rrgmc.karaokemachine.remotenative.pieces.NoticeHost
-import com.rrgmc.karaokemachine.remotenative.pieces.Offer
-import com.rrgmc.karaokemachine.remotenative.pieces.largeText
-import com.rrgmc.karaokemachine.remotenative.pieces.show
-import com.rrgmc.karaokemachine.remotenative.screens.HostScreen
-import com.rrgmc.karaokemachine.remotenative.screens.NowScreen
-import com.rrgmc.karaokemachine.remotenative.screens.QueueScreen
-import com.rrgmc.karaokemachine.remotenative.screens.SetupScreen
-import com.rrgmc.karaokemachine.remotenative.songs.SongsScreen
-import com.rrgmc.karaokemachine.remotenative.theme.palette
+import com.rrgmc.karaokemachine.remote.R
+import com.rrgmc.karaokemachine.remote.favorites.FavoritesHost
+import com.rrgmc.karaokemachine.remote.machine.FirstStartScreen
+import com.rrgmc.karaokemachine.remote.pieces.EmptyState
+import com.rrgmc.karaokemachine.remote.pieces.Mark
+import com.rrgmc.karaokemachine.remote.pieces.Notice
+import com.rrgmc.karaokemachine.remote.pieces.NoticeHost
+import com.rrgmc.karaokemachine.remote.pieces.Offer
+import com.rrgmc.karaokemachine.remote.pieces.largeText
+import com.rrgmc.karaokemachine.remote.pieces.show
+import com.rrgmc.karaokemachine.remote.screens.HostScreen
+import com.rrgmc.karaokemachine.remote.screens.NowScreen
+import com.rrgmc.karaokemachine.remote.screens.QueueScreen
+import com.rrgmc.karaokemachine.remote.screens.SetupScreen
+import com.rrgmc.karaokemachine.remote.songs.SongsScreen
+import com.rrgmc.karaokemachine.remote.theme.palette
 
 /** The store, for every screen under [RootView]. */
 val LocalStore = staticCompositionLocalOf<RemoteStore> { error("no store") }

@@ -1,18 +1,18 @@
-package com.rrgmc.karaokemachine.remotenative.stage
+package com.rrgmc.karaokemachine.remote.stage
 
-import com.rrgmc.karaokemachine.remotenative.app.PositionRecord
-import com.rrgmc.karaokemachine.remotenative.app.QueueRecord
-import com.rrgmc.karaokemachine.remotenative.core.AccessLevel
-import com.rrgmc.karaokemachine.remotenative.core.AccessState
-import com.rrgmc.karaokemachine.remotenative.core.HostLists
-import com.rrgmc.karaokemachine.remotenative.core.HostSinger
-import com.rrgmc.karaokemachine.remotenative.core.NowCard
-import com.rrgmc.karaokemachine.remotenative.core.Offers
-import com.rrgmc.karaokemachine.remotenative.core.PhoneSinger
-import com.rrgmc.karaokemachine.remotenative.core.PhoneSingers
-import com.rrgmc.karaokemachine.remotenative.core.Playing
-import com.rrgmc.karaokemachine.remotenative.core.Update
-import com.rrgmc.karaokemachine.remotenative.core.WaitingSong
+import com.rrgmc.karaokemachine.remote.app.PositionRecord
+import com.rrgmc.karaokemachine.remote.app.QueueRecord
+import com.rrgmc.karaokemachine.remote.core.AccessLevel
+import com.rrgmc.karaokemachine.remote.core.AccessState
+import com.rrgmc.karaokemachine.remote.core.HostLists
+import com.rrgmc.karaokemachine.remote.core.HostSinger
+import com.rrgmc.karaokemachine.remote.core.NowCard
+import com.rrgmc.karaokemachine.remote.core.Offers
+import com.rrgmc.karaokemachine.remote.core.PhoneSinger
+import com.rrgmc.karaokemachine.remote.core.PhoneSingers
+import com.rrgmc.karaokemachine.remote.core.Playing
+import com.rrgmc.karaokemachine.remote.core.Update
+import com.rrgmc.karaokemachine.remote.core.WaitingSong
 
 // What a machine tells about singing, for `FakeSession`.
 

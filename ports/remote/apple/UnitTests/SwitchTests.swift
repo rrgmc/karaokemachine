@@ -2,7 +2,7 @@ import KmRemoteNative
 import SwiftUI
 import XCTest
 
-@testable import KaraokeRemoteNative
+@testable import KaraokeRemote
 
 /// What is hidden until somebody asks for it: the extra buttons of the rows, and the transport of a wide window.
 @MainActor

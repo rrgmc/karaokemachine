@@ -3,7 +3,7 @@
 # Tests the Swift bindings of the native remote on this Mac: loads the library, calls it, and
 # receives updates. The test is crates/remote/km-remote-native/tests/swift/main.swift.
 #
-#   tools/port/remote-native/apple/test.sh
+#   tools/port/remote/apple/test.sh
 #
 # It needs Xcode or its Command Line Tools. The machine it talks to is `km-api`'s double, on a
 # loopback port.
@@ -13,7 +13,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../../../.."
 
 . tools/dist/common.sh
-. tools/port/remote-native/common.sh
+. tools/port/remote/common.sh
 DIST_SCRIPT=test
 
 native_host_library

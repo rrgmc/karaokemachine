@@ -1,4 +1,4 @@
-package com.rrgmc.karaokemachine.remotenative.app
+package com.rrgmc.karaokemachine.remote.app
 
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.AnimatedContent
@@ -43,9 +43,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.rrgmc.karaokemachine.remotenative.R
-import com.rrgmc.karaokemachine.remotenative.pieces.Mark
-import com.rrgmc.karaokemachine.remotenative.theme.palette
+import com.rrgmc.karaokemachine.remote.R
+import com.rrgmc.karaokemachine.remote.pieces.Mark
+import com.rrgmc.karaokemachine.remote.theme.palette
 import kotlin.coroutines.cancellation.CancellationException
 
 /** A step and how deep it is, because a step can be in the way twice. */

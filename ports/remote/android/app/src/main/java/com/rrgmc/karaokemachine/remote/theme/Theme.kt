@@ -1,4 +1,4 @@
-package com.rrgmc.karaokemachine.remotenative.theme
+package com.rrgmc.karaokemachine.remote.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme

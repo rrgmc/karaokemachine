@@ -2,7 +2,7 @@ import KmRemoteNative
 import SwiftUI
 import XCTest
 
-@testable import KaraokeRemoteNative
+@testable import KaraokeRemote
 
 /// The Mac app with the whole Rust core, and a machine on this computer. `mac-test.sh` starts the machine.
 @MainActor

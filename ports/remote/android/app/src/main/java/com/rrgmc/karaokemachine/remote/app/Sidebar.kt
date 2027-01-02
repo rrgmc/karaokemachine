@@ -1,4 +1,4 @@
-package com.rrgmc.karaokemachine.remotenative.app
+package com.rrgmc.karaokemachine.remote.app
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
@@ -38,19 +38,19 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.rrgmc.karaokemachine.remotenative.R
-import com.rrgmc.karaokemachine.remotenative.core.BrowseMode
-import com.rrgmc.karaokemachine.remotenative.pieces.MachineGap
-import com.rrgmc.karaokemachine.remotenative.pieces.Mark
-import com.rrgmc.karaokemachine.remotenative.pieces.PlayerAwayBar
-import com.rrgmc.karaokemachine.remotenative.pieces.PlayerBar
-import com.rrgmc.karaokemachine.remotenative.pieces.RoundButton
-import com.rrgmc.karaokemachine.remotenative.pieces.largeText
-import com.rrgmc.karaokemachine.remotenative.screens.NowSheet
-import com.rrgmc.karaokemachine.remotenative.sing.nowPlaying
-import com.rrgmc.karaokemachine.remotenative.sing.shown
-import com.rrgmc.karaokemachine.remotenative.songs.title
-import com.rrgmc.karaokemachine.remotenative.theme.palette
+import com.rrgmc.karaokemachine.remote.R
+import com.rrgmc.karaokemachine.remote.core.BrowseMode
+import com.rrgmc.karaokemachine.remote.pieces.MachineGap
+import com.rrgmc.karaokemachine.remote.pieces.Mark
+import com.rrgmc.karaokemachine.remote.pieces.PlayerAwayBar
+import com.rrgmc.karaokemachine.remote.pieces.PlayerBar
+import com.rrgmc.karaokemachine.remote.pieces.RoundButton
+import com.rrgmc.karaokemachine.remote.pieces.largeText
+import com.rrgmc.karaokemachine.remote.screens.NowSheet
+import com.rrgmc.karaokemachine.remote.sing.nowPlaying
+import com.rrgmc.karaokemachine.remote.sing.shown
+import com.rrgmc.karaokemachine.remote.songs.title
+import com.rrgmc.karaokemachine.remote.theme.palette
 
 /**
  * Whether the window has the sidebar and the player bar, so that no screen draws a second way to the lists

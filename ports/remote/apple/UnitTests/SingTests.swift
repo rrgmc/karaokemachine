@@ -1,7 +1,7 @@
 import KmRemoteNative
 import XCTest
 
-@testable import KaraokeRemoteNative
+@testable import KaraokeRemote
 
 /// Singing: what the store does with a press, and what the player card draws.
 @MainActor

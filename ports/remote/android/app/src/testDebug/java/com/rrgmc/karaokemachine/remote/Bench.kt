@@ -1,12 +1,12 @@
-package com.rrgmc.karaokemachine.remotenative
+package com.rrgmc.karaokemachine.remote
 
 import androidx.compose.runtime.snapshots.Snapshot
-import com.rrgmc.karaokemachine.remotenative.app.RemoteStore
-import com.rrgmc.karaokemachine.remotenative.app.Wording
-import com.rrgmc.karaokemachine.remotenative.core.NoHandle
-import com.rrgmc.karaokemachine.remotenative.core.WordValue
-import com.rrgmc.karaokemachine.remotenative.core.Words
-import com.rrgmc.karaokemachine.remotenative.stage.FakeSession
+import com.rrgmc.karaokemachine.remote.app.RemoteStore
+import com.rrgmc.karaokemachine.remote.app.Wording
+import com.rrgmc.karaokemachine.remote.core.NoHandle
+import com.rrgmc.karaokemachine.remote.core.WordValue
+import com.rrgmc.karaokemachine.remote.core.Words
+import com.rrgmc.karaokemachine.remote.stage.FakeSession
 import kotlin.coroutines.ContinuationInterceptor
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope

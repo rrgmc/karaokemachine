@@ -5,7 +5,7 @@ import UIKit
 /// Saves a picture of each gallery page in each look, then ends the app. Each picture is as tall as
 /// its page, so nothing has to be scrolled to be seen.
 ///
-/// `tools/port/remote-native/apple/gallery.sh` starts it with `-gallery-pictures <folder>`. The
+/// `tools/port/remote/apple/gallery.sh` starts it with `-gallery-pictures <folder>`. The
 /// simulator lets an app write to the Mac's own folders, and a device does not.
 @MainActor enum GalleryPictures {
     static func runIfAsked() {

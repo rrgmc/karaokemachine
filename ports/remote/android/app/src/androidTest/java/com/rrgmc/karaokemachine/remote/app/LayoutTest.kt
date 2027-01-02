@@ -1,4 +1,4 @@
-package com.rrgmc.karaokemachine.remotenative.app
+package com.rrgmc.karaokemachine.remote.app
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -29,13 +29,13 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import com.rrgmc.karaokemachine.remotenative.core.Update
-import com.rrgmc.karaokemachine.remotenative.core.Words
-import com.rrgmc.karaokemachine.remotenative.host.HostModel
-import com.rrgmc.karaokemachine.remotenative.stage.FakeSession
-import com.rrgmc.karaokemachine.remotenative.stage.Made
-import com.rrgmc.karaokemachine.remotenative.stage.Stage
-import com.rrgmc.karaokemachine.remotenative.theme.RemoteTheme
+import com.rrgmc.karaokemachine.remote.core.Update
+import com.rrgmc.karaokemachine.remote.core.Words
+import com.rrgmc.karaokemachine.remote.host.HostModel
+import com.rrgmc.karaokemachine.remote.stage.FakeSession
+import com.rrgmc.karaokemachine.remote.stage.Made
+import com.rrgmc.karaokemachine.remote.stage.Stage
+import com.rrgmc.karaokemachine.remote.theme.RemoteTheme
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
 import org.junit.Rule

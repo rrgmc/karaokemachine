@@ -3,7 +3,7 @@ import KmRemoteNative
 import SwiftUI
 import XCTest
 
-@testable import KaraokeRemoteNative
+@testable import KaraokeRemote
 
 /// The menu bar: every command has a shortcut of its own, and does nothing where it cannot be used.
 @MainActor

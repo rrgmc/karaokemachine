@@ -1,15 +1,15 @@
-package com.rrgmc.karaokemachine.remotenative.songs
+package com.rrgmc.karaokemachine.remote.songs
 
-import com.rrgmc.karaokemachine.remotenative.Keys
-import com.rrgmc.karaokemachine.remotenative.core.Browse
-import com.rrgmc.karaokemachine.remotenative.core.BrowseMode
-import com.rrgmc.karaokemachine.remotenative.core.BrowseRequest
-import com.rrgmc.karaokemachine.remotenative.core.ListPlace
-import com.rrgmc.karaokemachine.remotenative.eventually
-import com.rrgmc.karaokemachine.remotenative.onMain
-import com.rrgmc.karaokemachine.remotenative.opened
-import com.rrgmc.karaokemachine.remotenative.stage.FakeSession
-import com.rrgmc.karaokemachine.remotenative.stage.Made
+import com.rrgmc.karaokemachine.remote.Keys
+import com.rrgmc.karaokemachine.remote.core.Browse
+import com.rrgmc.karaokemachine.remote.core.BrowseMode
+import com.rrgmc.karaokemachine.remote.core.BrowseRequest
+import com.rrgmc.karaokemachine.remote.core.ListPlace
+import com.rrgmc.karaokemachine.remote.eventually
+import com.rrgmc.karaokemachine.remote.onMain
+import com.rrgmc.karaokemachine.remote.opened
+import com.rrgmc.karaokemachine.remote.stage.FakeSession
+import com.rrgmc.karaokemachine.remote.stage.Made
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.yield

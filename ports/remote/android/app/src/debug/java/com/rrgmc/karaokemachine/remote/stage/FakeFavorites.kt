@@ -1,18 +1,18 @@
-package com.rrgmc.karaokemachine.remotenative.stage
+package com.rrgmc.karaokemachine.remote.stage
 
-import com.rrgmc.karaokemachine.remotenative.app.FolderPickerRecord
-import com.rrgmc.karaokemachine.remotenative.core.BackupContents
-import com.rrgmc.karaokemachine.remotenative.core.BackupFile
-import com.rrgmc.karaokemachine.remotenative.core.CodeReading
-import com.rrgmc.karaokemachine.remotenative.core.FilingAnswer
-import com.rrgmc.karaokemachine.remotenative.core.FolderAnswer
-import com.rrgmc.karaokemachine.remotenative.core.FolderChoice
-import com.rrgmc.karaokemachine.remotenative.core.FolderCode
-import com.rrgmc.karaokemachine.remotenative.core.MergeAnswer
-import com.rrgmc.karaokemachine.remotenative.core.RestoreAnswer
-import com.rrgmc.karaokemachine.remotenative.core.Said
-import com.rrgmc.karaokemachine.remotenative.core.Tone
-import com.rrgmc.karaokemachine.remotenative.core.Words
+import com.rrgmc.karaokemachine.remote.app.FolderPickerRecord
+import com.rrgmc.karaokemachine.remote.core.BackupContents
+import com.rrgmc.karaokemachine.remote.core.BackupFile
+import com.rrgmc.karaokemachine.remote.core.CodeReading
+import com.rrgmc.karaokemachine.remote.core.FilingAnswer
+import com.rrgmc.karaokemachine.remote.core.FolderAnswer
+import com.rrgmc.karaokemachine.remote.core.FolderChoice
+import com.rrgmc.karaokemachine.remote.core.FolderCode
+import com.rrgmc.karaokemachine.remote.core.MergeAnswer
+import com.rrgmc.karaokemachine.remote.core.RestoreAnswer
+import com.rrgmc.karaokemachine.remote.core.Said
+import com.rrgmc.karaokemachine.remote.core.Tone
+import com.rrgmc.karaokemachine.remote.core.Words
 
 /** A [FakeSession] that keeps favorites. */
 class FakeFavorites(words: Words) : FakeSession(words) {

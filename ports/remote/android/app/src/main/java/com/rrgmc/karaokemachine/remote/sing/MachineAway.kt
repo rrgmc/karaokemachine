@@ -1,4 +1,4 @@
-package com.rrgmc.karaokemachine.remotenative.sing
+package com.rrgmc.karaokemachine.remote.sing
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -6,13 +6,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import com.rrgmc.karaokemachine.remotenative.R
-import com.rrgmc.karaokemachine.remotenative.app.LocalStore
-import com.rrgmc.karaokemachine.remotenative.app.RemoteStore.Reach
-import com.rrgmc.karaokemachine.remotenative.pieces.EmptyState
-import com.rrgmc.karaokemachine.remotenative.pieces.LoadingState
-import com.rrgmc.karaokemachine.remotenative.pieces.Offer
-import com.rrgmc.karaokemachine.remotenative.theme.palette
+import com.rrgmc.karaokemachine.remote.R
+import com.rrgmc.karaokemachine.remote.app.LocalStore
+import com.rrgmc.karaokemachine.remote.app.RemoteStore.Reach
+import com.rrgmc.karaokemachine.remote.pieces.EmptyState
+import com.rrgmc.karaokemachine.remote.pieces.LoadingState
+import com.rrgmc.karaokemachine.remote.pieces.Offer
+import com.rrgmc.karaokemachine.remote.theme.palette
 
 /**
  * What *Now* and *Queue* show while there is nothing true to show: the song and the queue are the

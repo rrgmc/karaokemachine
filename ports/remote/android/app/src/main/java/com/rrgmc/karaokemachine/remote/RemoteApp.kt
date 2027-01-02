@@ -1,13 +1,13 @@
-package com.rrgmc.karaokemachine.remotenative
+package com.rrgmc.karaokemachine.remote
 
 import android.app.Application
-import com.rrgmc.karaokemachine.remotenative.app.LocalNetwork
-import com.rrgmc.karaokemachine.remotenative.app.RemoteStore
-import com.rrgmc.karaokemachine.remotenative.app.WebRemoteData
-import com.rrgmc.karaokemachine.remotenative.app.Wording
-import com.rrgmc.karaokemachine.remotenative.core.Session
-import com.rrgmc.karaokemachine.remotenative.core.SessionConfig
-import com.rrgmc.karaokemachine.remotenative.core.Words
+import com.rrgmc.karaokemachine.remote.app.LocalNetwork
+import com.rrgmc.karaokemachine.remote.app.RemoteStore
+import com.rrgmc.karaokemachine.remote.app.WebRemoteData
+import com.rrgmc.karaokemachine.remote.app.Wording
+import com.rrgmc.karaokemachine.remote.core.Session
+import com.rrgmc.karaokemachine.remote.core.SessionConfig
+import com.rrgmc.karaokemachine.remote.core.Words
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 

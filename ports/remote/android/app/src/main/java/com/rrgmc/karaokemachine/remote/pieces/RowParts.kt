@@ -1,4 +1,4 @@
-package com.rrgmc.karaokemachine.remotenative.pieces
+package com.rrgmc.karaokemachine.remote.pieces
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Box
@@ -33,9 +33,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.rrgmc.karaokemachine.remotenative.R
-import com.rrgmc.karaokemachine.remotenative.theme.Palette
-import com.rrgmc.karaokemachine.remotenative.theme.palette
+import com.rrgmc.karaokemachine.remote.R
+import com.rrgmc.karaokemachine.remote.theme.Palette
+import com.rrgmc.karaokemachine.remote.theme.palette
 
 /** What stands between two things on one line. */
 internal const val DOT = " · "

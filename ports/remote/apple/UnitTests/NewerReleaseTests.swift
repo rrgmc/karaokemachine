@@ -1,7 +1,7 @@
 import KmRemoteNative
 import XCTest
 
-@testable import KaraokeRemoteNative
+@testable import KaraokeRemote
 
 /// The notice about a newer release, with its switch and its check, and the licenses.
 @MainActor

@@ -1,17 +1,17 @@
-# The native remote, as Apple applications
+# KM Remote, as Apple applications
 
-The offline remote drawn with SwiftUI, as an iOS app and a macOS app;
-[the plan](../../../docs/plans/remote-native.md) says where the work stands. It is a trial beside the current remote, and the
-reasons are in
-[`The native remote is a trial beside the current one`](../../../docs/decisions/remotes.md#the-native-remote-is-a-trial-beside-the-current-one).
+The native remote: the offline remote drawn with SwiftUI, as an iOS app and a macOS app.
+[`Two remotes, and which one is called what`](../../../docs/decisions/remotes.md#two-remotes-and-which-one-is-called-what)
+tells it from the web-based one in [`ports/remote-web/ios`](../../remote-web/ios/README.md), and
+[the plan](../../../docs/plans/remote-native.md) says where the work stands.
 
 ## Building
 
 ```sh
-task build:ios:remote-native                    # both apps; RELEASE=1, DEVICE=1, SIM=1, NOAPP=1
-task build:macos:remote-native                  # the Mac app alone; RELEASE=1, NOAPP=1
-tools/port/remote-native/apple/build.sh         # ...the same
-open ports/remote-native/apple/KaraokeRemoteNative.xcodeproj
+task build:ios:remote                    # both apps; RELEASE=1, DEVICE=1, SIM=1, NOAPP=1
+task build:macos:remote                  # the Mac app alone; RELEASE=1, NOAPP=1
+tools/port/remote/apple/build.sh         # ...the same
+open ports/remote/apple/KaraokeRemote.xcodeproj
 ```
 
 It needs Xcode, `brew install xcodegen`, and the Rust targets that the script names. The iOS app also
@@ -26,9 +26,9 @@ it.
 | Build | ID | Folder in Application Support |
 |---|---|---|
 | a debug build, which is what the commands above make, and every test | `com.karaokemachine.remote.dev` | `km-remote-dev` |
-| `RELEASE=1` | the one in `project.yml` | `km-remote` for `com.karaokemachine.remote`, and `km-remote-dev` for any other |
+| `RELEASE=1` | `com.karaokemachine.remote`, the released app's | `km-remote` |
 
-**With the released app's ID, a `RELEASE=1` build opens your real favorites.** Use a debug build for a trial.
+**A `RELEASE=1` build opens your real favorites.** Use a debug build to try something.
 
 ## What is where
 
@@ -150,20 +150,20 @@ show a mistake here, so measure a change on a device.
 `-gallery list` opens a debug build on the gallery. To save a picture of every page in all three looks:
 
 ```sh
-tools/port/remote-native/apple/build.sh --sim-only
-tools/port/remote-native/apple/gallery.sh <folder>                    # an iPhone and an iPad
-tools/port/remote-native/apple/gallery.sh <folder> 'iPhone 17 Pro'    # ...or those named
+tools/port/remote/apple/build.sh --sim-only
+tools/port/remote/apple/gallery.sh <folder>                    # an iPhone and an iPad
+tools/port/remote/apple/gallery.sh <folder> 'iPhone 17 Pro'    # ...or those named
 ```
 
 The accessibility audit checks contrast, touch targets, labels and traits, of the pieces and of every
-screen: `task test:ios:remote-native AUDIT=1`. `UITests/Audit.swift` says what it leaves out, and why.
+screen: `task test:ios:remote AUDIT=1`. `UITests/Audit.swift` says what it leaves out, and why.
 
 ## Testing the app
 
 ```sh
-task test:ios:remote-native                                                 # after a build
-tools/port/remote-native/apple/app-test.sh 'iPad (A16)'                     # another simulator
-tools/port/remote-native/apple/app-test.sh --pictures <folder> [simulator]  # a picture of each screen
+task test:ios:remote                                                 # after a build
+tools/port/remote/apple/app-test.sh 'iPad (A16)'                     # another simulator
+tools/port/remote/apple/app-test.sh --pictures <folder> [simulator]  # a picture of each screen
 ```
 
 The unit tests need no machine. The other tests start `km-api`'s double on a loopback port, and `MACHINE`
@@ -189,8 +189,8 @@ codes through the box for a pasted one.
 - **A list's selected row is `BrowseList.selected`**, and the queue's is `ScreenModels.queueEntry`.
 
 ```sh
-task test:macos:remote-native                                               # after a build
-tools/port/remote-native/apple/mac-test.sh --pictures <folder>              # and a picture of each screen
+task test:macos:remote                                               # after a build
+tools/port/remote/apple/mac-test.sh --pictures <folder>              # and a picture of each screen
 ```
 
 **No test opens a window on the screen**, so somebody can go on using the Mac. The panels for files, the
@@ -200,13 +200,13 @@ To start it with a machine and a folder that you choose. **Without `-g`**: an ap
 background gets no window, and the session opens with the window.
 
 ```sh
-open "ports/remote-native/apple/build/dd/Build/Products/Debug/KM Native.app" \
-  --args -machine 127.0.0.1:8177 -folder "$PWD/local/km-native"
+open "ports/remote/apple/build/dd/Build/Products/Debug/KM Remote.app" \
+  --args -machine 127.0.0.1:8177 -folder "$PWD/local/km-trial"
 ```
 
 ## The Rust core
 
-`tools/port/remote-native/apple/core.sh` builds `crates/remote/km-remote-native` and its bindings, and
+`tools/port/remote/apple/core.sh` builds `crates/remote/km-remote-native` and its bindings, and
 `build.sh` calls it. The crate's documentation says how a screen uses the session:
 `cargo doc -p km-remote-native --open`.
 

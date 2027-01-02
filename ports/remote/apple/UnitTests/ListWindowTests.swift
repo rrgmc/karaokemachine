@@ -3,7 +3,7 @@ import KmRemoteNative
 import SwiftUI
 import XCTest
 
-@testable import KaraokeRemoteNative
+@testable import KaraokeRemote
 
 /// The song list in a window, where SwiftUI lays it out. What the list is told by hand is in `ListTests`.
 @MainActor

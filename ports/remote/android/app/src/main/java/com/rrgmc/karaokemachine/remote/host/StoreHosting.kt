@@ -1,13 +1,13 @@
-package com.rrgmc.karaokemachine.remotenative.host
+package com.rrgmc.karaokemachine.remote.host
 
-import com.rrgmc.karaokemachine.remotenative.app.AppTab
-import com.rrgmc.karaokemachine.remotenative.app.RemoteStore
-import com.rrgmc.karaokemachine.remotenative.app.SongRecord
-import com.rrgmc.karaokemachine.remotenative.core.HostSinger
-import com.rrgmc.karaokemachine.remotenative.core.RequestChange
-import com.rrgmc.karaokemachine.remotenative.core.Said
-import com.rrgmc.karaokemachine.remotenative.core.SingerChange
-import com.rrgmc.karaokemachine.remotenative.core.Tone
+import com.rrgmc.karaokemachine.remote.app.AppTab
+import com.rrgmc.karaokemachine.remote.app.RemoteStore
+import com.rrgmc.karaokemachine.remote.app.SongRecord
+import com.rrgmc.karaokemachine.remote.core.HostSinger
+import com.rrgmc.karaokemachine.remote.core.RequestChange
+import com.rrgmc.karaokemachine.remote.core.Said
+import com.rrgmc.karaokemachine.remote.core.SingerChange
+import com.rrgmc.karaokemachine.remote.core.Tone
 
 // What the host's presses do. Each is answered with the lists that the machine then has.
 

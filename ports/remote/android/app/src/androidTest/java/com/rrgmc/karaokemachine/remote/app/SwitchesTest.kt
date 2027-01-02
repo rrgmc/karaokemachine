@@ -1,4 +1,4 @@
-package com.rrgmc.karaokemachine.remotenative.app
+package com.rrgmc.karaokemachine.remote.app
 
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -31,15 +31,15 @@ import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import com.rrgmc.karaokemachine.remotenative.core.AccessLevel
-import com.rrgmc.karaokemachine.remotenative.core.Update
-import com.rrgmc.karaokemachine.remotenative.core.Words
-import com.rrgmc.karaokemachine.remotenative.stage.FakeSession
-import com.rrgmc.karaokemachine.remotenative.stage.Made
-import com.rrgmc.karaokemachine.remotenative.stage.access
-import com.rrgmc.karaokemachine.remotenative.stage.now
-import com.rrgmc.karaokemachine.remotenative.stage.queue
-import com.rrgmc.karaokemachine.remotenative.theme.RemoteTheme
+import com.rrgmc.karaokemachine.remote.core.AccessLevel
+import com.rrgmc.karaokemachine.remote.core.Update
+import com.rrgmc.karaokemachine.remote.core.Words
+import com.rrgmc.karaokemachine.remote.stage.FakeSession
+import com.rrgmc.karaokemachine.remote.stage.Made
+import com.rrgmc.karaokemachine.remote.stage.access
+import com.rrgmc.karaokemachine.remote.stage.now
+import com.rrgmc.karaokemachine.remote.stage.queue
+import com.rrgmc.karaokemachine.remote.theme.RemoteTheme
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals

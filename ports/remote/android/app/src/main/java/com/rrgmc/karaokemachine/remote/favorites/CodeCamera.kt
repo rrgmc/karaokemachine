@@ -1,4 +1,4 @@
-package com.rrgmc.karaokemachine.remotenative.favorites
+package com.rrgmc.karaokemachine.remote.favorites
 
 import android.Manifest
 import android.content.Context
@@ -49,11 +49,11 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.asFlow
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
-import com.rrgmc.karaokemachine.remotenative.R
-import com.rrgmc.karaokemachine.remotenative.pieces.EmptyState
-import com.rrgmc.karaokemachine.remotenative.pieces.LoadingState
-import com.rrgmc.karaokemachine.remotenative.pieces.Offer
-import com.rrgmc.karaokemachine.remotenative.theme.palette
+import com.rrgmc.karaokemachine.remote.R
+import com.rrgmc.karaokemachine.remote.pieces.EmptyState
+import com.rrgmc.karaokemachine.remote.pieces.LoadingState
+import com.rrgmc.karaokemachine.remote.pieces.Offer
+import com.rrgmc.karaokemachine.remote.theme.palette
 import java.util.concurrent.Executors
 import kotlin.coroutines.cancellation.CancellationException
 

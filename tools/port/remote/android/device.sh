@@ -3,7 +3,7 @@
 # Finds or starts the Android device that a script works with. Sourced from the repository root, after
 # tools/port/ndk.sh.
 
-APP=com.rrgmc.karaokemachine.remotenative
+APP=com.rrgmc.karaokemachine.remote
 ADB="$(sdk_adb)"
 [ -n "$ADB" ] || { echo "${0##*/}: no adb in the Android SDK or on PATH" >&2; exit 1; }
 

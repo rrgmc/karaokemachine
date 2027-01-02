@@ -67,7 +67,7 @@ extension QRCode {
 struct QRSamples: View {
     var body: some View {
         VStack(spacing: 24) {
-            QRCard(code: .sample("KM Native"), label: "Code for Duets")
+            QRCard(code: .sample("KM Remote"), label: "Code for Duets")
             QRCard(code: .sample(String(repeating: "0123456789", count: 60)), label: "Código de Duetos")
         }
     }

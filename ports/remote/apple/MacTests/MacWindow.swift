@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-@testable import KaraokeRemoteNative
+@testable import KaraokeRemote
 
 /// A window that is laid out and drawn and is never on the screen.
 @MainActor
@@ -17,7 +17,7 @@ final class MacWindow {
         window.styleMask = [.titled, .closable, .miniaturizable, .resizable]
         window.isReleasedWhenClosed = false
         window.appearance = NSAppearance(named: isDark ? .darkAqua : .aqua)
-        window.title = "KM Native"
+        window.title = "KM Remote"
         if let size { window.setContentSize(size) }
         window.layoutIfNeeded()
     }

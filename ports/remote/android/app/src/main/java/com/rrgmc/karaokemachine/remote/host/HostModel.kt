@@ -1,12 +1,12 @@
-package com.rrgmc.karaokemachine.remotenative.host
+package com.rrgmc.karaokemachine.remote.host
 
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.rrgmc.karaokemachine.remotenative.app.RemoteStore
-import com.rrgmc.karaokemachine.remotenative.app.SongRecord
-import com.rrgmc.karaokemachine.remotenative.core.Tone
+import com.rrgmc.karaokemachine.remote.app.RemoteStore
+import com.rrgmc.karaokemachine.remote.app.SongRecord
+import com.rrgmc.karaokemachine.remote.core.Tone
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.Job

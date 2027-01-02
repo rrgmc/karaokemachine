@@ -1,4 +1,4 @@
-package com.rrgmc.karaokemachine.remotenative.gallery
+package com.rrgmc.karaokemachine.remote.gallery
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -22,7 +22,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import com.rrgmc.karaokemachine.remotenative.theme.RemoteTheme
+import com.rrgmc.karaokemachine.remote.theme.RemoteTheme
 
 /**
  * Every shared piece on a device. `page` opens one page, and `pictures` saves a picture of each:

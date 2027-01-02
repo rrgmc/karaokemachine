@@ -1,4 +1,4 @@
-package com.rrgmc.karaokemachine.remotenative.favorites
+package com.rrgmc.karaokemachine.remote.favorites
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -24,16 +24,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
-import com.rrgmc.karaokemachine.remotenative.R
-import com.rrgmc.karaokemachine.remotenative.pieces.ButtonKind
-import com.rrgmc.karaokemachine.remotenative.pieces.Mark
-import com.rrgmc.karaokemachine.remotenative.pieces.RemoteButton
-import com.rrgmc.karaokemachine.remotenative.pieces.RemoteField
-import com.rrgmc.karaokemachine.remotenative.pieces.RoundButton
-import com.rrgmc.karaokemachine.remotenative.pieces.RowLine
-import com.rrgmc.karaokemachine.remotenative.pieces.TouchTarget
-import com.rrgmc.karaokemachine.remotenative.pieces.largeText
-import com.rrgmc.karaokemachine.remotenative.theme.palette
+import com.rrgmc.karaokemachine.remote.R
+import com.rrgmc.karaokemachine.remote.pieces.ButtonKind
+import com.rrgmc.karaokemachine.remote.pieces.Mark
+import com.rrgmc.karaokemachine.remote.pieces.RemoteButton
+import com.rrgmc.karaokemachine.remote.pieces.RemoteField
+import com.rrgmc.karaokemachine.remote.pieces.RoundButton
+import com.rrgmc.karaokemachine.remote.pieces.RowLine
+import com.rrgmc.karaokemachine.remote.pieces.TouchTarget
+import com.rrgmc.karaokemachine.remote.pieces.largeText
+import com.rrgmc.karaokemachine.remote.theme.palette
 
 /** A folder that a song can go in. [holds] is whether the song is in it. */
 data class Folder(val id: Long, val name: String, val holds: Boolean, val songs: Int)

@@ -4,7 +4,7 @@ import SwiftUI
 import Vision
 import XCTest
 
-@testable import KaraokeRemoteNative
+@testable import KaraokeRemote
 
 /// What the Mac app has and a phone has not: a folder among those of other programs, a file saved where
 /// somebody chooses, codes read from a picture, a list for the keyboard, and one window.

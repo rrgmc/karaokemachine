@@ -10,7 +10,7 @@ description = "The offline remote for screens written in Swift and Kotlin: one s
 
 # **`lib` alone, although both apps load something else.** An archive for Xcode and a `.so` for
 # Gradle are each asked for by name, with `cargo rustc --crate-type`, in
-# `tools/port/remote-native/`. Listed here they would be linked by every `cargo build --workspace`,
+# `tools/port/remote/`. Listed here they would be linked by every `cargo build --workspace`,
 # on computers that build no app.
 [lib]
 name = "km_remote_native"

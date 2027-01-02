@@ -1,11 +1,11 @@
-package com.rrgmc.karaokemachine.remotenative.machine
+package com.rrgmc.karaokemachine.remote.machine
 
-import com.rrgmc.karaokemachine.remotenative.Keys
-import com.rrgmc.karaokemachine.remotenative.eventually
-import com.rrgmc.karaokemachine.remotenative.onMain
-import com.rrgmc.karaokemachine.remotenative.opened
-import com.rrgmc.karaokemachine.remotenative.stage.FakeSession
-import com.rrgmc.karaokemachine.remotenative.stage.Made
+import com.rrgmc.karaokemachine.remote.Keys
+import com.rrgmc.karaokemachine.remote.eventually
+import com.rrgmc.karaokemachine.remote.onMain
+import com.rrgmc.karaokemachine.remote.opened
+import com.rrgmc.karaokemachine.remote.stage.FakeSession
+import com.rrgmc.karaokemachine.remote.stage.Made
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull

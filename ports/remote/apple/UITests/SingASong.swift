@@ -70,7 +70,7 @@ final class SingASong: XCTestCase {
     /// Nothing on a row skips the line until the ⋯ over the list is on, and the phone remembers it.
     func testOnlyTheSwitchShowsWhatSkipsTheLine() throws {
         guard let machine = ProcessInfo.processInfo.environment["MACHINE"] else {
-            throw XCTSkip("no MACHINE -- run task test:ios:remote-native")
+            throw XCTSkip("no MACHINE -- run task test:ios:remote")
         }
         continueAfterFailure = false
         app.launchArguments = [

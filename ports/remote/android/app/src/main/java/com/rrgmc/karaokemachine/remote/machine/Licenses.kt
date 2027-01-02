@@ -1,4 +1,4 @@
-package com.rrgmc.karaokemachine.remotenative.machine
+package com.rrgmc.karaokemachine.remote.machine
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -29,16 +29,16 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.rrgmc.karaokemachine.remotenative.R
-import com.rrgmc.karaokemachine.remotenative.app.LocalStore
-import com.rrgmc.karaokemachine.remotenative.app.StepFrame
-import com.rrgmc.karaokemachine.remotenative.app.StepStack
-import com.rrgmc.karaokemachine.remotenative.core.License
-import com.rrgmc.karaokemachine.remotenative.core.licenses
-import com.rrgmc.karaokemachine.remotenative.pieces.Mark
-import com.rrgmc.karaokemachine.remotenative.pieces.RowLine
-import com.rrgmc.karaokemachine.remotenative.pieces.TouchTarget
-import com.rrgmc.karaokemachine.remotenative.theme.palette
+import com.rrgmc.karaokemachine.remote.R
+import com.rrgmc.karaokemachine.remote.app.LocalStore
+import com.rrgmc.karaokemachine.remote.app.StepFrame
+import com.rrgmc.karaokemachine.remote.app.StepStack
+import com.rrgmc.karaokemachine.remote.core.License
+import com.rrgmc.karaokemachine.remote.core.licenses
+import com.rrgmc.karaokemachine.remote.pieces.Mark
+import com.rrgmc.karaokemachine.remote.pieces.RowLine
+import com.rrgmc.karaokemachine.remote.pieces.TouchTarget
+import com.rrgmc.karaokemachine.remote.theme.palette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 

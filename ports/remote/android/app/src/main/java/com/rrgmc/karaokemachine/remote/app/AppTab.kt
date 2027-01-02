@@ -1,7 +1,7 @@
-package com.rrgmc.karaokemachine.remotenative.app
+package com.rrgmc.karaokemachine.remote.app
 
 import androidx.annotation.DrawableRes
-import com.rrgmc.karaokemachine.remotenative.R
+import com.rrgmc.karaokemachine.remote.R
 
 /** The tabs, in the order of the bar. `RemoteStore.tabs` says which of them this phone shows. */
 enum class AppTab(@param:DrawableRes val icon: Int) {

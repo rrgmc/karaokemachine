@@ -1,16 +1,16 @@
-package com.rrgmc.karaokemachine.remotenative.machine
+package com.rrgmc.karaokemachine.remote.machine
 
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.rrgmc.karaokemachine.remotenative.app.NetworkAccess
-import com.rrgmc.karaokemachine.remotenative.app.RemoteStore
-import com.rrgmc.karaokemachine.remotenative.core.FoundMachine
-import com.rrgmc.karaokemachine.remotenative.core.MachineAnswer
-import com.rrgmc.karaokemachine.remotenative.core.MachineCard
-import com.rrgmc.karaokemachine.remotenative.core.SessionInterface
-import com.rrgmc.karaokemachine.remotenative.core.Tone
+import com.rrgmc.karaokemachine.remote.app.NetworkAccess
+import com.rrgmc.karaokemachine.remote.app.RemoteStore
+import com.rrgmc.karaokemachine.remote.core.FoundMachine
+import com.rrgmc.karaokemachine.remote.core.MachineAnswer
+import com.rrgmc.karaokemachine.remote.core.MachineCard
+import com.rrgmc.karaokemachine.remote.core.SessionInterface
+import com.rrgmc.karaokemachine.remote.core.Tone
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch

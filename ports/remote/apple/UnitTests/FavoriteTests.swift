@@ -3,7 +3,7 @@ import KmRemoteNative
 import SwiftUI
 import XCTest
 
-@testable import KaraokeRemoteNative
+@testable import KaraokeRemote
 
 /// The star, the folders, and the two ways that favorites travel.
 @MainActor

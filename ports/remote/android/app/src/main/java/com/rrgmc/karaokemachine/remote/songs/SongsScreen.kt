@@ -1,4 +1,4 @@
-package com.rrgmc.karaokemachine.remotenative.songs
+package com.rrgmc.karaokemachine.remote.songs
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -27,22 +27,22 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.rrgmc.karaokemachine.remotenative.app.BackButton
-import com.rrgmc.karaokemachine.remotenative.app.ListWidth
-import com.rrgmc.karaokemachine.remotenative.app.LocalHasSidebar
-import com.rrgmc.karaokemachine.remotenative.app.LocalStore
-import com.rrgmc.karaokemachine.remotenative.app.StepStack
-import com.rrgmc.karaokemachine.remotenative.app.Wording
-import com.rrgmc.karaokemachine.remotenative.core.BrowseMode
-import com.rrgmc.karaokemachine.remotenative.favorites.ShareButton
-import com.rrgmc.karaokemachine.remotenative.favorites.ShareStack
-import com.rrgmc.karaokemachine.remotenative.pieces.FixedTop
-import com.rrgmc.karaokemachine.remotenative.pieces.SearchField
-import com.rrgmc.karaokemachine.remotenative.pieces.SegmentSwitch
-import com.rrgmc.karaokemachine.remotenative.pieces.TopTheme
-import com.rrgmc.karaokemachine.remotenative.pieces.topColors
-import com.rrgmc.karaokemachine.remotenative.sing.SingerChooser
-import com.rrgmc.karaokemachine.remotenative.theme.palette
+import com.rrgmc.karaokemachine.remote.app.BackButton
+import com.rrgmc.karaokemachine.remote.app.ListWidth
+import com.rrgmc.karaokemachine.remote.app.LocalHasSidebar
+import com.rrgmc.karaokemachine.remote.app.LocalStore
+import com.rrgmc.karaokemachine.remote.app.StepStack
+import com.rrgmc.karaokemachine.remote.app.Wording
+import com.rrgmc.karaokemachine.remote.core.BrowseMode
+import com.rrgmc.karaokemachine.remote.favorites.ShareButton
+import com.rrgmc.karaokemachine.remote.favorites.ShareStack
+import com.rrgmc.karaokemachine.remote.pieces.FixedTop
+import com.rrgmc.karaokemachine.remote.pieces.SearchField
+import com.rrgmc.karaokemachine.remote.pieces.SegmentSwitch
+import com.rrgmc.karaokemachine.remote.pieces.TopTheme
+import com.rrgmc.karaokemachine.remote.pieces.topColors
+import com.rrgmc.karaokemachine.remote.sing.SingerChooser
+import com.rrgmc.karaokemachine.remote.theme.palette
 
 /** The songs, the artists or the folders, and the songs of one artist or folder over them. */
 @Composable

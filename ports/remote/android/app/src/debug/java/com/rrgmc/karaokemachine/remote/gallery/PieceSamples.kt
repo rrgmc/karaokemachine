@@ -1,4 +1,4 @@
-package com.rrgmc.karaokemachine.remotenative.gallery
+package com.rrgmc.karaokemachine.remote.gallery
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.Interaction
@@ -32,58 +32,58 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.unit.dp
-import com.rrgmc.karaokemachine.remotenative.R
-import com.rrgmc.karaokemachine.remotenative.app.isWide
-import com.rrgmc.karaokemachine.remotenative.pieces.AddFilterMenu
-import com.rrgmc.karaokemachine.remotenative.pieces.ButtonKind
-import com.rrgmc.karaokemachine.remotenative.pieces.EmptyState
-import com.rrgmc.karaokemachine.remotenative.pieces.ExtraSwitch
-import com.rrgmc.karaokemachine.remotenative.pieces.FilterChips
-import com.rrgmc.karaokemachine.remotenative.pieces.FilterMenu
-import com.rrgmc.karaokemachine.remotenative.pieces.FilterOption
-import com.rrgmc.karaokemachine.remotenative.pieces.ListHead
-import com.rrgmc.karaokemachine.remotenative.pieces.LoadingState
-import com.rrgmc.karaokemachine.remotenative.pieces.MachineGap
-import com.rrgmc.karaokemachine.remotenative.pieces.Mark
-import com.rrgmc.karaokemachine.remotenative.pieces.MiniTransport
-import com.rrgmc.karaokemachine.remotenative.pieces.MySongRow
-import com.rrgmc.karaokemachine.remotenative.pieces.NameKind
-import com.rrgmc.karaokemachine.remotenative.pieces.NameRow
-import com.rrgmc.karaokemachine.remotenative.pieces.Notice
-import com.rrgmc.karaokemachine.remotenative.pieces.NoticeHost
-import com.rrgmc.karaokemachine.remotenative.pieces.NoticeSnackbar
-import com.rrgmc.karaokemachine.remotenative.pieces.NowPlaying
-import com.rrgmc.karaokemachine.remotenative.pieces.Offer
-import com.rrgmc.karaokemachine.remotenative.pieces.OpenTransport
-import com.rrgmc.karaokemachine.remotenative.pieces.PickerLines
-import com.rrgmc.karaokemachine.remotenative.pieces.Player
-import com.rrgmc.karaokemachine.remotenative.pieces.PlayerAction
-import com.rrgmc.karaokemachine.remotenative.pieces.PlayerAwayBar
-import com.rrgmc.karaokemachine.remotenative.pieces.PlayerBar
-import com.rrgmc.karaokemachine.remotenative.pieces.PlayerCard
-import com.rrgmc.karaokemachine.remotenative.pieces.Position
-import com.rrgmc.karaokemachine.remotenative.pieces.QrCard
-import com.rrgmc.karaokemachine.remotenative.pieces.QueueEntry
-import com.rrgmc.karaokemachine.remotenative.pieces.QueueRow
-import com.rrgmc.karaokemachine.remotenative.pieces.RemoteButton
-import com.rrgmc.karaokemachine.remotenative.pieces.RemoteField
-import com.rrgmc.karaokemachine.remotenative.pieces.RoundButton
-import com.rrgmc.karaokemachine.remotenative.pieces.RowAnswer
-import com.rrgmc.karaokemachine.remotenative.pieces.RowLine
-import com.rrgmc.karaokemachine.remotenative.pieces.RowQuestion
-import com.rrgmc.karaokemachine.remotenative.pieces.SearchField
-import com.rrgmc.karaokemachine.remotenative.pieces.SegmentSwitch
-import com.rrgmc.karaokemachine.remotenative.pieces.Singer
-import com.rrgmc.karaokemachine.remotenative.pieces.SingerMenu
-import com.rrgmc.karaokemachine.remotenative.pieces.Song
-import com.rrgmc.karaokemachine.remotenative.pieces.SongRow
-import com.rrgmc.karaokemachine.remotenative.pieces.TopTheme
-import com.rrgmc.karaokemachine.remotenative.pieces.Transport
-import com.rrgmc.karaokemachine.remotenative.pieces.Unavailable
-import com.rrgmc.karaokemachine.remotenative.pieces.WideMiniTransport
-import com.rrgmc.karaokemachine.remotenative.pieces.append
-import com.rrgmc.karaokemachine.remotenative.pieces.show
-import com.rrgmc.karaokemachine.remotenative.theme.palette
+import com.rrgmc.karaokemachine.remote.R
+import com.rrgmc.karaokemachine.remote.app.isWide
+import com.rrgmc.karaokemachine.remote.pieces.AddFilterMenu
+import com.rrgmc.karaokemachine.remote.pieces.ButtonKind
+import com.rrgmc.karaokemachine.remote.pieces.EmptyState
+import com.rrgmc.karaokemachine.remote.pieces.ExtraSwitch
+import com.rrgmc.karaokemachine.remote.pieces.FilterChips
+import com.rrgmc.karaokemachine.remote.pieces.FilterMenu
+import com.rrgmc.karaokemachine.remote.pieces.FilterOption
+import com.rrgmc.karaokemachine.remote.pieces.ListHead
+import com.rrgmc.karaokemachine.remote.pieces.LoadingState
+import com.rrgmc.karaokemachine.remote.pieces.MachineGap
+import com.rrgmc.karaokemachine.remote.pieces.Mark
+import com.rrgmc.karaokemachine.remote.pieces.MiniTransport
+import com.rrgmc.karaokemachine.remote.pieces.MySongRow
+import com.rrgmc.karaokemachine.remote.pieces.NameKind
+import com.rrgmc.karaokemachine.remote.pieces.NameRow
+import com.rrgmc.karaokemachine.remote.pieces.Notice
+import com.rrgmc.karaokemachine.remote.pieces.NoticeHost
+import com.rrgmc.karaokemachine.remote.pieces.NoticeSnackbar
+import com.rrgmc.karaokemachine.remote.pieces.NowPlaying
+import com.rrgmc.karaokemachine.remote.pieces.Offer
+import com.rrgmc.karaokemachine.remote.pieces.OpenTransport
+import com.rrgmc.karaokemachine.remote.pieces.PickerLines
+import com.rrgmc.karaokemachine.remote.pieces.Player
+import com.rrgmc.karaokemachine.remote.pieces.PlayerAction
+import com.rrgmc.karaokemachine.remote.pieces.PlayerAwayBar
+import com.rrgmc.karaokemachine.remote.pieces.PlayerBar
+import com.rrgmc.karaokemachine.remote.pieces.PlayerCard
+import com.rrgmc.karaokemachine.remote.pieces.Position
+import com.rrgmc.karaokemachine.remote.pieces.QrCard
+import com.rrgmc.karaokemachine.remote.pieces.QueueEntry
+import com.rrgmc.karaokemachine.remote.pieces.QueueRow
+import com.rrgmc.karaokemachine.remote.pieces.RemoteButton
+import com.rrgmc.karaokemachine.remote.pieces.RemoteField
+import com.rrgmc.karaokemachine.remote.pieces.RoundButton
+import com.rrgmc.karaokemachine.remote.pieces.RowAnswer
+import com.rrgmc.karaokemachine.remote.pieces.RowLine
+import com.rrgmc.karaokemachine.remote.pieces.RowQuestion
+import com.rrgmc.karaokemachine.remote.pieces.SearchField
+import com.rrgmc.karaokemachine.remote.pieces.SegmentSwitch
+import com.rrgmc.karaokemachine.remote.pieces.Singer
+import com.rrgmc.karaokemachine.remote.pieces.SingerMenu
+import com.rrgmc.karaokemachine.remote.pieces.Song
+import com.rrgmc.karaokemachine.remote.pieces.SongRow
+import com.rrgmc.karaokemachine.remote.pieces.TopTheme
+import com.rrgmc.karaokemachine.remote.pieces.Transport
+import com.rrgmc.karaokemachine.remote.pieces.Unavailable
+import com.rrgmc.karaokemachine.remote.pieces.WideMiniTransport
+import com.rrgmc.karaokemachine.remote.pieces.append
+import com.rrgmc.karaokemachine.remote.pieces.show
+import com.rrgmc.karaokemachine.remote.theme.palette
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
@@ -478,7 +478,7 @@ internal fun StateSamples() {
 @Composable
 internal fun QrSamples() {
     Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
-        QrCard(remember { Samples.qrCode("KM Native") }, "Code for Duets")
+        QrCard(remember { Samples.qrCode("KM Remote") }, "Code for Duets")
         QrCard(remember { Samples.qrCode("0123456789".repeat(60)) }, "Código de Duetos")
     }
 }

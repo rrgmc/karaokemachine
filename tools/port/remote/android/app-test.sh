@@ -3,10 +3,10 @@
 # Tests the native remote's Android app on a device: the pieces, the Rust core, and the path from the
 # first start to a song in the queue.
 #
-#   tools/port/remote-native/android/app-test.sh                         # on the device that is connected
-#   tools/port/remote-native/android/app-test.sh <avd...>                # on these virtual devices, in turn
-#   tools/port/remote-native/android/app-test.sh --only <class> [avd...] # one class of the tests
-#   tools/port/remote-native/android/app-test.sh --pictures <folder> [avd...]
+#   tools/port/remote/android/app-test.sh                         # on the device that is connected
+#   tools/port/remote/android/app-test.sh <avd...>                # on these virtual devices, in turn
+#   tools/port/remote/android/app-test.sh --only <class> [avd...] # one class of the tests
+#   tools/port/remote/android/app-test.sh --pictures <folder> [avd...]
 #                                                       # a picture of each screen in each look instead
 #
 # It compiles the Kotlin and not the Rust core, so run core.sh first. The machine is `km-api`'s double on
@@ -20,11 +20,11 @@ cd "$(dirname "$0")/../../../.."
 
 . tools/dist/common.sh
 . tools/port/ndk.sh
-. tools/port/remote-native/common.sh
+. tools/port/remote/common.sh
 DIST_SCRIPT='app-test'
-. tools/port/remote-native/android/device.sh
+. tools/port/remote/android/device.sh
 
-PORT=ports/remote-native/android
+PORT=ports/remote/android
 TESTS="$APP"
 pictures=""
 only=""
@@ -48,7 +48,7 @@ while [ $# -gt 0 ]; do
 done
 
 if ! compgen -G "$PORT/app/src/main/jniLibs/*/lib$NATIVE_LIB.so" >/dev/null; then
-  echo "$DIST_SCRIPT: no Rust core -- run tools/port/remote-native/android/core.sh" >&2
+  echo "$DIST_SCRIPT: no Rust core -- run tools/port/remote/android/core.sh" >&2
   exit 1
 fi
 

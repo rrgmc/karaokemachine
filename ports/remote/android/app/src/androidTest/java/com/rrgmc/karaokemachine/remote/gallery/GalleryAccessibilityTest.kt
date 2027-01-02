@@ -1,4 +1,4 @@
-package com.rrgmc.karaokemachine.remotenative.gallery
+package com.rrgmc.karaokemachine.remote.gallery
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
@@ -16,8 +16,8 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.tryPerformAccessibilityChecks
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
-import com.rrgmc.karaokemachine.remotenative.enableAndroidsChecks
-import com.rrgmc.karaokemachine.remotenative.theme.RemoteTheme
+import com.rrgmc.karaokemachine.remote.enableAndroidsChecks
+import com.rrgmc.karaokemachine.remote.theme.RemoteTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test

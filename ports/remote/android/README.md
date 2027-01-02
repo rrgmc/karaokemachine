@@ -1,15 +1,19 @@
-# The native remote, as an Android application
+# KM Remote, as an Android application
 
-The offline remote drawn with Jetpack Compose and Material 3, for phones and tablets with Android 8 or
-later. It is a trial beside the current remote, and the reasons are in
-[`The native remote is a trial beside the current one`](../../../docs/decisions/remotes.md#the-native-remote-is-a-trial-beside-the-current-one).
+The native remote: the offline remote drawn with Jetpack Compose and Material 3, for phones and tablets
+with Android 8 or later. [`Two remotes, and which one is called what`](../../../docs/decisions/remotes.md#two-remotes-and-which-one-is-called-what)
+tells it from the web-based one in [`ports/remote-web/android`](../../remote-web/android/README.md).
+
+**Its ID and its first activity never change**: `com.rrgmc.karaokemachine.remote`, and
+`com.rrgmc.karaokemachine.remote.MainActivity`. With another ID, an update would not replace the app or keep
+its favorites. With another activity name, the icon would go from the home screen.
 
 ## Building
 
 ```sh
 export JAVA_HOME=<a JDK 17 or 21>
-task build:android:remote-native                # RELEASE=1, ARM64=1, NOAPP=1
-tools/port/remote-native/android/build.sh       # ...the same
+task build:android:remote                # RELEASE=1, ARM64=1, NOAPP=1
+tools/port/remote/android/build.sh       # ...the same
 ```
 
 It needs the Android SDK with its Android 37 platform, the NDK, `cargo install cargo-ndk`, and the two
@@ -23,7 +27,7 @@ with the debug key when nothing names one.
 then:
 
 ```sh
-tools/port/gradle.sh ports/remote-native/android libraries
+tools/port/gradle.sh ports/remote/android libraries
 task licenses
 ```
 
@@ -87,8 +91,8 @@ Two activities of a debug build help with a look at a screen. The second one is 
 folder of its own and a machine on this computer:
 
 ```sh
-adb shell am start -n com.rrgmc.karaokemachine.remotenative/.stage.StageActivity --es stage Several
-adb shell am start -S -n com.rrgmc.karaokemachine.remotenative/.stage.TryActivity --es machine 10.0.2.2:<port> --es folder <name>
+adb shell am start -n com.rrgmc.karaokemachine.remote/.stage.StageActivity --es stage Several
+adb shell am start -S -n com.rrgmc.karaokemachine.remote/.stage.TryActivity --es machine 10.0.2.2:<port> --es folder <name>
 ```
 
 An emulator has nothing to hold in front of its camera. `--es camera <what>` puts a stand-in there:
@@ -125,24 +129,24 @@ A debug build has a gallery of them. It has no icon in the launcher, so `adb` op
 with the list of all pages:
 
 ```sh
-adb shell am start -n com.rrgmc.karaokemachine.remotenative/.gallery.GalleryActivity --es page Songs
+adb shell am start -n com.rrgmc.karaokemachine.remote/.gallery.GalleryActivity --es page Songs
 ```
 
 To save a picture of every page in all three looks:
 
 ```sh
-tools/port/remote-native/android/build.sh --arm64-only
-tools/port/remote-native/android/gallery.sh <folder>                 # the device that is connected
-tools/port/remote-native/android/gallery.sh <folder> <avd> <avd>     # ...or these virtual devices
+tools/port/remote/android/build.sh --arm64-only
+tools/port/remote/android/gallery.sh <folder>                 # the device that is connected
+tools/port/remote/android/gallery.sh <folder> <avd> <avd>     # ...or these virtual devices
 ```
 
 ## Testing
 
 ```sh
-tools/port/gradle.sh ports/remote-native/android testDebugUnitTest lintDebug
-task test:android:remote-native                       # on the device that is connected, after core.sh
-task test:android:remote-native -- <avd> <avd>        # ...or on these virtual devices
-tools/port/remote-native/android/app-test.sh --pictures <folder> [avd...]   # a picture of each screen
+tools/port/gradle.sh ports/remote/android testDebugUnitTest lintDebug
+task test:android:remote                       # on the device that is connected, after core.sh
+task test:android:remote -- <avd> <avd>        # ...or on these virtual devices
+tools/port/remote/android/app-test.sh --pictures <folder> [avd...]   # a picture of each screen
 ```
 
 The tests on a device check every page of the gallery for contrast, touch targets and labels, and that
@@ -161,13 +165,116 @@ build the same rules. `CoreActivity` then shows whether the bindings still work,
 this computer:
 
 ```sh
-tools/port/gradle.sh ports/remote-native/android assembleDebug -Pshrink
-adb install -r ports/remote-native/android/app/build/outputs/apk/debug/app-debug.apk
-adb shell am start -n com.rrgmc.karaokemachine.remotenative/.gallery.CoreActivity --es machine 10.0.2.2:<port>
+tools/port/gradle.sh ports/remote/android assembleDebug -Pshrink
+adb install -r ports/remote/android/app/build/outputs/apk/debug/app-debug.apk
+adb shell am start -n com.rrgmc.karaokemachine.remote/.gallery.CoreActivity --es machine 10.0.2.2:<port>
 ```
+
+## Google Play
+
+Google Play takes an Android App Bundle (`.aab`), not an APK. This task writes it to
+`app/build/outputs/bundle/release/app-release.aab`:
+
+```sh
+task build:android:remote:bundle
+```
+
+It is always a release build with both processors. It comes from the same Gradle variant as the
+release APK, so the version, the libraries and the key are the same. The decision is `Google Play takes
+a bundle of the phone app and of the remote` in
+[`docs/decisions/distribution.md`](../../../docs/decisions/distribution.md).
+
+**The `km-remote-<version>-android.aab` of a GitHub release is still the web-based remote's.** It has
+another ID, so Google Play refuses it for this listing. Upload the one that the task writes.
+
+**Uploading is a person's step.** Nothing in the repository or in CI talks to Google Play.
+
+**Use the existing key in Play App Signing.** Google signs every copy it hands out. When you create
+the app in Play Console, choose to use an existing key and upload the release key with the PEPK tool
+that Play Console offers. Copies from Google Play and from GitHub then install over each other. If
+Google generates a new key instead, somebody who changes from one to the other has to uninstall
+first, which deletes the favorites.
+
+**A copy that Google Play installed never checks for a new version.** The app asks
+Android who installed it, with `installer()` in `app/Installer.kt`. For `com.android.vending` the app sends no request and shows no
+notice. To see that, install with that name and look at the **Setup** tab. It then has no
+**Newer versions** card:
+
+```sh
+adb install -i com.android.vending app-release.apk
+```
+
+**Check a bundle before you upload it.** Install the APKs that Google Play would make from it, with
+[bundletool](https://github.com/google/bundletool/releases):
+
+```sh
+java -jar bundletool-all.jar build-apks --bundle app-release.aab --output app.apks --connected-device
+java -jar bundletool-all.jar install-apks --apks app.apks
+```
+
+bundletool signs with the debug key, so uninstall a release build first.
+
+### The store listing
+
+The texts and pictures are in [`play/`](play/): a folder of texts per language, `icon-512.png`,
+`feature-graphic.png` and `screenshots/`. `cargo run -p km-display --example icon` draws the icon and
+the feature graphic with the other icons. The screenshots show the real app with a machine that plays
+the project's own package of public domain carols, and invented names.
+
+Google Play's limits are 30 characters for the title, 80 for the short description and 4000 for the
+full description. `wc -m play/*/*.txt` counts them, with one more for the line end.
+
+### The forms in Play Console
+
+These are the answers saved in Play Console. They follow from what the app does. **Bold** marks a
+choice that the owner made.
+
+| Form | Answer | Why |
+|---|---|---|
+| Privacy policy | <https://rrgmc.github.io/karaokemachine/docs/privacy.html>, and [`privacy-pt-BR.html`](https://rrgmc.github.io/karaokemachine/docs/privacy-pt-BR.html) for the Portuguese listing | The page covers every program in this repository. The app links to it: the foot of the **Setup** tab |
+| Sign in details (app access) | Yes, some functions are restricted. Give the instructions below | The app has no account, but it does nothing useful without a KaraokeMachine on the same network. Sharing the instructions with Google's partner devices is off |
+| Ads | No | There is no advertising code |
+| Content rating | Category "All other app types". No to online content, age-restricted products and cash rewards. No to users interacting, sharing their location and buying digital goods | The app controls a machine on the local network. It contains and downloads no songs, and a YouTube link opens outside the app. After the "no" to online content, the form does not ask about violence, sexuality, language and drugs. The result is the lowest rating, such as PEGI 3 |
+| Target audience | **13 and over** (13-15, 16-17, 18 and over) | Nothing in the app is made for children |
+| Data safety | No data collected, no data shared | The developer receives nothing. Singers' names and requests go only to the user's own machine on the local network. The camera's pictures are read on the device and not kept |
+| Foreground service | None declared | The app works only while it is on the screen |
+| Restricted permissions | None need a form. `CAMERA` is asked for when somebody opens the scanner of a favorites QR code, and it can be refused. `ACCESS_LOCAL_NETWORK` is asked for at the first start on Android 17, and without it the app reaches no machine. After the first upload with it, look in Play Console whether it asks for a declaration | The privacy policy names both. `INTERNET`, `CHANGE_WIFI_MULTICAST_STATE` and `ACCESS_LOCAL_NETWORK` find the machine and talk to it |
+| Advertising ID | Not used | The permission is not in the bundle |
+| User-generated content | No | A favorites folder is shared from one screen to another camera. The app publishes nothing |
+| News, health, finance, government | No | |
+| App category | **Music & Audio** | |
+| Contact email | **Set in Play Console** | Google Play shows it to everybody |
+| Pictures made with AI | **The icon and the feature graphic have Google's label** | The screenshots show the real app, so they have none |
+
+**The instructions for the reviewer.** The form takes 500 characters at most, and now says:
+
+```
+No account or payment. This remote control needs KaraokeMachine (free) on a second device on the same Wi-Fi: com.rrgmc.karaokemachine on Google Play, or https://github.com/rrgmc/karaokemachine/releases/latest On it, download christmas-carols-1.0.0.kmpkg from that page and install it (tap the screen > gear > Install packages). Keep it open. Then open this app and allow Nearby devices if asked: it finds the machine, or type the address on its idle screen. Tap + on a song and the machine plays it.
+```
+
+KaraokeMachine for Windows, macOS or Linux, on the same page, works as the second device too.
+
+### What the app contains and downloads
+
+**The app contains no songs, no sound banks and no pictures by others, and it downloads none.** It
+copies the song list from the user's machine. A YouTube link opens a search in the browser. It
+contains:
+
+| Work | License | Where the text is |
+|---|---|---|
+| Jetpack Compose, Material 3, CameraX and the other AndroidX libraries | Apache 2.0 | on the Licenses page |
+| Kotlin and its coroutines | Apache 2.0 | on the Licenses page |
+| ZXing, which reads the QR codes | Apache 2.0 | on the Licenses page |
+| JNA, which calls the Rust core | Apache 2.0 or LGPL 2.1, at our choice: Apache 2.0 | on the Licenses page |
+| libffi, in JNA, and libyuv, in CameraX | MIT, and BSD with 3 clauses | on the Licenses page |
+| Rust crates | the licenses that [`deny.toml`](../../../deny.toml) allows | on the Licenses page |
+
+The Licenses page shows the text of each license: open **Setup**, then **Licenses** at the foot. It also
+names the smaller libraries that these bring. The whole list from Maven is
+[`libraries.txt`](libraries.txt).
 
 ## The Rust core
 
-`tools/port/remote-native/android/core.sh` builds `crates/remote/km-remote-native` and its bindings,
+`tools/port/remote/android/core.sh` builds `crates/remote/km-remote-native` and its bindings,
 and `build.sh` calls it. The crate's documentation says how a screen uses the session:
 `cargo doc -p km-remote-native --open`.

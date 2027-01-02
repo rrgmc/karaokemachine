@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 @main
-struct KaraokeRemoteNativeApp: App {
+struct KaraokeRemoteApp: App {
     @State private var store = RemoteStore.launched()
 
     #if DEBUG

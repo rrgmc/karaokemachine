@@ -58,7 +58,7 @@ struct Machine {
     /// The address that `app-test.sh` gives.
     static func fromEnvironment() throws -> Machine {
         guard let address = ProcessInfo.processInfo.environment["MACHINE"] else {
-            throw XCTSkip("no MACHINE -- run task test:ios:remote-native")
+            throw XCTSkip("no MACHINE -- run task test:ios:remote")
         }
         return Machine(address: address)
     }

@@ -25,10 +25,11 @@ const STYLES: &str = "crates/remote/km-remote-pages/static/app.css";
 const TELEVISION: &str = "crates/playback/km-display/src/theme.rs";
 
 /// The folder that holds both asset catalogs and nothing else.
-const APPLE: &str = "ports/remote-native/apple/Shared/Generated";
+const APPLE: &str = "ports/remote/apple/Shared/Generated";
 /// The app's drawables. Only a file that starts with [`android::PREFIX`] is this tool's.
-const DRAWABLE: &str = "ports/remote-native/android/app/src/main/res/drawable";
-const KOTLIN: &str = "ports/remote-native/android/app/src/main/java/com/rrgmc/karaokemachine/remotenative/theme/Palette.kt";
+const DRAWABLE: &str = "ports/remote/android/app/src/main/res/drawable";
+const KOTLIN: &str =
+    "ports/remote/android/app/src/main/java/com/rrgmc/karaokemachine/remote/theme/Palette.kt";
 
 fn main() -> ExitCode {
     let mut arguments = std::env::args().skip(1);

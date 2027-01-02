@@ -1,4 +1,4 @@
-package com.rrgmc.karaokemachine.remotenative
+package com.rrgmc.karaokemachine.remote
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -6,16 +6,16 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.CompositionLocalProvider
-import com.rrgmc.karaokemachine.remotenative.app.AppTab
-import com.rrgmc.karaokemachine.remotenative.app.LocalNetwork
-import com.rrgmc.karaokemachine.remotenative.app.NetworkAccess
-import com.rrgmc.karaokemachine.remotenative.app.RootView
-import com.rrgmc.karaokemachine.remotenative.app.installer
-import com.rrgmc.karaokemachine.remotenative.core.SessionConfig
-import com.rrgmc.karaokemachine.remotenative.favorites.CodeCamera
-import com.rrgmc.karaokemachine.remotenative.favorites.DeviceCamera
-import com.rrgmc.karaokemachine.remotenative.favorites.LocalCodeCamera
-import com.rrgmc.karaokemachine.remotenative.theme.RemoteTheme
+import com.rrgmc.karaokemachine.remote.app.AppTab
+import com.rrgmc.karaokemachine.remote.app.LocalNetwork
+import com.rrgmc.karaokemachine.remote.app.NetworkAccess
+import com.rrgmc.karaokemachine.remote.app.RootView
+import com.rrgmc.karaokemachine.remote.app.installer
+import com.rrgmc.karaokemachine.remote.core.SessionConfig
+import com.rrgmc.karaokemachine.remote.favorites.CodeCamera
+import com.rrgmc.karaokemachine.remote.favorites.DeviceCamera
+import com.rrgmc.karaokemachine.remote.favorites.LocalCodeCamera
+import com.rrgmc.karaokemachine.remote.theme.RemoteTheme
 
 open class MainActivity : ComponentActivity() {
     private val app get() = application as RemoteApp

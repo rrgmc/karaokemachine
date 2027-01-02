@@ -1,4 +1,4 @@
-package com.rrgmc.karaokemachine.remotenative.app
+package com.rrgmc.karaokemachine.remote.app
 
 import android.content.Context
 import android.content.ContextWrapper
@@ -7,8 +7,8 @@ import android.system.Os
 import android.webkit.CookieManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.rrgmc.karaokemachine.remotenative.core.SessionConfig
-import com.rrgmc.karaokemachine.remotenative.core.webRemoteWaits
+import com.rrgmc.karaokemachine.remote.core.SessionConfig
+import com.rrgmc.karaokemachine.remote.core.webRemoteWaits
 import java.io.File
 import java.time.Duration
 import java.time.Instant

@@ -1,4 +1,4 @@
-package com.rrgmc.karaokemachine.remotenative.app
+package com.rrgmc.karaokemachine.remote.app
 
 import android.content.Context
 import android.content.pm.PackageManager
@@ -18,7 +18,7 @@ fun Context.installer(): String? = try {
         packageManager.getInstallerPackageName(packageName)
     }
 } catch (unknown: PackageManager.NameNotFoundException) {
-    null.also { Log.w("km-native", "Android does not say who installed this app", unknown) }
+    null.also { Log.w("km-remote", "Android does not say who installed this app", unknown) }
 } catch (unknown: IllegalArgumentException) {
-    null.also { Log.w("km-native", "Android does not say who installed this app", unknown) }
+    null.also { Log.w("km-remote", "Android does not say who installed this app", unknown) }
 }

@@ -3,17 +3,18 @@
 # Builds the native remote for iOS and for macOS: the Rust core as an xcframework with its Swift
 # bindings, the Xcode project, and the two apps.
 #
-#   tools/port/remote-native/apple/build.sh               # device, simulator and Mac, debug
-#   tools/port/remote-native/apple/build.sh --release     # ...release
-#   tools/port/remote-native/apple/build.sh --device-only # the device and the Mac, without the simulator
-#   tools/port/remote-native/apple/build.sh --sim-only    # the simulator and the Mac, without the device
-#   tools/port/remote-native/apple/build.sh --mac-only    # the Mac alone, which needs no iOS platform
-#   tools/port/remote-native/apple/build.sh --no-app      # stop at the project; do not compile it
-#   tools/port/remote-native/apple/build.sh --package     # the Mac app as the setup packages carry it
+#   tools/port/remote/apple/build.sh               # device, simulator and Mac, debug
+#   tools/port/remote/apple/build.sh --release     # ...release
+#   tools/port/remote/apple/build.sh --device-only # the device and the Mac, without the simulator
+#   tools/port/remote/apple/build.sh --sim-only    # the simulator and the Mac, without the device
+#   tools/port/remote/apple/build.sh --mac-only    # the Mac alone, which needs no iOS platform
+#   tools/port/remote/apple/build.sh --no-app      # stop at the project; do not compile it
+#   tools/port/remote/apple/build.sh --package     # the Mac app as the setup packages carry it
 #
-# `--package` is `--mac-only --release` with the released app's name, executable, ID and version, and
-# tools/platform/macos/remote-app.sh is what runs it. **That app opens the real favorites of the person
-# whose Mac it is**, so start the other forms to try something.
+# `--package` is `--mac-only --release`, and tools/platform/macos/remote-app.sh is what runs it.
+#
+# **A release build for the Mac opens the real favorites of the person whose Mac it is**, because it has
+# the released app's ID. Start a debug build to try something: it has an ID and a folder of its own.
 #
 # **Nothing here signs with a certificate**, because a compile check must not depend on one. Xcode signs
 # when somebody presses Run on a device, with the team in `project.yml`. The Mac app is signed ad hoc:
@@ -32,7 +33,7 @@ cd "$(dirname "$0")/../../../.."
 . tools/dist/common.sh
 DIST_SCRIPT=build
 
-PORT=ports/remote-native/apple
+PORT=ports/remote/apple
 
 SLICES=("device" "sim")
 APP=1
@@ -93,7 +94,7 @@ fi
 SLICES+=(mac)
 core_args=("${SLICES[@]}")
 [ "$profile" = "release" ] && core_args+=(--release)
-bash tools/port/remote-native/apple/core.sh "${core_args[@]}"
+bash tools/port/remote/apple/core.sh "${core_args[@]}"
 
 # -- The project ---------------------------------------------------------------------------------
 
@@ -116,7 +117,7 @@ compile() { # <what> <scheme> <destination> [setting...]
   dist_step "compiling for $what ($configuration)"
   mkdir -p "$PORT/build"
   if ! (cd "$PORT" && xcodebuild \
-          -project KaraokeRemoteNative.xcodeproj \
+          -project KaraokeRemote.xcodeproj \
           -scheme "$scheme" \
           -configuration "$configuration" \
           -destination "$destination" \
@@ -130,28 +131,12 @@ compile() { # <what> <scheme> <destination> [setting...]
   fi
 }
 
-# What the setup packages need the Mac app to be called, which `project.yml` does not say. An update in
-# place replaces an app of this name, this ID and this executable. The build number is the version: an
-# older app in /Applications has one, and a smaller number would read as the older of the two.
-mac_settings=()
-mac_name='KM Native'
-if [ "$PACKAGE" = "1" ]; then
-  mac_name="$DIST_REMOTE_NAME"
-  mac_settings=(
-    "PRODUCT_BUNDLE_IDENTIFIER=$DIST_REMOTE_ID"
-    "KM_APP_NAME=$DIST_REMOTE_NAME"
-    "KM_APP_EXECUTABLE=$DIST_REMOTE_EXE"
-    "CURRENT_PROJECT_VERSION=$KM_MARKETING_VERSION"
-  )
-fi
-
 if [ "$APP" = "1" ]; then
   for slice in "${SLICES[@]}"; do
     case "$slice" in
-      device) compile device KaraokeRemoteNative 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO ;;
-      sim) compile simulator KaraokeRemoteNative 'generic/platform=iOS Simulator' ;;
-      mac) compile macos KaraokeRemoteNativeMac 'platform=macOS,arch=arm64' \
-             ${mac_settings[@]+"${mac_settings[@]}"} ;;
+      device) compile device KaraokeRemote 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO ;;
+      sim) compile simulator KaraokeRemote 'generic/platform=iOS Simulator' ;;
+      mac) compile macos KaraokeRemoteMac 'platform=macOS,arch=arm64' ;;
     esac
   done
 
@@ -159,11 +144,14 @@ if [ "$APP" = "1" ]; then
   echo "built:"
   products="$PORT/build/dd/Build/Products"
   for slice in "${SLICES[@]}"; do
-    name=KaraokeRemoteNative
+    name=KaraokeRemote
     case "$slice" in
       device) folder="$configuration-iphoneos" note="unsigned; Xcode signs it on Run" ;;
       sim) folder="$configuration-iphonesimulator" note="for the simulator" ;;
-      mac) folder="$configuration" name="$mac_name" note="signed ad hoc, for this Mac" ;;
+      mac)
+        folder="$configuration" name="$DIST_REMOTE_NAME" note="signed ad hoc, for this Mac"
+        [ "$profile" = "debug" ] || note="$note; it opens your real favorites"
+        ;;
     esac
     app="$products/$folder/$name.app"
     printf '  %-10s %s\n' "$slice" "$(du -sh "$app" | cut -f1) $app ($note)"
@@ -174,4 +162,4 @@ fi
 [ "$PACKAGE" = "0" ] || exit 0
 
 echo
-echo "now:  open $PORT/KaraokeRemoteNative.xcodeproj  and press Run"
+echo "now:  open $PORT/KaraokeRemote.xcodeproj  and press Run"

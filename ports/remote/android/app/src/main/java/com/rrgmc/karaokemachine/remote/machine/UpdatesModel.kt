@@ -1,12 +1,12 @@
-package com.rrgmc.karaokemachine.remotenative.machine
+package com.rrgmc.karaokemachine.remote.machine
 
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.rrgmc.karaokemachine.remotenative.app.RemoteStore
-import com.rrgmc.karaokemachine.remotenative.core.SessionInterface
-import com.rrgmc.karaokemachine.remotenative.core.UpdatesCard
+import com.rrgmc.karaokemachine.remote.app.RemoteStore
+import com.rrgmc.karaokemachine.remote.core.SessionInterface
+import com.rrgmc.karaokemachine.remote.core.UpdatesCard
 import kotlinx.coroutines.launch
 
 /** The newer releases of this app. */

@@ -1,7 +1,7 @@
 import KmRemoteNative
 import XCTest
 
-@testable import KaraokeRemoteNative
+@testable import KaraokeRemote
 
 /// Choosing a machine, on the first start and on the Setup screen.
 @MainActor

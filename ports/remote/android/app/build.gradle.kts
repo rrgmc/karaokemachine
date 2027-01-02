@@ -12,7 +12,7 @@ apply(from = rootDir.resolve("../../../tools/port/android-version.gradle"))
 val appVersionName = extra["appVersionName"] as String
 val appVersionCode = extra["appVersionCode"] as Int
 
-// `KM_ANDROID_KEYSTORE` names the release key, as for the current remote. Without it, the debug key
+// `KM_ANDROID_KEYSTORE` names the release key, as for the web-based remote. Without it, the debug key
 // signs the release build. A name with no file behind it is an error. See `How the Android
 // applications are signed` in docs/decisions/remotes.md.
 val releaseKeystore = System.getenv("KM_ANDROID_KEYSTORE")?.takeIf { it.isNotEmpty() }
@@ -21,14 +21,15 @@ if (releaseKeystore != null && !file(releaseKeystore).exists()) {
 }
 
 android {
-    namespace = "com.rrgmc.karaokemachine.remotenative"
+    namespace = "com.rrgmc.karaokemachine.remote"
     compileSdk = 37
     // The two other Android projects pin the same one, and tools/port/ndk.sh reads it from the machine's.
     ndkVersion = "28.2.13676358"
 
     defaultConfig {
-        // Its own, so that it installs beside the current remote.
-        applicationId = "com.rrgmc.karaokemachine.remotenative"
+        // **The released app's**, so an update keeps its data. The package above has to be the same: a
+        // home screen's icon holds the activity's full name, `com.rrgmc.karaokemachine.remote.MainActivity`.
+        applicationId = "com.rrgmc.karaokemachine.remote"
         minSdk = 26
         // From 37 on, Android asks the person before the app may use the home network. See LocalNetwork.
         targetSdk = 37
@@ -128,7 +129,7 @@ dependencies {
     androidTestImplementation(libs.compose.test.junit4)
 }
 
-/** The current remote's launcher icon: `cargo km-icon` writes it, and a copy would have to follow it. */
+/** The web-based remote's launcher icon: `cargo km-icon` writes it, and a copy would have to follow it. */
 abstract class LauncherIcon : DefaultTask() {
     @get:InputFiles
     @get:PathSensitive(PathSensitivity.RELATIVE)
@@ -147,7 +148,7 @@ abstract class LauncherIcon : DefaultTask() {
 
 val launcherIcon = tasks.register<LauncherIcon>("launcherIcon") {
     icon.from(
-        fileTree("../../../remote/android/app/src/main/res") {
+        fileTree("../../../remote-web/android/app/src/main/res") {
             // Not the plain pictures, which only an Android older than 8 reads.
             include("mipmap-*/ic_launcher.xml", "mipmap-*/ic_launcher_*.png")
         },
@@ -178,7 +179,7 @@ abstract class Libraries : DefaultTask() {
             file.writeText(text)
         } else if (!file.exists() || file.readText() != text) {
             throw GradleException(
-                "${file.name} is not up to date. Run: tools/port/gradle.sh ports/remote-native/android libraries, " +
+                "${file.name} is not up to date. Run: tools/port/gradle.sh ports/remote/android libraries, " +
                     "and then: task licenses",
             )
         }

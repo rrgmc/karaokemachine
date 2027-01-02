@@ -1,4 +1,4 @@
-package com.rrgmc.karaokemachine.remotenative.app
+package com.rrgmc.karaokemachine.remote.app
 
 import android.graphics.Bitmap
 import androidx.compose.runtime.LaunchedEffect
@@ -18,12 +18,12 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.rrgmc.karaokemachine.remotenative.core.FolderCode
-import com.rrgmc.karaokemachine.remotenative.favorites.BackupModel
-import com.rrgmc.karaokemachine.remotenative.favorites.ShareModel
-import com.rrgmc.karaokemachine.remotenative.sing.enterCode
-import com.rrgmc.karaokemachine.remotenative.stage.FakeSession
-import com.rrgmc.karaokemachine.remotenative.stage.Stage
+import com.rrgmc.karaokemachine.remote.core.FolderCode
+import com.rrgmc.karaokemachine.remote.favorites.BackupModel
+import com.rrgmc.karaokemachine.remote.favorites.ShareModel
+import com.rrgmc.karaokemachine.remote.sing.enterCode
+import com.rrgmc.karaokemachine.remote.stage.FakeSession
+import com.rrgmc.karaokemachine.remote.stage.Stage
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch

@@ -1,7 +1,7 @@
 import KmRemoteNative
 import XCTest
 
-@testable import KaraokeRemoteNative
+@testable import KaraokeRemote
 
 /// The store, told things by a session that the test writes.
 @MainActor

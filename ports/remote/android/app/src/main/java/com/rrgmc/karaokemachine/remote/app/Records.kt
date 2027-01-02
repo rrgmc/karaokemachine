@@ -1,17 +1,17 @@
-package com.rrgmc.karaokemachine.remotenative.app
+package com.rrgmc.karaokemachine.remote.app
 
-import com.rrgmc.karaokemachine.remotenative.core.Offers
-import com.rrgmc.karaokemachine.remotenative.core.Said
-import com.rrgmc.karaokemachine.remotenative.core.Tone
-import com.rrgmc.karaokemachine.remotenative.pieces.Notice
+import com.rrgmc.karaokemachine.remote.core.Offers
+import com.rrgmc.karaokemachine.remote.core.Said
+import com.rrgmc.karaokemachine.remote.core.Tone
+import com.rrgmc.karaokemachine.remote.pieces.Notice
 
 // The rows of the Rust core whose names the pieces have too. In the screens, the plain name is the
 // piece.
-typealias SongRecord = com.rrgmc.karaokemachine.remotenative.core.SongRow
-typealias QueueRecord = com.rrgmc.karaokemachine.remotenative.core.QueueRow
-typealias FolderPickerRecord = com.rrgmc.karaokemachine.remotenative.core.FolderPicker
-typealias PositionRecord = com.rrgmc.karaokemachine.remotenative.core.Position
-typealias MachineConnection = com.rrgmc.karaokemachine.remotenative.core.Connection
+typealias SongRecord = com.rrgmc.karaokemachine.remote.core.SongRow
+typealias QueueRecord = com.rrgmc.karaokemachine.remote.core.QueueRow
+typealias FolderPickerRecord = com.rrgmc.karaokemachine.remote.core.FolderPicker
+typealias PositionRecord = com.rrgmc.karaokemachine.remote.core.Position
+typealias MachineConnection = com.rrgmc.karaokemachine.remote.core.Connection
 
 /** What the core said, as a snackbar. */
 fun Said.asNotice() = Notice(

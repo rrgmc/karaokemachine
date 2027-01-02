@@ -1,4 +1,4 @@
-package com.rrgmc.karaokemachine.remotenative.host
+package com.rrgmc.karaokemachine.remote.host
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -12,20 +12,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.rrgmc.karaokemachine.remotenative.R
-import com.rrgmc.karaokemachine.remotenative.app.LocalStore
-import com.rrgmc.karaokemachine.remotenative.app.RemoteStore
-import com.rrgmc.karaokemachine.remotenative.core.RequestChange
-import com.rrgmc.karaokemachine.remotenative.core.WaitingSong
-import com.rrgmc.karaokemachine.remotenative.pieces.ButtonKind
-import com.rrgmc.karaokemachine.remotenative.pieces.CircleGap
-import com.rrgmc.karaokemachine.remotenative.pieces.ListHead
-import com.rrgmc.karaokemachine.remotenative.pieces.QueueRow
-import com.rrgmc.karaokemachine.remotenative.pieces.RowButton
-import com.rrgmc.karaokemachine.remotenative.pieces.RowLine
-import com.rrgmc.karaokemachine.remotenative.pieces.largeText
-import com.rrgmc.karaokemachine.remotenative.sing.shown
-import com.rrgmc.karaokemachine.remotenative.theme.palette
+import com.rrgmc.karaokemachine.remote.R
+import com.rrgmc.karaokemachine.remote.app.LocalStore
+import com.rrgmc.karaokemachine.remote.app.RemoteStore
+import com.rrgmc.karaokemachine.remote.core.RequestChange
+import com.rrgmc.karaokemachine.remote.core.WaitingSong
+import com.rrgmc.karaokemachine.remote.pieces.ButtonKind
+import com.rrgmc.karaokemachine.remote.pieces.CircleGap
+import com.rrgmc.karaokemachine.remote.pieces.ListHead
+import com.rrgmc.karaokemachine.remote.pieces.QueueRow
+import com.rrgmc.karaokemachine.remote.pieces.RowButton
+import com.rrgmc.karaokemachine.remote.pieces.RowLine
+import com.rrgmc.karaokemachine.remote.pieces.largeText
+import com.rrgmc.karaokemachine.remote.sing.shown
+import com.rrgmc.karaokemachine.remote.theme.palette
 import kotlinx.coroutines.launch
 
 /** The songs that wait for a turn, each with the host's three answers. */

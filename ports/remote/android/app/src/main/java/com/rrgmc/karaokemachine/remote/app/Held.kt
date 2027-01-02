@@ -1,4 +1,4 @@
-package com.rrgmc.karaokemachine.remotenative.app
+package com.rrgmc.karaokemachine.remote.app
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf

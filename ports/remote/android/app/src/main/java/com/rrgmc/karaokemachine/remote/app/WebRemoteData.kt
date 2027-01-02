@@ -1,12 +1,12 @@
-package com.rrgmc.karaokemachine.remotenative.app
+package com.rrgmc.karaokemachine.remote.app
 
 import android.content.Context
 import android.util.Log
 import android.webkit.CookieManager
-import com.rrgmc.karaokemachine.remotenative.core.SessionConfig
-import com.rrgmc.karaokemachine.remotenative.core.WebCookie
-import com.rrgmc.karaokemachine.remotenative.core.WebRemote
-import com.rrgmc.karaokemachine.remotenative.core.webRemoteWaits
+import com.rrgmc.karaokemachine.remote.core.SessionConfig
+import com.rrgmc.karaokemachine.remote.core.WebCookie
+import com.rrgmc.karaokemachine.remote.core.WebRemote
+import com.rrgmc.karaokemachine.remote.core.webRemoteWaits
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -32,7 +32,7 @@ object WebRemoteData {
     private fun read(context: Context) = WebRemote(
         // A device can be without a web view. The app then opens with the favorites and the songs.
         runCatching { cookies(CookieManager.getInstance().getCookie(PAGE)) }
-            .onFailure { Log.w("km-native", "could not read the web view's cookies", it) }
+            .onFailure { Log.w("km-remote", "could not read the web view's cookies", it) }
             .getOrDefault(emptyList()),
         context.getSharedPreferences(SETTINGS, Context.MODE_PRIVATE).getString(MACHINE, null),
     )

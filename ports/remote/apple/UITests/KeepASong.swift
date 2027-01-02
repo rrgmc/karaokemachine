@@ -8,7 +8,7 @@ final class KeepASong: XCTestCase {
 
     func testASongIsKeptInAFolderAndFoundThere() throws {
         guard let machine = ProcessInfo.processInfo.environment["MACHINE"] else {
-            throw XCTSkip("no MACHINE -- run task test:ios:remote-native")
+            throw XCTSkip("no MACHINE -- run task test:ios:remote")
         }
         continueAfterFailure = false
         app.launchArguments = [

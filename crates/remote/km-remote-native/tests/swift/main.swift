@@ -1,4 +1,4 @@
-// An app's first minutes, in Swift. `task test:remote-native:swift` runs it on a Mac.
+// An app's first minutes, in Swift. `task test:remote:swift` runs it on a Mac.
 //
 // It is compiled as Swift 6, against bindings in the Swift 5 mode, as the app is. The one argument is
 // the address of the double that `km-api`'s `dev_server` serves.

@@ -1,21 +1,21 @@
-package com.rrgmc.karaokemachine.remotenative.machine
+package com.rrgmc.karaokemachine.remote.machine
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.unit.dp
-import com.rrgmc.karaokemachine.remotenative.R
-import com.rrgmc.karaokemachine.remotenative.app.LocalStore
-import com.rrgmc.karaokemachine.remotenative.app.RemoteStore
-import com.rrgmc.karaokemachine.remotenative.app.ScrollingColumn
-import com.rrgmc.karaokemachine.remotenative.app.SectionTitle
-import com.rrgmc.karaokemachine.remotenative.app.TabPage
-import com.rrgmc.karaokemachine.remotenative.app.place
-import com.rrgmc.karaokemachine.remotenative.core.CopyProgress
-import com.rrgmc.karaokemachine.remotenative.pieces.EmptyState
-import com.rrgmc.karaokemachine.remotenative.pieces.LoadingState
-import com.rrgmc.karaokemachine.remotenative.pieces.Offer
+import com.rrgmc.karaokemachine.remote.R
+import com.rrgmc.karaokemachine.remote.app.LocalStore
+import com.rrgmc.karaokemachine.remote.app.RemoteStore
+import com.rrgmc.karaokemachine.remote.app.ScrollingColumn
+import com.rrgmc.karaokemachine.remote.app.SectionTitle
+import com.rrgmc.karaokemachine.remote.app.TabPage
+import com.rrgmc.karaokemachine.remote.app.place
+import com.rrgmc.karaokemachine.remote.core.CopyProgress
+import com.rrgmc.karaokemachine.remote.pieces.EmptyState
+import com.rrgmc.karaokemachine.remote.pieces.LoadingState
+import com.rrgmc.karaokemachine.remote.pieces.Offer
 
 /**
  * The app before it holds a song list: it looks for a machine, offers to type an address, and shows the

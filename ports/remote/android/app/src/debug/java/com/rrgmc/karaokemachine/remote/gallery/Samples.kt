@@ -1,14 +1,14 @@
-package com.rrgmc.karaokemachine.remotenative.gallery
+package com.rrgmc.karaokemachine.remote.gallery
 
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 import com.google.zxing.qrcode.encoder.Encoder
-import com.rrgmc.karaokemachine.remotenative.R
-import com.rrgmc.karaokemachine.remotenative.pieces.NowPlaying
-import com.rrgmc.karaokemachine.remotenative.pieces.Position
-import com.rrgmc.karaokemachine.remotenative.pieces.QrCode
-import com.rrgmc.karaokemachine.remotenative.pieces.RowAction
-import com.rrgmc.karaokemachine.remotenative.pieces.SongRowLabels
-import com.rrgmc.karaokemachine.remotenative.pieces.Transport
+import com.rrgmc.karaokemachine.remote.R
+import com.rrgmc.karaokemachine.remote.pieces.NowPlaying
+import com.rrgmc.karaokemachine.remote.pieces.Position
+import com.rrgmc.karaokemachine.remote.pieces.QrCode
+import com.rrgmc.karaokemachine.remote.pieces.RowAction
+import com.rrgmc.karaokemachine.remote.pieces.SongRowLabels
+import com.rrgmc.karaokemachine.remote.pieces.Transport
 
 /**
  * Words for the samples, the same as in the Apple project. The songs are invented. The app's own words

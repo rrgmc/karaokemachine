@@ -1,4 +1,4 @@
-package com.rrgmc.karaokemachine.remotenative.app
+package com.rrgmc.karaokemachine.remote.app
 
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
@@ -17,9 +17,9 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.rrgmc.karaokemachine.remotenative.favorites.LocalCodeCamera
-import com.rrgmc.karaokemachine.remotenative.stage.cameraStandIn
-import com.rrgmc.karaokemachine.remotenative.stage.readCode
+import com.rrgmc.karaokemachine.remote.favorites.LocalCodeCamera
+import com.rrgmc.karaokemachine.remote.stage.cameraStandIn
+import com.rrgmc.karaokemachine.remote.stage.readCode
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assume.assumeTrue

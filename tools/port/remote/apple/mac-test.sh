@@ -3,9 +3,9 @@
 # Tests the native remote's macOS app: the unit tests that it shares with iOS, its menu bar, its
 # folder, and a song that is found and queued on a machine.
 #
-#   tools/port/remote-native/apple/mac-test.sh                       # every test
-#   tools/port/remote-native/apple/mac-test.sh --no-machine          # without the one that needs a machine
-#   tools/port/remote-native/apple/mac-test.sh --pictures <folder>   # and a picture of each screen
+#   tools/port/remote/apple/mac-test.sh                       # every test
+#   tools/port/remote/apple/mac-test.sh --no-machine          # without the one that needs a machine
+#   tools/port/remote/apple/mac-test.sh --pictures <folder>   # and a picture of each screen
 #
 # **No window comes to the screen, and nothing takes the mouse or the keyboard**, so somebody can go on
 # using this Mac. The windows of the tests are laid out and drawn in memory.
@@ -18,10 +18,10 @@ set -euo pipefail
 cd "$(dirname "$0")/../../../.."
 
 . tools/dist/common.sh
-. tools/port/remote-native/common.sh
+. tools/port/remote/common.sh
 DIST_SCRIPT='mac-test'
 
-PORT=ports/remote-native/apple
+PORT=ports/remote/apple
 machine=1
 pictures=""
 while [ $# -gt 0 ]; do
@@ -41,8 +41,8 @@ done
 XCODE="${XCODE:-/Applications/Xcode.app}"
 export DEVELOPER_DIR="${DEVELOPER_DIR:-$XCODE/Contents/Developer}"
 
-if [ ! -d "$PORT/Frameworks" ] || [ ! -d "$PORT/KaraokeRemoteNative.xcodeproj" ]; then
-  echo "$DIST_SCRIPT: no Rust core or no project -- run tools/port/remote-native/apple/build.sh --mac-only" >&2
+if [ ! -d "$PORT/Frameworks" ] || [ ! -d "$PORT/KaraokeRemote.xcodeproj" ]; then
+  echo "$DIST_SCRIPT: no Rust core or no project -- run tools/port/remote/apple/build.sh --mac-only" >&2
   exit 1
 fi
 
@@ -56,8 +56,8 @@ dist_step "testing the app on this Mac"
 log="$PORT/build/xcodebuild-mac-test.log"
 # `TEST_RUNNER_` is how xcodebuild passes a variable to the tests.
 if ! TEST_RUNNER_MACHINE="${MACHINE:-}" TEST_RUNNER_PICTURES="$pictures" xcodebuild \
-      -project "$PORT/KaraokeRemoteNative.xcodeproj" \
-      -scheme KaraokeRemoteNativeMac \
+      -project "$PORT/KaraokeRemote.xcodeproj" \
+      -scheme KaraokeRemoteMac \
       -destination 'platform=macOS,arch=arm64' \
       -derivedDataPath "$PORT/build/dd" \
       -parallel-testing-enabled NO \

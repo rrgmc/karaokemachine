@@ -1,4 +1,4 @@
-package com.rrgmc.karaokemachine.remotenative.pieces
+package com.rrgmc.karaokemachine.remote.pieces
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
@@ -20,10 +20,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
-import com.rrgmc.karaokemachine.remotenative.R
-import com.rrgmc.karaokemachine.remotenative.theme.DarkPalette
-import com.rrgmc.karaokemachine.remotenative.theme.LightPalette
-import com.rrgmc.karaokemachine.remotenative.theme.palette
+import com.rrgmc.karaokemachine.remote.R
+import com.rrgmc.karaokemachine.remote.theme.DarkPalette
+import com.rrgmc.karaokemachine.remote.theme.LightPalette
+import com.rrgmc.karaokemachine.remote.theme.palette
 
 /**
  * What just happened, in a sentence. It is a snackbar, and goes away by itself. [action] is the word on its

@@ -1,4 +1,4 @@
-package com.rrgmc.karaokemachine.remotenative.pieces
+package com.rrgmc.karaokemachine.remote.pieces
 
 import androidx.compose.animation.core.animate
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress

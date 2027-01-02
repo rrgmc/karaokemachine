@@ -3,7 +3,7 @@
 # Tests the Kotlin bindings of the native remote on this computer: loads the library, calls it, and
 # receives updates. The test is in crates/remote/km-remote-native/tests/kotlin.
 #
-#   tools/port/remote-native/android/test.sh
+#   tools/port/remote/android/test.sh
 #
 # It needs Gradle 9 and a JDK 17 or newer, and neither the Android SDK nor the NDK. Gradle downloads
 # the Kotlin compiler, at the version the app uses. The machine it talks to is `km-api`'s double, on a loopback
@@ -14,7 +14,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../../../.."
 
 . tools/dist/common.sh
-. tools/port/remote-native/common.sh
+. tools/port/remote/common.sh
 DIST_SCRIPT=test
 
 GRADLE="${GRADLE:-$(command -v gradle || true)}"

@@ -1,8 +1,8 @@
-package com.rrgmc.karaokemachine.remotenative.stage
+package com.rrgmc.karaokemachine.remote.stage
 
-import com.rrgmc.karaokemachine.remotenative.MainActivity
-import com.rrgmc.karaokemachine.remotenative.core.SessionConfig
-import com.rrgmc.karaokemachine.remotenative.favorites.CodeCamera
+import com.rrgmc.karaokemachine.remote.MainActivity
+import com.rrgmc.karaokemachine.remote.core.SessionConfig
+import com.rrgmc.karaokemachine.remote.favorites.CodeCamera
 
 /**
  * The real app, with a machine to use and a folder of its own, so that a try leaves the app's own data

@@ -3,12 +3,12 @@
 # Builds the Rust core of the native remote for Android: one library for each ABI, and the Kotlin
 # that calls it.
 #
-#   tools/port/remote-native/android/core.sh                 # arm64 and armv7, debug
-#   tools/port/remote-native/android/core.sh --release       # ...release
-#   tools/port/remote-native/android/core.sh --arm64-only    # skip armv7
+#   tools/port/remote/android/core.sh                 # arm64 and armv7, debug
+#   tools/port/remote/android/core.sh --release       # ...release
+#   tools/port/remote/android/core.sh --arm64-only    # skip armv7
 #
-#   ports/remote-native/android/app/src/main/jniLibs/<abi>/libkm_remote_native.so
-#   ports/remote-native/android/app/build/generated/km/com/rrgmc/karaokemachine/remotenative/core/
+#   ports/remote/android/app/src/main/jniLibs/<abi>/libkm_remote_native.so
+#   ports/remote/android/app/build/generated/km/com/rrgmc/karaokemachine/remote/core/
 #
 # Both are generated and git-ignored. Prerequisites: the Android NDK, `cargo install cargo-ndk`, and
 # rustup target add aarch64-linux-android armv7-linux-androideabi
@@ -19,10 +19,10 @@ cd "$(dirname "$0")/../../../.."
 
 . tools/dist/common.sh
 . tools/port/ndk.sh
-. tools/port/remote-native/common.sh
+. tools/port/remote/common.sh
 DIST_SCRIPT=core
 
-APP=ports/remote-native/android/app
+APP=ports/remote/android/app
 KOTLIN="$APP/build/generated/km"
 
 # armv7 first: the 32-bit failures are the likely ones, and they then arrive early.

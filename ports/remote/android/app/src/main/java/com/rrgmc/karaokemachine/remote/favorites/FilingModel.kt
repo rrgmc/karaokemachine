@@ -1,13 +1,13 @@
-package com.rrgmc.karaokemachine.remotenative.favorites
+package com.rrgmc.karaokemachine.remote.favorites
 
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.rrgmc.karaokemachine.remotenative.app.FolderPickerRecord
-import com.rrgmc.karaokemachine.remotenative.app.RemoteStore
-import com.rrgmc.karaokemachine.remotenative.core.FilingAnswer
-import com.rrgmc.karaokemachine.remotenative.core.SessionInterface
+import com.rrgmc.karaokemachine.remote.app.FolderPickerRecord
+import com.rrgmc.karaokemachine.remote.app.RemoteStore
+import com.rrgmc.karaokemachine.remote.core.FilingAnswer
+import com.rrgmc.karaokemachine.remote.core.SessionInterface
 import kotlin.coroutines.cancellation.CancellationException
 
 /** Filing one song: its folders, and what a tap on one does. */

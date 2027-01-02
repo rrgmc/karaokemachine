@@ -1,7 +1,7 @@
-package com.rrgmc.karaokemachine.remotenative.app
+package com.rrgmc.karaokemachine.remote.app
 
-import com.rrgmc.karaokemachine.remotenative.core.WordValue
-import com.rrgmc.karaokemachine.remotenative.core.WordsInterface
+import com.rrgmc.karaokemachine.remote.core.WordValue
+import com.rrgmc.karaokemachine.remote.core.WordsInterface
 import java.util.concurrent.ConcurrentHashMap
 
 /**

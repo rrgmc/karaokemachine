@@ -3,12 +3,12 @@
 # Builds the Rust core of the native remote for Apple's platforms: one xcframework, and the Swift
 # that calls it.
 #
-#   tools/port/remote-native/apple/core.sh                  # iOS device and simulator, and macOS; debug
-#   tools/port/remote-native/apple/core.sh --release        # ...release
-#   tools/port/remote-native/apple/core.sh device mac       # the slices named, of device, sim and mac
+#   tools/port/remote/apple/core.sh                  # iOS device and simulator, and macOS; debug
+#   tools/port/remote/apple/core.sh --release        # ...release
+#   tools/port/remote/apple/core.sh device mac       # the slices named, of device, sim and mac
 #
-#   ports/remote-native/apple/Frameworks/KmRemoteNative.xcframework
-#   ports/remote-native/apple/Bindings/KmRemoteNative.swift
+#   ports/remote/apple/Frameworks/KmRemoteNative.xcframework
+#   ports/remote/apple/Bindings/KmRemoteNative.swift
 #
 # Both are generated and git-ignored. Prerequisites: Xcode with its iOS platform, and
 # rustup target add aarch64-apple-ios aarch64-apple-ios-sim aarch64-apple-darwin
@@ -18,10 +18,10 @@ set -euo pipefail
 cd "$(dirname "$0")/../../../.."
 
 . tools/dist/common.sh
-. tools/port/remote-native/common.sh
+. tools/port/remote/common.sh
 DIST_SCRIPT=core
 
-PORT=ports/remote-native/apple
+PORT=ports/remote/apple
 
 # **Must match `deploymentTarget` in the port's project.yml.** `cc` compiles the SQLite that the core
 # bundles against these, and Xcode compiles the Swift against its own. A mismatch is a link error in

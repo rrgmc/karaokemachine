@@ -2,8 +2,8 @@
 #
 # Saves a picture of every shared Compose piece, in light, in dark and with the largest text.
 #
-#   tools/port/remote-native/android/gallery.sh <folder>              # on the device that is connected
-#   tools/port/remote-native/android/gallery.sh <folder> <avd...>     # on these virtual devices, in turn
+#   tools/port/remote/android/gallery.sh <folder>              # on the device that is connected
+#   tools/port/remote/android/gallery.sh <folder> <avd...>     # on these virtual devices, in turn
 #
 # The pictures go to `<folder>/<device>/`, one for each page of the gallery and each look. A virtual
 # device that was off is started without a window and stopped again.
@@ -23,11 +23,11 @@ mkdir -p "$1"
 out="$(cd "$1" && pwd)"
 shift
 
-. tools/port/remote-native/android/device.sh
+. tools/port/remote/android/device.sh
 
-APK=ports/remote-native/android/app/build/outputs/apk/debug/app-debug.apk
+APK=ports/remote/android/app/build/outputs/apk/debug/app-debug.apk
 if [ ! -f "$APK" ]; then
-  echo "gallery: no debug app -- run tools/port/remote-native/android/build.sh" >&2
+  echo "gallery: no debug app -- run tools/port/remote/android/build.sh" >&2
   exit 1
 fi
 

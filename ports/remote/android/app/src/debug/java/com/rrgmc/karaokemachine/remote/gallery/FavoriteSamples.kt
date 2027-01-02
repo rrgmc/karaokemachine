@@ -1,4 +1,4 @@
-package com.rrgmc.karaokemachine.remotenative.gallery
+package com.rrgmc.karaokemachine.remote.gallery
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -10,22 +10,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.rrgmc.karaokemachine.remotenative.R
-import com.rrgmc.karaokemachine.remotenative.favorites.BigChoice
-import com.rrgmc.karaokemachine.remotenative.favorites.CameraFeed
-import com.rrgmc.karaokemachine.remotenative.favorites.CameraLabels
-import com.rrgmc.karaokemachine.remotenative.favorites.CameraPanel
-import com.rrgmc.karaokemachine.remotenative.favorites.CameraPhase
-import com.rrgmc.karaokemachine.remotenative.favorites.Fallback
-import com.rrgmc.karaokemachine.remotenative.favorites.Folder
-import com.rrgmc.karaokemachine.remotenative.favorites.FolderPicker
-import com.rrgmc.karaokemachine.remotenative.favorites.FolderPickerLabels
-import com.rrgmc.karaokemachine.remotenative.favorites.NotHere
-import com.rrgmc.karaokemachine.remotenative.favorites.Outcome
-import com.rrgmc.karaokemachine.remotenative.favorites.PasteBox
-import com.rrgmc.karaokemachine.remotenative.favorites.StepNote
-import com.rrgmc.karaokemachine.remotenative.pieces.QrCard
-import com.rrgmc.karaokemachine.remotenative.pieces.RowLine
+import com.rrgmc.karaokemachine.remote.R
+import com.rrgmc.karaokemachine.remote.favorites.BigChoice
+import com.rrgmc.karaokemachine.remote.favorites.CameraFeed
+import com.rrgmc.karaokemachine.remote.favorites.CameraLabels
+import com.rrgmc.karaokemachine.remote.favorites.CameraPanel
+import com.rrgmc.karaokemachine.remote.favorites.CameraPhase
+import com.rrgmc.karaokemachine.remote.favorites.Fallback
+import com.rrgmc.karaokemachine.remote.favorites.Folder
+import com.rrgmc.karaokemachine.remote.favorites.FolderPicker
+import com.rrgmc.karaokemachine.remote.favorites.FolderPickerLabels
+import com.rrgmc.karaokemachine.remote.favorites.NotHere
+import com.rrgmc.karaokemachine.remote.favorites.Outcome
+import com.rrgmc.karaokemachine.remote.favorites.PasteBox
+import com.rrgmc.karaokemachine.remote.favorites.StepNote
+import com.rrgmc.karaokemachine.remote.pieces.QrCard
+import com.rrgmc.karaokemachine.remote.pieces.RowLine
 
 @Composable
 internal fun FolderPickerSamples() {
@@ -124,7 +124,7 @@ internal fun CameraSamples() {
         failed = "The camera could not be started. Use “Can't scan it?” below.",
         openSettings = "Open Settings",
     )
-    val code = remember { Samples.qrCode("KM Native") }
+    val code = remember { Samples.qrCode("KM Remote") }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         CameraPhase.entries.forEach { phase ->
             CameraPanel(CameraFeed(phase) { QrCard(code, "", it.padding(40.dp)) }, labels, openSettings = {})

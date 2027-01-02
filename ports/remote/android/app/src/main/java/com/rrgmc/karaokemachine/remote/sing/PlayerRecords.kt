@@ -1,14 +1,14 @@
-package com.rrgmc.karaokemachine.remotenative.sing
+package com.rrgmc.karaokemachine.remote.sing
 
-import com.rrgmc.karaokemachine.remotenative.app.PositionRecord
-import com.rrgmc.karaokemachine.remotenative.app.QueueRecord
-import com.rrgmc.karaokemachine.remotenative.app.Wording
-import com.rrgmc.karaokemachine.remotenative.core.NowCard
-import com.rrgmc.karaokemachine.remotenative.core.Offers
-import com.rrgmc.karaokemachine.remotenative.pieces.NowPlaying
-import com.rrgmc.karaokemachine.remotenative.pieces.Player
-import com.rrgmc.karaokemachine.remotenative.pieces.Position
-import com.rrgmc.karaokemachine.remotenative.pieces.Transport
+import com.rrgmc.karaokemachine.remote.app.PositionRecord
+import com.rrgmc.karaokemachine.remote.app.QueueRecord
+import com.rrgmc.karaokemachine.remote.app.Wording
+import com.rrgmc.karaokemachine.remote.core.NowCard
+import com.rrgmc.karaokemachine.remote.core.Offers
+import com.rrgmc.karaokemachine.remote.pieces.NowPlaying
+import com.rrgmc.karaokemachine.remote.pieces.Player
+import com.rrgmc.karaokemachine.remote.pieces.Position
+import com.rrgmc.karaokemachine.remote.pieces.Transport
 
 // The core's player card, as the pieces that draw it take it.
 

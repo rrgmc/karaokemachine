@@ -8,7 +8,7 @@ import XCTest
 final class FindASong: XCTestCase {
     func testFromTheFirstStartToAFoundSong() throws {
         guard let machine = ProcessInfo.processInfo.environment["MACHINE"] else {
-            throw XCTSkip("no MACHINE -- run task test:ios:remote-native")
+            throw XCTSkip("no MACHINE -- run task test:ios:remote")
         }
         continueAfterFailure = false
         let folder = "find-a-song-\(UUID().uuidString)"
@@ -72,7 +72,7 @@ final class FindASong: XCTestCase {
     /// The list goes on by itself, and opens again at the same row, with the machine off.
     func testTheListGoesOnAndIsThereAgain() throws {
         guard let machine = ProcessInfo.processInfo.environment["MACHINE"] else {
-            throw XCTSkip("no MACHINE -- run task test:ios:remote-native")
+            throw XCTSkip("no MACHINE -- run task test:ios:remote")
         }
         continueAfterFailure = false
         let arguments = ["-folder", "goes-on-\(UUID().uuidString)", "-AppleLanguages", "(en)", "-machine"]

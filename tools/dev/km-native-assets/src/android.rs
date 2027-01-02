@@ -66,7 +66,7 @@ fn palette(colors: &[Color]) -> String {
     let mut text = String::from(
         "// Written by `cargo km-native-assets`. Change palette.rs in tools/dev/km-native-assets instead.
 
-package com.rrgmc.karaokemachine.remotenative.theme
+package com.rrgmc.karaokemachine.remote.theme
 
 import androidx.compose.ui.graphics.Color
 

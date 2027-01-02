@@ -2,10 +2,10 @@
 #
 # Builds the native remote for Android: the Rust core with its Kotlin bindings, and the APK.
 #
-#   tools/port/remote-native/android/build.sh                 # arm64 + armv7, debug
-#   tools/port/remote-native/android/build.sh --release       # ...release
-#   tools/port/remote-native/android/build.sh --arm64-only    # skip armv7
-#   tools/port/remote-native/android/build.sh --no-app        # stop at the Rust core
+#   tools/port/remote/android/build.sh                 # arm64 + armv7, debug
+#   tools/port/remote/android/build.sh --release       # ...release
+#   tools/port/remote/android/build.sh --arm64-only    # skip armv7
+#   tools/port/remote/android/build.sh --no-app        # stop at the Rust core
 #
 # `core.sh` beside this file does the Rust half, and its header has the prerequisites of that half.
 # The other half needs the Android SDK, and JAVA_HOME naming a JDK 17 or 21.
@@ -17,7 +17,7 @@ cd "$(dirname "$0")/../../../.."
 . tools/dist/common.sh
 DIST_SCRIPT=build
 
-PORT=ports/remote-native/android
+PORT=ports/remote/android
 
 APP=1
 variant=debug
@@ -37,7 +37,7 @@ done
 # Before the Rust core, which takes minutes.
 [ "$APP" = 0 ] || bash tools/port/gradle.sh --check-java
 
-bash tools/port/remote-native/android/core.sh ${core_args+"${core_args[@]}"}
+bash tools/port/remote/android/core.sh ${core_args+"${core_args[@]}"}
 [ "$APP" = 1 ] || exit 0
 
 dist_step "building the app ($variant)"

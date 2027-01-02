@@ -1,4 +1,4 @@
-package com.rrgmc.karaokemachine.remotenative.stage
+package com.rrgmc.karaokemachine.remote.stage
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -7,10 +7,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.asImageBitmap
 import com.google.zxing.RGBLuminanceSource
-import com.rrgmc.karaokemachine.remotenative.favorites.CameraFeed
-import com.rrgmc.karaokemachine.remotenative.favorites.CameraPhase
-import com.rrgmc.karaokemachine.remotenative.favorites.CodeCamera
-import com.rrgmc.karaokemachine.remotenative.favorites.CodeReader
+import com.rrgmc.karaokemachine.remote.favorites.CameraFeed
+import com.rrgmc.karaokemachine.remote.favorites.CameraPhase
+import com.rrgmc.karaokemachine.remote.favorites.CodeCamera
+import com.rrgmc.karaokemachine.remote.favorites.CodeReader
 import java.io.File
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay

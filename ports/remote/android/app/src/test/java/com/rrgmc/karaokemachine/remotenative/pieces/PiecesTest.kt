@@ -1,6 +1,6 @@
-package com.rrgmc.karaokemachine.remotenative.pieces
+package com.rrgmc.karaokemachine.remote.pieces
 
-import com.rrgmc.karaokemachine.remotenative.theme.LightPalette
+import com.rrgmc.karaokemachine.remote.theme.LightPalette
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test

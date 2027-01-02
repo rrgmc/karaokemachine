@@ -1,4 +1,4 @@
-package com.rrgmc.karaokemachine.remotenative.pieces
+package com.rrgmc.karaokemachine.remote.pieces
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -39,8 +39,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.rrgmc.karaokemachine.remotenative.R
-import com.rrgmc.karaokemachine.remotenative.theme.palette
+import com.rrgmc.karaokemachine.remote.R
+import com.rrgmc.karaokemachine.remote.theme.palette
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
@@ -265,7 +265,7 @@ private fun ControlLabel(text: String, modifier: Modifier = Modifier) {
 
 /**
  * Minus, value and plus in one pill, with the way back beside it. Material has no control with this
- * meaning, so the shape is the current remote's and the buttons are Material's.
+ * meaning, so the shape is the web-based remote's and the buttons are Material's.
  */
 @Composable
 private fun StepRow(

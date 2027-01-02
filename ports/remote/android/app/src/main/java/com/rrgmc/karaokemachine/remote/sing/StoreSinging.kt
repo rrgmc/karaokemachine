@@ -1,16 +1,16 @@
-package com.rrgmc.karaokemachine.remotenative.sing
+package com.rrgmc.karaokemachine.remote.sing
 
-import com.rrgmc.karaokemachine.remotenative.app.RemoteStore
-import com.rrgmc.karaokemachine.remotenative.core.Control
-import com.rrgmc.karaokemachine.remotenative.core.NamingAnswer
-import com.rrgmc.karaokemachine.remotenative.core.QueueMove
-import com.rrgmc.karaokemachine.remotenative.core.SongAction
-import com.rrgmc.karaokemachine.remotenative.core.SongAnswer
-import com.rrgmc.karaokemachine.remotenative.core.SongMark
-import com.rrgmc.karaokemachine.remotenative.core.Tone
-import com.rrgmc.karaokemachine.remotenative.core.Update
-import com.rrgmc.karaokemachine.remotenative.pieces.PlayerAction
-import com.rrgmc.karaokemachine.remotenative.pieces.RowAnswer
+import com.rrgmc.karaokemachine.remote.app.RemoteStore
+import com.rrgmc.karaokemachine.remote.core.Control
+import com.rrgmc.karaokemachine.remote.core.NamingAnswer
+import com.rrgmc.karaokemachine.remote.core.QueueMove
+import com.rrgmc.karaokemachine.remote.core.SongAction
+import com.rrgmc.karaokemachine.remote.core.SongAnswer
+import com.rrgmc.karaokemachine.remote.core.SongMark
+import com.rrgmc.karaokemachine.remote.core.Tone
+import com.rrgmc.karaokemachine.remote.core.Update
+import com.rrgmc.karaokemachine.remote.pieces.PlayerAction
+import com.rrgmc.karaokemachine.remote.pieces.RowAnswer
 import kotlinx.coroutines.launch
 
 // What a press on a song, on the player or on this phone's singers does. Each says what the machine

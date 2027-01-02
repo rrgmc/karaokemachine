@@ -17,16 +17,16 @@ enum Main {
             return
         }
         #endif
-        KaraokeRemoteNativeApp.main()
+        KaraokeRemoteApp.main()
     }
 }
 
-struct KaraokeRemoteNativeApp: App {
+struct KaraokeRemoteApp: App {
     @NSApplicationDelegateAdaptor private var delegate: AppDelegate
     @State private var app = MacModel(store: .launched())
 
     var body: some Scene {
-        Window(Text(verbatim: "KM Native"), id: "main") {
+        Window(Text(verbatim: "KM Remote"), id: "main") {
             #if DEBUG
             Group {
                 if let stage = Launch.stage { StageView(stage: stage) } else { window }

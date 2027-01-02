@@ -1,4 +1,4 @@
-package com.rrgmc.karaokemachine.remotenative.screens
+package com.rrgmc.karaokemachine.remote.screens
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -7,17 +7,17 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.rrgmc.karaokemachine.remotenative.app.AppTab
-import com.rrgmc.karaokemachine.remotenative.app.LocalStore
-import com.rrgmc.karaokemachine.remotenative.app.RemoteStore
-import com.rrgmc.karaokemachine.remotenative.app.RemoteStore.Reach
-import com.rrgmc.karaokemachine.remotenative.app.ScrollingColumn
-import com.rrgmc.karaokemachine.remotenative.app.TabPage
-import com.rrgmc.karaokemachine.remotenative.core.NowCard
-import com.rrgmc.karaokemachine.remotenative.pieces.PlayerCard
-import com.rrgmc.karaokemachine.remotenative.sing.MachineAway
-import com.rrgmc.karaokemachine.remotenative.sing.player
-import com.rrgmc.karaokemachine.remotenative.sing.press
+import com.rrgmc.karaokemachine.remote.app.AppTab
+import com.rrgmc.karaokemachine.remote.app.LocalStore
+import com.rrgmc.karaokemachine.remote.app.RemoteStore
+import com.rrgmc.karaokemachine.remote.app.RemoteStore.Reach
+import com.rrgmc.karaokemachine.remote.app.ScrollingColumn
+import com.rrgmc.karaokemachine.remote.app.TabPage
+import com.rrgmc.karaokemachine.remote.core.NowCard
+import com.rrgmc.karaokemachine.remote.pieces.PlayerCard
+import com.rrgmc.karaokemachine.remote.sing.MachineAway
+import com.rrgmc.karaokemachine.remote.sing.player
+import com.rrgmc.karaokemachine.remote.sing.press
 
 /**
  * The song that plays and the controls that change how it sounds. What ends somebody's turn is on the

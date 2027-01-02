@@ -312,7 +312,7 @@ struct CameraSamples: View {
                         missing: "Nenhuma câmera foi encontrada. Use “Não consegue ler?” abaixo.",
                         failed: "The camera could not be started. Use “Can't scan it?” below.",
                         openSettings: "Open Settings"),
-                    picture: AnyView(QRCard(code: .sample("KM Native"), label: "").padding(40)),
+                    picture: AnyView(QRCard(code: .sample("KM Remote"), label: "").padding(40)),
                     openSettings: {})
                 RowLine()
             }
