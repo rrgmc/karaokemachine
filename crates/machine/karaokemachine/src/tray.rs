@@ -3,7 +3,7 @@
 //! **A streaming machine is otherwise invisible.** It draws on no television and opens no window,
 //! so on a desktop it is a process with no face: nothing says it is there, nothing says where to
 //! watch it, and nothing but Task Manager stops it. An icon in the bar is the platform's own answer
-//! to all three, and it is the same one `km-package-builder` and `km-remote` already give a server
+//! to all three, and it is the same one `km-package-builder` and `km-remote-web` already give a server
 //! that gets out of the way.
 //!
 //! **The two platforms wear different pictures, and the bar each hangs them in is why.** Windows

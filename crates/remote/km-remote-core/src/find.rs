@@ -701,7 +701,7 @@ pub const BROWSE_TIMEOUT: Duration = Duration::from_millis(1500);
 ///
 /// **Gated, where [`BROWSE_TIMEOUT`] above needs no gate**, and the difference is only that this one
 /// is private: its single use is inside `impl Locator for Mdns`, so a build with `mdns` off — which
-/// is what `km-remote-ios` asks for, since Apple grants multicast only after a manual review — has
+/// is what `km-remote-web-ios` asks for, since Apple grants multicast only after a manual review — has
 /// a constant nothing reads and says so. `cargo km-lint-no-pages` is what compiles that combination
 /// on CI.
 #[cfg(feature = "mdns")]

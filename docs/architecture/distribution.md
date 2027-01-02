@@ -840,8 +840,8 @@ owned the other's README.
 
 ### The macOS half
 
-**Its payload is one application, `dist/km-remote-native/macos/KM Remote.app`**, which
-`tools/platform/macos/remote-app.sh` stages. It runs `tools/port/remote-native/apple/build.sh --package`, adds
+**Its payload is one application, `dist/km-remote/macos/KM Remote.app`**, which
+`tools/platform/macos/remote-app.sh` stages. It runs `tools/port/remote/apple/build.sh --package`, adds
 the two license texts, and signs with the entitlements of the port. **Nothing starts that application to
 check it**: it has the released app's ID, so a start would open the favorites of the person whose Mac is
 building. `pkg_verify_remote_app` reads the bundle instead, before packaging and again from the archive.
@@ -922,8 +922,8 @@ for `@rpath/...` dependencies and finding none. Two copies of one build, two rpa
 
 The plists differ, and each difference is a decision:
 
-- **The remote below is the web-based one, which no macOS package carries.** `tools/dist/cmd.sh km-remote`
-  still stages it. The native app's manifest is in `ports/remote-native/apple/project.yml`.
+- **The remote below is the web-based one, which no macOS package carries.** `tools/dist/cmd.sh
+  km-remote-web` stages it. The native app's manifest is in `ports/remote/apple/project.yml`.
 - **The remote declares no document type.** It opens no document and takes no positional argument. The
   builder's plist argues that declaring a type you cannot open is worse than declaring none; this is
   that argument in the negative. Hence `--no-desktop` takes the bundle **and** the window together. A

@@ -12,7 +12,7 @@ their packages. NATIVE and OTHERS name what cargo does not know about. A library
 it offers. Most packages without a license file get the standard text with their authors.
 
 The native Android app also holds libraries from Maven. Its Gradle build lists them with their
-licenses in `ports/remote-native/android/libraries.txt`, and fails when that list is old. A license
+licenses in `ports/remote/android/libraries.txt`, and fails when that list is old. A license
 without a text here is an error. The native Apple app links no package but the Rust library.
 
 A file is a list of parts, each a line of names, an empty line, and a text, with SEPARATOR
@@ -37,16 +37,16 @@ ANDROID = ["aarch64-linux-android", "armv7-linux-androideabi"]
 APPS = [
     *[("karaokemachine", target) for target in DESKTOP + ANDROID],
     ("km-machine-ios", "aarch64-apple-ios"),
-    *[("km-remote", target) for target in DESKTOP],
-    *[("km-remote-android", target) for target in ANDROID],
-    ("km-remote-ios", "aarch64-apple-ios"),
+    *[("km-remote-web", target) for target in DESKTOP],
+    *[("km-remote-web-android", target) for target in ANDROID],
+    ("km-remote-web-ios", "aarch64-apple-ios"),
 ]
 NATIVE_REMOTE = "km-remote-native"
 # The feature that each build script of the native apps turns on, by target.
 NATIVE_ANDROID = {target: "mdns" for target in ANDROID}
 NATIVE_APPLE = {"aarch64-apple-ios": "sweep", "aarch64-apple-darwin": "mdns"}
-APPLE_PROJECT = ROOT / "ports/remote-native/apple/project.yml"
-LIBRARIES = ROOT / "ports/remote-native/android/libraries.txt"
+APPLE_PROJECT = ROOT / "ports/remote/apple/project.yml"
+LIBRARIES = ROOT / "ports/remote/android/libraries.txt"
 # What people call a library from Maven, by the start of its name. Another one keeps its own name.
 LIBRARY_NAMES = {
     "androidx.compose.material3:": "Material 3",
@@ -74,7 +74,7 @@ LIBRARY_LICENSES = {
 LIBRARY_DECLINED = {("net.java.dev.jna:jna", "LGPL-2.1-or-later")}
 VIDEO = "karaokemachine/video"
 # The tray icon and the remote's window, which only the Windows and macOS programs have.
-WINDOWS = "karaokemachine/tray,km-remote/desktop"
+WINDOWS = "karaokemachine/tray,km-remote-web/desktop"
 # C libraries that a package builds from source, by package: the name people know, and the file.
 # Cargo calls these packages build dependencies, but their code is in the programs.
 NATIVE = {

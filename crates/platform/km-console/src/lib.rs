@@ -18,7 +18,7 @@
 //! [`decide_where_to_talk`] is told — see [`Console`].
 //!
 //! **A GUI-subsystem executable never has one at all.** That is `km-package-builder` and
-//! `km-remote` on Windows once each has a window, and `karaokemachine` on Windows always
+//! `km-remote-web` on Windows once each has a window, and `karaokemachine` on Windows always
 //! (every build of the machine has one): no console is created, so none flashes
 //! past, and `GetConsoleProcessList` answers zero rather than one. Answering zero is *not* the same
 //! as having nowhere to print, though — standard handles are inherited whatever the subsystem, so
@@ -95,7 +95,7 @@ pub fn nowhere_to_talk() -> bool {
 /// console; what differs is that one of them is the program somebody double-clicks and the other is
 /// the program somebody types. Nothing observable at run time separates those two — the subsystem is
 /// a flag in a header this process would have to read about itself — so the executable says which it
-/// is, in the same spirit as `Shell` in `km-package-builder` and `km-remote`.
+/// is, in the same spirit as `Shell` in `km-package-builder` and `km-remote-web`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Console {
     /// A console this executable never asked for.

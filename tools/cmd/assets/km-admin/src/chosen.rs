@@ -20,7 +20,7 @@
 //!
 //! ## What is remembered is what somebody chose, not what answered
 //!
-//! `km-remote` writes its address down only once the machine has replied, which is right for a
+//! `km-remote-web` writes its address down only once the machine has replied, which is right for a
 //! remote: an address that never answers is of no use to it. **It is the wrong rule here.** This
 //! program is built around the machine being off — see the crate header, *"a machine that is
 //! switched off, or whose password nobody remembers, is then a delay rather than a dead end"* — so

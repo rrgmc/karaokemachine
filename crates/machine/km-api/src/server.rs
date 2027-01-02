@@ -745,7 +745,7 @@ pub async fn bind_with(
     // exactly the shape of the fault it caused — on every cold boot of the appliance the machine
     // bound its port about three seconds before dhcpcd had a lease, so there was no address to
     // advertise, and the machine then served HTTP happily while announcing nothing at all. Nothing
-    // ever looked again, so `km-remote` could not find it until somebody restarted the service by
+    // ever looked again, so `km-remote-web` could not find it until somebody restarted the service by
     // hand.
     //
     // [`run_advertiser`] owns it now, start to finish, and this is deliberately not a *second* place

@@ -6,7 +6,7 @@
 //! is the opposite kind of fact — *which* corpora this person opens — and it cannot live in any of
 //! them, because the question is asked before one is chosen.
 //!
-//! So it goes where `km-app` and `km-remote` already put per-user state: the platform's config
+//! So it goes where `km-app` and `km-remote-web` already put per-user state: the platform's config
 //! directory, via `km_dirs`.
 //!
 //! Failure to read or write it is never an error. A missing, unreadable or corrupt list means the

@@ -20,7 +20,7 @@ use sm_locale::{Catalog, Catalogs, Locale};
 
 /// The remote's own words, one catalog per locale.
 ///
-/// `include_str!`, per `Bundling assets` — this crate ends up inside the machine, inside `km-remote`,
+/// `include_str!`, per `Bundling assets` — this crate ends up inside the machine, inside `km-remote-web`,
 /// inside an APK and inside an iOS app, and a catalog that failed to travel would leave a page of
 /// `⟦error-queue-full⟧`.
 static CATALOGS: Catalogs = Catalogs::new(

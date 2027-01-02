@@ -2,7 +2,7 @@
 //! that starts a web server and then gets out of the way.
 //!
 //! **What it is for is the runs that have nothing else to show for themselves.** `km-package-builder`
-//! and `km-remote` both put their page in a window on Windows and macOS, and a window is its own
+//! and `km-remote-web` both put their page in a window on Windows and macOS, and a window is its own
 //! answer to *is this running* and *how do I stop it*. But `--browser`, `--lan` and the fallback
 //! taken when WebView2 is missing all leave a server listening with no window — and on a
 //! GUI-subsystem executable, no console either. Such a process is invisible: nothing says it is
@@ -31,7 +31,7 @@
 //! The caller owns the event loop; this crate owns the icon. [`build`] takes a plain closure and
 //! calls it when somebody picks something, so **nothing here depends on `tao` or `wry`** — the two
 //! shells wire the closure to their own `EventLoopProxy`. That is a deliberate seam rather than
-//! tidiness: `crates/remote/km-remote/src/desktop.rs` already records that its `tao` is kept for
+//! tidiness: `crates/remote/km-remote-web/src/desktop.rs` already records that its `tao` is kept for
 //! uniformity rather than need, and a tray that named a window library would be a second thing to
 //! change if that ever moved.
 //!
@@ -702,7 +702,7 @@ mod tests {
     /// The application menu names the product where the tray's menu does not.
     ///
     /// The fixture is the whole name rather than the abbreviated one, because that is what
-    /// `km-remote`'s `TITLE` hands this crate: a menu bar is read one item at a time and gets the
+    /// `km-remote-web`'s `TITLE` hands this crate: a menu bar is read one item at a time and gets the
     /// sentence, where an icon gets the nine characters. See `What the product is called`.
     #[test]
     fn quit_names_the_product_in_the_menu_bar_and_not_in_the_tray() {

@@ -2,7 +2,7 @@
 //!
 //! **This test is the reason the header can be hand-written.** cbindgen would generate it, at the
 //! cost of a tool to install and a step to run; the alternative is to write two declarations by
-//! hand and prove they still match, which is what this does. `km-remote-ios` carries the same test
+//! hand and prove they still match, which is what this does. `km-remote-web-ios` carries the same test
 //! over six.
 //!
 //! What it is protecting against is specific and nasty: C has no name mangling, so a Rust function

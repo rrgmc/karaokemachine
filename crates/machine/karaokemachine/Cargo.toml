@@ -67,7 +67,7 @@ video = ["dep:km-video", "dep:km-stream"]
 # process with no face.
 #
 # **Off in cargo and on when staging for Windows and macOS, never for Linux**, on the same terms as
-# `km-remote`'s `desktop` and for the same reason one step lighter: `tray-icon`'s Linux backend links
+# `km-remote-web`'s `desktop` and for the same reason one step lighter: `tray-icon`'s Linux backend links
 # `libayatana-appindicator` at load time, which is the dependency that decision refuses to take on.
 # There is no `wry` here — nothing opens a window — so this is `tao` and `km-tray` and nothing else.
 #
@@ -129,7 +129,7 @@ km-admin-pages = { workspace = true }
 # `Replacements`, which the report has to be able to hold.
 km-songbook = { workspace = true }
 km-songcode = { workspace = true }
-# The singer-facing remote, served at `/` by this machine. The same crate `km-remote` links; what
+# The singer-facing remote, served at `/` by this machine. The same crate `km-remote-web` links; what
 # differs is `Capabilities` and what stands behind its three traits -- here, the catalog and the
 # controller this process already owns. See `src/remote.rs`.
 km-remote-pages = { workspace = true }

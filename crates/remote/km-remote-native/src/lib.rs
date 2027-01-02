@@ -96,8 +96,8 @@
 //!
 //! # Building it
 //!
-//! `tools/port/remote-native/apple/core.sh` and `tools/port/remote-native/android/core.sh` build the
-//! library with its bindings. `task test:remote-native:swift` and `task test:remote-native:kotlin`
+//! `tools/port/remote/apple/core.sh` and `tools/port/remote/android/core.sh` build the
+//! library with its bindings. `task test:remote:swift` and `task test:remote:kotlin`
 //! call it from both languages on a computer. The bindings are generated and not committed. In Xcode they are a module of their own in the Swift 5 mode, because
 //! UniFFI's code for `async` calls does not compile in the Swift 6 mode.
 //!

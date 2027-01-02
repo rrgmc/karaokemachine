@@ -5,10 +5,11 @@
 #   tools/platform/macos/remote-app.sh       # build it in release, sign it, stage it
 #   tools/platform/macos/remote-app.sh -v    # ...watching the build
 #
-#   -> dist/km-remote-native/macos/KM Remote.app
+#   -> dist/km-remote/macos/KM Remote.app
 #
 # **Do not start what this makes on a Mac whose remote you use.** It has the released app's ID, so it
-# opens that remote's favorites. tools/port/remote-native/apple/build.sh makes the one to try things in.
+# opens that remote's favorites. A debug build of tools/port/remote/apple/build.sh is the one to try
+# things in.
 #
 # **It signs the app again after Xcode did**, for two reasons. Xcode adds `get-task-allow` to an app that
 # it does not archive, and notarization refuses that entitlement. And the two license texts go into the

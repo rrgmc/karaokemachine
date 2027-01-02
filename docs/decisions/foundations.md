@@ -135,10 +135,10 @@ form the siblings already use, so the launcher sits in the list as one of them. 
 is an item on the machine's own menu rather than an icon of its own, so it keeps
 `Stream to a television`.
 
-**Android's names are the ones to copy.** `ports/remote/android/…/values/strings.xml` carries
-`app_name` = `KaraokeMachine Remote` beside `app_name_short` = `KM Remote`, wired to the application
-and activity labels. So the launcher says the short one, while Settings, the task switcher and the
-local-network permission sentence say the whole name. That is this rule on the platform that states
+**Android's names are the ones to copy.** `ports/machine/android/…/values/strings.xml` carries
+`app_name` beside `app_name_launcher`, wired to the application and activity labels. So the launcher says
+the short one, while Settings, the task switcher and the local-network permission sentence say the whole
+name. That is this rule on the platform that states
 it in two files. It is why the Rust constants are `APP_NAME` and `APP_NAME_SHORT` rather than a
 fresh vocabulary.
 
@@ -179,13 +179,13 @@ are not its own, though — see
 [`Two admin surfaces, one vocabulary`](distribution.md#two-admin-surfaces-one-vocabulary).
 
 **Four files spell a name out because none of them can read a Rust constant.** All four say the
-*short* one: `tools/platform/macos/Info.package-builder.plist`, `Info.remote.plist`,
+*short* one: `tools/platform/macos/Info.package-builder.plist`, `Info.remote-web.plist`,
 `Info.admin.plist`, and `bundle_name()` in `tools/dist/cmd.sh`. The Windows installer's shortcut and
 component names are a fifth copy for the same reason.
 
 **The five Windows build scripts are the sixth**, and they say the *full* name. They set
 `FileDescription` in `crates/machine/karaokemachine/build.rs`, `tools/cmd/km-package-builder/build.rs`,
-`crates/remote/km-remote/build.rs`, `tools/cmd/assets/km-admin/build.rs` and
+`crates/remote/km-remote-web/build.rs`, `tools/cmd/assets/km-admin/build.rs` and
 `crates/machine/km-library/build.rs`, which says *KaraokeMachine Library*. Windows Firewall puts
 that field in front of somebody deciding whether to let a program onto their network. So it is a
 name and not the crate's `cargo` sentence. A build script runs before its crate compiles and cannot
@@ -193,7 +193,8 @@ read `APP_NAME` out of it.
 
 Those are the only ones and they are named here so a rename knows where to go.
 
-`km-remote` carries `TITLE` — *KaraokeMachine Remote* — rather than an `APP_NAME`. It has one window
+`km-remote-web` carries `NAME` — *KaraokeMachine Remote*, and *KaraokeMachine Remote Web* on macOS — rather
+than an `APP_NAME`. It has one window
 and no page of its own to head, and all three things it feeds are read one at a time.
 `km-remote-pages` needs no constant at all: its pages have no product header, and its `<title>` is
 the single place it says the name.

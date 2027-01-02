@@ -1,0 +1,246 @@
+# XcodeGen spec for the native remote's two Apple apps, for iOS and for macOS.
+#
+# **Generate the project with `tools/port/remote/apple/build.sh`**, which passes the version
+# and builds the Rust core. The `.xcodeproj` and the `Info.plist` are generated and git-ignored.
+# **Edit this file, never the project in Xcode**: the next build discards the change.
+
+name: KaraokeRemote
+
+options:
+  bundleIdPrefix: com.rrgmc
+  developmentLanguage: en
+  deploymentTarget:
+    # Must match `MIN_IOS` and `MIN_MACOS` in `core.sh`: `cc` compiles the SQLite that the
+    # core bundles against those, and a mismatch is a link error in Xcode that names object files.
+    iOS: "17.0"
+    macOS: "14.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    # From `Cargo.toml`, through the build script, so the number is written once.
+    MARKETING_VERSION: ${KM_MARKETING_VERSION}
+    CURRENT_PROJECT_VERSION: "1"
+    # **Swift 6 for everything written here.** UniFFI's own support is partial: its manual says that
+    # generated async code does not conform. So the bindings are a module of their own in the Swift 5
+    # mode.
+    SWIFT_VERSION: "6.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    # The core is built for arm64 alone, so no target may ask for an Intel slice of it.
+    EXCLUDED_ARCHS[sdk=iphonesimulator*]: x86_64
+    EXCLUDED_ARCHS[sdk=macosx*]: x86_64
+    # `Color(.action)` and `Image(.plus)`: a color or an icon that is not in `Shared/Generated` is
+    # then a compile error.
+    ASSETCATALOG_COMPILER_GENERATE_ASSET_SYMBOLS: true
+    # No `Color.text` or `Image.left`: names this short would collide with SwiftUI's own.
+    ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: false
+    # The system's own controls then read as *this can be pressed*, with no `.tint` on each.
+    ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: action
+
+targets:
+  # The Swift half of the Rust core, which `core.sh` generates.
+  KmRemoteNative:
+    type: library.static
+    platform: [iOS, macOS]
+    sources: [Bindings]
+    dependencies:
+      - framework: Frameworks/KmRemoteNative.xcframework
+        embed: false
+    settings:
+      base:
+        PRODUCT_NAME: KmRemoteNative
+        SWIFT_VERSION: "5.0"
+
+  KaraokeRemote:
+    type: application
+    platform: iOS
+    sources:
+      - path: Shared
+      - path: iOS
+      # **The web-based remote's artwork, read from its own catalog.** `cargo km-icon` writes it, and a
+      # copy here would be one more file for it to keep in step.
+      - path: ../../remote-web/ios/KaraokeRemoteWeb/Assets.xcassets
+    dependencies:
+      - target: KmRemoteNative_iOS
+      - framework: Frameworks/KmRemoteNative.xcframework
+        embed: false
+    settings:
+      base:
+        # For the SQLite in the core, as in the web-based remote.
+        OTHER_LDFLAGS: -liconv
+        PRODUCT_BUNDLE_IDENTIFIER: com.rrgmc.karaokemachine.remote
+        # On the target, because XcodeGen writes an empty one into each app target, and that
+        # overrides the project's. The same team as `ports/remote-web/ios/project.yml`.
+        DEVELOPMENT_TEAM: "5XV6P36QZR"
+        CODE_SIGN_STYLE: Automatic
+        # Or the app icon is not used, with no warning.
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    info:
+      path: iOS/Info.plist
+      properties:
+        CFBundleDisplayName: KM Remote
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        # The generated ground, so the first frame is already light or dark.
+        UILaunchScreen:
+          UIColorName: screen
+        # Every way up but upside down on a phone.
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        # **Mandatory.** Without it the system drops every packet to the local network and says nothing.
+        # The person reads it in `iOS/*.lproj/InfoPlist.strings`, and this is the English one again.
+        NSLocalNetworkUsageDescription:
+          KaraokeMachine Remote looks for your karaoke machine on this network, and sends it the songs
+          you queue.
+        # The code of a favorites folder, and nothing else. It is asked for at the first scan.
+        NSCameraUsageDescription:
+          KaraokeMachine Remote reads a favorites folder's code shown on another phone's screen, to copy
+          those songs onto this one.
+        # What `Shared/App/LocalNetwork.swift` browses for, to notice that the person said no.
+        NSBonjourServices:
+          - _karaokemachine._tcp
+
+  # The Mac app: the same `Shared`, with the menu bar, the Settings window and the panels of `macOS`.
+  #
+  # Its module has the iOS app's name, so that one test file serves both.
+  KaraokeRemoteMac:
+    type: application
+    platform: macOS
+    sources:
+      - path: Shared
+      - path: macOS
+      # The web-based remote's artwork, as on iOS, and here in the Mac's own shape.
+      - path: ../../../icon/km-remote.icns
+        buildPhase: resources
+    dependencies:
+      - target: KmRemoteNative_macOS
+      - framework: Frameworks/KmRemoteNative.xcframework
+        embed: false
+    settings:
+      base:
+        OTHER_LDFLAGS: -liconv
+        # **What an update in place replaces**: an app of this name, this ID and this executable.
+        # `DIST_REMOTE_*` in tools/dist/common.sh says the same to the setup packages, whose check
+        # compares the two.
+        PRODUCT_BUNDLE_IDENTIFIER: com.karaokemachine.remote
+        PRODUCT_NAME: KM Remote
+        EXECUTABLE_NAME: km-remote
+        # The build number is the version: an older app in /Applications has one, and a smaller number
+        # would read as the older of the two.
+        CURRENT_PROJECT_VERSION: ${KM_MARKETING_VERSION}
+        PRODUCT_MODULE_NAME: KaraokeRemote
+        # Ad hoc: it runs on the Mac that built it, and needs no certificate and no team.
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "-"
+        # The camera, which the hardened runtime of a released app closes without it.
+        CODE_SIGN_ENTITLEMENTS: macOS/KaraokeRemote.entitlements
+      configs:
+        Debug:
+          # **Never the released app's ID**, which opens the real favorites of the person whose Mac it is.
+          # `RemoteFolder.swift` chooses the folder by it.
+          PRODUCT_BUNDLE_IDENTIFIER: com.karaokemachine.remote.dev
+    info:
+      path: macOS/Info.plist
+      properties:
+        CFBundleDisplayName: "$(PRODUCT_NAME)"
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        CFBundleIconFile: km-remote
+        LSMinimumSystemVersion: "$(MACOSX_DEPLOYMENT_TARGET)"
+        LSApplicationCategoryType: public.app-category.music
+        # The three texts below are the iOS app's, for the same reasons.
+        NSLocalNetworkUsageDescription:
+          KaraokeMachine Remote looks for your karaoke machine on this network, and sends it the songs
+          you queue.
+        NSCameraUsageDescription:
+          KaraokeMachine Remote reads a favorites folder's code shown on another device's screen, to copy
+          those songs onto this Mac.
+        NSBonjourServices:
+          - _karaokemachine._tcp
+
+  # The store and the lists, with a session that a test writes.
+  UnitTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: UnitTests
+    dependencies:
+      - target: KaraokeRemote
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.rrgmc.karaokemachine.remote.unittests
+        GENERATE_INFOPLIST_FILE: true
+        # The tests see the bindings through the app, which holds the one copy of them.
+        FRAMEWORK_SEARCH_PATHS: $(BUILT_PRODUCTS_DIR)
+
+  # The same tests on the Mac, and those of its menu bar, its panels and its folder. **Nothing in them opens
+  # a window on the screen**, because somebody may be using this Mac.
+  MacTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: UnitTests
+      - path: MacTests
+    dependencies:
+      - target: KaraokeRemoteMac
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.rrgmc.karaokemachine.remote.mactests
+        # XcodeGen takes the target's name for the host, and the app is called KM Remote.
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/KM Remote.app/Contents/MacOS/km-remote
+        BUNDLE_LOADER: $(TEST_HOST)
+        GENERATE_INFOPLIST_FILE: true
+        FRAMEWORK_SEARCH_PATHS: $(BUILT_PRODUCTS_DIR)
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "-"
+
+  # The path from the first start to a found song, and Apple's accessibility audit over the gallery.
+  UITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: UITests
+    dependencies:
+      - target: KaraokeRemote
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.rrgmc.karaokemachine.remote.uitests
+        GENERATE_INFOPLIST_FILE: true
+
+# Declared, because `xcodebuild` otherwise invents a scheme with no supported platforms.
+schemes:
+  KaraokeRemote:
+    build:
+      targets:
+        KaraokeRemote: all
+        UnitTests: [test]
+        UITests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - UnitTests
+        - UITests
+    archive:
+      config: Release
+  KaraokeRemoteMac:
+    build:
+      targets:
+        KaraokeRemoteMac: all
+        MacTests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - MacTests
+    archive:
+      config: Release

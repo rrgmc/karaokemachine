@@ -101,7 +101,7 @@ pub const APP_NAME: &str = "KaraokeMachine Package Builder";
 /// `KM Package Builder.app` — a folder on disk — read this from Rust. The rest of the short name's
 /// homes cannot see a constant and are listed on [`APP_NAME`].
 ///
-/// The pair is named the way `ports/remote/android/…/values/strings.xml` names it, `app_name`
+/// The pair is named the way `ports/remote-web/android/…/values/strings.xml` names it, `app_name`
 /// beside `app_name_short` — the platform that states this rule in two files.
 pub const APP_NAME_SHORT: &str = "KM Package Builder";
 

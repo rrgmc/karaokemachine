@@ -633,7 +633,7 @@ updates-declined = Automatic checks are turned off in this session, even if the 
 ## The native apps alone
 #
 # The web pages draw none of these. `tools/dev/check-native-words.sh` compares them with what the
-# apps in `ports/remote-native/` ask for.
+# apps in `ports/remote/` ask for.
 
 native-copy-asking = Checking the song list…
 native-copy-songs = Copying the songs: { $copied }

@@ -18,7 +18,7 @@ workspace = true
 
 # **A library with two binaries hanging off it**, because `#![windows_subsystem]` is a property of a
 # binary crate root and the two builds disagree about it. Everything real is in the library; each
-# binary is three lines and a `Shell`. The same shape as `km-package-builder` and `km-remote`.
+# binary is three lines and a `Shell`. The same shape as `km-package-builder` and `km-remote-web`.
 [lib]
 name = "km_admin"
 path = "src/lib.rs"

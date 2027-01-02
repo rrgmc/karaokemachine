@@ -36,6 +36,8 @@ video_capable() { case "$1" in km-pack|km-package-builder|km-package-simple) ret
 tool_build_args() {
   case "$1" in
     km-wallpaper-pack|km-admin) printf -- '--manifest-path tools/cmd/assets/Cargo.toml -p %s' "$1" ;;
+    # The program of the crate `km-remote-web` is called `km-remote`.
+    km-remote) printf -- '-p km-remote-web' ;;
     *) printf -- '-p %s' "$1" ;;
   esac
 }

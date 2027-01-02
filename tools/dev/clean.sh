@@ -112,30 +112,30 @@ for d in \
   ports/machine/android/app/build \
   ports/machine/android/app/src/main/jniLibs \
   ports/machine/android/app/src/main/assets \
-  ports/remote/android/.gradle \
-  ports/remote/android/build \
-  ports/remote/android/app/build \
-  ports/remote/android/app/src/main/jniLibs \
+  ports/remote-web/android/.gradle \
+  ports/remote-web/android/build \
+  ports/remote-web/android/app/build \
+  ports/remote-web/android/app/src/main/jniLibs \
   ports/machine/ios/Frameworks \
   ports/machine/ios/build \
   ports/machine/ios/KaraokeMachine.xcodeproj \
   ports/machine/ios/KaraokeMachine/Info.plist \
   ports/machine/ios/KaraokeMachine/assets \
   ports/machine/ios/ffmpeg.yml \
-  ports/remote/ios/Frameworks \
-  ports/remote/ios/build \
-  ports/remote/ios/KaraokeRemote.xcodeproj \
-  ports/remote/ios/KaraokeRemote/Info.plist \
-  ports/remote-native/apple/Frameworks \
-  ports/remote-native/apple/Bindings \
-  ports/remote-native/apple/build \
-  ports/remote-native/apple/KaraokeRemoteNative.xcodeproj \
-  ports/remote-native/apple/iOS/Info.plist \
-  ports/remote-native/android/.gradle \
-  ports/remote-native/android/.kotlin \
-  ports/remote-native/android/build \
-  ports/remote-native/android/app/build \
-  ports/remote-native/android/app/src/main/jniLibs \
+  ports/remote-web/ios/Frameworks \
+  ports/remote-web/ios/build \
+  ports/remote-web/ios/KaraokeRemoteWeb.xcodeproj \
+  ports/remote-web/ios/KaraokeRemoteWeb/Info.plist \
+  ports/remote/apple/Frameworks \
+  ports/remote/apple/Bindings \
+  ports/remote/apple/build \
+  ports/remote/apple/KaraokeRemote.xcodeproj \
+  ports/remote/apple/iOS/Info.plist \
+  ports/remote/android/.gradle \
+  ports/remote/android/.kotlin \
+  ports/remote/android/build \
+  ports/remote/android/app/build \
+  ports/remote/android/app/src/main/jniLibs \
   crates/remote/km-remote-native/tests/kotlin/.gradle \
   crates/remote/km-remote-native/tests/kotlin/.kotlin \
   crates/remote/km-remote-native/tests/kotlin/build

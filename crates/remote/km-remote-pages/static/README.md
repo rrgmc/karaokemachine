@@ -6,7 +6,7 @@ assets* entry in `docs/decisions/`. Editing a file here changes the next build, 
 to copy anywhere afterwards.
 
 That rule matters more here than it does for the curation tool. This crate ends up inside the
-appliance's `.deb`, inside a macOS bundle, inside a portable folder and inside `km-remote`. A
+appliance's `.deb`, inside a macOS bundle, inside a portable folder and inside `km-remote-web`. A
 stylesheet that failed to travel would leave a page that renders, ignores every tap, and reports no
 error to anybody holding the phone.
 
@@ -28,7 +28,7 @@ merely sitting here. The copy in the Go remote this crate follows carries no lic
 own asset list records none. The license here therefore comes from upstream, not from that copy.
 
 **A quarter of a megabyte, and it lands in the machine's binary too.** `karaokemachine` links this
-crate as well as `km-remote`, and `include_str!` is unconditional. The appliance therefore carries a
+crate as well as `km-remote-web`, and `include_str!` is unconditional. The appliance therefore carries a
 decoder for a page its own remote never draws.
 
 That is the accepted cost. A cargo feature would make this the first *compile-time* mode split here.

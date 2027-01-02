@@ -603,7 +603,7 @@ codebase's prose deliberately points at things that are not:
   `crate::recent::path`, `crate::display::settings_wallpaper_dir`, `crate::engine::choose_instrument`.
   Satisfying the lint means widening each to `pub(crate)`, which is changing the code to suit a tool.
 - **A `#[cfg(target_os = "android")]` module cannot resolve on any host that builds the docs.**
-  `km-remote-android` and `km-remote-ios` document their `ffi` and `log` modules, and no CI runner
+  `km-remote-web-android` and `km-remote-web-ios` document their `ffi` and `log` modules, and no CI runner
   can see either.
 - **A feature-gated item vanishes with its feature**, so the check would have to name every feature.
   That includes `km-remote-core/sweep`, which is off everywhere else, and `--all-features` is out for

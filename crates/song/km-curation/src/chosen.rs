@@ -6,7 +6,7 @@
 //! would be free to disagree with the address it describes.
 //!
 //! **One record, as a [`Known`] in JSON in one setting.** An address, an id and a name have to be
-//! written together and read together, which is a record; it is the same type `km-remote` and
+//! written together and read together, which is a record; it is the same type `km-remote-web` and
 //! `km-admin` keep, so the three programs share a shape as well as a policy.
 //! What it buys beyond tidiness is `last_connected`: the Settings page can say that nothing has
 //! answered at this address in six hours, which is exactly the state a corpus carried to another
@@ -14,7 +14,7 @@
 //!
 //! ## What is remembered is what somebody chose, not what answered
 //!
-//! `km-remote` writes its address down only once the machine has replied, which is right for a
+//! `km-remote-web` writes its address down only once the machine has replied, which is right for a
 //! remote: an address that never answers is of no use to it. **It is the wrong rule here**, exactly
 //! as it is in `km-admin` — somebody points this at a television box that is unplugged and curates a
 //! corpus for a week before sending anything to it. So a chosen address is written immediately and

@@ -1,7 +1,7 @@
 //! Where this library's log lines go.
 //!
 //! logcat on Android, where a process has no standard output. Everywhere else the standard error,
-//! which Xcode's console and a terminal show. `km-remote-android` and `km-remote-ios` do the same.
+//! which Xcode's console and a terminal show. `km-remote-web-android` and `km-remote-web-ios` do the same.
 //!
 //! **A secret is never logged**: no code that somebody typed, no access token and no singer's token.
 //! The types that hold one here print a mark in its place.
@@ -21,8 +21,8 @@ pub fn install() {
             .with_env_filter(filter());
         #[cfg(target_os = "android")]
         let installed = lines
-            // `adb logcat -s km-native` shows this app and no other.
-            .with_writer(sm_androidlog::Logcat::new(c"km-native"))
+            // `adb logcat -s km-remote` shows this app and no other.
+            .with_writer(sm_androidlog::Logcat::new(c"km-remote"))
             // logcat stamps every line already.
             .without_time()
             .try_init()

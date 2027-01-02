@@ -7,7 +7,7 @@
 //! **The work is the machine's.** The editor is the machine started with `--sync`. This crate finds
 //! the machine, lists a folder's songs, and hands the editor the words as UTF-8.
 //!
-//! It is a **library with two binaries hanging off it**, in the arrangement `km-remote` and
+//! It is a **library with two binaries hanging off it**, in the arrangement `km-remote-web` and
 //! `km-package-builder` use: `#![windows_subsystem]` belongs to a binary's root, and the two builds
 //! disagree about it.
 //!

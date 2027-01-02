@@ -18,9 +18,9 @@
 
 # Written by `cargo km-native-assets`, whose `--check` compares bytes, so the `eol=lf` rules above are
 # part of it. GitHub folds them in a diff.
-ports/remote-native/apple/Shared/Generated/** linguist-generated
-ports/remote-native/android/app/src/main/res/drawable/icon_*.xml linguist-generated
-ports/remote-native/android/app/src/main/java/com/rrgmc/karaokemachine/remotenative/theme/Palette.kt linguist-generated
+ports/remote/apple/Shared/Generated/** linguist-generated
+ports/remote/android/app/src/main/res/drawable/icon_*.xml linguist-generated
+ports/remote/android/app/src/main/java/com/rrgmc/karaokemachine/remote/theme/Palette.kt linguist-generated
 
 # Shell scripts must keep LF wherever they are checked out. `sh` on Linux and macOS treats a
 # trailing CR as part of the interpreter path or the command, so a CRLF checkout produces

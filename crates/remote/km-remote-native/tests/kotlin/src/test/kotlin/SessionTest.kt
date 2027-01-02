@@ -1,21 +1,21 @@
-import com.rrgmc.karaokemachine.remotenative.core.AccessLevel
-import com.rrgmc.karaokemachine.remotenative.core.BrowseMode
-import com.rrgmc.karaokemachine.remotenative.core.BrowseRequest
-import com.rrgmc.karaokemachine.remotenative.core.CopyProgress
-import com.rrgmc.karaokemachine.remotenative.core.FaultKind
-import com.rrgmc.karaokemachine.remotenative.core.QueueRow
-import com.rrgmc.karaokemachine.remotenative.core.Rows
-import com.rrgmc.karaokemachine.remotenative.core.Session
-import com.rrgmc.karaokemachine.remotenative.core.SessionConfig
-import com.rrgmc.karaokemachine.remotenative.core.SessionException
-import com.rrgmc.karaokemachine.remotenative.core.SessionListener
-import com.rrgmc.karaokemachine.remotenative.core.SongAction
-import com.rrgmc.karaokemachine.remotenative.core.SongAnswer
-import com.rrgmc.karaokemachine.remotenative.core.Tone
-import com.rrgmc.karaokemachine.remotenative.core.Update
-import com.rrgmc.karaokemachine.remotenative.core.WordValue
-import com.rrgmc.karaokemachine.remotenative.core.Words
-import com.rrgmc.karaokemachine.remotenative.core.licenses
+import com.rrgmc.karaokemachine.remote.core.AccessLevel
+import com.rrgmc.karaokemachine.remote.core.BrowseMode
+import com.rrgmc.karaokemachine.remote.core.BrowseRequest
+import com.rrgmc.karaokemachine.remote.core.CopyProgress
+import com.rrgmc.karaokemachine.remote.core.FaultKind
+import com.rrgmc.karaokemachine.remote.core.QueueRow
+import com.rrgmc.karaokemachine.remote.core.Rows
+import com.rrgmc.karaokemachine.remote.core.Session
+import com.rrgmc.karaokemachine.remote.core.SessionConfig
+import com.rrgmc.karaokemachine.remote.core.SessionException
+import com.rrgmc.karaokemachine.remote.core.SessionListener
+import com.rrgmc.karaokemachine.remote.core.SongAction
+import com.rrgmc.karaokemachine.remote.core.SongAnswer
+import com.rrgmc.karaokemachine.remote.core.Tone
+import com.rrgmc.karaokemachine.remote.core.Update
+import com.rrgmc.karaokemachine.remote.core.WordValue
+import com.rrgmc.karaokemachine.remote.core.Words
+import com.rrgmc.karaokemachine.remote.core.licenses
 import java.nio.file.Files
 import java.util.concurrent.Executors
 import kotlin.test.Test
@@ -34,7 +34,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 
-/** An app's first minutes, in Kotlin. `task test:remote-native:kotlin` runs it on a desktop. */
+/** An app's first minutes, in Kotlin. `task test:remote:kotlin` runs it on a desktop. */
 class SessionTest {
     data class Screen(
         val online: Boolean = false,
@@ -82,7 +82,7 @@ class SessionTest {
 
     @Test
     fun aCopyFromGooglePlayLooksForNoRelease() = runBlocking {
-        val folder = Files.createTempDirectory("km-native").toFile()
+        val folder = Files.createTempDirectory("km-remote").toFile()
         for ((installer, checks) in listOf(null to true, "com.android.vending" to false)) {
             val config = SessionConfig(folder.path, listOf("en-US"), "127.0.0.1:1", installer = installer)
             val session = Session.open(config)
@@ -96,7 +96,7 @@ class SessionTest {
     @Test
     fun session() = runBlocking {
         val machine = checkNotNull(System.getenv("KM_TEST_MACHINE")) { "the address of a machine" }
-        val folder = Files.createTempDirectory("km-native").toFile()
+        val folder = Files.createTempDirectory("km-remote").toFile()
         val session = Session.open(SessionConfig(folder.path, listOf("en-US")))
         val store = Store()
         session.follow(store)

@@ -12,7 +12,7 @@ publish.workspace = true
 [lints]
 workspace = true
 
-# A library with two binaries, in the arrangement `km-package-builder` and `km-remote` use:
+# A library with two binaries, in the arrangement `km-package-builder` and `km-remote-web` use:
 # `#![windows_subsystem]` belongs to a binary's root, and the windowed build and its console twin
 # disagree about it.
 [lib]

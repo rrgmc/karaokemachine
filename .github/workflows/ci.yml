@@ -150,18 +150,18 @@ jobs:
               - '!tools/setup/**'
               - '!Taskfile.yml'
             read:
-              - '{tools/dev/ci-version-bump.sh,tools/dev/km-*/**,tools/port/ndk.sh,tools/port/gradle.sh,tools/port/apk-pages.sh,tools/port/android-version.gradle,tools/port/machine/android/build.sh,tools/port/machine/android/ffmpeg.sh,tools/port/remote/android/build.sh,tools/setup/ffmpeg-pin.sh,tools/dev/remote/**,ports/machine/android/app/src/main/res/xml/**,tools/dist/portable-settings.example.json,tools/platform/linux/apt-deps.sh,tools/platform/linux/grub-appliance-edit.sh,LICENSE-APACHE,LICENSE-MIT}'
+              - '{tools/dev/ci-version-bump.sh,tools/dev/km-*/**,tools/port/ndk.sh,tools/port/gradle.sh,tools/port/apk-pages.sh,tools/port/android-version.gradle,tools/port/machine/android/build.sh,tools/port/machine/android/ffmpeg.sh,tools/port/remote-web/android/build.sh,tools/setup/ffmpeg-pin.sh,tools/dev/remote/**,ports/machine/android/app/src/main/res/xml/**,tools/dist/portable-settings.example.json,tools/platform/linux/apt-deps.sh,tools/platform/linux/grub-appliance-edit.sh,LICENSE-APACHE,LICENSE-MIT}'
             deps:
-              - '{**/Cargo.toml,**/Cargo.lock,deny.toml,.cargo/**,**/*LICENSE*,crates/platform/km-licenses/**,ports/remote-native/android/libraries.txt,ports/remote-native/apple/project.yml,tools/dev/licenses.py,tools/setup/ffmpeg-pin.sh,rust-toolchain.toml,.github/workflows/ci.yml}'
+              - '{**/Cargo.toml,**/Cargo.lock,deny.toml,.cargo/**,**/*LICENSE*,crates/platform/km-licenses/**,ports/remote/android/libraries.txt,ports/remote/apple/project.yml,tools/dev/licenses.py,tools/setup/ffmpeg-pin.sh,rust-toolchain.toml,.github/workflows/ci.yml}'
             assets:
               - '{tools/cmd/assets/**,rust-toolchain.toml,.github/workflows/ci.yml}'
             android:
-              - '{crates/**/*android*,crates/**/android/**,ports/*/android/app/build.gradle,tools/port/ndk.sh,tools/port/gradle.sh,tools/port/apk-pages.sh,tools/port/android-version.gradle,tools/port/machine/android/build.sh,tools/port/remote/android/build.sh,tools/port/machine/android/ffmpeg.sh,tools/setup/ffmpeg-pin.sh,**/Cargo.toml,**/Cargo.lock,rust-toolchain.toml,.github/workflows/ci.yml}'
+              - '{crates/**/*android*,crates/**/android/**,ports/*/android/app/build.gradle,tools/port/ndk.sh,tools/port/gradle.sh,tools/port/apk-pages.sh,tools/port/android-version.gradle,tools/port/machine/android/build.sh,tools/port/remote-web/android/build.sh,tools/port/machine/android/ffmpeg.sh,tools/setup/ffmpeg-pin.sh,**/Cargo.toml,**/Cargo.lock,rust-toolchain.toml,.github/workflows/ci.yml}'
             android-native:
-              - '{ports/remote-native/android/**,crates/remote/km-remote-native/**,crates/remote/km-remote-flows/**,crates/remote/km-remote-core/**,crates/platform/km-licenses/**,crates/platform/km-updates/**,tools/port/remote-native/common.sh,tools/port/remote-native/android/**,tools/port/ndk.sh,tools/port/gradle.sh,tools/port/apk-pages.sh,tools/port/android-version.gradle,Cargo.toml,Cargo.lock,rust-toolchain.toml,.github/workflows/ci.yml}'
+              - '{ports/remote/android/**,crates/remote/km-remote-native/**,crates/remote/km-remote-flows/**,crates/remote/km-remote-core/**,crates/platform/km-licenses/**,crates/platform/km-updates/**,tools/port/remote/common.sh,tools/port/remote/android/**,tools/port/ndk.sh,tools/port/gradle.sh,tools/port/apk-pages.sh,tools/port/android-version.gradle,Cargo.toml,Cargo.lock,rust-toolchain.toml,.github/workflows/ci.yml}'
               - '!**/*.md'
             apple:
-              - '{ports/remote-native/apple/**,ports/remote/ios/KaraokeRemote/Assets.xcassets/**,icon/km-remote.icns,crates/remote/km-remote-native/**,crates/remote/km-remote-flows/**,crates/remote/km-remote-core/**,crates/platform/km-licenses/**,crates/platform/km-updates/**,tools/port/remote-native/common.sh,tools/port/remote-native/apple/build.sh,tools/port/remote-native/apple/core.sh,tools/port/remote-native/apple/mac-test.sh,tools/platform/macos/pkg/**,tools/platform/macos/pkg-remote/**,tools/platform/macos/pkg.sh,tools/platform/macos/remote-app.sh,tools/platform/macos/installer-remote.sh,tools/platform/macos/installer-test.sh,tools/platform/macos/uninstall.sh,tools/platform/macos/uninstall-remote.sh,tools/platform/macos/uninstall-remote.command,tools/dist/common.sh,rust-toolchain.toml,.github/workflows/ci.yml}'
+              - '{ports/remote/apple/**,ports/remote-web/ios/KaraokeRemoteWeb/Assets.xcassets/**,icon/km-remote.icns,crates/remote/km-remote-native/**,crates/remote/km-remote-flows/**,crates/remote/km-remote-core/**,crates/platform/km-licenses/**,crates/platform/km-updates/**,tools/port/remote/common.sh,tools/port/remote/apple/build.sh,tools/port/remote/apple/core.sh,tools/port/remote/apple/mac-test.sh,tools/platform/macos/pkg/**,tools/platform/macos/pkg-remote/**,tools/platform/macos/pkg.sh,tools/platform/macos/remote-app.sh,tools/platform/macos/installer-remote.sh,tools/platform/macos/installer-test.sh,tools/platform/macos/uninstall.sh,tools/platform/macos/uninstall-remote.sh,tools/platform/macos/uninstall-remote.command,tools/dist/common.sh,rust-toolchain.toml,.github/workflows/ci.yml}'
               - '!**/*.md'
 
       # Skipped when `read` moved: a change to this script, or to anything a build reads from a
@@ -270,7 +270,7 @@ jobs:
       - run: cargo --locked km-lint
       - run: cargo --locked km-test
       # The remote's library as a native app links it. The two above cannot build it: a workspace
-      # build turns on `pages`, because the current remote's hosts ask for it.
+      # build turns on `pages`, because the web-based remote's hosts ask for it.
       - run: cargo --locked km-lint-no-pages
       - run: cargo --locked km-test-no-pages
 
@@ -351,7 +351,7 @@ jobs:
       - run: bash tools/port/machine/android/ffmpeg.sh arm64-v8a
 
       - run: bash tools/port/machine/android/build.sh --arm64-only
-      - run: bash tools/port/remote/android/build.sh --arm64-only
+      - run: bash tools/port/remote-web/android/build.sh --arm64-only
 
   # **The native remote's app for Android**: compiled for arm64, with its unit tests and lint. The tests
   # that need a device are compiled and never run, because an emulator takes longer than all the rest.
@@ -372,7 +372,7 @@ jobs:
       # The NDK as in `android`. Compose asks for a newer platform than the other two apps do.
       - name: NDK and platform
         run: |
-          ndk="$(sed -n 's/.*ndkVersion = "\([^"]*\)".*/\1/p' ports/remote-native/android/app/build.gradle.kts)"
+          ndk="$(sed -n 's/.*ndkVersion = "\([^"]*\)".*/\1/p' ports/remote/android/app/build.gradle.kts)"
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$ndk" "platforms;android-37.0" > /dev/null
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$ndk" >> "$GITHUB_ENV"
 
@@ -393,14 +393,14 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - run: bash tools/port/remote-native/android/build.sh --arm64-only
+      - run: bash tools/port/remote/android/build.sh --arm64-only
       - run: >-
-          bash tools/port/gradle.sh ports/remote-native/android -Pabis=arm64-v8a
+          bash tools/port/gradle.sh ports/remote/android -Pabis=arm64-v8a
           testDebugUnitTest lintDebug assembleDebugAndroidTest
 
       # The bindings, called from Kotlin on the runner itself. Here and not in `linux`, whose container
       # has no JDK and no Gradle. This runner has both.
-      - run: bash tools/port/remote-native/android/test.sh
+      - run: bash tools/port/remote/android/test.sh
 
   # **The native remote's two apps, compiled for the simulator and for macOS.** Their Swift is in no
   # other job: a call of the Rust core that changed its shape is found here. The Mac app's tests run
@@ -433,8 +433,8 @@ jobs:
         with:
           key: apple
           save-if: ${{ github.ref == 'refs/heads/master' }}
-      - run: bash tools/port/remote-native/apple/build.sh --sim-only
-      - run: bash tools/port/remote-native/apple/mac-test.sh --no-machine
+      - run: bash tools/port/remote/apple/build.sh --sim-only
+      - run: bash tools/port/remote/apple/mac-test.sh --no-machine
       - run: bash tools/platform/macos/installer-test.sh
       - run: bash tools/platform/macos/installer-remote.sh
       # The errors alone are in the log above. This is the whole of what Xcode said.
@@ -442,7 +442,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: apple-xcodebuild
-          path: ports/remote-native/apple/build/*.log
+          path: ports/remote/apple/build/*.log
           if-no-files-found: ignore
 
   assets:

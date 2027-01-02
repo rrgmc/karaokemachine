@@ -583,12 +583,13 @@ NOTE
 # -- the remote that the macOS packages carry -----------------------------------------------------------
 #
 # The native app, and everything about it that more than one script has to agree on. **Each value is
-# here once**: tools/port/remote-native/apple/build.sh builds by them, tools/platform/macos/remote-app.sh
-# signs and stages, tools/dist/bin.sh gathers, and both macOS setup programs package and check.
+# here once**: tools/platform/macos/remote-app.sh signs and stages, tools/dist/bin.sh gathers, and both
+# macOS setup programs package. The app itself takes its name, ID and executable from
+# `ports/remote/apple/project.yml`, and `pkg_verify_remote_app` fails where the two differ.
 
 # The project, and the script that builds it.
-DIST_REMOTE_PORT=ports/remote-native/apple
-DIST_REMOTE_BUILD=tools/port/remote-native/apple/build.sh
+DIST_REMOTE_PORT=ports/remote/apple
+DIST_REMOTE_BUILD=tools/port/remote/apple/build.sh
 
 # What an update in place replaces. The ID names the product and not the carrier, and both packages
 # place the same application under it.
@@ -599,9 +600,9 @@ DIST_REMOTE_EXE=km-remote
 # The first macOS it runs on. Everything else in the packages runs on the 11.0 of `Info*.plist`.
 DIST_REMOTE_MIN_MACOS=14.0
 
-# Where it is staged. **Not `dist/km-remote`**, which tools/dist/cmd.sh fills with the web-based remote
-# when somebody asks it for that one by name.
-DIST_REMOTE_STAGED="dist/km-remote-native/macos/$DIST_REMOTE_NAME.app"
+# Where it is staged. The web-based remote, which somebody can build by hand on a Mac, goes to
+# `dist/km-remote-web`.
+DIST_REMOTE_STAGED="dist/km-remote/macos/$DIST_REMOTE_NAME.app"
 
 # -- the README an installed build carries ------------------------------------------------------------
 

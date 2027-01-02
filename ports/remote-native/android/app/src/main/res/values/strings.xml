@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Only what Android itself shows. Every other word comes from the Rust catalogs. -->
-<resources>
-    <!-- The name during the trial. Both remotes carry the same icon, so this tells them apart. -->
-    <string name="app_name" translatable="false">KM Native</string>
-</resources>

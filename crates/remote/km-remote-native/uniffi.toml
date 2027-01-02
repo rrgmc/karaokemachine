@@ -1,4 +1,4 @@
-# How `uniffi-bindgen` writes the Swift and the Kotlin. See `tools/port/remote-native/`.
+# How `uniffi-bindgen` writes the Swift and the Kotlin. See `tools/port/remote/`.
 
 [bindings.swift]
 module_name = "KmRemoteNative"
@@ -9,8 +9,8 @@ generate_immutable_records = true
 mutable_records = ["BrowseRequest"]
 
 [bindings.kotlin]
-# Not `…remotenative` itself, which is the app's own package and holds its `R`.
-package_name = "com.rrgmc.karaokemachine.remotenative.core"
+# Not `…remote` itself, which is the app's own package and holds its `R`.
+package_name = "com.rrgmc.karaokemachine.remote.core"
 cdylib_name = "km_remote_native"
 generate_immutable_records = true
 mutable_records = ["BrowseRequest"]

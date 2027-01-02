@@ -1,100 +1,56 @@
 #!/usr/bin/env bash
 #
-# Cross-compiles the offline remote for Android.
+# Builds the native remote for Android: the Rust core with its Kotlin bindings, and the APK.
 #
 #   tools/port/remote/android/build.sh                 # arm64 + armv7, debug
-#   tools/port/remote/android/build.sh --release       # arm64 + armv7, release
+#   tools/port/remote/android/build.sh --release       # ...release
 #   tools/port/remote/android/build.sh --arm64-only    # skip armv7
+#   tools/port/remote/android/build.sh --no-app        # stop at the Rust core
 #
-# **This is deliberately not `tools/port/machine/android/build.sh` with a flag.** That script is a hundred and
-# ninety lines of CMake generator selection, SDL toolchain files, a ninja check, per-ABI ffmpeg
-# prefixes and a libclang validation, none of which applies to a crate whose only C dependency is the
-# SQLite amalgamation `rusqlite` bundles. Sharing would have meant a flag to turn each of them off.
-#
-# What *is* shared is sourced rather than copied: the NDK discovery, the API floor and
-# `dist_target_dir`.
-#
-# Prerequisites -- the same ones the machine already needs, and nothing more. No ninja, no ffmpeg, no
-# libclang:
-#   - Android NDK at the version build.gradle pins, via `sdkmanager` or Android Studio's SDK Manager
-#   - cargo install cargo-ndk
-#   - rustup target add aarch64-linux-android armv7-linux-androideabi
+# `core.sh` beside this file does the Rust half, and its header has the prerequisites of that half.
+# The other half needs the Android SDK, and JAVA_HOME naming a JDK 17 or 21.
 
 set -euo pipefail
 
 cd "$(dirname "$0")/../../../.."
 
 . tools/dist/common.sh
-. tools/port/ndk.sh
-. tools/setup/features.sh
 DIST_SCRIPT=build
 
-# API 26, from `ndk.sh`, so the remote and the machine cannot drift. The *reason* differs and is
-# worth knowing: the machine's floor is `libaaudio.so`, which cpal links unconditionally, and this
-# crate links no audio at all. 26 is kept for consistency rather than inherited necessity.
-PLATFORM="$ANDROID_PLATFORM"
+PORT=ports/remote/android
 
-# **Both ABIs by default, and `--arm64-only` is a real option here rather than a debugging shortcut.**
-# The machine builds both because every Google TV device runs a 32-bit OS and loads `armeabi-v7a`
-# alone, so an arm64-only APK installs on a phone and fails on a television. **No such device exists
-# for a remote** -- it is a phone application, and every phone shipped for years is arm64. Both stay
-# the default because a second `cargo ndk` costs about a minute; the machine's "NOT a thing to ship"
-# warning is deliberately *not* repeated, because it names a television this APK never reaches.
-ABIS=("arm64-v8a" "armeabi-v7a")
-CARGO_ARGS=()
-# Kept so the `next:` line at the bottom can repeat it. **stage.sh needs this flag too**, because
-# skipping an ABI here does not remove the library an earlier build left in the target directory --
-# see the header of stage.sh. A hint that printed the command without it would be telling somebody to
-# reintroduce the exact bug.
-ARM64_ONLY=""
+APP=1
+variant=debug
+core_args=()
+gradle_args=()
 for arg in "$@"; do
   case "$arg" in
-    --arm64-only) ABIS=("arm64-v8a"); ARM64_ONLY="--arm64-only" ;;
-    *) CARGO_ARGS+=("$arg") ;;
+    --release) variant=release; core_args+=(--release) ;;
+    # Gradle is told as well: libraries from Maven bring every ABI, and an APK with an armv7 one of
+    # those and no armv7 core would install on an old phone and fail there.
+    --arm64-only) core_args+=(--arm64-only); gradle_args+=(-Pabis=arm64-v8a) ;;
+    --no-app) APP=0 ;;
+    *) echo "$DIST_SCRIPT: unknown argument: $arg" >&2; exit 2 ;;
   esac
 done
 
-ndk_require
+# Before the Rust core, which takes minutes.
+[ "$APP" = 0 ] || bash tools/port/gradle.sh --check-java
 
-dist_step "building the offline remote for ${ABIS[*]}"
-dist_detail "features: ${KM_FEATURES_ANDROID_REMOTE:-<none>}"
+bash tools/port/remote/android/core.sh ${core_args+"${core_args[@]}"}
+[ "$APP" = 1 ] || exit 0
 
-# armv7 first when both are asked for, for the reason `tools/port/machine/android/build.sh` gives: it is
-# where the 32-bit surprises live -- the `LIBC_N` version-node fight was one -- so a failure there
-# should arrive before several minutes of arm64 work rather than after. It is also where the JNI
-# exports meet `tools/port/libc_n.map`, which `.cargo/config.toml` applies workspace-wide.
-order=("${ABIS[@]}")
-if [ ${#order[@]} -gt 1 ]; then
-  order=("armeabi-v7a" "arm64-v8a")
-fi
+dist_step "building the app ($variant)"
+case "$variant" in
+  release) task=assembleRelease ;;
+  *) task=assembleDebug ;;
+esac
+bash tools/port/gradle.sh "$PORT" "$task" ${gradle_args+"${gradle_args[@]}"}
 
-for abi in "${order[@]}"; do
-  # `--lib` because the APK ships exactly one `.so` and this package has no binary at all.
-  cargo ndk -t "$abi" -P "$PLATFORM" build --locked -p km-remote-android --lib "${CARGO_ARGS[@]}"
-done
-
-profile="debug"
-for arg in "${CARGO_ARGS[@]:-}"; do [ "$arg" = "--release" ] && profile="release"; done
+apk="$PORT/app/build/outputs/apk/$variant/app-$variant.apk"
+bash tools/port/apk-pages.sh "$apk"
+[ "$variant" = debug ] || bash tools/port/apk-signer.sh "$apk"
 
 echo
 echo "built:"
-# Asked of cargo rather than spelled `target/`. Nothing in tools/ may assume that directory: a
-# worktree, a container and another machine all put it somewhere else, and the failure from guessing
-# is a script reporting a missing file on the line after cargo said `Finished`.
-target_dir="$(dist_target_dir)"
-for abi in "${ABIS[@]}"; do
-  case "$abi" in
-    arm64-v8a) triple="aarch64-linux-android" ;;
-    armeabi-v7a) triple="armv7-linux-androideabi" ;;
-  esac
-  path="$target_dir/$triple/$profile/libkm_remote_android.so"
-  if [ -f "$path" ]; then
-    echo "  $abi  $path"
-  else
-    echo "$DIST_SCRIPT: $abi produced no library at $path" >&2
-    exit 1
-  fi
-done
-
-echo
-echo "next: tools/port/remote/android/stage.sh${CARGO_ARGS:+ ${CARGO_ARGS[*]}}${ARM64_ONLY:+ $ARM64_ONLY}"
+echo "  $(du -h "$apk" | cut -f1)  $apk"

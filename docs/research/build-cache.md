@@ -46,7 +46,7 @@ and 25 for the release build.
 - **A workspace member's first build in a new checkout.** `share_workspace_root` is off by default,
   so a member's key includes its checkout. That is the safety property below.
 - **Every link that carries a Windows resource file.** `karaokemachine`, `km-package-builder`,
-  `km-package-simple`, `km-remote` and `km-song-sync` link a `resource.res` from their build
+  `km-package-simple`, `km-remote-web` and `km-song-sync` link a `resource.res` from their build
   scripts, and mbx reports it as an `unmodeled-link-argument`. That covers their test binaries too.
 - **`cdylib` and `staticlib` crates**: the Android and iOS libraries.
 - **Five build scripts on a first build**, reported as `failed to read Cargo's build-script

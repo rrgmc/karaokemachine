@@ -460,11 +460,11 @@ jobs:
 
       - name: The remote
         run: |
-          bash tools/port/remote/android/build.sh --release
-          bash tools/port/remote/android/stage.sh --release
-          bash ports/remote/android/gradlew -p ports/remote/android assembleRelease bundleRelease
-          bash tools/port/apk-signer.sh ports/remote/android/app/build/outputs/apk/release/app-release.apk
-          bash tools/port/apk-signer.sh ports/remote/android/app/build/outputs/bundle/release/app-release.aab
+          bash tools/port/remote-web/android/build.sh --release
+          bash tools/port/remote-web/android/stage.sh --release
+          bash ports/remote-web/android/gradlew -p ports/remote-web/android assembleRelease bundleRelease
+          bash tools/port/apk-signer.sh ports/remote-web/android/app/build/outputs/apk/release/app-release.apk
+          bash tools/port/apk-signer.sh ports/remote-web/android/app/build/outputs/bundle/release/app-release.aab
 
       # Several share the name `app-release`, so the artifact keeps the tree from `ports/` down and the
       # `release` job restores it there.
@@ -475,8 +475,8 @@ jobs:
             ports/machine/android/app/build/outputs/apk/flat/release/app-flat-release.apk
             ports/machine/android/app/build/outputs/apk/headset/release/app-headset-release.apk
             ports/machine/android/app/build/outputs/bundle/flatRelease/app-flat-release.aab
-            ports/remote/android/app/build/outputs/apk/release/app-release.apk
-            ports/remote/android/app/build/outputs/bundle/release/app-release.aab
+            ports/remote-web/android/app/build/outputs/apk/release/app-release.apk
+            ports/remote-web/android/app/build/outputs/bundle/release/app-release.aab
           if-no-files-found: error
 
       - if: always()
@@ -674,7 +674,7 @@ jobs:
           path: dist/samples
 
       - run: bash tools/port/machine/ios/build.sh --release --device-only --ipa
-      - run: bash tools/port/remote/ios/build.sh --release --device-only --ipa
+      - run: bash tools/port/remote-web/ios/build.sh --release --device-only --ipa
 
       - uses: actions/upload-artifact@v7
         with:

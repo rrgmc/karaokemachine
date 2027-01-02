@@ -1057,7 +1057,7 @@ outside the App Store. This one is an **Apple Development** certificate under au
 putting a build on the owner's own phone. Same team, two signing worlds.
 
 If they ever must be one value, the fix is not a third literal. It is
-`tools/port/remote/ios/build.sh` preferring `dist_team_id` when `KM_SIGN_IDENTITY` is set, and
+`tools/port/remote-web/ios/build.sh` preferring `dist_team_id` when `KM_SIGN_IDENTITY` is set, and
 substituting it into the generated project.
 
 **The certificate common names are a separate argument from the team identifier, and need one.** The

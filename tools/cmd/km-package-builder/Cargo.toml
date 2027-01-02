@@ -118,7 +118,7 @@ sm-locale = { workspace = true, features = ["askama"] }
 askama = { workspace = true, features = ["serde_json"] }
 axum = { workspace = true }
 # For the one piece of state that is not in the curated folder: which folders this person has opened
-# before. The same crate, and the same call, `km-app` and `km-remote` already use for their own
+# before. The same crate, and the same call, `km-app` and `km-remote-web` already use for their own
 # per-user files. See `src/recent.rs`.
 km-dirs = { workspace = true }
 tokio = { workspace = true }
@@ -146,7 +146,7 @@ tracing-subscriber = { workspace = true }
 # macOS.
 #
 # **Workspace dependencies, because two crates here have a window that is not SDL's** --
-# `crates/remote/km-remote` is the other. Pinned per crate they would be a webview version apiece,
+# `crates/remote/km-remote-web` is the other. Pinned per crate they would be a webview version apiece,
 # which is how a tree ends up compiling two `wry`s and how the two windows drift apart.
 wry = { workspace = true, optional = true }
 tao = { workspace = true, optional = true }

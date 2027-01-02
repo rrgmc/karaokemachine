@@ -108,7 +108,7 @@ fn accelerator_for(command: Command) -> Option<tray_icon::menu::accelerator::Acc
 
 /// The picture, decoded from the mark compiled into the shell.
 ///
-/// macOS has nothing to read it back out of — `km-remote` ships there as a bare executable with
+/// macOS has nothing to read it back out of — `km-remote-web` ships there as a bare executable with
 /// no bundle — so this is the one platform that pays for a decoder.
 ///
 /// **A failure is a warning here and a debug line on Windows**, and what each platform does with

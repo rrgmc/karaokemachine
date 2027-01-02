@@ -337,7 +337,7 @@ it are the same entry. How the thing is built is [`ARCHITECTURE.md`](../ARCHITEC
 - [On a phone, the machine shows its own remote over the screen](remotes.md#on-a-phone-the-machine-shows-its-own-remote-over-the-screen)
 - [On Windows and macOS, the window has a Menu](remotes.md#on-windows-and-macos-the-window-has-a-menu)
 - [A song length of zero is unknown, and a wait built on it is not shown](remotes.md#a-song-length-of-zero-is-unknown-and-a-wait-built-on-it-is-not-shown)
-- [The native remote is a trial beside the current one](remotes.md#the-native-remote-is-a-trial-beside-the-current-one)
+- [Two remotes, and which one is called what](remotes.md#two-remotes-and-which-one-is-called-what)
 - [The native remote's screens call the Rust core](remotes.md#the-native-remotes-screens-call-the-rust-core)
 - [The native remote's preferences are one file](remotes.md#the-native-remotes-preferences-are-one-file)
 - [A native remote takes over from the web-based one](remotes.md#a-native-remote-takes-over-from-the-web-based-one)

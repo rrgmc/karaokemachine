@@ -292,7 +292,7 @@ dist_step "generating the Xcode project"
 # -- Compile the app -----------------------------------------------------------------------------
 #
 # **Generating a project is not compiling it, and the gap is not academic.** See the note on `APP`
-# above, and `tools/port/remote/ios/build.sh`, where a broken source file shipped for weeks because
+# above, and `tools/port/remote-web/ios/build.sh`, where a broken source file shipped for weeks because
 # the build stopped one step short of this one.
 #
 # **`CODE_SIGNING_ALLOWED=NO`, because the question here is whether the code compiles.** Signing

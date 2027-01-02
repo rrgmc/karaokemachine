@@ -46,7 +46,7 @@ settings:
     # `tools/port/machine/ios/build.sh` builds `aarch64-apple-ios` and `aarch64-apple-ios-sim` and
     # no third slice. Without this line a build against a *generic* simulator destination asks for
     # x86_64 as well, and the failure reads as the archive never having been linked rather than as
-    # an architecture nobody built. `ports/remote/ios/project.yml` carries the same line and the
+    # an architecture nobody built. `ports/remote-web/ios/project.yml` carries the same line and the
     # longer form of this note.
     EXCLUDED_ARCHS[sdk=iphonesimulator*]: x86_64
 

@@ -41,7 +41,7 @@ mod ffi;
 /// Outside the `cfg(target_os = "ios")` gate deliberately, so a desktop `cargo km-test` still
 /// compiles and type-checks something in this crate. Everything else here needs the iOS target to
 /// exist at all, which would otherwise leave a change to this crate's surface undiscovered until
-/// somebody built for a phone. `km-remote-ios` keeps one `pub fn` visible for the same reason.
+/// somebody built for a phone. `km-remote-web-ios` keeps one `pub fn` visible for the same reason.
 #[must_use]
 pub const fn has_video() -> bool {
     cfg!(feature = "video")

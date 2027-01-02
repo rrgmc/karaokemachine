@@ -285,12 +285,12 @@ linux-arm64|dist/karaokemachine/linux|karaokemachine-$VERSION-aarch64-*.tar.gz|=
 linux|dist/portable/linux|karaokemachine-portable-$VERSION-linux-x86_64.tar.gz|=|task dist:portable
 linux-arm64|dist/portable/linux|karaokemachine-portable-$VERSION-linux-aarch64.tar.gz|=|task dist:portable
 android|ports/machine/android/app/build/outputs/apk/flat/release|app-flat-release.apk|karaokemachine-$VERSION-android.apk|task build:android RELEASE=1
-android|ports/remote/android/app/build/outputs/apk/release|app-release.apk|km-remote-$VERSION-android.apk|task build:android:remote RELEASE=1
+android|ports/remote-web/android/app/build/outputs/apk/release|app-release.apk|km-remote-$VERSION-android.apk|task build:android:remote-web RELEASE=1
 android|ports/machine/android/app/build/outputs/bundle/flatRelease|app-flat-release.aab|karaokemachine-$VERSION-android.aab|task build:android:bundle
-android|ports/remote/android/app/build/outputs/bundle/release|app-release.aab|km-remote-$VERSION-android.aab|task build:android:remote:bundle
+android|ports/remote-web/android/app/build/outputs/bundle/release|app-release.aab|km-remote-$VERSION-android.aab|task build:android:remote-web:bundle
 quest|ports/machine/android/app/build/outputs/apk/headset/release|app-headset-release.apk|karaokemachine-$VERSION-quest.apk|task build:android:quest RELEASE=1
 ios|dist/karaokemachine/ios|karaokemachine-$VERSION-ios-unsigned.ipa|=|task build:ios RELEASE=1 DEVICE=1 IPA=1
-ios|dist/km-remote/ios|km-remote-$VERSION-ios-unsigned.ipa|=|task build:ios:remote RELEASE=1 DEVICE=1 IPA=1
+ios|dist/km-remote/ios|km-remote-$VERSION-ios-unsigned.ipa|=|task build:ios:remote-web RELEASE=1 DEVICE=1 IPA=1
 tizen|local/tizen/tpk|KmMachine1.KaraokeMachine-$VERSION.tpk|karaokemachine-$VERSION-tizen.tpk|bash tools/port/machine/tizen/package.sh
 webos|local/webos|com.rrgmc.karaokemachine_${VERSION}_arm.ipk|karaokemachine-$VERSION-webos.ipk|bash tools/port/machine/webos/build.sh
 any|dist/carols|*.kmpkg|=|task carols

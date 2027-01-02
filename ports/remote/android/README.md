@@ -1,186 +1,178 @@
-# The offline remote, as an Android application
+# KM Remote, as an Android application
 
-A WebView on the same server the desktop remote runs, with the server inside the phone. The pages are
-`km-remote-pages`'s, unchanged — there is no native interface here, because the interface already exists.
+The native remote: the offline remote drawn with Jetpack Compose and Material 3, for phones and tablets
+with Android 8 or later. [`Two remotes, and which one is called what`](../../../docs/decisions/remotes.md#two-remotes-and-which-one-is-called-what)
+tells it from the web-based one in [`ports/remote-web/android`](../../remote-web/android/README.md).
 
-```
-app-debug.apk
- ├─ lib/arm64-v8a/libkm_remote_android.so     the server, loaded not executed
- ├─ lib/armeabi-v7a/libkm_remote_android.so
- └─ MainActivity                               a WebView on http://127.0.0.1:<port>
-```
-
-**There is no `externalNativeBuild` block anywhere in this project, on purpose** — the same rule
-`ports/machine/android/README.md` states for the machine. cargo builds the native side and Gradle only
-packages it.
+**Its ID and its first activity never change**: `com.rrgmc.karaokemachine.remote`, and
+`com.rrgmc.karaokemachine.remote.MainActivity`. With another ID, an update would not replace the app or keep
+its favorites. With another activity name, the icon would go from the home screen.
 
 ## Building
 
 ```sh
-tools/port/remote/android/build.sh          # cargo -> libkm_remote_android.so, both ABIs
-tools/port/remote/android/stage.sh          # copy them into app/src/main/jniLibs/<abi>/
-cd ports/remote/android && ./gradlew assembleDebug
+export JAVA_HOME=<a JDK 17 or 21>
+task build:android:remote                # RELEASE=1, ARM64=1, NOAPP=1
+tools/port/remote/android/build.sh       # ...the same
 ```
 
-`task build:android:remote` is those three steps under one name, and `task build:android:remote:native`
-is the two before Gradle — the cargo half, which needs no JDK. `RELEASE=1` reaches all three;
-`ARM64=1` is `--arm64-only`, and reaches `build.sh` **and** `stage.sh`. The Taskfile wraps these
-commands and is not a substitute for them.
+It needs the Android SDK with its Android 37 platform, the NDK, `cargo install cargo-ndk`, and the two
+Rust targets that `core.sh` names. **Build the Rust core before you open the project in Android
+Studio** (`NOAPP=1`), because the app does not compile without the Kotlin bindings.
 
-**Give `--arm64-only` to both, when running them by hand.** Skipping an ABI in `build.sh` leaves the
-library an earlier both-ABI build put in the target directory. A staging step that copied whatever it
-found would then put a stale one in the APK. Arm64 built this minute would sit beside an armv7 from
-weeks ago, in a package whose whole point was to leave armv7 out. `stage.sh` removes any ABI directory the run
-did not stage, which keeps `jniLibs` a picture of this build rather than of every build. The
-machine's version of this note matters more, because a television runs the leftover.
+A release is signed with the key that `KM_ANDROID_KEYSTORE` names, like the other Android apps, and
+with the debug key when nothing names one.
 
-Out comes `app/build/outputs/apk/debug/app-debug.apk`, **25 MB debug and 12 MB release**. The two
-libraries are essentially all of it either way (16.1 + 9.2 MB debug, 6.8 + 5.3 MB release). Gradle
-strips them, so these are far below what cargo leaves in `target/`.
-
-There is no asset step and nothing to fetch first. `km-remote-pages` compiles its templates, its
-stylesheet, its script and its icon in, and serves them from routes. Unlike the machine there is no
-`MANIFEST` and nothing unpacks on the device. No SoundFont or wallpaper pack has to arrive before a
-build will work.
-
-**`JAVA_HOME` must name a JDK 17 or 21**, exactly as for the machine. Gradle 8.12 fails on JDK 25
-with `Unsupported class file major version 69`, and Android Studio's bundled JBR *is* 25.
-The SDK is found as for the machine, by `tools/port/gradle.sh`, or named by `sdk.dir` in
-`local.properties`.
-
-`app/build.gradle` fails the build with a readable message if the libraries have not been staged. The
-alternative is an APK that installs and then dies at launch with `UnsatisfiedLinkError`, which says
-nothing about the cause.
-
-Worth knowing when editing any XML here: **a `--` cannot appear inside an XML comment**. The resource
-compiler reports it as a bare parse error, and it has now cost time in this project twice.
-
-## What is different from the machine's app, and why
-
-Neither project shares source with the other. What they share is conventions, and the differences are
-all deliberate:
-
-| | `ports/machine/android/` (the machine) | here |
-|---|---|---|
-| What loads | SDL's `SDLActivity`, which calls `SDL_main` | a plain `Activity`, which calls `Native.start` |
-| Dependencies | SDL's Java, copied verbatim | **none at all** — an Activity and a WebView are framework classes |
-| ABIs | both, **compulsory**: every Google TV device runs a 32-bit OS | both, but armv7 is for old phones; no television runs this |
-| Orientation | landscape-locked, so a rotation cannot rebuild the GL surface mid-song | free; the page is a phone's single fluid column |
-| Launcher | `LEANBACK_LAUNCHER` too, and a banner | the ordinary launcher only |
-| Assets | unpacked on first run from a `MANIFEST` | none |
-| `assembleRelease` | works; signed with the release key | the same, and the same key |
-
-## The three things that are Android's rather than ours
-
-**Cleartext to loopback.** Android has blocked plain HTTP since API 28, and that includes
-`127.0.0.1`. `res/xml/network_security_config.xml` is the exception, and without it the WebView
-renders nothing and says almost nothing about why. It permits loopback and nothing else. The Rust
-side's own HTTP to the machine is a native socket, which that file does not police, so nothing needs
-widening.
-
-**The multicast lock.** An mDNS *browse* sees nothing unless Java holds a
-`WifiManager.MulticastLock` for its duration. Sending multicast needs no such thing, which is why the
-machine advertises happily without one. `MainActivity` takes it across `onStart`/`onStop`, and the
-Rust side is unchanged. Dropping it while backgrounded is correct rather than a compromise. A browse
-then finds nothing, and the server's own recovery logic answers "stay where you are".
-
-**The camera, asked for twice over.** The share page's scanner needs `CAMERA`, and somebody has to
-answer Android's own prompt before the *page's* request can be granted. That is why
-`onPermissionRequest` holds the request and `onRequestPermissionsResult` answers it. Android never
-asks again for a camera denied twice, so the shell says where Settings is, and the page always has
-its paste box.
-
-**A declared permission implies required features, and there are three of them here.**
-`CHANGE_WIFI_MULTICAST_STATE` implies `android.hardware.wifi`, and `CAMERA` implies
-`android.hardware.camera` **and** `android.hardware.camera.autofocus`. Any of those would filter the
-app off a device that lacks it. This is a remote whose whole job works with no camera and no Wi-Fi
-hardware named. The manifest declares all three only to un-require them. Check it on the built
-APK, not in the source:
+**After a change of a dependency, write the list for the Licenses page again.** The unit tests fail until
+then:
 
 ```sh
-aapt2 dump badging app-debug.apk | grep feature
-# want three lines, all `uses-feature-not-required`:
-#   android.hardware.camera, android.hardware.camera.autofocus, android.hardware.wifi
+tools/port/gradle.sh ports/remote/android libraries
+task licenses
 ```
 
-## What this is not
+## What is where
 
-**No foreground service, and nothing to add one for.** The Go remote this application follows keeps
-one, because a dropped session there costs one of the karaoke unit's five client slots. Nothing here
-is holding anything: the server is in this process, so backgrounding does not move its port, and the
-client reconnects on its own. That absence takes the `connectedDevice` permission trap and the
-`START_STICKY` crash loop with it — neither is fixed here, both are unreachable.
+| Path | Holds |
+|---|---|
+| `gradle/libs.versions.toml` | every version, for the app and for the Kotlin test of the bindings |
+| `app/src/main/.../app/` | the frame: the store, the tabs, the sidebar with the player bar, the snackbar, the words, the multicast lock, the network permission, and what the web-based remote left |
+| `app/src/main/.../screens/` | the screens of the tabs, except Songs |
+| `app/src/main/.../machine/`, `songs/`, `sing/`, `host/` | what the screens are made of: the machine, the language, newer releases and the licenses, the lists, singing, and the host's evening |
+| `app/src/main/.../favorites/` | the star's sheet, the share of a folder with its camera, and the backup |
+| `app/src/main/.../pieces/` | the buttons, rows, filters, notices, player and states that every screen is made of |
+| `app/src/main/.../theme/` | the theme, over the generated `Palette.kt` |
+| `app/src/main/res/drawable/icon_*.xml`, `theme/Palette.kt` | the icons and colors, from `cargo km-native-assets`. Never edit them |
+| `app/src/debug/.../gallery/` | every piece with its samples and previews, in a debug build |
+| `app/src/debug/.../stage/` | a made-up session, the moments that are hard to bring about, and `TryActivity` |
+| `app/src/testDebug/`, `app/src/test/` | the tests of the store, the lists and the pieces, with no device |
+| `app/src/androidTest/` | the tests on a device |
+| `libraries.txt` | what Maven puts in a release, for the Licenses page. Gradle writes it |
+| `app/build/generated/km/`, `app/src/main/jniLibs/` | the Kotlin bindings and the Rust core. The build script writes them, and git ignores them |
 
-**No wake lock, and the screen sleeps on its own timeout.** This port holds no `WAKE_LOCK`
-permission, no `PowerManager`, no `getWindow().addFlags(FLAG_KEEP_SCREEN_ON)` and no
-`setKeepScreenOn`. The two `getWindow()` calls in `MainActivity` are the inset controller and the
-status-bar color.
+## The frame, and how a screen joins it
 
-**Note the contrast with the machine's app**, which does hold the screen on, and takes it from SDL
-rather than from anything in its manifest. See *The screen staying on is SDL's* in
-`ports/machine/android/README.md`. That is a box under a television with a song on the screen. This
-is a phone somebody put down. A remote that stopped a phone sleeping would be a battery fault wearing
-the shape of a feature.
+It is the [Apple app's](../apple/README.md#the-frame-and-how-a-screen-joins-it), with these names:
 
-**What that costs is the paragraph above it**, and the two belong together. No service holding
-anything and no wake lock leaves Android free to freeze this process the moment the screen goes off.
-Everything in `Coming back to a page is a reason to try the machine now` (in
-`docs/decisions/remotes.md`) is the bill for these two lines, paid on the recovery side. That is
-where it belongs. The alternative answers "the remote lost its connection while I put the phone
-down" by never letting the phone rest. `keepScreenOn` is also a `View` attribute rather than an
-`<activity>` one, so a manifest line would silently do nothing here exactly as it did there.
+- **`RemoteApp` holds the one `RemoteStore` of the process, and the store holds the `Session`.** Two
+  sessions never share a folder, and a rotation makes a new activity. A screen reads the store with
+  `LocalStore.current`. Nothing in the app ends the session, because Android ends the process.
+- **What must outlive a rotation is in the store**, as `SongsModel` is. A lambda that goes on after its
+  screen is gone runs in `store.scope`.
+- **A tab's screen is one line in `TabScreen`.** `AppTab` has the icon and the title. `TabPage` says the
+  title to TalkBack and keeps the words away from the system's bars, because the app draws from edge to edge.
+  `ScrollingColumn` is one page of text and fields. `ListWidth` keeps a list narrow enough to read on a tablet.
+- **A tablet's window has a sidebar and a player bar in place of the tabs**, and `LocalHasSidebar` says so.
+  A screen then draws no second way to the lists. The transport is on the Queue and the Host screen alone,
+  and never in the bar, which is on every screen. `SidebarEntry` holds the
+  entries. A screen keeps what is on it when the window changes from one layout to the other.
+- **What the host's press leads to is shown at once** by `store.changeEvening(expected)`, and the machine's
+  answer takes its place.
+- **Pages over a tab are a `StepStack`**, whose back gesture shows the page under the one that leaves. Its
+  steps are a list in the store, and `StepScreen` draws the title, the way back and the edges. The
+  backup in Setup is the example.
+- **What stands over every tab is in `FavoritesHost`**, with Android's own screens for files. Android may
+  end the app while one of those is open, and gives its answer to the new one, so a screen that comes and
+  goes must not ask for them.
+- **An action goes through `store.ask { it.skip() }`**, which answers null after a failure and puts its
+  sentence in the snackbar. `store.say(answer.said)` shows any other one.
+- **What the machine tells is drawn only while `store.reach` is `Here`**, and else the screen is
+  `MachineAway`.
+- **A control that asks the machine follows `store.offers`, and is disabled with `store.awayReason`.** While the
+  machine is away, the offers are the last ones that it told.
+- **A word is `words("queue-empty-hint")` with `val words = store.words`**, and the key written out.
+  `task lint:native-words` looks for that spelling.
+- **`SongRow`, `QueueRow`, `Position` and `Connection` are the pieces here.** The core's are `SongRecord`,
+  `QueueRecord`, `PositionRecord` and `MachineConnection`, from `Records.kt`.
+- **`FakeSession` stands in for the core** in a test and a picture. A call that it does not override fails
+  with its name.
 
-**No `useLegacyPackaging`, no `extractNativeLibs`.** Those exist so a Go *executable* shipped under a
-`lib*.so` name can be extracted and `exec`ed. This is a real shared library; `System.loadLibrary`
-maps it straight out of the APK, and setting either would keep two copies on the device.
-
-**Download, file-chooser and camera plumbing, all three of which the page needs and cannot have.**
-The share pages read a folder's code with `getUserMedia`, the backup route serves an attachment, and
-restoring one uses an `<input type="file">`. `MainActivity`'s chrome client therefore answers a
-`PermissionRequest` and an `onShowFileChooser`, and the WebView carries a `DownloadListener`.
-
-**Two of those fail in the same shape, and it is the shape to remember.** An unanswered
-`PermissionRequest` leaves `getUserMedia` pending for ever rather than failing, so the receive page
-sits on "Starting the camera…" with nothing to read. An unanswered `ValueCallback` leaves the file
-input *permanently* dead, which only shows up on the second attempt at restoring. Every branch of
-both answers, including `results.length == 0`. That is how Android reports its own prompt dismissed
-by a tap outside rather than answered either way.
-
-Three things here differ from the Go counterpart deliberately. `MainActivity` builds the file-chooser
-intent by hand as `*/*` rather than from `params.createIntent()`, so the page's `accept` list does
-not become a MIME filter. Drive and Dropbox report their own types, and a filter makes a backup that
-is plainly visible impossible to pick. `setType` for a save comes from the listener's own `mimetype`
-argument rather than a hardcoded one. The copy loop is written out because `InputStream.transferTo`
-is API 33 against `minSdk 26` with no desugaring here. That would be a `NoSuchMethodError` on exactly
-the old hardware `armeabi-v7a` exists for.
-
-**Do not turn the export into a `blob:` URL.** `staysInside` returns true for any non-http scheme, so
-a `blob:` stays in the WebView, which cannot render one — and nothing at all happens.
-
-## Signing, and the one thing it costs
-
-The release build type takes the key `KM_ANDROID_KEYSTORE` names, and the debug key where it names
-none. A fresh clone therefore builds with nothing set up. Check what a build actually used rather
-than assuming:
+Two activities of a debug build help with a look at a screen. The second one is the real app, with a
+folder of its own and a machine on this computer:
 
 ```sh
-apksigner verify --print-certs app/build/outputs/apk/release/app-release.apk
+adb shell am start -n com.rrgmc.karaokemachine.remote/.stage.StageActivity --es stage Several
+adb shell am start -S -n com.rrgmc.karaokemachine.remote/.stage.TryActivity --es machine 10.0.2.2:<port> --es folder <name>
 ```
 
-`CN=Android Debug` there means the variable was unset. `bash tools/port/apk-signer.sh <apk>` says the same
-thing in one line, and the build prints it after `assembleRelease`.
+An emulator has nothing to hold in front of its camera. `--es camera <what>` puts a stand-in there:
+`refused`, `missing` or `failed` for that state, or the path of a picture of a code, which is then read.
 
-**The cost is worth knowing before it is paid.** Android refuses to install an APK signed with a
-different key over an existing one. A device holding a build from before the release key therefore
-uninstalls to take one, and an uninstall deletes app-private storage, where `favorites.sqlite` lives.
-That file is the one thing here nothing can rebuild. The catalog mirror comes back from the machine
-in seconds; a collection of favorites does not come back at all.
+## Rules for a piece
 
-**The export turns that from a loss into a sequence to remember**: save a backup from the folder list,
-uninstall, install the signed build, restore. Worth doing *before* the install that refuses rather
-than after, which is the whole reason it is written here as well as in `DEPLOYING.md`. The APKs carry
-a v3 signature, so a later rotation presents a lineage instead of asking for this again. See the
-signing decision in `docs/decisions/`.
+They are the [Apple app's](../apple/README.md#rules-for-a-piece), with these names:
+
+- **It takes values and lambdas.** It knows nothing of the Rust core.
+- **Every word is an input**, TalkBack's included. The sentences come from the Rust catalogs. Only
+  the samples have words of their own.
+- **A color is a generated name**, `palette.action`, or a Material role that `RemoteTheme` fills from
+  the palette. **An icon is `Mark(R.drawable.icon_plus)`.**
+- **Anything that can be touched is at least 48 dp on each side.** A button is drawn smaller than the
+  area that answers. The one exception is a round button on a row, a `RowButton`: its area is 40 dp wide and
+  48 dp high, so that six of them fit on a phone and no two overlap.
+- **A round button keeps its size at every text size.** `RoundButton` and `RowButton` take a size in dp and
+  never `withText()`. A button with words grows with them.
+- **What could end or skip somebody's turn is behind a switch.** A row has no menu and no long press. Its
+  extra buttons are drawn while the `ExtraSwitch` over the list is on.
+- **The top of a list is `FixedTop`.** It stays while the rows scroll. Under 200 dp of room for them, it
+  scrolls away with them. That line grows with the text, up to one and a half times.
+- **A tab has no title bar.** A page over a tab is a `StepScreen`, with a small bar.
+- **A control that this phone may not use is not drawn. One that the song refuses is drawn, disabled
+  and explained.**
+- **A row stacks its parts from font scale 1.5**, where they no longer fit side by side.
+- **Its samples have a preview in light, in dark and with the largest text**, and a page in
+  `GalleryPage`.
+
+## Looking at the pieces
+
+A debug build has a gallery of them. It has no icon in the launcher, so `adb` opens it, with a page or
+with the list of all pages:
+
+```sh
+adb shell am start -n com.rrgmc.karaokemachine.remote/.gallery.GalleryActivity --es page Songs
+```
+
+To save a picture of every page in all three looks:
+
+```sh
+tools/port/remote/android/build.sh --arm64-only
+tools/port/remote/android/gallery.sh <folder>                 # the device that is connected
+tools/port/remote/android/gallery.sh <folder> <avd> <avd>     # ...or these virtual devices
+```
+
+## Testing
+
+```sh
+tools/port/gradle.sh ports/remote/android testDebugUnitTest lintDebug
+task test:android:remote                       # on the device that is connected, after core.sh
+task test:android:remote -- <avd> <avd>        # ...or on these virtual devices
+tools/port/remote/android/app-test.sh --pictures <folder> [avd...]   # a picture of each screen
+```
+
+The tests on a device check every page of the gallery for contrast, touch targets and labels, and that
+the Rust core loads and calls back. `app/` in them is the real app against `km-api`'s double, from the
+first start to a song in the queue, and a host's evening with guests that `Machine` asks for over the API.
+`Road` stands between the two, so that a test can cut the connection. `MACHINE` names another machine than
+the double. `ScreenAccessibilityTest` does the checks of the gallery on every screen, with a made-up
+session, and `LayoutTest` gives the app a window of each size. A new screen gets a step in both that test
+and `ScreenPictures.kt`.
+
+**The tests run under the released app's ID.** A phone with the released app refuses the test build, because
+its key is another one. Use a virtual device, and never uninstall the released app to make room: that
+deletes its favorites.
+
+**No test looks for a machine on the network**: each starts with an address. The search is tested in
+Rust, and tried by hand.
+
+**R8 runs on a release only, and what it removes fails only on a device.** `-Pshrink` gives a debug
+build the same rules. `CoreActivity` then shows whether the bindings still work, against a machine on
+this computer:
+
+```sh
+tools/port/gradle.sh ports/remote/android assembleDebug -Pshrink
+adb install -r ports/remote/android/app/build/outputs/apk/debug/app-debug.apk
+adb shell am start -n com.rrgmc.karaokemachine.remote/.gallery.CoreActivity --es machine 10.0.2.2:<port>
+```
 
 ## Google Play
 
@@ -192,9 +184,12 @@ task build:android:remote:bundle
 ```
 
 It is always a release build with both processors. It comes from the same Gradle variant as the
-release APK, so the version, the libraries and the key are the same. The release workflow attaches it
-to each GitHub release as `km-remote-<version>-android.aab`. The decision is `Google Play takes a bundle of the phone app and of the remote` in
+release APK, so the version, the libraries and the key are the same. The decision is `Google Play takes
+a bundle of the phone app and of the remote` in
 [`docs/decisions/distribution.md`](../../../docs/decisions/distribution.md).
+
+**The `km-remote-<version>-android.aab` of a GitHub release is still the web-based remote's.** It has
+another ID, so Google Play refuses it for this listing. Upload the one that the task writes.
 
 **Uploading is a person's step.** Nothing in the repository or in CI talks to Google Play.
 
@@ -205,7 +200,7 @@ Google generates a new key instead, somebody who changes from one to the other h
 first, which deletes the favorites.
 
 **A copy that Google Play installed never checks for a new version.** The app asks
-Android who installed it. For `com.android.vending` the app sends no request and shows no
+Android who installed it, with `installer()` in `app/Installer.kt`. For `com.android.vending` the app sends no request and shows no
 notice. To see that, install with that name and look at the **Setup** tab. It then has no
 **Newer versions** card:
 
@@ -280,57 +275,10 @@ contains:
 
 The Licenses page shows the text of each license: open **Setup**, then **Licenses** at the foot. It also
 names the smaller libraries that these bring. The whole list from Maven is
-[`libraries.txt`](../../remote-native/android/libraries.txt).
+[`libraries.txt`](libraries.txt).
 
-## What has actually been run, and what has not
+## The Rust core
 
-On a **Galaxy S23, Android 16, arm64**, against a machine advertising on the LAN:
-
-- discovery on the first browse, the catalog mirrored, the event stream connected and the page's dot
-  green;
-- the page rendering clear of the status bar, with the tab bar reaching the bottom edge;
-- backgrounding and returning keeping the same process, the same port and a live page with **no
-  reload**, which a forked-child design cannot do;
-- back at the root, the server shutting down cleanly.
-
-That run found two bugs, and a desktop could reach neither. The multicast lock was taken in
-`onStart` while the server starts in `onCreate`, so the first browse ran without it. The
-"No karaoke machine found" screen did not notice the background browse succeeding twenty seconds
-later. It left a false sentence in front of a working remote.
-
-**`armeabi-v7a` has now been run, and it was the last 32-bit gap in the project.** A **Google TV
-Streamer** installed the release APK, reported `primaryCpuAbi=armeabi-v7a`, and did the whole job on
-the first launch. The server came up, it found the machine, and it mirrored the catalog:
-`the remote is ready`, `connected to the karaoke machine`, `copied the song list from the machine
-songs=88`. The page rendered its song list, favorites and queue controls, with the connected dot
-green.
-
-**The symbol check was necessary and was not sufficient**, which is the point worth keeping.
-`llvm-readelf --dyn-syms` confirming all six `Java_..._Native_*` exports survive the version script
-says they are *present*. Only an Activity starting says the runtime **resolves** them. The failure it
-guards against is a JNI export left on an old symbol after the namespace rename. That compiles,
-links, stages and packages, and shows up nowhere until `System.loadLibrary` runs. Both halves passed
-here.
-
-There is no `LEANBACK_LAUNCHER` on this APK by design, so a television has no tile for it. `adb
-shell am start -n com.rrgmc.karaokemachine.remote/.MainActivity` is the way in. That is a test
-convenience and not a gap. The offline remote belongs on a phone, and running it on the television
-proves the ABI rather than proposing a use.
-
-## Reading what it is doing
-
-```sh
-adb install -r app/build/outputs/apk/debug/app-debug.apk
-adb logcat -s km-remote
-```
-
-`km-remote-pages` is the tag, which is what makes it filterable beside the machine's
-`karaokemachine`. A release build says `info`, and a debug build adds this application's three
-crates. An Activity has no `RUST_LOG` to set and no command line to put a `-v` on, so the build type
-is what asks.
-
-The two databases land in app-private storage and can be listed without root:
-
-```sh
-adb shell run-as com.rrgmc.karaokemachine.remote ls -l files/remote
-```
+`tools/port/remote/android/core.sh` builds `crates/remote/km-remote-native` and its bindings,
+and `build.sh` calls it. The crate's documentation says how a screen uses the session:
+`cargo doc -p km-remote-native --open`.

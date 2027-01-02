@@ -29,7 +29,7 @@ km-updates = { workspace = true }
 
 # Painting a folder's share code as an SVG, from the modules `km-remote-flows` hands over.
 # **`features = ["svg"]` and not the defaults**, which pull in the `image` crate: this library is
-# compiled into the appliance's binary, into `km-remote`, into an APK and into an iOS app, and none
+# compiled into the appliance's binary, into `km-remote-web`, into an APK and into an iOS app, and none
 # of them has any use for a raster encoder. The `svg` feature is pure string formatting with no
 # dependency at all.
 qrcode = { workspace = true, default-features = false, features = ["svg"] }
