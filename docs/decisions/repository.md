@@ -1564,6 +1564,12 @@ as its `ci` job, beside the builds, and the draft waits for it. So what is relea
 job, on exactly that commit, whatever a pull request's paths skipped. RustSec advisories stay out of
 that run for the same reason they stay out of a pull request.
 
+**A release does not run `task check` on the computer that cuts it.** Its commit changes version numbers
+and prose. CI runs clippy and the tests on its pull request and again on its tag, so a local pass finds
+nothing that these two do not. That pass costs a cold compile of about 10 GB in a worktree. The checks
+that compile nothing still run before the push. While CI is paused, the pull request tests nothing, so
+`task check` runs locally as it does for any other change.
+
 **All three desktop platforms run on every pull request that builds**, because a public
 repository's standard runners cost nothing. A fault found on the pull request is cheaper than one
 found in a release. `ci-mode: full` in `.github/personal-rules.yml` records this, so the shared rules'

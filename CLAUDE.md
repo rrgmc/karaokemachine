@@ -160,7 +160,8 @@ Each of these has cost real time. The reasoning is in `BUILDING.md`; these are t
   a `README.md`, a skill. A cold compile in a worktree costs about 10 GB. The checks that compile
   nothing still run: `task lint:local lint:pin lint:version lint:sdl lint:modes lint:mdns lint:cargo
   lint:labels lint:ci fmt:check`. A script, the Taskfile, a workflow, a manifest or Rust code runs
-  the whole of `task check`.
+  the whole of `task check`. A release's version change is the exception: it leaves them to CI too, as
+  [`RELEASE.md`](RELEASE.md#4-prove-the-tree) says.
 - **`gh pr merge` takes no `--delete-branch` here.** The repository deletes a head branch on merge
   itself, so the flag reaches only the *local* branch. Deleting that means `gh` checks out `master`,
   which the main checkout already holds. From a worktree, where the work is, that is
