@@ -241,6 +241,13 @@ tasks:
     cmds:
       - '"{{.SH}}" tools/port/remote-native/apple/mac-test.sh {{.CLI_ARGS}}'
 
+  # **Not part of `task test`**, because it runs on a Mac alone. It installs nothing and builds no product.
+  test:setup:macos:
+    desc: 'Test what the macOS setup packages do to an older installation, in a folder that stands for the disk'
+    platforms: [darwin]
+    cmds:
+      - '"{{.SH}}" tools/platform/macos/installer-test.sh'
+
   test:remote-native:kotlin:
     desc: 'Load the native remote''s library from Kotlin, call it and receive updates -- needs Gradle 9 and a JDK 17+'
     cmds:

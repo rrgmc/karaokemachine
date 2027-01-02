@@ -2,7 +2,7 @@
 #
 # Stages portable builds of the command-line tools.
 #
-#   tools/dist/cmd.sh                    # all ten
+#   tools/dist/cmd.sh                    # all ten, and nine on macOS
 #   tools/dist/cmd.sh km-pack            # just one, or any subset
 #   tools/dist/cmd.sh --zip              # also produce a .zip beside each folder
 #   tools/dist/cmd.sh --no-video         # build the video-capable tools without the `video` feature
@@ -67,6 +67,9 @@ cd "$(dirname "$0")/../.."
 . tools/dist/common.sh
 DIST_SCRIPT=dist-tools
 
+# **On macOS a run that names no tool leaves km-remote out.** The remote there is the native app, which
+# tools/platform/macos/remote-app.sh stages, and no carrier holds the web-based one. Naming it still
+# stages it.
 ALL_TOOLS=(km-pack km-lyrics km-site-pack km-package-builder km-package-simple km-song-sync km-remote km-admin km-library km-wallpaper-pack)
 
 # Which tools can be built with video, and which simply have no such feature. km-lyrics parses MIDI
@@ -111,12 +114,9 @@ desktop_capable() {
 # macOS only, because a bundle is a macOS thing; Windows gets the same double-click from the exe's own
 # resource and Linux from the `.desktop` entry `--register` writes.
 #
-# **Two of them now, and the second is here for the setup program.** km-remote is the other local
-# web server with a window, and until the macOS installer there was nothing on that platform for its
-# `remote` component to install that somebody could start without a terminal. It declares no document
-# type -- it opens no files -- so its `tools/platform/macos/Info.remote.plist` is the short kind, and the one
-# thing it does declare that neither sibling does is `NSLocalNetworkUsageDescription`, mDNS being how
-# it finds a machine at all.
+# **km-remote is here for a build by hand.** The setup programs install the native remote instead. This
+# one declares no document type, because it opens no files, so its
+# `tools/platform/macos/Info.remote.plist` is the short kind.
 #
 # **`--no-desktop` takes the bundle with it, and that is not tidiness.** For the builder the reason is
 # sharp: a document double-clicked on macOS arrives as an Apple Event, which needs an event loop to
@@ -246,11 +246,17 @@ for arg in "$@"; do
       ;;
   esac
 done
-if [ "${#TOOLS[@]}" -eq 0 ]; then TOOLS=("${ALL_TOOLS[@]}"); fi
 
 TARGET="$(dist_host_triple)"
 PLATFORM="$(dist_platform "$TARGET")"
 EXT="$(dist_exe_ext "$TARGET")"
+
+if [ "${#TOOLS[@]}" -eq 0 ]; then
+  for t in "${ALL_TOOLS[@]}"; do
+    if [ "$PLATFORM" = macos ] && [ "$t" = km-remote ]; then continue; fi
+    TOOLS+=("$t")
+  done
+fi
 
 # -- video, unless it was declined -------------------------------------------------------------------
 

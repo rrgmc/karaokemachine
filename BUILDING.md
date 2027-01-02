@@ -136,6 +136,7 @@ with a sentence beside each. Neither a cargo alias file nor a directory of scrip
 | `task test:ios:remote-native` | its tests on a simulator: finding, singing, favorites and hosting (macOS only) |
 | `task build:macos:remote-native` | the native remote's Mac app, signed for this Mac alone (macOS only) |
 | `task test:macos:remote-native` | its tests, with no window on the screen (macOS only) |
+| `task test:setup:macos` | what the two macOS packages do to an older installation, in a folder that stands for the disk (macOS only) |
 | `task assets` / `task ffmpeg` | the two once-per-machine fetches |
 
 The two `run` tasks **do not wait for the app to exit**. `WAIT=1` is how you ask one to, and on
@@ -537,6 +538,7 @@ tools/platform/linux/tarball.sh         # a portable Linux folder + .tar.gz, bui
 tools/platform/linux/verify-tarball.sh  # unpack and run it in a clean container (--image to pick one)
 tools/dist/cmd.sh            # all nine: km-pack, km-lyrics, km-site-pack, km-package-builder,
                              #   km-package-simple, km-song-sync, km-remote, km-admin, km-wallpaper-pack
+                             #   on macOS without km-remote, which the setup packages carry as a native app
 tools/dist/cmd.sh km-package-builder  #   ...or just one of them
 tools/dist/cmd.sh --no-video #   ...without the video feature; every script above takes this
 tools/dist/bin.sh              # one folder with every executable in it, instead of one per product
@@ -548,6 +550,8 @@ tools/platform/windows/installer.sh     # a Windows setup.exe: one installer, al
 tools/platform/macos/installer.sh       # a macOS .pkg: one installer, all seven products, /Applications
 tools/platform/windows/installer-remote.sh  # ...and the remote alone, about 5 MB, its own uninstaller
 tools/platform/macos/installer-remote.sh    #   the same on macOS: KM Remote in /Applications, nothing else
+tools/platform/macos/remote-app.sh          # the native remote those two macOS packages carry, signed
+tools/platform/macos/installer-test.sh      #   ...and what they do to an older installation, installing nothing
 task build:ios RELEASE=1 DEVICE=1 IPA=1         # an unsigned .ipa: the machine, for sideloading
 task build:ios:remote RELEASE=1 DEVICE=1 IPA=1  #   ...and the offline remote
 bash tools/port/machine/tizen/package.sh    # the .tpk for a Samsung television, test-signed; Docker and .NET
@@ -676,10 +680,10 @@ what a build does.
 **macOS has one too, and it is an Apple installer package.** `tools/platform/macos/installer.sh`
 builds `dist/setup/macos/karaokemachine-setup-<version>-macos-<arch>.pkg`. That is the name when the
 package is notarized. A package that is not notarized takes `-unnotarized` or `-unsigned` before the
-extension. It holds the same seven products behind the same component ticks. Somebody who wants only
+extension. It holds the same products behind the same component ticks. Somebody who wants only
 the offline remote therefore pays for neither the instrument bank nor the video libraries.
 
-The four applications go to **`/Applications`**, and the six command-line tools to
+The applications go to **`/Applications`**, and the command-line tools to
 `/usr/local/karaokemachine`. Symlinks in `/usr/local/bin` point at those tools, and that directory is
 already on your `PATH`. There is therefore no "add me to your `PATH`" tick, and nothing edits a
 `~/.zshrc`. It asks for your administrator password once, for those two directories, and fetches
@@ -689,6 +693,17 @@ nothing at any point.
 opposite answer.** Everything the Windows installer configures beyond the files lives in that user's
 registry. On macOS a bundle in `/Applications` declares the `.kmbuild` association, and the "`PATH`
 entry" is a symlink in `/usr/local/bin`. Both of those belong to the machine.
+
+**KM Remote is the native app in both macOS packages**, so building either needs Xcode, `xcodegen` and an
+Apple silicon Mac. `tools/platform/macos/remote-app.sh` builds and signs it, and both drivers run that script.
+The app needs macOS 14 where the rest needs macOS 11. The package of the remote alone refuses an older
+macOS. The other one installs the rest there, and leaves an older KM Remote as it is. See
+[`The remote needs a later macOS than its package`](docs/decisions/distribution.md#the-remote-needs-a-later-macos-than-its-package).
+No macOS package carries the web-based remote. `tools/dist/cmd.sh km-remote` still stages it on a Mac.
+
+**`task test:setup:macos` tests an update without an installation.** It asks Installer what each package
+offers, and runs the scripts and the uninstallers against invented older installations in a temporary
+folder. Run it after a change to anything in `tools/platform/macos/`.
 
 **With a Developer ID it signs and notarizes**, and then it opens on an ordinary double-click:
 
@@ -810,8 +825,8 @@ dist/bin-console/<platform>/   the same, taking the console form of anything tha
 
 **On macOS the `.app` is the windowed form and the bare executable is the console one.** Windows
 spells that same pair as `km-remote.exe` beside `km-remote-console.exe`. So `dist/bin/macos` holds
-`KM Remote.app` and `dist/bin-console/macos` holds `km-remote` — one form in each folder,
-not both in both.
+`KM Admin.app` and `dist/bin-console/macos` holds `km-admin` — one form in each folder,
+not both in both. `KM Remote.app` is the native remote there, and has no console form.
 
 Executables only — no `.deb` and no installer — and it *gathers* rather than builds. It runs the same
 staging scripts as everything above, and copies what they produced. The two therefore cannot disagree

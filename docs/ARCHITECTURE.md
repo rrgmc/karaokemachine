@@ -297,8 +297,9 @@ tools/                     # six folders and nothing loose -- see "How things he
   platform/                # what a platform asks for, rather than what karaoke does. The same word
                            # crates/platform/ uses, for the same reason.
     linux/                 # the .deb, the tarball, their verifiers, the build image, and deploy.sh
-    macos/                 # the .app bundle, two .pkg drivers over one pkg.sh, two uninstallers,
-                           # four Info.plist
+    macos/                 # the .app bundle, two .pkg drivers over one pkg.sh, the native
+                           # remote they carry, two uninstallers and the test of an update,
+                           # and the Info.plist files
     windows/               # the portable folder, and two Inno Setup installers over one inno.sh
   dist/                    # producing something to hand over
     common.sh              # sourced by fourteen callers; asserts the caller reached the repo root

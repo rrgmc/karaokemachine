@@ -201,6 +201,132 @@ pkg_component_plist() { # <root> <out>
   done
 }
 
+# -- the commands, and the one that is gone ------------------------------------------------------------
+
+# What the all-in-one puts on the PATH through its `tools` component, beside the machine's own shim.
+PKG_TOOL_COMMANDS=(km-pack km-lyrics km-site-pack km-wallpaper-pack km-package-builder km-package-simple \
+                   km-song-sync km-admin km-library)
+
+# Writes the scripts of the `tools` and `docs` components.
+#
+# **Packages up to 1.42.0 placed a `km-remote` command too**, its file in `tools` and its README in `docs`.
+# Each component runs pkg/web-remote.sh before, for the file of its own receipt, and `docs` runs it after:
+# that component is always installed, so an update ends the same way whatever was ticked.
+pkg_command_scripts() { # <tools scripts dir> <docs scripts dir>
+  local tools="$1" docs="$2" pair dir
+  for pair in "$tools|km-remote" "$docs|README-km-remote.txt"; do
+    dir="${pair%|*}"
+    cp tools/platform/macos/pkg/web-remote.sh "$dir/web-remote.sh"
+    printf '#!/bin/sh\nexec /bin/sh "$(dirname "$0")/web-remote.sh" before "${3:-/}" %s %s\n' \
+      "$DIST_REMOTE_MIN_MACOS" "${pair#*|}" > "$dir/preinstall"
+  done
+  printf '#!/bin/sh\nexec /bin/sh "$(dirname "$0")/web-remote.sh" after "${3:-/}" %s\n' \
+    "$DIST_REMOTE_MIN_MACOS" > "$docs/postinstall"
+
+  {
+    cat <<'POST'
+#!/bin/sh
+set -eu
+# The volume that is installed on, as a prefix: nothing for the one this Mac started from.
+volume="${3:-/}"
+volume="${volume%/}"
+# mkdir -p, and never chown or chmod: see the note in installer.sh. This creates the directory only
+# when it is missing and touches nothing else about it.
+bin="$volume/usr/local/bin"
+[ -d "$bin" ] || { mkdir -p "$bin"; chmod 755 "$bin"; }
+# Symlinks rather than shims, and that is verified rather than assumed: dyld resolves
+# @executable_path against the *realpath* of the executable, not against the symlink, so
+# /usr/local/bin/km-pack finds /usr/local/karaokemachine/lib. None of them reads anything
+# relative to its own path, which is the other half of why a symlink is enough here and is not
+# enough for the machine.
+POST
+    printf 'for t in %s; do\n' "${PKG_TOOL_COMMANDS[*]}"
+    cat <<'POST'
+  ln -sfn "/usr/local/karaokemachine/$t" "$bin/$t"
+done
+exit 0
+POST
+  } > "$tools/postinstall"
+  chmod 755 "$tools"/* "$docs"/*
+}
+
+# -- the remote, which is not built like the rest ------------------------------------------------------
+#
+# The other applications here are Rust programs that answer `--version`. This one is the native remote,
+# and **it is never started to check it**: it has the released app's ID, so a start would open the
+# favorites of the person whose Mac is building. Everything is read from the bundle instead.
+
+PKG_REMOTE_ENTITLEMENTS="$DIST_REMOTE_PORT/macOS/KaraokeRemote.entitlements"
+
+# Asked of the staged app and again of the one that comes out of a finished package.
+pkg_verify_remote_app() { # <app> <version>
+  local app="$1" version="$2" me="${DIST_SCRIPT:-installer}" plist="$1/Contents/Info.plist"
+  local exe="$1/Contents/MacOS/$DIST_REMOTE_EXE" key want got bad=0 info others
+
+  # An Info.plist holds `X.Y.Z` alone, so a prerelease's suffix is not in it.
+  version="${version%%-*}"
+  while IFS='|' read -r key want; do
+    got="$(plutil -extract "$key" raw -o - "$plist" 2>/dev/null || true)"
+    if [ "$got" != "$want" ]; then
+      echo "$me: $app says $key '$got'; it has to be '$want'." >&2
+      bad=1
+    fi
+  done <<KEYS
+CFBundleIdentifier|$DIST_REMOTE_ID
+CFBundleName|$DIST_REMOTE_NAME
+CFBundleDisplayName|$DIST_REMOTE_NAME
+CFBundleExecutable|$DIST_REMOTE_EXE
+CFBundleShortVersionString|$version
+CFBundleVersion|$version
+LSMinimumSystemVersion|$DIST_REMOTE_MIN_MACOS
+LSApplicationCategoryType|public.app-category.music
+KEYS
+  [ "$bad" -eq 0 ] || return 1
+
+  got="$(plutil -extract CFBundleIconFile raw -o - "$plist" 2>/dev/null || true)"
+  if [ -z "$got" ] || [ ! -f "$app/Contents/Resources/${got%.icns}.icns" ]; then
+    echo "$me: $app names the icon '$got' and does not hold it." >&2
+    return 1
+  fi
+  for key in LICENSE-MIT.txt LICENSE-APACHE.txt; do
+    [ -f "$app/Contents/Resources/$key" ] || { echo "$me: $app carries no $key." >&2; return 1; }
+  done
+
+  if [ "$(lipo -archs "$exe" 2>/dev/null)" != arm64 ]; then
+    echo "$me: $exe is missing, or is not an arm64 program." >&2
+    return 1
+  fi
+  # One program and nothing nested, which is why one signature covers it. A framework or a library that
+  # arrives here needs a signature of its own first, in tools/platform/macos/remote-app.sh.
+  others="$(find "$app" -type f ! -path "$exe" -exec sh -c 'file -b "$1" | grep -q Mach-O && echo "$1"' _ {} \;)"
+  if [ -n "$others" ]; then
+    echo "$me: $app holds code that nothing signs:" >&2
+    printf '  %s\n' "$others" >&2
+    return 1
+  fi
+
+  if ! codesign --verify --deep --strict "$app"; then
+    echo "$me: $app does not verify." >&2
+    return 1
+  fi
+  info="$(codesign -dv "$app" 2>&1)"
+  case "$info" in
+    *runtime*) ;;
+    *) echo "$me: $app has no hardened runtime, which notarization requires." >&2; return 1 ;;
+  esac
+  # Exactly the entitlements of the file, so that none arrives unseen. `get-task-allow` is the one that
+  # Xcode adds.
+  want="$(plutil -convert json -r -o - "$PKG_REMOTE_ENTITLEMENTS")"
+  got="$(codesign -d --entitlements - --xml "$app" 2>/dev/null | plutil -convert json -r -o - - 2>/dev/null || true)"
+  if [ "$got" != "$want" ]; then
+    echo "$me: $app is signed with these entitlements:" >&2
+    printf '%s\n' "$got" >&2
+    echo "           and $PKG_REMOTE_ENTITLEMENTS says:" >&2
+    printf '%s\n' "$want" >&2
+    return 1
+  fi
+}
+
 # -- the icon an upgrade leaves behind ---------------------------------------------------------------
 #
 # **Installer writes a new version into an existing bundle and leaves the bundle's own modified date
@@ -233,12 +359,14 @@ pkg_bundle_refresh_prelude() { # <root> <out>
 # Installed by the KaraokeMachine setup package. An upgrade leaves each bundle's own modified date
 # where it was, and macOS keeps drawing the old icon until that date moves.
 km_dest="${2:-/Applications}"
+# Only the applications of the volume this Mac started from are in its Launch Services database.
+km_volume="${3:-/}"
 km_lsregister=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
 km_user="$(stat -f %Su /dev/console 2>/dev/null || true)"
 km_refresh_bundle() {
   [ -d "$km_dest/$1" ] || return 0
   touch "$km_dest/$1" 2>/dev/null || true
-  if [ -x "$km_lsregister" ] && [ -n "$km_user" ] && [ "$km_user" != "root" ]; then
+  if [ "$km_volume" = / ] && [ -x "$km_lsregister" ] && [ -n "$km_user" ] && [ "$km_user" != "root" ]; then
     km_uid="$(id -u "$km_user" 2>/dev/null)" || return 0
     launchctl asuser "$km_uid" sudo -u "$km_user" "$km_lsregister" -f "$km_dest/$1" \
       >/dev/null 2>&1 || true
@@ -310,19 +438,21 @@ PY
 
 # -- the two panes -------------------------------------------------------------------------------------
 
-# The Read Me, with the Gatekeeper snippet this build's state calls for. An empty snippet path is the
+# The Read Me, with the first macOS of KM Remote and the Gatekeeper snippet this build's state calls for. An empty snippet path is the
 # notarized build, which has nothing to say there: the blank line the placeholder sat on goes with it,
 # so the pane does not open with a gap somebody would read as a rendering fault.
 pkg_render_readme() { # <template> <snippet or empty> <out>
-  python3 - "$1" "$2" "$3" "${DIST_SCRIPT:-installer}" <<'PY'
+  python3 - "$1" "$2" "$3" "${DIST_SCRIPT:-installer}" "${DIST_REMOTE_MIN_MACOS%.0}" <<'PY'
 import sys
-template, snippet, out, me = sys.argv[1:5]
+template, snippet, out, me, remote_min = sys.argv[1:6]
 text = open(template, encoding="utf-8").read()
-n = text.count("@SIGNING@")
-if n != 1:
-    raise SystemExit(
-        f"{me}: {template} mentions @SIGNING@ {n} time(s); it has to be exactly one."
-    )
+for marker in ("@SIGNING@", "@REMOTE_MIN@"):
+    n = text.count(marker)
+    if n != 1:
+        raise SystemExit(
+            f"{me}: {template} mentions {marker} {n} time(s); it has to be exactly one."
+        )
+text = text.replace("@REMOTE_MIN@", remote_min)
 filling = open(snippet, encoding="utf-8").read().rstrip("\n") if snippet else None
 text = text.replace("@SIGNING@\n\n", "") if filling is None else text.replace("@SIGNING@", filling)
 open(out, "w", encoding="utf-8").write(text)

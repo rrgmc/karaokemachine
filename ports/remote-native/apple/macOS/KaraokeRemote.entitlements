@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  What the Mac app may do under the hardened runtime: open the camera, which reads the code of a
+  favorites folder from another device's screen. tools/platform/macos/remote-app.sh signs with this file.
+
+  Nothing else belongs here. The app is not sandboxed, so the network, the Bonjour search and a file that
+  the person chooses need no entitlement. It records no sound, and it loads no library of its own.
+-->
+<plist version="1.0">
+<dict>
+	<key>com.apple.security.device.camera</key>
+	<true/>
+</dict>
+</plist>
