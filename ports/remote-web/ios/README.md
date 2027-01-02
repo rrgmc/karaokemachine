@@ -171,7 +171,7 @@ That self-correction is the design working rather than a workaround, and it is w
 matters more here than on Android.
 
 **The device found two bugs on the first run, and neither was reachable from a Mac.** Both are fixed;
-see "Two things a device found" in `docs/ARCHITECTURE.md`. One was in code shared with the Android
+see [`Two bugs a device found in ten minutes`](../../../docs/architecture/remote.md#two-bugs-a-device-found-in-ten-minutes). One was in code shared with the Android
 application, where it was invisible.
 
 **Still not run:** a queue. The machine used for this held four fixture songs and played none of

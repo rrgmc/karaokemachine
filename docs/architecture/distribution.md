@@ -775,9 +775,9 @@ plus `cpio` behind it. `--install` is the opt-in real thing.
 
 ## The remote's own installers
 
-A second carrier on each desktop platform, holding `km-remote` and nothing else; 5 MiB from a 20 MiB
-payload on Windows. The product decision is `A setup program for the remote alone`; this is how it is
-built.
+A second carrier on Windows and macOS, holding the remote and nothing else. On Windows that is the web-based
+`km-remote`, 5 MiB from a 20 MiB payload. On macOS it is the native `KM Remote.app`. The product decision is
+`A setup program for the remote alone`; this is how it is built.
 
 **The Windows payload is `dist/km-remote/windows/km-remote-<version>-<triple>`**, which
 `tools/dist/cmd.sh` already stages: five files, two seconds. The alternative, `dist/bin/<platform>`,
@@ -895,6 +895,31 @@ round trip is the only thing standing between a payload rule changing and a pack
 Mac at once. `tools/platform/macos/installer-test.sh` covers it with invented installations in a folder. The check runs each uninstaller first in turn. The one that runs first keeps
 `/Applications/KM Remote.app` and says so, because the other carrier's receipt still claims it. The
 one that runs second takes it.
+
+## The remote on a phone
+
+Two scripts build what a release carries of KM Remote for phones, and `tools/dist/release.sh` gathers it:
+
+| Carrier | Script | Output |
+|---|---|---|
+| APK | `tools/port/remote/android/build.sh --release` | `ports/remote/android/app/build/outputs/apk/release/app-release.apk` |
+| App Bundle, for Google Play | the same, then Gradle's `bundleRelease` (`task build:android:remote:bundle`) | `ports/remote/android/app/build/outputs/bundle/release/app-release.aab` |
+| Unsigned `.ipa` | `tools/port/remote/apple/build.sh --release --device-only --ipa` | `dist/km-remote/ios/km-remote-<version>-ios-unsigned.ipa` |
+
+**No project holds a version.** Gradle reads the root `Cargo.toml`, through
+`tools/port/android-version.gradle`. `build.sh` gives Xcode the version and the build number as variables, so
+`project.yml` names them and never a figure. The Android `versionCode` and the iOS build number are both
+`major * 10000 + minor * 100 + patch`. Apple takes only figures, so a suffix such as `-rc.1` is in the name of
+the `.ipa` and not in the app.
+
+**`--ipa` compiles the iOS app alone**, because a release builds the Mac app in another job. It compares the
+version in the built app with the manifest's before it packs the file. It refuses a debug build. `dist_ipa`
+writes the archive for both iOS apps, and
+[the decision](../decisions/distribution.md#an-ios-carrier-is-unsigned-and-the-person-installing-signs-it)
+says why it is unsigned.
+
+**The privacy manifest is `ports/remote/apple/iOS/PrivacyInfo.xcprivacy`**, and `nm -u` on the built app shows
+which functions it has to explain. A new library can add one.
 
 ## The macOS bundles
 

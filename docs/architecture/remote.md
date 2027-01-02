@@ -993,6 +993,8 @@ feature test hides its button and leaves the paste box, which is the reference i
 
 ## The shells grew three callbacks
 
+This is about the web-based remote, whose page asks its window or web view for the camera and for a file.
+
 All four shells needed the same two grants, and the page could not have made either.
 
 **The camera and the file input fail in the same shape, and it is the shape worth knowing.** An
@@ -1054,6 +1056,10 @@ was any statement of where it landed. Linux needs neither, because it opens the 
 
 ## The remote on Android
 
+**This is the web-based remote's shell**, *KM Remote Web*, which is built by hand and is in no release. *KM
+Remote*, the app that people have, is native and has no web view:
+[`The bindings for Swift and Kotlin`](#the-bindings-for-swift-and-kotlin).
+
 **`state.rs` had no Android in it, and that was the load-bearing decision** — everything genuinely
 easy to get wrong lives there (an idempotent start, a stop that must not block its caller, and a
 superseded run that must not overwrite the state of the run that replaced it), exercised by an
@@ -1097,6 +1103,9 @@ searching and favorites all answer from the mirror — so on a network with no m
 perfectly and a failure screen would never appear, which is exactly when an address field is needed.
 
 ## The remote on iOS
+
+**This too is the shell of *KM Remote Web*.** The sweep below is in `km-remote-core`, and the native app uses it
+as well.
 
 The third host, and the one that proved the crate boundary was in the right place: the pages crate was
 not touched at all, and the core gained one additive, default-off feature.
